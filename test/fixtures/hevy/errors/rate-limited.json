@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/workouts",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    }
+  },
+  "response": {
+    "status": 429,
+    "headers": {},
+    "body": ""
+  }
+}

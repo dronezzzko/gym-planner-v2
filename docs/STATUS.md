@@ -7,10 +7,14 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 
 - [x] Kickoff: `.gitignore`, `docs/BRIEF.md`, `docs/BUILD-RULES.md`, this file, `docs/DECISIONS.md`.
 - [x] Gate 1 (kickoff): key pasted in chat and stored in `.secrets/hevy.env` (mode 600, git-ignored); build permission rules written to `.claude/settings.local.json` with the owner's approval.
-- [ ] Stage 1: verify the platform. Exit: `docs/PLATFORM-FACTS.md` complete, differences from §4 reported.
-  - [ ] 1a: docs verification workflow (all §4 facts against raw docs, independent re-check).
-  - [ ] 1b: read-only live profile and synthetic fixtures. Live profile done 2026-11-20 with `node tools/live-probe.mjs` (52 GETs; raw data in `.cache/live/2026-11-20/`, aggregates in `profile-summary.json`); fixtures and live-confirmed rows in PLATFORM-FACTS.md pending.
+- [x] Stage 1: verify the platform. Exit met 2026-11-21: `docs/PLATFORM-FACTS.md` complete (68 facts: 43 confirmed-docs, 11 confirmed-live, 6 changed, 8 pending-live-check, 0 unverifiable); differences reported to the owner.
+  - [x] 1a: docs verification workflow `wf_c43f725d-cc2` (68 facts: 54 confirmed from docs, 5 changed, 9 pending live; committed f843733).
+  - [x] 1b: live profile (`node tools/live-probe.mjs`, 52 GETs, raw data only in `.cache/live/2026-11-20/`), live-confirmed rows, 42 synthetic fixtures in `test/fixtures/hevy/` (privacy check: 0 matches with real data, key not present).
 - [ ] Stage 2: evidence base (source registry, rules file draft), `docs/DESIGN.md`, `docs/REQUIREMENTS.md`, design review resolved.
+  - [x] Evidence registry `data/evidence/registry.json` (wf_5f981d22-a37): 416 sources, 1,208 claims (1,148 verified, 41 unverified, 19 refuted); named-expert claims 272 verified, 12 unverified, 5 refuted. Lead spot-check 2026-11-21 of 9 claims, all supported: SRC-helms-2015-pyramid#1 (all six part titles), SRC-nippard-2022-chest#1, SRC-nippard-2024-sets#5, SRC-cavaliere-2017-after-every-workout#1, SRC-norton-2016-phat#1, SRC-norton-2017-legion#2, SRC-ramos-campo-2024#1 (PMID 38595233), SRC-maeo-2023 (PMID 35819335); the ACSM 2026 anchor exists as SRC-currier-2026 (PMID 41843416).
+  - [x] `docs/REQUIREMENTS.md`: 912 atomic requirements from two independent enumerations and a merge.
+  - [ ] Design: `docs/design/*.md` (5 judged), `docs/DESIGN.md`, `schemas/`, review and fixes (wf_ae13ebd9-21c, running).
+  - [ ] Rules file drafted from the registry and reviewed (track B, after the schemas exist).
 - [ ] Stage 3: exercise database. Exit: the §5 validation script exits 0 on the whole database.
 - [ ] Stage 4: engine. Exit: full test suite exits 0, including end-to-end dry runs asserting exact payloads.
 - [ ] Stage 5: skills and docs. Exit: valid frontmatter, each SKILL.md under 500 lines, only existing files referenced, engine-only logic.
@@ -21,21 +25,28 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 
 ## Running
 
-- Stage 1a workflow `wf_c43f725d-cc2` (docs verification, API digest, PLATFORM-FACTS.md).
+- `wf_ae13ebd9-21c` stage1b-2a-design: generator judge, then `docs/DESIGN.md`, `schemas/*.json`, adversarial review and fix rounds.
+- `wf_388c3465-43b` stage3a-candidates: the database candidate list in `.tmp/db/candidates.json` (started early; it uses
+  only the judged taxonomy design, the catalog and the registry), independent coverage check, fix rounds.
 
 ## Next
 
-- After 1a: one workflow for 1b (fixtures, privacy check, live rows in PLATFORM-FACTS.md) plus Stage 2 track A
-  (evidence research and verification into `data/evidence/registry.json`, requirements into `docs/REQUIREMENTS.md`,
-  hard design questions into `docs/design/*.md`, `docs/DESIGN.md`, design review). Then the lead spot-checks the
-  registry, then Stage 2 track B (rules file draft and review).
+- When both finish: the lead spot-checks the registry (weighted toward named attributions), then Stage 2 track B:
+  the rules file drafted from the registry against `schemas/rules.schema.json`, reviewed independently; Stage 1 and
+  Stage 2 exit checks; commit; then Stages 3 and 4 (disjoint files, can overlap).
 - `tools/live-probe.mjs` is a build-time GET-only probe; Stage 4 rebuilds it on the engine client or removes it.
+- Remove `.tmp/design/`, `.tmp/evidence/` and `.tmp/requirements/` after their consumers finish.
 
 ## Open items for the owner
 
-- The API key was pasted into the conversation: regenerate it in Hevy (Settings, Developer) once the build is done,
-  then update `.secrets/hevy.env`.
+- The API key was pasted into the conversation: once the build is done, revoke it and generate a new one at
+  https://developers.hevy.com/api-key (revoking stops the old key at once; generating needs active Pro), then
+  update `.secrets/hevy.env`.
 - The owner's account already holds 24 routines in 2 folders with long notes; nothing in the build touches them.
+- Hevy's Developer Terms §3 require written approval before "using Hevy Data in an AI feature"; whether personal
+  use of these skills counts is the owner's call (PLATFORM-FACTS 4.1). The build continues; the README discloses it.
+- At the live check (gate 5): consent for one private test workout (PLATFORM-FACTS section 2, Owner decisions), and
+  §8's layout if the routine-level note is not visible during a workout.
 
 ## Gates (stop only here)
 

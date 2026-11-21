@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/workouts/count",
+    "query": {}
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "workout_count": 10
+    }
+  }
+}

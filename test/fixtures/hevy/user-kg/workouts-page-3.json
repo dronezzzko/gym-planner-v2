@@ -1,0 +1,1570 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/workouts",
+    "query": {
+      "page": "3",
+      "pageSize": "10"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "page": 3,
+      "page_count": 3,
+      "workouts": [
+        {
+          "id": "07a09640-102c-4754-a5bd-d60cf8182de6",
+          "title": "Evening Workout",
+          "routine_id": null,
+          "description": "",
+          "start_time": "2026-07-17T18:30:11+00:00",
+          "end_time": "2026-07-17T19:12:40+00:00",
+          "updated_at": "2026-07-17T19:13:11.050Z",
+          "created_at": "2026-07-17T19:13:11.050Z",
+          "media": [],
+          "exercises": [
+            {
+              "index": 0,
+              "title": "Pull Up",
+              "notes": null,
+              "exercise_template_id": "1B2B1E7C",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 9,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "title": "Push Up",
+              "notes": null,
+              "exercise_template_id": "392887AA",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 25,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 22,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "failure",
+                  "weight_kg": null,
+                  "reps": 18,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "title": "Bulgarian Split Squat (Dumbbell)",
+              "notes": null,
+              "exercise_template_id": "B5D3A742",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 14,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 14,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 14,
+                  "reps": 9,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 3,
+              "title": "Crunch",
+              "notes": null,
+              "exercise_template_id": "DCF3B31B",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 30,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 30,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 25,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "12217489-2a1b-4e9e-a9c1-2ae7b1199513",
+          "title": "Lower",
+          "routine_id": "67acf6ba-b6ed-49a6-bfe0-aacda663417d",
+          "description": "",
+          "start_time": "2026-07-15T17:15:30+00:00",
+          "end_time": "2026-07-15T18:19:02+00:00",
+          "updated_at": "2026-07-15T18:19:24.016Z",
+          "created_at": "2026-07-15T18:19:24.016Z",
+          "media": [],
+          "exercises": [
+            {
+              "index": 0,
+              "title": "Squat (Barbell)",
+              "notes": "Missed the last set.",
+              "exercise_template_id": "D04AC939",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "warmup",
+                  "weight_kg": 40,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "warmup",
+                  "weight_kg": 60,
+                  "reps": 5,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 82.5,
+                  "reps": 5,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 3,
+                  "type": "normal",
+                  "weight_kg": 82.5,
+                  "reps": 5,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 4,
+                  "type": "normal",
+                  "weight_kg": 82.5,
+                  "reps": 0,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "title": "Romanian Deadlift (Barbell)",
+              "notes": null,
+              "exercise_template_id": "2B4B7310",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 72.5,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 72.5,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 72.5,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "title": "Leg Press (Machine)",
+              "notes": null,
+              "exercise_template_id": "C7973E0E",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 150,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 150,
+                  "reps": 11,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 150,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 3,
+              "title": "Lying Leg Curl (Machine)",
+              "notes": null,
+              "exercise_template_id": "B8127AD1",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 42.5,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 42.5,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 42.5,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 4,
+              "title": "Standing Calf Raise (Machine)",
+              "notes": null,
+              "exercise_template_id": "E05C2C38",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 60,
+                  "reps": 16,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 60,
+                  "reps": 15,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 60,
+                  "reps": 15,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 5,
+              "title": "Plank",
+              "notes": null,
+              "exercise_template_id": "C6C9B8A0",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": 60,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": 60,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 6,
+              "title": "Hanging Leg Raise",
+              "notes": null,
+              "exercise_template_id": "F8356514",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 11,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "7a621a55-de42-4471-bc70-5b978efe6b27",
+          "title": "Upper",
+          "routine_id": "8c78d01a-8bf0-4846-a21f-78ed5ebf1cc6",
+          "description": "",
+          "start_time": "2026-07-13T17:02:44+00:00",
+          "end_time": "2026-07-13T18:00:09+00:00",
+          "updated_at": "2026-07-13T18:00:23.861Z",
+          "created_at": "2026-07-13T18:00:23.861Z",
+          "media": [],
+          "exercises": [
+            {
+              "index": 0,
+              "title": "Bench Press (Barbell)",
+              "notes": null,
+              "exercise_template_id": "79D0BB3A",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "warmup",
+                  "weight_kg": 40,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 62.5,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 62.5,
+                  "reps": 7,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 3,
+                  "type": "normal",
+                  "weight_kg": 62.5,
+                  "reps": 7,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "title": "Bent Over Row (Barbell)",
+              "notes": null,
+              "exercise_template_id": "55E6546F",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 57.5,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 57.5,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 57.5,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "title": "Overhead Press (Barbell)",
+              "notes": null,
+              "exercise_template_id": "7B8D84E8",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 37.5,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 37.5,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 37.5,
+                  "reps": 7,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 3,
+              "title": "Lat Pulldown (Cable)",
+              "notes": null,
+              "exercise_template_id": "6A6C31A5",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 52.5,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 52.5,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 52.5,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 4,
+              "title": "Lateral Raise (Dumbbell)",
+              "notes": null,
+              "exercise_template_id": "422B08F1",
+              "superset_id": 0,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 8,
+                  "reps": 16,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 8,
+                  "reps": 15,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 8,
+                  "reps": 13,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 5,
+              "title": "Triceps Rope Pushdown",
+              "notes": null,
+              "exercise_template_id": "94B7239B",
+              "superset_id": 0,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 22.5,
+                  "reps": 13,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 22.5,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 22.5,
+                  "reps": 11,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 6,
+              "title": "Bicep Curl (Dumbbell)",
+              "notes": null,
+              "exercise_template_id": "37FCC2BB",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 10,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 10,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "failure",
+                  "weight_kg": 10,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "500a2061-4281-41ee-b0c2-ab76fa646bf3",
+          "title": "Evening Workout",
+          "routine_id": null,
+          "description": "",
+          "start_time": "2026-07-10T18:40:00+00:00",
+          "end_time": "2026-07-10T19:35:21+00:00",
+          "updated_at": "2026-07-10T19:36:01.847Z",
+          "created_at": "2026-07-10T19:36:01.847Z",
+          "media": [],
+          "exercises": [
+            {
+              "index": 0,
+              "title": "Pull Up (Weighted)",
+              "notes": null,
+              "exercise_template_id": "729237D1",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 10,
+                  "reps": 6,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 10,
+                  "reps": 6,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 10,
+                  "reps": 5,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "title": "Chest Dip (Weighted)",
+              "notes": null,
+              "exercise_template_id": "29472BE1",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 15,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 15,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 15,
+                  "reps": 7,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "title": "Incline Bench Press (Dumbbell)",
+              "notes": null,
+              "exercise_template_id": "07B38369",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 24,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 24,
+                  "reps": 9,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 24,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 3,
+              "title": "Single Arm Cable Row",
+              "notes": null,
+              "exercise_template_id": "D0C4A899",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 25,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 25,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 25,
+                  "reps": 11,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 4,
+              "title": "Farmers Walk",
+              "notes": null,
+              "exercise_template_id": "50C613D0",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 32,
+                  "reps": null,
+                  "distance_meters": 40,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 32,
+                  "reps": null,
+                  "distance_meters": 40,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c63d7913-d1ac-4262-8c24-86285c2db77b",
+          "title": "Lower",
+          "routine_id": "67acf6ba-b6ed-49a6-bfe0-aacda663417d",
+          "description": "",
+          "start_time": "2026-07-08T17:20:03+00:00",
+          "end_time": "2026-07-08T18:21:15+00:00",
+          "updated_at": "2026-07-08T18:21:40.851Z",
+          "created_at": "2026-07-08T18:21:40.851Z",
+          "media": [],
+          "exercises": [
+            {
+              "index": 0,
+              "title": "Squat (Barbell)",
+              "notes": null,
+              "exercise_template_id": "D04AC939",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "warmup",
+                  "weight_kg": 40,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "warmup",
+                  "weight_kg": 60,
+                  "reps": 5,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 80,
+                  "reps": 5,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 3,
+                  "type": "normal",
+                  "weight_kg": 80,
+                  "reps": 5,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 4,
+                  "type": "normal",
+                  "weight_kg": 80,
+                  "reps": 5,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "title": "Romanian Deadlift (Barbell)",
+              "notes": null,
+              "exercise_template_id": "2B4B7310",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 70,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 70,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 70,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "title": "Leg Press (Machine)",
+              "notes": null,
+              "exercise_template_id": "C7973E0E",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 140,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 140,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 140,
+                  "reps": 11,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 3,
+              "title": "Lying Leg Curl (Machine)",
+              "notes": null,
+              "exercise_template_id": "B8127AD1",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 40,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 40,
+                  "reps": 11,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 40,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 4,
+              "title": "Standing Calf Raise (Machine)",
+              "notes": null,
+              "exercise_template_id": "E05C2C38",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 60,
+                  "reps": 15,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 60,
+                  "reps": 15,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 60,
+                  "reps": 14,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 5,
+              "title": "Plank",
+              "notes": null,
+              "exercise_template_id": "C6C9B8A0",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": 60,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": 50,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 6,
+              "title": "Hanging Leg Raise",
+              "notes": null,
+              "exercise_template_id": "F8356514",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 9,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "947750d8-3f38-43f4-8b1e-3ac0d6ab2b0c",
+          "title": "Upper",
+          "routine_id": "8c78d01a-8bf0-4846-a21f-78ed5ebf1cc6",
+          "description": "",
+          "start_time": "2026-07-06T17:05:12+00:00",
+          "end_time": "2026-07-06T18:04:40+00:00",
+          "updated_at": "2026-07-06T18:04:57.379Z",
+          "created_at": "2026-07-06T18:04:57.379Z",
+          "media": [],
+          "exercises": [
+            {
+              "index": 0,
+              "title": "Bench Press (Barbell)",
+              "notes": null,
+              "exercise_template_id": "79D0BB3A",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "warmup",
+                  "weight_kg": 40,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 60,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 60,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 3,
+                  "type": "normal",
+                  "weight_kg": 60,
+                  "reps": 7,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "title": "Bent Over Row (Barbell)",
+              "notes": null,
+              "exercise_template_id": "55E6546F",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 55,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 55,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 55,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "title": "Overhead Press (Barbell)",
+              "notes": null,
+              "exercise_template_id": "7B8D84E8",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 37.5,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 37.5,
+                  "reps": 7,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 37.5,
+                  "reps": 6,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 3,
+              "title": "Lat Pulldown (Cable)",
+              "notes": null,
+              "exercise_template_id": "6A6C31A5",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 50,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 50,
+                  "reps": 11,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 50,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 4,
+              "title": "Lateral Raise (Dumbbell)",
+              "notes": null,
+              "exercise_template_id": "422B08F1",
+              "superset_id": 0,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 8,
+                  "reps": 15,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 8,
+                  "reps": 14,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 8,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 5,
+              "title": "Triceps Rope Pushdown",
+              "notes": null,
+              "exercise_template_id": "94B7239B",
+              "superset_id": 0,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 22.5,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 22.5,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 22.5,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            },
+            {
+              "index": 6,
+              "title": "Bicep Curl (Dumbbell)",
+              "notes": null,
+              "exercise_template_id": "37FCC2BB",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 10,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 10,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "failure",
+                  "weight_kg": 10,
+                  "reps": 9,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "rpe": null,
+                  "custom_metric": null
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

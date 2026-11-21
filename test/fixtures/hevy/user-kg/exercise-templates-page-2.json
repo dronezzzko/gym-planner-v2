@@ -1,0 +1,233 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "2",
+      "pageSize": "25"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "page": 2,
+      "page_count": 2,
+      "exercise_templates": [
+        {
+          "id": "2C37EC5E",
+          "title": "Pull Up (Assisted)",
+          "type": "bodyweight_assisted",
+          "primary_muscle_group": "lats",
+          "secondary_muscle_groups": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/00171201-Assisted-Pull-up_Back_thumbnail@3x.jpg"
+        },
+        {
+          "id": "729237D1",
+          "title": "Pull Up (Weighted)",
+          "type": "bodyweight_weighted",
+          "primary_muscle_group": "lats",
+          "secondary_muscle_groups": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/08411201-Weighted-Pull-Up_Back_thumbnail_@3x.jpg"
+        },
+        {
+          "id": "392887AA",
+          "title": "Push Up",
+          "type": "reps_only",
+          "primary_muscle_group": "chest",
+          "secondary_muscle_groups": [
+            "triceps",
+            "shoulders"
+          ],
+          "equipment": "none",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/06621201-Push-up-m_Chest_thumbnail@3x.jpg"
+        },
+        {
+          "id": "2B4B7310",
+          "title": "Romanian Deadlift (Barbell)",
+          "type": "weight_reps",
+          "primary_muscle_group": "hamstrings",
+          "secondary_muscle_groups": [
+            "glutes",
+            "lower_back",
+            "upper_back",
+            "lats"
+          ],
+          "equipment": "barbell",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/00851201-Barbell-Romanian-Deadlift_Hips-FIX_thumbnail_@3x.jpg"
+        },
+        {
+          "id": "AC1BB830",
+          "title": "Running",
+          "type": "distance_duration",
+          "primary_muscle_group": "cardio",
+          "secondary_muscle_groups": [],
+          "equipment": "none",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/52301201-Long-Distance-Running_Cardio_thumbnail_@3x.jpg"
+        },
+        {
+          "id": "0393F233",
+          "title": "Seated Cable Row - V Grip (Cable)",
+          "type": "weight_reps",
+          "primary_muscle_group": "upper_back",
+          "secondary_muscle_groups": [
+            "lats",
+            "biceps",
+            "forearms"
+          ],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/26611201-Cable-Seated-Row-with-V-bar_Back_thumbnail_@3x.jpg"
+        },
+        {
+          "id": "062AB91A",
+          "title": "Seated Calf Raise",
+          "type": "weight_reps",
+          "primary_muscle_group": "calves",
+          "secondary_muscle_groups": [],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/05941201-Lever-Seated-Calf-Raise-(plate-loaded)_thumbnail@3x.jpg"
+        },
+        {
+          "id": "11A123F3",
+          "title": "Seated Leg Curl (Machine)",
+          "type": "weight_reps",
+          "primary_muscle_group": "hamstrings",
+          "secondary_muscle_groups": [
+            "calves"
+          ],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/05991201-Lever-Seated-Leg-Curl_Thighs_thumbnail@3x.jpg"
+        },
+        {
+          "id": "878CD1D0",
+          "title": "Shoulder Press (Dumbbell)",
+          "type": "weight_reps",
+          "primary_muscle_group": "shoulders",
+          "secondary_muscle_groups": [
+            "triceps"
+          ],
+          "equipment": "dumbbell",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/04051201-Dumbbell-Seated-Shoulder-Press_Shoulders_thumbnail@3x.jpg"
+        },
+        {
+          "id": "D0C4A899",
+          "title": "Single Arm Cable Row",
+          "type": "weight_reps",
+          "primary_muscle_group": "upper_back",
+          "secondary_muscle_groups": [
+            "lats",
+            "biceps",
+            "forearms"
+          ],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/75641201-Cable-Split-Stance-Single-Arm-Row-(male)_Back_thumbnail_@3x.jpg"
+        },
+        {
+          "id": "D04AC939",
+          "title": "Squat (Barbell)",
+          "type": "weight_reps",
+          "primary_muscle_group": "quadriceps",
+          "secondary_muscle_groups": [
+            "hamstrings",
+            "glutes"
+          ],
+          "equipment": "barbell",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/00431201-Barbell-Full-Squat_Thighs_thumbnail@3x.jpg"
+        },
+        {
+          "id": "4377A52B",
+          "title": "Stair Machine (Floors)",
+          "type": "floors_duration",
+          "primary_muscle_group": "cardio",
+          "secondary_muscle_groups": [],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/23111201-Walking-on-Stepmill_Cardio_thumbnail@3x.jpg"
+        },
+        {
+          "id": "4377A52C",
+          "title": "Stair Machine (Steps)",
+          "type": "steps_duration",
+          "primary_muscle_group": "cardio",
+          "secondary_muscle_groups": [],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/23111201-Walking-on-Stepmill_Cardio_thumbnail@3x.jpg"
+        },
+        {
+          "id": "E05C2C38",
+          "title": "Standing Calf Raise (Machine)",
+          "type": "weight_reps",
+          "primary_muscle_group": "calves",
+          "secondary_muscle_groups": [],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/06051201-Lever-Standing-Calf-Raise_Calves_thumbnail@3x.jpg"
+        },
+        {
+          "id": "94B7239B",
+          "title": "Triceps Rope Pushdown",
+          "type": "weight_reps",
+          "primary_muscle_group": "triceps",
+          "secondary_muscle_groups": [],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/02001201-Cable-Pushdown-(with-rope-attachment)_Upper-Arms-FIX_thumbnail_@3x.jpg"
+        },
+        {
+          "id": "32HKJ34K",
+          "title": "Walking Lunge",
+          "type": "reps_only",
+          "primary_muscle_group": "quadriceps",
+          "secondary_muscle_groups": [
+            "glutes",
+            "hamstrings"
+          ],
+          "equipment": "none",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/14601201-Walking-Lunge-Male_Hips_thumbnail@3x.jpg"
+        },
+        {
+          "id": "bfda897f-3734-4a6b-838e-d7128c2388de",
+          "title": "Wall Tibialis Raise",
+          "type": "reps_only",
+          "primary_muscle_group": "other",
+          "secondary_muscle_groups": [],
+          "equipment": "none",
+          "is_custom": true,
+          "thumbnail_url": null
+        },
+        {
+          "id": "79EF4E4F",
+          "title": "Warm Up",
+          "type": "duration",
+          "primary_muscle_group": "full_body",
+          "secondary_muscle_groups": [],
+          "equipment": "none",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/98311201-Standing-Alternating-Arms-Swing-(male)_Stretching_thumbnail_@3x.jpg"
+        }
+      ]
+    }
+  }
+}

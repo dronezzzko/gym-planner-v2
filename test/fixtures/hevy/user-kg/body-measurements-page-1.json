@@ -1,0 +1,55 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/body_measurements",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "page": 1,
+      "page_count": 1,
+      "body_measurements": [
+        {
+          "id": 4410021,
+          "weight_kg": 81.4,
+          "date": "2026-11-15",
+          "created_at": "2026-11-15T07:02:11.204Z"
+        },
+        {
+          "id": 4410020,
+          "weight_kg": 82.1,
+          "date": "2026-11-01",
+          "created_at": "2026-11-01T07:15:40.871Z"
+        },
+        {
+          "id": 4410019,
+          "fat_percent": 19.5,
+          "date": "2026-10-18",
+          "created_at": "2026-10-18T08:01:09.330Z"
+        },
+        {
+          "id": 4410018,
+          "weight_kg": 83,
+          "date": "2026-10-12",
+          "created_at": "2026-10-12T06:58:52.016Z"
+        },
+        {
+          "id": 4410017,
+          "weight_kg": 80.2,
+          "date": "2026-08-02",
+          "created_at": "2026-08-02T07:30:27.645Z"
+        },
+        {
+          "id": 4410015,
+          "weight_kg": 81,
+          "date": "2026-07-05",
+          "created_at": "2026-07-05T07:44:18.502Z"
+        }
+      ]
+    }
+  }
+}

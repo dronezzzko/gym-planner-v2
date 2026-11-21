@@ -1,0 +1,1476 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/routines",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "page": 1,
+      "page_count": 1,
+      "routines": [
+        {
+          "id": "787f9088-eb5a-476c-9cc1-9967b7b20585",
+          "title": "Day 1 - Squat focus",
+          "folder_id": 2210457,
+          "updated_at": "2026-11-19T21:10:04.152Z",
+          "created_at": "2026-11-19T21:10:04.152Z",
+          "exercises": [
+            {
+              "index": 0,
+              "title": "Squat (Barbell)",
+              "notes": "DO: 3 x 6-10 after one warm-up set, stop 1-2 reps before failure. Rest 3 min.\nHOW: Bar on the upper back, brace before each rep. Sit between the hips, knees track over the toes.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.\nSWAP: Leg Press (Machine) / Goblet Squat",
+              "exercise_template_id": "D04AC939",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "warmup",
+                  "weight_kg": 40,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 8,
+                    "end": 8
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 70,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 70,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                },
+                {
+                  "index": 3,
+                  "type": "normal",
+                  "weight_kg": 70,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                }
+              ],
+              "rest_seconds": 180
+            },
+            {
+              "index": 1,
+              "title": "Bench Press (Barbell)",
+              "notes": "DO: 3 x 6-10, stop 1-2 reps before failure. Rest 2.5 min.\nHOW: Shoulder blades back and down, feet planted. Touch the lower chest, press up and slightly back.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.\nSWAP: Incline Bench Press (Dumbbell) / Chest Press (Machine)",
+              "exercise_template_id": "79D0BB3A",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 57.5,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 57.5,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 57.5,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                }
+              ],
+              "rest_seconds": 150
+            },
+            {
+              "index": 2,
+              "title": "Seated Cable Row - V Grip (Cable)",
+              "notes": "DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min. First session: find a weight you can move for 10 clean reps.\nHOW: Chest up, pull the handle to the lower ribs, pause, return slowly.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Single Arm Cable Row / Bent Over Row (Barbell)",
+              "exercise_template_id": "0393F233",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 8,
+                    "end": 12
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 8,
+                    "end": 12
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 8,
+                    "end": 12
+                  }
+                }
+              ],
+              "rest_seconds": 120
+            },
+            {
+              "index": 3,
+              "title": "Lateral Raise (Dumbbell)",
+              "notes": "DO: 3 x 12-20 in a superset with Face Pull, stop 1-2 reps before failure. Go straight to Face Pull.\nHOW: Lean forward slightly, lead with the elbows, stop at shoulder height.\nPROGRESS: all sets at 20 -> add 1 kg per dumbbell, restart at 12.\nSWAP: Lateral Raise (Cable)",
+              "exercise_template_id": "422B08F1",
+              "superset_id": 0,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 8,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 12,
+                    "end": 20
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 8,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 12,
+                    "end": 20
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 8,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 12,
+                    "end": 20
+                  }
+                }
+              ],
+              "rest_seconds": 0
+            },
+            {
+              "index": 4,
+              "title": "Face Pull",
+              "notes": "DO: 3 x 12-20 after each Lateral Raise set, stop 1-2 reps before failure. Rest 90 s after this one. First session: find a weight for 15 clean reps.\nHOW: Rope at face height, pull towards the eyes with the elbows high.\nPROGRESS: all sets at 20 -> add one plate, restart at 12.\nSWAP: Incline Cable Y Raise",
+              "exercise_template_id": "BE640BA0",
+              "superset_id": 0,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 12,
+                    "end": 20
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 12,
+                    "end": 20
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 12,
+                    "end": 20
+                  }
+                }
+              ],
+              "rest_seconds": 90
+            }
+          ]
+        },
+        {
+          "id": "23e2f790-72b0-4f09-99e1-4cb4589dd4cb",
+          "title": "Day 2 - Hinge focus",
+          "folder_id": 2210457,
+          "updated_at": "2026-11-19T21:10:06.604Z",
+          "created_at": "2026-11-19T21:10:06.604Z",
+          "exercises": [
+            {
+              "index": 0,
+              "title": "Romanian Deadlift (Barbell)",
+              "notes": "DO: 3 x 6-10, stop 2 reps before failure. Rest 2.5 min.\nHOW: Soft knees, push the hips back, bar close to the legs. Stop when the hips stop moving back.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.\nSWAP: Romanian Deadlift (Dumbbell) / Lying Leg Curl (Machine)",
+              "exercise_template_id": "2B4B7310",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 70,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 70,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 70,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                }
+              ],
+              "rest_seconds": 150
+            },
+            {
+              "index": 1,
+              "title": "Incline Bench Press (Dumbbell)",
+              "notes": "DO: 3 x 8-12 with the weight per dumbbell, stop 1-2 reps before failure. Rest 2 min.\nHOW: Bench at about 30 degrees, lower to the upper chest, press up and in.\nPROGRESS: all sets at 12 -> add 2 kg per dumbbell, restart at 8.\nSWAP: Bench Press (Barbell) / Chest Press (Machine)",
+              "exercise_template_id": "07B38369",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 22,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 8,
+                    "end": 12
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 22,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 8,
+                    "end": 12
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 22,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 8,
+                    "end": 12
+                  }
+                }
+              ],
+              "rest_seconds": 120
+            },
+            {
+              "index": 2,
+              "title": "Single Arm Cable Row",
+              "notes": "DO: 3 x 10-15 for each side, stop 1-2 reps before failure. Rest 90 s.\nHOW: Brace on the free hand, pull the elbow towards the hip, full stretch at the front.\nPROGRESS: all sets at 15 -> add 2.5 kg, restart at 10.\nSWAP: Seated Cable Row - V Grip (Cable)",
+              "exercise_template_id": "D0C4A899",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 25,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 25,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 25,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                }
+              ],
+              "rest_seconds": 90
+            },
+            {
+              "index": 3,
+              "title": "Leg Extension (Machine)",
+              "notes": "DO: 3 x 10-15, stop 1-2 reps before failure. Rest 90 s. First session: find a weight for 12 clean reps.\nHOW: Knee in line with the machine axis, pause at the top, lower slowly.\nPROGRESS: all sets at 15 -> add 5 kg, restart at 10.\nSWAP: Leg Press (Machine)",
+              "exercise_template_id": "75A4F6C4",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                }
+              ],
+              "rest_seconds": 90
+            },
+            {
+              "index": 4,
+              "title": "Bicep Curl (Dumbbell)",
+              "notes": "DO: 3 x 10-15 in a superset with Triceps Rope Pushdown, stop 1-2 reps before failure.\nHOW: Elbows still at the sides, no swing.\nPROGRESS: all sets at 15 -> add 1 kg per dumbbell, restart at 10.\nSWAP: Bicep Curl (Cable)",
+              "exercise_template_id": "37FCC2BB",
+              "superset_id": 0,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 10,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 10,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 10,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                }
+              ],
+              "rest_seconds": 0
+            },
+            {
+              "index": 5,
+              "title": "Triceps Rope Pushdown",
+              "notes": "DO: 3 x 10-15 after each curl set, stop 1-2 reps before failure. Rest 90 s after this one.\nHOW: Elbows pinned, spread the rope at the bottom.\nPROGRESS: all sets at 15 -> add 2.5 kg, restart at 10.\nSWAP: Triceps Pushdown",
+              "exercise_template_id": "94B7239B",
+              "superset_id": 0,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 22.5,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 22.5,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 22.5,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                }
+              ],
+              "rest_seconds": 90
+            }
+          ]
+        },
+        {
+          "id": "40267fe4-3c6b-4259-a2d3-5557ac8dd643",
+          "title": "Day 3 - Press focus",
+          "folder_id": 2210457,
+          "updated_at": "2026-11-19T21:10:08.925Z",
+          "created_at": "2026-11-19T21:10:08.925Z",
+          "exercises": [
+            {
+              "index": 0,
+              "title": "Leg Press (Machine)",
+              "notes": "DO: 3 x 10-15, stop 1-2 reps before failure. Rest 2.5 min.\nHOW: Feet mid-platform, lower until the hips start to tuck, press through the whole foot.\nPROGRESS: all sets at 15 -> add 10 kg, restart at 10.\nSWAP: Hack Squat (Machine) / Goblet Squat",
+              "exercise_template_id": "C7973E0E",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 120,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 120,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 120,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                }
+              ],
+              "rest_seconds": 150
+            },
+            {
+              "index": 1,
+              "title": "Overhead Press (Barbell)",
+              "notes": "DO: 3 x 6-10, stop 1-2 reps before failure. Rest 2.5 min.\nHOW: Squeeze the glutes, bar from the collarbone to over the mid-foot, head through at the top.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.\nSWAP: Shoulder Press (Dumbbell)",
+              "exercise_template_id": "7B8D84E8",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 35,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 35,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 35,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                }
+              ],
+              "rest_seconds": 150
+            },
+            {
+              "index": 2,
+              "title": "Pull Up (Assisted)",
+              "notes": "DO: 3 x 6-10, stop 1-2 reps before failure. Rest 2 min. The weight is the assistance: less assistance is harder.\nHOW: Full hang at the bottom, chest to the bar.\nPROGRESS: all sets at 10 -> take 5 kg of assistance off, restart at 6.\nSWAP: Lat Pulldown (Cable)",
+              "exercise_template_id": "2C37EC5E",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 15,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 15,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 15,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 6,
+                    "end": 10
+                  }
+                }
+              ],
+              "rest_seconds": 120
+            },
+            {
+              "index": 3,
+              "title": "Lying Leg Curl (Machine)",
+              "notes": "DO: 3 x 10-15, stop 1-2 reps before failure. Rest 90 s.\nHOW: Hips down on the pad, curl fully, lower slowly.\nPROGRESS: all sets at 15 -> add 2.5 kg, restart at 10.\nSWAP: Seated Leg Curl (Machine)",
+              "exercise_template_id": "B8127AD1",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 40,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 40,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 40,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                }
+              ],
+              "rest_seconds": 90
+            },
+            {
+              "index": 4,
+              "title": "Seated Calf Raise",
+              "notes": "DO: 3 x 12-20, stop 1-2 reps before failure. Rest 60 s. First session: find a weight for 15 clean reps.\nHOW: Pause one second in the deep stretch, then rise fully.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Standing Calf Raise (Machine)",
+              "exercise_template_id": "062AB91A",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 12,
+                    "end": 20
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 12,
+                    "end": 20
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 12,
+                    "end": 20
+                  }
+                }
+              ],
+              "rest_seconds": 60
+            },
+            {
+              "index": 5,
+              "title": "Plank",
+              "notes": "DO: 2 x 45 s holds. Rest 60 s.\nHOW: Elbows under the shoulders, ribs down, squeeze the glutes.\nPROGRESS: both holds at 60 s -> move to a harder variation.\nSWAP: Hanging Leg Raise",
+              "exercise_template_id": "C6C9B8A0",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": 45,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": 45,
+                  "custom_metric": null
+                }
+              ],
+              "rest_seconds": 60
+            }
+          ]
+        },
+        {
+          "id": "8c78d01a-8bf0-4846-a21f-78ed5ebf1cc6",
+          "title": "Upper",
+          "folder_id": null,
+          "updated_at": "2026-11-18T18:27:02.321Z",
+          "created_at": "2026-06-30T19:12:44.532Z",
+          "exercises": [
+            {
+              "index": 0,
+              "title": "Bench Press (Barbell)",
+              "notes": "Pause on the chest.",
+              "exercise_template_id": "79D0BB3A",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "warmup",
+                  "weight_kg": 30,
+                  "reps": 10,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 62.5,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 62.5,
+                  "reps": 7,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 3,
+                  "type": "normal",
+                  "weight_kg": 62.5,
+                  "reps": 6,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                }
+              ],
+              "rest_seconds": 180
+            },
+            {
+              "index": 1,
+              "title": "Bent Over Row (Barbell)",
+              "notes": null,
+              "exercise_template_id": "55E6546F",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 55,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 55,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 55,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                }
+              ],
+              "rest_seconds": 120
+            },
+            {
+              "index": 2,
+              "title": "Overhead Press (Barbell)",
+              "notes": null,
+              "exercise_template_id": "7B8D84E8",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 37.5,
+                  "reps": 7,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 37.5,
+                  "reps": 6,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 37.5,
+                  "reps": 6,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                }
+              ],
+              "rest_seconds": 120
+            },
+            {
+              "index": 3,
+              "title": "Lat Pulldown (Cable)",
+              "notes": null,
+              "exercise_template_id": "6A6C31A5",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 45,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 8,
+                    "end": 12
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 45,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 8,
+                    "end": 12
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 45,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 8,
+                    "end": 12
+                  }
+                }
+              ],
+              "rest_seconds": 90
+            },
+            {
+              "index": 4,
+              "title": "Lateral Raise (Dumbbell)",
+              "notes": null,
+              "exercise_template_id": "422B08F1",
+              "superset_id": 0,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 8,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 12,
+                    "end": 20
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 8,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 12,
+                    "end": 20
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 8,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 12,
+                    "end": 20
+                  }
+                }
+              ],
+              "rest_seconds": 0
+            },
+            {
+              "index": 5,
+              "title": "Triceps Rope Pushdown",
+              "notes": null,
+              "exercise_template_id": "94B7239B",
+              "superset_id": 0,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 20,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 20,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "dropset",
+                  "weight_kg": 12.5,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                }
+              ],
+              "rest_seconds": 90
+            },
+            {
+              "index": 6,
+              "title": "Bicep Curl (Dumbbell)",
+              "notes": null,
+              "exercise_template_id": "37FCC2BB",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 10,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 10,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "failure",
+                  "weight_kg": 10,
+                  "reps": 11,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                }
+              ],
+              "rest_seconds": 60
+            }
+          ]
+        },
+        {
+          "id": "67acf6ba-b6ed-49a6-bfe0-aacda663417d",
+          "title": "Lower",
+          "folder_id": null,
+          "updated_at": "2026-11-16T18:22:06.889Z",
+          "created_at": "2026-06-30T19:20:03.076Z",
+          "exercises": [
+            {
+              "index": 0,
+              "title": "Squat (Barbell)",
+              "notes": "Belt on the top sets.",
+              "exercise_template_id": "D04AC939",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "warmup",
+                  "weight_kg": 40,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 75,
+                  "reps": 5,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 75,
+                  "reps": 5,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 3,
+                  "type": "normal",
+                  "weight_kg": 75,
+                  "reps": 5,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                }
+              ],
+              "rest_seconds": 180
+            },
+            {
+              "index": 1,
+              "title": "Romanian Deadlift (Barbell)",
+              "notes": null,
+              "exercise_template_id": "2B4B7310",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 67.5,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 67.5,
+                  "reps": 8,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 67.5,
+                  "reps": 7,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                }
+              ],
+              "rest_seconds": 150
+            },
+            {
+              "index": 2,
+              "title": "Leg Press (Machine)",
+              "notes": null,
+              "exercise_template_id": "C7973E0E",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 120,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 120,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 120,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": 15
+                  }
+                }
+              ],
+              "rest_seconds": 120
+            },
+            {
+              "index": 3,
+              "title": "Lying Leg Curl (Machine)",
+              "notes": null,
+              "exercise_template_id": "B8127AD1",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 35,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": null
+                  }
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 35,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": null
+                  }
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 35,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null,
+                  "rep_range": {
+                    "start": 10,
+                    "end": null
+                  }
+                }
+              ],
+              "rest_seconds": 90
+            },
+            {
+              "index": 4,
+              "title": "Standing Calf Raise (Machine)",
+              "notes": null,
+              "exercise_template_id": "E05C2C38",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": 60,
+                  "reps": 15,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": 60,
+                  "reps": 15,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": 60,
+                  "reps": 15,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                }
+              ],
+              "rest_seconds": 60
+            },
+            {
+              "index": 5,
+              "title": "Plank",
+              "notes": null,
+              "exercise_template_id": "C6C9B8A0",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": 60,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": null,
+                  "distance_meters": null,
+                  "duration_seconds": 60,
+                  "custom_metric": null
+                }
+              ],
+              "rest_seconds": 60
+            },
+            {
+              "index": 6,
+              "title": "Hanging Leg Raise",
+              "notes": null,
+              "exercise_template_id": "F8356514",
+              "superset_id": null,
+              "sets": [
+                {
+                  "index": 0,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 1,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 12,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                },
+                {
+                  "index": 2,
+                  "type": "normal",
+                  "weight_kg": null,
+                  "reps": 11,
+                  "distance_meters": null,
+                  "duration_seconds": null,
+                  "custom_metric": null
+                }
+              ],
+              "rest_seconds": null
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

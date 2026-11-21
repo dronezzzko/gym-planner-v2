@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/routines/5b2ab5ff-3577-42c2-a208-dc0551a7797b",
+    "query": {}
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "error": "Routine not found"
+    }
+  }
+}

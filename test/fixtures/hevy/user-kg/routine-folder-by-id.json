@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/routine_folders/2210457",
+    "query": {}
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": 2210457,
+      "index": 0,
+      "title": "Full Body 3x - v1",
+      "updated_at": "2026-11-19T21:10:02.311Z",
+      "created_at": "2026-11-19T21:10:02.311Z"
+    }
+  }
+}
