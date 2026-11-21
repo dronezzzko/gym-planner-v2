@@ -26,12 +26,18 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 ## Running
 
 - `wf_ae13ebd9-21c` stage1b-2a-design: generator judge, then `docs/DESIGN.md`, `schemas/*.json`, adversarial review and fix rounds.
-- `wf_388c3465-43b` stage3a-candidates: the database candidate list in `.tmp/db/candidates.json` (started early; it uses
-  only the judged taxonomy design, the catalog and the registry), independent coverage check, fix rounds.
+- Done: `wf_388c3465-43b` stage3a-candidates: `.tmp/db/candidates.json`, 182 candidates (179 mapped to Hevy built-ins,
+  3 flagged), all 46 coverage units pass on the candidates' flags; 12 entry-level findings left for the slice
+  authors in `.tmp/db/candidate-findings.json` (exact joint/requires coverage, Cavaliere cautions, principle-level
+  sources for 71 ratings, joint-friendly flags, archived-id aliases, snake_case ids per the entry schema).
 
 ## Next
 
-- When both finish: the lead spot-checks the registry (weighted toward named attributions), then Stage 2 track B:
+- Plan for Stages 3-4 (from DESIGN.md section 14): workflow A = waves 1-4 (S4-01, S3-01, S4-17, S3-02, S4-02, S4-18,
+  S4-08, S3-03, S4-07, S4-09, their test packages and reviews) plus the pilot slice push-horizontal; workflow B = the
+  other 7 slices and waves 5-8; workflow C = S4-16 CLI, S3-12 manifest, S4-19 e2e/persona tests, full-suite fix loop.
+  The rules file (`data/rules.json`, Stage 2B) runs alongside workflow A.
+- Done earlier: the lead spot-check of the registry (weighted toward named attributions), then Stage 2 track B:
   the rules file drafted from the registry against `schemas/rules.schema.json`, reviewed independently; Stage 1 and
   Stage 2 exit checks; commit; then Stages 3 and 4 (disjoint files, can overlap).
 - `tools/live-probe.mjs` is a build-time GET-only probe; Stage 4 rebuilds it on the engine client or removes it.

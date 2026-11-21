@@ -1,0 +1,1362 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gym-planner:schema:plan",
+  "title": "Plan file (plan/1)",
+  "description": "plans/<plan-id>/plan.json, the head version of one plan (DESIGN.md 6c; it merges [SYN 4.3] and [PRO 4.1 to 4.7]). prescription is what a rollback restores and what header.contentHash covers; hevy and runtime are never rolled back [PRO 2.17]. Loads are integers C (hundredths of the display unit) and bp values are integers out of 10,000. The embedded profile is validated against schemas/profile.schema.json by the plan loader, because a schema may only use local $ref. Hashes, cross-references between keys and records, invariants [PRO 2.3] and the validator checks (DESIGN.md section 9) are checked in code.",
+  "type": "object",
+  "required": ["schema", "planId", "name", "header", "versions", "profile", "prescription", "hevy", "notes", "runtime", "validation", "changelog"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "Format tag.",
+      "const": "plan/1"
+    },
+    "planId": {
+      "description": "Slug of the plan name, unique among the user's plans (DESIGN.md 4.14 newPlanId).",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "name": {
+      "description": "Plan name; equals profile.planName and is the Hevy folder title.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[^\\r\\n]*$"
+    },
+    "header": {
+      "description": "Version header [PRO 4.6], [PRO 2.17].",
+      "type": "object",
+      "required": ["version", "parentVersion", "kind", "source", "rollbackOf", "createdAt", "appliedAt", "contentHash", "parentHash", "engineVersion", "noteVersion", "verification"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "description": "Version number of this head, from 1.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "parentVersion": {
+          "description": "Version this one was derived from, or null for version 1.",
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "kind": {
+          "description": "prescription when the structure or a rendered payload changed apart from the routine note's version label, state otherwise (DESIGN.md 10.3).",
+          "enum": ["prescription", "state"]
+        },
+        "noteVersion": {
+          "description": "The plan version the routine notes name (\"<plan name> v<noteVersion>\", BRIEF §8): version when kind is prescription, else the parent's noteVersion, so a state version never changes a routine note and never causes a write (DESIGN.md 10.3).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "verification": {
+          "description": "Read-back result of the apply that committed this version (DESIGN.md 7.5): verified when every written routine matched, unverified when any written routine mismatched or its outcome stayed unknown (listed per session in runtime.pushed), not_written when the version needed no Hevy write or the plan is local-only.",
+          "enum": ["verified", "unverified", "not_written"]
+        },
+        "source": {
+          "description": "What produced the version.",
+          "enum": ["build", "recalc", "rollback", "rebuild"]
+        },
+        "rollbackOf": {
+          "description": "Target version of a rollback, else null.",
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "createdAt": {
+          "description": "When the version was created.",
+          "$ref": "#/$defs/dateTime"
+        },
+        "appliedAt": {
+          "description": "When the version was applied, or null.",
+          "$ref": "#/$defs/dateTimeOrNull"
+        },
+        "contentHash": {
+          "description": "contentHash of the prescription part.",
+          "$ref": "#/$defs/hash"
+        },
+        "parentHash": {
+          "description": "contentHash of the parent's prescription, or null for version 1.",
+          "$ref": "#/$defs/hashOrNull"
+        },
+        "engineVersion": {
+          "description": "Engine version that wrote it.",
+          "$ref": "#/$defs/semver"
+        }
+      }
+    },
+    "versions": {
+      "description": "Versions of the data the plan was built from (BRIEF §7 \"database and rules versions\").",
+      "type": "object",
+      "required": ["database", "rules", "taxonomy", "phrasebook"],
+      "additionalProperties": false,
+      "properties": {
+        "database": {
+          "description": "Exercise database version and hash.",
+          "$ref": "#/$defs/versionAndHash"
+        },
+        "rules": {
+          "description": "Rules file version and hash.",
+          "$ref": "#/$defs/versionAndHash"
+        },
+        "taxonomy": {
+          "description": "Taxonomy version.",
+          "type": "object",
+          "required": ["version"],
+          "additionalProperties": false,
+          "properties": {
+            "version": { "description": "taxonomyVersion of data/taxonomy.json.", "$ref": "#/$defs/semver" }
+          }
+        },
+        "phrasebook": {
+          "description": "The plan's phrasebook (DESIGN.md 10.4), or null for English.",
+          "type": ["object", "null"],
+          "required": ["lang", "hash"],
+          "additionalProperties": false,
+          "properties": {
+            "lang": { "description": "BCP 47 tag of the phrasebook.", "$ref": "#/$defs/languageTag" },
+            "hash": { "description": "contentHash of plans/<plan-id>/phrasebook.json.", "$ref": "#/$defs/hash" }
+          }
+        }
+      }
+    },
+    "profile": {
+      "description": "The confirmed profile (personal; local only). Open here: any key is allowed by this schema, and the plan loader validates the whole object against schemas/profile.schema.json.",
+      "type": "object",
+      "required": ["schema"],
+      "additionalProperties": true,
+      "properties": {
+        "schema": {
+          "description": "Format tag of the embedded profile.",
+          "const": "profile/1"
+        }
+      }
+    },
+    "prescription": {
+      "description": "The part a rollback restores and header.contentHash covers [PRO 2.17].",
+      "type": "object",
+      "required": ["sessions", "tracks", "overlays", "planState"],
+      "additionalProperties": false,
+      "properties": {
+        "sessions": {
+          "description": "Sessions in order; one Hevy routine each.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/session" }
+        },
+        "tracks": {
+          "description": "Progression tracks keyed by track id [PRO 4.1].",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^tr-.+-[1-9][0-9]*$": {
+              "description": "Track; its trackId equals the key (checked in code).",
+              "$ref": "#/$defs/track"
+            }
+          }
+        },
+        "overlays": {
+          "description": "Active overlays keyed by overlay id [PRO 4.3].",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^ov-[0-9]{4,}$": {
+              "description": "Overlay.",
+              "$ref": "#/$defs/overlay"
+            }
+          }
+        },
+        "planState": {
+          "description": "Derived plan state stored for the preview [PRO 4.3], [PRO 2.3].",
+          "type": "object",
+          "required": ["state", "lastEasyWeekEnd", "lastVolumeChange", "overlayHistory"],
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "description": "ACTIVE; EASY_WEEK while a plan-scope easy-week overlay is active; REENTRY while any track has a ceiling from a gap.",
+              "enum": ["ACTIVE", "EASY_WEEK", "REENTRY"]
+            },
+            "lastEasyWeekEnd": {
+              "description": "When the last easy week ended, or null.",
+              "$ref": "#/$defs/dateTimeOrNull"
+            },
+            "lastVolumeChange": {
+              "description": "When weekly volume last changed through VOLUME_UP, or null.",
+              "$ref": "#/$defs/dateTimeOrNull"
+            },
+            "overlayHistory": {
+              "description": "Overlays that ended, oldest first.",
+              "type": "array",
+              "items": { "$ref": "#/$defs/overlay" }
+            }
+          }
+        }
+      }
+    },
+    "hevy": {
+      "description": "Hevy ids, recorded the moment Hevy returns them; never rolled back.",
+      "type": "object",
+      "required": ["mode", "folderId", "folderTitle", "bindings", "retired", "customTemplates"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "description": "hevy, or local-only when the plan is typed into Hevy by hand.",
+          "enum": ["hevy", "local-only"]
+        },
+        "folderId": {
+          "description": "Hevy routine folder id, or null (local-only, or not created yet).",
+          "type": ["number", "null"]
+        },
+        "folderTitle": {
+          "description": "Folder title (the plan name), or null.",
+          "type": ["string", "null"]
+        },
+        "bindings": {
+          "description": "Session key to its Hevy routine.",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[A-Z]$": {
+              "description": "Binding of one session.",
+              "type": "object",
+              "required": ["routineId", "routineIdHistory", "status"],
+              "additionalProperties": false,
+              "properties": {
+                "routineId": {
+                  "description": "Current Hevy routine id.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "routineIdHistory": {
+                  "description": "Earlier routine ids that held this session (recreated or reused routines), so old workouts still match [SYN 2.3.3].",
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": { "description": "Routine id.", "type": "string", "minLength": 1 }
+                },
+                "status": {
+                  "description": "active; retired; deleted when Hevy reports the routine deleted and the user has not answered [SYN 2.3.10].",
+                  "enum": ["active", "retired", "deleted"]
+                }
+              }
+            }
+          }
+        },
+        "retired": {
+          "description": "Routines this plan retired, keyed by routine id [PRO 2.18]; the user deletes them in the app.",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^.+$": {
+              "description": "One retired routine.",
+              "type": "object",
+              "required": ["formerKey", "title", "retiredIn"],
+              "additionalProperties": false,
+              "properties": {
+                "formerKey": { "description": "Session key it held.", "$ref": "#/$defs/sessionKey" },
+                "title": { "description": "Title written at retirement (RETIRED - <title>).", "type": "string", "minLength": 1 },
+                "retiredIn": { "description": "Version that retired it.", "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "customTemplates": {
+          "description": "Custom templates created for unresolved entries, entry id to template id (per-user, never shared data; H-EX-5).",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{2,47}$": {
+              "description": "Hevy template id.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "notes": {
+      "description": "Note settings (DESIGN.md section 10).",
+      "type": "object",
+      "required": ["language", "budgetChars", "phrasebookHash"],
+      "additionalProperties": false,
+      "properties": {
+        "language": { "description": "BCP 47 tag the notes are written in.", "$ref": "#/$defs/languageTag" },
+        "budgetChars": {
+          "description": "Exercise-note budget in UTF-16 code units in force (rules notes.exerciseBudgetChars).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "phrasebookHash": {
+          "description": "Hash of the phrasebook used, or null for English.",
+          "$ref": "#/$defs/hashOrNull"
+        }
+      }
+    },
+    "runtime": {
+      "description": "Runtime state [SYN 4.3], [PRO 4.2 to 4.4]; never rolled back.",
+      "type": "object",
+      "required": ["runCounter", "activeFrom", "ledger", "exposures", "decisions", "pushed", "sync", "proposals", "questions", "snoozes"],
+      "additionalProperties": false,
+      "properties": {
+        "runCounter": {
+          "description": "Number of the last run; run ids are run-0001, run-0002 and so on.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "activeFrom": {
+          "description": "First apply; workouts that started earlier are PRE_PLAN [SYN 2.3.2].",
+          "$ref": "#/$defs/dateTime"
+        },
+        "ledger": {
+          "description": "The processed-workout ledger, keyed by Hevy workout id [SYN 4.3].",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[^@/]+$": {
+              "description": "Ledger entry of one workout.",
+              "$ref": "#/$defs/ledgerEntry"
+            }
+          }
+        },
+        "exposures": {
+          "description": "Exposures keyed <workoutId>@<slotKey>, the exactly-once unit [SYN 2.3.3].",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[^@/]+@[A-Z][0-9]{1,3}$": {
+              "description": "One exposure.",
+              "$ref": "#/$defs/exposure"
+            }
+          }
+        },
+        "decisions": {
+          "description": "Decisions keyed <runId>/<trackId> [SYN 4.3], [PRO 4.2].",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^run-[0-9]{4,}/tr-.+-[1-9][0-9]*$": {
+              "description": "One decision.",
+              "$ref": "#/$defs/decision"
+            }
+          }
+        },
+        "pushed": {
+          "description": "Per session: what was last written to Hevy, the read-back baseline and the generated note lines (DESIGN.md 10.5).",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[A-Z]$": {
+              "description": "Last push of one session.",
+              "$ref": "#/$defs/pushed"
+            }
+          }
+        },
+        "sync": {
+          "description": "Reconciliation policy and passive observations [SYN 2.7], [SYN 2.3.7].",
+          "type": "object",
+          "required": ["policy", "observations", "lastRunAt", "lastWorkoutAt"],
+          "additionalProperties": false,
+          "properties": {
+            "policy": {
+              "description": "Answers that apply to later runs.",
+              "type": "object",
+              "required": ["rangeClearedByAuto"],
+              "additionalProperties": false,
+              "properties": {
+                "rangeClearedByAuto": {
+                  "description": "What to do when Hevy's automatic update clears an API-written rep range: unset (null, ask once), restore or adopt.",
+                  "enum": [null, "restore", "adopt"]
+                }
+              }
+            },
+            "observations": {
+              "description": "Counters of how Hevy's automatic update treated ranged and fixed values (evidence for H-APP-9); a missing counter is 0.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "rangedUpdated": { "description": "Ranged values Hevy updated.", "type": "integer", "minimum": 0 },
+                "rangedKept": { "description": "Ranged values Hevy kept.", "type": "integer", "minimum": 0 },
+                "fixedUpdated": { "description": "Fixed values Hevy updated.", "type": "integer", "minimum": 0 },
+                "fixedKept": { "description": "Fixed values Hevy kept.", "type": "integer", "minimum": 0 }
+              }
+            },
+            "lastRunAt": {
+              "description": "When the last run committed, or null.",
+              "$ref": "#/$defs/dateTimeOrNull"
+            },
+            "lastWorkoutAt": {
+              "description": "Start of the latest workout processed, or null.",
+              "$ref": "#/$defs/dateTimeOrNull"
+            }
+          }
+        },
+        "proposals": {
+          "description": "Proposals keyed by proposal id [PRO 4.4]; cleared or kept as [PRO 2.19] says.",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^pr-[0-9a-f]{12}$": {
+              "description": "One proposal.",
+              "$ref": "#/$defs/proposal"
+            }
+          }
+        },
+        "questions": {
+          "description": "Open engine questions keyed by question id [PRO 4.4].",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^q-[0-9a-f]{8,}$": {
+              "description": "One question.",
+              "$ref": "#/$defs/question"
+            }
+          }
+        },
+        "snoozes": {
+          "description": "Snoozed proposals and reversals keyed by id [PRO 2.12 to 2.14].",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^.+$": {
+              "description": "One snooze. Open: the designs do not fix its fields (until when, or for how many exposures), so any key is allowed.",
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      }
+    },
+    "validation": {
+      "description": "The validator's stamp (DESIGN.md section 9); apply refuses a plan whose stamp does not match its prescription and the current inputs, and every preview re-runs the validator against the current inputs.",
+      "type": "object",
+      "required": ["planSha256", "inputsSha256", "validatorVersion", "rulesVersion", "databaseVersion", "passed", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "planSha256": { "description": "contentHash(prescription) the validator passed.", "$ref": "#/$defs/hash" },
+        "inputsSha256": {
+          "description": "contentHash of the inputs the validator checked against: the profile, the rules and database hashes, the taxonomy version, the resolution of the plan's templates, the phrasebook hash and the account's isPro (DESIGN.md section 9, Stamp).",
+          "$ref": "#/$defs/hash"
+        },
+        "validatorVersion": { "description": "Validator version.", "$ref": "#/$defs/semver" },
+        "rulesVersion": { "description": "Rules version it checked against.", "$ref": "#/$defs/semver" },
+        "databaseVersion": { "description": "Database version it checked against.", "$ref": "#/$defs/semver" },
+        "passed": { "description": "Always true: only a passing plan gets a stamp.", "const": true },
+        "at": { "description": "When the validator ran.", "$ref": "#/$defs/dateTime" }
+      }
+    },
+    "changelog": {
+      "description": "Changelog items of this version [PRO 2.17]; every diff path under /tracks/*/rx, /sessions or /overlays must be covered by an item's paths (checked in code).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/changelogItem" }
+    }
+  },
+  "$defs": {
+    "dateTime": {
+      "description": "ISO 8601 instant with seconds, optional fraction and Z or an offset; compared as instants, never as text.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,9})?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"
+    },
+    "dateTimeOrNull": {
+      "description": "ISO 8601 instant, or null.",
+      "type": ["string", "null"],
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,9})?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"
+    },
+    "semver": {
+      "description": "Version MAJOR.MINOR.PATCH.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "hash": {
+      "description": "contentHash output: \"sha256:\" plus 64 lowercase hex digits (DESIGN.md 4.1).",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "hashOrNull": {
+      "description": "contentHash output, or null.",
+      "type": ["string", "null"],
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "fingerprint": {
+      "description": "Workout fingerprint: SHA-256 hex digest of the canonical performance view [SYN 2.3.1].",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "languageTag": {
+      "description": "BCP 47 language tag.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+    },
+    "versionAndHash": {
+      "description": "A data file's version and contentHash.",
+      "type": "object",
+      "required": ["version", "hash"],
+      "additionalProperties": false,
+      "properties": {
+        "version": { "description": "Semantic version of the file.", "$ref": "#/$defs/semver" },
+        "hash": { "description": "contentHash of the file's content.", "$ref": "#/$defs/hash" }
+      }
+    },
+    "entryId": {
+      "description": "Exercise-database entry id.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{2,47}$"
+    },
+    "entryIdOrNull": {
+      "description": "Exercise-database entry id, or null for an exercise the database lacks (an unmanaged or transient one [GEN 5]).",
+      "type": ["string", "null"],
+      "pattern": "^[a-z][a-z0-9_]{2,47}$"
+    },
+    "taxonomyId": {
+      "description": "An id of data/taxonomy.json.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "sessionKey": {
+      "description": "Session key A, B, C and so on.",
+      "type": "string",
+      "pattern": "^[A-Z]$"
+    },
+    "slotKey": {
+      "description": "Slot key: session key plus an index assigned once when the slot is created (the build numbers slots by position, A0, A1, ...; a slot added or swapped in later takes the next free index of its session). Keys are never renumbered, so a reorder never re-points exposures or generated note lines (DESIGN.md 6c).",
+      "type": "string",
+      "pattern": "^[A-Z][0-9]{1,3}$"
+    },
+    "trackId": {
+      "description": "Track id tr-<templateId>-<n>.",
+      "type": "string",
+      "pattern": "^tr-.+-[1-9][0-9]*$"
+    },
+    "runId": {
+      "description": "Run id run-<4 or more digits>.",
+      "type": "string",
+      "pattern": "^run-[0-9]{4,}$"
+    },
+    "exposureKey": {
+      "description": "Exposure key <workoutId>@<slotKey>.",
+      "type": "string",
+      "pattern": "^[^@/]+@[A-Z][0-9]{1,3}$"
+    },
+    "decisionKey": {
+      "description": "Decision key <runId>/<trackId>.",
+      "type": "string",
+      "pattern": "^run-[0-9]{4,}/tr-.+-[1-9][0-9]*$"
+    },
+    "code": {
+      "description": "Upper-case code (reason, kind or option id).",
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$"
+    },
+    "readSideType": {
+      "description": "Read-side Hevy template type (D-015), plus weight_duration, which so far exists only on the create side; floors and steps types are never planned.",
+      "enum": ["weight_reps", "reps_only", "bodyweight_weighted", "bodyweight_assisted", "duration", "weight_duration", "distance_duration", "short_distance_weight"]
+    },
+    "unit": {
+      "description": "Display unit of the loads.",
+      "enum": ["kg", "lb"]
+    },
+    "loadC": {
+      "description": "Load in C (hundredths of the display unit).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "loadCOrNull": {
+      "description": "Load in C, or null (no load: calibrating, reps_only, or unknown).",
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "bp": {
+      "description": "Basis points out of 10,000.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "repRange": {
+      "description": "[lo, hi] reps; lo <= hi is checked in code.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "description": "Rep count.", "type": "integer", "minimum": 1, "maximum": 30 }
+    },
+    "repRangeOrNull": {
+      "description": "[lo, hi] reps, or null for a duration track.",
+      "type": ["array", "null"],
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "description": "Rep count.", "type": "integer", "minimum": 1, "maximum": 30 }
+    },
+    "effort": {
+      "description": "Target reps in reserve [rirMin, rirMax]; rirMin <= rirMax and the rules caps are checked in code (C19).",
+      "type": "object",
+      "required": ["rirMin", "rirMax"],
+      "additionalProperties": false,
+      "properties": {
+        "rirMin": { "description": "Fewest reps in reserve.", "type": "integer", "minimum": 0, "maximum": 5 },
+        "rirMax": { "description": "Most reps in reserve.", "type": "integer", "minimum": 0, "maximum": 5 }
+      }
+    },
+    "reason": {
+      "description": "Machine reason; only codes leave the engine and the skill words them.",
+      "type": "object",
+      "required": ["code", "params"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "description": "Reason code, for example ALL_SETS_AT_TOP.", "$ref": "#/$defs/code" },
+        "params": {
+          "description": "Parameters of the code. Open: any key, values as the code needs.",
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "session": {
+      "description": "One session (one Hevy routine). The generated routine-level note is not stored here: it is rendered at payload time from the plan name, header.noteVersion, the split and the warm-up setting (DESIGN.md 10.3); runtime.pushed keeps the exact text last sent.",
+      "type": "object",
+      "required": ["key", "title", "kind", "status", "agreedCount", "userRoutineLines", "slots"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "description": "Session key.", "$ref": "#/$defs/sessionKey" },
+        "title": {
+          "description": "Routine title <key> - <kind label> (DESIGN.md 8.15), at most 100 characters (C22).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "kind": {
+          "description": "Session kind (rules split.kinds); CUSTOM for a custom session given as a list of muscles.",
+          "enum": ["FB", "U", "L", "PUSH", "PULL", "LEGS", "CUSTOM"]
+        },
+        "status": {
+          "description": "active, or retired (kept for history and rollback).",
+          "enum": ["active", "retired"]
+        },
+        "agreedCount": {
+          "description": "Number of managed exercises this session must hold (validator C6, R-11-055): the agreed count, the engine-chosen count for \"you decide\", or the count an accepted decision or an accepted change (a move, a drop, a restructure) set; the \"Warm Up\" carrier and unmanaged exercises are not counted.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "userRoutineLines": {
+          "description": "Lines the user wrote in this routine's routine-level note and kept through the session-note answer \"Paste my note\" (DESIGN.md 10.3): re-sent verbatim after the generated lines, never counted in the budget and never compared with a fresh render. Empty when there are none.",
+          "type": "array",
+          "items": { "description": "One user line, as the user wrote it.", "type": "string", "minLength": 1, "pattern": "^[^\\r\\n]*$" }
+        },
+        "slots": {
+          "description": "Exercises in routine order.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/slot" }
+        }
+      }
+    },
+    "slot": {
+      "description": "One exercise in one session: reconciliation's unit and the exposure key (DESIGN.md 6c).",
+      "type": "object",
+      "required": ["key", "entryId", "templateId", "templateType", "trackId", "managed", "noteMode", "origin", "scheme", "warmups", "restSeconds", "supersetGroup", "cautionIds", "extraRir", "alternatives", "because", "clearedRegions"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "description": "Slot key.", "$ref": "#/$defs/slotKey" },
+        "entryId": { "description": "Database entry, or null when the database lacks the exercise (a transient or unmanaged slot, DESIGN.md 8.11).", "$ref": "#/$defs/entryIdOrNull" },
+        "clearedRegions": {
+          "description": "For a slot whose entryId is null: the reported injury regions the user confirmed this exercise does not bother (the injury-check question, DESIGN.md 8.11); validator C2 requires every reported region here. Always empty for database entries.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "description": "Joint region.", "enum": ["shoulder", "elbow", "wrist", "neck", "lower_back", "hip", "knee", "ankle"] }
+        },
+        "templateId": { "description": "Hevy template id.", "type": "string", "minLength": 1 },
+        "templateType": { "description": "Read-side type of the template.", "$ref": "#/$defs/readSideType" },
+        "trackId": { "description": "The one track this slot references.", "$ref": "#/$defs/trackId" },
+        "managed": { "description": "false for an exercise the engine never touches (its notes included).", "type": "boolean" },
+        "noteMode": {
+          "description": "generated: the engine writes and merges the note; user: the note is the user's and never touched, except that the STOP line is appended after the user's text when no generated note of the routine can carry it (DESIGN.md 10.1).",
+          "enum": ["generated", "user"]
+        },
+        "origin": {
+          "description": "Why the slot exists [GEN 2.4].",
+          "type": "object",
+          "required": ["slotType"],
+          "additionalProperties": false,
+          "properties": {
+            "slotType": {
+              "description": "Kind of slot.",
+              "enum": ["anchor", "rotation", "focus", "volume", "count", "pinned", "adopted"]
+            },
+            "anchor": {
+              "description": "Anchor the slot fills, for anchor slots.",
+              "enum": ["knee", "hip", "push", "pull"]
+            },
+            "muscle": {
+              "description": "Target muscle, for muscle slots.",
+              "$ref": "#/$defs/taxonomyId"
+            }
+          }
+        },
+        "scheme": {
+          "description": "Rep scheme: the track's method.",
+          "enum": ["linear", "top_backoff", "double", "duration", "carry"]
+        },
+        "warmups": {
+          "description": "Ramp sets before the working sets (DESIGN.md 8.5); empty when warm-up sets are off.",
+          "type": "array",
+          "items": {
+            "description": "One ramp set.",
+            "type": "object",
+            "required": ["reps", "loadPct"],
+            "additionalProperties": false,
+            "properties": {
+              "reps": { "description": "Reps.", "type": "integer", "minimum": 1 },
+              "loadPct": { "description": "Percent of the working load.", "type": "number", "exclusiveMinimum": 0, "maximum": 100 }
+            }
+          }
+        },
+        "restSeconds": {
+          "description": "Rest timer in seconds (Hevy's grid and C16 checked in code).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 300
+        },
+        "supersetGroup": {
+          "description": "Superset number in order of appearance (0, 1, ...), or null.",
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "cautionIds": {
+          "description": "Ids of the entry's cautions that apply (C2).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "description": "Caution id.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+        },
+        "extraRir": {
+          "description": "Reps in reserve added for an injury at stress 2 or more.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "alternatives": {
+          "description": "Safety-checked runners-up the skill may offer as swaps [GEN 2.5].",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/entryId" }
+        },
+        "because": {
+          "description": "First selection-key component in which the choice beat the runner-up, for example tier [GEN 2.5].",
+          "type": "string"
+        }
+      }
+    },
+    "grid": {
+      "description": "Load grid in C [PRO 2.2]: linear base, step and optional max, or a list of loads.",
+      "oneOf": [
+        {
+          "description": "Linear grid.",
+          "type": "object",
+          "required": ["kind", "unit", "base", "step"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "description": "Marks a linear grid.", "const": "linear" },
+            "unit": { "description": "Unit of the grid.", "$ref": "#/$defs/unit" },
+            "base": { "description": "Lowest load in C.", "$ref": "#/$defs/loadC" },
+            "step": { "description": "Step in C.", "type": "integer", "minimum": 1 },
+            "max": { "description": "Highest load in C, or null for none.", "$ref": "#/$defs/loadCOrNull" }
+          }
+        },
+        {
+          "description": "List grid.",
+          "type": "object",
+          "required": ["kind", "unit", "loads"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "description": "Marks a list grid.", "const": "list" },
+            "unit": { "description": "Unit of the grid.", "$ref": "#/$defs/unit" },
+            "loads": {
+              "description": "Available loads in C, ascending (order checked in code).",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/loadC" }
+            }
+          }
+        }
+      ]
+    },
+    "rx": {
+      "description": "Prescription of a track (base plus progression; overlays are rendered on top, never stored here).",
+      "type": "object",
+      "required": ["load", "sets", "repRange", "target", "effort", "topSet", "backoff"],
+      "additionalProperties": false,
+      "properties": {
+        "load": { "description": "Working load in C (the top-set load for top_backoff), or null when empty.", "$ref": "#/$defs/loadCOrNull" },
+        "sets": { "description": "Working sets.", "type": "integer", "minimum": 1 },
+        "repRange": { "description": "[lo, top(load)] for double tracks (top(empty load) = hi), [R, R] for linear, the top-set range's own [lo, hi] never widened for top_backoff; null for duration and carry.", "$ref": "#/$defs/repRangeOrNull" },
+        "target": { "description": "Target reps inside the range, or null for duration and carry.", "type": ["integer", "null"], "minimum": 1 },
+        "effort": { "description": "Target reps in reserve.", "$ref": "#/$defs/effort" },
+        "durationSec": { "description": "Seconds per set for duration and weight_duration tracks [PRO 2.10, 2.23], else null or absent.", "type": ["integer", "null"], "minimum": 1 },
+        "distanceM": { "description": "Metres per set for short_distance_weight carry tracks [PRO 2.23], else null or absent.", "type": ["integer", "null"], "minimum": 1 },
+        "topSet": {
+          "description": "Top set of a top_backoff track, else null.",
+          "type": ["object", "null"],
+          "required": ["repRange", "target"],
+          "additionalProperties": false,
+          "properties": {
+            "repRange": { "description": "Top-set range.", "$ref": "#/$defs/repRange" },
+            "target": { "description": "Top-set target reps.", "type": "integer", "minimum": 1 }
+          }
+        },
+        "backoff": {
+          "description": "Back-off sets of a top_backoff track, else null.",
+          "type": ["object", "null"],
+          "required": ["sets", "repRange", "bp", "load"],
+          "additionalProperties": false,
+          "properties": {
+            "sets": { "description": "Back-off sets.", "type": "integer", "minimum": 1 },
+            "repRange": { "description": "Back-off range.", "$ref": "#/$defs/repRange" },
+            "bp": { "description": "Back-off load as basis points of the top load.", "$ref": "#/$defs/bp" },
+            "load": { "description": "Back-off load in C, floored to the grid.", "$ref": "#/$defs/loadCOrNull" }
+          }
+        }
+      }
+    },
+    "track": {
+      "description": "Progression state shared by the slots that prescribe one template the same way [PRO 4.1] plus entryId, unit and grid; also the stateBefore and stateAfter of a decision.",
+      "type": "object",
+      "required": ["trackId", "slots", "entryId", "templateId", "templateType", "unit", "method", "role", "unilateral", "confidence", "state", "stateSince", "base", "rx", "grid", "repsCap", "ceiling", "reentryAt", "counters", "blockBest", "e1rmRecent", "lastAnchor", "lastExposureAt", "pending", "snooze", "remediesTried"],
+      "additionalProperties": false,
+      "properties": {
+        "trackId": { "description": "Track id.", "$ref": "#/$defs/trackId" },
+        "slots": {
+          "description": "Slot keys that reference this track.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/slotKey" }
+        },
+        "entryId": { "description": "Database entry, or null when the database lacks the exercise.", "$ref": "#/$defs/entryIdOrNull" },
+        "templateId": { "description": "Hevy template id.", "type": "string", "minLength": 1 },
+        "templateType": { "description": "Read-side type.", "$ref": "#/$defs/readSideType" },
+        "unit": { "description": "Display unit of every load of the track.", "$ref": "#/$defs/unit" },
+        "method": {
+          "description": "Progression method [PRO 2.3].",
+          "enum": ["linear", "top_backoff", "double", "duration", "carry"]
+        },
+        "role": { "description": "Database role.", "enum": ["main", "accessory"] },
+        "unilateral": { "description": "One side at a time.", "type": "boolean" },
+        "confidence": {
+          "description": "Starting-load confidence [STR 2.8] (high, medium or low), or null when there is no load.",
+          "enum": ["high", "medium", "low", null]
+        },
+        "state": {
+          "description": "Track state [PRO 2.3].",
+          "enum": ["CALIBRATING", "PROGRESSING", "STALLED", "SKIP_REVIEW", "PAIN_HOLD", "RETIRED"]
+        },
+        "stateSince": { "description": "Plan version in which the track entered its state.", "type": "integer", "minimum": 0 },
+        "base": {
+          "description": "Base prescription of the current block (sets, range and effort before progression moves the target).",
+          "type": "object",
+          "required": ["sets", "repRange", "effort"],
+          "additionalProperties": false,
+          "properties": {
+            "sets": { "description": "Working sets.", "type": "integer", "minimum": 1 },
+            "repRange": { "description": "Base range, or null for duration.", "$ref": "#/$defs/repRangeOrNull" },
+            "effort": { "description": "Base effort.", "$ref": "#/$defs/effort" }
+          }
+        },
+        "rx": { "description": "Current prescription.", "$ref": "#/$defs/rx" },
+        "grid": {
+          "description": "Load grid, or null when the load class has none (unloaded bodyweight, bands, suspension).",
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/grid" }
+          ]
+        },
+        "repsCap": { "description": "The entry's repsCap, at most the C18 limit of its rep class (15, or 30 for small isolation; DESIGN.md 6a).", "type": "integer", "minimum": 1, "maximum": 30 },
+        "ceiling": { "description": "Re-entry or build-back ceiling in C, or null [PRO 2.14, 2.15]; a later re-entry keeps the higher of the old and new ceilings.", "$ref": "#/$defs/loadCOrNull" },
+        "reentryAt": { "description": "End of the gap the track's last REENTRY measured (its first exposure in that run, or that run's runAt), or null before any [PRO 2.15]. A gap runs from the later of this and the last exposure, so a load a re-entry already discounted is not discounted again for the same days, and a re-entry ceiling's age counts from it; a rollback keeps the head's value [PRO 2.19].", "$ref": "#/$defs/dateTimeOrNull" },
+        "counters": {
+          "description": "Counters of the current block [PRO 2.11].",
+          "type": "object",
+          "required": ["belowStreak", "lighterStreak", "failStreak", "resets", "noProgress", "noProgressSince", "placeholderStreak", "skipStreak", "calibrationRuns", "loadDowns"],
+          "additionalProperties": false,
+          "properties": {
+            "belowStreak": { "description": "Consecutive exposures below the range.", "type": "integer", "minimum": 0 },
+            "lighterStreak": { "description": "Consecutive exposures lighter than prescribed.", "type": "integer", "minimum": 0 },
+            "failStreak": { "description": "Consecutive linear fails.", "type": "integer", "minimum": 0 },
+            "resets": { "description": "Linear resets.", "type": "integer", "minimum": 0 },
+            "noProgress": { "description": "Exposures without improvement.", "type": "integer", "minimum": 0 },
+            "noProgressSince": { "description": "First workout of the no-progress streak, or null.", "type": ["string", "null"] },
+            "placeholderStreak": { "description": "Consecutive placeholder exposures.", "type": "integer", "minimum": 0 },
+            "skipStreak": { "description": "Consecutive skips.", "type": "integer", "minimum": 0 },
+            "calibrationRuns": { "description": "Runs without a usable load while calibrating.", "type": "integer", "minimum": 0 },
+            "loadDowns": {
+              "description": "Recent LOAD_DOWN and LINEAR_RESET events, used by the repeated-reductions stall rule; the element shape is not fixed by [PRO 4.1].",
+              "type": "array"
+            }
+          }
+        },
+        "blockBest": {
+          "description": "Best exposure of the block: anchor load and total reps, or null.",
+          "type": ["object", "null"],
+          "required": ["load", "sum"],
+          "additionalProperties": false,
+          "properties": {
+            "load": { "description": "Anchor load in C, or null for unloaded work.", "$ref": "#/$defs/loadCOrNull" },
+            "sum": { "description": "Total reps of the evaluated sets.", "type": "integer", "minimum": 0 }
+          }
+        },
+        "e1rmRecent": {
+          "description": "Latest top-set e1RM values in C (the last few, as rules progression.topSet.e1rmWindow says).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/loadC" }
+        },
+        "lastAnchor": { "description": "Anchor load of the last exposure in C, or null.", "$ref": "#/$defs/loadCOrNull" },
+        "lastExposureAt": { "description": "Start of the last exposure, or null.", "$ref": "#/$defs/dateTimeOrNull" },
+        "pending": { "description": "Id of the track's open proposal or question, or null.", "type": ["string", "null"] },
+        "snooze": {
+          "description": "Snooze of the track's declined proposal, or null. Open: [PRO 2.12] does not fix its fields, so any key is allowed.",
+          "type": ["object", "null"],
+          "additionalProperties": true
+        },
+        "remediesTried": {
+          "description": "Option ids accepted in earlier stalls of this track (not recommended again) [PRO 2.12].",
+          "type": "array",
+          "items": { "$ref": "#/$defs/code" }
+        },
+        "linearSteps": { "description": "Grid steps per linear increase (linear tracks; rules progression.linear, default 1).", "type": "integer", "minimum": 1 },
+        "bodyweight": { "description": "Body weight in C from the profile (bodyweight types), or null.", "$ref": "#/$defs/loadCOrNull" }
+      }
+    },
+    "overlay": {
+      "description": "Temporary modifier rendered on top of the base prescription [PRO 2.14], [PRO 4.3].",
+      "type": "object",
+      "required": ["kind", "scope", "effects", "expires", "progress", "appliedIn", "appliedAt", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Overlay id (its key in overlays); carried into overlayHistory.", "type": "string", "pattern": "^ov-[0-9]{4,}$" },
+        "kind": { "description": "Overlay kind.", "enum": ["EASY_WEEK", "PAIN_REDUCTION"] },
+        "scope": {
+          "description": "\"plan\", or {tracks: [...]} for track scope. Written as a string or an object; pattern applies to the string form and the object keywords to the object form.",
+          "type": ["string", "object"],
+          "pattern": "^plan$",
+          "required": ["tracks"],
+          "additionalProperties": false,
+          "properties": {
+            "tracks": {
+              "description": "Covered tracks.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/trackId" }
+            }
+          }
+        },
+        "effects": {
+          "description": "Effects composed by the minimum of the bp values and the maximum of rirAdd.",
+          "type": "object",
+          "required": ["setsBp", "loadBp", "rirAdd"],
+          "additionalProperties": false,
+          "properties": {
+            "setsBp": { "description": "Sets multiplier.", "$ref": "#/$defs/bp" },
+            "loadBp": { "description": "Load multiplier.", "$ref": "#/$defs/bp" },
+            "rirAdd": { "description": "Reps in reserve added.", "type": "integer", "minimum": 0 }
+          }
+        },
+        "expires": {
+          "description": "Expiry after plan sessions performed or days since applied, whichever comes first; null for no expiry (pain).",
+          "type": ["object", "null"],
+          "required": ["sessions", "days"],
+          "additionalProperties": false,
+          "properties": {
+            "sessions": { "description": "Plan sessions.", "type": "integer", "minimum": 1 },
+            "days": { "description": "Days.", "type": "integer", "minimum": 1 }
+          }
+        },
+        "progress": {
+          "description": "Progress toward expiry.",
+          "type": "object",
+          "required": ["sessions"],
+          "additionalProperties": false,
+          "properties": {
+            "sessions": { "description": "Plan sessions performed under it.", "type": "integer", "minimum": 0 }
+          }
+        },
+        "appliedIn": { "description": "Version that applied it.", "type": "integer", "minimum": 1 },
+        "appliedAt": { "description": "When it was applied.", "$ref": "#/$defs/dateTime" },
+        "reason": { "description": "Why.", "$ref": "#/$defs/reason" }
+      }
+    },
+    "ledgerEntry": {
+      "description": "One processed workout [SYN 2.3.2].",
+      "type": "object",
+      "required": ["status", "fingerprint", "routineId", "startTime", "matchedVersion", "exposureKeys", "detached"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "description": "Ledger state.", "enum": ["matched", "ignored", "deleted"] },
+        "fingerprint": { "description": "Fingerprint when processed.", "$ref": "#/$defs/fingerprint" },
+        "routineId": { "description": "Hevy routine the workout started from, or null.", "type": ["string", "null"] },
+        "startTime": { "description": "Workout start.", "$ref": "#/$defs/dateTime" },
+        "matchedVersion": { "description": "Plan version used for matching, or null.", "type": ["integer", "null"], "minimum": 1 },
+        "exposureKeys": {
+          "description": "Exposures this workout produced.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/exposureKey" }
+        },
+        "detached": {
+          "description": "Exposure keys an edit removed, mapped to the decision they belonged to, so they re-attach there [SYN 4.3].",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[^@/]+@[A-Z][0-9]{1,3}$": {
+              "description": "Decision key.",
+              "$ref": "#/$defs/decisionKey"
+            }
+          }
+        }
+      }
+    },
+    "exposureSet": {
+      "description": "One working set as logged (warm-ups are never exposures).",
+      "type": "object",
+      "required": ["type", "weightKg", "reps", "rpe"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "description": "Hevy set type.", "enum": ["normal", "failure", "dropset"] },
+        "weightKg": { "description": "Logged weight_kg, or null.", "type": ["number", "null"] },
+        "reps": { "description": "Logged reps, or null.", "type": ["integer", "null"], "minimum": 0 },
+        "rpe": { "description": "Logged RPE, or null.", "type": ["number", "null"] },
+        "durationSeconds": { "description": "Logged duration, for duration types.", "type": ["integer", "null"], "minimum": 0 },
+        "distanceMeters": { "description": "Logged distance, for distance types.", "type": ["number", "null"], "minimum": 0 }
+      }
+    },
+    "exposure": {
+      "description": "The working sets one workout gave one slot [SYN 2.3.3]; open until a decision consumes it.",
+      "type": "object",
+      "required": ["workoutId", "slotKey", "trackId", "matchedBy", "startTime", "sets", "extras", "droppedSets", "possiblePlaceholder", "decisionId"],
+      "additionalProperties": false,
+      "properties": {
+        "workoutId": { "description": "Hevy workout id.", "type": "string", "pattern": "^[^@/]+$" },
+        "slotKey": { "description": "Slot matched.", "$ref": "#/$defs/slotKey" },
+        "trackId": { "description": "Track of the slot.", "$ref": "#/$defs/trackId" },
+        "matchedBy": { "description": "routine (aligned with the session's routine) or exercise (matched by template).", "enum": ["routine", "exercise"] },
+        "startTime": { "description": "Workout start.", "$ref": "#/$defs/dateTime" },
+        "sets": { "description": "Working sets.", "type": "array", "items": { "$ref": "#/$defs/exposureSet" } },
+        "extras": { "description": "Working sets of a second entry of the same template in the workout.", "type": "array", "items": { "$ref": "#/$defs/exposureSet" } },
+        "droppedSets": { "description": "Other non-warm-up sets, such as 0 or null reps.", "type": "integer", "minimum": 0 },
+        "possiblePlaceholder": { "description": "Every working set equals its target weight and range start with no RPE.", "type": "boolean" },
+        "decisionId": { "description": "Decision that consumed it, or null while open.", "type": ["string", "null"], "pattern": "^run-[0-9]{4,}/tr-.+-[1-9][0-9]*$" }
+      }
+    },
+    "decision": {
+      "description": "One decision for one track in one run [SYN 4.3], [PRO 4.2]; repairs never create a new decision.",
+      "type": "object",
+      "required": ["trackId", "runId", "source", "rulesVersion", "engineVersion", "context", "stateBefore", "basis", "outcome", "stateAfter", "reason", "repairs"],
+      "additionalProperties": false,
+      "properties": {
+        "trackId": { "description": "Track decided.", "$ref": "#/$defs/trackId" },
+        "runId": { "description": "Run that decided.", "$ref": "#/$defs/runId" },
+        "source": { "description": "What drove it.", "enum": ["rule", "user-edit", "user-declined", "check-in"] },
+        "rulesVersion": { "description": "Rules version used.", "$ref": "#/$defs/semver" },
+        "engineVersion": { "description": "Engine version used.", "$ref": "#/$defs/semver" },
+        "context": {
+          "description": "The decide() context needed to replay the decision [PRO 2.20]. Open: DecideContext's fields are not fixed by the designs, so any key is allowed.",
+          "type": "object",
+          "additionalProperties": true
+        },
+        "stateBefore": { "description": "Track before.", "$ref": "#/$defs/track" },
+        "basis": {
+          "description": "Exposure keys consumed.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/exposureKey" }
+        },
+        "outcome": {
+          "description": "Outcome [PRO 4.2]: a kind plus the values it sets. Open beyond the listed fields: other outcome kinds carry other values, so any further key is allowed.",
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": true,
+          "properties": {
+            "kind": { "description": "Outcome kind, for example LOAD_UP or HOLD.", "$ref": "#/$defs/code" },
+            "load": { "description": "New load in C, or null.", "$ref": "#/$defs/loadCOrNull" },
+            "target": { "description": "New target reps.", "type": "integer", "minimum": 1 },
+            "repRange": { "description": "New range.", "$ref": "#/$defs/repRange" },
+            "sets": { "description": "Working sets.", "type": "integer", "minimum": 1 }
+          }
+        },
+        "stateAfter": { "description": "Track after.", "$ref": "#/$defs/track" },
+        "reason": { "description": "Why.", "$ref": "#/$defs/reason" },
+        "repairs": {
+          "description": "Later repairs of this decision after an amended or deleted workout [SYN 2.3.9].",
+          "type": "array",
+          "items": {
+            "description": "One repair.",
+            "type": "object",
+            "required": ["runId", "result", "from", "to", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "runId": { "description": "Run that repaired.", "$ref": "#/$defs/runId" },
+              "result": { "description": "Result of the repair, for example corrected.", "type": "string", "minLength": 1 },
+              "from": { "description": "Values before (any JSON value)." },
+              "to": { "description": "Values after (any JSON value)." },
+              "reason": { "description": "Why (local only).", "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "nRoutineSet": {
+      "description": "Canonical routine set [SYN 2.3.1].",
+      "type": "object",
+      "required": ["type", "weightKg", "reps", "repRange", "durationSeconds", "distanceMeters"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "description": "Hevy set type.", "enum": ["warmup", "normal", "failure", "dropset"] },
+        "weightKg": { "description": "weight_kg, or null.", "type": ["number", "null"] },
+        "reps": { "description": "reps, or null.", "type": ["integer", "null"], "minimum": 0 },
+        "repRange": {
+          "description": "rep_range, or null when absent or its start is null.",
+          "type": ["object", "null"],
+          "required": ["start", "end"],
+          "additionalProperties": false,
+          "properties": {
+            "start": { "description": "Range start.", "type": "integer", "minimum": 0 },
+            "end": { "description": "Range end, or null.", "type": ["integer", "null"], "minimum": 0 }
+          }
+        },
+        "durationSeconds": { "description": "duration_seconds, or null.", "type": ["integer", "null"], "minimum": 0 },
+        "distanceMeters": { "description": "distance_meters, or null.", "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "nRoutine": {
+      "description": "Canonical routine (baseline, current or desired) [SYN 4.1].",
+      "type": "object",
+      "required": ["title", "folderId", "note", "updatedAt", "exercises"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "description": "Routine title (NFC, trimmed).", "type": "string" },
+        "folderId": { "description": "Folder id, or null.", "type": ["number", "null"] },
+        "note": {
+          "description": "Routine-level note: {readable: true, text} when Hevy returned the key, else {readable: false} (H-RT-9).",
+          "type": "object",
+          "required": ["readable"],
+          "additionalProperties": false,
+          "properties": {
+            "readable": { "description": "Whether the note was readable.", "type": "boolean" },
+            "text": { "description": "Normalised note text, or null when empty.", "type": ["string", "null"] }
+          }
+        },
+        "updatedAt": { "description": "Hevy updated_at, or null for a desired routine.", "$ref": "#/$defs/dateTimeOrNull" },
+        "exercises": {
+          "description": "Exercises in order.",
+          "type": "array",
+          "items": {
+            "description": "One routine exercise.",
+            "type": "object",
+            "required": ["templateId", "trackKey", "supersetId", "restSeconds", "note", "sets"],
+            "additionalProperties": false,
+            "properties": {
+              "templateId": { "description": "Hevy template id.", "type": "string", "minLength": 1 },
+              "trackKey": {
+                "description": "Slot key (named trackKey in [SYN 4.1]); stored only in baselines, null for an unmanaged exercise.",
+                "type": ["string", "null"],
+                "pattern": "^[A-Z][0-9]{1,3}$"
+              },
+              "supersetId": { "description": "Superset number relabelled 0, 1, ... by first appearance, or null.", "type": ["integer", "null"], "minimum": 0 },
+              "restSeconds": { "description": "Rest in seconds (null read as 0).", "type": "integer", "minimum": 0 },
+              "note": { "description": "Normalised exercise note, or null.", "type": ["string", "null"] },
+              "sets": { "description": "Sets in order.", "type": "array", "items": { "$ref": "#/$defs/nRoutineSet" } }
+            }
+          }
+        }
+      }
+    },
+    "noteLines": {
+      "description": "Generated line per label, exactly as last written (DESIGN.md 10.1, 10.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "DO": { "description": "DO line.", "type": "string" },
+        "HOW": { "description": "HOW line.", "type": "string" },
+        "PROGRESS": { "description": "PROGRESS line.", "type": "string" },
+        "SWAP": { "description": "SWAP line.", "type": "string" },
+        "STOP": { "description": "STOP line (the pain rule; exactly one exercise of each routine, DESIGN.md 10.1).", "type": "string" }
+      }
+    },
+    "pushed": {
+      "description": "Last push of one session.",
+      "type": "object",
+      "required": ["runId", "payloadHash", "baseline", "routineNote", "routineNoteLines", "generatedLines", "generatedInputs", "verification"],
+      "additionalProperties": false,
+      "properties": {
+        "runId": { "description": "Run that pushed.", "$ref": "#/$defs/runId" },
+        "payloadHash": { "description": "contentHash of the payload sent.", "$ref": "#/$defs/hash" },
+        "baseline": { "description": "Read-back after the write: the baseline B.", "$ref": "#/$defs/nRoutine" },
+        "routineNote": { "description": "Routine-level note sent, exactly (the only trusted copy, D-016).", "type": "string" },
+        "routineNoteLines": {
+          "description": "The generated lines of that routine note, exactly as sent, so a pasted note can be merged against them (DESIGN.md 10.3, 10.5).",
+          "type": "array",
+          "items": { "description": "One generated line.", "type": "string" }
+        },
+        "verification": {
+          "description": "Read-back result of the last write to this routine (DESIGN.md 7.5): verified (every compared field matched and updated_at moved on), mismatch (the differing fields are listed), or unknown (a timeout whose outcome a GET could not settle). The routine-level note is always not_readable until the live check shows GET returns it (H-RT-9).",
+          "type": "object",
+          "required": ["status", "fields", "routineNote", "at"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "description": "Outcome.", "enum": ["verified", "mismatch", "unknown"] },
+            "fields": {
+              "description": "Fields that differed, for example \"A2.sets[1].weight_kg\" or \"updated_at\" (empty when verified).",
+              "type": "array",
+              "items": { "description": "Field path.", "type": "string", "minLength": 1 }
+            },
+            "routineNote": { "description": "Read-back status of the routine-level note.", "enum": ["not_readable", "verified", "mismatch"] },
+            "at": { "description": "When the read-back ran.", "$ref": "#/$defs/dateTime" }
+          }
+        },
+        "generatedLines": {
+          "description": "Generated note lines per slot key.",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[A-Z][0-9]{1,3}$": {
+              "description": "Lines of one slot.",
+              "$ref": "#/$defs/noteLines"
+            }
+          }
+        },
+        "generatedInputs": {
+          "description": "Per slot key, what the HOW and SWAP lines last written were rendered from (DESIGN.md 10.6): C14 accepts a carried-over HOW or SWAP line only when it equals the line last written and these inputs are still safe; they also give the preview's notesOutdated count.",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[A-Z][0-9]{1,3}$": {
+              "description": "Render inputs of one slot's HOW and SWAP lines.",
+              "type": "object",
+              "required": ["cautionIds", "swapIds", "databaseVersion", "phrasebookHash"],
+              "additionalProperties": false,
+              "properties": {
+                "cautionIds": {
+                  "description": "Caution ids the HOW line was rendered with; must equal the slot's current cautionIds (C2).",
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": { "description": "Caution id.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+                },
+                "swapIds": {
+                  "description": "Entry ids the SWAP line names, in order; each must still pass the pool (R-08-033). A named swap that has since entered the session does not invalidate a carried-over line (not a safety input); it is counted in notesOutdated (DESIGN.md 10.6).",
+                  "type": "array",
+                  "maxItems": 2,
+                  "uniqueItems": true,
+                  "items": { "$ref": "#/$defs/entryId" }
+                },
+                "databaseVersion": { "description": "Database version whose text the lines used.", "$ref": "#/$defs/semver" },
+                "phrasebookHash": { "description": "contentHash of the phrasebook the lines used, or null for English.", "$ref": "#/$defs/hashOrNull" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "proposal": {
+      "description": "A judgement change waiting for the user's choice [PRO 4.4], [PRO 2.12], [PRO 2.13].",
+      "type": "object",
+      "required": ["proposalId", "kind", "scope", "trigger", "status", "openedIn", "reason", "options", "recommended"],
+      "additionalProperties": false,
+      "properties": {
+        "proposalId": { "description": "pr- plus 12 hex digits of the content hash.", "type": "string", "pattern": "^pr-[0-9a-f]{12}$" },
+        "kind": { "description": "Proposal kind: STALL, COARSE_STEP, PROGRESS_BEYOND, AT_MINIMUM_LOAD, SKIP, PAIN, REENTRY, EASY_WEEK, RESTRUCTURE_SHORTER, RESTRUCTURE_FEWER_DAYS, VOLUME_UP, SAFETY_SWAP and PROFILE_RESTRUCTURE [PRO 2.22], or another code the progression module defines.", "$ref": "#/$defs/code" },
+        "scope": {
+          "description": "What it applies to, for example {trackId}. Open: plan-level proposals carry other keys, so any key is allowed.",
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "trackId": { "description": "Track, for track proposals.", "$ref": "#/$defs/trackId" }
+          }
+        },
+        "trigger": {
+          "description": "Content the id is derived from (first stalled workout, pain check-in version, load, window). Open: the trigger differs per kind, so any key is allowed.",
+          "type": "object",
+          "additionalProperties": true
+        },
+        "status": {
+          "description": "open, or the outcome: accepted, declined or withdrawn.",
+          "enum": ["open", "accepted", "declined", "withdrawn"]
+        },
+        "openedIn": { "description": "Version that opened it.", "type": "integer", "minimum": 1 },
+        "reason": { "description": "Why.", "$ref": "#/$defs/reason" },
+        "options": {
+          "description": "Ranked options; a blocked option stays listed with the reason.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "description": "One option.",
+            "type": "object",
+            "required": ["id", "effect", "validatorOk"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "description": "Option id, for example CHANGE_REP_RANGE.", "$ref": "#/$defs/code" },
+              "effect": {
+                "description": "What accepting changes. Open: the fields differ per option, so any key is allowed.",
+                "type": "object",
+                "additionalProperties": true
+              },
+              "validatorOk": { "description": "Whether the plan validator accepts it.", "type": "boolean" },
+              "blockedBy": { "description": "Blocking validator code when validatorOk is false.", "$ref": "#/$defs/code" }
+            }
+          }
+        },
+        "recommended": { "description": "Recommended option id.", "$ref": "#/$defs/code" }
+      }
+    },
+    "question": {
+      "description": "An engine question waiting for the user's answer [PRO 4.4]; ids follow the proposal-id rule with the prefix q-.",
+      "type": "object",
+      "required": ["questionId", "kind", "scope", "options", "default"],
+      "additionalProperties": false,
+      "properties": {
+        "questionId": { "description": "q- plus hex digits.", "type": "string", "pattern": "^q-[0-9a-f]{8,}$" },
+        "kind": { "description": "Question kind, for example TICKED_DEFAULTS, FIND_WORKING_WEIGHT or PROBABLE_TYPO.", "$ref": "#/$defs/code" },
+        "scope": {
+          "description": "What it applies to, for example {trackId}. Open: other kinds carry other keys, so any key is allowed.",
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "trackId": { "description": "Track, for track questions.", "$ref": "#/$defs/trackId" }
+          }
+        },
+        "options": {
+          "description": "Answer option ids.",
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/code" }
+        },
+        "default": { "description": "Option applied when the user does not choose.", "$ref": "#/$defs/code" }
+      }
+    },
+    "changelogItem": {
+      "description": "One semantic change of this version [PRO 2.17].",
+      "type": "object",
+      "required": ["id", "kind", "scope", "paths", "from", "to", "reason", "rule", "auto"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Item id within the version (c1, c2, ...).", "type": "string", "pattern": "^c[1-9][0-9]*$" },
+        "kind": {
+          "description": "Change kind.",
+          "enum": ["LOAD_UP", "REPS_UP", "REBASED", "LOAD_DOWN", "LINEAR_RESET", "TOP_SET_AUTOREG", "CALIBRATED", "METHOD_SWITCH", "RANGE_CHANGE", "SETS_CHANGE", "SWAP", "PROPOSAL_OPENED", "OPTION_APPLIED", "PAIN_HOLD", "OVERLAY_ADDED", "OVERLAY_REVERSED", "REENTRY", "CEILING_CLEARED", "RESTRUCTURE", "RETIRED", "UNRETIRED", "ADOPTED_EDIT", "CORRECTION", "RULES_UPDATE", "ROLLBACK", "PROFILE_UPDATE", "REFIT", "BODYWEIGHT_UPDATE"]
+        },
+        "scope": {
+          "description": "What changed, for example {trackId, slots}. Open: plan-level and session-level items carry other keys, so any key is allowed.",
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "trackId": { "description": "Track.", "$ref": "#/$defs/trackId" },
+            "slots": {
+              "description": "Slots of the track.",
+              "type": "array",
+              "items": { "$ref": "#/$defs/slotKey" }
+            }
+          }
+        },
+        "paths": {
+          "description": "JSON pointers into prescription that this item explains (no-silent-change check).",
+          "type": "array",
+          "items": { "description": "JSON pointer.", "type": "string", "pattern": "^/" }
+        },
+        "from": { "description": "Values before (any JSON value)." },
+        "to": { "description": "Values after (any JSON value)." },
+        "reason": { "description": "Why.", "$ref": "#/$defs/reason" },
+        "rule": { "description": "Rule that produced it, for example progression.double.loadUp.", "type": "string", "minLength": 1 },
+        "auto": { "description": "true for an automatic change, false for an accepted proposal or a user request.", "type": "boolean" }
+      }
+    }
+  }
+}

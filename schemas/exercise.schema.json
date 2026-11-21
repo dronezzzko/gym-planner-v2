@@ -1,0 +1,824 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gym-planner:schema:exercise",
+  "title": "Exercise database entry",
+  "description": "One entry of a slice file's entries array in data/exercises/ (DESIGN.md 6a). The validation script (db-validate, V1) checks every entry against this schema. Required text is non-empty (minLength 1) and one-line text has no line break. Taxonomy membership of muscle, pattern, family, class, item and movement-tag ids, swap targets, coverage, source ids against the registry and every cross-field rule (V2 to V12) are checked in code, not here.",
+  "type": "object",
+  "required": [
+    "id", "name", "status", "hevy", "muscles", "movementPattern", "unilateral", "liftFamily", "role", "assistance",
+    "longLength", "equipment", "implements", "bodyweightFraction", "loadModel", "durationKind", "setup", "skill",
+    "stability", "fatigue", "smallestStep", "failure", "portable", "station", "repsCap", "durationCapSec",
+    "distanceCapM", "adjustments", "tiers", "joints", "tags", "cautions", "swaps", "proxies", "coaching", "note"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "description": "Stable entry id (BRIEF §5), unique in the database and never reused, even after the entry is retired.",
+      "$ref": "#/$defs/entryId"
+    },
+    "name": {
+      "description": "Display name in English.",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 80
+    },
+    "status": {
+      "description": "active entries are planned; retired entries stay so that history can still be attributed to them [TAX].",
+      "enum": ["active", "retired"]
+    },
+    "hevy": {
+      "description": "The Hevy template this entry maps to: a resolved built-in (id, exact title and read-side type) or an explicitly flagged unresolved entry [TAX E7].",
+      "oneOf": [
+        { "$ref": "#/$defs/hevyResolved" },
+        { "$ref": "#/$defs/hevyUnresolved" }
+      ]
+    },
+    "muscles": {
+      "description": "Fine-grain anatomy [TAX E1 to E3]: primary muscles get direct credit, secondary muscles indirect credit; emphasis tags steer selection and never count volume.",
+      "type": "object",
+      "required": ["primary", "secondary", "emphasis"],
+      "additionalProperties": false,
+      "properties": {
+        "primary": {
+          "description": "1 to 3 fine-muscle ids of data/taxonomy.json that the exercise is chosen to train and that limit the set.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/taxonomyId" }
+        },
+        "secondary": {
+          "description": "Fine-muscle ids that move a joint through a meaningful range under load without limiting the set; disjoint from primary (checked in code).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/taxonomyId" }
+        },
+        "emphasis": {
+          "description": "Emphasis-tag ids of data/taxonomy.json, each belonging to one of the primary muscles (checked in code).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/taxonomyId" }
+        }
+      }
+    },
+    "movementPattern": {
+      "description": "Movement-pattern id of data/taxonomy.json [TAX E2]; it also decides the slice file the entry sits in.",
+      "$ref": "#/$defs/taxonomyId"
+    },
+    "unilateral": {
+      "description": "true for one-side-at-a-time work (per-side sets count once).",
+      "type": "boolean"
+    },
+    "liftFamily": {
+      "description": "Lift-family id of data/taxonomy.json whose pattern equals movementPattern (performance focus) [TAX E4], or null.",
+      "type": ["string", "null"],
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "role": {
+      "description": "main enables the linear and top-set methods [GEN 2.7], [PRO 2.3]; main is allowed only on compound patterns (checked in code).",
+      "enum": ["main", "accessory"]
+    },
+    "assistance": {
+      "description": "Fine-muscle ids that a performance focus on this lift raises [GEN 2.1]; may be empty.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/taxonomyId" }
+    },
+    "longLength": {
+      "description": "Whether the exercise loads the target muscle at long lengths (BRIEF §5).",
+      "type": "object",
+      "required": ["value", "note", "sources", "confidence"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "yes, partial or no.",
+          "enum": ["yes", "partial", "no"]
+        },
+        "note": {
+          "description": "Short explanation, one line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[^\\r\\n]*$"
+        },
+        "sources": {
+          "description": "Registry source or claim ids backing the rating.",
+          "$ref": "#/$defs/sourceIds"
+        },
+        "confidence": {
+          "description": "Confidence in the rating.",
+          "$ref": "#/$defs/confidence"
+        }
+      }
+    },
+    "equipment": {
+      "description": "Equipment the exercise needs [TAX 2.3, E5].",
+      "type": "object",
+      "required": ["class", "requires", "loadClass"],
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "description": "Equipment-class id of data/taxonomy.json (one of the 11 classes: the implement that supplies most of the resistance).",
+          "$ref": "#/$defs/taxonomyId"
+        },
+        "requires": {
+          "description": "Clauses that must all hold; each clause lists alternative item ids of data/taxonomy.json and one present item satisfies it (floor work is [[\"floor\"]]).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "description": "One clause: alternative items, at least one.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/taxonomyId" }
+          }
+        },
+        "loadClass": {
+          "description": "Load class (TAX 2.3, STR 3.1) when it cannot be derived from the type and class (set it for the other class, plate-loaded machines, EZ bars and landmines [TAX 2.4]), else null; consistency with hevy.type is checked in code (E5).",
+          "enum": ["barbell", "ez_bar", "plate_loaded", "dumbbell", "kettlebell", "machine", "added_load", "assistance", "plate_held", "none", null]
+        }
+      }
+    },
+    "implements": {
+      "description": "Number of implements the load is split over (2 for a pair of dumbbells), for per-implement loads [STR 2.3].",
+      "enum": [1, 2]
+    },
+    "bodyweightFraction": {
+      "description": "Share of body weight moved, 0.3 to 1.0; required (non-null) for bodyweight_weighted, bodyweight_assisted and reps_only (checked in code), else null. Evidence-dependent: sourced with the database [STR 2.3].",
+      "type": ["number", "null"],
+      "minimum": 0.3,
+      "maximum": 1.0
+    },
+    "loadModel": {
+      "description": "standard, or nominal for bands and eccentrics whose number is not a load [STR 2.13].",
+      "enum": ["standard", "nominal"]
+    },
+    "durationKind": {
+      "description": "hold or cardio; non-null exactly when the type is duration (checked in code) [STR 2.3].",
+      "enum": ["hold", "cardio", null]
+    },
+    "setup": {
+      "description": "Setup time class (BRIEF §5); sets the transition seconds [GEN 2.8].",
+      "$ref": "#/$defs/lowMediumHigh"
+    },
+    "skill": {
+      "description": "Skill demand (BRIEF §5); note the middle value is moderate here [TAX E6].",
+      "enum": ["low", "moderate", "high"]
+    },
+    "stability": {
+      "description": "Stability (BRIEF §5) [GEN 2.5].",
+      "$ref": "#/$defs/lowMediumHigh"
+    },
+    "fatigue": {
+      "description": "Systemic fatigue cost (BRIEF §5) [GEN 2.9].",
+      "$ref": "#/$defs/lowMediumHigh"
+    },
+    "smallestStep": {
+      "description": "Smallest practical load step (BRIEF §5): the default step of the entry's load class, or the smallest gap of a list grid; null values for the none class [TAX T6]. Consistency with the load class is checked in code.",
+      "type": "object",
+      "required": ["kg", "lb", "basis"],
+      "additionalProperties": false,
+      "properties": {
+        "kg": {
+          "description": "Step in kilograms, or null when the class has no weight.",
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0
+        },
+        "lb": {
+          "description": "Step in pounds, or null when the class has no weight.",
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0
+        },
+        "basis": {
+          "description": "Where the step comes from, for example two of the smallest plates.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "failure": {
+      "description": "Whether training to failure is low-risk on this exercise (BRIEF §5) [GEN 2.7]. Failure targets and failure-type sets are allowed only when lowRisk is true (validator C19).",
+      "type": "object",
+      "required": ["lowRisk", "note"],
+      "additionalProperties": false,
+      "properties": {
+        "lowRisk": {
+          "description": "true when failure is low-risk.",
+          "type": "boolean"
+        },
+        "note": {
+          "description": "Short reason, one line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[^\\r\\n]*$"
+        }
+      }
+    },
+    "portable": {
+      "description": "true when the exercise can be done next to another station (superset co-location) [GEN 2.9].",
+      "type": "boolean"
+    },
+    "station": {
+      "description": "Item id of the fixed station the exercise occupies (for example cable_station), or null; used to keep supersets at one station [GEN 2.9].",
+      "type": ["string", "null"],
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "repsCap": {
+      "description": "Top of the rep range this exercise may reach [PRO 2.2], reps_only included; at most the value of the rules key progression.repsCap for the entry's rep class (DESIGN.md 6a: compound 15, isolation of a large muscle 15, small isolation 30), which itself never exceeds the validator's C18 limit for that class (checked in code, V3); never above 30 (BRIEF §6).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30
+    },
+    "durationCapSec": {
+      "description": "Longest prescribed hold or interval in seconds; non-null exactly for the duration and weight_duration types (checked in code) [PRO 2.10, 2.23].",
+      "type": ["integer", "null"],
+      "minimum": 1
+    },
+    "distanceCapM": {
+      "description": "Longest prescribed carry distance in metres; non-null exactly for the short_distance_weight type (checked in code) [PRO 2.23].",
+      "type": ["integer", "null"],
+      "minimum": 1
+    },
+    "adjustments": {
+      "description": "Adjustments available to keep the exercise pain-free (BRIEF §5: grip, stance, range, handle); may be empty. The selection key ranks adjustable entries higher, above all for users with a reported problem area [GEN 2.5].",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "description": "One adjustment.",
+        "enum": ["grip", "stance", "range", "handle"]
+      }
+    },
+    "tiers": {
+      "description": "Rating per goal (BRIEF §5) with rationale, sources, named-expert attributions and dissent (BRIEF §3).",
+      "type": "object",
+      "required": ["hypertrophy", "strength"],
+      "additionalProperties": false,
+      "properties": {
+        "hypertrophy": {
+          "description": "Rating for muscle growth.",
+          "$ref": "#/$defs/tier"
+        },
+        "strength": {
+          "description": "Rating for maximal strength.",
+          "$ref": "#/$defs/tier"
+        }
+      }
+    },
+    "joints": {
+      "description": "Joint stress per region (BRIEF §5) on the 0 to 3 scale (0 none, 1 low, 2 moderate, 3 high) [TAX E6].",
+      "type": "object",
+      "required": ["shoulder", "elbow", "wrist", "neck", "lower_back", "hip", "knee", "ankle"],
+      "additionalProperties": false,
+      "properties": {
+        "shoulder": { "description": "Stress at the shoulder.", "$ref": "#/$defs/jointStress" },
+        "elbow": { "description": "Stress at the elbow.", "$ref": "#/$defs/jointStress" },
+        "wrist": { "description": "Stress at the wrist.", "$ref": "#/$defs/jointStress" },
+        "neck": { "description": "Stress at the neck.", "$ref": "#/$defs/jointStress" },
+        "lower_back": { "description": "Stress at the lower back.", "$ref": "#/$defs/jointStress" },
+        "hip": { "description": "Stress at the hip.", "$ref": "#/$defs/jointStress" },
+        "knee": { "description": "Stress at the knee.", "$ref": "#/$defs/jointStress" },
+        "ankle": { "description": "Stress at the ankle.", "$ref": "#/$defs/jointStress" }
+      }
+    },
+    "tags": {
+      "description": "Movement-tag ids of the taxonomy's movementTags list (DESIGN.md 6a), used for injury matching [GEN 2.2 test 5]; may be empty.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/taxonomyId" }
+    },
+    "cautions": {
+      "description": "Cautions for common complaints (BRIEF §5): what to modify, what to avoid and why. Every region whose joint stress is 2 or more needs at least one caution for that region (checked in code, V3), so the array is empty only when no region is above 1; the first caution of a region is the one a plan uses (validator C2).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/caution" }
+    },
+    "swaps": {
+      "description": "Ordered substitutes (BRIEF §5), at least one; targets, reasons and the joint-friendlier rule are checked in code (V4).",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "One substitute.",
+        "type": "object",
+        "required": ["entryId", "reasons"],
+        "additionalProperties": false,
+        "properties": {
+          "entryId": {
+            "description": "Id of the substitute entry (an active entry, not this one; checked in code).",
+            "$ref": "#/$defs/entryId"
+          },
+          "reasons": {
+            "description": "Why it is a good swap, at least one reason.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "description": "Swap reason.",
+              "enum": ["same_stimulus_other_equipment", "joint_friendlier", "home_minimal", "easier", "harder"]
+            }
+          }
+        }
+      }
+    },
+    "proxies": {
+      "description": "Related-lift estimates for starting loads [STR 2.9]. Evidence-dependent: sourced with the database. May be empty.",
+      "type": "array",
+      "items": {
+        "description": "One proxy: estimate this entry's load from the named entry's history.",
+        "type": "object",
+        "required": ["entryId", "kind", "ratio", "confidence", "sources"],
+        "additionalProperties": false,
+        "properties": {
+          "entryId": {
+            "description": "Entry whose history is used.",
+            "$ref": "#/$defs/entryId"
+          },
+          "kind": {
+            "description": "variant (same movement, system-load scale) or related (wider margin).",
+            "enum": ["variant", "related"]
+          },
+          "ratio": {
+            "description": "This entry's load as a multiple of the proxy's load.",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "confidence": {
+            "description": "Confidence in the ratio.",
+            "$ref": "#/$defs/confidence"
+          },
+          "sources": {
+            "description": "Registry ids backing the ratio.",
+            "$ref": "#/$defs/sourceIds"
+          }
+        }
+      }
+    },
+    "coaching": {
+      "description": "Coaching fields (BRIEF §5) [GEN 2.7], [PRO 2.12]. Limits that depend on the rules file (rules loadReps.*, Hevy's rest grid) are checked in code (V3).",
+      "type": "object",
+      "required": ["setup", "cues", "rom", "commonError", "progression", "defaults", "rangeAlternatives"],
+      "additionalProperties": false,
+      "properties": {
+        "setup": {
+          "description": "How to set up, one line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[^\\r\\n]*$"
+        },
+        "cues": {
+          "description": "2 to 4 execution cues.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "description": "One cue, one line.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[^\\r\\n]*$"
+          }
+        },
+        "rom": {
+          "description": "Range-of-motion standard, one line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[^\\r\\n]*$"
+        },
+        "commonError": {
+          "description": "The most common error, one line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[^\\r\\n]*$"
+        },
+        "progression": {
+          "description": "Progression method this entry is coached with (carry: [PRO 2.23]).",
+          "enum": ["linear", "double", "top_backoff", "duration", "carry"]
+        },
+        "defaults": {
+          "description": "Default prescription per goal.",
+          "type": "object",
+          "required": ["hypertrophy", "strength"],
+          "additionalProperties": false,
+          "properties": {
+            "hypertrophy": {
+              "description": "Default for a hypertrophy goal.",
+              "$ref": "#/$defs/goalDefault"
+            },
+            "strength": {
+              "description": "Default for a strength goal.",
+              "$ref": "#/$defs/goalDefault"
+            }
+          }
+        },
+        "rangeAlternatives": {
+          "description": "Alternative rep ranges in order of preference, used by the CHANGE_REP_RANGE proposal [PRO 2.12]; may be empty.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/repRange" }
+        }
+      }
+    },
+    "note": {
+      "description": "Compact note template for the HOW line (BRIEF §8 \"HOW: <setup>. <2-3 cues>.\"; DESIGN.md 10.1): a short setup and 2 or 3 short cues that restate coaching.setup and coaching.cues for a phone (the database review checks that they do). No \"@\", no Markdown marker (rules notes.markupMarkers, checked in code, V8) and nothing personal.",
+      "type": "object",
+      "required": ["setup", "cues"],
+      "additionalProperties": false,
+      "properties": {
+        "setup": {
+          "description": "Setup in a few words, without a final full stop.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 38,
+          "pattern": "^[^@\\r\\n]*$"
+        },
+        "cues": {
+          "description": "2 or 3 cues in priority order, without final full stops; compaction keeps the first two (DESIGN.md 10.2).",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "description": "One cue.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 28,
+            "pattern": "^[^@\\r\\n]*$"
+          }
+        }
+      }
+    },
+    "provenance": {
+      "description": "Optional record of the judgement-work review (BUILD-RULES, What counts as verified).",
+      "type": "object",
+      "required": ["draftedBy", "reviewedBy", "reviewedAt", "notes"],
+      "additionalProperties": false,
+      "properties": {
+        "draftedBy": {
+          "description": "Who drafted the entry (agent or person label).",
+          "type": "string",
+          "minLength": 1
+        },
+        "reviewedBy": {
+          "description": "Who reviewed it (someone other than the drafter).",
+          "type": "string",
+          "minLength": 1
+        },
+        "reviewedAt": {
+          "description": "Review date.",
+          "$ref": "#/$defs/date"
+        },
+        "notes": {
+          "description": "Review notes.",
+          "type": "string"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "entryId": {
+      "description": "Exercise-database entry id.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{2,47}$"
+    },
+    "taxonomyId": {
+      "description": "An id of data/taxonomy.json (TAX T1 format); membership in the right list is checked in code.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "sourceId": {
+      "description": "Evidence-registry id: a source id SRC-<author>-<year>[-<suffix>] or a claim id <source id>#<n> (data/evidence/README.md); existence and status are checked in code (V5).",
+      "type": "string",
+      "pattern": "^SRC-[a-z][a-z0-9]*(-[a-z0-9]+)*-[0-9]{4}(-[a-z0-9]+)*(#[1-9][0-9]*)?$"
+    },
+    "sourceIds": {
+      "description": "Registry ids without duplicates.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/sourceId" }
+    },
+    "claimId": {
+      "description": "Evidence-registry claim id <source id>#<n>.",
+      "type": "string",
+      "pattern": "^SRC-[a-z][a-z0-9]*(-[a-z0-9]+)*-[0-9]{4}(-[a-z0-9]+)*#[1-9][0-9]*$"
+    },
+    "confidence": {
+      "description": "Confidence level.",
+      "enum": ["high", "moderate", "low"]
+    },
+    "lowMediumHigh": {
+      "description": "Three-step scale (the generator maps it to 1, 2, 3; DESIGN.md 8.1 change 9).",
+      "enum": ["low", "medium", "high"]
+    },
+    "date": {
+      "description": "Calendar date YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+    },
+    "plannableType": {
+      "description": "Plannable read-side Hevy template type (TAX E7, D-015); floors_duration, steps_duration and distance_duration are not plannable.",
+      "enum": ["weight_reps", "reps_only", "bodyweight_weighted", "bodyweight_assisted", "duration", "short_distance_weight", "weight_duration"]
+    },
+    "jointRegion": {
+      "description": "One of the 8 joint regions of BRIEF §5.",
+      "enum": ["shoulder", "elbow", "wrist", "neck", "lower_back", "hip", "knee", "ankle"]
+    },
+    "jointStress": {
+      "description": "Stress level 0 none, 1 low, 2 moderate, 3 high.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "repRange": {
+      "description": "[lo, hi] reps, each 1 to 30; lo <= hi is checked in code.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "description": "Rep count.",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 30
+      }
+    },
+    "hevyResolved": {
+      "description": "Entry resolved to a non-archived Hevy built-in [TAX E7].",
+      "type": "object",
+      "required": ["status", "templateId", "title", "type", "verifiedAt", "snapshot", "aliases", "reviewOk"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "description": "Marks the resolved form.",
+          "const": "resolved"
+        },
+        "templateId": {
+          "description": "Hevy built-in template id; non-empty and never format-checked.",
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "description": "Exact Hevy title of the template.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "Read-side template type, which must be plannable.",
+          "$ref": "#/$defs/plannableType"
+        },
+        "verifiedAt": {
+          "description": "Date the mapping was last verified against Hevy's catalog or library snapshot.",
+          "$ref": "#/$defs/date"
+        },
+        "snapshot": {
+          "description": "Hevy's metadata at verifiedAt, kept as a soft cross-check (T3); the values are Hevy's own strings.",
+          "type": "object",
+          "required": ["equipment", "primary", "secondary"],
+          "additionalProperties": false,
+          "properties": {
+            "equipment": {
+              "description": "Hevy equipment value.",
+              "type": "string"
+            },
+            "primary": {
+              "description": "Hevy primary_muscle_group.",
+              "type": "string"
+            },
+            "secondary": {
+              "description": "Hevy secondary_muscle_groups.",
+              "type": "array",
+              "items": {
+                "description": "Hevy muscle group.",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "aliases": {
+          "description": "Archived built-in template ids whose history counts as this entry.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "description": "Template id.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "reviewOk": {
+          "description": "Deliberate disagreements with Hevy's metadata, each acknowledged once (T3).",
+          "type": "array",
+          "items": {
+            "description": "One acknowledged disagreement.",
+            "type": "object",
+            "required": ["check", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "check": {
+                "description": "Which T3 cross-check it silences.",
+                "enum": ["muscles", "equipment"]
+              },
+              "reason": {
+                "description": "Why the entry disagrees with Hevy.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "hevyUnresolved": {
+      "description": "Entry with no suitable built-in; planned only when the user's catalog resolves customTitle [TAX E7, T4]. It never counts for coverage.",
+      "type": "object",
+      "required": ["status", "customTitle", "type", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "description": "Marks the unresolved form.",
+          "const": "unresolved"
+        },
+        "customTitle": {
+          "description": "Exact title the user's custom template must have.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "type": {
+          "description": "Read-side template type, which must be plannable.",
+          "$ref": "#/$defs/plannableType"
+        },
+        "reason": {
+          "description": "Why no built-in fits.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "attributions": {
+      "description": "Named-expert attributions; each claim must be verified and come from a source whose expert is that person (D-017; checked in code, V5). Empty means general evidence-based practice (see basis).",
+      "type": "array",
+      "items": {
+        "description": "One attribution.",
+        "type": "object",
+        "required": ["expert", "claim"],
+        "additionalProperties": false,
+        "properties": {
+          "expert": {
+            "description": "One of the four named experts of BRIEF §3 (registry expert values).",
+            "enum": ["Eric Helms", "Layne Norton", "Jeff Nippard", "Jeff Cavaliere"]
+          },
+          "claim": {
+            "description": "Registry claim id.",
+            "$ref": "#/$defs/claimId"
+          }
+        }
+      }
+    },
+    "basis": {
+      "description": "Label shown with the recommendation (BRIEF §3): named_expert when attributions is non-empty, general_practice (general evidence-based practice) when it is empty (checked in code, V5).",
+      "enum": ["named_expert", "general_practice"]
+    },
+    "dissent": {
+      "description": "A dissenting view kept as a note next to the adopted recommendation (BRIEF §3), with the registry ids where it was found, or null.",
+      "type": ["object", "null"],
+      "required": ["text", "sources"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "description": "The dissenting view in one line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\r\\n]*$"
+        },
+        "sources": {
+          "description": "Registry ids where the dissent is stated, at least one.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/sourceId" }
+        }
+      }
+    },
+    "tier": {
+      "description": "Rating for one goal.",
+      "type": "object",
+      "required": ["tier", "rationale", "confidence", "sources", "attributions", "basis", "dissent"],
+      "additionalProperties": false,
+      "properties": {
+        "tier": {
+          "description": "Rating; top and upper need a verified claim (checked in code, V5).",
+          "enum": ["top", "upper", "middle", "lower"]
+        },
+        "rationale": {
+          "description": "Why the rating, in one non-empty line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "pattern": "^[^\\r\\n]*$"
+        },
+        "confidence": {
+          "description": "Confidence in the rating.",
+          "$ref": "#/$defs/confidence"
+        },
+        "sources": {
+          "description": "Registry ids backing the rating, at least one for every tier (BRIEF §5 \"sources\"; V5 also requires a verified claim for top and upper).",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/sourceId" }
+        },
+        "attributions": { "$ref": "#/$defs/attributions" },
+        "basis": { "$ref": "#/$defs/basis" },
+        "dissent": { "$ref": "#/$defs/dissent" }
+      }
+    },
+    "caution": {
+      "description": "One caution for a complaint at a joint region (BRIEF §3: an expert's \"never do this\" becomes a caution with a rationale and a confidence).",
+      "type": "object",
+      "required": ["id", "region", "complaint", "modify", "avoid", "why", "noteText", "confidence", "sources", "attributions", "basis", "dissent"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Caution id, referenced by plan slots' cautionIds.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "region": {
+          "description": "Joint region the caution applies to.",
+          "$ref": "#/$defs/jointRegion"
+        },
+        "complaint": {
+          "description": "The common complaint, in general words, one line.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\r\\n]*$"
+        },
+        "modify": {
+          "description": "What to modify.",
+          "type": "string",
+          "minLength": 1
+        },
+        "avoid": {
+          "description": "What to avoid.",
+          "type": "string",
+          "minLength": 1
+        },
+        "why": {
+          "description": "Why.",
+          "type": "string",
+          "minLength": 1
+        },
+        "noteText": {
+          "description": "General wording that opens the HOW line (DESIGN.md 10.1); never names a condition (D-012), no \"@\", one line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[^@\\r\\n]*$"
+        },
+        "confidence": {
+          "description": "Confidence in the caution.",
+          "$ref": "#/$defs/confidence"
+        },
+        "sources": {
+          "description": "Registry ids; at least one, and one of them a verified claim (checked in code, V5).",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/sourceId" }
+        },
+        "attributions": { "$ref": "#/$defs/attributions" },
+        "basis": { "$ref": "#/$defs/basis" },
+        "dissent": { "$ref": "#/$defs/dissent" }
+      }
+    },
+    "goalDefault": {
+      "description": "Default prescription for one goal; limits from the rules file and Hevy's rest grid are checked in code (V3).",
+      "type": "object",
+      "required": ["repRange", "rir", "restSec"],
+      "additionalProperties": false,
+      "properties": {
+        "repRange": {
+          "description": "Default rep range.",
+          "$ref": "#/$defs/repRange"
+        },
+        "rir": {
+          "description": "[min, max] reps in reserve, each 0 to 4; min <= max is checked in code.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "description": "Reps in reserve.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          }
+        },
+        "restSec": {
+          "description": "Rest in seconds, at most 300; membership of Hevy's rest grid is checked in code (V3).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 300
+        }
+      }
+    }
+  }
+}
