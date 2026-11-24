@@ -1,0 +1,74 @@
+{
+  "description": "S3-03 seeded invalid databases (DESIGN.md 13.1, REQUIREMENTS R-05-080): each case changes the toy base (toy-base.json with toy-registry.json and test/fixtures/engine/rules-defaults.json) in one way, and db-validate must fail with the named check and name the entry or token. Every case runs twice: through validateDatabase on the loaded files, and through the script itself (runDbValidate on a toy repository root that holds every file), which reports the named check and never throws. Ops: set or delete a path of an entry; set a path of a registry source or of a rules parameter; add an id to the manifest's releasedIds (kept sorted); push onto a taxonomy list. loadOk: the runtime loader may refuse the case with DB_INVALID naming the entry (validateDatabase run only). loaderThrows: the runtime loader must refuse the case with that code (exit 3), so only the script can report its check. needs names a module that V10 loads lazily: while it is missing the check may report pending instead. The V8 case needs no module: the note character rules run without S4-12's renderer. V9 never fails (outside 150 to 250 it warns), so it has no case.",
+  "cases": [
+    {
+      "check": "V1",
+      "name": "an entry without its fatigue field",
+      "entry": "push_up",
+      "loadOk": true,
+      "ops": [{ "op": "delete", "entry": "push_up", "path": ["fatigue"] }]
+    },
+    {
+      "check": "V2",
+      "name": "a movement tag listed twice",
+      "token": "hanging",
+      "loaderThrows": "TAXONOMY_INVALID",
+      "ops": [{ "op": "taxonomy-push", "path": ["movementTags"], "value": { "id": "hanging", "label": "Hanging", "region": "shoulder" } }]
+    },
+    {
+      "check": "V3",
+      "name": "a lateral raise with primary chest",
+      "entry": "lateral_raise_dumbbell",
+      "ops": [{ "op": "set", "entry": "lateral_raise_dumbbell", "path": ["muscles", "primary"], "value": ["chest"] }]
+    },
+    {
+      "check": "V4",
+      "name": "a swap to an entry that does not exist",
+      "entry": "crunch",
+      "ops": [{ "op": "set", "entry": "crunch", "path": ["swaps", 0, "entryId"], "value": "sit_up_missing" }]
+    },
+    {
+      "check": "V5",
+      "name": "a top tier whose only source is an unverified claim",
+      "entry": "squat_barbell",
+      "ops": [{ "op": "set", "entry": "squat_barbell", "path": ["tiers", "strength", "sources"], "value": ["SRC-toy-2026#4"] }]
+    },
+    {
+      "check": "V6",
+      "name": "the toy base as it is: no calf entry, so pattern plantar_flexion has no option",
+      "token": "plantar_flexion",
+      "ops": []
+    },
+    {
+      "check": "V7",
+      "name": "an entry mapped to the archived template F2FCE72D",
+      "entry": "glute_bridge",
+      "ops": [{ "op": "set", "entry": "glute_bridge", "path": ["hevy", "templateId"], "value": "F2FCE72D" }]
+    },
+    {
+      "check": "V8",
+      "name": "a Markdown marker in a note setup",
+      "entry": "crunch",
+      "ops": [{ "op": "set", "entry": "crunch", "path": ["note", "setup"], "value": "Ribs **down**, chin tucked" }]
+    },
+    {
+      "check": "V10",
+      "name": "an evidence parameter citing an id the registry lacks",
+      "token": "volume.bands",
+      "needs": "rulesLoader",
+      "ops": [{ "op": "rules", "key": "volume.bands", "path": ["sources"], "value": ["SRC-missing-2026#1"] }]
+    },
+    {
+      "check": "V11",
+      "name": "a source whose expert is not one of the four",
+      "token": "SRC-nippard-2026",
+      "ops": [{ "op": "registry", "source": "SRC-nippard-2026", "path": ["expert"], "value": "Mike Israetel" }]
+    },
+    {
+      "check": "V12",
+      "name": "a released id that is no longer an entry",
+      "token": "old_squat",
+      "ops": [{ "op": "released-id", "value": "old_squat" }]
+    }
+  ]
+}

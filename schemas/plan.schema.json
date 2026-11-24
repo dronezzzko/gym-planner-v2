@@ -645,7 +645,7 @@
     "slot": {
       "description": "One exercise in one session: reconciliation's unit and the exposure key (DESIGN.md 6c).",
       "type": "object",
-      "required": ["key", "entryId", "templateId", "templateType", "trackId", "managed", "noteMode", "origin", "scheme", "warmups", "restSeconds", "supersetGroup", "cautionIds", "extraRir", "alternatives", "because", "clearedRegions"],
+      "required": ["key", "entryId", "templateId", "templateType", "trackId", "managed", "noteMode", "origin", "scheme", "warmups", "restSeconds", "restSource", "supersetGroup", "cautionIds", "extraRir", "alternatives", "because", "clearedRegions"],
       "additionalProperties": false,
       "properties": {
         "key": { "description": "Slot key.", "$ref": "#/$defs/slotKey" },
@@ -703,10 +703,14 @@
           }
         },
         "restSeconds": {
-          "description": "Rest timer in seconds (Hevy's grid and C16 checked in code).",
+          "description": "Rest timer in seconds (Hevy's grid and C16 checked in code; a straight-set rest outside rules rest.ranges stays only with an accepted REST_OUTSIDE_RANGE decision for this slot, DESIGN.md C16; restSource says who set it).",
           "type": "integer",
           "minimum": 0,
           "maximum": 300
+        },
+        "restSource": {
+          "description": "Who set restSeconds (DESIGN.md 6c, C16). user: reconciliation adopted it from the app (a rest the user changed, or the rest of an exercise they swapped in or added, [SYN 2.4]); the re-fit never changes it, in that run or any later one, and when the current rules rest.ranges reject it without an accepted REST_OUTSIDE_RANGE for the slot the validator asks, \"Keep my change\" first, or a rollback records that decision in its preview [PRO 2.19, 2.22]. plan: the generator, the re-fit, an exercise the engine swaps in, a restructure option or \"Put plan's back\" on a rest the user set in an earlier run set it (in the run that adopts an edit, \"Put plan's back\" restores the head's rest with its source). A rollback restores it with the rest.",
+          "enum": ["plan", "user"]
         },
         "supersetGroup": {
           "description": "Superset number in order of appearance (0, 1, ...), or null.",
@@ -861,7 +865,7 @@
         },
         "repsCap": { "description": "The entry's repsCap, at most the C18 limit of its rep class (15, or 30 for small isolation; DESIGN.md 6a).", "type": "integer", "minimum": 1, "maximum": 30 },
         "ceiling": { "description": "Re-entry or build-back ceiling in C, or null [PRO 2.14, 2.15]; a later re-entry keeps the higher of the old and new ceilings.", "$ref": "#/$defs/loadCOrNull" },
-        "reentryAt": { "description": "End of the gap the track's last REENTRY measured (its first exposure in that run, or that run's runAt), or null before any [PRO 2.15]. A gap runs from the later of this and the last exposure, so a load a re-entry already discounted is not discounted again for the same days, and a re-entry ceiling's age counts from it; a rollback keeps the head's value [PRO 2.19].", "$ref": "#/$defs/dateTimeOrNull" },
+        "reentryAt": { "description": "End of the gap the track's last REENTRY measured (its first exposure in that run, or that run's runAt), or null before any [PRO 2.15]. A gap runs from the later of this and the last exposure, so a load a re-entry already discounted is not discounted again for the same days, and a re-entry ceiling's age counts from it; a rollback keeps the head's value for every track, in every scope and whether or not the head holds a ceiling [PRO 2.19].", "$ref": "#/$defs/dateTimeOrNull" },
         "counters": {
           "description": "Counters of the current block [PRO 2.11].",
           "type": "object",
@@ -899,7 +903,7 @@
           "items": { "$ref": "#/$defs/loadC" }
         },
         "lastAnchor": { "description": "Anchor load of the last exposure in C, or null.", "$ref": "#/$defs/loadCOrNull" },
-        "lastExposureAt": { "description": "Start of the last exposure, or null.", "$ref": "#/$defs/dateTimeOrNull" },
+        "lastExposureAt": { "description": "Start of the last exposure, or null; with reentryAt, where the track's gap starts [PRO 2.15]. A rollback keeps the head's value for every track, in every scope, because workouts since the target stay evidence for gaps [PRO 2.19].", "$ref": "#/$defs/dateTimeOrNull" },
         "pending": { "description": "Id of the track's open proposal or question, or null.", "type": ["string", "null"] },
         "snooze": {
           "description": "Snooze of the track's declined proposal, or null. Open: [PRO 2.12] does not fix its fields, so any key is allowed.",
@@ -1160,7 +1164,7 @@
       }
     },
     "noteLines": {
-      "description": "Generated line per label, exactly as last written (DESIGN.md 10.1, 10.5).",
+      "description": "Generated line per label, exactly as the last committed run left it (DESIGN.md 10.1, 10.5): the line that run's note step gave the label (rendered again or carried over), whether or not the merge wrote it. Usually that is the line last written; for a label the merge wrote none of ours for (the user deleted the line, or kept only their own version), it is a line Hevy's note lacks, so the next run finds the label the user's and neither re-adds it nor asks about it again until something renders it again.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -1214,7 +1218,7 @@
           }
         },
         "generatedInputs": {
-          "description": "Per slot key, what the HOW and SWAP lines last written were rendered from (DESIGN.md 10.6): C14 accepts a carried-over HOW or SWAP line only when it equals the line last written and these inputs are still safe; they also give the preview's notesOutdated count.",
+          "description": "Per slot key, what the stored HOW and SWAP lines (generatedLines, DESIGN.md 10.5) were rendered from, kept in step with them at every commit (DESIGN.md 10.6): C14 accepts a carried-over HOW or SWAP line only when it equals its stored line, these inputs are still safe and its note, measured as written, fits the budget (DESIGN.md 10.2); the note step checks them in every run that builds a candidate; they also give the preview's notesOutdated count.",
           "type": "object",
           "additionalProperties": false,
           "patternProperties": {
@@ -1231,14 +1235,14 @@
                   "items": { "description": "Caution id.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
                 },
                 "swapIds": {
-                  "description": "Entry ids the SWAP line names, in order; each must still pass the pool (R-08-033). A named swap that has since entered the session does not invalidate a carried-over line (not a safety input); it is counted in notesOutdated (DESIGN.md 10.6).",
+                  "description": "Entry ids the SWAP line names, in order; each must still pass the pool (R-08-033), which the note step checks in every run, also when the stamp's inputsHash (the plan's own templates) is unchanged. A named swap that has since entered the session does not invalidate a carried-over line (not a safety input); it is counted in notesOutdated (DESIGN.md 10.6).",
                   "type": "array",
                   "maxItems": 2,
                   "uniqueItems": true,
                   "items": { "$ref": "#/$defs/entryId" }
                 },
-                "databaseVersion": { "description": "Database version whose text the lines used.", "$ref": "#/$defs/semver" },
-                "phrasebookHash": { "description": "contentHash of the phrasebook the lines used, or null for English.", "$ref": "#/$defs/hashOrNull" }
+                "databaseVersion": { "description": "Database version whose text the stored lines used: this run's when both were rendered in it, otherwise the one already recorded (the older), so notesOutdated still sees a carried-over line's age (DESIGN.md 10.6).", "$ref": "#/$defs/semver" },
+                "phrasebookHash": { "description": "contentHash of the phrasebook the stored lines used, or null for English; recorded like databaseVersion.", "$ref": "#/$defs/hashOrNull" }
               }
             }
           }

@@ -50,12 +50,14 @@ in section 8.
    gone (brief §9: "Repeatedly skipped: ask why"). If that workout started before the baseline was written, it saved
    an old layout over the plan's update: ask, recommending re-applying the plan. Any other structural change is an
    editor edit and is adopted, as are rest, superset, title, folder and rep-range changes. The validator then runs on
-   the adopted plan.
+   the adopted plan. An adopted rest stays the user's in later runs too (`restSource`, 2.4).
 5. **Ranges cleared with an automatic update** are asked about once per plan, and the answer is remembered.
 6. **Exercise notes** use a line-level three-way merge between the last generated lines, Hevy's note and the new
    generated lines. Our lines are found by exact text, so they are recognised wherever the user moved them. DO and
-   PROGRESS lines are refreshed (§8); HOW and SWAP change only after a swap, when a safety input changes or when the
-   user asks for a refresh (`DESIGN.md` 10.6), and the STOP line follows its exercise (2.3.8). User lines stay where the
+   PROGRESS lines are refreshed (§8); HOW and SWAP change only after a swap, when a safety input changes, when the
+   user asks for a refresh, or when a kept line no longer fits its note's budget (`DESIGN.md` 10.6, evaluated in every
+   run; a line the user edited or deleted is theirs and is not counted), and the STOP line follows its exercise
+   (2.3.8). User lines stay where the
    user put them. Edited generated lines, cleared notes and deleted safety lines raise questions. User text is never
    cut, moved or rewritten without an answer.
 7. **The routine-level note** is authoritative locally and re-sent with every write (H-RT-9, H-RT-7). When the
@@ -368,8 +370,10 @@ decision in PLATFORM-FACTS section 2: GET-only evidence collected in ordinary us
 
 #### 2.3.8 Notes: the line merge
 
-Each managed exercise stores `lastGenerated`: label to line, holding exactly the generated lines last written
-(labels DO, HOW, PROGRESS and SWAP from §8, plus any safety label the note design defines, localised with the plan).
+Each managed exercise stores `lastGenerated`: label to line, holding our line for each label as the last committed run
+left it: the generated line last written or, for a label that run wrote none of ours for, the line it rendered or
+carried over (below; labels DO, HOW, PROGRESS and SWAP from §8, plus any safety label the note design defines,
+localised with the plan).
 
 ```js
 function mergeNote({ last, current, next, refreshable, safetyLabels, answers }) {
@@ -394,12 +398,34 @@ function mergeNote({ last, current, next, refreshable, safetyLabels, answers }) 
 }
 ```
 
-- `refreshable` is `REFRESHABLE_LABELS` (DO and PROGRESS, §8). For a swapped-in or added exercise, the merge runs
-  with `last` set to the replaced exercise's lines (empty for an addition) and every label refreshable. A carried-over
-  plan note is therefore replaced, while a user's own note keeps its text and gets the generated lines appended after
-  it.
-- After the commit, `lastGenerated[L]` is the generated text actually written for each label. After "Keep mine and
-  add new" it is the new line, so the next run finds it intact and treats the user's version as a user line (E11f).
+- `refreshable` is `REFRESHABLE_LABELS` (DO and PROGRESS, §8), plus HOW or SWAP on a slot where one of
+  `DESIGN.md` 10.6's triggers renders that line again in this run. The note step evaluates those triggers for every
+  managed note in every run that builds a candidate, not only when the progression design's re-fit runs, and builds
+  `next` as the note will be written: this run's DO and PROGRESS, and HOW and SWAP carried over at their written length
+  unless a trigger renders them again, a note that no longer fits its budget being one (`DESIGN.md` 10.2). A
+  carried-over HOW or SWAP whose `last` line rule 1 above does not find intact in `current` (the user edited or deleted
+  it; `userOwned`, `DESIGN.md` 4.18 `userOwnedLabels`, empty for a cleared note) is the user's: it stays in `next`
+  unchanged, so the merge keeps their version (E11c) or leaves the deleted line out (E11g), and it is not counted toward
+  the budget, so the budget never renders it again and never raises `note-line` about it. The other triggers still apply
+  to it (a changed caution set, a named swap leaving the pool, a dropped phrase, the character rules, a refresh the user
+  asks for): the line is then rendered again and counted, the merge asks `note-line` about an edited line or leaves a
+  deleted one out, and the commit stores the render (below; E11i, E11k). The preview computes `userOwned` from the
+  routines it reads before the validator runs (2.5 step 2), and the validator's C14 measures each note with the same
+  sets. For a swapped-in or added exercise, the merge runs with `last` set to the replaced exercise's lines (empty for
+  an addition) and every label refreshable. A carried-over plan note is therefore replaced, while a user's own note
+  keeps its text and gets the generated lines appended after it.
+- After the commit, `lastGenerated[L]` is, for every label, `next[L]`: the line this run's note step gave it
+  (rendered again or carried over), whether or not the merge wrote it, and the session's `generatedInputs` record
+  what that HOW and SWAP were rendered from (`DESIGN.md` 10.6). This holds for every routine the commit settles,
+  written or unwritten with all its items resolved; a skipped or partial routine keeps its stored lines (2.7). Where
+  the merge wrote our line, it is the text written: after "Keep mine and add new" it is the new line, so the next run
+  finds it intact and treats the user's version as a user line (E11f). Where the merge wrote none of ours for the label
+  (a carried-over line the user owns; a deleted line that a trigger rendered again, which is never re-added; a
+  `note-line` answered "Keep mine only"), it is a line Hevy's note lacks, so the next run finds the label the user's
+  again (`userOwned` for HOW and SWAP, out of the budget, with no trigger until one of `DESIGN.md` 10.6's inputs changes
+  anew), inserts nothing for it, and raises `note-line` about an edited line only when the plan has a new version of it
+  (E11c, E11g, E11i to k). Storing what was written instead would leave such a label with no line, and `insertNewLabels`
+  would then add ours to the user's note at the next run.
 - A cleared note (null or only whitespace, which may also be a conversion to a pinned exercise note, H-APP-4) raises
   `note-cleared`. "Leave it empty" is recommended, unless the note held a safety line or every managed note in the
   routine was cleared at once, the pattern of an editor that drops notes (PLATFORM-FACTS 4.4); then "Restore note" is
@@ -486,13 +512,13 @@ The engine emits questions as data; the skill asks them with AskUserQuestion (CC
 | `pending` | Update | an open journal has unwritten entries (2.1) | "Finish update", "Discard it" | 2.1 |
 | `deleted` | Session | routine status `deleted` | "Recreate it", "Retire session", "Not now" | recreate: POST the plan's prescription (phase 5), with the old id kept in `routineIdHistory`; retire: the session leaves the plan (the validator runs); not now: the session is skipped this run |
 | `folder` | Folder | a recreation needs the plan folder and it is deleted | "Use My Routines", "New plan folder", "Not now" | a new folder is permanent (H-RT-8) |
-| `validator` | Plan check | an adopted edit fails a validator rule (rules and wording owned by the validator design) | for a safety-class failure (injury, health, failure sets: C2, C3, C19): "Put plan's back" first, then "Drop it"; otherwise "Put plan's back" first, then "Keep mine unmanaged"; for the last managed exercise of a session, "Not now" replaces "Drop it" and "Keep mine unmanaged" | an unmanaged exercise is copied unchanged into every write and never prescribed; a safety-class failure is never kept, because §1 puts safety above preferences; "Not now" skips the routine this run and asks again next run, because C6 and C26 need a managed exercise in every active session |
+| `validator` | Plan check | an adopted edit fails a validator rule, or a rest the user set in an earlier run (`restSource` `user`, `DESIGN.md` 6c) fails one under this run's inputs, such as a narrower `rest.ranges` (rules and wording owned by the validator design) | for a safety-class failure (injury, health, failure sets: C2, C3, C19): "Put plan's back" first, then "Drop it"; for a `decision`-class rule on how the user trains (a rest outside `rest.ranges`, C16's `REST_OUTSIDE_RANGE`; a competing or declined superset pair, C17's `SUPERSET_COMPETING` or `SUPERSET_DECLINED`): "Keep my change" first, then "Put plan's back"; otherwise "Put plan's back" first, then "Keep mine unmanaged"; for the last managed exercise of a session, "Not now" replaces "Drop it" and "Keep mine unmanaged" | "Keep my change" records the accepted decision with the finding's code and scope in the candidate's profile (`DESIGN.md` section 9), so the exercise stays managed and keeps progressing with the user's value (R-09-029); "Put plan's back" restores the head's value, or, for a rest the user set in an earlier run, gives the re-fit's rest as the plan's (`restSource` `plan`, a `REFIT` item that the answer applies); an unmanaged exercise is copied unchanged into every write and never prescribed; a safety-class failure is never kept, because §1 puts safety above preferences; "Not now" skips the routine this run and asks again next run, because C6 and C26 need a managed exercise in every active session |
 | `injury-check` | Injury | an exercise outside the database (a transient or unmanaged slot) while an injury is reported at a region it has not been cleared for (`DESIGN.md` 8.11) | "Doesn't bother it", "Put plan's back" (when the baseline holds a plan exercise there), "Drop it" ("Not now" instead for the last managed exercise of a session) | "Doesn't bother it" adds the region to the slot's `clearedRegions`; the question names the region only in the local conversation |
 | `stale` | Old layout | S1 items in a routine | "Re-apply plan", "Keep Hevy's layout" | the layout comes from `B`, or `C` is adopted |
 | `removal` | Removed | S2 removals in a routine (one question lists them all) | "Put them back", "Keep them out"; "Retire session" replaces "Keep them out" when keeping them out would leave the session without a managed exercise | re-insert each removed exercise after its nearest preceding baseline neighbour and re-append removed sets, or adopt; retire: the session leaves the plan and its routine is retired (progression design 2.18), because a session needs a managed exercise (C6) to carry the pain rule (C26) |
 | `value` | Values | V4 items on one exercise | "Keep Hevy's numbers" first when every residual field of the question is easier or equal and none is a typo or cleared; otherwise "Use plan numbers" first | keep: adopt the residual fields (V5 semantics, pinned); plan: the plan's target is written |
 | `range-cleared` | Rep ranges | the first R1 item while the policy is unset (once per plan) | "Restore ranges", "Keep fixed reps" | stores `policy.rangeClearedByAuto`; later runs apply it silently, with a preview line |
-| `note-line` | Note line | a user-edited DO or PROGRESS line that the plan also changes | "Keep mine + new", "Use new line", "Keep mine only" | 2.3.8 |
+| `note-line` | Note line | a user-edited line of a refreshable label that the plan also changes (DO or PROGRESS, or HOW or SWAP when `DESIGN.md` 10.6 renders it again) | "Keep mine + new", "Use new line", "Keep mine only" | 2.3.8 |
 | `note-cleared` | Note | a managed note was emptied | "Leave it empty" or "Restore note" first (2.3.8) | leave: `noteMode: "user"`; the STOP line comes back after the note's text only when no generated note of the routine can carry it (2.3.8) |
 | `note-safety` | Safety line | a safety-label line was deleted | "Restore line", "Not now" | restore: the STOP line is written again where `placeStopLine` puts it (`DESIGN.md` 10.1), which is another exercise when its old one is now in the user's note mode and a generated note can carry it; not now: the routine is skipped this run and asked again next run. "Leave it out" is not offered: the pain rule in an exercise note is safety text (§1, D-016, R-08-022) |
 | `session-note` | Session note | `unexplained` and the routine will be written | "Re-send plan note", "Skip session", "Paste my note" | paste: the pasted text is merged against the pushed routine-note lines (2.3.8); the user's lines are kept in `userRoutineLines` and re-sent after the generated lines (the skill reminds them that shared links show notes, H-APP-10) |
@@ -516,8 +542,12 @@ For each routine whose questions are all answered:
    - Adopted values (V5, or "Keep Hevy's numbers") become that set's target, and the track is pinned for this run;
      the progression design maps a per-set target onto its track state.
    - Every other value is the plan's current target, so automatic, display and "plan" values are discarded.
-4. **Other fields.** Rest, superset partners, title and folder come from `C`. The routine-level note is rendered from
-   the plan (`DESIGN.md` 10.3) followed by the session's `userRoutineLines` (from a pasted note, 2.3.8).
+4. **Other fields.** Rest, superset partners, title and folder come from `C`. A slot whose rest this takes from `C` as
+   the user's (an adopted `rest` item, or an exercise swapped in or added) gets `restSource: "user"` (`DESIGN.md` 6c),
+   covered by the version's `ADOPTED_EDIT` item, so later runs keep it: the progression design's re-fit never changes
+   it, and a later check that rejects it is the validator's question (2.5); every other slot keeps its source. The
+   routine-level note is rendered from the plan (`DESIGN.md` 10.3) followed by the session's `userRoutineLines` (from a
+   pasted note, 2.3.8).
 5. **Deleted routines.** "Recreate it" queues a POST; "Retire session" removes the session; "Not now" skips it.
 6. Run the second matching pass (2.3.3 step 6).
 
@@ -526,16 +556,25 @@ For each routine whose questions are all answered:
 1. Apply the exactly-once repairs (2.3.9). Then decide every active track with open exposures, giving pinned tracks
    their `user-edit` decision. The check-in answers enter as `context`.
 2. Run the plan validator on the rebased, recalculated plan (`DESIGN.md` section 9, "At recalculation"). Failures
-   caused by adopted edits become `validator` questions (an exercise outside the database without the needed
-   clearance, `injury-check`), also when a check-in change or changed input of the same run is what makes the adopted
-   value fail: the progression design's 2.22 never swaps, re-fits or snaps what phase 3 adopted (2.4; its steps 3 and 4
-   act on the head's own slots and values, apart from the re-fit's load drop for added reserve, which starts from an
-   adopted load), so a deliberate edit is asked about, never reverted (R-09-029); a proposal option that would fail is
-   listed with `validatorOk: false`; profile and check-in changes and inputs that changed since the head was validated
-   (rules file, database, catalog) never reach this step unhandled for the head's own slots and values, because 2.22
-   has already put a passing option in the candidate (a safety swap, the re-fit, a restructure). Any other failure is an
-   engine bug (exit 70), never a state the user can get stuck in.
-3. Merge every managed exercise note (2.3.8).
+   caused by adopted edits, or by a rest the user set in an earlier run (`restSource` `user`) that this run's inputs
+   reject, become `validator` questions (an exercise outside the database without the needed clearance,
+   `injury-check`), also when a check-in change or changed input of the same run is what makes the value fail: the
+   progression design's 2.22 never swaps, re-fits or snaps what phase 3 adopted, nor a rest the user set (2.4; its
+   steps 3 and 4 act on the head's own slots and values, apart from the re-fit's load drop for added reserve, which
+   starts from an adopted load), so a deliberate edit is asked about, never reverted (R-09-029); a proposal option that
+   would fail is listed with `validatorOk: false`; profile and check-in changes and inputs that changed since the head
+   was validated (rules file, database, catalog) never reach this step unhandled for the head's own slots and values,
+   because 2.22 has already put a passing option in the candidate (a safety swap, the re-fit, a restructure), and their
+   effect on note lines is the note step's (step 3). Any other failure is an engine bug (exit 70), never a state the
+   user can get stuck in.
+3. Merge every managed exercise note (2.3.8). The note step evaluates `DESIGN.md` 10.6's triggers for each in every run
+   that builds a candidate, whether or not the progression design's re-fit ran (a SWAP line whose named swap's template
+   left the catalog is rendered again although `inputsHash` did not change), and measures each note as it will be
+   written (`DESIGN.md` 10.2: a carried-over line the user edited or deleted, named in the note's `userOwned`, not
+   counted; every line the merge may write counted, DO and PROGRESS at this run's render). The preview computes each
+   note's `userOwned` from the routines it reads before step 2, and the validator's C14 and C26 at step 2 get the same
+   sets and the head's `pushed`, so they measure the same lines as the note step and the generated lines sent never
+   exceed what they checked.
 4. Build each routine's desired payload with the shared allow-list builder (H-RT-7):
    - send the complete routine and always the routine `notes`;
    - omit `rep_range` on unranged sets and send ranged sets with `reps: null` (H-APP-7);
@@ -592,9 +631,11 @@ The new state contains:
 
 - **Prescriptions:** the rebased and recalculated prescriptions with merged notes.
 - **Per session `pushed`:**
-  - for written routines: the payload, the read-back as the baseline, the generated lines, the routine note and its
-    generated lines, and the verification result;
-  - for unwritten routines whose items were all resolved: `C` as the baseline (acknowledged);
+  - for written routines: the payload, the read-back as the baseline, the generated lines and their inputs (2.3.8),
+    the routine note and its generated lines, and the verification result;
+  - for unwritten routines whose items were all resolved: `C` as the baseline (acknowledged), and the generated lines
+    and their inputs as 2.3.8 gives them, which differ from the stored ones only for a label whose line the merge did
+    not write (the user deleted it, or kept only their own version);
   - for skipped or partial routines: unchanged.
 - **Ledger, exposures, decisions and tracks:** this run's transitions, matches, repairs and decisions, each decision
   with its `rulesVersion`, `engineVersion` and `context`.
@@ -876,12 +917,15 @@ decision it belonged to, so the key re-attaches there if a later edit restores i
 | Notes | CRLF or trailing spaces only | canonicalised: no user text detected (E11e) |
 | Notes | Cleared, or converted to a pinned exercise note | `note-cleared` (E11d) |
 | Notes | The user's version of a generated line plus our new line, next run | our line is found by exact text; the user's line is a user line (E11f) |
+| Notes | A carried-over HOW the user rewrote, on a note near its budget when this run's DO grows | `userOwned` HOW: not counted, so not rendered again and no `note-line` question; the validator measures it the same way (2.3.8, E11c) |
+| Notes | A line the user deleted that a later trigger renders again (a named swap leaves the pool), or a `note-line` answered "Keep mine only" | nothing of ours written; `lastGenerated` stores the render, so the next run neither re-adds the line nor asks again, whether or not the routine was written (2.3.8, E11i to k) |
 | Notes | Saved from Hevy's web editor (notes may not round-trip, PLATFORM-FACTS 4.4) | every managed note cleared at once: "Restore note" recommended |
 | Notes | Routine-level note edited in the app | invisible (H-RT-9); detectable only through `unexplained`; after a coincident workout save it cannot be detected (section 9, question 2); a pasted copy keeps the user's lines (2.3.8) |
 | Notes | The STOP line's exercise moved, was swapped or switched to the user's note | the merge moves our intact STOP line to the slot `placeStopLine` now names (2.3.8) |
 | Notes | Every managed note of a routine cleared, and each left empty | every note becomes a user-mode note; the STOP line is appended after the first one's text, the user's text unchanged (2.3.8) |
 | Drift | Every exercise of a routine swapped in the app for exercises the validator rejects | the last managed exercise's `validator` question offers "Put plan's back" or "Not now", never "Keep mine unmanaged" (2.3.10) |
 | Drift | Every exercise of a routine removed in the app | `removal` offers "Put them back" or "Retire session" (2.3.10) |
+| Drift | A rest the user set in an earlier run, after a rules file narrows `rest.ranges` past it | `restSource` `user`: never re-fitted; the `validator` question, "Keep my change" first (2.3.10, 2.4) |
 | Local | Nothing new, then the user reports pain or asks for a change | the run folder exists, so the preview runs on the same run id (2.8) |
 | Writes | Routine changed between preview and PUT | the fresh GET skips it (`changed-during-run`) |
 | Writes | PUT or POST 400 (for example `rep_range: null`, an unknown key, a folder id Hevy refuses) | nothing written; Hevy's message shown; nothing resent, whatever the message says |
@@ -1107,12 +1151,15 @@ The warm-up carries a one-value range, because exercises must not mix ranged and
 | --- | --- |
 | a. `last` plus the line `Belt from set 2.` | merged, 279 characters: new DO, HOW, PROGRESS, SWAP, `Belt from set 2.` |
 | b. DO line ends `Rest 3 min. Use the rack by the window.` | DO is user-modified and the plan changes DO: question `note-line:DO`; answered "Keep mine + new": the user's DO, then the new DO, then HOW, PROGRESS, SWAP (346 characters) |
-| c. HOW rewritten to `HOW: Bar on the upper back. Brace hard. Sit between the hips, knees track over the toes.` | merged, 251 characters: new DO, the user's HOW, PROGRESS, SWAP; no question (HOW is not refreshable and the plan's HOW is unchanged) |
+| c. HOW rewritten to `HOW: Bar on the upper back. Brace hard. Sit between the hips, knees track over the toes.` | merged, 251 characters: new DO, the user's HOW, PROGRESS, SWAP; no question (HOW is not refreshable and the plan's HOW is unchanged); `userOwned` is HOW, so the budget counts only the new DO, PROGRESS and SWAP (162 characters) and never renders HOW again, however close the note is to 400 (`DESIGN.md` 10.2) |
 | d. only spaces and a newline | `cleared`: question `note-cleared`, "Leave it empty" recommended (no safety line) |
 | e. `last` with CRLF and two trailing spaces per line | canonicalised equal: `refreshed`, output is the new generated note (262 characters) |
 | f. next run after b, plan unchanged (`lastGenerated.DO` is now the new DO) | roles: user, intact DO, HOW, PROGRESS, SWAP: `unchanged`, nothing to write |
-| g. SWAP line deleted | refreshed, 221 characters: new DO, HOW, PROGRESS; `SWAP` reported as deleted, not re-added |
+| g. SWAP line deleted | refreshed, 221 characters: new DO, HOW, PROGRESS; `SWAP` reported as deleted, not re-added, and not counted toward the budget (`userOwned` is SWAP) |
 | h. `last` also had `PAIN: sharp or worsening pain -> stop and use the swap.` (marked safety) and Hevy's note lacks it | question `note-safety:PAIN`, "Restore line" recommended |
+| i. the run after g, in which the user reports losing machine access, so Leg Press (Machine) no longer passes the pool | `DESIGN.md` 10.6 renders SWAP again from the current pool, but the user deleted it: not re-added, reported only, no question; `lastGenerated.SWAP` becomes that render and `generatedInputs.swapIds` its swaps, whether or not the routine is written |
+| j. the run after i, with nothing new for this note | `userOwned` is SWAP (its stored line is not in the note), no trigger fires (the recorded swaps pass the pool), nothing is inserted: `unchanged`, SWAP still absent, no question |
+| k. a run after c in which a reported knee injury keeps Squat but changes its caution set | HOW is rendered again with the caution and the user's HOW is modified: question `note-line:HOW`; answered "Keep mine only": the user's HOW stays alone and none of ours is written, `lastGenerated.HOW` becomes that render and `generatedInputs.cautionIds` the new set; the next run with nothing new for this note asks nothing and adds no HOW |
 
 **E12. Matching by exercise.**
 
@@ -1224,7 +1271,11 @@ Unit tests (pure functions, `node --test`, `node:assert/strict`):
    reasons and question, plus E4 to E8, E13, E14 and E20; a value that matches only an older workout (the newest has
    other values) is asked, never `auto` (R-09-025); identical drift on a ranged and a fixed exercise gets the same class.
 6. Type-aware "harder" and "easier" for each read-side template type (D-015), including assisted.
-7. Note merge: E11a to h; E2's Lat Pulldown note; a new label inserted after the last generated line; swapped-in and
+7. Note merge: E11a to k, the commit included: after E11g, a run in which a named swap leaves the pool (E11i) and a run
+   with nothing new (E11j) never re-add SWAP or ask, with the routine written and not written; after E11c, "Keep mine
+   only" (E11k) is not asked again and adds no HOW in the next run; a deleted DO line is not re-added two runs later;
+   `userOwned` of E11c (HOW), E11g (SWAP), an intact line the user moved (none) and E11d's
+   cleared note (none); E2's Lat Pulldown note; a new label inserted after the last generated line; swapped-in and
    added exercises; the hard cap; the STOP line moving after a reorder (the old copy removed, a user-edited copy kept);
    every note of a routine cleared and left empty (the STOP line appended to the first user-mode note, the user's text
    unchanged); a STOP line restored by `note-safety` when its old exercise is now in the user's mode;
@@ -1279,9 +1330,20 @@ Fixture-based tests against the local fake API (no network; BUILD-RULES 1):
     and "Drop it", and a removal of every exercise offers "Retire session" instead of "Keep them out".
 22. Privacy: reconciliation writes into Hevy only generated lines and text that was already in Hevy (D-012).
 23. Adopted edits survive phase 4: with no profile change and unchanged inputs, an adopted 90-second rest on a compound
-    (`rest.ranges` `[120, 180]`) is still 90 s after recalculation and raises a `validator` question for C16, with no
-    `REFIT` item and no exit 70; an app swap to an exercise that fails the pool raises a `validator` question (or
-    `injury-check`), never a `SAFETY_SWAP` (2.5 step 2; progression design 2.22).
+    (`rest.ranges` `[120, 180]`) is still 90 s after recalculation and raises a `validator` question for C16's range,
+    with no `REFIT` item and no exit 70; "Keep my change" records `REST_OUTSIDE_RANGE` for that slot and the exercise
+    stays managed, while "Put plan's back" writes the plan's rest; an adopted competing superset pair offers the same
+    "Keep my change" (`SUPERSET_COMPETING`); an app swap to an exercise that fails the pool raises a `validator`
+    question (or `injury-check`), never a `SAFETY_SWAP` (2.5 step 2; progression design 2.22). A rest adopted at 120 s
+    inside `[120, 180]` gets `restSource` `user` (covered by the version's `ADOPTED_EDIT`), and a later run under a
+    rules file with `[150, 210]` keeps 120 s and raises the same question, with no `REFIT` for it; its "Put plan's back"
+    gives 150 s with `restSource` `plan` (2.3.10, 2.4; progression design edge case 75).
+24. The note step runs in every run that builds a candidate: with profile, rules and database unchanged, a catalog
+    re-sync that leaves only a template a SWAP line names unavailable gets that line rendered again, and a note whose
+    carried-over HOW an overlay's longer DO line or a moved STOP line leaves without room is fitted as written (DO's
+    and PROGRESS's short forms first, then HOW rendered again at the lowest level that fits), while the same note whose
+    HOW the user rewrote in the app (`userOwned` HOW) keeps the user's HOW uncounted, with no HOW render and no
+    `note-line` question; the merged notes pass C14 and C26, given the same `userOwned` (`DESIGN.md` 10.2, 10.6).
 
 ## 8. Alternatives considered
 
@@ -1303,7 +1365,8 @@ Fixture-based tests against the local fake API (no network; BUILD-RULES 1):
   have written the routine, so unexplained values become questions.
 - **Moving user lines to the end of the note** (the event-ledger draft). Rejected: it rewrites the user's layout (I7).
 - **Refreshing every intact generated line, including HOW and SWAP.** Not chosen: §8 permits refreshing DO and
-  PROGRESS; HOW and SWAP change only with the exercise.
+  PROGRESS; HOW and SWAP change only on `DESIGN.md` 10.6's triggers (the exercise, a safety input, the user's request,
+  or a line that can no longer stay).
 - **Merging against the last pushed note.** Rejected: the pushed note can contain kept user lines. Identifying our
   lines by exact text also survives a user line that starts with the same label (E11f).
 - **Asking a question for every correction** (the snapshot draft's evidence question). Replaced by a deterministic

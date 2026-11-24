@@ -1,0 +1,397 @@
+// Tests for db-validate check V8: note field limits, forbidden characters and Markdown markers from the rules file,
+// and the worst-case trial render within notes.exerciseBudgetChars (DESIGN.md 6a, 10.1, 10.2; REQUIREMENTS R-05-051,
+// R-05-080, R-05-091, R-08-005). Only the trial render needs S4-12's renderer, which V8 loads lazily: while that module
+// is missing the render may be reported pending, but the length and character rules need no render, so they must fail
+// on their own whatever the renderer's state (R-05-080: the script names each failing entry and check). Expected
+// results come from the design documents, never from the implementation.
+
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { loadDatabase, loadTaxonomy } from '../../engine/db/load.mjs';
+import { validateDatabase } from '../../engine/db/validate.mjs';
+
+// ---------------------------------------------------------------------------------------------------------------
+// Toy-database harness. S3-03 owns these test files and test/fixtures/db/ but no helper module, so every test/db file
+// carries the same copy of this block. A toy database is a temporary repository root holding data/taxonomy.json (the
+// shipped taxonomy unless a test changes it), schemas/ and data/exercises/ (the manifest and the eight slices of
+// DESIGN.md section 3).
+// ---------------------------------------------------------------------------------------------------------------
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const FIXTURES = path.join(REPO, 'test', 'fixtures', 'db');
+const readJsonFile = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const BASE = readJsonFile(path.join(FIXTURES, 'toy-base.json')).entries;
+const REGISTRY = readJsonFile(path.join(FIXTURES, 'toy-registry.json'));
+const RULES_RAW = readJsonFile(path.join(REPO, 'test', 'fixtures', 'engine', 'rules-defaults.json'));
+const TAXONOMY_RAW = readJsonFile(path.join(REPO, 'data', 'taxonomy.json'));
+const NOTES_EN_FILE = path.join(REPO, 'data', 'notes', 'en.json');
+const NOTES_EN = fs.existsSync(NOTES_EN_FILE) ? readJsonFile(NOTES_EN_FILE) : null;
+/** V8 and V10 load S4-12's renderer and S4-08's loader lazily and report `pending` until they exist (DESIGN.md 14.1). */
+const RENDERER_PRESENT = fs.existsSync(path.join(REPO, 'engine', 'notes', 'render.mjs'));
+const RULES_LOADER_PRESENT = fs.existsSync(path.join(REPO, 'engine', 'rules', 'load.mjs'));
+const ALL_CHECKS = Array.from({ length: 12 }, (_, i) => `V${i + 1}`);
+/** DESIGN.md section 3: the slice files and the taxonomy patterns each holds. */
+const SLICES = {
+  'push-horizontal': ['push_horizontal', 'shoulder_horizontal_adduction'],
+  'push-vertical': ['push_vertical', 'shoulder_flexion', 'shoulder_abduction'],
+  'pull-horizontal': ['pull_horizontal', 'shoulder_horizontal_abduction', 'scapular_elevation'],
+  'pull-vertical': ['pull_vertical', 'shoulder_extension'],
+  knee: ['squat', 'single_leg', 'knee_extension'],
+  hip: ['hinge', 'bridge', 'knee_flexion', 'hip_extension_isolation', 'hip_abduction_adduction'],
+  arms: ['elbow_flexion', 'elbow_extension', 'wrist_and_grip'],
+  'trunk-calves-neck': ['trunk_flexion', 'trunk_rotation', 'trunk_bracing', 'carry', 'plantar_flexion', 'neck'],
+};
+
+let TMP = '';
+before(() => {
+  TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-planner-db-'));
+});
+after(() => {
+  if (TMP) fs.rmSync(TMP, { recursive: true, force: true });
+});
+
+const clone = (value) => structuredClone(value);
+const compareIds = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const entryOf = (entries, id) => {
+  const found = entries.find((e) => e.id === id);
+  if (!found) throw new Error(`test setup: no entry ${id}`);
+  return found;
+};
+/** A copy of the toy base with `change(entries, byId)` applied. */
+function baseWith(change) {
+  const entries = clone(BASE);
+  change?.(entries, (id) => entryOf(entries, id));
+  return entries;
+}
+
+/** DESIGN.md 4.1 canonicalJson: keys sorted by code units, no whitespace, undefined dropped. */
+function canonical(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  const keys = Object.keys(value).filter((k) => value[k] !== undefined).sort(compareIds);
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(',')}}`;
+}
+/** DESIGN.md 4.1 contentHash. */
+const contentHashOf = (value) => `sha256:${createHash('sha256').update(canonical(value), 'utf8').digest('hex')}`;
+/** DESIGN.md 6a: the database hash is contentHash of every entry, sorted by id. */
+const databaseHash = (entries) => contentHashOf([...entries].sort((a, b) => compareIds(a.id, b.id)));
+
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const key of Object.keys(value)) deepFreeze(value[key]);
+  }
+  return value;
+}
+
+/**
+ * The `Rules` object of DESIGN.md 4 (shared types): version, hash, get(key) and meta(key). They are not enumerable
+ * and sit on a copy of the file's own fields, so code that reads the raw records (checkRuleSources does) also works.
+ */
+function makeRules(raw = RULES_RAW) {
+  const rules = clone(raw);
+  const known = (key) => {
+    if (!Object.hasOwn(rules.parameters, key)) throw new Error(`unknown rules key ${key}`);
+  };
+  Object.defineProperties(rules, {
+    version: { value: raw.rulesVersion },
+    hash: { value: contentHashOf(raw) },
+    get: { value: (key) => (known(key), rules.parameters[key].value) },
+    meta: { value: (key) => (known(key), rules.parameters[key]) },
+  });
+  return deepFreeze(rules);
+}
+const RULES = makeRules();
+/** A Rules object over the defaults with `change(raw)` applied. */
+function rulesWith(change) {
+  const raw = clone(RULES_RAW);
+  change(raw);
+  return makeRules(raw);
+}
+
+/** The statePaths shape (DESIGN.md 4.1): the toy root as repository root, state folders inside it. */
+function pathsFor(root) {
+  const state = path.join(root, 'state');
+  return {
+    root,
+    plans: path.join(state, 'plans'),
+    inbox: path.join(state, 'plans', '_inbox'),
+    cache: path.join(state, '.cache'),
+    secrets: path.join(state, '.secrets'),
+    tmp: path.join(state, '.tmp'),
+  };
+}
+
+const sliceFor = (pattern) => Object.keys(SLICES).find((name) => SLICES[name].includes(pattern));
+const writeJsonFile = (file, value) => fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+
+/**
+ * Writes a toy database and returns {root, manifest}. Entries go to the slice of their pattern (or `place[id]`),
+ * sorted by id; the manifest records their real hash, one release and every id, so V12 holds unless `manifest`
+ * (a function of the default manifest) changes it. `omit` leaves slice files out; `editSlice(name, slice)` may
+ * replace a slice's content; `files` adds raw files (paths relative to the root).
+ */
+function writeDb({ entries = BASE, taxonomy = TAXONOMY_RAW, manifest, omit = [], place = {}, editSlice, files = {} } = {}) {
+  const root = fs.mkdtempSync(path.join(TMP, 'db-'));
+  const exercises = path.join(root, 'data', 'exercises');
+  fs.mkdirSync(exercises, { recursive: true });
+  fs.mkdirSync(path.join(root, 'schemas'));
+  for (const name of fs.readdirSync(path.join(REPO, 'schemas'))) {
+    fs.copyFileSync(path.join(REPO, 'schemas', name), path.join(root, 'schemas', name));
+  }
+  writeJsonFile(path.join(root, 'data', 'taxonomy.json'), taxonomy);
+  const sorted = [...entries].sort((a, b) => compareIds(a.id, b.id));
+  for (const e of sorted) {
+    if (!(place[e.id] ?? sliceFor(e.movementPattern))) throw new Error(`test setup: no slice for ${e.id}`);
+  }
+  const hash = contentHashOf(sorted);
+  let man = {
+    schemaVersion: 1,
+    databaseVersion: '1.0.0',
+    contentHash: hash,
+    taxonomyVersion: taxonomy.taxonomyVersion,
+    registryVersion: REGISTRY.registry_version,
+    slices: Object.keys(SLICES),
+    releases: [{ databaseVersion: '1.0.0', contentHash: hash }],
+    releasedIds: [...new Set(sorted.map((e) => e.id))].sort(compareIds),
+  };
+  if (manifest) man = manifest(man) ?? man;
+  writeJsonFile(path.join(exercises, 'manifest.json'), man);
+  for (const [name, patterns] of Object.entries(SLICES)) {
+    if (omit.includes(name)) continue;
+    let slice = {
+      schemaVersion: 1,
+      slice: name,
+      patterns: [...patterns],
+      entries: sorted.filter((e) => (place[e.id] ?? sliceFor(e.movementPattern)) === name),
+    };
+    if (editSlice) slice = editSlice(name, slice) ?? slice;
+    writeJsonFile(path.join(exercises, `${name}.json`), slice);
+  }
+  for (const [rel, text] of Object.entries(files)) fs.writeFileSync(path.join(root, rel), text, 'utf8');
+  return { root, manifest: man };
+}
+
+/**
+ * Loads a toy database the way db-validate does and validates it. With `checks` the load allows pending slices (the
+ * `--checks` loop). Returns {report, db, taxonomy}, or {loadError} when loadDatabase throws DB_INVALID.
+ */
+async function run({ written, checks, catalog, library, rules = RULES, registry = REGISTRY, notesEn = NOTES_EN, allowPending } = {}) {
+  const { root, manifest } = written ?? writeDb();
+  const paths = pathsFor(root);
+  const taxonomy = await loadTaxonomy(paths);
+  const pending = allowPending ?? checks !== undefined;
+  let db;
+  try {
+    db = await (pending ? loadDatabase(paths, taxonomy, { allowPending: true }) : loadDatabase(paths, taxonomy));
+  } catch (error) {
+    if (error?.code === 'DB_INVALID') return { loadError: error };
+    throw error;
+  }
+  const input = { db, manifest: clone(manifest), taxonomy, rules, registry: clone(registry), notesEn };
+  if (catalog !== undefined) input.catalog = clone(catalog);
+  if (library !== undefined) input.library = clone(library);
+  if (checks !== undefined) input.checks = [...checks];
+  const report = await validateDatabase(input);
+  return { report, db, taxonomy };
+}
+
+function textOf(value) {
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
+}
+const errorText = (err) => `${err?.message ?? ''} ${textOf(err?.details)}`;
+const show = (value) => textOf(value).slice(0, 3000);
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function stringsIn(value, out = []) {
+  if (typeof value === 'string') out.push(value);
+  else if (Array.isArray(value)) for (const v of value) stringsIn(v, out);
+  else if (value && typeof value === 'object') for (const v of Object.values(value)) stringsIn(v, out);
+  return out;
+}
+/** A problem names check V4 when one of its strings holds "V4" as a word (so V1 never matches V10 to V12). */
+const namesCheck = (problem, check) => stringsIn(problem).some((s) => new RegExp(`\\b${check}\\b`).test(s));
+/** A text or problem names an id when it holds it whole (push_up does not match push_up_weighted). */
+const namesId = (value, id) =>
+  new RegExp(`(^|[^A-Za-z0-9_])${escapeRe(id)}($|[^A-Za-z0-9_])`).test(typeof value === 'string' ? value : textOf(value));
+const findProblems = (list, check, id) =>
+  (list ?? []).filter((p) => namesCheck(p, check) && (id === undefined || namesId(p, id)));
+
+/**
+ * The run fails with an error of `check` (or of one of `anyCheck`) that names `id` (R-05-080: "names each failing
+ * entry and check"). `loadOk` also accepts DB_INVALID from the loader, naming `id`, for problems a loader may refuse.
+ */
+function expectError(result, check, id, { loadOk = false, anyCheck } = {}) {
+  const checks = anyCheck ?? [check];
+  if (result.loadError) {
+    assert.ok(loadOk, `loadDatabase threw ${result.loadError.code}: ${errorText(result.loadError)}; ${checks.join('/')} belongs to the report`);
+    assert.equal(result.loadError.exit, 3, 'DB_INVALID is exit 3');
+    if (id !== undefined) assert.ok(namesId(errorText(result.loadError), id), `DB_INVALID names ${id}: ${errorText(result.loadError)}`);
+    return;
+  }
+  const { report } = result;
+  assert.equal(report.pass, false, 'a run with an error does not pass');
+  const hits = checks.flatMap((c) => findProblems(report.errors, c, id));
+  assert.ok(hits.length > 0, `expected a ${checks.join(' or ')} error naming ${id ?? '(any)'}; errors: ${show(report.errors)}`);
+}
+
+/** The run loaded and reported no error of any of `checks` (naming `id`, when given). */
+function expectNoError(result, checks, id) {
+  assert.equal(result.loadError, undefined, `loadDatabase threw: ${result.loadError ? errorText(result.loadError) : ''}`);
+  for (const check of checks) {
+    const hits = findProblems(result.report.errors, check, id);
+    assert.deepEqual(hits, [], `no ${check} error${id ? ` naming ${id}` : ''}`);
+  }
+}
+
+/**
+ * True when the report says `token` (a check, slice or id) is pending: the token sits in a list under a key that
+ * says pending, in an object marked pending (a `pending: true` flag or a "pending" value), in a string that also says
+ * pending, or is itself a key whose value says pending. The report's shape for this is not fixed by the design.
+ */
+function reportsPending(report, token) {
+  let found = false;
+  const visit = (node, key) => {
+    if (found) return;
+    if (typeof node === 'string') {
+      found = /pending/i.test(node) && namesId(node, token);
+      return;
+    }
+    if (Array.isArray(node)) {
+      if (/pending/i.test(key) && node.some((item) => namesId(item, token))) found = true;
+      else for (const item of node) visit(item, key);
+      return;
+    }
+    if (node && typeof node === 'object') {
+      const marked = Object.entries(node).some(([k, v]) => (/pending/i.test(k) && v === true) || (typeof v === 'string' && /^pending$/i.test(v)));
+      if ((marked && namesId(node, token)) || (Object.hasOwn(node, token) && /pending/i.test(textOf(node[token])))) {
+        found = true;
+        return;
+      }
+      for (const [k, v] of Object.entries(node)) visit(v, k);
+    }
+  };
+  visit(report, '');
+  return found;
+}
+
+/**
+ * For V8 and V10: with the module present the check must fail; without it the check may instead be reported
+ * pending (DESIGN.md 14.1), and then it never passes a full run.
+ */
+function expectErrorOrPending(result, check, id, modulePresent) {
+  if (modulePresent || result.loadError) return expectError(result, check, id);
+  if (findProblems(result.report.errors, check, id).length > 0) return undefined;
+  assert.ok(reportsPending(result.report, check), `${check} is either an error naming ${id} or reported pending: ${show(result.report)}`);
+  return undefined;
+}
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Runs `checks` (V8 by default) on the toy base after `change(e)`. */
+async function runNotes(change, { checks = ['V8'], rules } = {}) {
+  const entries = baseWith((list, e) => change(e, list));
+  return run({ written: writeDb({ entries }), checks, rules });
+}
+
+/** V8 fails naming `id`, with or without S4-12's renderer: the character rules (R-08-005) need no render. */
+async function expectV8(id, change, opts) {
+  expectError(await runNotes(change, opts), 'V8', id);
+}
+
+/**
+ * V8 fails naming `id` on a change the schema also refuses: a loader may reject it with DB_INVALID naming `id`, and when
+ * the database loads, V8 run on its own must name `id`. V1 run on its own fails too (exercise.schema.json).
+ */
+async function expectV8AndSchema(id, change) {
+  expectError(await runNotes(change), 'V8', id, { loadOk: true });
+  expectError(await runNotes(change, { checks: ['V1'] }), 'V1', id, { loadOk: true });
+}
+
+/** The trial render fails naming `id`; while S4-12's renderer is missing it may be reported pending (DESIGN.md 14.1). */
+async function expectV8Render(id, change, opts) {
+  expectErrorOrPending(await runNotes(change, opts), 'V8', id, RENDERER_PRESENT);
+}
+
+describe('V8 on the toy database', () => {
+  test('the toy database has no V8 error', async () => {
+    const result = await run({ checks: ['V8'] });
+    expectNoError(result, ['V8']);
+    if (RENDERER_PRESENT) assert.ok(!reportsPending(result.report, 'V8'), `V8 ran: ${show(result.report)}`);
+  });
+});
+
+describe('V8: note text has no Markdown marker and no forbidden character (R-08-005)', () => {
+  test('"**" in note.setup', async () => {
+    await expectV8('crunch', (e) => { e('crunch').note.setup = 'Ribs **down**, chin tucked'; });
+  });
+
+  test('"#" in a note cue', async () => {
+    await expectV8('dead_bug', (e) => { e('dead_bug').note.cues[1] = 'Exhale #1 priority'; });
+  });
+
+  test('a backtick in a caution noteText', async () => {
+    await expectV8('bench_press_barbell', (e) => { e('bench_press_barbell').cautions[0].noteText = 'Moderate grip, `slow` lowering.'; });
+  });
+
+  test('"__" in note.setup', async () => {
+    await expectV8('glute_bridge', (e) => { e('glute_bridge').note.setup = 'Feet __flat__, knees bent'; });
+  });
+
+  test('the markers come from the rules file: "~~" is refused when listed, "**" accepted when not', async () => {
+    const rules = rulesWith((raw) => { raw.parameters['notes.markupMarkers'].value = ['~~']; });
+    await expectV8('crunch', (e) => { e('crunch').note.setup = 'Ribs ~~down~~, chin tucked'; }, { rules });
+    expectNoError(await runNotes((e) => { e('crunch').note.setup = 'Ribs **down**, chin tucked'; }, { rules }), ['V8']);
+  });
+
+  test('the forbidden characters come from the rules file', async () => {
+    const rules = rulesWith((raw) => { raw.parameters['notes.forbiddenChars'].value = ['@', '%']; });
+    await expectV8('lateral_raise_band', (e) => { e('lateral_raise_band').note.cues[0] = 'Full effort, 100% range'; }, { rules });
+  });
+
+  test('"@" (Hevy drops notes that contain it, notes.forbiddenChars) fails V8 on its own, and V1 through the schema', async () => {
+    await expectV8AndSchema('crunch', (e) => { e('crunch').note.cues[0] = 'Ribs @ hips'; });
+  });
+});
+
+describe('V8: the length limits of note fields (6a)', () => {
+  const cases = [
+    ['note.setup of 39 characters', 'crunch', (e) => { e.note.setup = 'x'.repeat(39); }],
+    ['a note cue of 29 characters', 'dead_bug', (e) => { e.note.cues[0] = 'y'.repeat(29); }],
+    ['a caution noteText of 37 characters', 'squat_barbell', (e) => { e.cautions[1].noteText = 'z'.repeat(37); }],
+  ];
+  for (const [name, id, change] of cases) {
+    test(`${name} fails V8 on its own, naming the entry, and V1 through the schema`, async () => {
+      await expectV8AndSchema(id, (e) => change(e(id)));
+    });
+  }
+
+  test('fields at their limits (38, 28 and 36 characters) pass', async () => {
+    const result = await runNotes((e) => {
+      e('crunch').note.setup = 'Ribs down, lower back pressed to floor';
+      e('crunch').note.cues = ['Curl up until shoulders lift', 'Lower under control'];
+      e('squat_barbell').cautions[1].noteText = 'Stop where the hips stay comfortable';
+    }, { checks: ['V1', 'V8'] });
+    assert.equal('Ribs down, lower back pressed to floor'.length, 38);
+    assert.equal('Curl up until shoulders lift'.length, 28);
+    assert.equal('Stop where the hips stay comfortable'.length, 36);
+    expectNoError(result, ['V1', 'V8']);
+  });
+});
+
+describe('V8: the worst-case trial render fits the budget (R-05-091)', () => {
+  test('an entry whose swap names cannot fit 400 characters fails, naming the entry', async () => {
+    await expectV8Render('bench_press_barbell', (e) => {
+      e('incline_press_dumbbell').hevy.title = `Incline Bench Press (Dumbbell) ${'with a very long title '.repeat(6)}`.trim();
+      e('chest_press_machine').hevy.title = `Chest Press (Machine) ${'with another very long title '.repeat(5)}`.trim();
+    });
+  });
+});

@@ -1,0 +1,3564 @@
+{
+  "description": "S3-03 toy database: 20 entries in all eight slices, valid under V1, V3, V4, V5, V7, V8 and V12 against data/taxonomy.json, test/fixtures/db/toy-registry.json and test/fixtures/engine/rules-defaults.json. It fails V6 (coverage) by design, and V9 warns. Template ids, titles and Hevy metadata are Hevy public built-ins (D-010); everything else is synthetic.",
+  "entries": [
+    {
+      "id": "bench_press_barbell",
+      "name": "Bench Press (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "79D0BB3A",
+        "title": "Bench Press (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": "bench_press",
+      "role": "main",
+      "assistance": [
+        "triceps"
+      ],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ],
+          [
+            "flat_bench"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "high",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "two of the smallest plates"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failure under load needs a spotter or safeties."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic upper rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "top",
+          "rationale": "Synthetic top rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press",
+        "deep_shoulder_extension"
+      ],
+      "cautions": [
+        {
+          "id": "moderate_grip_controlled_lowering",
+          "region": "shoulder",
+          "complaint": "discomfort at the shoulder during the lift",
+          "modify": "Shorten the range and slow the lowering.",
+          "avoid": "Grinding reps through discomfort.",
+          "why": "Keeps the load on the target muscle and off the irritated joint.",
+          "noteText": "Moderate grip, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-toy-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "incline_press_dumbbell",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "chest_press_machine",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              3,
+              5
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            5,
+            8
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Feet planted, shoulder blades pinched",
+        "cues": [
+          "Lower to mid-chest",
+          "Press up and slightly back"
+        ]
+      }
+    },
+    {
+      "id": "incline_press_dumbbell",
+      "name": "Incline Bench Press (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "07B38369",
+        "title": "Incline Bench Press (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": [
+          "chest_upper"
+        ]
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "adjustable_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell up"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic upper rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "chest_press_machine",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "chest_press_machine",
+      "name": "Chest Press (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "7EB3F7C3",
+        "title": "Chest Press (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "chest",
+          "secondary": [
+            "shoulders",
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front_delts",
+          "triceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "chest_press_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "one plate of the stack"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "handle"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "incline_press_dumbbell",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "push_up",
+      "name": "Push Up",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "392887AA",
+        "title": "Push Up",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "floor"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.64,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "no load: progress by reps, time, band or angle"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic lower rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "chest_press_machine",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "lateral_raise_dumbbell",
+      "name": "Lateral Raise (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "422B08F1",
+        "title": "Lateral Raise (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "shoulders",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "side_delts"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell up"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic upper rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic lower rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "lateral_raise"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "lateral_raise_band",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 75
+          }
+        },
+        "rangeAlternatives": [
+          [
+            15,
+            25
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "lateral_raise_band",
+      "name": "Lateral Raise (Band)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "DF200976",
+        "title": "Lateral Raise (Band)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "resistance_band",
+          "primary": "shoulders",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "side_delts"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "band",
+        "requires": [
+          [
+            "resistance_bands"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "nominal",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "no load: progress by reps, time, band or angle"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic lower rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "lateral_raise"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "lateral_raise_dumbbell",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              25
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "squat_barbell",
+      "name": "Squat (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "D04AC939",
+        "title": "Squat (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "quadriceps",
+          "secondary": [
+            "hamstrings",
+            "glutes"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "quads",
+          "glutes"
+        ],
+        "secondary": [
+          "adductors",
+          "erectors"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "squat",
+      "unilateral": false,
+      "liftFamily": "squat",
+      "role": "main",
+      "assistance": [
+        "glutes"
+      ],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "high",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "high",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "two of the smallest plates"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failure under load needs a spotter or safeties."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "stance",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Synthetic top rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "top",
+          "rationale": "Synthetic top rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 2,
+        "hip": 2,
+        "knee": 2,
+        "ankle": 1
+      },
+      "tags": [
+        "bar_on_back",
+        "axial_load",
+        "deep_knee_flexion",
+        "deep_hip_flexion"
+      ],
+      "cautions": [
+        {
+          "id": "brace_and_keep_neutral",
+          "region": "lower_back",
+          "complaint": "discomfort at the lower back during the lift",
+          "modify": "Shorten the range and slow the lowering.",
+          "avoid": "Grinding reps through discomfort.",
+          "why": "Keeps the load on the target muscle and off the irritated joint.",
+          "noteText": "Brace hard, neutral spine.",
+          "confidence": "low",
+          "sources": [
+            "SRC-toy-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "depth_you_control",
+          "region": "hip",
+          "complaint": "discomfort at the hip during the lift",
+          "modify": "Shorten the range and slow the lowering.",
+          "avoid": "Grinding reps through discomfort.",
+          "why": "Keeps the load on the target muscle and off the irritated joint.",
+          "noteText": "Squat only as deep as you control.",
+          "confidence": "low",
+          "sources": [
+            "SRC-toy-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "knees_follow_toes",
+          "region": "knee",
+          "complaint": "discomfort at the knee during the lift",
+          "modify": "Shorten the range and slow the lowering.",
+          "avoid": "Grinding reps through discomfort.",
+          "why": "Keeps the load on the target muscle and off the irritated joint.",
+          "noteText": "Knees track over the toes.",
+          "confidence": "low",
+          "sources": [
+            "SRC-toy-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "goblet_squat",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "leg_press",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              3
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              3,
+              5
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            4,
+            6
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "goblet_squat",
+      "name": "Goblet Squat",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "3D0C7C75",
+        "title": "Goblet Squat",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "quadriceps",
+          "secondary": [
+            "hamstrings",
+            "glutes"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "quads",
+          "glutes"
+        ],
+        "secondary": [
+          "adductors"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "squat",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells",
+            "kettlebells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell up"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "stance"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic lower rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 1,
+        "knee": 1,
+        "ankle": 1
+      },
+      "tags": [
+        "deep_knee_flexion",
+        "deep_hip_flexion"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "leg_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "squat_barbell",
+          "reasons": [
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "leg_press",
+      "name": "Leg Press (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "C7973E0E",
+        "title": "Leg Press (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "quadriceps",
+          "secondary": [
+            "glutes",
+            "hamstrings"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "quads"
+        ],
+        "secondary": [
+          "glutes",
+          "adductors"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "squat",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "leg_press"
+          ]
+        ],
+        "loadClass": "plate_loaded"
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "two of the smallest plates"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "stance",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic upper rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 1,
+        "knee": 1,
+        "ankle": 1
+      },
+      "tags": [
+        "deep_knee_flexion"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "goblet_squat",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "romanian_deadlift_barbell",
+      "name": "Romanian Deadlift (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "2B4B7310",
+        "title": "Romanian Deadlift (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "hamstrings",
+          "secondary": [
+            "glutes",
+            "lower_back",
+            "upper_back",
+            "lats"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "hamstrings",
+          "glutes"
+        ],
+        "secondary": [
+          "erectors",
+          "adductors"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "hinge",
+      "unilateral": false,
+      "liftFamily": "deadlift",
+      "role": "main",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "high",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "two of the smallest plates"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failure under load needs a spotter or safeties."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Synthetic top rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "upper",
+          "rationale": "Synthetic upper rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 2,
+        "hip": 1,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hinge",
+        "grip_intensive"
+      ],
+      "cautions": [
+        {
+          "id": "hinge_with_neutral_back",
+          "region": "lower_back",
+          "complaint": "discomfort at the lower back during the lift",
+          "modify": "Shorten the range and slow the lowering.",
+          "avoid": "Grinding reps through discomfort.",
+          "why": "Keeps the load on the target muscle and off the irritated joint.",
+          "noteText": "Hinge at the hips, back neutral.",
+          "confidence": "low",
+          "sources": [
+            "SRC-toy-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "back_extension_45",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "glute_bridge",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              3
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              4,
+              6
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "back_extension_45",
+      "name": "Back Extension (Hyperextension)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "4F5866F8",
+        "title": "Back Extension (Hyperextension)",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lower_back",
+          "secondary": [
+            "hamstrings",
+            "glutes"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "glutes",
+          "erectors"
+        ],
+        "secondary": [
+          "hamstrings"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "hinge",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "back_extension_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.5,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "no load: progress by reps, time, band or angle"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic lower rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 1,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "spinal_extension_loaded"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "glute_bridge",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "glute_bridge",
+      "name": "Glute Bridge",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "CDA23948",
+        "title": "Glute Bridge",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "glutes",
+          "secondary": [
+            "hamstrings",
+            "quadriceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "glutes"
+        ],
+        "secondary": [
+          "hamstrings"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "bridge",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "floor"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.4,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "no load: progress by reps, time, band or angle"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic lower rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 1,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hip_thrust"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "back_extension_45",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "lat_pulldown_cable",
+      "name": "Lat Pulldown (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "6A6C31A5",
+        "title": "Lat Pulldown (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": "pull_up",
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "pulldown_row_station",
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "one plate of the stack"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": false,
+      "station": "pulldown_row_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "handle"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic upper rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_reach"
+      ],
+      "cautions": [
+        {
+          "id": "pull_to_upper_chest",
+          "region": "shoulder",
+          "complaint": "discomfort at the shoulder during the lift",
+          "modify": "Shorten the range and slow the lowering.",
+          "avoid": "Grinding reps through discomfort.",
+          "why": "Keeps the load on the target muscle and off the irritated joint.",
+          "noteText": "Pull to the upper chest.",
+          "confidence": "low",
+          "sources": [
+            "SRC-toy-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "lat_pulldown_band",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "lat_pulldown_band",
+      "name": "Lat Pulldown (Band)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "D2FE7B2E",
+        "title": "Lat Pulldown (Band)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "resistance_band",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "band",
+        "requires": [
+          [
+            "resistance_bands"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "nominal",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "no load: progress by reps, time, band or angle"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic lower rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_reach"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "cable_row_v",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "lat_pulldown_cable",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "cable_row_v",
+      "name": "Seated Cable Row - V Grip (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "0393F233",
+        "title": "Seated Cable Row - V Grip (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back"
+        ],
+        "secondary": [
+          "lats",
+          "rear_delts",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": false,
+      "liftFamily": "row",
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "pulldown_row_station",
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "one plate of the stack"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": false,
+      "station": "pulldown_row_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "handle"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic upper rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "dumbbell_row",
+      "name": "Dumbbell Row",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "F1E57334",
+        "title": "Dumbbell Row",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back",
+          "lats"
+        ],
+        "secondary": [
+          "rear_delts",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": true,
+      "liftFamily": "row",
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "flat_bench",
+            "household_surface"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell up"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "cable_row_v",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "bicep_curl_dumbbell",
+      "name": "Bicep Curl (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "37FCC2BB",
+        "title": "Bicep Curl (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "biceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell up"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic lower rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "bicep_curl_cable",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 75
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "bicep_curl_cable",
+      "name": "Bicep Curl (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "ADA8623C",
+        "title": "Bicep Curl (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "biceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "one plate of the stack"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "handle"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic lower rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "bicep_curl_dumbbell",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 75
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "crunch",
+      "name": "Crunch",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "DCF3B31B",
+        "title": "Crunch",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "abdominals",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "abs"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "trunk_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "floor"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.3,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "no load: progress by reps, time, band or angle"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic lower rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "spinal_flexion_loaded"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "dead_bug",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    },
+    {
+      "id": "dead_bug",
+      "name": "Dead Bug",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "D8911FC4",
+        "title": "Dead Bug",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "abdominals",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "abs"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "trunk_bracing",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic long-length rating for the validation tests.",
+        "sources": [
+          "SRC-toy-2026#3"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "floor"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.3,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "no load: progress by reps, time, band or angle"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failure here is low-risk."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic middle rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic lower rating for the validation tests.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-toy-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "crunch",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set up square to the line of pull with a stable base.",
+        "cues": [
+          "Control the lowering",
+          "Pause briefly at the hardest point"
+        ],
+        "rom": "The full range you control without pain.",
+        "commonError": "Rushing the lowering and losing position.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Stable base, braced trunk",
+        "cues": [
+          "Control the lowering",
+          "Full range you own"
+        ]
+      }
+    }
+  ]
+}

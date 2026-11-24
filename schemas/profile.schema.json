@@ -446,7 +446,7 @@
         "additionalProperties": false,
         "properties": {
           "code": {
-            "description": "Finding code, for example VOLUME_BELOW_FLOOR, COUNT_TOO_SMALL or CAP_OVERRIDE.",
+            "description": "Finding code, for example VOLUME_BELOW_FLOOR, COUNT_TOO_SMALL, CAP_OVERRIDE, or REST_OUTSIDE_RANGE (scope {session, slot}: a straight-set rest the user set outside rules rest.ranges and kept, DESIGN.md C16).",
             "type": "string",
             "pattern": "^[A-Z][A-Z0-9_]*$"
           },

@@ -82,9 +82,9 @@ until the evidence registry supplies cited values.
     immutable earlier heads (the sync design's commit). Each version carries a semantic changelog, and a
     no-silent-change check rejects any candidate whose prescription changes are not all explained by it.
 12. **Rollback** is a new forward version built from an older snapshot and pushed like any other change. Current safety
-    knowledge always wins: the profile, injuries, pain holds and re-entry ceilings come from the head, and the
-    validator checks the result against the current profile. Scopes: everything, structure only, or loads (all
-    exercises or one).
+    knowledge always wins: the profile, injuries, pain holds, re-entry ceilings and the dates gaps are measured from
+    come from the head, and the validator checks the result against the current profile. Scopes: everything,
+    structure only, or loads (all exercises or one).
 13. **Retire, reuse, un-retire.** A routine left redundant by a restructure is renamed `RETIRED - <title>` (the API has
     no delete) and the user is told to delete it in the app. A later new session reuses a retired routine before any
     POST, and a rollback un-retires it. Retire writes go last, so an interrupted apply never leaves a session without
@@ -557,14 +557,21 @@ The `preview` core is pure and takes `runAt` as an input:
 8. Plan-level signals and proposals, budgets and suppression (2.13).
 9. Answers: accepted options (validator), declines (snoozes), deferrals (same id, still open).
 10. Candidate: the re-fit (2.22 step 4: only when the profile or an input changed since the head was validated, and
-    never of a value the user changed in the app in this run, apart from the load drop for added reserve),
+    never of a value the user changed in the app in this run or of a rest the user set in an earlier one, `restSource`
+    `user`, apart from the load drop for added reserve),
     invariants, then the plan validator, render every routine (base plus overlays) through the shared payload builder
-    and the §8 note merge, the changelog, the no-silent-change check (2.17), and the write plan (2.18). A validator
-    failure here is handled as `DESIGN.md` section 9 says: an adopted edit becomes a question (also when a check-in
-    change or changed input of this run is what makes it fail), a proposal option is listed with `validatorOk: false`,
-    and profile changes, check-in changes and changed inputs never reach this step unhandled for the head's own slots
-    and values, because 2.22 has already applied a passing option for every one they affect; any other failure is an
-    engine bug.
+    and the §8 note merge, the changelog, the no-silent-change check (2.17), and the write plan (2.18). The note step
+    evaluates `DESIGN.md` 10.6's four triggers for every managed note in every run that builds a candidate, whether or
+    not the re-fit ran, and measures each note as it will be written (`DESIGN.md` 10.2: carried-over HOW and SWAP at
+    their written length, one the user edited or deleted in the app, `userOwned`, not at all), so `placeStopLine` and
+    the compaction level use those lengths; the validator's C14 and C26 check the notes as the note step writes them
+    (the same `DESIGN.md` 4.18 renderer, given the head's `pushed` and the run's `userOwned`). A validator failure here
+    is handled as `DESIGN.md` section 9 says: an adopted edit, or a rest the user set in an earlier run that this run's
+    inputs reject, becomes a question (also when a check-in change or changed input of this run is what makes it
+    fail), a proposal option is listed with
+    `validatorOk: false`, and profile changes, check-in changes and changed inputs never reach this step unhandled for
+    the head's own slots and values, because 2.22 has already applied a passing option for every one they affect, and
+    the note step renders again every note line they leave unsafe or too long; any other failure is an engine bug.
 
 **Nothing new** is the sync design's definition (its 2.8), evaluated after the check-in: the sync always writes its run
 folder, so a check-in that reports pain, a profile change or a request after "nothing new" is a normal run on the same
@@ -577,7 +584,8 @@ decisions. A progression decision that differs only because of a rules change (f
 unchanged load) gets its own `RULES_UPDATE` changelog item. A rules, database or catalog change alone is nothing new;
 the next run that builds a candidate (new workouts, check-in input, or the `APPLY_RULES` request) applies it, and 2.22
 brings a head that the changed inputs no longer validate back to a passing candidate (safety swaps and `REFIT` items
-with reason `INPUT_CHANGE`, or a `PROFILE_RESTRUCTURE`), so a changed input never leaves the plan stuck.
+with reason `INPUT_CHANGE`, or a `PROFILE_RESTRUCTURE`; a rest the user set that a changed `rest.ranges` rejects gets
+C16's question instead, 2.22 step 4), so a changed input never leaves the plan stuck.
 
 **Determinism.** No clock, randomness, locale or environment inside the core. Loads and steps are integers in C, and
 ratios are single integer expressions. The shared gap discount uses the strength module's floating-point form, floored
@@ -591,7 +599,8 @@ JSON. Time guards use `max(runAt, the head's createdAt)`, so a skewed clock cann
   committed run is one version, including runs that only consumed workouts or opened a proposal; a run with nothing
   new commits nothing. Each snapshot is complete, so a rollback copies from one file and any version verifies alone.
 - **The prescription part** of the head is what a rollback restores: sessions and slots, tracks (prescription and
-  progression state), overlays and plan state. Everything else (the sync design's ledger, exposures, decisions,
+  progression state, apart from the dates a gap is measured from, which stay the head's, 2.19), overlays and plan
+  state. Everything else (the sync design's ledger, exposures, decisions,
   baselines and pushed payloads) is runtime and is never rolled back: rolling it back would apply progression twice.
 - **Version header** (4.6): `version`, `parentVersion`, `kind` (`prescription` when the structure or a rendered payload
   changed apart from the routine note's version label, `state` otherwise), `source` (`build`, `recalc`, `rollback` or
@@ -610,8 +619,10 @@ JSON. Time guards use `max(runAt, the head's createdAt)`, so a skewed clock cann
   `ROLLBACK`, `PROFILE_UPDATE` (check-in profile changes, local only; scope names the changed fields, never their
   values), `REFIT` (2.22 step 4: cautions, effort, rest and ranges brought to the updated profile or changed inputs)
   and `BODYWEIGHT_UPDATE`. An item that adds or removes a session's managed exercise also covers that session's
-  `agreedCount` path; an adopted pasted routine note is an `ADOPTED_EDIT` covering `userRoutineLines`. The preview's
-  per-exercise lines (old → new, with the reason) come from the changelog.
+  `agreedCount` path; an adopted pasted routine note is an `ADOPTED_EDIT` covering `userRoutineLines`, and an adopted
+  app edit (the sync design's 2.4) is an `ADOPTED_EDIT` covering the paths it changed, a slot's `restSource` included
+  when it adopts a rest (`DESIGN.md` 6c). The preview's per-exercise lines (old → new, with the reason) come from the
+  changelog.
 - **Diff**: JSON-pointer operations `{op: add | remove | replace, path, from, to}` between the parent's and the
   candidate's prescription parts, sorted by path. Collections are keyed by stable ids (sessions by key, slots by slot
   key, tracks by track id); where the plan-file schema uses arrays, elements are matched by their key. `applyDiff(parent,
@@ -654,17 +665,24 @@ applied like any other run:
 1. **Target**: any committed version (the default list shows `prescription` versions).
 2. **Candidate**: the target's prescription part, then from the head: the profile, injuries, equipment, time cap, Hevy
    bindings (folder, session-to-routine map, retired map), snoozes, and every `PAIN_HOLD` with its overlay for tracks
-   present in the candidate. Easy-week overlays end; no other temporary state survives a rollback. A track with a
-   re-entry ceiling in the head keeps that ceiling and the head's `reentryAt` (so the gap it already discounted is not
-   discounted again, 2.15), and its load is the lower of the target's and the head's: a layoff happened, whatever the
-   version. Counters reset, so every track starts a new block; open proposals are cleared, and
-   `STALLED` and `SKIP_REVIEW` become `PROGRESSING`.
+   present in the candidate. Easy-week overlays end; no other temporary state survives a rollback. Every track present
+   in both keeps the head's `lastExposureAt` and `reentryAt`, the dates its gap is measured from (2.15), in every scope
+   and whether or not the head holds a ceiling: workouts logged since the target stay evidence for gaps (step 6), so
+   neither a gap the head already discounted nor training the head already saw is measured again from the target's
+   older dates. A track with a re-entry ceiling in the head also keeps that ceiling, and its load is the lower of the
+   target's and the head's: a layoff happened, whatever the version. Counters reset, so every track starts a new block;
+   open proposals are cleared, and `STALLED` and `SKIP_REVIEW` become `PROGRESSING`.
 3. **Scopes**: `structure` takes sessions, slots and tracks from the target, and loads and targets from the head for
    tracks present in both. `loads` takes the structure from the head, and loads and targets from the target for tracks
    present in both; `--track` limits it to one track ("undo that load change").
 4. **Validator** against the current profile and inputs. The candidate first gets 2.22's re-fit (step 4) for them,
    shown as `REFIT` items, so a tuned rules file or a new database release alone never blocks a rollback; the payload
-   equality of step 7 then holds for every routine the re-fit left unchanged. A conflict the re-fit cannot settle (an
+   equality of step 7 then holds for every routine the re-fit left unchanged. A restored rest the user set
+   (`restSource` `user`, `DESIGN.md` 6c) stays theirs, as at recalculation: the re-fit never changes it. When the
+   current `rest.ranges` reject it and no accepted `REST_OUTSIDE_RANGE` covers its slot, the rollback, which takes no
+   answers, records that decision in the candidate's profile and lists it in the preview ("your rest from vK, kept"),
+   so confirming the rollback accepts it (`DESIGN.md` C16, 16.4 #18), and a tuned `rest.ranges` alone never blocks it
+   either; `--scope loads` keeps the head's rests instead. A conflict the re-fit cannot settle (an
    exercise now excluded by a new injury, missing equipment, a shorter time cap, the free-account cap) blocks the
    rollback and lists fixes, because safety and hard constraints beat restoration (§1).
 5. **Writes**: 2.18 (un-retire, PUT, reuse or POST with consent, retire).
@@ -702,9 +720,14 @@ stamp records their versions and hashes, `DESIGN.md` section 9): a tuned `rest.r
 release that raises an entry's joint stress or clears `failure.lowRisk`, a built-in template Hevy archived. The run
 handles both in §1's order and never lets them reach the validator unhandled. Every step runs in every run that builds
 a candidate; with no profile change and unchanged inputs, steps 1 to 5 change nothing (no head slot fails the pool,
-step 4 is skipped, and the validated head fails no check). Steps 3 and 4 act on the head's own slots and values, never
-on what the user changed in the app and this run adopts (the sync design's 2.4 rebase): an exercise swapped in or
-added is not swapped away, and an adopted value (a rest, a superset, a set type, a range or a load) is not changed.
+step 4 is skipped, and the validated head fails no check that these steps handle). Note lines are not theirs: the note
+step evaluates `DESIGN.md` 10.6's triggers in every run that builds a candidate (2.16 step 10), so it also renders
+again a SWAP line whose named swap's template left the catalog, which `inputsHash` does not cover, and a carried-over
+HOW that this run's DO, PROGRESS or STOP line leaves no room for (`DESIGN.md` 10.2). Steps 3 and 4 act on the head's
+own slots and values, never on what the user changed in the app and this run adopts (the sync design's 2.4 rebase):
+an exercise swapped in or added is not swapped away, and an adopted value (a rest, a superset, a set type, a range or
+a load) is not changed. Nor is a rest the user set in an earlier run: the slot's `restSource` `user` (`DESIGN.md` 6c,
+set by that run's rebase) keeps it theirs in every later run, so it is not one of the head's own values.
 That is the user's intent (R-09-029), so the validator checks it at 2.16 step 10 and a failure becomes a `validator`
 question (`DESIGN.md` section 9), also when a check-in change or changed input of this run is what makes it fail. The
 one exception is step 4's load drop for added reserve, which starts from an adopted load. The fields no app edit can
@@ -745,8 +768,10 @@ so it adjusts the progressed loads and no decision can undo it:
    - each effort target of the track (`base.effort` and `rx.effort`): the generator's effort for its method, category
      and entry under `profile'`, with the conservative, injury and health adjustments (C2, C3, C19); a set typed
      `failure` that C3 or C19 now forbids becomes `normal`;
-   - rest snapped into its class's `rest.ranges` on `rest.grid`, superset members to C17's rests, and an engine-made
-     pair that C17 no longer allows split into straight sets (C16, C17);
+   - the plan's own rests (`restSource` `plan`, `DESIGN.md` 6c) snapped into their class's `rest.ranges` on
+     `rest.grid`, superset members to C17's rests, and an engine-made pair that C17 no longer allows split into straight
+     sets (C16, C17); a rest the user set (`restSource` `user`), in this run or an earlier one, is never changed, a
+     member's included (it becomes that member's straight-set rest after a split), below;
    - rep ranges clamped to C18's limits and the track's `repsCap`, `top(L)` recomputed, and loads put back on the
      current grid in the easier direction (C15, C18, C23);
    - where a lower RIR bound rose by `k`, the load drops by the shared relation at the same target `t`, as a range change
@@ -755,28 +780,45 @@ so it adjusts the progressed loads and no decision can undo it:
      load, which progression then builds on.
    A value the user changed in the app in this run (above) stays as adopted: the set-type, rest, superset, range and
    grid sub-steps never change it, so one that a check rejects reaches the validator's question (an adopted 90-second
-   rest on a compound with `rest.ranges` `[120, 180]` is asked about, never snapped to 120 s). Only the load drop
+   rest on a compound with `rest.ranges` `[120, 180]` is asked about, never snapped to 120 s; "Keep my change" records
+   `REST_OUTSIDE_RANGE`, which later re-fits respect too). Only the load drop
    applies to an adopted load, computed from it, because no check would otherwise lower it (R-06-103, R-10-053) and it
-   builds on the user's value rather than restoring the plan's (R-09-029).
+   builds on the user's value rather than restoring the plan's (R-09-029). A rest stays the user's after the run that
+   adopts it: the rebase marks its slot `restSource` `user` (the adopting version's `ADOPTED_EDIT` covers it, 2.17), and
+   the rest sub-step skips it in every later re-fit, so a later check that rejects it is the validator's question too
+   (`DESIGN.md` section 9). A bench rest the user set to 120 s while compound rests were `[120, 180]` was adopted with
+   no question; when a tuned rules file sets `[150, 210]`, the re-fit leaves 120 s and the validator raises C16's
+   `validator` question: "Keep my change" first, which records `REST_OUTSIDE_RANGE` and keeps 120 s, then "Put plan's
+   back", which gives the re-fit's 150 s as the plan's (`restSource` `plan`, a `REFIT` item with `auto: false`;
+   `DESIGN.md` C16, 16.4 #18; edge case 75). The source returns to `plan` only when the plan itself sets the rest: "Put
+   plan's back" on a rest the user set in an earlier run (in the run that adopts an edit it restores the head's rest and
+   source), an exercise the engine swaps in (steps 3 and 6), a restructure option (step 5), or a rollback to a version
+   in which the rest was the plan's (2.19).
    It is idempotent: a re-fitted plan re-fits to itself. Each changed track gets one `REFIT` item (`auto: true`) whose
    `paths` cover `/tracks/<id>/rx` and `/tracks/<id>/base` and the changed slot fields
    (`/sessions/<i>/slots/<j>/cautionIds`, `extraRir`, `restSeconds`, `supersetGroup`), with reason `PROFILE_CHANGE` (the
    changed fields' names, never their values) or `INPUT_CHANGE` (the rules, database or catalog versions); the preview
-   shows them, as "safer" when they add reserve or a caution. A HOW or SWAP line whose caution set changed, or one of
-   whose named swaps no longer passes the pool, is rendered again (`DESIGN.md` 10.6), and so is a carried-over note line
-   that the current rules file's budget or character rules no longer accept; a named swap that another slot's swap, a
-   move or a restructure brings into the session is no reason to rewrite the line (the preview counts it in
-   `notesOutdated`, and the user may ask for `REFRESH_NOTES`).
+   shows them, as "safer" when they add reserve or a caution. A "Put plan's back" answer on a rest the user set in an
+   earlier run adds a `REFIT` item of its own (`auto: false`, with the reason that made the rest fail) covering that
+   slot's `restSeconds` and `restSource`. The re-fit's caution changes reach the notes through
+   `DESIGN.md` 10.6's triggers, which the note step evaluates for every managed note in every run that builds a
+   candidate (2.16 step 10), whether or not this step runs: a HOW line whose caution set changed, a SWAP line one of
+   whose named swaps no longer passes the pool, and a carried-over line that the note's budget (measured as written,
+   `DESIGN.md` 10.2) or the current rules file's character rules no longer accept are rendered again; a named swap that
+   another slot's swap, a move or a restructure brings into the session is no reason to rewrite the line (the preview
+   counts it in `notesOutdated`, and the user may ask for `REFRESH_NOTES`).
 5. **Restructure.** The generator (`GeneratorApi`) re-runs on `profile'` with every continuing slot that still passes
    the pool pinned to its session where the session kind allows it when (a) the check-in changes days per week, plan
    type, the time cap, exercises per session, goals, experience, focus or the conservative reasons (8.12: a medical
    reason switches to the beginner band with lower floors), or (b) the head, after step 3 and a trial of step 4's
-   re-fit, would still fail a check under `profile'` and the current inputs (C5 after a tuned time model; C6 when step 3
-   found no replacement for a session's last exercise; C7 to C12 or C21 after a database release; C8 under new bands;
-   C20 after a lapsed Pro subscription). Tracks that continue unchanged (same
-   template, method and base range) keep their state, as a rebuild does (2.21); new tracks start at T1 or T2. The
-   result is a `PROFILE_RESTRUCTURE` proposal whose options are the generator's priced options (its 2.12), recommended
-   first, and the candidate holds the recommended option. Further options:
+   re-fit, would still fail a check under `profile'` and the current inputs on its own slots and values (C5 after a
+   tuned time model; C6 when step 3 found no replacement for a session's last exercise; C7 to C12 or C21 after a
+   database release; C8 under new bands; C20 after a lapsed Pro subscription); a check that only a value the user set
+   fails (C16 on a rest the user set) is the validator's question, never a restructure. Tracks that continue unchanged
+   (same template, method and base range) keep their state, as a rebuild does (2.21); new tracks start at T1 or T2. Each
+   option lays its slots out afresh, so their rests are the generator's (`restSource` `plan`), listed with the option.
+   The result is a `PROFILE_RESTRUCTURE` proposal whose options are the generator's priced options (its 2.12),
+   recommended first, and the candidate holds the recommended option. Further options:
    - `KEEP_CURRENT` ("Keep the current plan"), listed only when the current plan, re-fitted, passes the validator under
      `profile'` and the current inputs (more days or a longer cap, for example); then "decline" and "defer" are offered
      too and keep the current plan for this run (a decline snoozes the proposal like any plan proposal, 2.13; a
@@ -787,14 +829,14 @@ so it adjusts the progressed loads and no decision can undo it:
      them; offered only when the current plan passes under that profile, and never for injuries, health answers or age,
      whose safety effects (steps 3 and 4) always apply;
    - `KEEP_AS_IS` ("Keep it as is"), only for a case (b) breach that the changed inputs alone cause: the run has no
-     case (a) change, every check the re-fitted head fails under `profile'` and the current inputs is `decision`-class
-     (C5, C8 to C12, C21), and each of those failures (code and scope) also occurs when the same trial (step 3 and
-     step 4's re-fit) runs under the head's own profile and the current inputs, so no profile change of this run (a
-     new injury, a health flag, a shorter cap, lost equipment) is what breaks it. It records the accepted decision that
-     relaxes exactly each failing check (`CAP_OVERRIDE` at the new estimate, a `VOLUME_*` decision per muscle), as the
-     user may at build (`DESIGN.md` section 9). A breach that a profile change causes never gets it: a new medical
-     reason's beginner band must lower the volume (R-10-053), and a reported shorter cap is met or undone
-     (`UNDO_CHANGE`), never overridden.
+     case (a) change, every check the re-fitted head fails under `profile'` and the current inputs on its own slots and
+     values is `decision`-class (C5, C8 to C12, C21), and each of those failures (code and scope) also occurs when the
+     same trial (step 3 and step 4's re-fit) runs under the head's own profile and the current inputs, so no profile
+     change of this run (a new injury, a health flag, a shorter cap, lost equipment) is what breaks it. It records the
+     accepted decision that relaxes exactly each failing check (`CAP_OVERRIDE` at the new estimate, a `VOLUME_*`
+     decision per muscle), as the user may at build (`DESIGN.md` section 9). A breach that a profile change causes never
+     gets it: a new medical reason's beginner band must lower the volume (R-10-053), and a reported shorter cap is met
+     or undone (`UNDO_CHANGE`), never overridden.
    Otherwise "decline" and "defer" are not offered, because the current plan would fail a check under `profile'` or the
    current inputs; the preview says why in general words. When no generator option passes (C20 with four other
    routines already in the account), the preview fails with `VALIDATION_FAILED` naming C20 and the skill explains the
@@ -811,8 +853,10 @@ so it adjusts the progressed loads and no decision can undo it:
 
 Every option above is checked by the validator before it is offered (`validatorOk`), so the candidate that reaches
 2.16 step 10 passes, by construction, every check that a check-in change or a changed input can break on the head's
-own slots and values (C1 to C12, C14 to C21, C23, C25 and C26); what the user changed in the app in this run is the
-validator's to ask about (above); a check-in that changes nothing is "nothing new".
+own slots and values (C1 to C12, C14 to C21, C23, C25 and C26, the notes of C14 and C26 through the note step of 2.16
+step 10, which renders and places them under the current inputs, `DESIGN.md` 10.2 and 10.6); what the user changed in
+the app in this run, and a rest the user set in an earlier one, is the validator's to ask about (above); a check-in
+that changes nothing is "nothing new".
 
 **What confirming the preview accepts.** The safety swaps, the re-fit and the restructure option that the candidate
 holds are the consequences of the user's own report or of changed inputs, not judgement changes the engine chose: the
@@ -1106,7 +1150,7 @@ for the PROGRESS line (§8).
 | 40 | Two runs at once | The sync design's lock. |
 | 41 | Rollback that breaks today's constraints | The validator blocks it and lists fixes. |
 | 42 | Rollback during an easy week | The easy week ends; pain holds stay. |
-| 43 | Rollback during re-entry | Loads capped at the head's, ceilings kept. |
+| 43 | Rollback during re-entry | Loads capped at the head's, ceilings kept, and every track keeps the head's `lastExposureAt` and `reentryAt` (2.19 step 2). |
 | 44 | Rollback to a routine the user deleted | Reuse a retired routine, else POST with consent. |
 | 45 | Many proposals at once | Budgets; the rest wait with the same ids. |
 | 46 | A declined proposal | Snoozed; it returns after the snooze or when the signal worsens. |
@@ -1129,12 +1173,16 @@ for the PROGRESS line (§8).
 | 63 | A top set at a light load | `top = hi` of the top-set range (2.9); no widening into a hypertrophy range. |
 | 64 | Check-in reports a moderate knee injury while a kept squat loads the knee at stress 2 | The squat passes the pool and stays; the re-fit adds the knee caution and one more rep in reserve and lowers the load to match (`REFIT`); C2 passes. |
 | 65 | A health flag or a minor's age reported at check-in on an intermediate plan | The re-fit raises every RIR lower bound to 2 and removes failure targets and sets (C3, C19); the new medical reason re-runs the generator in the beginner band with lower floors (`PROFILE_RESTRUCTURE` with neither `KEEP_CURRENT`, `KEEP_AS_IS`, `UNDO_CHANGE` nor decline: the volume above the medical band is caused by the profile change, R-10-053). |
-| 66 | A tuned rules file (rest ranges, the time model), a database release (a raised joint stress, a cleared `failure.lowRisk`) or an archived built-in | The next candidate is re-fitted (`REFIT`, `INPUT_CHANGE`), swaps what no longer passes the pool, and turns a remaining C5 or C8 breach into a `PROFILE_RESTRUCTURE` with `KEEP_AS_IS`; never an engine error. |
+| 66 | A tuned rules file (rest ranges, the time model), a database release (a raised joint stress, a cleared `failure.lowRisk`) or an archived built-in | The next candidate is re-fitted (`REFIT`, `INPUT_CHANGE`), swaps what no longer passes the pool, and turns a remaining C5 or C8 breach into a `PROFILE_RESTRUCTURE` with `KEEP_AS_IS`; a rest the user set that the new ranges reject is asked about instead (edge case 75); never an engine error. |
 | 67 | Fewer days reported, then the user does not want the restructure | Decline is not offered (the current plan fails C25 under the new profile); `UNDO_CHANGE` keeps the old days and plan. |
 | 68 | `REENTRY` accepted after "nothing new", then another run before training | The accepted tracks' gaps start at their `reentryAt`, so no discount is due: no `reentryDue`, no second offer, no stacked discount (2.15). |
 | 69 | `REENTRY` accepted after "nothing new", then the lifter trains and runs the skill | The gap runs from `reentryAt` to the new exposure: no second discount, the pre-gap ceiling stays, and the period decision runs against the discounted load (E12). |
-| 70 | An app edit outside the rules (a 90-second rest on a compound) in a run whose profile and inputs are unchanged | The re-fit is skipped and never touches adopted values; the validator raises a `validator` question for C16 (2.22, `DESIGN.md` section 9); no `REFIT` item, no engine error. |
+| 70 | An app edit outside the rules (a 90-second rest on a compound) in a run whose profile and inputs are unchanged | The re-fit is skipped and never touches adopted values; the validator raises a `validator` question for C16's range (`REST_OUTSIDE_RANGE`, `DESIGN.md` section 9): "Keep my change" records the decision, so the exercise stays managed, keeps progressing with "Rest 1 min 30 s." in its DO line, and later re-fits leave that rest alone; "Put plan's back" restores the plan's rest; no `REFIT` item, no engine error. |
 | 71 | A named swap of a kept exercise's SWAP line enters the session (another slot's swap, an app swap, a move or a restructure) | The carried-over SWAP line stays as written and passes C14 (its swaps still pass the pool); the preview counts the slot in `notesOutdated` (`DESIGN.md` 10.6). |
+| 72 | A catalog re-sync leaves only a template that a kept exercise's SWAP line names unavailable (profile, rules and database unchanged) | `inputsHash` covers the plan's own templates, so the re-fit is skipped; the note step, which evaluates `DESIGN.md` 10.6's triggers in every run that builds a candidate, renders that SWAP line again from the current pool (2.16 step 10); C14 passes, no engine error. |
+| 73 | This run's DO line grows (an overlay's " Lighter this week.") or a reorder or drop moves the STOP line onto a note whose HOW is carried over | The note is measured as written (`DESIGN.md` 10.2): the carried-over HOW stays while DO's and PROGRESS's short forms make it fit, and is otherwise rendered again at the lowest level that fits; a HOW the user rewrote or deleted in the app (`userOwned`) is not counted, so it is never rendered again for the budget and raises no `note-line` question; `placeStopLine` and C14 use the same lengths and `userOwned`; C14 passes, no engine error. |
+| 74 | A rollback to a version from before a break, after the re-entry was built back (`CEILING_CLEARED`) | Every track keeps the head's `lastExposureAt` and `reentryAt` (2.19 step 2), so the next run measures the gap from the head's dates: a lift trained days before gets no `REENTRY` and no discount (E12's rollback variant). |
+| 75 | A rest the user set in the app inside its range (bench at 120 s while compound rests are `[120, 180]`), adopted with no question in an earlier run (`restSource` `user`); then a tuned rules file sets `[150, 210]` | The re-fit leaves 120 s (2.22 step 4 never changes a rest the user set) and the validator raises C16's `validator` question, "Keep my change" first: kept, `REST_OUTSIDE_RANGE` is recorded for the slot and the rest stays 120 s in this and every later run; "Put plan's back" gives the re-fit's 150 s as the plan's (`restSource` `plan`, a `REFIT` item with `auto: false`). Under `[90, 150]` instead, 120 s stays with no question. A rollback to a version holding the 120 s rest, under `[150, 210]` with no decision for the slot, keeps 120 s and records the decision, listed in its preview (2.19 step 4). No engine error (`DESIGN.md` C16, 16.4 #18). |
 
 ## 6. Worked examples (synthetic; each becomes a unit test)
 
@@ -1301,6 +1349,13 @@ Variant, benched before running the skill: 80 × 6, 5, 5 on 2026-10-15 → `gapD
 → 72.5 kg; that exposure is `BELOW` → **`HOLD` at 72.5 kg** (`BELOW_ONCE`). With 80 × 9, 8, 8 instead →
 **`REBASED` → 80 kg, target 9**, ceiling cleared.
 Pattern variant: Incline Bench Press (Dumbbell) was trained within 21 days → d halved to 0.0343 → 77.26 → **75 kg**.
+Rollback variant (edge case 74): the build-back reaches **80 kg, `CEILING_CLEARED`** after bench 77.5 × 12, 12, 12 on
+2026-11-08 (head: ceiling null, `lastExposureAt` 2026-11-08, `reentryAt` 2026-10-16T09:00Z). A rollback on 2026-11-10
+to the version from before the break (bench 80 kg, `lastExposureAt` 2026-09-01, `reentryAt` null) keeps the head's two
+dates (2.19 step 2). A run on 2026-11-12 (`runAt` 09:00Z) after a lower-body workout: 4 days from 2026-11-08 → d = 0
+→ **no `REENTRY`, bench stays 80 kg**. From the target's dates the gap would be 72 days, d = 0.10 + 0.10 × (72 − 56) /
+(182 − 56) = 0.1127 → 80 × 0.8873 = 70.98 → 70 kg; keeping only the head's `reentryAt` would give 27 days, d = 0.0171
+→ 78.63 → 77.5 kg (computed with `node`).
 
 **E13. Plan-level signals.**
 - Adherence: 4 days a week, 28-day window → expected 16, performed 10 → 0.625 < 0.75 and 6 missed →
@@ -1375,8 +1430,8 @@ content PUTs.
   (reuse); no retire, no POST**.
 - Safety carry-over, another plan: head v12 has `PAIN_HOLD` on the overhead press (rendered 40 kg) and a re-entry
   ceiling on bench (72.5 kg, ceiling 80); rolling back to v9 (press 50 kg, bench 80 kg) → **the press stays in
-  `PAIN_HOLD` at 40 kg rendered; bench is min(80, 72.5) = 72.5 kg with the ceiling and the head's `reentryAt`
-  kept**, so the next run does not discount bench again for the same gap (2.15).
+  `PAIN_HOLD` at 40 kg rendered; bench is min(80, 72.5) = 72.5 kg with the ceiling kept, and every track keeps the
+  head's `lastExposureAt` and `reentryAt`**, so the next run does not discount bench again for the same gap (2.15).
 
 **E18. A correction.** Head v7's bench `LOAD_UP` (60 → 62.5 kg, target 11 → 8) came from w12: 60 × 12, 12, 12 (state
 before: 60 kg, target 11). The user edits w12 in Hevy: the third set becomes 10. Bench has no new exposure, so the
@@ -1423,7 +1478,10 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
   sync report after a 60-day gap. After an accepted `REENTRY` (E12's nothing-new variant): another nothing-new run gives
   no `reentryDue` and no second offer; a workout and a run give no second discount and keep the pre-gap ceiling (E12's
   next run); a new gap after `reentryAt` gives a new id and keeps the higher ceiling; a declined one gives no
-  `reentryDue` for the rest of its break; a rollback keeps the head's `reentryAt` with its ceiling.
+  `reentryDue` for the rest of its break; a rollback keeps the head's `lastExposureAt` and `reentryAt` for every track
+  in every scope, and its ceiling where the head has one; E12's rollback variant (accept `REENTRY`, build back to
+  `CEILING_CLEARED`, roll back to the pre-break version, then run after a workout without bench) gives no `REENTRY`
+  item and no discount.
 - **Profile changes and requests (2.22):** a new knee injury swaps the slots that fail the pool, joint-friendlier
   first, in the candidate and passes C2 (no engine error); a shorter cap, fewer days and lost equipment each give a
   passing candidate with the recommended option and list "keep" only when the current plan passes, never
@@ -1442,10 +1500,22 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
   covered (no `SILENT_CHANGE`); `UNDO_CHANGE` keeps the head's values and plan; decline and defer appear only beside
   `KEEP_CURRENT`. What the re-fit and the safety swaps leave alone: with no profile change and unchanged inputs the
   re-fit is skipped and the candidate has no `REFIT` item; an adopted 90-second rest on a compound (`rest.ranges`
-  `[120, 180]`) with unchanged inputs stays 90 s and raises a `validator` question for C16 (no `REFIT`, no exit 70);
+  `[120, 180]`) with unchanged inputs stays 90 s and raises a `validator` question for C16's range (no `REFIT`, no exit
+  70); answered "Keep my change", `REST_OUTSIDE_RANGE` is recorded for that slot, the exercise stays managed and keeps
+  progressing with "Rest 1 min 30 s." in its DO line, and a later run under a tightened `rest.ranges` leaves it at 90 s;
+  a rest adopted at 120 s inside `[120, 180]` in an earlier run is `restSource` `user` and stays 120 s under a rules
+  file with `[150, 210]`, with no `REFIT` for it and C16's `validator` question instead: "Keep my change" records
+  `REST_OUTSIDE_RANGE` and keeps 120 s in the next run too, "Put plan's back" gives 150 s with `restSource` `plan` (a
+  `REFIT` item, `auto: false`, covering both paths), and under `[90, 150]` nothing is asked (edge case 75); an
+  engine swap (a safety swap or a swap request) and a restructure option give their slots the plan's rest;
   an adopted failure set on a beginner plan is likewise asked about (C19), never turned `normal` by the re-fit; an
   exercise swapped in in the app that fails the pool raises a `validator` question, not a `SAFETY_SWAP`; an adopted
   heavier load in the same run as a new knee injury on that exercise drops from the adopted load (`REFIT`, "safer").
+  The note step with the re-fit skipped (profile, rules and database unchanged): a catalog re-sync that leaves only a
+  named swap's template unavailable renders that SWAP line again (edge case 72), and an overlay's longer DO line or a
+  reorder that moves the STOP line onto a note with a carried-over HOW is fitted as written (edge case 73), while the
+  same note whose HOW the user rewrote in the app leaves that HOW uncounted, with no HOW render and no `note-line`
+  question; C14 passes given the same `userOwned`, and nothing exits 70.
 - **Carries (2.23):** distance then load on `short_distance_weight`, duration then load on `weight_duration`, the cap,
   two fails, overlays.
 - **Versions:** the no-silent-change check (E17), `applyDiff` reproduces the candidate, hash chain failures name the
@@ -1453,8 +1523,11 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
   nothing; a `prescription` version renames the label in every routine note).
 - **Write planning:** content, label-only, un-retire, reuse, POST with consent, retire-last order (E17: every
   `prescription` version writes each active routine, a `state` version writes none); free-account cap.
-- **Rollback:** scopes `all`, `structure`, `loads` and `--track`; safety carry-over (E17); validator block; the ledger
-  untouched; payloads equal the target's except the routine note's version label.
+- **Rollback:** scopes `all`, `structure`, `loads` and `--track`, each keeping the head's `lastExposureAt` and
+  `reentryAt`; safety carry-over (E17); validator block; the ledger untouched; payloads equal the target's except the
+  routine note's version label; a restored `restSource` `user` rest that the current `rest.ranges` reject, with no
+  decision for its slot in the head's profile, is kept, its `REST_OUTSIDE_RANGE` recorded and listed in the preview,
+  and the candidate passes (2.19 step 4, edge case 75); `--scope loads` keeps the head's rests.
 - **Corrections:** E18 (easier applied, harder reported, superseded reported) through the sync design's repair.
 - **Properties** (fixed-seed generators in the test files, no dependencies): (1) a re-run with nothing new produces
   no version and no write, at any `runAt`; (2) identical inputs give byte-identical previews; (3) one run over a log
@@ -1464,7 +1537,7 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
   (9) every prescribed load is a grid load; (10) a proposal id is stable while its trigger holds; (11) with no profile
   change and unchanged inputs, 2.22 steps 1 to 5 add no `REFIT`, `SAFETY_SWAP` or `PROFILE_RESTRUCTURE`, whatever app
   edits the run adopts; (12) no track is discounted twice for the same days (the gap starts at the later of its last
-  exposure and `reentryAt`).
+  exposure and `reentryAt`), also across a rollback, which keeps the head's two dates (2.19 step 2).
 - **Fixtures** (`test/fixtures/hevy/`): `user-kg` (a 66-day break → re-entry; RPE from October; warm-up, failure and
   drop sets; weighted and assisted pull-ups; plank durations; an edited and a deleted workout → corrections);
   `user-lbs` (no RPE → drop-off gates; a pound load stored both ways; a kettlebell logged in kg); `routine-states` (an

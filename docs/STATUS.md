@@ -13,8 +13,8 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 - [ ] Stage 2: evidence base (source registry, rules file draft), `docs/DESIGN.md`, `docs/REQUIREMENTS.md`, design review resolved.
   - [x] Evidence registry `data/evidence/registry.json` (wf_5f981d22-a37): 416 sources, 1,208 claims (1,148 verified, 41 unverified, 19 refuted); named-expert claims 272 verified, 12 unverified, 5 refuted. Lead spot-check 2026-11-21 of 9 claims, all supported: SRC-helms-2015-pyramid#1 (all six part titles), SRC-nippard-2022-chest#1, SRC-nippard-2024-sets#5, SRC-cavaliere-2017-after-every-workout#1, SRC-norton-2016-phat#1, SRC-norton-2017-legion#2, SRC-ramos-campo-2024#1 (PMID 38595233), SRC-maeo-2023 (PMID 35819335); the ACSM 2026 anchor exists as SRC-currier-2026 (PMID 41843416).
   - [x] `docs/REQUIREMENTS.md`: 912 atomic requirements from two independent enumerations and a merge.
-  - [ ] Design: `docs/design/*.md` (5 judged), `docs/DESIGN.md`, `schemas/`, review and fixes (wf_ae13ebd9-21c, running).
-  - [ ] Rules file drafted from the registry and reviewed (track B, after the schemas exist).
+  - [x] Design: `docs/design/*.md` (5 judged), `docs/DESIGN.md`, `schemas/` (wf_ae13ebd9-21c, committed 8db09a9). Review: 81 findings, three fix rounds, 4 left open (closing round in wf_61583db5-8d2); 28 optional findings in `docs/REVIEW-LOG.md`; owner-flagged questions 11 and 12 settled as D-018 and D-019.
+  - [ ] Rules file `data/rules.json` drafted in 5 groups from the registry and reviewed (wf_61583db5-8d2, running).
 - [ ] Stage 3: exercise database. Exit: the §5 validation script exits 0 on the whole database.
 - [ ] Stage 4: engine. Exit: full test suite exits 0, including end-to-end dry runs asserting exact payloads.
 - [ ] Stage 5: skills and docs. Exit: valid frontmatter, each SKILL.md under 500 lines, only existing files referenced, engine-only logic.
@@ -25,11 +25,14 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 
 ## Running
 
-- `wf_ae13ebd9-21c` stage1b-2a-design: generator judge, then `docs/DESIGN.md`, `schemas/*.json`, adversarial review and fix rounds.
-- Done: `wf_388c3465-43b` stage3a-candidates: `.tmp/db/candidates.json`, 182 candidates (179 mapped to Hevy built-ins,
-  3 flagged), all 46 coverage units pass on the candidates' flags; 12 entry-level findings left for the slice
-  authors in `.tmp/db/candidate-findings.json` (exact joint/requires coverage, Cavaliere cautions, principle-level
-  sources for 71 ratings, joint-friendly flags, archived-id aliases, snake_case ids per the entry schema).
+- 2026-11-23: the previous session ended while both workflows below were running; both resumed from their run ids
+  (task ids w5aq42z8y and wurexjr2h); impl:S3-01 came from cache, interrupted agents re-run on the current files.
+
+- `wf_61583db5-8d2` stage2-close: closing fix of the 4 open design findings, then `data/rules.json` (5 group drafters,
+  merge, 5 independent group reviews, fix rounds).
+- `wf_1fa0829c-b0d` stage34a-foundation: DESIGN 14 waves 1-4 (S4-01, S3-01 (+ initial manifest, lead's assignment),
+  S4-17, S3-02, S4-02, S4-18, S4-08, S4-07, S4-09; S3-03 tests), independent tests, convergence, review; pilot slice
+  `data/exercises/push-horizontal.json` with batch reviews.
 
 ## Next
 

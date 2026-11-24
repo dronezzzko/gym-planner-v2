@@ -1,0 +1,1814 @@
+{
+  "schemaVersion": 1,
+  "taxonomyVersion": "1.1.0",
+  "muscles": [
+    {
+      "id": "chest",
+      "label": "Chest",
+      "covers": "pectoralis major (clavicular and sternal heads), pectoralis minor",
+      "hevyGroup": "chest",
+      "role": "major",
+      "volumeTier": "large",
+      "region": "chest"
+    },
+    {
+      "id": "front_delts",
+      "label": "Front delts",
+      "covers": "anterior deltoid",
+      "hevyGroup": "shoulders",
+      "role": "minor",
+      "volumeTier": "small",
+      "region": "shoulders"
+    },
+    {
+      "id": "side_delts",
+      "label": "Side delts",
+      "covers": "lateral deltoid",
+      "hevyGroup": "shoulders",
+      "role": "major",
+      "volumeTier": "small",
+      "region": "shoulders"
+    },
+    {
+      "id": "rear_delts",
+      "label": "Rear delts",
+      "covers": "posterior deltoid",
+      "hevyGroup": "shoulders",
+      "role": "major",
+      "volumeTier": "small",
+      "region": "shoulders"
+    },
+    {
+      "id": "lats",
+      "label": "Lats",
+      "covers": "latissimus dorsi, teres major",
+      "hevyGroup": "lats",
+      "role": "major",
+      "volumeTier": "large",
+      "region": "back"
+    },
+    {
+      "id": "upper_back",
+      "label": "Upper back",
+      "covers": "middle and lower trapezius, rhomboids",
+      "hevyGroup": "upper_back",
+      "role": "major",
+      "volumeTier": "large",
+      "region": "back"
+    },
+    {
+      "id": "traps",
+      "label": "Upper traps",
+      "covers": "upper trapezius, levator scapulae",
+      "hevyGroup": "traps",
+      "role": "minor",
+      "volumeTier": "small",
+      "region": "back"
+    },
+    {
+      "id": "biceps",
+      "label": "Biceps (elbow flexors)",
+      "covers": "biceps brachii, brachialis",
+      "hevyGroup": "biceps",
+      "role": "major",
+      "volumeTier": "small",
+      "region": "arms"
+    },
+    {
+      "id": "triceps",
+      "label": "Triceps",
+      "covers": "triceps brachii, all heads",
+      "hevyGroup": "triceps",
+      "role": "major",
+      "volumeTier": "small",
+      "region": "arms"
+    },
+    {
+      "id": "forearms",
+      "label": "Forearms and grip",
+      "covers": "wrist and finger flexors and extensors, brachioradialis",
+      "hevyGroup": "forearms",
+      "role": "minor",
+      "volumeTier": "small",
+      "region": "arms"
+    },
+    {
+      "id": "abs",
+      "label": "Abs (abdominal wall)",
+      "covers": "rectus abdominis, obliques, transversus abdominis",
+      "hevyGroup": "abdominals",
+      "role": "major",
+      "volumeTier": "small",
+      "region": "trunk"
+    },
+    {
+      "id": "erectors",
+      "label": "Spinal erectors",
+      "covers": "erector spinae, multifidus, quadratus lumborum",
+      "hevyGroup": "lower_back",
+      "role": "minor",
+      "volumeTier": "small",
+      "region": "trunk"
+    },
+    {
+      "id": "glutes",
+      "label": "Glutes",
+      "covers": "gluteus maximus",
+      "hevyGroup": "glutes",
+      "role": "major",
+      "volumeTier": "large",
+      "region": "hips"
+    },
+    {
+      "id": "abductors",
+      "label": "Hip abductors",
+      "covers": "gluteus medius and minimus, tensor fasciae latae",
+      "hevyGroup": "abductors",
+      "role": "minor",
+      "volumeTier": "small",
+      "region": "hips"
+    },
+    {
+      "id": "adductors",
+      "label": "Hip adductors",
+      "covers": "adductor magnus, longus and brevis, gracilis, pectineus",
+      "hevyGroup": "adductors",
+      "role": "minor",
+      "volumeTier": "small",
+      "region": "hips"
+    },
+    {
+      "id": "quads",
+      "label": "Quadriceps",
+      "covers": "vasti, rectus femoris",
+      "hevyGroup": "quadriceps",
+      "role": "major",
+      "volumeTier": "large",
+      "region": "thighs"
+    },
+    {
+      "id": "hamstrings",
+      "label": "Hamstrings",
+      "covers": "semitendinosus, semimembranosus, biceps femoris",
+      "hevyGroup": "hamstrings",
+      "role": "major",
+      "volumeTier": "large",
+      "region": "thighs"
+    },
+    {
+      "id": "calves",
+      "label": "Calves",
+      "covers": "gastrocnemius, soleus",
+      "hevyGroup": "calves",
+      "role": "major",
+      "volumeTier": "small",
+      "region": "calves"
+    },
+    {
+      "id": "neck",
+      "label": "Neck",
+      "covers": "neck flexors, extensors and lateral flexors",
+      "hevyGroup": "neck",
+      "role": "minor",
+      "volumeTier": "small",
+      "region": "neck"
+    }
+  ],
+  "emphasisTags": [
+    {
+      "id": "chest_upper",
+      "label": "Upper chest (clavicular head)",
+      "muscle": "chest"
+    },
+    {
+      "id": "triceps_long_head",
+      "label": "Triceps long head",
+      "muscle": "triceps"
+    },
+    {
+      "id": "brachialis",
+      "label": "Brachialis",
+      "muscle": "biceps"
+    },
+    {
+      "id": "obliques",
+      "label": "Obliques",
+      "muscle": "abs"
+    },
+    {
+      "id": "rectus_femoris",
+      "label": "Rectus femoris",
+      "muscle": "quads"
+    },
+    {
+      "id": "soleus",
+      "label": "Soleus",
+      "muscle": "calves"
+    }
+  ],
+  "buckets": [
+    {
+      "id": "delts_unspecified",
+      "hevyGroup": "shoulders"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "push_horizontal",
+      "label": "Horizontal push",
+      "kind": "compound",
+      "side": "push",
+      "slot": "upper_push",
+      "allowedPrimary": [
+        "chest",
+        "triceps",
+        "front_delts"
+      ]
+    },
+    {
+      "id": "push_vertical",
+      "label": "Vertical push",
+      "kind": "compound",
+      "side": "push",
+      "slot": "upper_push",
+      "allowedPrimary": [
+        "front_delts",
+        "side_delts",
+        "triceps"
+      ]
+    },
+    {
+      "id": "pull_horizontal",
+      "label": "Horizontal pull",
+      "kind": "compound",
+      "side": "pull",
+      "slot": "upper_pull",
+      "allowedPrimary": [
+        "upper_back",
+        "lats",
+        "rear_delts"
+      ]
+    },
+    {
+      "id": "pull_vertical",
+      "label": "Vertical pull",
+      "kind": "compound",
+      "side": "pull",
+      "slot": "upper_pull",
+      "allowedPrimary": [
+        "lats",
+        "upper_back",
+        "biceps"
+      ]
+    },
+    {
+      "id": "squat",
+      "label": "Squat (bilateral, knee-dominant)",
+      "kind": "compound",
+      "side": "knee",
+      "slot": "knee_dominant",
+      "allowedPrimary": [
+        "quads",
+        "glutes",
+        "adductors"
+      ]
+    },
+    {
+      "id": "single_leg",
+      "label": "Single-leg (unilateral, knee-dominant)",
+      "kind": "compound",
+      "side": "knee",
+      "slot": "knee_dominant",
+      "allowedPrimary": [
+        "quads",
+        "glutes",
+        "adductors"
+      ]
+    },
+    {
+      "id": "hinge",
+      "label": "Hip hinge and back extension",
+      "kind": "compound",
+      "side": "hip",
+      "slot": "hip_dominant",
+      "allowedPrimary": [
+        "hamstrings",
+        "glutes",
+        "erectors",
+        "adductors"
+      ]
+    },
+    {
+      "id": "bridge",
+      "label": "Bridge and hip thrust",
+      "kind": "compound",
+      "side": "hip",
+      "slot": "hip_dominant",
+      "allowedPrimary": [
+        "glutes",
+        "hamstrings"
+      ]
+    },
+    {
+      "id": "carry",
+      "label": "Loaded carry and sled",
+      "kind": "carry",
+      "side": "none",
+      "slot": null,
+      "allowedPrimary": [
+        "forearms",
+        "traps",
+        "abs",
+        "quads",
+        "glutes",
+        "hamstrings",
+        "calves"
+      ]
+    },
+    {
+      "id": "trunk_flexion",
+      "label": "Trunk flexion",
+      "kind": "trunk",
+      "side": "none",
+      "slot": null,
+      "allowedPrimary": [
+        "abs"
+      ]
+    },
+    {
+      "id": "trunk_rotation",
+      "label": "Trunk rotation and side bend",
+      "kind": "trunk",
+      "side": "none",
+      "slot": null,
+      "allowedPrimary": [
+        "abs"
+      ]
+    },
+    {
+      "id": "trunk_bracing",
+      "label": "Trunk bracing (anti-movement)",
+      "kind": "trunk",
+      "side": "none",
+      "slot": null,
+      "allowedPrimary": [
+        "abs"
+      ]
+    },
+    {
+      "id": "elbow_flexion",
+      "label": "Curl",
+      "kind": "isolation",
+      "side": "none",
+      "slot": null,
+      "allowedPrimary": [
+        "biceps",
+        "forearms"
+      ]
+    },
+    {
+      "id": "elbow_extension",
+      "label": "Triceps extension",
+      "kind": "isolation",
+      "side": "none",
+      "slot": null,
+      "allowedPrimary": [
+        "triceps"
+      ]
+    },
+    {
+      "id": "shoulder_abduction",
+      "label": "Lateral raise",
+      "kind": "isolation",
+      "side": "none",
+      "slot": null,
+      "allowedPrimary": [
+        "side_delts"
+      ]
+    },
+    {
+      "id": "shoulder_flexion",
+      "label": "Front raise",
+      "kind": "isolation",
+      "side": "push",
+      "slot": null,
+      "allowedPrimary": [
+        "front_delts"
+      ]
+    },
+    {
+      "id": "shoulder_horizontal_abduction",
+      "label": "Rear-delt fly and face pull",
+      "kind": "isolation",
+      "side": "pull",
+      "slot": null,
+      "allowedPrimary": [
+        "rear_delts",
+        "upper_back"
+      ]
+    },
+    {
+      "id": "shoulder_horizontal_adduction",
+      "label": "Chest fly",
+      "kind": "isolation",
+      "side": "push",
+      "slot": null,
+      "allowedPrimary": [
+        "chest"
+      ]
+    },
+    {
+      "id": "shoulder_extension",
+      "label": "Straight-arm pull",
+      "kind": "isolation",
+      "side": "pull",
+      "slot": null,
+      "allowedPrimary": [
+        "lats"
+      ]
+    },
+    {
+      "id": "scapular_elevation",
+      "label": "Shrug",
+      "kind": "isolation",
+      "side": "none",
+      "slot": null,
+      "allowedPrimary": [
+        "traps"
+      ]
+    },
+    {
+      "id": "knee_extension",
+      "label": "Knee extension",
+      "kind": "isolation",
+      "side": "knee",
+      "slot": null,
+      "allowedPrimary": [
+        "quads"
+      ]
+    },
+    {
+      "id": "knee_flexion",
+      "label": "Leg curl",
+      "kind": "isolation",
+      "side": "hip",
+      "slot": null,
+      "allowedPrimary": [
+        "hamstrings"
+      ]
+    },
+    {
+      "id": "hip_extension_isolation",
+      "label": "Hip-extension isolation",
+      "kind": "isolation",
+      "side": "hip",
+      "slot": null,
+      "allowedPrimary": [
+        "glutes",
+        "hamstrings"
+      ]
+    },
+    {
+      "id": "hip_abduction_adduction",
+      "label": "Hip abduction and adduction",
+      "kind": "isolation",
+      "side": "none",
+      "slot": null,
+      "allowedPrimary": [
+        "abductors",
+        "adductors"
+      ]
+    },
+    {
+      "id": "plantar_flexion",
+      "label": "Calf raise",
+      "kind": "isolation",
+      "side": "none",
+      "slot": null,
+      "allowedPrimary": [
+        "calves"
+      ]
+    },
+    {
+      "id": "wrist_and_grip",
+      "label": "Wrist and grip",
+      "kind": "isolation",
+      "side": "none",
+      "slot": null,
+      "allowedPrimary": [
+        "forearms"
+      ]
+    },
+    {
+      "id": "neck",
+      "label": "Neck",
+      "kind": "isolation",
+      "side": "none",
+      "slot": null,
+      "allowedPrimary": [
+        "neck"
+      ]
+    }
+  ],
+  "fullBodySlots": {
+    "knee_dominant": [
+      "squat",
+      "single_leg"
+    ],
+    "hip_dominant": [
+      "hinge",
+      "bridge"
+    ],
+    "upper_push": [
+      "push_horizontal",
+      "push_vertical"
+    ],
+    "upper_pull": [
+      "pull_horizontal",
+      "pull_vertical"
+    ]
+  },
+  "fullBodyRotation": {
+    "shoulders": [
+      "side_delts",
+      "rear_delts"
+    ],
+    "arms": [
+      "biceps",
+      "triceps"
+    ],
+    "calves": [
+      "calves"
+    ],
+    "trunk": [
+      "abs"
+    ]
+  },
+  "neglectedGroups": [
+    {
+      "id": "rear_delts",
+      "muscles": [
+        "rear_delts"
+      ]
+    },
+    {
+      "id": "upper_back",
+      "muscles": [
+        "upper_back"
+      ]
+    },
+    {
+      "id": "hamstrings",
+      "muscles": [
+        "hamstrings"
+      ]
+    },
+    {
+      "id": "calves",
+      "muscles": [
+        "calves"
+      ]
+    },
+    {
+      "id": "trunk",
+      "muscles": [
+        "abs"
+      ]
+    }
+  ],
+  "regions": {
+    "chest": {
+      "muscles": [
+        "chest"
+      ],
+      "buckets": []
+    },
+    "shoulders": {
+      "muscles": [
+        "front_delts",
+        "side_delts",
+        "rear_delts"
+      ],
+      "buckets": [
+        "delts_unspecified"
+      ]
+    },
+    "back": {
+      "muscles": [
+        "lats",
+        "upper_back",
+        "traps"
+      ],
+      "buckets": []
+    },
+    "arms": {
+      "muscles": [
+        "biceps",
+        "triceps",
+        "forearms"
+      ],
+      "buckets": []
+    },
+    "trunk": {
+      "muscles": [
+        "abs",
+        "erectors"
+      ],
+      "buckets": []
+    },
+    "hips": {
+      "muscles": [
+        "glutes",
+        "abductors",
+        "adductors"
+      ],
+      "buckets": []
+    },
+    "thighs": {
+      "muscles": [
+        "quads",
+        "hamstrings"
+      ],
+      "buckets": []
+    },
+    "calves": {
+      "muscles": [
+        "calves"
+      ],
+      "buckets": []
+    },
+    "neck": {
+      "muscles": [
+        "neck"
+      ],
+      "buckets": []
+    }
+  },
+  "focusAliases": [
+    {
+      "words": [
+        "chest"
+      ],
+      "muscles": [
+        "chest"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "upper chest"
+      ],
+      "muscles": [
+        "chest"
+      ],
+      "preferEmphasis": [
+        "chest_upper"
+      ]
+    },
+    {
+      "words": [
+        "shoulders",
+        "delts"
+      ],
+      "muscles": [
+        "side_delts",
+        "rear_delts"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "back"
+      ],
+      "muscles": [
+        "lats",
+        "upper_back"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "lats"
+      ],
+      "muscles": [
+        "lats"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "upper back"
+      ],
+      "muscles": [
+        "upper_back"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "traps"
+      ],
+      "muscles": [
+        "traps"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "arms"
+      ],
+      "muscles": [
+        "biceps",
+        "triceps"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "biceps"
+      ],
+      "muscles": [
+        "biceps"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "triceps"
+      ],
+      "muscles": [
+        "triceps"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "forearms",
+        "grip"
+      ],
+      "muscles": [
+        "forearms"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "legs"
+      ],
+      "muscles": [
+        "quads",
+        "hamstrings",
+        "glutes",
+        "calves"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "quads"
+      ],
+      "muscles": [
+        "quads"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "hamstrings"
+      ],
+      "muscles": [
+        "hamstrings"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "calves"
+      ],
+      "muscles": [
+        "calves"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "glutes"
+      ],
+      "muscles": [
+        "glutes",
+        "abductors"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "inner thighs"
+      ],
+      "muscles": [
+        "adductors"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "abs",
+        "core"
+      ],
+      "muscles": [
+        "abs"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "obliques"
+      ],
+      "muscles": [
+        "abs"
+      ],
+      "preferEmphasis": [
+        "obliques"
+      ]
+    },
+    {
+      "words": [
+        "lower back"
+      ],
+      "muscles": [
+        "erectors"
+      ],
+      "preferEmphasis": []
+    },
+    {
+      "words": [
+        "neck"
+      ],
+      "muscles": [
+        "neck"
+      ],
+      "preferEmphasis": []
+    }
+  ],
+  "liftFamilies": {
+    "squat": "squat",
+    "bench_press": "push_horizontal",
+    "deadlift": "hinge",
+    "overhead_press": "push_vertical",
+    "pull_up": "pull_vertical",
+    "row": "pull_horizontal",
+    "hip_thrust": "bridge"
+  },
+  "equipmentClasses": [
+    {
+      "id": "barbell",
+      "label": "Barbell",
+      "covers": "straight bar, EZ bar, trap bar, landmine",
+      "hevyDefault": "barbell",
+      "hevyAccepted": [
+        "barbell"
+      ],
+      "defaultLoadClass": "barbell"
+    },
+    {
+      "id": "dumbbell",
+      "label": "Dumbbell",
+      "covers": "dumbbells",
+      "hevyDefault": "dumbbell",
+      "hevyAccepted": [
+        "dumbbell"
+      ],
+      "defaultLoadClass": "dumbbell"
+    },
+    {
+      "id": "kettlebell",
+      "label": "Kettlebell",
+      "covers": "kettlebells",
+      "hevyDefault": "kettlebell",
+      "hevyAccepted": [
+        "kettlebell"
+      ],
+      "defaultLoadClass": "kettlebell"
+    },
+    {
+      "id": "cable",
+      "label": "Cable",
+      "covers": "pulley with a weight stack: crossover, functional trainer, pulldown or low-row station",
+      "hevyDefault": "machine",
+      "hevyAccepted": [
+        "machine"
+      ],
+      "defaultLoadClass": "machine"
+    },
+    {
+      "id": "machine",
+      "label": "Machine",
+      "covers": "selectorised, plate-loaded and lever machines, assisted machines",
+      "hevyDefault": "machine",
+      "hevyAccepted": [
+        "machine"
+      ],
+      "defaultLoadClass": "machine"
+    },
+    {
+      "id": "smith",
+      "label": "Smith machine",
+      "covers": "Smith machine",
+      "hevyDefault": "machine",
+      "hevyAccepted": [
+        "machine"
+      ],
+      "defaultLoadClass": "plate_loaded"
+    },
+    {
+      "id": "bodyweight",
+      "label": "Bodyweight",
+      "covers": "body weight on the floor, a bar, a bench, a box or a dip station, including weighted and band-assisted versions",
+      "hevyDefault": "none",
+      "hevyAccepted": [
+        "none",
+        "machine",
+        "other"
+      ],
+      "defaultLoadClass": "added_load"
+    },
+    {
+      "id": "band",
+      "label": "Band",
+      "covers": "elastic resistance",
+      "hevyDefault": "resistance_band",
+      "hevyAccepted": [
+        "resistance_band",
+        "machine"
+      ],
+      "defaultLoadClass": "none"
+    },
+    {
+      "id": "suspension",
+      "label": "Suspension",
+      "covers": "suspension straps, gymnastic rings",
+      "hevyDefault": "suspension",
+      "hevyAccepted": [
+        "suspension",
+        "other",
+        "none"
+      ],
+      "defaultLoadClass": "none"
+    },
+    {
+      "id": "plate",
+      "label": "Plate",
+      "covers": "a single held plate is the whole load",
+      "hevyDefault": "plate",
+      "hevyAccepted": [
+        "plate"
+      ],
+      "defaultLoadClass": "plate_held"
+    },
+    {
+      "id": "other",
+      "label": "Other",
+      "covers": "ab wheel, sled, sandbag, medicine ball, wrist roller, farmer's handles",
+      "hevyDefault": "other",
+      "hevyAccepted": [
+        "other",
+        "none",
+        "machine"
+      ],
+      "defaultLoadClass": null
+    }
+  ],
+  "items": [
+    {
+      "id": "floor",
+      "label": "Floor space",
+      "group": "always",
+      "status": "always",
+      "implies": []
+    },
+    {
+      "id": "wall",
+      "label": "Wall",
+      "group": "always",
+      "status": "always",
+      "implies": []
+    },
+    {
+      "id": "household_surface",
+      "label": "Sturdy chair, step, box or bench at knee height",
+      "group": "household",
+      "status": "household",
+      "implies": []
+    },
+    {
+      "id": "foot_anchor",
+      "label": "Foot anchor (sofa, bed frame or partner)",
+      "group": "household",
+      "status": "household",
+      "implies": []
+    },
+    {
+      "id": "resistance_bands",
+      "label": "Resistance bands (loop, mini-loop and tube with door anchor)",
+      "group": "band",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "dumbbells",
+      "label": "Dumbbells",
+      "group": "free_weight",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "kettlebells",
+      "label": "Kettlebells",
+      "group": "free_weight",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "barbell",
+      "label": "Barbell",
+      "group": "free_weight",
+      "status": "standard",
+      "implies": [
+        "weight_plates"
+      ]
+    },
+    {
+      "id": "weight_plates",
+      "label": "Weight plates",
+      "group": "free_weight",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "ez_bar",
+      "label": "EZ curl bar",
+      "group": "free_weight",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "trap_bar",
+      "label": "Trap bar",
+      "group": "free_weight",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "landmine",
+      "label": "Landmine attachment",
+      "group": "free_weight",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "dip_belt",
+      "label": "Dip belt",
+      "group": "free_weight",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "farmers_handles",
+      "label": "Farmer's walk handles",
+      "group": "free_weight",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "flat_bench",
+      "label": "Flat bench",
+      "group": "bench_station",
+      "status": "standard",
+      "implies": [
+        "household_surface"
+      ]
+    },
+    {
+      "id": "adjustable_bench",
+      "label": "Adjustable bench",
+      "group": "bench_station",
+      "status": "standard",
+      "implies": [
+        "flat_bench"
+      ]
+    },
+    {
+      "id": "rack",
+      "label": "Power rack, squat rack or stands",
+      "group": "bench_station",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "pull_up_bar",
+      "label": "Pull-up bar",
+      "group": "bench_station",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "dip_station",
+      "label": "Dip station",
+      "group": "bench_station",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "back_extension_bench",
+      "label": "Back extension bench",
+      "group": "bench_station",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "preacher_bench",
+      "label": "Preacher curl bench",
+      "group": "bench_station",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "plyo_box",
+      "label": "Plyo box",
+      "group": "bench_station",
+      "status": "standard",
+      "implies": [
+        "household_surface"
+      ]
+    },
+    {
+      "id": "ghd",
+      "label": "Glute-ham developer (GHD)",
+      "group": "bench_station",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "leg_ext_curl_attachment",
+      "label": "Leg extension and curl bench attachment",
+      "group": "bench_station",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "suspension_trainer",
+      "label": "Suspension trainer or gymnastic rings",
+      "group": "suspension",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "cable_station",
+      "label": "Cable station (adjustable pulleys)",
+      "group": "cable",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "pulldown_row_station",
+      "label": "Pulldown and low-row station (fixed pulleys)",
+      "group": "cable",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "smith_machine",
+      "label": "Smith machine",
+      "group": "smith",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "leg_press",
+      "label": "Leg press",
+      "group": "machine",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "leg_extension_machine",
+      "label": "Leg extension machine",
+      "group": "machine",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "leg_curl_lying",
+      "label": "Lying leg curl machine",
+      "group": "machine",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "leg_curl_seated",
+      "label": "Seated leg curl machine",
+      "group": "machine",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "hip_abduction_machine",
+      "label": "Hip abduction machine",
+      "group": "machine",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "hip_adduction_machine",
+      "label": "Hip adduction machine",
+      "group": "machine",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "calf_raise_standing_machine",
+      "label": "Standing calf raise machine",
+      "group": "machine",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "calf_raise_seated_machine",
+      "label": "Seated calf raise machine",
+      "group": "machine",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "chest_press_machine",
+      "label": "Chest press machine",
+      "group": "machine",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "pec_deck",
+      "label": "Pec deck",
+      "group": "machine",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "shoulder_press_machine",
+      "label": "Shoulder press machine",
+      "group": "machine",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "row_machine",
+      "label": "Seated row machine",
+      "group": "machine",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "assisted_pull_up_machine",
+      "label": "Assisted pull-up machine",
+      "group": "machine",
+      "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "hack_squat_machine",
+      "label": "Hack squat machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "belt_squat_machine",
+      "label": "Belt squat machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "leg_curl_standing",
+      "label": "Standing leg curl machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "hip_thrust_machine",
+      "label": "Hip thrust machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "incline_press_machine",
+      "label": "Incline press machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "lateral_raise_machine",
+      "label": "Lateral raise machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "t_bar_row",
+      "label": "T-bar row machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "pulldown_machine",
+      "label": "Pulldown machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "ab_crunch_machine",
+      "label": "Ab crunch machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "back_extension_machine",
+      "label": "Back extension machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "glute_kickback_machine",
+      "label": "Glute kickback machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "biceps_curl_machine",
+      "label": "Biceps curl machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "triceps_machine",
+      "label": "Triceps machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "torso_rotation_machine",
+      "label": "Torso rotation machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "reverse_hyper_machine",
+      "label": "Reverse hyper machine",
+      "group": "machine",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "ab_wheel",
+      "label": "Ab wheel",
+      "group": "other",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "wrist_roller",
+      "label": "Wrist roller",
+      "group": "other",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "medicine_ball",
+      "label": "Medicine ball",
+      "group": "other",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "sandbag",
+      "label": "Sandbag",
+      "group": "other",
+      "status": "varies",
+      "implies": []
+    },
+    {
+      "id": "sled",
+      "label": "Sled",
+      "group": "other",
+      "status": "varies",
+      "implies": []
+    }
+  ],
+  "presets": {
+    "commercial_gym": {
+      "statuses": [
+        "always",
+        "household",
+        "standard"
+      ],
+      "plus": "confirmed"
+    },
+    "home_gym": {
+      "statuses": [
+        "always",
+        "household"
+      ],
+      "plus": "items"
+    },
+    "limited_equipment": {
+      "statuses": [
+        "always",
+        "household"
+      ],
+      "plus": "items",
+      "menu": [
+        "resistance_bands",
+        "dumbbells",
+        "kettlebells",
+        "pull_up_bar",
+        "suspension_trainer",
+        "flat_bench"
+      ]
+    }
+  },
+  "kits": {
+    "minimal": [
+      "dumbbells",
+      "floor",
+      "foot_anchor",
+      "household_surface",
+      "resistance_bands",
+      "wall"
+    ],
+    "noWeights": [
+      "floor",
+      "foot_anchor",
+      "household_surface",
+      "resistance_bands",
+      "wall"
+    ]
+  },
+  "loadClasses": [
+    {
+      "id": "barbell",
+      "label": "Barbell",
+      "appliesTo": "straight and trap bars",
+      "stepRule": "two of the smallest plates"
+    },
+    {
+      "id": "ez_bar",
+      "label": "EZ bar",
+      "appliesTo": "EZ-bar entries",
+      "stepRule": "two of the smallest plates"
+    },
+    {
+      "id": "plate_loaded",
+      "label": "Plate-loaded",
+      "appliesTo": "Smith machine, plate-loaded machines, landmine, sled",
+      "stepRule": "two of the smallest plates"
+    },
+    {
+      "id": "dumbbell",
+      "label": "Dumbbell",
+      "appliesTo": "each dumbbell",
+      "stepRule": "the next dumbbell minus the current one"
+    },
+    {
+      "id": "kettlebell",
+      "label": "Kettlebell",
+      "appliesTo": "each bell",
+      "stepRule": "the next bell minus the current one"
+    },
+    {
+      "id": "machine",
+      "label": "Machine stack",
+      "appliesTo": "selectorised machines and cable stacks",
+      "stepRule": "the stack step (finer when the user reports an add-on weight)"
+    },
+    {
+      "id": "added_load",
+      "label": "Added load",
+      "appliesTo": "weighted bodyweight (belt, vest, held weight)",
+      "stepRule": "the smallest plate"
+    },
+    {
+      "id": "assistance",
+      "label": "Assistance",
+      "appliesTo": "assisted bodyweight (machine or band labels); a step removes assistance",
+      "stepRule": "the stack step"
+    },
+    {
+      "id": "plate_held",
+      "label": "Held plate",
+      "appliesTo": "a single held plate",
+      "stepRule": "the next plate minus the current one"
+    },
+    {
+      "id": "none",
+      "label": "No load",
+      "appliesTo": "unloaded bodyweight, bands, suspension",
+      "stepRule": "none: progress by reps, time, band or angle"
+    }
+  ],
+  "jointRegions": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "neck",
+    "lower_back",
+    "hip",
+    "knee",
+    "ankle"
+  ],
+  "jointStressLevels": {
+    "0": "none",
+    "1": "low",
+    "2": "moderate",
+    "3": "high"
+  },
+  "movementTags": [
+    {
+      "id": "overhead_press",
+      "label": "Overhead press",
+      "region": "shoulder"
+    },
+    {
+      "id": "overhead_reach",
+      "label": "Overhead reach",
+      "region": "shoulder"
+    },
+    {
+      "id": "horizontal_press",
+      "label": "Horizontal press",
+      "region": "shoulder"
+    },
+    {
+      "id": "deep_shoulder_extension",
+      "label": "Deep shoulder extension",
+      "region": "shoulder"
+    },
+    {
+      "id": "hanging",
+      "label": "Hanging",
+      "region": "shoulder"
+    },
+    {
+      "id": "fly",
+      "label": "Chest fly",
+      "region": "shoulder"
+    },
+    {
+      "id": "lateral_raise",
+      "label": "Lateral raise",
+      "region": "shoulder"
+    },
+    {
+      "id": "upright_row",
+      "label": "Upright row",
+      "region": "shoulder"
+    },
+    {
+      "id": "behind_neck",
+      "label": "Behind the neck",
+      "region": "shoulder"
+    },
+    {
+      "id": "elbow_flexion_loaded",
+      "label": "Loaded elbow flexion",
+      "region": "elbow"
+    },
+    {
+      "id": "elbow_extension_loaded",
+      "label": "Loaded elbow extension",
+      "region": "elbow"
+    },
+    {
+      "id": "close_grip",
+      "label": "Close grip",
+      "region": "elbow"
+    },
+    {
+      "id": "wrist_extension_loaded",
+      "label": "Loaded wrist extension",
+      "region": "wrist"
+    },
+    {
+      "id": "grip_intensive",
+      "label": "Heavy gripping",
+      "region": "wrist"
+    },
+    {
+      "id": "bar_on_back",
+      "label": "Bar on the back",
+      "region": "neck"
+    },
+    {
+      "id": "neck_loaded",
+      "label": "Neck loading",
+      "region": "neck"
+    },
+    {
+      "id": "axial_load",
+      "label": "Axial loading",
+      "region": "lower_back"
+    },
+    {
+      "id": "spinal_flexion_loaded",
+      "label": "Loaded spinal flexion",
+      "region": "lower_back"
+    },
+    {
+      "id": "hinge",
+      "label": "Hip hinge",
+      "region": "lower_back"
+    },
+    {
+      "id": "spinal_extension_loaded",
+      "label": "Loaded spinal extension",
+      "region": "lower_back"
+    },
+    {
+      "id": "trunk_rotation_loaded",
+      "label": "Loaded trunk rotation",
+      "region": "lower_back"
+    },
+    {
+      "id": "deep_hip_flexion",
+      "label": "Deep hip flexion",
+      "region": "hip"
+    },
+    {
+      "id": "hip_thrust",
+      "label": "Hip thrust",
+      "region": "hip"
+    },
+    {
+      "id": "hip_abduction",
+      "label": "Hip abduction",
+      "region": "hip"
+    },
+    {
+      "id": "hip_adduction",
+      "label": "Hip adduction",
+      "region": "hip"
+    },
+    {
+      "id": "deep_knee_flexion",
+      "label": "Deep knee flexion",
+      "region": "knee"
+    },
+    {
+      "id": "knee_extension_open_chain",
+      "label": "Open-chain knee extension",
+      "region": "knee"
+    },
+    {
+      "id": "lunge",
+      "label": "Lunge",
+      "region": "knee"
+    },
+    {
+      "id": "knee_flexion_loaded",
+      "label": "Loaded knee flexion",
+      "region": "knee"
+    },
+    {
+      "id": "calf_raise",
+      "label": "Calf raise",
+      "region": "ankle"
+    },
+    {
+      "id": "ankle_dorsiflexion_loaded",
+      "label": "Loaded ankle dorsiflexion",
+      "region": "ankle"
+    },
+    {
+      "id": "impact",
+      "label": "Impact",
+      "region": "ankle"
+    }
+  ],
+  "coverage": {
+    "minOptions": 3,
+    "minClasses": 2,
+    "lowSkill": "low",
+    "jointFriendly": {
+      "maxLevel": 2,
+      "maxRegionsAtMax": 1
+    },
+    "kit": "minimal",
+    "advisoryKit": "noWeights",
+    "briefClasses": [
+      "barbell",
+      "dumbbell",
+      "cable",
+      "machine",
+      "smith",
+      "bodyweight",
+      "band",
+      "kettlebell"
+    ],
+    "skillLevels": [
+      "low",
+      "moderate",
+      "high"
+    ]
+  },
+  "hevy": {
+    "muscleGroups": [
+      "abdominals",
+      "shoulders",
+      "biceps",
+      "triceps",
+      "forearms",
+      "quadriceps",
+      "hamstrings",
+      "calves",
+      "glutes",
+      "abductors",
+      "adductors",
+      "lats",
+      "upper_back",
+      "traps",
+      "lower_back",
+      "chest",
+      "cardio",
+      "neck",
+      "full_body",
+      "other"
+    ],
+    "equipment": [
+      "none",
+      "barbell",
+      "dumbbell",
+      "kettlebell",
+      "machine",
+      "plate",
+      "resistance_band",
+      "suspension",
+      "other"
+    ],
+    "typeAliases": {
+      "bodyweight_reps": "bodyweight_weighted",
+      "bodyweight_assisted_reps": "bodyweight_assisted"
+    },
+    "plannableTypes": [
+      "weight_reps",
+      "reps_only",
+      "bodyweight_weighted",
+      "bodyweight_assisted",
+      "duration",
+      "short_distance_weight",
+      "weight_duration"
+    ],
+    "fallback": {
+      "shoulders": "@delts_unspecified",
+      "lower_back": "erectors",
+      "abdominals": "abs",
+      "quadriceps": "quads",
+      "cardio": "@excluded",
+      "full_body": "@unattributed",
+      "other": "@unattributed"
+    },
+    "equipmentToItem": {
+      "barbell": "barbell",
+      "dumbbell": "dumbbells",
+      "kettlebell": "kettlebells",
+      "resistance_band": "resistance_bands",
+      "suspension": "suspension_trainer",
+      "plate": "weight_plates",
+      "machine": "@machine",
+      "none": null,
+      "other": null
+    },
+    "nonTrainingTemplates": [
+      "79EF4E4F"
+    ],
+    "archivedBuiltins": [
+      "4377A52A",
+      "50C613D9",
+      "7757171F",
+      "F2FCE72D"
+    ],
+    "titleMatch": {
+      "normalize": "NFC",
+      "trim": true,
+      "caseSensitive": true
+    }
+  }
+}

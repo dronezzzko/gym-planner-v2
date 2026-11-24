@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "databaseVersion": "0.1.0",
+  "contentHash": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "taxonomyVersion": "1.1.0",
+  "registryVersion": "1.0.0",
+  "slices": [
+    "push-horizontal",
+    "push-vertical",
+    "pull-horizontal",
+    "pull-vertical",
+    "knee",
+    "hip",
+    "arms",
+    "trunk-calves-neck"
+  ],
+  "releases": [
+    {
+      "databaseVersion": "0.1.0",
+      "contentHash": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "releasedIds": []
+}
