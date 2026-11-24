@@ -7,8 +7,10 @@
  * Readings where 12.2 is silent (each also listed in the package report):
  * - Weeks are 7-day blocks numbered from 1 at `startDate`; `trainingDays` are UTC weekday numbers (0 or 7 Sunday).
  *   Every week number in a behaviour counts from the run's own `startDate`.
- * - The k-th training day of the window is planned for the k-th active session in plan order (round robin);
- *   attendance is drawn for each planned session; a missed one is not made up.
+ * - Training days are planned for the active sessions in plan order (round robin), each training day for the session
+ *   after the previous day's, starting at the first active session or at a previous run's `carry.nextSession` (a
+ *   retired one hands on to the next active session after it; a key the plan lacks starts at the first); attendance is
+ *   drawn for each planned session; a missed one is not made up.
  * - A session is performed from its bound routine as the app shows it in the fake: exercise order, sets and their
  *   types, supersets, rest timers, and each set's weight, duration and distance (ticked sets log exactly that). For
  *   the exercises matched to plan slots by template in order of occurrence, the plan's prescription (overlays
@@ -22,6 +24,10 @@
  *   once every typed working set beats its reps by 3.
  * - The latent strength is kept per template (two tracks of one template are one lift), anchored so that the
  *   prescription's target reps are what the lifter does at the middle of its effort range.
+ * - A workout lasts the time model's estimate of what was performed, plus noise. With a session cap, noise never takes
+ *   it past the longer of that estimate and the cap, so a session runs over the cap only in `overCapWeeks` (1.15 to
+ *   1.45 times the longer of the two, at most 2.9 times the cap) or when what was performed runs longer (sets or
+ *   exercises added in the app); a workout event's `overCap` says whether it lasted longer than the cap.
  * - A workout is saved 10 to 59 s after it ends, and the fake's clock must not be past that instant (RangeError); an
  *   edit happens at 08:00 UTC on its week's first day, or at the fake's current time when that is later.
  */
@@ -1022,14 +1028,15 @@ function logSession(ctx, draws, { routineId, items, day, week, offset, sessionKe
   performed = performed.filter((entry) => entry.exercise.sets.length > 0);
   if (performed.length === 0) return null;
   const estimate = sessionSec(performed.map((entry) => entry.time));
-  const overCap = ctx.capMin !== null && ctx.behaviour.overCapWeeks.includes(week);
+  const capSec = ctx.capMin === null ? null : ctx.capMin * 60;
   let seconds = estimate * (1 + (noise * ctx.behaviour.minutesNoiseBp) / 10000);
-  if (ctx.capMin !== null) {
-    const capSec = ctx.capMin * 60;
-    seconds = overCap
-      ? Math.min(Math.max(estimate, capSec) * overDraw, capSec * OVER_CAP_LIMIT) : Math.min(seconds, capSec);
+  if (capSec !== null) {
+    const longer = Math.max(estimate, capSec);
+    seconds = ctx.behaviour.overCapWeeks.includes(week)
+      ? Math.min(longer * overDraw, capSec * OVER_CAP_LIMIT) : Math.min(seconds, longer);
   }
   const durationSec = Math.max(MIN_WORKOUT_SEC, Math.round(seconds));
+  const overCap = capSec !== null && durationSec > capSec;
   const startMs = day * DAY_MS + startSec * 1000;
   const endMs = startMs + durationSec * 1000;
   const saveMs = endMs + saveDelaySec * 1000;
@@ -1150,7 +1157,9 @@ function applyEdit(ctx, op, week, day) {
   }
   if (op.op === 'updateRoutine') {
     if (!ctx.pendingUpdates.has(op.session)) ctx.pendingUpdates.set(op.session, []);
-    ctx.pendingUpdates.get(op.session).push({ week, changes: op.changes ?? DEFAULT_UPDATE_CHANGES });
+    ctx.pendingUpdates.get(op.session).push({ week, day, at: ctx.events.length, order: ctx.updatesQueued,
+      changes: op.changes ?? DEFAULT_UPDATE_CHANGES });
+    ctx.updatesQueued += 1;
     return;
   }
   if (op.op === 'webEditorSave') {
@@ -1210,6 +1219,7 @@ function runCalendar(ctx, hooks) {
     else if (!attends) reason = 'adherence';
     hooks.trainingDay({ k, day, week, offset, reason });
   }
+  return planned;
 }
 
 function baseContext({ fake, behaviour, startDay, weeks, seed, label }) {
@@ -1221,7 +1231,7 @@ function baseContext({ fake, behaviour, startDay, weeks, seed, label }) {
     measurements: [], structureStale: true, valuesStale: true, rendered: new Map(), latent: new Map(),
     chosen: new Map(Object.entries(carry?.chosen ?? {})),
     memory: new Map(Object.entries(plainCopy(carry?.exercises ?? {}))),
-    lastSets: new Map(), pendingUpdates: new Map(),
+    lastSets: new Map(), pendingUpdates: new Map(), updatesQueued: 0, nextSession: null,
     trackIdsByTemplate: new Map(), updateRoutineValues: behaviour.updateRoutineValues,
     bodyweightKg: DEFAULT_BODYWEIGHT_KG, experience: 'intermediate', capMin: null, trainingDays: [1, 3, 5],
   };
@@ -1243,9 +1253,29 @@ function strengthEvent(ctx) {
     }
     if (Object.keys(out).length > 0) templates[id] = out;
   }
-  const carry = { workouts: ctx.carriedWorkouts + ctx.logged, chosen: sortedEntries(ctx.chosen),
-    exercises: plainCopy(sortedEntries(ctx.memory)) };
+  const carry = { workouts: ctx.carriedWorkouts + ctx.logged, nextSession: ctx.nextSession,
+    chosen: sortedEntries(ctx.chosen), exercises: plainCopy(sortedEntries(ctx.memory)) };
   return { type: 'strength', date: isoDate(ctx.startDay + offset), templates, carry };
+}
+
+function rotationStart(plan, sessions, key) {
+  const all = plan.prescription.sessions;
+  const from = key === null ? -1 : all.findIndex((session) => session?.key === key);
+  if (from < 0) return 0;
+  for (let step = 0; step < all.length; step += 1) {
+    const index = sessions.indexOf(all[(from + step) % all.length]);
+    if (index >= 0) return index;
+  }
+  return 0;
+}
+
+function reportUnperformedUpdates(ctx) {
+  const left = [...ctx.pendingUpdates].flatMap(([session, queue]) => queue.map((pending) => ({ session, pending })));
+  left.sort((a, b) => b.pending.at - a.pending.at || b.pending.order - a.pending.order);
+  for (const { session, pending } of left) {
+    ctx.events.splice(pending.at, 0, { type: 'edit', week: pending.week, date: isoDate(pending.day),
+      op: 'updateRoutine', session, routineId: bindingOf(ctx, session), skipped: 'not-performed' });
+  }
 }
 
 /**
@@ -1268,8 +1298,10 @@ function strengthEvent(ctx) {
  * - `{op: "amendWorkout", workoutId? | session? and nth?, sets?}` (default: one rep fewer on the first working set)
  *   and `{op: "deleteWorkout", workoutId? | session? and nth?}`, on the nth most recent workout before the edit;
  * - `{op: "setUpdateRoutineValues", value}`: Hevy's toggle from then on.
- * An edit that finds no routine or workout becomes a `skipped` edit event; one with a missing or mistyped field throws
- * before anything runs; one whose indexes do not fit the routine throws (from the fake) when it is applied.
+ * An edit that finds no routine or workout becomes a `skipped` edit event, and an "Update Routine" whose session is not
+ * performed by the end of the window a `skipped: "not-performed"` one, dated and placed where it was scheduled; an edit
+ * with a missing or mistyped field throws before anything runs; one whose indexes do not fit the routine throws (from
+ * the fake) when it is applied.
  *
  * The lifter follows each routine as the app shows it, including in-app edits to weights, durations and rest timers,
  * and corrects values that Hevy's automatic update copied back from its own typos. The fake's clock must not be past
@@ -1277,7 +1309,8 @@ function strengthEvent(ctx) {
  *
  * Weekly runs of one lifter: pass the final `strength` event's `templates` as `behaviour.strength` and its `carry` as
  * `behaviour.carry` (latent strength; the loads, durations and distances it meant for each routine set; the loads it
- * chose for plan tracks without one; the workouts logged so far, which "alternate" pounds follow), and shift every
+ * chose for plan tracks without one; the workouts logged so far, which "alternate" pounds follow; the session its next
+ * training day is planned for, so the session rotation goes on where the last run left it), and shift every
  * week number by the weeks already run (`edits`, `missWeeks`, `overCapWeeks`, `painReport.week`, `stallFromWeek`,
  * which may then be 0 or below for a stall that began earlier, and `layoffFromWeek`; a layoff that began earlier
  * continues as `layoffFromWeek` 1 with the days left).
@@ -1322,10 +1355,11 @@ export function simulate(x) {
       if (track && track.templateId === slot.templateId && !ctx.latent.has(track.templateId)) anchorTrack(ctx, track);
     }
   }
-  runCalendar(ctx, {
+  const first = rotationStart(plan, sessions, behaviour.carry?.nextSession ?? null);
+  const planned = runCalendar(ctx, {
     weekStart: (week, day) => weekStart(ctx, week, day),
     trainingDay: ({ k, day, week, offset, reason }) => {
-      const session = sessions[k % sessions.length];
+      const session = sessions[(first + k) % sessions.length];
       const boundId = bindingOf(ctx, session.key);
       const deleted = boundId !== null && ctx.deletedRoutines.has(boundId);
       const routineId = deleted ? null : boundId;
@@ -1346,12 +1380,8 @@ export function simulate(x) {
       }
     },
   });
-  for (const [sessionKey, queue] of ctx.pendingUpdates) {
-    for (const pending of queue) {
-      ctx.events.push({ type: 'edit', week: pending.week, date: isoDate(startDay + 7 * (pending.week - 1)),
-        op: 'updateRoutine', session: sessionKey, routineId: bindingOf(ctx, sessionKey), skipped: 'not-performed' });
-    }
-  }
+  reportUnperformedUpdates(ctx);
+  ctx.nextSession = sessions[(first + planned) % sessions.length].key;
   ctx.events.push(strengthEvent(ctx));
   return { workouts: ctx.logged, events: ctx.events };
 }
@@ -1363,9 +1393,9 @@ export function simulate(x) {
  * `simulate` (adherence, missed weeks, layoff, progress and stalls, RPE, ticked sets, typos, failure and drop sets,
  * pounds); the lifter keeps each routine's own loads for each of its exercises (a heavy and a light day stay apart)
  * and adds a load step there once every typed working set beats its reps by 3. `edits`, `painReport` and
- * `overCapWeeks` belong to a plan and are not used here; `strength` and `carry` are read as in `simulate`, but no carry
- * is returned, so run it over the whole history window at once. The fake's clock must not be past any workout's save
- * time (RangeError otherwise).
+ * `overCapWeeks` belong to a plan and are not used here; `strength` and `carry` are read as in `simulate` (except
+ * `carry.nextSession`, a plan session), but no carry is returned, so run it over the whole history window at once. The
+ * fake's clock must not be past any workout's save time (RangeError otherwise).
  * @param {{fake: FakeControl, behaviour: Partial<Behaviour>, startDate: string, weeks: number, seed: number}} x
  * @returns {{workouts: number}}
  */

@@ -7,9 +7,17 @@
 // supersetGroup, and sets listing warm-ups first) plus the two entry fields the model needs: setup (low, medium, high,
 // the keys of time.transitionSec) and unilateral. A paired exercise carries its own prescribed rest, as generator.md
 // 6.6 computes pairs, or, laid out as the plan stores the pair (generator.md 2.10), rest 0 on the first member and the
-// round rest on the other; the two members of a pair share a supersetGroup. Only exercise(), session() and workout()
-// below build these shapes. Input that cannot be timed throws an EngineError with code INPUT_INVALID, and a rest grid
+// round rest on the other; the two members of a pair share a supersetGroup. Only exercise(), carry(), session() and
+// workout() below build these shapes. Input that cannot be timed throws an EngineError with code INPUT_INVALID, and a rest grid
 // with nothing to snap to RULES_INVALID (DESIGN.md section 4 and 4.11 fail closed; section 5.1).
+//
+// Loaded carries (generator.md 2.7: a distance or a duration per set, no reps, rest 90) have no line of their own in
+// 2.8. A carry by duration (weight_duration) holds seconds and is timed by the duration line. A carry by distance
+// (short_distance_weight, `distanceM`) is read as a duration set of mid(metres) x a seconds-per-metre pace from the
+// rules file, under the key the module documents (CARRY_PACE_KEY). DESIGN.md 6b lists no such key, so the tests that
+// fix a pace add it to the fixture's rules, and under the default rules a carry by distance fails closed with
+// RULES_INVALID naming the key: no key is filled with a default (DESIGN.md 4.8) and the time constants change only
+// through the rules file (8.3).
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,30 +39,38 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RULES_FIXTURE = path.join(HERE, '..', 'fixtures', 'engine', 'rules-defaults.json');
 const RULE_PARAMETERS = JSON.parse(readFileSync(RULES_FIXTURE, 'utf8')).parameters;
 
-function makeRules(overrides = {}) {
+function makeRules(overrides = {}, { extra = {}, omit = [] } = {}) {
   const values = new Map(Object.entries(RULE_PARAMETERS).map(([key, record]) => [key, record.value]));
   for (const [key, value] of Object.entries(overrides)) {
     if (!values.has(key)) throw new Error(`test override names an unknown rules key: ${key}`);
     values.set(key, value);
   }
+  for (const [key, value] of Object.entries(extra)) values.set(key, value);
+  for (const key of omit) values.delete(key);
   return Object.freeze({
     version: 'test-defaults',
     hash: 'sha256:test-defaults',
     get(key) {
-      if (!values.has(key)) throw new Error(`rules key not defined: ${key}`);
+      if (!values.has(key)) throw new RangeError(`rules key not defined: ${key}`);
       return structuredClone(values.get(key));
     },
     meta(key) {
-      if (!values.has(key)) throw new Error(`rules key not defined: ${key}`);
-      const { value: _value, ...record } = RULE_PARAMETERS[key];
+      if (!values.has(key)) throw new RangeError(`rules key not defined: ${key}`);
+      const { value: _value, ...record } = RULE_PARAMETERS[key] ?? {};
       return structuredClone(record);
     },
   });
 }
 
+const CARRY_PACE_KEY = 'time.carrySecPerMetre';
+const paced = (secPerMetre, overrides = {}) => makeRules(overrides, { extra: { [CARRY_PACE_KEY]: secPerMetre } });
+
 const R = makeRules();
+const P1 = paced(1);
+const NO_PACE = makeRules({}, { omit: [CARRY_PACE_KEY] });
 const INPUT_INVALID = { name: 'EngineError', code: 'INPUT_INVALID' };
 const RULES_INVALID = { name: 'EngineError', code: 'RULES_INVALID' };
+const PACE_MISSING = { ...RULES_INVALID, message: new RegExp(CARRY_PACE_KEY.replaceAll('.', '\\.')) };
 
 // ---------------------------------------------------------------------------------------------------------------
 // Builders.
@@ -151,6 +167,29 @@ const CABLE_ROW = (sets) => exercise({ setup: 'medium', sets, reps: [8, 12], res
 
 const gen69A = (lp, bench, row) => session('A', [LEG_PRESS(lp), BENCH_DB(bench), CS_ROW_DB(row)]);
 const gen69B = (curl, incline, row) => session('B', [LEG_CURL_SEATED(curl), INCLINE_DB(incline), CABLE_ROW(row)]);
+
+function carry({ setup, sets = 3, metres = null, seconds = null, rest = 90, unilateral = false, group = null }) {
+  const measure = () => (metres ? { distanceM: span(metres) } : { durationSec: span(seconds) });
+  return {
+    templateType: metres ? 'short_distance_weight' : 'weight_duration',
+    setup,
+    unilateral,
+    workingSets: sets,
+    warmupSets: 0,
+    repRange: null,
+    backoff: null,
+    durationSec: null,
+    distanceM: null,
+    ...measure(),
+    restSeconds: rest,
+    supersetGroup: group,
+    sets: Array.from({ length: sets }, () => ({ type: 'normal', repRange: null, ...measure() })),
+  };
+}
+
+const FARMERS_WALK = (o = {}) => carry({ setup: 'medium', metres: [40, 40], ...o });
+const SUITCASE_CARRY = (o = {}) => carry({ setup: 'low', metres: [20, 20], unilateral: true, ...o });
+const CARRY_FOR_TIME = (o = {}) => carry({ setup: 'low', seconds: [30, 30], ...o });
 
 // ---------------------------------------------------------------------------------------------------------------
 
@@ -646,6 +685,94 @@ describe('a laid-out pair (generator 2.10: rest 0 first, the round rest last) ti
   });
 });
 
+describe('carries (generator 2.7): by duration as 2.8 duration sets; by distance as duration sets of mid(m) x pace', () => {
+  test('a carry by duration (weight_duration) 3 x 30 s, rest 90: 45 a set -> 60 + 135 + 180 = 375, with or without a pace', () => {
+    for (const [label, rules] of [['defaults', R], ['no pace', NO_PACE], ['1.5 s/m', paced(1.5)]]) {
+      assert.equal(workSec(CARRY_FOR_TIME(), rules), 45, label);
+      assert.equal(singleSec(CARRY_FOR_TIME(), rules), 375, label);
+    }
+  });
+
+  test('a unilateral carry by duration (3 x 30 s a side) counts both sides without the switch allowance -> 75 a set, 465', () => {
+    assert.equal(workSec(CARRY_FOR_TIME({ unilateral: true }), R), 75);
+    assert.equal(singleSec(CARRY_FOR_TIME({ unilateral: true }), R), 465);
+    assert.equal(singleSec(CARRY_FOR_TIME({ unilateral: true }), makeRules({ 'time.unilateralSwitchSec': 20 })), 465);
+  });
+
+  test("farmer's walk 3 x 40 m, rest 90, medium setup, at 1 s/m: 40 x 1 + 15 = 55 a set -> 90 + 165 + 180 = 435", () => {
+    assert.equal(workSec(FARMERS_WALK(), P1), 55);
+    assert.equal(singleSec(FARMERS_WALK(), P1), 435);
+  });
+
+  test('a distance range is timed at its middle: 30-50 m as 40 m', () => {
+    assert.equal(workSec(FARMERS_WALK({ metres: [30, 50] }), P1), 55);
+    assert.equal(singleSec(FARMERS_WALK({ metres: [30, 50] }), P1), 435);
+  });
+
+  test('a unilateral suitcase carry 3 x 20 m a side: 20 x 1 x 2 + 15 = 55 a set, no switch allowance -> 60 + 165 + 180 = 405', () => {
+    assert.equal(workSec(SUITCASE_CARRY(), P1), 55);
+    assert.equal(singleSec(SUITCASE_CARRY(), P1), 405);
+    const slowSwitch = paced(1, { 'time.unilateralSwitchSec': 20 });
+    assert.equal(workSec(SUITCASE_CARRY(), slowSwitch), 55);
+    assert.equal(singleSec(SUITCASE_CARRY(), slowSwitch), 405);
+  });
+
+  test('the pace, the set overhead and the transition come from the rules file', () => {
+    assert.equal(workSec(FARMERS_WALK(), paced(1.5)), 75);
+    assert.equal(singleSec(FARMERS_WALK(), paced(1.5)), 495);
+    assert.equal(workSec(SUITCASE_CARRY(), paced(1.5)), 75);
+    assert.equal(singleSec(SUITCASE_CARRY(), paced(1.5)), 465);
+    assert.equal(workSec(FARMERS_WALK(), paced(1, { 'time.setOverheadSec': 20 })), 60);
+    assert.equal(singleSec(FARMERS_WALK(), paced(1, { 'time.setOverheadSec': 20 })), 450);
+    assert.equal(singleSec(FARMERS_WALK(), paced(1, { 'time.transitionSec': { low: 30, medium: 45, high: 60 } })), 390);
+  });
+
+  test('another carry set adds its work and one rest (R-06-079): + 55 + 90; 10 m more on each of 3 sets adds 30 s at 1 s/m', () => {
+    assert.equal(singleSec(FARMERS_WALK({ sets: 4 }), P1), 580);
+    assert.equal(singleSec(FARMERS_WALK({ sets: 4 }), P1) - singleSec(FARMERS_WALK(), P1), 55 + 90);
+    assert.equal(singleSec(FARMERS_WALK({ metres: [50, 50] }), P1), 465);
+  });
+
+  test('sessions holding a carry: bench, row and the walk -> 300 + 537 + 477 + 435 = 1,749; with the carry by duration -> 1,689', () => {
+    assert.equal(sessionSec(session('A', [BENCH(), CS_ROW(), FARMERS_WALK()]), P1), 1749);
+    assert.equal(sessionSec(session('A', [BENCH(), CS_ROW(), CARRY_FOR_TIME()]), R), 1689);
+    assert.equal(sessionSec(session('A', [BENCH(), CS_ROW(), CARRY_FOR_TIME()]), NO_PACE), 1689);
+  });
+
+  test("a carry in a superset: bench + walk, R = snap(max(60, 150 - (55 + 15), 90 - (39 + 15))) = 80 -> 697; laid out the same", () => {
+    assert.deepEqual(pairOf(BENCH(), FARMERS_WALK(), P1), { sec: 697, roundRestSec: 80 });
+    assert.deepEqual(pairOf(FARMERS_WALK(), BENCH(), P1), { sec: 697, roundRestSec: 80 });
+    assert.deepEqual(pairOf(BENCH({ rest: 0 }), FARMERS_WALK({ rest: 80 }), P1), { sec: 697, roundRestSec: 80 });
+    assert.equal(sessionSec(session('A', [BENCH({ group: 0 }), FARMERS_WALK({ group: 0 })]), P1), 997);
+  });
+
+  test("the partner's longer carry counts as rest: at 1.5 s/m the walk works 75 s, R = max(60, 150 - 90, 90 - 54) = 60 -> 717", () => {
+    assert.deepEqual(pairOf(BENCH(), FARMERS_WALK(), paced(1.5)), { sec: 717, roundRestSec: 60 });
+  });
+
+  test('the default rules (DESIGN.md 6b) hold no carry pace, so a carry by distance fails closed under them; given a pace, the default constants time it exactly', () => {
+    assert.throws(() => R.get(CARRY_PACE_KEY), RangeError, `the default rules now hold ${CARRY_PACE_KEY}: expect them to time a carry by distance`);
+    const refusals = [
+      ['workSec', () => workSec(FARMERS_WALK(), R)],
+      ['singleSec', () => singleSec(FARMERS_WALK(), R)],
+      ['singleSec, unilateral', () => singleSec(SUITCASE_CARRY(), R)],
+      ['pairSec', () => pairSec(BENCH(), FARMERS_WALK(), R)],
+      ['pairSec, the carry passed first', () => pairSec(FARMERS_WALK(), BENCH(), R)],
+      ['sessionSec', () => sessionSec(session('A', [BENCH(), CS_ROW(), FARMERS_WALK()]), R)],
+      ['sessionSec, paired', () => sessionSec(session('A', [BENCH({ group: 0 }), FARMERS_WALK({ group: 0 })]), R)],
+    ];
+    for (const [label, call] of refusals) assert.throws(call, PACE_MISSING, label);
+    for (const pace of [0.5, 1, 1.5, 2, 2.5, 3]) {
+      const rules = paced(pace);
+      const work = 40 * pace + 15;
+      const label = `${pace} s/m`;
+      assert.equal(workSec(FARMERS_WALK(), rules), work, label);
+      assert.equal(singleSec(FARMERS_WALK(), rules), 90 + 3 * work + 2 * 90, label);
+      assert.equal(sessionSec(session('A', [BENCH(), CS_ROW(), FARMERS_WALK()]), rules), 300 + 537 + 477 + 90 + 3 * work + 2 * 90, label);
+    }
+  });
+});
+
 describe('loggedMinutes: end - start in minutes, null when either is missing', () => {
   test('a 47-minute workout', () => {
     assert.equal(loggedMinutes(workout('2026-11-26T18:00:00.000Z', '2026-11-26T18:47:00.000Z')), 47);
@@ -716,6 +843,8 @@ describe('failures: INPUT_INVALID for input that cannot be timed, RULES_INVALID 
       assert.throws(() => singleSec(x, R), INPUT_INVALID, label);
     }
     assert.throws(() => singleSec({ ...PLANK(), durationSec: { start: 45, end: 30 } }, R), INPUT_INVALID);
+    assert.throws(() => singleSec(FARMERS_WALK({ metres: [50, 30] }), P1), INPUT_INVALID);
+    assert.throws(() => workSec(FARMERS_WALK({ metres: [-10, 40] }), P1), INPUT_INVALID);
   });
 
   test('an exercise with more than one set, or in a pair, and no rest; a negative rest', () => {
@@ -762,5 +891,20 @@ describe('failures: INPUT_INVALID for input that cannot be timed, RULES_INVALID 
       const paired = session('A', [CS_ROW({ group: 0 }), LATERAL_RAISE({ group: 0 })]);
       assert.throws(() => sessionSec(paired, rules), RULES_INVALID, label);
     }
+  });
+
+  test('RULES_INVALID naming the pace key when the rules hold no pace: no default is filled in (generator 4.1, DESIGN.md 4.8)', () => {
+    const calls = [
+      ['workSec', () => workSec(FARMERS_WALK(), NO_PACE)],
+      ['singleSec', () => singleSec(FARMERS_WALK(), NO_PACE)],
+      ['singleSec, unilateral', () => singleSec(SUITCASE_CARRY(), NO_PACE)],
+      ['pairSec', () => pairSec(BENCH(), FARMERS_WALK(), NO_PACE)],
+      ['sessionSec', () => sessionSec(session('A', [BENCH(), CS_ROW(), FARMERS_WALK()]), NO_PACE)],
+      ['sessionSec, paired', () => sessionSec(session('A', [BENCH({ group: 0 }), FARMERS_WALK({ group: 0 })]), NO_PACE)],
+    ];
+    for (const [label, call] of calls) assert.throws(call, PACE_MISSING, label);
+    assert.equal(singleSec(BENCH(), NO_PACE), 537);
+    assert.equal(singleSec(PLANK(), NO_PACE), 337.5);
+    assert.equal(sessionSec(session('A', [BENCH({ group: 0 }), CS_ROW({ group: 0 })]), NO_PACE), 949);
   });
 });

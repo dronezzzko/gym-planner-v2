@@ -27,16 +27,23 @@ const UPPER_CASE_ESCAPE = /%[0-9A-F]{2}/g;
 const SECRETS_DIR_MODE = 0o700;
 const SECRETS_FILE_MODE = 0o600;
 const NO_FOLLOW = fs.constants.O_NOFOLLOW ?? 0;
+const READ_NO_FOLLOW = fs.constants.O_RDONLY | NO_FOLLOW;
+const WRITE_NO_FOLLOW = fs.constants.O_WRONLY | NO_FOLLOW;
 const ZERO_CHUNK_BYTES = 64 * 1024;
 const ABSENT_CODES = new Set(['ENOENT', 'ENOTDIR']);
+const GONE_OR_LINK_CODES = new Set(['ENOENT', 'ENOTDIR', 'ELOOP']);
+const PERMISSION_CODES = new Set(['EACCES', 'EPERM']);
 const UNLINK_RETRY_CODES = new Set(['EPERM', 'EBUSY']);
 const UNLINK_RETRIES = 5;
 const UNLINK_RETRY_DELAY_MS = 50;
+const TEMP_NAME_ATTEMPTS = 100;
 const KEY_FILE_HEADER = [
   '# Hevy API key for the gym planner. The key goes right after "HEVY_API_KEY=" on the last line.',
   '# Get one at https://developers.hevy.com/api-key: "Log in with Hevy", then "Generate API key" (needs Hevy Pro).',
   '# Anyone who has the key can read and change your Hevy data, so keep this file private (git ignores it).',
 ];
+
+let tempSequence = 0;
 
 /**
  * Finds the API key (D-002): `HEVY_API_KEY` of `env` first (trimmed; empty or blank counts as unset), then
@@ -101,7 +108,10 @@ export function redact(text, key) {
 
 /**
  * Creates `<paths.secrets>/hevy.env` (and the folder, owner-only) holding comment lines and an empty `HEVY_API_KEY=`
- * line, mode 0600 (ignored on Windows). Never overwrites: any existing entry at that path gives `created: false`.
+ * line, mode 0600 (ignored on Windows). Never overwrites: any existing entry at that path gives `created: false`. The
+ * text is written in full to a temporary file beside it and hard-linked into place, so the key file never exists
+ * half-written and an entry that appears meanwhile is kept; when linking fails for any other reason (a file system
+ * without hard links), the file is created in place, still exclusively.
  * @param {StatePaths} paths
  * @returns {{created: boolean, path: string}} `path` relative to the folder that holds `.secrets` (the repository
  *   root outside test mode), with `/` separators: `.secrets/hevy.env`
@@ -109,58 +119,62 @@ export function redact(text, key) {
 export function createKeyFile(paths) {
   const file = path.join(paths.secrets, SECRETS_FILE);
   const shown = shownPath(paths.secrets, SECRETS_FILE);
+  if (lstatOrNull(file) !== null) return { created: false, path: shown };
   fs.mkdirSync(paths.secrets, { recursive: true, mode: SECRETS_DIR_MODE });
-  let fd;
-  try {
-    fd = fs.openSync(file, 'wx', SECRETS_FILE_MODE);
-  } catch (error) {
-    if (error?.code === 'EEXIST') return { created: false, path: shown };
-    throw error;
-  }
-  writeNewFile(fd, file, keyFileText(''));
-  return { created: true, path: shown };
+  return { created: createExclusive(file, keyFileText('')), path: shown };
 }
 
 /**
- * Moves a pasted key from `<paths.tmp>/key-inbox.txt` into `<paths.secrets>/hevy.env` (atomic replace, mode 0600).
- * The inbox must be a regular file holding one plausible key (surrounding whitespace is ignored). Any existing entry
- * at the key file's path is refused unless `replace`. On every outcome, success or any error (a write failure
- * included), the inbox is overwritten in place with zeros and deleted before this returns or throws (a link is only
- * unlinked, never written through; a folder is left alone). If that deletion fails after a refusal, the refusal is
- * thrown; after a success, the deletion's error is.
+ * Moves a pasted key from `<paths.tmp>/key-inbox.txt` into `<paths.secrets>/hevy.env`, mode 0600. The inbox must be
+ * a regular file holding one plausible key (surrounding whitespace is ignored). Any existing entry at the key file's
+ * path is refused unless `replace`: without it the key file is created the way `createKeyFile` creates it, so one
+ * that appears meanwhile is refused too; with it, the file is atomically replaced. On every outcome, success or any
+ * error (a write failure included), the inbox is overwritten in place with zeros (made owner-writable first if it is
+ * read-only) and deleted before this returns or throws; the overwrite also clears every other hard link to the
+ * inbox's data, so the pasted key is left nowhere. A symbolic link is only unlinked, never written through; a folder
+ * is left alone; an inbox that is a hard link to the stored key file is refused and only unlinked, so the stored key
+ * survives. If the overwrite or the deletion fails after a refusal, the refusal is thrown; after a success, that
+ * failure is (an inbox that could not be overwritten is still deleted).
  * @param {StatePaths} paths
  * @param {{replace?: boolean}} [opts]
  * @returns {{stored: boolean, masked: string}} `masked` is `maskKey` of the stored key, never the key
- * @throws {import('../util/errors.mjs').EngineError} KEY_INBOX_MISSING (no inbox, or not a regular file),
- *   KEY_IMPLAUSIBLE (the message never quotes the text), KEY_FILE_EXISTS; a write failure is rethrown as is
+ * @throws {import('../util/errors.mjs').EngineError} KEY_INBOX_MISSING (no inbox, not a regular file, or a hard link
+ *   to the stored key file), KEY_IMPLAUSIBLE (the message never quotes the text), KEY_FILE_EXISTS; a write failure,
+ *   or a failure to overwrite or delete the inbox after a success, is rethrown as is
  */
 export function storeKeyFromInbox(paths, opts = {}) {
   const inbox = path.join(paths.tmp, INBOX_FILE);
+  const keyFile = path.join(paths.secrets, SECRETS_FILE);
   const entry = lstatOrNull(inbox);
   if (entry === null) inboxMissing(paths, 'does not exist');
   let result;
   try {
     if (!entry.isFile()) inboxMissing(paths, 'is not a regular file');
+    if (isKeyFile(entry, keyFile)) inboxMissing(paths, 'is a hard link to the stored key file');
     const key = readNoFollow(inbox).trim();
     if (!isPlausibleKey(key)) keyImplausible(paths);
     writeKeyFile(paths, key, opts?.replace === true);
     result = { stored: true, masked: maskKey(key) };
   } catch (error) {
-    destroyInboxIfPossible(inbox);
+    destroyInboxIfPossible(inbox, keyFile);
     throw error;
   }
-  destroyInbox(inbox);
+  destroyInbox(inbox, keyFile);
   return result;
 }
 
 /**
- * Overwrites with zeros and deletes a `<paths.tmp>/key-inbox.txt` that an interrupted session left behind (a link
- * is removed without writing through it; a folder is left alone). Creates nothing.
+ * Overwrites in place with zeros (made owner-writable first if it is read-only), which also clears every other hard
+ * link to its data, and deletes a `<paths.tmp>/key-inbox.txt` that an interrupted session left behind. A symbolic
+ * link, or a hard link to the stored key file, is removed without writing through it; a folder is left alone.
+ * Creates nothing.
  * @param {StatePaths} paths
  * @returns {{removed: boolean}}
+ * @throws the file system's error when the inbox cannot be overwritten or deleted; one that could not be overwritten
+ *   is still deleted first
  */
 export function wipeStaleInbox(paths) {
-  return { removed: destroyInbox(path.join(paths.tmp, INBOX_FILE)) };
+  return { removed: destroyInbox(path.join(paths.tmp, INBOX_FILE), path.join(paths.secrets, SECRETS_FILE)) };
 }
 
 function readSecretsFile(file) {
@@ -261,7 +275,7 @@ function shownPath(folder, name) {
 
 function lstatOrNull(target) {
   try {
-    return fs.lstatSync(target);
+    return fs.lstatSync(target, { bigint: true });
   } catch (error) {
     if (ABSENT_CODES.has(error?.code)) return null;
     throw error;
@@ -283,11 +297,54 @@ function writeNewFile(fd, file, text) {
 
 function removeIfPossible(file) {
   try {
-    fs.unlinkSync(file);
+    unlinkWithRetry(file);
     return true;
   } catch {
     return false;
   }
+}
+
+function createExclusive(file, text) {
+  const temp = writeTempBeside(file, text);
+  try {
+    fs.linkSync(temp, file);
+    return true;
+  } catch (error) {
+    if (error?.code === 'EEXIST') return false;
+    return writeInPlaceExclusive(file, text);
+  } finally {
+    removeIfPossible(temp);
+  }
+}
+
+function writeTempBeside(file, text) {
+  const dir = path.dirname(file);
+  const name = path.basename(file);
+  for (let attempt = 1; ; attempt += 1) {
+    tempSequence += 1;
+    const temp = path.join(dir, `.${name}.new.${process.pid}.${tempSequence}.tmp`);
+    let fd;
+    try {
+      fd = fs.openSync(temp, 'wx', SECRETS_FILE_MODE);
+    } catch (error) {
+      if (error?.code === 'EEXIST' && attempt < TEMP_NAME_ATTEMPTS) continue;
+      throw error;
+    }
+    writeNewFile(fd, temp, text);
+    return temp;
+  }
+}
+
+function writeInPlaceExclusive(file, text) {
+  let fd;
+  try {
+    fd = fs.openSync(file, 'wx', SECRETS_FILE_MODE);
+  } catch (error) {
+    if (error?.code === 'EEXIST') return false;
+    throw error;
+  }
+  writeNewFile(fd, file, text);
+  return true;
 }
 
 function inboxMissing(paths, state) {
@@ -311,21 +368,24 @@ function keyImplausible(paths) {
 
 function writeKeyFile(paths, key, replace) {
   const file = path.join(paths.secrets, SECRETS_FILE);
-  if (!replace && lstatOrNull(file) !== null) {
-    const shown = shownPath(paths.secrets, SECRETS_FILE);
-    fail(
-      'KEY_FILE_EXISTS',
-      `A key file already exists at ${shown}, so nothing was stored. To overwrite it with the pasted key, write ` +
-        `the key to ${shownPath(paths.tmp, INBOX_FILE)} again and run key-store --replace.`,
-      { file: shown },
-    );
-  }
+  if (!replace && lstatOrNull(file) !== null) keyFileExists(paths);
   fs.mkdirSync(paths.secrets, { recursive: true, mode: SECRETS_DIR_MODE });
-  writeTextAtomic(file, keyFileText(key), { mode: SECRETS_FILE_MODE });
+  if (replace) writeTextAtomic(file, keyFileText(key), { mode: SECRETS_FILE_MODE });
+  else if (!createExclusive(file, keyFileText(key))) keyFileExists(paths);
+}
+
+function keyFileExists(paths) {
+  const shown = shownPath(paths.secrets, SECRETS_FILE);
+  fail(
+    'KEY_FILE_EXISTS',
+    `A key file already exists at ${shown}, so nothing was stored. To overwrite it with the pasted key, write ` +
+      `the key to ${shownPath(paths.tmp, INBOX_FILE)} again and run key-store --replace.`,
+    { file: shown },
+  );
 }
 
 function readNoFollow(file) {
-  const fd = fs.openSync(file, fs.constants.O_RDONLY | NO_FOLLOW);
+  const fd = fs.openSync(file, READ_NO_FOLLOW);
   try {
     return fs.readFileSync(fd, 'utf8');
   } finally {
@@ -333,44 +393,100 @@ function readNoFollow(file) {
   }
 }
 
-function destroyInbox(inbox) {
+function destroyInbox(inbox, keyFile) {
   const entry = lstatOrNull(inbox);
   if (entry === null || entry.isDirectory()) return false;
-  if (entry.isFile()) overwriteWithZeros(inbox);
+  let zeroingError = null;
+  if (entry.isFile()) {
+    try {
+      overwriteWithZeros(inbox, keyFile);
+    } catch (error) {
+      zeroingError = error;
+    }
+  }
   unlinkWithRetry(inbox);
+  if (zeroingError !== null) throw zeroingError;
   return true;
 }
 
-function destroyInboxIfPossible(inbox) {
+// A key file that cannot be examined counts as a different file, so the pasted key is still wiped.
+function isKeyFile(stats, keyFile) {
+  let keyStats;
   try {
-    return destroyInbox(inbox);
+    keyStats = fs.lstatSync(keyFile, { bigint: true });
+  } catch {
+    return false;
+  }
+  return keyStats.isFile() && keyStats.ino !== 0n && keyStats.dev === stats.dev && keyStats.ino === stats.ino;
+}
+
+function destroyInboxIfPossible(inbox, keyFile) {
+  try {
+    return destroyInbox(inbox, keyFile);
   } catch {
     return false;
   }
 }
 
-function overwriteWithZeros(file) {
-  let fd;
-  try {
-    fd = fs.openSync(file, fs.constants.O_WRONLY | NO_FOLLOW);
-  } catch {
-    return false;
-  }
+function overwriteWithZeros(file, keyFile) {
+  const fd = openForZeroing(file, keyFile);
+  if (fd === null) return;
   try {
     const { size } = fs.fstatSync(fd);
     const zeros = Buffer.alloc(Math.min(size, ZERO_CHUNK_BYTES));
     for (let at = 0; at < size; ) {
       const written = fs.writeSync(fd, zeros, 0, Math.min(zeros.length, size - at), at);
-      if (written <= 0) return false;
+      if (written <= 0) throw new Error('The key inbox could not be overwritten: the file system wrote nothing.');
       at += written;
     }
     fs.fsyncSync(fd);
-    return true;
-  } catch {
-    return false;
   } finally {
     fs.closeSync(fd);
   }
+}
+
+function openForZeroing(file, keyFile) {
+  try {
+    return openInboxFile(file, WRITE_NO_FOLLOW, keyFile);
+  } catch (error) {
+    if (!PERMISSION_CODES.has(error?.code)) throw error;
+    try {
+      makeOwnerWritable(file, keyFile);
+    } catch {
+      throw error;
+    }
+  }
+  return openInboxFile(file, WRITE_NO_FOLLOW, keyFile);
+}
+
+function makeOwnerWritable(file, keyFile) {
+  const fd = openInboxFile(file, READ_NO_FOLLOW, keyFile);
+  if (fd === null) return;
+  try {
+    fs.fchmodSync(fd, SECRETS_FILE_MODE);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+// The caller's lstat ran before this open, so the descriptor is checked again: null when the entry has gone, has
+// become a symbolic link or anything but a regular file, or has become a hard link to the stored key file since.
+function openInboxFile(file, flags, keyFile) {
+  let fd;
+  try {
+    fd = fs.openSync(file, flags);
+  } catch (error) {
+    if (GONE_OR_LINK_CODES.has(error?.code)) return null;
+    throw error;
+  }
+  let usable = false;
+  try {
+    const stats = fs.fstatSync(fd, { bigint: true });
+    usable = stats.isFile() && !isKeyFile(stats, keyFile);
+  } finally {
+    if (!usable) fs.closeSync(fd);
+  }
+  return usable ? fd : null;
 }
 
 function unlinkWithRetry(file) {

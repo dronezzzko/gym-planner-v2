@@ -60,8 +60,9 @@ const TOLERANCE = 1e-9;
  * @property {Record<string, number>} byHevyGroup largest credit per set inside each anatomical Hevy group
  * @property {Record<string, number>} directByGroup sets with a primary in each neglected group
  * @property {{push: number, pull: number, knee: number, hip: number}} sides
- * @property {{pushPull: string, kneeHip: string}} balance `balanceCheck` with `ctx.restrictedSides`
- *   (else `ctx.pool.restrictedSides`, else none)
+ * @property {{pushPull: string, kneeHip: string}} balance `balanceCheck` on `sides` with `ctx.restrictedSides`
+ *   (else `ctx.pool.restrictedSides`, else none), the slack (sets a week) scaled by `D x weeks` rather than `D`:
+ *   history sides are totals over `weeks` weeks, so the verdict is the one their weekly averages get
  * @property {{id: string, timesPerWeek: [number, number], k: number, exercises: number, slots: string[],
  *   muscles: Record<string, number>}[]} sessions in input order; `exercises` leaves out excluded ones
  * @property {{templateId: string | null, reason: string, sets: number}[]} excluded by template id
@@ -105,8 +106,8 @@ export function vectorFor(x, ctx) {
  * reported; in history mode a set with no reps, duration or distance above 0 weighs 0) and credits its vector. Plan
  * sessions run `timesPerWeek` times (default `[1, 1]`); `D` is the lcm of the reduced denominators and session `s`
  * counts `k_s = num x D / den` times. History counts every workout once, and `ctx.weeks` (default 1) turns the
- * totals into weekly averages. A muscle is trained in a session at `volume.trainedMin` fractional sets or more
- * (D-018); `sessionsTrained` sums `k_s` over those sessions.
+ * totals into weekly averages; the balance verdicts compare per week too. A muscle is trained in a session at
+ * `volume.trainedMin` fractional sets or more (D-018); `sessionsTrained` sums `k_s` over those sessions.
  * @param {CountSession[]} sessions
  * @param {'plan' | 'history'} mode
  * @param {{db: object, taxonomy: object, links?: object, catalog?: object | null, rules: object,
@@ -199,7 +200,8 @@ export function countWeek(sessions, mode, ctx) {
       source: bySource[m],
     };
   }
-  const balanceCtx = { rules, D, restrictedSides: ctx.restrictedSides ?? ctx.pool?.restrictedSides ?? [] };
+  const restrictedSides = ctx.restrictedSides ?? ctx.pool?.restrictedSides ?? [];
+  const balanceOf = (which) => balanceVerdict(sides, BALANCE_CHECKS[which], rules, D * weeks, restrictedSides);
   return {
     basis: mode,
     taxonomyVersion: ix.version,
@@ -212,8 +214,8 @@ export function countWeek(sessions, mode, ctx) {
     directByGroup,
     sides,
     balance: {
-      pushPull: balanceCheck(sides, 'pushPull', balanceCtx),
-      kneeHip: balanceCheck(sides, 'kneeHip', balanceCtx),
+      pushPull: balanceOf('pushPull'),
+      kneeHip: balanceOf('kneeHip'),
     },
     sessions: perSession,
     excluded: sortedValues(excluded),
@@ -259,19 +261,9 @@ export function halfSets(report, muscle, session) {
  */
 export function balanceCheck(sides, which, ctx) {
   if (!Object.hasOwn(BALANCE_CHECKS, which)) invalid(`The balance check must be "pushPull" or "kneeHip", not ${describe(which)}.`);
-  const check = BALANCE_CHECKS[which];
-  const rules = ctx.rules;
-  const slack = rules.get('balance.slack');
-  const ratios = rules.get('balance.ratios');
   const D = ctx.D ?? 1;
   if (!Number.isInteger(D) || D < 1) invalid(`The scale factor D must be a whole number, 1 or more, not ${describe(D)}.`);
-  const a = sideValue(sides, check.a);
-  const b = sideValue(sides, check.b);
-  if (a === 0 && b === 0) return 'n/a';
-  if (within(a, b, ratios[check.aOverB], slack, D) && within(b, a, ratios[check.bOverA], slack, D)) return 'pass';
-  const deficient = a < b ? check.a : check.b;
-  const restricted = new Set(ctx.restrictedSides ?? []);
-  return rules.get('balance.waiver') === true && restricted.has(deficient) ? 'waived' : 'fail';
+  return balanceVerdict(sides, BALANCE_CHECKS[which], ctx.rules, D, ctx.restrictedSides);
 }
 
 /**
@@ -673,6 +665,18 @@ function weeksOf(weeks) {
   return weeks;
 }
 
+function balanceVerdict(sides, check, rules, scale, restrictedSides) {
+  const slack = rules.get('balance.slack');
+  const ratios = rules.get('balance.ratios');
+  const a = sideValue(sides, check.a);
+  const b = sideValue(sides, check.b);
+  if (a === 0 && b === 0) return 'n/a';
+  if (within(a, b, ratios[check.aOverB], slack, scale) && within(b, a, ratios[check.bOverA], slack, scale)) return 'pass';
+  const deficient = a < b ? check.a : check.b;
+  const restricted = new Set(restrictedSides ?? []);
+  return rules.get('balance.waiver') === true && restricted.has(deficient) ? 'waived' : 'fail';
+}
+
 function sideValue(sides, side) {
   const value = isObject(sides) ? (sides[side] ?? 0) : 0;
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
@@ -681,9 +685,9 @@ function sideValue(sides, side) {
   return value;
 }
 
-function within(x, y, ratio, slack, D) {
+function within(x, y, ratio, slack, scale) {
   const [n, d] = ratio;
-  return d * x <= Math.max(d * (y + slack * D), n * y) + TOLERANCE;
+  return d * x <= Math.max(d * (y + slack * scale), n * y) + TOLERANCE;
 }
 
 function atLeast(x, y) {

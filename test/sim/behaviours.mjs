@@ -56,8 +56,10 @@ export const DEFAULT_UPDATE_CHANGES = Object.freeze([Object.freeze({ op: 'addSet
  *   distanceM: number | null, target: number | null}} CarriedSet
  *   what a routine set showed, what was logged in its place, and what the lifter meant (load, duration, distance and
  *   target reps)
- * @typedef {{workouts: number, chosen: Record<string, number | null>, exercises: Record<string, CarriedSet[]>}} Carry
- *   the lifter's state after a run: workouts logged so far, loads chosen per plan track, and per routine exercise
+ * @typedef {{workouts: number, nextSession: string | null, chosen: Record<string, number | null>,
+ *   exercises: Record<string, CarriedSet[]>}} Carry
+ *   the lifter's state after a run: workouts logged so far, the plan session its next training day is planned for
+ *   (`simulate` goes on with the rotation from there), loads chosen per plan track, and per routine exercise
  *   occurrence (`routineId|templateId|n`) its sets
  * @typedef {{
  *   adherence: number, trainingDays: number[] | null, progressPerWeekBp: number,
@@ -305,16 +307,20 @@ function checkCarry(value) {
   if (!isObject(value)) {
     fail(TypeError, 'carry', 'must be the `carry` of a previous run\'s final strength event, or null');
   }
-  const unknown = Object.keys(value).find((key) => !['workouts', 'chosen', 'exercises'].includes(key));
-  if (unknown !== undefined) {
-    fail(TypeError, `carry.${unknown}`, 'is not a known field (known: workouts, chosen, exercises)');
-  }
+  const known = ['workouts', 'nextSession', 'chosen', 'exercises'];
+  const unknown = Object.keys(value).find((key) => !known.includes(key));
+  if (unknown !== undefined) fail(TypeError, `carry.${unknown}`, `is not a known field (known: ${known.join(', ')})`);
+  const nextSession = value.nextSession ?? null;
   const chosen = value.chosen ?? {};
   const exercises = value.exercises ?? {};
+  if (nextSession !== null && (typeof nextSession !== 'string' || nextSession === '')) {
+    fail(TypeError, 'carry.nextSession', 'must be a plan session key or null');
+  }
   if (!isObject(chosen)) fail(TypeError, 'carry.chosen', 'must map track ids to loads');
   if (!isObject(exercises)) fail(TypeError, 'carry.exercises', 'must map routine exercises to their sets');
   return {
     workouts: integer(value.workouts ?? 0, 'carry.workouts', { min: 0 }),
+    nextSession,
     chosen: Object.fromEntries(Object.entries(chosen)
       .map(([id, loadC]) => [id, numberOrNull(loadC, `carry.chosen.${id}`)])),
     exercises: Object.fromEntries(Object.entries(exercises).map(([key, sets]) => {

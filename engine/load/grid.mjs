@@ -11,7 +11,8 @@ import { fail } from '../util/errors.mjs';
  * One interview answer (`profile.equipment.grids.<loadClass>`), in the display unit, not C. Either the list form
  * `{unit, values}`, or the linear form: a lowest load (`bar` for barbell and ez_bar, or `min`; plate_loaded,
  * added_load and assistance default to 0) and a step (`step`, or `smallestPlate` for barbell, ez_bar and plate_loaded,
- * where one step is a plate per side, and for added_load, where it is one plate), with an optional `max`.
+ * where one step is a plate per side, and for added_load, where it is one plate), with an optional `max`. The
+ * added_load and assistance grids always start at 0 [STR J3]: their list gains 0, and their `min` must be 0.
  * @typedef {{unit: 'kg' | 'lb', bar?: number, smallestPlate?: number, values?: number[], min?: number, step?: number,
  *   max?: number}} GridAnswer
  * @typedef {Record<string, GridAnswer | null | undefined>} ProfileGrids
@@ -64,12 +65,21 @@ const PLATES_PER_STEP = new Map([
 ]);
 const BAR_CLASSES = new Set(['barbell', 'ez_bar']);
 const ZERO_BASE_CLASSES = new Set(['plate_loaded', 'added_load', 'assistance']);
+// [STR J1, J3]: body weight alone (0 added) and no assistance are always possible, so these grids always hold 0.
+const ALWAYS_ZERO_CLASSES = new Map([
+  ['added_load', 'body weight alone'],
+  ['assistance', 'no assistance'],
+]);
 const LINEAR_ANSWER_FIELDS = ['bar', 'min', 'smallestPlate', 'step', 'max'];
+// [PRO 2.2] defines tol by the gap between grid loads, which a grid of one load lacks. Half a unit still absorbs the
+// pound read-back noise of DESIGN 8.4 (about 1 C) and keeps any other implement a different load.
+const ONE_LOAD_TOL_C = 50;
 
 /**
  * The load grid of a load class in a unit: the interview's answer for that class when the profile has one, else the
  * rules file's `startingLoad.defaultGrids` ([STR 3.1] plus `plate_held`). Always a fresh object; `max` is null when
- * the grid has no top and is otherwise the highest load the grid reaches.
+ * the grid has no top and is otherwise the highest load the grid reaches. The added_load and assistance grids always
+ * hold 0, body weight alone and no assistance [STR J1, J3]: a list of theirs gains 0 when it lacks it.
  * @param {string} loadClass a load class of [TAX 2.3], or `none`
  * @param {'kg' | 'lb'} unit the exercise's unit [STR J2]; an answer for the class must be in this unit
  * @param {ProfileGrids | null | undefined} answers `profile.equipment.grids`
@@ -77,7 +87,7 @@ const LINEAR_ANSWER_FIELDS = ['bar', 'min', 'smallestPlate', 'step', 'max'];
  * @returns {Grid | null} null for load class `none`
  * @throws {import('../util/errors.mjs').EngineError} GRID_INVALID for an unknown load class or unit, an answer in
  *   another unit, an answer without the fields its form needs, mixed forms, a load that is not a whole hundredth of
- *   the unit, or a malformed default grid
+ *   the unit, an added_load or assistance grid whose lowest load is not 0, or a malformed default grid
  */
 export function gridFor(loadClass, unit, answers, R) {
   const u = checkedUnit(unit);
@@ -222,15 +232,15 @@ export function nearestNotAbove(g, xC, capC) {
 }
 
 /**
- * `tol` [PRO 2.2]: half the smallest gap between grid loads; Infinity for a grid of one load, where no other load can
- * be confused with it (a comparison value, never stored).
+ * `tol` [PRO 2.2]: half the smallest gap between grid loads; for a grid of one load, which has no gap, 50 C (half a
+ * kg or lb), so a logged load further off still reads as another load and pound read-back noise does not.
  * @param {Grid} g
- * @returns {number}
+ * @returns {number} finite, above 0
  * @throws {import('../util/errors.mjs').EngineError} GRID_INVALID for a malformed grid
  */
 export function tolG(g) {
   const v = gridView(g);
-  if (v.count === 1) return Infinity;
+  if (v.count === 1) return ONE_LOAD_TOL_C;
   if (v.loads === null) return v.step / 2;
   let gap = Infinity;
   for (let i = 1; i < v.loads.length; i += 1) gap = Math.min(gap, v.loads[i] - v.loads[i - 1]);
@@ -483,7 +493,7 @@ function gridFromAnswer(loadClass, unit, answer) {
   if (has('values')) {
     const mixed = LINEAR_ANSWER_FIELDS.filter(has);
     if (mixed.length > 0) problem(`gives values together with ${mixed.join(', ')}; give either the list of loads or a lowest load and a step.`);
-    return listGrid(unit, answer.values, where);
+    return withZero(loadClass, listGrid(unit, answer.values, where), where);
   }
   if (has('bar') && !BAR_CLASSES.has(loadClass)) problem('gives a bar weight, which only barbell and ez_bar answers have; use min.');
   if (has('smallestPlate') && !PLATES_PER_STEP.has(loadClass)) {
@@ -508,15 +518,25 @@ function gridFromAnswer(loadClass, unit, answer) {
   } else {
     problem(PLATES_PER_STEP.has(loadClass) ? 'needs the smallest plate (smallestPlate) or the step (step).' : 'needs the step (step).');
   }
-  return linearGrid(unit, base, step, has('max') ? answer.max : null, where);
+  return withZero(loadClass, linearGrid(unit, base, step, has('max') ? answer.max : null, where), where);
 }
 
 function gridFromDefault(loadClass, unit, byUnit) {
   const where = `The rules file's default ${loadClass} grid in ${unit} (${DEFAULT_GRIDS_KEY})`;
   const spec = isPlainObject(byUnit) && Object.hasOwn(byUnit, unit) ? byUnit[unit] : undefined;
-  if (Array.isArray(spec)) return listGrid(unit, spec, where);
-  if (isPlainObject(spec)) return linearGrid(unit, spec.min, spec.step, spec.max ?? null, where);
+  if (Array.isArray(spec)) return withZero(loadClass, listGrid(unit, spec, where), where);
+  if (isPlainObject(spec)) return withZero(loadClass, linearGrid(unit, spec.min, spec.step, spec.max ?? null, where), where);
   return fail('GRID_INVALID', `${where} is missing or is neither a list of loads nor {min, step, max?}.`, { loadClass, unit });
+}
+
+function withZero(loadClass, grid, where) {
+  if (!ALWAYS_ZERO_CLASSES.has(loadClass)) return grid;
+  if (grid.kind === 'list') return grid.loads[0] === 0 ? grid : { ...grid, loads: [0, ...grid.loads] };
+  if (grid.base !== 0) {
+    fail('GRID_INVALID', `${where} starts at ${formatC(grid.base)} ${grid.unit}, but a ${loadClass} grid starts at 0 `
+      + `(${ALWAYS_ZERO_CLASSES.get(loadClass)}) [STR J3]; its lowest load (min) must be 0.`, { loadClass, unit: grid.unit });
+  }
+  return grid;
 }
 
 function linearGrid(unit, base, step, max, where) {

@@ -6,7 +6,8 @@ const NON_PLANNABLE_HEVY_TYPES = ['distance_duration', 'floors_duration', 'steps
 /**
  * @typedef {object} MappingReport
  * @property {'consistency' | 'catalog'} mode catalog mode when a synced catalog is given
- * @property {boolean} pass no ERROR
+ * @property {boolean} pass no ERROR; catalog mode needs both the catalog and the library snapshot, so a run given only
+ *   one of them never passes
  * @property {import('./load.mjs').Problem[]} errors
  * @property {import('./load.mjs').Problem[]} warnings never fail
  * @property {import('./load.mjs').Problem[]} info never fail
@@ -16,8 +17,10 @@ const NON_PLANNABLE_HEVY_TYPES = ['distance_duration', 'floors_duration', 'steps
 /**
  * The build-time mapping check [TAX T3]. Consistency mode (no catalog) needs nothing outside the repository, so a
  * fresh clone can pass it; catalog mode compares every mapping with the maintainer's synced built-in list and Hevy's
- * web-library snapshot. Titles match exactly after NFC and trimming (case-sensitive); create-side type names are read
- * as their read-side names (D-015) wherever a catalog or library type is compared.
+ * web-library snapshot, and needs both: given only one, the checks that need the other cannot run, so the report
+ * has an ERROR (LIBRARY_MISSING or CATALOG_MISSING) and never passes. Titles match exactly after NFC and trimming
+ * (case-sensitive); create-side type names are read as their read-side names (D-015) wherever a catalog or library
+ * type is compared.
  * @param {object} db a Database (entries as a Map or an array)
  * @param {object} taxonomy
  * @param {{catalog?: object | object[] | null, library?: object[] | {entries: object[]} | null}} [opts] `catalog`:
@@ -35,10 +38,10 @@ export function mappingCheck(db, taxonomy, opts = {}) {
     list.push(makeProblem('V7', code, message, { entryId: entry?.id, details }));
   };
   if (catalog !== null && library === null) {
-    say(report.warnings, 'LIBRARY_MISSING', null, 'Catalog mode without the web-library snapshot: archived flags and alias membership were not checked; a release needs both --catalog and --library.');
+    say(report.errors, 'LIBRARY_MISSING', null, 'Catalog mode was asked for without the web-library snapshot, so the archived-template check, the alias membership check and the archived filter on exact-title matches cannot run; catalog mode needs both --catalog and --library.');
   }
   if (catalog === null && library !== null) {
-    say(report.warnings, 'CATALOG_MISSING', null, 'A web-library snapshot without a synced catalog runs consistency mode only; a release needs both --catalog and --library.');
+    say(report.errors, 'CATALOG_MISSING', null, 'A web-library snapshot was given without the synced catalog, so catalog mode cannot run and only consistency mode ran; catalog mode needs both --catalog and --library.');
   }
   const entries = entryList(db);
   const context = buildContext(entries, ix, catalog, library);

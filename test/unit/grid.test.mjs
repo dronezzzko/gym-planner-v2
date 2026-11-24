@@ -125,6 +125,25 @@ function assertGridInvalid(err, label) {
   assert.ok(typeof err.message === 'string' && err.message.length > 0, `${label}: the error needs a message`);
 }
 
+function expectGridInvalid(call, label) {
+  let value;
+  try {
+    value = call();
+  } catch (err) {
+    assertGridInvalid(err, label);
+    return;
+  }
+  assert.fail(`${label}: returned ${JSON.stringify(value)} instead of throwing GRID_INVALID`);
+}
+
+function attempt(call) {
+  try {
+    return call();
+  } catch (err) {
+    return `threw ${err?.name} ${err?.code ?? ''}: ${err?.message}`;
+  }
+}
+
 function assertStoredGridShape(g, label) {
   const allowed = g.kind === 'linear' ? ['kind', 'unit', 'base', 'step', 'max'] : ['kind', 'unit', 'loads'];
   for (const key of Object.keys(g)) assert.ok(allowed.includes(key), `${label}: unexpected key ${key}`);
@@ -245,8 +264,16 @@ async function expectGridInvalidIsolated(body, label) {
   assertGridInvalid(result, label);
 }
 
-const ISOLATED_RULES = `const values = ${JSON.stringify(RULE_VALUES)};
+const isolatedRules = (values) => `const values = ${JSON.stringify(values)};
 const R = { version: 't', hash: 't', get(k) { if (!(k in values)) throw new Error('rules stub: unexpected key ' + k); return values[k]; }, meta() { return {}; } };`;
+
+function expectGridForInvalidIsolated(label, loadClass, unit, answers, ruleValues = RULE_VALUES) {
+  const answersSource = answers === undefined ? 'undefined' : `Object.freeze(${JSON.stringify(answers)})`;
+  return expectGridInvalidIsolated(
+    `${isolatedRules(ruleValues)} return grid.gridFor(${JSON.stringify(loadClass)}, ${JSON.stringify(unit)}, ${answersSource}, R);`,
+    label,
+  );
+}
 
 describe('exports (DESIGN 4.7)', () => {
   for (const name of EXPORTS) {
@@ -565,6 +592,28 @@ describe('gridFor: interview answers ([STR J3], profile equipment.grids)', () =>
     assertGrid(g, 'kg', ['list', [250, 500, 750, 1000]], 'sorted');
     is(floorG(g, 800), 750);
   });
+
+  test('loads that are whole hundredths are accepted whatever the float noise of value x 100 (DESIGN 4.7: loads in C)', () => {
+    const g = answered('dumbbell', 'kg', { unit: 'kg', values: [0.3, 1.1, 2.2, 4.35] });
+    assertGrid(g, 'kg', ['list', [30, 110, 220, 435]], '0.3, 1.1, 2.2 and 4.35 kg');
+    assertStoredGridShape(g, 'hundredths');
+    is(floorG(g, 434), 220);
+  });
+
+  test('[STR J3] 5/8-lb plates on a barbell make a 1.25-lb step: the step, not the plate, must be whole hundredths', () => {
+    const g = answered('barbell', 'lb', { unit: 'lb', bar: 45, smallestPlate: 0.625 });
+    assertGrid(g, 'lb', ['linear', 4500, 125, null], '45-lb bar with 0.625-lb plates');
+    is(aboveG(g, 13500), 13625);
+  });
+
+  test('a linear answer whose highest load is its lowest load is a grid of that one load', () => {
+    const g = answered('machine', 'kg', { unit: 'kg', min: 5, step: 5, max: 5 });
+    assertGrid(g, 'kg', ['linear', 500, 500, 500], 'one stack plate');
+    is(floorG(g, 9000), 500);
+    is(ceilG(g, 100), 500);
+    is(aboveG(g, 500), null);
+    is(floorG(g, 499), null);
+  });
 });
 
 describe('gridFor: invalid answers and load classes', () => {
@@ -577,30 +626,101 @@ describe('gridFor: invalid answers and load classes', () => {
   ];
   for (const [label, loadClass, answer] of cases) {
     test(`GRID_INVALID for ${label}`, async () => {
-      await expectGridInvalidIsolated(
-        `${ISOLATED_RULES} return grid.gridFor(${JSON.stringify(loadClass)}, 'kg', Object.freeze(${JSON.stringify({ [loadClass]: answer })}), R);`,
-        label,
-      );
+      await expectGridForInvalidIsolated(label, loadClass, 'kg', { [loadClass]: answer });
     });
   }
 
-  test('an unknown load class throws instead of returning a grid or null', () => {
-    assert.throws(() => gridFor('spaceship', 'kg', null, R));
+  // Profile $defs/gridAnswer and plan $defs/grid: numbers only, a lowest load of 0 or more, a step and a smallest plate
+  // above 0, a highest load not below the lowest, and every load a whole number of C; rounding a load that is not a
+  // whole hundredth would put a load on the grid that the user's equipment cannot make.
+  const NOT_A_GRID = [
+    ['a barbell answer with a smallest plate of 0', 'barbell', 'kg', { unit: 'kg', bar: 20, smallestPlate: 0 }],
+    ['a barbell answer with a negative smallest plate', 'barbell', 'kg', { unit: 'kg', bar: 20, smallestPlate: -1.25 }],
+    ['an added_load answer with a smallest plate of 0', 'added_load', 'kg', { unit: 'kg', smallestPlate: 0 }],
+    ['a plate_loaded answer with a negative smallest plate', 'plate_loaded', 'lb', { unit: 'lb', smallestPlate: -2.5 }],
+    ['a barbell answer with a smallest plate given as text', 'barbell', 'kg', { unit: 'kg', bar: 20, smallestPlate: '1.25' }],
+    ['a plate_loaded answer whose smallest plate is true', 'plate_loaded', 'kg', { unit: 'kg', smallestPlate: true }],
+    ['a barbell answer with a bar weight given as text', 'barbell', 'kg', { unit: 'kg', bar: '20', smallestPlate: 1.25 }],
+    ['a dumbbell answer with a load given as text', 'dumbbell', 'kg', { unit: 'kg', values: ['5', 10] }],
+    ['a machine answer with a negative lowest load', 'machine', 'kg', { unit: 'kg', min: -5, step: 5 }],
+    ['a machine answer with a negative step', 'machine', 'kg', { unit: 'kg', min: 5, step: -5 }],
+    ['a machine answer whose highest load is below its lowest', 'machine', 'kg', { unit: 'kg', min: 5, step: 5, max: 2 }],
+    ['a barbell answer whose highest load is below the bar', 'barbell', 'kg', { unit: 'kg', bar: 20, smallestPlate: 1.25, max: 15 }],
+    ['a dumbbell of 5.005 kg, not a whole hundredth', 'dumbbell', 'kg', { unit: 'kg', values: [2.5, 5.005, 7.5] }],
+    ['a 1.125 kg stack step, 112.5 C', 'machine', 'kg', { unit: 'kg', min: 5, step: 1.125 }],
+    ['5/8-lb plates on added load, a 62.5 C step', 'added_load', 'lb', { unit: 'lb', smallestPlate: 0.625 }],
+  ];
+
+  // [STR J3] gives each load class one answer form. An answer that describes two different grids, or gives a field
+  // its class does not have, cannot be built without guessing what the user meant.
+  const AMBIGUOUS = [
+    ['a barbell answer with values and a bar below them', 'barbell', 'kg', { unit: 'kg', values: [20, 25, 30], bar: 15 }],
+    ['a dumbbell answer with values and a lowest load', 'dumbbell', 'kg', { unit: 'kg', values: [5, 10, 15], min: 2 }],
+    ['a dumbbell answer with values and a step', 'dumbbell', 'kg', { unit: 'kg', values: [5, 10, 15], step: 1 }],
+    ['a plate_loaded answer with values and a smallest plate', 'plate_loaded', 'kg', { unit: 'kg', values: [5, 10, 20], smallestPlate: 1.25 }],
+    ['a dumbbell answer with values and a highest load below the heaviest', 'dumbbell', 'kg', { unit: 'kg', values: [5, 10, 15], max: 10 }],
+    ['a barbell answer with a bar and a different lowest load', 'barbell', 'kg', { unit: 'kg', bar: 20, min: 15, smallestPlate: 1.25 }],
+    ['a barbell answer with a smallest plate and a different step', 'barbell', 'kg', { unit: 'kg', bar: 20, smallestPlate: 1.25, step: 5 }],
+    ['an added_load answer with a smallest plate and a different step', 'added_load', 'kg', { unit: 'kg', smallestPlate: 1.25, step: 2.5 }],
+    ['a plate_loaded answer with a bar weight, where J3 starts the grid at 0', 'plate_loaded', 'kg', { unit: 'kg', bar: 20, smallestPlate: 1.25 }],
+    ['a machine answer with a bar weight instead of its first plate', 'machine', 'kg', { unit: 'kg', bar: 5, step: 5 }],
+    ['an assistance answer with a bar weight', 'assistance', 'kg', { unit: 'kg', bar: 20, step: 5 }],
+    ['a machine answer with a smallest plate instead of its step', 'machine', 'kg', { unit: 'kg', min: 5, smallestPlate: 1.25 }],
+    ['an assistance answer with a smallest plate instead of its step', 'assistance', 'kg', { unit: 'kg', smallestPlate: 2.5 }],
+  ];
+
+  for (const [label, loadClass, unit, answer] of [...NOT_A_GRID, ...AMBIGUOUS]) {
+    test(`GRID_INVALID for ${label}`, async () => {
+      await expectGridForInvalidIsolated(label, loadClass, unit, { [loadClass]: answer });
+    });
+  }
+
+  // Profile schema: equipment.grids is an object keyed by load class, and each answer is an object.
+  const NOT_AN_OBJECT = [
+    ['answers given as a list instead of a map by load class', 'dumbbell', [{ unit: 'kg', values: [2, 4, 6] }]],
+    ['answers given as an empty list', 'dumbbell', []],
+    ['answers given as text', 'dumbbell', 'dumbbell'],
+    ['a dumbbell answer that is a number', 'dumbbell', { dumbbell: 5 }],
+    ['a dumbbell answer that is a bare list of loads', 'dumbbell', { dumbbell: [2, 4, 6] }],
+    ['a dumbbell answer that is text', 'dumbbell', { dumbbell: 'kg' }],
+  ];
+  for (const [label, loadClass, answers] of NOT_AN_OBJECT) {
+    test(`GRID_INVALID for ${label}`, async () => {
+      await expectGridForInvalidIsolated(label, loadClass, 'kg', answers);
+    });
+  }
+
+  const withDefault = (loadClass, byUnit) => ({
+    ...RULE_VALUES,
+    'startingLoad.defaultGrids': { ...DEFAULT_GRIDS, [loadClass]: byUnit },
+  });
+  const MALFORMED_DEFAULTS = [
+    ['a barbell default without its lb grid', 'barbell', 'lb', withDefault('barbell', { kg: { min: 20, step: 2.5 } })],
+    ['a barbell default written as text', 'barbell', 'kg', withDefault('barbell', { kg: '20 + 2.5', lb: { min: 45, step: 5 } })],
+    ['a machine default without a step', 'machine', 'kg', withDefault('machine', { kg: { min: 5 }, lb: { min: 10, step: 10 } })],
+    ['a machine default with step 0', 'machine', 'kg', withDefault('machine', { kg: { min: 5, step: 0 }, lb: { min: 10, step: 10 } })],
+    ['a machine default whose highest load is below its lowest', 'machine', 'kg', withDefault('machine', { kg: { min: 5, step: 5, max: 2 }, lb: { min: 10, step: 10 } })],
+    ['an empty dumbbell default list', 'dumbbell', 'kg', withDefault('dumbbell', { kg: [], lb: multiples(5, 5, 120) })],
+    ['a dumbbell default list with a negative load', 'dumbbell', 'kg', withDefault('dumbbell', { kg: [2.5, -5, 7.5], lb: multiples(5, 5, 120) })],
+    ['a rules file without default grids', 'barbell', 'kg', { ...RULE_VALUES, 'startingLoad.defaultGrids': null }],
+  ];
+  for (const [label, loadClass, unit, ruleValues] of MALFORMED_DEFAULTS) {
+    test(`GRID_INVALID for ${label} (startingLoad.defaultGrids) when the class has no answer`, async () => {
+      await expectGridForInvalidIsolated(label, loadClass, unit, null, ruleValues);
+    });
+  }
+
+  test('GRID_INVALID for a name that is not a load class of [TAX 2.3], also when the answers name it', () => {
+    for (const loadClass of ['spaceship', '', 'constructor', '__proto__', 'toString', null, undefined, 42]) {
+      const label = `load class ${JSON.stringify(loadClass) ?? 'undefined'}`;
+      expectGridInvalid(() => gridFor(loadClass, 'kg', null, R), label);
+      const answers = deepFreeze({ [String(loadClass)]: { unit: 'kg', values: [5, 10] } });
+      expectGridInvalid(() => gridFor(loadClass, 'kg', answers, R), `${label} with an answer for it`);
+    }
   });
 });
 
 describe('units ([STR J2], DESIGN 4.7 and 8.4): only kg and lb, and an equipment answer sets the unit of its class', () => {
-  function expectGridInvalid(call, label) {
-    let value;
-    try {
-      value = call();
-    } catch (err) {
-      assertGridInvalid(err, label);
-      return;
-    }
-    assert.fail(`${label}: returned ${JSON.stringify(value)} instead of throwing GRID_INVALID`);
-  }
-
   test('GRID_INVALID for an equipment answer in another unit than the exercise, never its numbers in the requested unit', () => {
     const cases = [
       ['barbell', 'kg', { unit: 'lb', bar: 45, smallestPlate: 2.5 }],
@@ -1165,6 +1285,179 @@ describe('scaleLoad ([PRO 2.2] scaling, [PRO 2.14] overlays, [PRO 2.15] re-entry
   });
 });
 
+describe('create-side aliases, carries and types without a load (D-015, [PRO 2.10], [PRO 2.23], [STR 2.3])', () => {
+  const BPS = [5000, 6000, 8000, 8968, 9000, 9314, 9500, 9999, 10000];
+  const MODES = ['easier', 'nearest'];
+  const CARRIES = ['short_distance_weight', 'weight_duration'];
+  const UNKNOWN_BODYWEIGHT = [['null', { bodyweightC: null }], ['absent', {}]];
+
+  test('bodyweight_reps reads as bodyweight_weighted: E = body weight + L, harder one step more added load, scaling as added load', () => {
+    const all = loadsOf(BELT);
+    const rows = [];
+    for (const bw of [6000, 8000, 10050]) {
+      const ctx = { type: 'bodyweight_reps', bodyweightC: bw, grid: BELT };
+      for (const L of all) {
+        rows.push({ bw, L, fn: 'effectiveC', got: attempt(() => effectiveC(L, ctx)), want: bw + L });
+        rows.push({ bw, L, fn: 'harderG', got: attempt(() => harderG(L, ctx)), want: refAbove(all, L) });
+        rows.push({ bw, L, fn: 'easierG', got: attempt(() => easierG(L, ctx)), want: refBelow(all, L) });
+        for (const bp of BPS) {
+          for (const mode of MODES) {
+            rows.push({ bw, L, bp, mode, fn: 'scaleLoad', got: attempt(() => scaleLoad(L, bp, mode, ctx)), want: refScaleWeighted(all, L, bp, mode, bw) });
+          }
+        }
+      }
+    }
+    expectAll(rows, 'bodyweight_reps');
+  });
+
+  test('bodyweight_reps with the body weight unknown: no effective load, harder and easier one step, scaling one step easier (edge case 27)', () => {
+    const all = loadsOf(BELT);
+    const rows = [];
+    for (const [bw, extra] of UNKNOWN_BODYWEIGHT) {
+      const ctx = { type: 'bodyweight_reps', grid: BELT, ...extra };
+      for (const L of all) {
+        rows.push({ bw, L, fn: 'effectiveC', got: attempt(() => effectiveC(L, ctx)), want: null });
+        rows.push({ bw, L, fn: 'harderG', got: attempt(() => harderG(L, ctx)), want: refAbove(all, L) });
+        rows.push({ bw, L, fn: 'easierG', got: attempt(() => easierG(L, ctx)), want: refBelow(all, L) });
+        for (const bp of BPS) {
+          for (const mode of MODES) {
+            const want = bp === 10000 || L === 0 ? L : refBelow(all, L);
+            rows.push({ bw, L, bp, mode, fn: 'scaleLoad', got: attempt(() => scaleLoad(L, bp, mode, ctx)), want });
+          }
+        }
+      }
+    }
+    expectAll(rows, 'bodyweight_reps, body weight unknown');
+  });
+
+  test('bodyweight_assisted_reps reads as bodyweight_assisted: E = body weight - L, harder one step less assistance, scaling rounds assistance up', () => {
+    const rows = [];
+    const all = loadsOf(ASSIST);
+    for (const bw of [6000, 8000, 10050]) {
+      const ctx = { type: 'bodyweight_assisted_reps', bodyweightC: bw, grid: ASSIST };
+      for (const L of all) {
+        rows.push({ bw, L, fn: 'effectiveC', got: attempt(() => effectiveC(L, ctx)), want: bw - L });
+        rows.push({ bw, L, fn: 'harderG', got: attempt(() => harderG(L, ctx)), want: refBelow(all, L) });
+        rows.push({ bw, L, fn: 'easierG', got: attempt(() => easierG(L, ctx)), want: refAbove(all, L) });
+      }
+    }
+    for (const [g, top, bws] of [[ASSIST, null, [6000, 8000, 10050]], [ASSIST_LB, 20000, [18000]]]) {
+      const loads = loadsOf(g, top ?? 0);
+      for (const bw of bws) {
+        const ctx = { type: 'bodyweight_assisted_reps', bodyweightC: bw, grid: g };
+        for (const L of loads) {
+          if (L >= bw) continue;
+          for (const bp of BPS) {
+            if (bw * 10000 - (bw - L) * bp > loads[loads.length - 1] * 10000) continue;
+            for (const mode of MODES) {
+              rows.push({ unit: g.unit, bw, L, bp, mode, fn: 'scaleLoad', got: attempt(() => scaleLoad(L, bp, mode, ctx)), want: refScaleAssisted(loads, L, bp, mode, bw) });
+            }
+          }
+        }
+      }
+    }
+    expectAll(rows, 'bodyweight_assisted_reps');
+  });
+
+  test('bodyweight_assisted_reps with the body weight unknown: no effective load, scaling one step more assistance (edge case 27)', () => {
+    const all = loadsOf(ASSIST);
+    const top = all[all.length - 1];
+    const rows = [];
+    for (const [bw, extra] of UNKNOWN_BODYWEIGHT) {
+      const ctx = { type: 'bodyweight_assisted_reps', grid: ASSIST, ...extra };
+      for (const L of all) {
+        rows.push({ bw, L, fn: 'effectiveC', got: attempt(() => effectiveC(L, ctx)), want: null });
+        rows.push({ bw, L, fn: 'harderG', got: attempt(() => harderG(L, ctx)), want: refBelow(all, L) });
+        rows.push({ bw, L, fn: 'easierG', got: attempt(() => easierG(L, ctx)), want: refAbove(all, L) });
+        for (const bp of BPS) {
+          for (const mode of MODES) {
+            let want = refAbove(all, L);
+            if (bp === 10000) want = L;
+            else if (L === top) want = mode === 'easier' ? null : top;
+            rows.push({ bw, L, bp, mode, fn: 'scaleLoad', got: attempt(() => scaleLoad(L, bp, mode, ctx)), want });
+          }
+        }
+      }
+    }
+    expectAll(rows, 'bodyweight_assisted_reps, body weight unknown');
+  });
+
+  test('carries are external loads per hand or implement: E = L, harder up(L, 1), easier below(L), with or without a body weight', () => {
+    const rows = [];
+    for (const type of CARRIES) {
+      for (const [name, g] of [['DB_DEFAULT', DB_DEFAULT], ['KB_KG', KB_KG], ['PLATE_HELD_KG', PLATE_HELD_KG], ['STACK', STACK], ['BAR', BAR]]) {
+        const all = loadsOf(g, 20000 + 2 * (g.step ?? 0));
+        for (const extra of [{}, { bodyweightC: null }, { bodyweightC: 8000 }]) {
+          const ctx = { type, grid: g, ...extra };
+          for (const L of all.filter((load) => load <= 20000)) {
+            const where = { type, name, bw: ctx.bodyweightC, L };
+            rows.push({ ...where, fn: 'effectiveC', got: attempt(() => effectiveC(L, ctx)), want: L });
+            rows.push({ ...where, fn: 'harderG', got: attempt(() => harderG(L, ctx)), want: refAbove(all, L) });
+            rows.push({ ...where, fn: 'easierG', got: attempt(() => easierG(L, ctx)), want: refBelow(all, L) });
+          }
+        }
+      }
+    }
+    expectAll(rows, 'carries');
+  });
+
+  test('carries scale L x f: easier floors, nearest stays at or below L, and an unknown body weight changes nothing', () => {
+    const rows = [];
+    for (const type of CARRIES) {
+      for (const [name, g, top] of [['BAR', BAR, 20000], ['STACK', STACK, null], ['DB_DEFAULT', DB_DEFAULT, null], ['KB_KG', KB_KG, null], ['PLATE_HELD_KG', PLATE_HELD_KG, null]]) {
+        const all = loadsOf(g, top ?? 0);
+        for (const bodyweightC of [null, 8000]) {
+          const ctx = { type, bodyweightC, grid: g };
+          for (const L of all) {
+            for (const bp of BPS) {
+              if (L * bp < all[0] * 10000) continue;
+              for (const mode of MODES) {
+                rows.push({ type, name, bodyweightC, L, bp, mode, got: attempt(() => scaleLoad(L, bp, mode, ctx)), want: refScaleWeight(all, L, bp, mode) });
+              }
+            }
+          }
+        }
+      }
+    }
+    expectAll(rows, 'carry scaling');
+  });
+
+  test('[PRO 2.23] a carry at its distance or duration cap adds one grid step of load: 27.5 -> 30 kg per hand', () => {
+    for (const type of CARRIES) {
+      const ctx = { type, bodyweightC: null, grid: DB_DEFAULT };
+      is(harderG(2750, ctx), 3000, `${type}: harder`);
+      is(easierG(2750, ctx), 2500, `${type}: easier`);
+      is(effectiveC(2750, ctx), 2750, `${type}: effective load`);
+      is(scaleLoad(3000, 8000, 'easier', ctx), 2250, `${type}: 30 kg x 0.8 = 24 kg floors to 22.5, not one step easier`);
+      is(harderG(5000, ctx), null, `${type}: no dumbbell above 50 kg`);
+    }
+  });
+
+  test('types without a load and unknown strings give null from effectiveC, harderG, easierG and scaleLoad and never throw', () => {
+    const TYPES = ['reps_only', 'duration', 'distance_duration', 'floors_duration', 'steps_duration', 'distance_weight', '', 'constructor', '__proto__', 'toString'];
+    const rows = [];
+    for (const type of TYPES) {
+      for (const [name, g] of [['no grid', null], ['BAR', BAR], ['BELT', BELT], ['ASSIST', ASSIST], ['DB', DB]]) {
+        for (const bodyweightC of [8000, null]) {
+          const ctx = { type, bodyweightC, grid: g };
+          for (const L of [null, 0, 2000, 2500]) {
+            const where = { type, name, bodyweightC, L };
+            rows.push({ ...where, fn: 'effectiveC', got: attempt(() => effectiveC(L, ctx)), want: null });
+            rows.push({ ...where, fn: 'harderG', got: attempt(() => harderG(L, ctx)), want: null });
+            rows.push({ ...where, fn: 'easierG', got: attempt(() => easierG(L, ctx)), want: null });
+            for (const bp of [9000, 10000]) {
+              for (const mode of MODES) {
+                rows.push({ ...where, bp, mode, fn: 'scaleLoad', got: attempt(() => scaleLoad(L, bp, mode, ctx)), want: null });
+              }
+            }
+          }
+        }
+      }
+    }
+    expectAll(rows, 'types without a load');
+  });
+});
+
 describe('reference sweeps against the [PRO 2.2] definitions', () => {
   const GRIDS = [
     ['BAR', BAR, 2000 + 60 * 250],
@@ -1429,6 +1722,13 @@ describe('GRID_INVALID for malformed grids (DESIGN 4.7 Throws; plan.schema.json 
     ['a linear grid with step 0', '{ kind: "linear", unit: "kg", base: 0, step: 0, max: null }'],
     ['a list grid without loads', '{ kind: "list", unit: "kg", loads: [] }'],
     ['a grid of unknown kind', '{ kind: "spiral", unit: "kg", base: 0, step: 250 }'],
+    ['a linear grid with a negative base', '{ kind: "linear", unit: "kg", base: -250, step: 250, max: null }'],
+    ['a linear grid with a fractional base', '{ kind: "linear", unit: "kg", base: 2000.5, step: 250, max: null }'],
+    ['a linear grid with a fractional step', '{ kind: "linear", unit: "kg", base: 2000, step: 2.5, max: null }'],
+    ['a linear grid with a fractional max', '{ kind: "linear", unit: "kg", base: 2000, step: 250, max: 5000.5 }'],
+    ['a linear grid whose max is below its base', '{ kind: "linear", unit: "kg", base: 2000, step: 250, max: 1000 }'],
+    ['a list grid with a fractional load', '{ kind: "list", unit: "kg", loads: [250, 500.5, 750] }'],
+    ['a list grid with a negative load', '{ kind: "list", unit: "kg", loads: [-250, 250, 500] }'],
   ];
   const CALLS = [
     ['floorG', 'grid.floorG(g, 1000)'],

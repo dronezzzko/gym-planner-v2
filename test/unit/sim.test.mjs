@@ -727,6 +727,45 @@ async function runPre({ behaviour: b = behaviour({ trainingDays: [2, 4] }), star
   return { result, fake, workouts: fake.logged().map((call) => normalise(call, startDate)) };
 }
 
+// Weekly runs of one lifter on one account, as DESIGN.md 13.3's persona harness simulates a week and then recalculates:
+// each run starts where the last one ended and takes the final strength event's templates and carry.
+function carriedBy(result) {
+  const last = result.events.at(-1);
+  assert.equal(last?.type, 'strength', 'a run ends with the lifter\'s strength event');
+  return { strength: last.templates, carry: last.carry };
+}
+
+async function chainRuns(control, { plan, behaviour: b, startDate = MONDAY, weeksEach, seed }) {
+  const results = [];
+  let carried = {};
+  let day = dayNumber(startDate);
+  for (const weeks of weeksEach) {
+    const result = await simulate({ fake: control, plan, behaviour: { ...b, ...carried }, startDate: isoDate(day), weeks, seed });
+    results.push(result);
+    carried = carriedBy(result);
+    day += 7 * weeks;
+  }
+  return results;
+}
+
+async function runChained({ plan = buildPlan(KG_SPEC), behaviour: b = behaviour(), startDate = MONDAY, weeksEach, seed = 1 } = {}) {
+  const fake = makeFake({ routines: buildRoutines(plan), folders: [folderOf(plan)], templates: catalog(), weightUnit: plan.profile.units.weight });
+  const results = await chainRuns(fake.control, { plan, behaviour: b, startDate, weeksEach, seed });
+  return { results, fake, workouts: fake.logged().map((call) => normalise(call, startDate)) };
+}
+
+const appCalls = (fake) => fake.calls.filter((c) => c.op !== 'snapshot');
+
+// A chained run's events read as one run's: week numbers counted from the first run's startDate, no interim strength events.
+function chainedEvents(results, weeksEach) {
+  let weeksBefore = 0;
+  return results.flatMap((result, i) => {
+    const events = result.events.filter((e) => e.type !== 'strength').map((e) => (Object.hasOwn(e, 'week') ? { ...e, week: e.week + weeksBefore } : e));
+    weeksBefore += weeksEach[i];
+    return events;
+  });
+}
+
 const allSets = (workouts) => workouts.flatMap((w) => w.exercises.flatMap((e) => e.sets.map((s) => ({ ...s, templateId: e.templateId }))));
 const workingSets = (exercise) => exercise.sets.filter((s) => s.type === 'normal' || s.type === 'failure');
 
@@ -777,6 +816,19 @@ function factorOf(weightKg, pounds) {
   if (Math.abs(weightKg - pounds / LB_DIVISOR) < 1e-9) return 'divide';
   if (Math.abs(weightKg - pounds * LB_FACTOR) < 1e-9) return 'multiply';
   return 'neither';
+}
+
+function poundFactorsOf(workout) {
+  const factors = new Set();
+  for (const e of workout.exercises) for (const s of workingSets(e)) factors.add(factorOf(s.weightKg, LOAD_LB[e.templateId]));
+  return factors;
+}
+
+function onePoundFactor(workout) {
+  const used = [...poundFactorsOf(workout)];
+  assert.equal(used.length, 1, `${workout.date} uses one factor, not ${used}`);
+  assert.ok(used[0] === 'divide' || used[0] === 'multiply', `${workout.date} factor ${used[0]}`);
+  return used[0];
 }
 
 async function withoutAmbientNondeterminism(fn) {
@@ -907,10 +959,30 @@ async function onAccount({ plan, shape = plan, behaviour: b, weeks, seed = 1, st
   }
 }
 
+async function onAccountChained({ plan, behaviour: b, weeksEach, seed = 1, startDate = MONDAY } = {}) {
+  const fake = await openAccount();
+  try {
+    await savePlan(fake, plan);
+    const { control, calls } = recordingControl(fake.control);
+    const results = await chainRuns(control, { plan, behaviour: b, startDate, weeksEach, seed });
+    return { results, calls, plan, snapshot: fake.control.snapshot(), workouts: loggedOn(calls, startDate) };
+  } finally {
+    await fake.close();
+  }
+}
+
 const routineIn = (snapshot, id) => snapshot.routines.find((r) => r.id === id);
 const templatesOf = (exercises) => exercises.map((e) => e.exercise_template_id ?? e.templateId);
 const editEvents = (result) => result.events.filter((e) => e.type === 'edit');
-const opsNamed = (event) => [event.op, ...(Array.isArray(event.ops) ? event.ops.map((o) => o.op) : [])];
+const eventDate = (event) => event.date ?? event.from;
+
+function assertEventsInDateOrder(events) {
+  const dates = events.map(eventDate);
+  assert.ok(dates.every((date) => typeof date === 'string'), JSON.stringify(events.filter((e) => typeof eventDate(e) !== 'string')));
+  assert.deepEqual(dates, [...dates].sort(), `events in date order: ${JSON.stringify(events.map((e) => [e.type, e.op ?? e.reason ?? null, eventDate(e)]))}`);
+}
+
+const opsNamed =(event) => [event.op, ...(Array.isArray(event.ops) ? event.ops.map((o) => o.op) : [])];
 const nothingRanged = (set) => !Object.hasOwn(set, 'rep_range') || set.rep_range === null;
 const onGrid = (grid, kg) => {
   const c = Math.round(kg * 100);
@@ -1440,33 +1512,23 @@ describe('simulate: RPE, ticked sets, failure and drop sets, typos', () => {
 
 describe('simulate: pounds', () => {
   const lbPlan = () => buildPlan(LB_SPEC);
-  const factorsOf = (w) => {
-    const factors = new Set();
-    for (const e of w.exercises) for (const s of workingSets(e)) factors.add(factorOf(s.weightKg, LOAD_LB[e.templateId]));
-    return factors;
-  };
 
   test('stores whole-pound loads as lb / 2.20462 with poundFactor "divide"', async () => {
     const { workouts } = await runSim({ plan: lbPlan(), behaviour: behaviour({ unit: 'lb', poundFactor: 'divide' }), weeks: 2 });
     assert.equal(workouts.length, 6);
-    for (const w of workouts) assert.deepEqual([...factorsOf(w)], ['divide'], w.date);
+    for (const w of workouts) assert.deepEqual([...poundFactorsOf(w)], ['divide'], w.date);
   });
 
   test('stores whole-pound loads as lb x 0.45359237 with poundFactor "multiply"', async () => {
     const { workouts } = await runSim({ plan: lbPlan(), behaviour: behaviour({ unit: 'lb', poundFactor: 'multiply' }), weeks: 2 });
     assert.equal(workouts.length, 6);
-    for (const w of workouts) assert.deepEqual([...factorsOf(w)], ['multiply'], w.date);
+    for (const w of workouts) assert.deepEqual([...poundFactorsOf(w)], ['multiply'], w.date);
   });
 
   test('alternates the two factors workout by workout with poundFactor "alternate"', async () => {
     const { workouts } = await runSim({ plan: lbPlan(), behaviour: behaviour({ unit: 'lb', poundFactor: 'alternate' }), weeks: 4 });
     assert.equal(workouts.length, 12);
-    const factors = workouts.map((w) => {
-      const used = [...factorsOf(w)];
-      assert.equal(used.length, 1, `${w.date} uses one factor, not ${used}`);
-      assert.ok(used[0] === 'divide' || used[0] === 'multiply', `${w.date} factor ${used[0]}`);
-      return used[0];
-    });
+    const factors = workouts.map(onePoundFactor);
     for (let i = 1; i < factors.length; i += 1) assert.notEqual(factors[i], factors[i - 1], `workouts ${i} and ${i + 1}`);
   });
 });
@@ -1790,6 +1852,10 @@ describe('simulate: scheduled edits on the local fake (DESIGN.md 12.1 and 12.2, 
     const edits = editEvents(run.result);
     assert.equal(edits.length, 1);
     assertEdit(edits[0], { week: 2, session: 'A', skipped: 'not-performed' }, 'updateRoutine');
+    assert.deepEqual(run.result.events.filter((e) => e.type === 'missed').map((e) => [e.date, e.reason]), [
+      ['2026-12-14', 'missWeek'], ['2026-12-16', 'missWeek'], ['2026-12-18', 'missWeek'],
+    ]);
+    assertEventsInDateOrder(run.result.events);
   });
 
   test('a routine deleted in the app turns its later sessions into free workouts from the plan; a later edit of it is skipped "no-routine"', async () => {
@@ -1921,6 +1987,8 @@ describe('simulate: scheduled edits on the local fake (DESIGN.md 12.1 and 12.2, 
     const again = await onAccount({ plan: kgPlan(), behaviour: b(), weeks: 4, seed: 21 });
     const other = await onAccount({ plan: kgPlan(), behaviour: b(), weeks: 4, seed: 22 });
     assert.equal(editEvents(first.result).length, edits.length);
+    assertEventsInDateOrder(first.result.events);
+    assertEventsInDateOrder(other.result.events);
     assert.equal(JSON.stringify(again.calls), JSON.stringify(first.calls));
     assert.equal(JSON.stringify(again.result), JSON.stringify(first.result));
     assert.equal(JSON.stringify(again.snapshot), JSON.stringify(first.snapshot));
@@ -2140,22 +2208,102 @@ describe('simulate: a stall on one lift, and strength carried between runs', () 
     assert.ok(Math.abs(squat - 120 * 1.04 ** 2) < 1e-3, `squat ${squat}, expected 120 x 1.04^2 = ${120 * 1.04 ** 2}`);
   });
 
-  test('two one-week runs chained through the strength event end where one two-week run ends', async () => {
-    const b = (extra = {}) => behaviour({ progressPerWeekBp: 300, ...extra });
-    const whole = await runSim({ behaviour: b(), weeks: 2, seed: 4 });
-    const firstWeek = await runSim({ behaviour: b(), weeks: 1, seed: 4 });
-    const middle = firstWeek.result.events.at(-1);
-    assert.equal(middle.type, 'strength');
+  test('two one-week runs chained through the strength event, on one account, log what one two-week run logs and end where it ends', async () => {
+    const b = behaviour({ progressPerWeekBp: 300 });
+    const whole = await runSim({ behaviour: b, weeks: 2, seed: 4 });
+    const chained = await runChained({ behaviour: b, weeksEach: [1, 1], seed: 4 });
+    const middle = chained.results[0].events.at(-1);
     assert.equal(middle.date, '2026-12-14');
-    const secondWeek = await runSim({ behaviour: b({ strength: middle.templates, carry: middle.carry }), startDate: '2026-12-14', weeks: 1, seed: 4 });
+    assert.equal(chained.results[0].workouts + chained.results[1].workouts, 6);
+    assert.deepEqual(appCalls(chained.fake), appCalls(whole.fake), 'the same workouts, payload for payload, at the same fake times');
+    const endEvent = chained.results[1].events.at(-1);
+    assert.equal(endEvent.type, 'strength');
+    assert.equal(endEvent.date, '2026-12-21');
     const end = whole.result.events.at(-1).templates;
-    const chained = secondWeek.result.events.at(-1).templates;
-    assert.deepEqual(Object.keys(chained).sort(), Object.keys(end).sort());
+    const chainedEnd = endEvent.templates;
+    assert.deepEqual(Object.keys(chainedEnd).sort(), Object.keys(end).sort());
     assert.ok(Object.keys(end).length >= 7, 'every lift of the plan');
     for (const [id, { e1rmKg }] of Object.entries(end)) {
-      assert.ok(Math.abs(chained[id].e1rmKg - e1rmKg) < 1e-3, `${id}: chained ${chained[id].e1rmKg}, whole ${e1rmKg}`);
+      assert.ok(Math.abs(chainedEnd[id].e1rmKg - e1rmKg) < 1e-3, `${id}: chained ${chainedEnd[id].e1rmKg}, whole ${e1rmKg}`);
       assert.ok(Math.abs(e1rmKg - middle.templates[id].e1rmKg * 1.03) < 1e-3, `${id}: one week of 300 bp from ${middle.templates[id].e1rmKg} to ${e1rmKg}`);
     }
+  });
+});
+
+// DESIGN.md 13.3's persona harness simulates one week, recalculates, and simulates the next; 12.2 has the lifter perform
+// each planned session on a training day, and the routine note's rule (brief §8, "missed a day? just do the next
+// session") has it work through the sessions in plan order. A run chained through the final strength event is the same
+// lifter carrying on, so with nothing changed between the runs it logs what one longer run with the same seed logs.
+describe('simulate: weekly runs of one lifter, chained through the strength event', () => {
+  const sessionOf = { [ROUTINE.A]: 'A', [ROUTINE.B]: 'B', [ROUTINE.C]: 'C' };
+  const sessionsByDate = (workouts) => workouts.map((w) => [w.date, sessionOf[w.routineId] ?? w.routineId]);
+  const withoutStrength = (result) => result.events.filter((e) => e.type !== 'strength');
+
+  test('each weekly run picks up the session rotation where the last one stopped: 3 sessions on 2 days, and 2 sessions on 3 days', async () => {
+    const cases = [
+      {
+        spec: KG_SPEC,
+        trainingDays: [2, 4],
+        expected: [['2026-12-08', 'A'], ['2026-12-10', 'B'], ['2026-12-15', 'C'], ['2026-12-17', 'A'], ['2026-12-22', 'B'], ['2026-12-24', 'C']],
+      },
+      {
+        spec: KG_TWO_SPEC,
+        trainingDays: [1, 3, 5],
+        expected: [
+          ['2026-12-07', 'A'], ['2026-12-09', 'B'], ['2026-12-11', 'A'], ['2026-12-14', 'B'], ['2026-12-16', 'A'], ['2026-12-18', 'B'],
+          ['2026-12-21', 'A'], ['2026-12-23', 'B'], ['2026-12-25', 'A'],
+        ],
+      },
+    ];
+    for (const { spec, trainingDays, expected } of cases) {
+      const label = `${spec.sessions.length} sessions on weekdays ${trainingDays}`;
+      const b = behaviour({ trainingDays, progressPerWeekBp: 300, rpe: 'some', minutesNoiseBp: 1000 });
+      const whole = await runSim({ plan: buildPlan(spec), behaviour: b, weeks: 3, seed: 17 });
+      const chained = await runChained({ plan: buildPlan(spec), behaviour: b, weeksEach: [1, 1, 1], seed: 17 });
+      assert.deepEqual(sessionsByDate(whole.workouts), expected, `${label}: one three-week run`);
+      assert.deepEqual(sessionsByDate(chained.workouts), expected, `${label}: three one-week runs`);
+      assert.deepEqual(appCalls(chained.fake), appCalls(whole.fake), `${label}: the same workouts, payload for payload`);
+      assert.deepEqual(chainedEvents(chained.results, [1, 1, 1]), withoutStrength(whole.result), `${label}: the same events`);
+    }
+  });
+
+  test('"alternate" pounds keep alternating across each run boundary, as in one run (3 workouts a week, so a restart would repeat a factor)', async () => {
+    const b = behaviour({ unit: 'lb', poundFactor: 'alternate', progressPerWeekBp: 200 });
+    const whole = await runSim({ plan: buildPlan(LB_SPEC), behaviour: b, weeks: 3, seed: 2 });
+    const chained = await runChained({ plan: buildPlan(LB_SPEC), behaviour: b, weeksEach: [1, 1, 1], seed: 2 });
+    assert.equal(chained.workouts.length, 9);
+    const factors = chained.workouts.map(onePoundFactor);
+    for (let i = 1; i < factors.length; i += 1) {
+      assert.notEqual(factors[i], factors[i - 1], `workouts ${i} (${chained.workouts[i - 1].date}) and ${i + 1} (${chained.workouts[i].date})`);
+    }
+    assert.deepEqual(factors, whole.workouts.map(onePoundFactor));
+    assert.deepEqual(appCalls(chained.fake), appCalls(whole.fake), 'the same workouts, payload for payload');
+  });
+
+  test('on the local fake, with Hevy\'s automatic update copying the lifter\'s own values back, three weekly runs of a varied lifter make the calls one three-week run makes and leave the same account', async () => {
+    const b = behaviour({
+      adherence: 0.8, progressPerWeekBp: 300, rpe: 'some', tickWithoutTypingRate: 0.2, typoRate: 0.05,
+      failureSetRate: 0.1, dropSetRate: 0.1, minutesNoiseBp: 1000, rangedExempt: false,
+    });
+    const whole = await onAccount({ plan: buildPlan(KG_SPEC), behaviour: b, weeks: 3, seed: 23 });
+    const chained = await onAccountChained({ plan: buildPlan(KG_SPEC), behaviour: b, weeksEach: [1, 1, 1], seed: 23 });
+    assert.ok(whole.workouts.length >= 5, `${whole.workouts.length} workouts`);
+    const copiedBack = whole.snapshot.routines.filter((r) => r.folder_id === whole.plan.hevy.folderId).flatMap((r) => r.exercises.flatMap((e) => e.sets));
+    assert.ok(copiedBack.some((s) => s.reps !== null && nothingRanged(s)), 'Hevy\'s automatic update wrote logged values into the routines, clearing their ranges');
+    assert.equal(chained.results.reduce((n, r) => n + r.workouts, 0), whole.result.workouts);
+    assert.deepEqual(chained.calls, whole.calls, 'every app-side call: payloads, fake times and what the fake returned');
+    assert.equal(JSON.stringify(chained.snapshot), JSON.stringify(whole.snapshot), 'the same account afterwards');
+    assert.deepEqual(chainedEvents(chained.results, [1, 1, 1]), withoutStrength(whole.result), 'the same events');
+    const last = chained.results.at(-1).events.at(-1);
+    const end = whole.result.events.at(-1);
+    assert.equal(last.date, end.date);
+    assert.deepEqual(Object.keys(last.templates).sort(), Object.keys(end.templates).sort());
+    for (const [id, strength] of Object.entries(end.templates)) {
+      for (const [key, value] of Object.entries(strength)) {
+        assert.ok(Math.abs(last.templates[id][key] - value) < 1e-3, `${id} ${key}: chained ${last.templates[id][key]}, whole ${value}`);
+      }
+    }
+    assert.deepEqual(last.carry, end.carry, 'the same lifter state to carry on with');
   });
 });
 
@@ -2185,10 +2333,7 @@ describe('simulate: what the events report', () => {
       assert.equal(event.structure, 'keep');
     });
     assert.ok(events.some((e) => e.ticked) && events.some((e) => !e.ticked));
-    const when = (event) => event.date ?? event.from;
-    const dates = result.events.map(when);
-    assert.ok(dates.every((date) => typeof date === 'string'), JSON.stringify(result.events.filter((e) => typeof when(e) !== 'string')));
-    assert.deepEqual(dates, [...dates].sort(), 'events in date order');
+    assertEventsInDateOrder(result.events);
   });
 
   test('a missed week gives one "missed" event per training day of it, with reason "missWeek"', async () => {

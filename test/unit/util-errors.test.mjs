@@ -34,6 +34,7 @@ const EXIT_TABLE = {
   4: [
     'HEVY_NO_KEY',
     'HEVY_KEY_INVALID',
+    'HEVY_NOT_PRO',
     'HEVY_ROUTINE_LIMIT',
     'HEVY_CUSTOM_EXERCISE_LIMIT',
     'HEVY_FORBIDDEN',
@@ -74,22 +75,33 @@ const CODES_THE_TABLE_DOES_NOT_KNOW = [
   'valueOf',
 ];
 
-const CODES_OUTSIDE_THE_TABLE = [
-  'NON_FINITE_NUMBER',
-  'KEY_INBOX_MISSING',
-  'KEY_IMPLAUSIBLE',
-  'TEST_MODE_REAL_HOST',
-  'READ_BUDGET_WAIT',
-  'ENDPOINT_NOT_ALLOWED',
-  'CATALOG_EMPTY',
-  'ASOF_MISSING',
-  'INVALID_PRESCRIPTION',
-  'GRID_INVALID',
-  'RULES_VERSION_UNSUPPORTED',
-  'INPUT_INVALID',
-  'PLAN_VERSION_MISSING',
-  'PLAN_NAME_CLASH',
-  'PHRASE_PERSONAL',
+const EXPECTED_FAILURES_OUTSIDE_THE_TABLE = [
+  { code: 'KEY_INBOX_MISSING', exits: [2], why: 'the input file of key-store is missing (4.2, 5.2), as INPUT_NOT_FOUND' },
+  { code: 'KEY_IMPLAUSIBLE', exits: [2], why: 'the text in the key inbox is not a plausible key (4.2): bad input' },
+  { code: 'ASOF_MISSING', exits: [2], why: 'the asOf input is missing (4.6)' },
+  { code: 'INVALID_PRESCRIPTION', exits: [2], why: 'an input prescription has start > end or start < 1 (4.6)' },
+  { code: 'INPUT_INVALID', exits: [2], why: 'invalid input refused before any work (4.11), as the other INPUT_ codes' },
+  { code: 'PLAN_NAME_CLASH', exits: [2], why: 'a plan-name refusal (4.14, 8.15), as PLAN_IN_HEVY and PLAN_NAME_PERSONAL' },
+  { code: 'PHRASE_PERSONAL', exits: [2], why: 'a phrasebook refusal by the personal-text check (10.7), as PLAN_NAME_PERSONAL' },
+  { code: 'RULES_VERSION_UNSUPPORTED', exits: [3], why: 'a rules-file refusal by the loader (4.8), as RULES_INVALID' },
+  { code: 'PLAN_VERSION_MISSING', exits: [3], why: 'stored plan data is gone (4.13), as PLAN_HASH_MISMATCH' },
+  { code: 'TEST_MODE_REAL_HOST', exits: [3], why: 'the environment guard that pairs with BASE_URL_REFUSED (7.5)' },
+  { code: 'STATE_DIR_INVALID', exits: [3], why: 'an unusable GYM_PLANNER_STATE_DIR is an environment error' },
+  { code: 'ENDPOINT_NOT_ALLOWED', exits: [5], why: 'refused by the client guard before any request (7.1), as WRITE_GUARD' },
+  { code: 'GRID_INVALID', exits: [2, 3], why: 'a grid from the interview answers (input) or the rules file (data) (4.7)' },
+  { code: 'CATALOG_EMPTY', exits: [3, 4], why: 'the synced template list has no built-ins (4.5): bad data or a Hevy access problem' },
+  { code: 'READ_BUDGET_WAIT', exits: [4, 6], why: 'a wait before a read, with nothing written (7.3)' },
+];
+
+const BUG_CODES_OUTSIDE_THE_TABLE = ['NON_FINITE_NUMBER'];
+
+const BUG_CODES = new Set([...EXIT_TABLE[70], ...BUG_CODES_OUTSIDE_THE_TABLE]);
+
+const DOCUMENTED_CODES = [
+  ...Object.values(EXIT_TABLE).flat(),
+  'VALIDATION_FAILED',
+  ...EXPECTED_FAILURES_OUTSIDE_THE_TABLE.map(({ code }) => code),
+  ...BUG_CODES_OUTSIDE_THE_TABLE,
 ];
 
 function caught(fn) {
@@ -225,13 +237,21 @@ describe('fail', () => {
     }
   });
 
-  test('keeps the code and gives a documented exit for every other code the design names', () => {
-    for (const code of CODES_OUTSIDE_THE_TABLE) {
+  test('gives each expected failure a section 4 module documents outside the 5.1 table the exit of its 5.1 category', () => {
+    for (const { code, exits, why } of EXPECTED_FAILURES_OUTSIDE_THE_TABLE) {
       const err = caught(() => fail(code, `message for ${code}`));
       assert.ok(err instanceof EngineError, `${code} did not throw an EngineError`);
       assert.equal(err.code, code);
-      assert.ok(DOCUMENTED_EXITS.has(err.exit), `${code} has exit ${err.exit}, outside 1|2|3|4|5|6|70`);
+      assert.ok(exits.includes(err.exit), `${code} has exit ${err.exit}, expected ${exits.join(' or ')}: ${why}`);
     }
+  });
+
+  test('gives NON_FINITE_NUMBER the bug exit 70: inputs are checked first, so a non-finite number is one the engine computed', () => {
+    const err = caught(() => fail('NON_FINITE_NUMBER', 'A number at $.load is not finite.', { path: '$.load' }));
+    assert.ok(err instanceof EngineError, 'NON_FINITE_NUMBER did not throw an EngineError');
+    assert.equal(err.code, 'NON_FINITE_NUMBER');
+    assert.equal(err.exit, INTERNAL_EXIT);
+    assert.deepEqual(err.details, { path: '$.load' });
   });
 
   test('throws an EngineError with exit 70, the bug exit, for a code the table does not know, and keeps the code', () => {
@@ -243,12 +263,13 @@ describe('fail', () => {
     }
   });
 
-  test('gives every thrown EngineError a numeric exit from 1|2|3|4|5|6|70', () => {
-    const allCodes = [...Object.values(EXIT_TABLE).flat(), 'VALIDATION_FAILED', ...CODES_OUTSIDE_THE_TABLE];
-    for (const code of allCodes) {
+  test('gives every documented code a numeric exit from 1|2|3|4|5|6|70, and the bug exit 70 only to the codes for bugs', () => {
+    for (const code of DOCUMENTED_CODES) {
       const err = caught(() => fail(code, 'm'));
       assert.equal(typeof err.exit, 'number', `${code}: exit is not a number`);
       assert.ok(DOCUMENTED_EXITS.has(err.exit), `${code}: exit ${err.exit}`);
+      const what = BUG_CODES.has(code) ? 'a bug' : 'an expected failure';
+      assert.equal(err.exit === INTERNAL_EXIT, BUG_CODES.has(code), `${code} is ${what} but has exit ${err.exit}`);
     }
   });
 });
@@ -263,6 +284,12 @@ describe('EXIT_CODES and exitCodeFor, the exported code table', () => {
     }
     assert.equal(errors.EXIT_CODES.VALIDATION_FAILED, PREVIEW_CHECK_EXIT);
     assert.equal(errors.exitCodeFor('VALIDATION_FAILED'), PREVIEW_CHECK_EXIT);
+  });
+
+  test('has an entry of its own for every documented code, so none falls back to the exit for unknown codes', () => {
+    for (const code of DOCUMENTED_CODES) {
+      assert.ok(Object.hasOwn(errors.EXIT_CODES, code), `EXIT_CODES has no entry for ${code}`);
+    }
   });
 
   test('exitCodeFor gives 70 for a code the table does not know, inherited object keys included', () => {

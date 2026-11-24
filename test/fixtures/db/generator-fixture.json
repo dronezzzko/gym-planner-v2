@@ -1,0 +1,7683 @@
+{
+  "description": "S4-10T: the fixture database of docs/design/generator.md Appendix A (44 entries) in the entry format of DESIGN.md 6a, for the generator and assemble tests. Hevy template ids, titles, read-side types and the snapshot fields are Hevy public built-ins (D-010), checked 44 of 44 by id, title and type against the cached built-in catalog on 2026-11-24. Every other value is a synthetic test input, not a database claim. Mapping from Appendix A: skill 1/2/3 -> low/moderate/high, stability and fatigue 1/2/3 -> low/medium/high; equipment items -> taxonomy item ids (bench -> flat_bench, dumbbell -> dumbbells, cable -> cable_station, leg_extension -> leg_extension_machine, hack_squat -> hack_squat_machine, chest_press -> chest_press_machine, calf_machine -> calf_raise_standing_machine, pullup_bar -> pull_up_bar, assisted_machine -> assisted_pull_up_machine, none -> floor); movement tags -> taxonomy tag ids where one exists (knee_extension -> knee_extension_open_chain, knee_flexion -> knee_flexion_loaded, curl -> elbow_flexion_loaded, elbow_extension -> elbow_extension_loaded, overhead -> overhead_reach, trunk_flexion -> spinal_flexion_loaded) and pattern-name pseudo-tags without a taxonomy tag dropped (squat, leg_press, row, vertical_pull, face_pull, reverse_fly, anti_extension); lift families -> taxonomy families (bench -> bench_press, ohp -> overhead_press; rdl has no taxonomy family, so both RDL entries carry null and, as in the Appendix, belong to no family the strength locks read). Additions the 6a schema or V3 require and the Appendix lacks: a caution for every region at stress 2 or more (the Appendix named only the knee, lower-back and shoulder ones it used), at least one swap per entry (the Appendix had none), and coaching defaults set to the widest ranges (reps 1 to repsCap, RIR 0 to 4) with the rules table's default rest, so they never narrow or tighten a prescription of the rules table (GEN 2.7), as the Appendix fixture had no per-goal defaults.",
+  "entries": [
+    {
+      "id": "bench_bb",
+      "name": "Bench Press (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "79D0BB3A",
+        "title": "Bench Press (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": "bench_press",
+      "role": "main",
+      "assistance": [
+        "triceps"
+      ],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ],
+          [
+            "flat_bench"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "high",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "two of the smallest plates"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "top",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press"
+      ],
+      "cautions": [
+        {
+          "id": "moderate_grip_controlled_lowering",
+          "region": "shoulder",
+          "complaint": "synthetic complaint at the shoulder",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Moderate grip, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "bench_db",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "chest_press_m",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "bench_db",
+      "name": "Bench Press (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "3601968B",
+        "title": "Bench Press (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "flat_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "chest_press_m",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "bss_db",
+      "name": "Bulgarian Split Squat (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "B5D3A742",
+        "title": "Bulgarian Split Squat (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "quadriceps",
+          "secondary": [
+            "glutes",
+            "hamstrings"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "quads",
+          "glutes"
+        ],
+        "secondary": [
+          "adductors"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "single_leg",
+      "unilateral": true,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "flat_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "low",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 1,
+        "knee": 2,
+        "ankle": 0
+      },
+      "tags": [
+        "lunge",
+        "deep_knee_flexion"
+      ],
+      "cautions": [
+        {
+          "id": "short_range_pain_free",
+          "region": "knee",
+          "complaint": "synthetic complaint at the knee",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Shorter range, pain-free depth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "reverse_lunge_db",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "goblet_squat",
+          "reasons": [
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "cable_crunch",
+      "name": "Cable Crunch",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "23A48484",
+        "title": "Cable Crunch",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "abdominals",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "abs"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "trunk_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "spinal_flexion_loaded"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "dead_bug",
+          "reasons": [
+            "home_minimal",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "cable_fly",
+      "name": "Cable Fly Crossovers",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "651F844C",
+        "title": "Cable Fly Crossovers",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "chest",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_adduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "fly"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "chest_fly_m",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "cable_row",
+      "name": "Seated Cable Row - Bar Grip",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "F1D60854",
+        "title": "Seated Cable Row - Bar Grip",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back",
+          "lats"
+        ],
+        "secondary": [
+          "rear_delts",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "cs_row_db",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "db_row",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "calf_db",
+      "name": "Standing Calf Raise (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "6DA40660",
+        "title": "Standing Calf Raise (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "calves",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "calves"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "plantar_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 1
+      },
+      "tags": [
+        "calf_raise"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "calf_machine",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 75
+          },
+          "strength": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 75
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "calf_machine",
+      "name": "Standing Calf Raise (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "E05C2C38",
+        "title": "Standing Calf Raise (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "calves",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "calves"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "plantar_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "calf_raise_standing_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "calf_raise_standing_machine",
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 1
+      },
+      "tags": [
+        "calf_raise"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "calf_db",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 75
+          },
+          "strength": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 75
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "chest_fly_m",
+      "name": "Chest Fly (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "78683336",
+        "title": "Chest Fly (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "chest",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_adduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "pec_deck"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "pec_deck",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "fly"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "cable_fly",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "chest_press_m",
+      "name": "Chest Press (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "7EB3F7C3",
+        "title": "Chest Press (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "chest",
+          "secondary": [
+            "shoulders",
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "chest_press_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "chest_press_machine",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "bench_db",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "chin_up_assisted",
+      "name": "Chin Up (Assisted)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "D23C609B",
+        "title": "Chin Up (Assisted)",
+        "type": "bodyweight_assisted",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "biceps",
+          "upper_back"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "assisted_pull_up_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 1,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step (a step removes assistance)"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": false,
+      "station": "assisted_pull_up_machine",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "close_grip_bench",
+      "name": "Bench Press - Close Grip (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "35B51B87",
+        "title": "Bench Press - Close Grip (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "triceps",
+          "secondary": [
+            "chest",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest",
+          "triceps"
+        ],
+        "secondary": [
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": "bench_press",
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ],
+          [
+            "flat_bench"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "high",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "two of the smallest plates"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "upper",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 2,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press"
+      ],
+      "cautions": [
+        {
+          "id": "shoulder_width_grip",
+          "region": "elbow",
+          "complaint": "synthetic complaint at the elbow",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Grip at shoulder width.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "bench_db",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "cs_row_db",
+      "name": "Chest Supported Incline Row (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "914F3A96",
+        "title": "Chest Supported Incline Row (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back"
+        ],
+        "secondary": [
+          "lats",
+          "rear_delts",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "flat_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "cable_row",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "db_row",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "curl_db",
+      "name": "Bicep Curl (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "37FCC2BB",
+        "title": "Bicep Curl (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "biceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "hammer_curl",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "db_row",
+      "name": "Dumbbell Row",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "F1E57334",
+        "title": "Dumbbell Row",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats",
+          "upper_back"
+        ],
+        "secondary": [
+          "rear_delts",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": true,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "flat_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "cs_row_db",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "dead_bug",
+      "name": "Dead Bug",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "D8911FC4",
+        "title": "Dead Bug",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "abdominals",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "abs"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "trunk_bracing",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "floor"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.3,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "no load: progress by reps or time"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "plank",
+          "reasons": [
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "deadlift_bb",
+      "name": "Deadlift (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "C6272009",
+        "title": "Deadlift (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "glutes",
+          "secondary": [
+            "hamstrings",
+            "quadriceps",
+            "lower_back",
+            "upper_back",
+            "lats",
+            "traps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "glutes",
+          "hamstrings"
+        ],
+        "secondary": [
+          "quads",
+          "erectors",
+          "upper_back",
+          "traps",
+          "forearms",
+          "adductors"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "hinge",
+      "unilateral": false,
+      "liftFamily": "deadlift",
+      "role": "main",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "high",
+      "skill": "high",
+      "stability": "medium",
+      "fatigue": "high",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "two of the smallest plates"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "top",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 3,
+        "hip": 2,
+        "knee": 1,
+        "ankle": 0
+      },
+      "tags": [
+        "hinge",
+        "axial_load"
+      ],
+      "cautions": [
+        {
+          "id": "brace_neutral_spine",
+          "region": "lower_back",
+          "complaint": "synthetic complaint at the lower back",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Brace, keep the back neutral.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "comfortable_stance_width",
+          "region": "hip",
+          "complaint": "synthetic complaint at the hip",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Use a comfortable stance width.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "rdl_bb",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "hip_thrust_bb",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "face_pull",
+      "name": "Face Pull",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "BE640BA0",
+        "title": "Face Pull",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "shoulders",
+          "secondary": [
+            "biceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "rear_delts"
+        ],
+        "secondary": [
+          "upper_back"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "rear_fly_db",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 75
+          },
+          "strength": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 75
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "glute_bridge",
+      "name": "Glute Bridge",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "CDA23948",
+        "title": "Glute Bridge",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "glutes",
+          "secondary": [
+            "hamstrings",
+            "quadriceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "glutes"
+        ],
+        "secondary": [
+          "hamstrings"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "bridge",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "floor"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.5,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "no load: progress by reps or time"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "lower",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hip_thrust"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "hip_thrust_bb",
+          "reasons": [
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "goblet_squat",
+      "name": "Goblet Squat",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "3D0C7C75",
+        "title": "Goblet Squat",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "quadriceps",
+          "secondary": [
+            "hamstrings",
+            "glutes"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "quads"
+        ],
+        "secondary": [
+          "glutes",
+          "adductors"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "squat",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 1,
+        "knee": 2,
+        "ankle": 0
+      },
+      "tags": [
+        "deep_knee_flexion"
+      ],
+      "cautions": [
+        {
+          "id": "limit_depth_pain_free",
+          "region": "knee",
+          "complaint": "synthetic complaint at the knee",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Squat to a pain-free depth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "leg_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "reverse_lunge_db",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "hack_squat",
+      "name": "Hack Squat (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "1E42FD5F",
+        "title": "Hack Squat (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "quadriceps",
+          "secondary": [
+            "glutes",
+            "hamstrings"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "quads"
+        ],
+        "secondary": [
+          "glutes"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "squat",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "hack_squat_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": false,
+      "station": "hack_squat_machine",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 3,
+        "ankle": 0
+      },
+      "tags": [
+        "deep_knee_flexion"
+      ],
+      "cautions": [
+        {
+          "id": "limit_depth_pain_free",
+          "region": "knee",
+          "complaint": "synthetic complaint at the knee",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Lower only to a pain-free depth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "leg_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "goblet_squat",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "hammer_curl",
+      "name": "Hammer Curl (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "7E3BC8B6",
+        "title": "Hammer Curl (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "biceps",
+          "secondary": [
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "curl_db",
+          "reasons": [
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "hip_thrust_bb",
+      "name": "Hip Thrust (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "D57C2EC7",
+        "title": "Hip Thrust (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "glutes",
+          "secondary": [
+            "hamstrings",
+            "quadriceps",
+            "adductors"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "glutes"
+        ],
+        "secondary": [
+          "hamstrings",
+          "adductors"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "bridge",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ],
+          [
+            "flat_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "high",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "two of the smallest plates"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 1,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hip_thrust"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "glute_bridge",
+          "reasons": [
+            "home_minimal",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "incline_db",
+      "name": "Incline Bench Press (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "07B38369",
+        "title": "Incline Bench Press (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front_delts",
+          "triceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "flat_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "bench_db",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "lat_pulldown",
+      "name": "Lat Pulldown (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "6A6C31A5",
+        "title": "Lat Pulldown (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "chin_up_assisted",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "pull_up",
+          "reasons": [
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "lat_raise_cable",
+      "name": "Lateral Raise (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "BE289E45",
+        "title": "Lateral Raise (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "shoulders",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "side_delts"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_abduction",
+      "unilateral": true,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "lateral_raise"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "lat_raise_db",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 75
+          },
+          "strength": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 75
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "lat_raise_db",
+      "name": "Lateral Raise (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "422B08F1",
+        "title": "Lateral Raise (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "shoulders",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "side_delts"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "lateral_raise"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "lat_raise_cable",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 75
+          },
+          "strength": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 75
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "leg_curl_lying",
+      "name": "Lying Leg Curl (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "B8127AD1",
+        "title": "Lying Leg Curl (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "hamstrings",
+          "secondary": [
+            "calves"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "hamstrings"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "knee_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "leg_curl_lying"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "leg_curl_lying",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 1,
+        "ankle": 0
+      },
+      "tags": [
+        "knee_flexion_loaded"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "leg_curl_seated",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "rdl_db",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "leg_curl_seated",
+      "name": "Seated Leg Curl (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "11A123F3",
+        "title": "Seated Leg Curl (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "hamstrings",
+          "secondary": [
+            "calves"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "hamstrings"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "knee_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "leg_curl_seated"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "leg_curl_seated",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 1,
+        "ankle": 0
+      },
+      "tags": [
+        "knee_flexion_loaded"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "leg_curl_lying",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "rdl_db",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "leg_ext",
+      "name": "Leg Extension (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "75A4F6C4",
+        "title": "Leg Extension (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "quadriceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "quads"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "knee_extension",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "leg_extension_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "leg_extension_machine",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 2,
+        "ankle": 0
+      },
+      "tags": [
+        "knee_extension_open_chain"
+      ],
+      "cautions": [
+        {
+          "id": "pain_free_partial_range",
+          "region": "knee",
+          "complaint": "synthetic complaint at the knee",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Use a pain-free range.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "reverse_lunge_db",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "leg_press",
+      "name": "Leg Press (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "C7973E0E",
+        "title": "Leg Press (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "quadriceps",
+          "secondary": [
+            "glutes",
+            "hamstrings"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "quads"
+        ],
+        "secondary": [
+          "glutes",
+          "adductors"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "squat",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "leg_press"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "leg_press",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 1,
+        "knee": 2,
+        "ankle": 0
+      },
+      "tags": [
+        "deep_knee_flexion"
+      ],
+      "cautions": [
+        {
+          "id": "limit_depth_pain_free",
+          "region": "knee",
+          "complaint": "synthetic complaint at the knee",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Lower only to a pain-free depth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "hack_squat",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "goblet_squat",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "oh_ext_cable",
+      "name": "Overhead Triceps Extension (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "B5EFBF9C",
+        "title": "Overhead Triceps Extension (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "triceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_extension",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 2,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_extension_loaded",
+        "overhead_reach"
+      ],
+      "cautions": [
+        {
+          "id": "neutral_grip_slow_lowering",
+          "region": "elbow",
+          "complaint": "synthetic complaint at the elbow",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Neutral grip, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "pushdown_rope",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "ohp_bb",
+      "name": "Overhead Press (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "7B8D84E8",
+        "title": "Overhead Press (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "shoulders",
+          "secondary": [
+            "triceps",
+            "abdominals"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [
+          "side_delts",
+          "triceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_vertical",
+      "unilateral": false,
+      "liftFamily": "overhead_press",
+      "role": "main",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "high",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "two of the smallest plates"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "top",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 3,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_press"
+      ],
+      "cautions": [
+        {
+          "id": "press_in_scapular_plane",
+          "region": "shoulder",
+          "complaint": "synthetic complaint at the shoulder",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Press slightly in front of you.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "ohp_db",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "lat_raise_cable",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "lat_raise_db",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "ohp_db",
+      "name": "Seated Overhead Press (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "9930DF71",
+        "title": "Seated Overhead Press (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "shoulders",
+          "secondary": [
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [
+          "side_delts",
+          "triceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_vertical",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "flat_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_press"
+      ],
+      "cautions": [
+        {
+          "id": "press_in_scapular_plane",
+          "region": "shoulder",
+          "complaint": "synthetic complaint at the shoulder",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Press slightly in front of you.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "lat_raise_db",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "plank",
+      "name": "Plank",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "C6C9B8A0",
+        "title": "Plank",
+        "type": "duration",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "abdominals",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "abs"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "trunk_bracing",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "floor"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": "hold",
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "no load: progress by reps or time"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": 90,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "lower",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "dead_bug",
+          "reasons": [
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "duration",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "pull_up",
+      "name": "Pull Up",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "1B2B1E7C",
+        "title": "Pull Up",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "pull_up_bar"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 1,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "no load: progress by reps or time"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "upper",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hanging"
+      ],
+      "cautions": [
+        {
+          "id": "neutral_grip_controlled_hang",
+          "region": "shoulder",
+          "complaint": "synthetic complaint at the shoulder",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Neutral grip, no dead hang.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "lat_pulldown",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "chin_up_assisted",
+          "reasons": [
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "push_up",
+      "name": "Push Up",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "392887AA",
+        "title": "Push Up",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "floor"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.65,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "no load: progress by reps or time"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 2,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press"
+      ],
+      "cautions": [
+        {
+          "id": "neutral_wrist_handles",
+          "region": "wrist",
+          "complaint": "synthetic complaint at the wrist",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Use handles for neutral wrists.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "bench_db",
+          "reasons": [
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "pushdown_rope",
+      "name": "Triceps Rope Pushdown",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "94B7239B",
+        "title": "Triceps Rope Pushdown",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "triceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_extension",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "the stack step"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_extension_loaded"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "skull_db",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "rdl_bb",
+      "name": "Romanian Deadlift (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "2B4B7310",
+        "title": "Romanian Deadlift (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "hamstrings",
+          "secondary": [
+            "glutes",
+            "lower_back",
+            "upper_back",
+            "lats"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "hamstrings"
+        ],
+        "secondary": [
+          "glutes",
+          "erectors",
+          "adductors"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "hinge",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "main",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "high",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "high",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "two of the smallest plates"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "upper",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 2,
+        "hip": 1,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hinge"
+      ],
+      "cautions": [
+        {
+          "id": "neutral_spine_reduced_range",
+          "region": "lower_back",
+          "complaint": "synthetic complaint at the lower back",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Neutral spine, stop at mid-shin.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "rdl_db",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "hip_thrust_bb",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "rdl_db",
+      "name": "Romanian Deadlift (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "72CFFAD5",
+        "title": "Romanian Deadlift (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "hamstrings",
+          "secondary": [
+            "glutes",
+            "lower_back",
+            "upper_back",
+            "lats"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "hamstrings"
+        ],
+        "secondary": [
+          "glutes",
+          "erectors",
+          "adductors"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "hinge",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 2,
+        "hip": 1,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hinge"
+      ],
+      "cautions": [
+        {
+          "id": "neutral_spine_reduced_range",
+          "region": "lower_back",
+          "complaint": "synthetic complaint at the lower back",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Neutral spine, stop at mid-shin.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "rdl_bb",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "glute_bridge",
+          "reasons": [
+            "home_minimal",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "rear_fly_db",
+      "name": "Rear Delt Reverse Fly (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "E5988A0A",
+        "title": "Rear Delt Reverse Fly (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "shoulders",
+          "secondary": [
+            "upper_back"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "rear_delts"
+        ],
+        "secondary": [
+          "upper_back"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Synthetic: failure is low-risk on this entry."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "face_pull",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 75
+          },
+          "strength": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 75
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "reverse_lunge_db",
+      "name": "Reverse Lunge (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "FFDA283B",
+        "title": "Reverse Lunge (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "quadriceps",
+          "secondary": [
+            "glutes",
+            "hamstrings"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "quads",
+          "glutes"
+        ],
+        "secondary": [
+          "adductors"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "single_leg",
+      "unilateral": true,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "low",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 1,
+        "knee": 1,
+        "ankle": 0
+      },
+      "tags": [
+        "lunge"
+      ],
+      "cautions": [],
+      "swaps": [
+        {
+          "entryId": "goblet_squat",
+          "reasons": [
+            "easier"
+          ]
+        },
+        {
+          "entryId": "bss_db",
+          "reasons": [
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "skull_db",
+      "name": "Skullcrusher (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "68F8A292",
+        "title": "Skullcrusher (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "triceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_extension",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "flat_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "the next dumbbell minus the current one"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 2,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "neutral_grip_slow_lowering",
+          "region": "elbow",
+          "complaint": "synthetic complaint at the elbow",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Neutral grip, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "pushdown_rope",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              1,
+              30
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    },
+    {
+      "id": "squat_bb",
+      "name": "Squat (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "D04AC939",
+        "title": "Squat (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "quadriceps",
+          "secondary": [
+            "hamstrings",
+            "glutes"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "quads"
+        ],
+        "secondary": [
+          "glutes",
+          "adductors"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "squat",
+      "unilateral": false,
+      "liftFamily": "squat",
+      "role": "main",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Synthetic value for the generator tests.",
+        "sources": [],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "high",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "high",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "two of the smallest plates"
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Synthetic: keep a rep or two in reserve."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Synthetic hypertrophy tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "top",
+          "rationale": "Synthetic strength tier from generator.md Appendix A, a test input only.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 2,
+        "hip": 2,
+        "knee": 2,
+        "ankle": 0
+      },
+      "tags": [
+        "deep_knee_flexion",
+        "axial_load"
+      ],
+      "cautions": [
+        {
+          "id": "limit_depth_pain_free",
+          "region": "knee",
+          "complaint": "synthetic complaint at the knee",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Squat to a pain-free depth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "comfortable_stance_width",
+          "region": "hip",
+          "complaint": "synthetic complaint at the hip",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Use a comfortable stance width.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "brace_neutral_spine",
+          "region": "lower_back",
+          "complaint": "synthetic complaint at the lower back",
+          "modify": "Synthetic modification for the generator tests.",
+          "avoid": "Synthetic: anything that aggravates the area.",
+          "why": "Synthetic rationale for the generator tests.",
+          "noteText": "Brace, keep the back neutral.",
+          "confidence": "low",
+          "sources": [
+            "SRC-genfixture-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "leg_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "goblet_squat",
+          "reasons": [
+            "home_minimal",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Synthetic setup line for the generator tests.",
+        "cues": [
+          "Synthetic cue one",
+          "Synthetic cue two"
+        ],
+        "rom": "The full range you own.",
+        "commonError": "Synthetic common error.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              1,
+              15
+            ],
+            "rir": [
+              0,
+              4
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Synthetic setup",
+        "cues": [
+          "Cue one",
+          "Cue two"
+        ]
+      }
+    }
+  ]
+}

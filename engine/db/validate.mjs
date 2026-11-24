@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { contentHash } from '../util/canonical.mjs';
 import { EngineError, fail } from '../util/errors.mjs';
 import { readJson } from '../util/fsx.mjs';
@@ -88,7 +89,9 @@ const V3_RULE_KEYS = [
   'startingLoad.defaultGrids',
 ];
 const V8_TEXT_RULE_KEYS = ['notes.forbiddenChars', 'notes.markupMarkers'];
-const V8_RENDER_RULE_KEYS = ['notes.exerciseBudgetChars', 'startingLoad.defaultGrids', 'rx.topBackoff'];
+const V8_RENDER_RULE_KEYS = ['notes.exerciseBudgetChars', 'startingLoad.defaultGrids', 'rx.topBackoff', 'progression.durationStepSec', 'progression.carry'];
+const CARRY_TYPES = new Set(['short_distance_weight', 'weight_duration']);
+const REP_METHODS = new Set(['linear', 'double', 'top_backoff']);
 const RULES_FILE = ['data', 'rules.json'];
 const REGISTRY_FILE = ['data', 'evidence', 'registry.json'];
 const NOTES_FILE = ['data', 'notes', 'en.json'];
@@ -118,13 +121,16 @@ const RULES_MODULE = await optionalModule('../rules/load.mjs', 'engine/rules/loa
 /**
  * The §5 validation script's checks V1 to V12 (DESIGN.md 6a) on loaded inputs.
  * @param {object} x
- * @param {object} x.db the Database of `loadDatabase` (a hand-built one with `entries` as a Map or array also works;
- *   without its slice data the slice-file checks of V1 are skipped with a warning)
+ * @param {object} x.db the Database of `loadDatabase` (a hand-built one with `entries` as a Map or array also works,
+ *   but without the slice data and file list of `loadDatabase` V1 cannot check the slices and fails)
  * @param {object} [x.manifest] the manifest (default `db.manifest`)
  * @param {object} x.taxonomy the taxonomy (loaded or raw)
- * @param {object | null} x.rules the Rules object of `loadRules`, or the rules file's content, or null while the rules
- *   file does not exist (the checks that need it are then pending)
- * @param {object} [x.rulesRaw] the rules file's content when `rules` is a Rules object (for `checkRuleSources`)
+ * @param {object | null} x.rules the Rules object of `loadRules`, or null while the rules file does not exist (the
+ *   checks that need it are then pending); the rules file's content also gives V3 and V8 their values, but V10 then
+ *   fails while `engine/rules/load.mjs` exists, since the loader's cross-key checks did not run on it
+ * @param {object} [x.rulesRaw] the rules file's content beside a Rules object: V10's `checkRuleSources` needs it to
+ *   compare the registry version the file names, which a Rules object does not carry, so V10 fails without it (a
+ *   Rules object whose own fields are the file's content serves as its own)
  * @param {Error} [x.rulesError] the error `loadRules` threw, reported by V10; V3 and V8 then fail their rules-file
  *   parts instead of reading values from a file that does not load
  * @param {object} x.registry the evidence registry
@@ -312,7 +318,7 @@ function runV1(s, sink) {
 function checkSliceFiles(s, sink) {
   const data = isObject(s.db.sliceData) ? s.db.sliceData : null;
   if (data === null) {
-    sink.warn('SLICE_DATA_MISSING', 'The database was not read from slice files, so the slice, pattern and stray-file checks of V1 were skipped.');
+    sink.error('SLICE_DATA_MISSING', 'The database carries no slice data, so V1 cannot check the slice files, their patterns or stray files; give it the Database of loadDatabase.');
     return;
   }
   const listed = Array.isArray(s.db.slices) ? s.db.slices : [];
@@ -355,7 +361,10 @@ function checkSliceFiles(s, sink) {
     if (s.pendingSlices.length > 0) sink.pend('PATTERNS_UNASSIGNED', `${message} yet; they may belong to the pending slices.`, { details: { patterns: unclaimed } });
     else sink.error('PATTERNS_UNASSIGNED', `${message}; each pattern belongs to exactly one slice.`, { details: { patterns: unclaimed } });
   }
-  if (!Array.isArray(s.db.files)) return;
+  if (!Array.isArray(s.db.files)) {
+    sink.error('FILE_LIST_MISSING', 'The database carries no list of the files in data/exercises/, so V1 cannot check for stray files; give it the Database of loadDatabase.');
+    return;
+  }
   const expected = new Set(['manifest.json', ...listed.map((slice) => `${slice}.json`)]);
   for (const name of s.db.files) {
     if (expected.has(name)) continue;
@@ -895,7 +904,7 @@ function trialRender(entry, s, renderer, textRules, sink) {
   const budget = renderer.values['notes.exerciseBudgetChars'];
   const variants = worstCaseVariants(entry, s, renderer.values);
   if (variants.length === 0) {
-    sink.error('NOTE_RENDER_INPUTS', `${entry.id}: no worst-case note could be built; it needs valid coaching.defaults rep ranges and RIR.`, { entryId: entry.id });
+    sink.error('NOTE_RENDER_INPUTS', `${entry.id}: no worst-case note could be built; it needs ${worstCaseNeeds(entry)}.`, { entryId: entry.id });
     return;
   }
   let worst = null;
@@ -945,37 +954,24 @@ function trialRender(entry, s, renderer, textRules, sink) {
 
 /**
  * The inputs of the worst-case render of DESIGN.md 6a V8 and 10.2: every caution the entry can carry (its region
- * under stress), the find-your-working-weight and the calibration instruction (none for the load class none), the
- * top-set DO line for a main barbell entry, 5 sets, each of the entry's ranges with each goal's effort and rest, in
- * kg and in lb; "per side" and "per dumbbell" follow from the entry. The longest result is the worst case.
+ * under stress), the find-your-working-weight and the calibration instruction (none for the load class none), 5 sets,
+ * in kg and in lb, and every prescription of `prescriptionShapes`; "per side" and "per dumbbell" follow from the entry.
+ * The longest result is the worst case.
  */
 function worstCaseVariants(entry, s, values) {
   const loadClass = loadClassFor(entry, s.ix);
-  const scheme = entry.coaching?.progression ?? 'double';
-  const schemes = [scheme];
-  if (entry.role === 'main' && entry.equipment?.class === 'barbell' && scheme !== 'top_backoff') schemes.push('top_backoff');
-  const ranges = uniqueRanges([
-    ...GOALS.map((goal) => entry.coaching?.defaults?.[goal]?.repRange),
-    ...listOf(entry.coaching?.rangeAlternatives),
-  ]);
-  const efforts = GOALS.map((goal) => entry.coaching?.defaults?.[goal]).filter((d) => isRange(d?.rir, 0));
+  const shapes = prescriptionShapes(entry, values);
   const cautions = listOf(entry.cautions).filter((c) => (Number(entry.joints?.[c?.region]) || 0) >= 1);
   const cautionChoices = cautions.length > 0 ? cautions : [null];
-  const topBackoff = values['rx.topBackoff'];
   const variants = [];
   for (const unit of UNITS) {
     const grid = cGrid(values['startingLoad.defaultGrids']?.[loadClass]?.[unit], unit);
     const steps = loadClass === 'none' || grid === null ? [null] : stepChoices(grid);
     const instructions = loadClass === 'none' ? [null] : ['find_working_weight', 'calibrate'];
-    for (const currentScheme of schemes) {
-      const shapes = currentScheme === 'top_backoff' ? [topBackoffShape(topBackoff)] : straightShapes(ranges, efforts);
-      for (const shape of shapes) {
-        for (const step of steps) {
-          for (const instruction of instructions) {
-            for (const caution of cautionChoices) {
-              variants.push(variantFor(entry, { unit, grid, step, instruction, caution, scheme: currentScheme, shape }));
-            }
-          }
+    for (const shape of shapes) {
+      for (const step of steps) {
+        for (const instruction of instructions) {
+          for (const caution of cautionChoices) variants.push(variantFor(entry, { unit, grid, step, instruction, caution, shape }));
         }
       }
     }
@@ -983,16 +979,41 @@ function worstCaseVariants(entry, s, values) {
   return variants;
 }
 
-function straightShapes(ranges, efforts) {
+/**
+ * The prescriptions an entry's note can show, by the method its type gets (progression design 2.3, generator 2.7). A
+ * hold (`duration`) shows seconds up to `durationCapSec`; a carry shows a distance (`short_distance_weight`) or a
+ * duration (`weight_duration`) up to its cap, with no reps and no RIR, and its base, half the cap rounded down to
+ * `progression.carry`'s step (2.23); both are measured at the cap and one step below it. Any other type shows each of
+ * its ranges with each goal's effort and rest under its coached method (`double` when that method belongs to another
+ * type), and a main barbell entry also the top-set DO line.
+ */
+function prescriptionShapes(entry, values) {
+  const defaults = GOALS.map((goal) => entry.coaching?.defaults?.[goal]).filter(isObject);
+  const type = entry.hevy?.type;
+  if (type === 'duration') return holdShapes(entry.durationCapSec, values['progression.durationStepSec'], defaults);
+  if (CARRY_TYPES.has(type)) return carryShapes(entry, values['progression.carry'], defaults);
+  const method = REP_METHODS.has(entry.coaching?.progression) ? entry.coaching.progression : 'double';
+  const ranges = uniqueRanges([...defaults.map((d) => d.repRange), ...listOf(entry.coaching?.rangeAlternatives)]);
+  const efforts = defaults.filter((d) => isRange(d.rir, 0));
+  const shapes = method === 'top_backoff' ? [] : straightShapes(method, ranges, efforts);
+  if (method === 'top_backoff' || (entry.role === 'main' && entry.equipment?.class === 'barbell')) shapes.push(topBackoffShape(values['rx.topBackoff']));
+  return shapes;
+}
+
+const NO_PRESCRIPTION = Object.freeze({ repRange: null, rir: null, topSet: null, backoff: null, durationSec: null, distanceM: null, base: null });
+
+function straightShapes(scheme, ranges, efforts) {
   const shapes = [];
   for (const range of ranges) {
-    for (const effort of efforts) shapes.push({ repRange: range, rir: effort.rir, restSec: effort.restSec, topSet: null, backoff: null });
+    for (const effort of efforts) shapes.push({ ...NO_PRESCRIPTION, scheme, repRange: range, rir: effort.rir, restSec: effort.restSec });
   }
   return shapes;
 }
 
 function topBackoffShape(topBackoff) {
   return {
+    ...NO_PRESCRIPTION,
+    scheme: 'top_backoff',
     repRange: topBackoff?.top,
     rir: topBackoff?.topRir,
     restSec: listOf(topBackoff?.restSec)[0],
@@ -1001,28 +1022,68 @@ function topBackoffShape(topBackoff) {
   };
 }
 
+function holdShapes(cap, stepSec, defaults) {
+  if (!isPositive(cap) || !isPositive(stepSec)) return [];
+  const shapes = [];
+  for (const durationSec of capAndStepBelow(cap, stepSec)) {
+    for (const d of defaults) shapes.push({ ...NO_PRESCRIPTION, scheme: 'duration', rir: isRange(d.rir, 0) ? d.rir : null, restSec: d.restSec, durationSec });
+  }
+  return shapes;
+}
+
+function carryShapes(entry, carry, defaults) {
+  const byDistance = entry.hevy?.type === 'short_distance_weight';
+  const cap = byDistance ? entry.distanceCapM : entry.durationCapSec;
+  const step = byDistance ? carry?.distanceStepM : carry?.durationStepSec;
+  if (!isPositive(cap) || !isPositive(step)) return [];
+  const field = byDistance ? 'distanceM' : 'durationSec';
+  const base = { sets: WORST_CASE_SETS, [field]: Math.floor(cap / 2 / step) * step };
+  const shapes = [];
+  for (const amount of capAndStepBelow(cap, step)) {
+    for (const restSec of new Set(defaults.map((d) => d.restSec))) shapes.push({ ...NO_PRESCRIPTION, scheme: 'carry', restSec, [field]: amount, base });
+  }
+  return shapes;
+}
+
+function capAndStepBelow(cap, step) {
+  return cap - step > 0 ? [cap, cap - step] : [cap];
+}
+
+function worstCaseNeeds(entry) {
+  const type = entry.hevy?.type;
+  if (type === 'duration') return 'a durationCapSec above 0, coaching.defaults and the rules value progression.durationStepSec';
+  if (CARRY_TYPES.has(type)) return `a ${type === 'short_distance_weight' ? 'distanceCapM' : 'durationCapSec'} above 0, coaching.defaults and the rules value progression.carry`;
+  return 'valid coaching.defaults rep ranges and RIR';
+}
+
 function variantFor(entry, v) {
-  const [lo, hi] = isRange(v.shape.repRange) ? v.shape.repRange : [1, 1];
-  const [rirMin, rirMax] = isRange(v.shape.rir, 0) ? v.shape.rir : [0, 0];
-  const loaded = v.instruction === 'calibrate' && v.step !== null;
-  const load = loaded ? v.step.fromC : null;
-  const next = v.step === null ? null : { allSetsAt: hi, load: v.step.fromC + v.step.stepC, restartAt: lo };
+  const { shape } = v;
+  const reps = shape.scheme !== 'duration' && shape.scheme !== 'carry';
+  const [lo, hi] = isRange(shape.repRange) ? shape.repRange : [1, 1];
+  const effort = isRange(shape.rir, 0) ? { rirMin: shape.rir[0], rirMax: shape.rir[1] } : reps ? { rirMin: 0, rirMax: 0 } : null;
+  const load = v.instruction === 'calibrate' && v.step !== null ? v.step.fromC : null;
+  const nextLoad = v.step === null ? null : v.step.fromC + v.step.stepC;
   const rx = {
     load,
     sets: WORST_CASE_SETS,
-    repRange: [lo, hi],
-    target: lo,
-    effort: { rirMin, rirMax },
-    topSet: v.shape.topSet,
-    backoff: v.shape.backoff === null ? null : { ...v.shape.backoff, load },
-    next,
+    repRange: reps ? [lo, hi] : null,
+    target: reps ? lo : null,
+    effort,
+    topSet: shape.topSet,
+    backoff: shape.backoff === null ? null : { ...shape.backoff, load },
+    durationSec: shape.durationSec,
+    distanceM: shape.distanceM,
+    ...(shape.base === null ? {} : { base: shape.base }),
+    next: nextLoad === null ? null : reps ? { allSetsAt: hi, load: nextLoad, restartAt: lo } : { allSetsAt: null, load: nextLoad, restartAt: null },
     grid: v.grid,
+    restSeconds: shape.restSec,
   };
+  const rir = reps ? effort.rirMax : null;
   const instruction =
     v.instruction === 'find_working_weight'
-      ? { kind: 'find_working_weight', reps: Math.floor((lo + hi) / 2), rir: rirMax }
+      ? { kind: 'find_working_weight', reps: reps ? Math.floor((lo + hi) / 2) : null, rir }
       : v.instruction === 'calibrate'
-        ? { kind: 'calibrate', upIfRepsAbove: hi, downIfRepsBelow: lo, rir: rirMax, step: v.step === null ? null : v.step.display }
+        ? { kind: 'calibrate', upIfRepsAbove: reps ? hi : null, downIfRepsBelow: reps ? lo : null, rir, step: v.step === null ? null : v.step.display }
         : null;
   const cautionIds = v.caution === null ? [] : [v.caution.id];
   const slot = {
@@ -1034,9 +1095,9 @@ function variantFor(entry, v) {
     managed: true,
     noteMode: 'generated',
     origin: { slotType: 'anchor' },
-    scheme: v.scheme,
+    scheme: shape.scheme,
     warmups: [],
-    restSeconds: v.shape.restSec,
+    restSeconds: shape.restSec,
     supersetGroup: null,
     cautionIds,
     extraRir: 0,
@@ -1057,8 +1118,10 @@ function variantFor(entry, v) {
     },
     describe: {
       unit: v.unit,
-      scheme: v.scheme,
-      repRange: [lo, hi],
+      scheme: shape.scheme,
+      repRange: rx.repRange,
+      durationSec: shape.durationSec,
+      distanceM: shape.distanceM,
       instruction: v.instruction,
       caution: v.caution?.id ?? null,
       step: v.step?.display ?? null,
@@ -1161,7 +1224,10 @@ function runV10(s, sink) {
   }
   const { rules } = s;
   if (rules.error !== null) {
-    sink.error(typeof rules.error.code === 'string' ? rules.error.code : 'RULES_INVALID', `The rules file does not load: ${messageOf(rules.error)}`, { file: 'data/rules.json' });
+    sink.error(typeof rules.error.code === 'string' ? rules.error.code : 'RULES_INVALID', `The rules file does not load: ${messageOf(rules.error)}`, {
+      file: 'data/rules.json',
+      details: isObject(rules.error.details) ? rules.error.details : undefined,
+    });
     return;
   }
   if (rules.view === null) {
@@ -1172,28 +1238,33 @@ function runV10(s, sink) {
     for (const error of validateJson(loadSchema('rules'), rules.raw, { rootPath: 'rules' })) {
       sink.error('RULES_SCHEMA', `${error.path} ${error.message}.`, { file: 'data/rules.json', path: error.path });
     }
-    sink.warn('RULES_NOT_FROM_LOADER', 'The rules were given as the file\'s content, not loaded through engine/rules/load.mjs, so its cross-key checks did not run here; db-validate loads them through it.');
+    sink.error(
+      'RULES_NOT_FROM_LOADER',
+      'The rules were given as the file\'s content, not as the Rules object of engine/rules/load.mjs, so V10 cannot tell that the file loads with its cross-key checks (DESIGN.md 4.8); give the Rules object of loadRules, with the content as rulesRaw (db-validate does).',
+      { file: 'data/rules.json' },
+    );
   }
   if (s.registry === null) {
     sink.error('INPUT_MISSING', 'No evidence registry was given, so the rule sources cannot be checked.');
     return;
   }
-  const raw = rules.raw ?? rawFromRulesObject(rules.rulesObject);
-  if (raw === null) {
-    sink.error('RULES_RAW_MISSING', 'The rules file\'s content was not given and cannot be rebuilt from the Rules object, so its sources cannot be checked.');
+  if (rules.raw === null) {
+    sink.error(
+      'RULES_RAW_MISSING',
+      'The rules file\'s content was not given beside the Rules object (rulesRaw), so checkRuleSources cannot compare the registry version the file names (registryVersion), which a Rules object does not carry; give the content as rulesRaw (db-validate does).',
+      { file: 'data/rules.json' },
+    );
     return;
   }
-  for (const found of listOf(RULES_MODULE.module.checkRuleSources(raw, s.registry))) {
-    const message = typeof found === 'string' ? found : typeof found?.message === 'string' ? found.message : JSON.stringify(found);
-    sink.error('RULE_SOURCE', `data/rules.json: ${message}`, { file: 'data/rules.json', details: isObject(found) ? found : undefined });
+  for (const found of listOf(RULES_MODULE.module.checkRuleSources(rules.raw, s.registry))) {
+    const problem = isObject(found) ? found : {};
+    const message = typeof found === 'string' ? found : typeof problem.message === 'string' ? problem.message : JSON.stringify(found);
+    sink.error(nonEmptyString(problem.code) ? problem.code : 'RULE_SOURCE', `data/rules.json: ${message}`, {
+      file: 'data/rules.json',
+      path: typeof problem.path === 'string' ? problem.path : undefined,
+      details: isObject(problem.details) ? problem.details : undefined,
+    });
   }
-}
-
-function rawFromRulesObject(rulesObject) {
-  const keys = RULES_MODULE.module?.RULE_KEYS;
-  if (rulesObject === null || typeof rulesObject.meta !== 'function' || !Array.isArray(keys) || keys.length === 0) return null;
-  const top = Object.fromEntries(['registryVersion', 'generated'].filter((key) => rulesObject[key] !== undefined).map((key) => [key, rulesObject[key]]));
-  return { schemaVersion: 1, rulesVersion: rulesObject.version, ...top, parameters: Object.fromEntries(keys.map((key) => [key, rulesObject.meta(key)])) };
 }
 
 function rulesInput(x) {
@@ -1201,7 +1272,8 @@ function rulesInput(x) {
   const given = isObject(x.rules) ? x.rules : null;
   const rawGiven = isObject(x.rulesRaw) ? x.rulesRaw : null;
   if (given !== null && typeof given.get === 'function') {
-    return { view: (key) => given.get(key), raw: rawGiven, loaded: true, error, rulesObject: given };
+    const raw = rawGiven ?? (isObject(given.parameters) ? given : null);
+    return { view: (key) => given.get(key), raw, loaded: true, error, rulesObject: given };
   }
   const raw = given !== null && isObject(given.parameters) ? given : rawGiven !== null && isObject(rawGiven.parameters) ? rawGiven : null;
   if (raw === null) return { view: null, raw: null, loaded: false, error, rulesObject: null };
@@ -1448,15 +1520,17 @@ function countsOf(s) {
 }
 
 async function optionalModule(specifier, file, owner, exportsNeeded) {
+  const url = new URL(specifier, import.meta.url);
+  if (!fs.existsSync(fileURLToPath(url))) return { module: null, missing: true, file, owner, message: null };
   try {
-    const module = await import(new URL(specifier, import.meta.url).href);
+    const module = await import(url.href);
     const missingExports = exportsNeeded.filter((name) => typeof module[name] !== 'function');
     if (missingExports.length > 0) {
       return { module: null, missing: false, file, owner, message: `it does not export ${missingExports.join(', ')}` };
     }
     return { module, missing: false, file, owner, message: null };
   } catch (error) {
-    return { module: null, missing: error?.code === 'ERR_MODULE_NOT_FOUND', file, owner, message: messageOf(error) };
+    return { module: null, missing: false, file, owner, message: messageOf(error) };
   }
 }
 
@@ -1472,6 +1546,10 @@ function onRestGrid(seconds, grid) {
 
 function isRange(range, min = 1) {
   return Array.isArray(range) && range.length === 2 && Number.isInteger(range[0]) && Number.isInteger(range[1]) && range[0] >= min && range[0] <= range[1];
+}
+
+function isPositive(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
 function maxStressLevel(taxonomy) {

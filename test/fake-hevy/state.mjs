@@ -844,7 +844,8 @@ export function createFakeState(opts = {}) {
       }
       const at = variants.keepUpdatedAt ? nowMs() : stampMsAfter(record.api.updated_at);
       const folderId = value.folder_id === undefined ? record.api.folder_id : value.folder_id;
-      const problem = routineContentProblem(value, value.folder_id === undefined ? null : folderId, at);
+      const movedTo = folderId === record.api.folder_id ? null : folderId;
+      const problem = routineContentProblem(value, movedTo, at);
       if (problem) return json(400, { error: problem });
       const updatedAt = variants.keepUpdatedAt ? record.api.updated_at : stampAt(at);
       record.api = routineFromBody(id, value, record.api.created_at, updatedAt, folderId);

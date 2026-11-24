@@ -56,6 +56,23 @@ function withCwd(dir, fn) {
   }
 }
 
+function removeLinkOnly(link) {
+  let stats;
+  try {
+    stats = fs.lstatSync(link);
+  } catch (err) {
+    if (err.code === 'ENOENT') return;
+    throw err;
+  }
+  if (!stats.isSymbolicLink()) throw new Error(`${link} is not a link; the test leaves it alone`);
+  try {
+    fs.unlinkSync(link);
+  } catch (err) {
+    if (err.code !== 'EPERM' && err.code !== 'EISDIR') throw err;
+    fs.rmdirSync(link);
+  }
+}
+
 async function withPatchedFs(patches, fn) {
   const originals = {};
   for (const [name, makePatch] of Object.entries(patches)) {
@@ -176,6 +193,11 @@ const ATOMIC_WRITERS = [
   },
 ];
 
+function ageFile(file, minutes) {
+  const then = new Date(Date.now() - minutes * MINUTE_MS);
+  fs.utimesSync(file, then, then);
+}
+
 function deferred() {
   let resolve;
   let reject;
@@ -232,6 +254,7 @@ describe('statePaths', () => {
       const paths = fsx.statePaths({});
       assert.equal(path.resolve(paths.plans), path.join(REPO_ROOT, 'plans'));
       assert.equal(path.resolve(paths.secrets), path.join(REPO_ROOT, '.secrets'));
+      assert.equal(paths.testMode, false);
     } finally {
       if (saved === undefined) delete process.env.GYM_PLANNER_STATE_DIR;
       else process.env.GYM_PLANNER_STATE_DIR = saved;
@@ -267,16 +290,99 @@ describe('statePaths', () => {
         return { refused: err.code };
       }
     };
-    for (const value of ['', 'relative/state']) {
+    const cases = [
+      { value: '', refused: 'STATE_DIR_INVALID' },
+      { value: '.', refused: 'STATE_DIR_INVALID' },
+      { value: 'relative/state' },
+    ];
+    for (const { value, refused } of cases) {
       const env = { GYM_PLANNER_STATE_DIR: value };
       const fromRoot = attempt(REPO_ROOT, env);
       const elsewhere = attempt(otherCwd, env);
       assert.deepEqual(elsewhere, fromRoot, `GYM_PLANNER_STATE_DIR=${JSON.stringify(value)} follows the working directory`);
-      if (fromRoot.paths === undefined) continue;
+      if (refused !== undefined) {
+        assert.deepEqual(fromRoot, { refused }, `GYM_PLANNER_STATE_DIR=${JSON.stringify(value)} was not refused`);
+        continue;
+      }
+      assert.ok(fromRoot.paths !== undefined, `GYM_PLANNER_STATE_DIR=${JSON.stringify(value)} was refused: ${fromRoot.refused}`);
       for (const key of ['root', 'plans', 'inbox', 'cache', 'secrets', 'tmp']) {
         assert.ok(path.isAbsolute(fromRoot.paths[key]), `${key} is not absolute for ${JSON.stringify(value)}`);
       }
     }
+  });
+
+  test('resolves a relative GYM_PLANNER_STATE_DIR against the repository root, never the working directory', () => {
+    const otherCwd = freshDir('cwd-relative-state');
+    const expected = expectedIn(path.join(REPO_ROOT, 'relative', 'state'));
+    for (const cwd of [REPO_ROOT, otherCwd]) {
+      const paths = withCwd(cwd, () => fsx.statePaths({ GYM_PLANNER_STATE_DIR: 'relative/state' }));
+      assert.deepEqual(pick(paths, ['plans', 'inbox', 'cache', 'secrets', 'tmp']), expected, `from ${cwd}`);
+      assert.equal(path.resolve(paths.root), REPO_ROOT, `root moved, from ${cwd}`);
+    }
+  });
+
+  describe('test mode (GYM_PLANNER_STATE_DIR set, sections 4.2, 4.3, 7.5 and 13)', () => {
+    const refusedStateDir = (value, cwd = REPO_ROOT) =>
+      assert.throws(
+        () => withCwd(cwd, () => fsx.statePaths({ GYM_PLANNER_STATE_DIR: value })),
+        engineError('STATE_DIR_INVALID', 3),
+        `GYM_PLANNER_STATE_DIR=${JSON.stringify(value)} was accepted with the working directory at ${cwd}`,
+      );
+
+    test('is off when GYM_PLANNER_STATE_DIR is unset or null, whatever else the environment holds', () => {
+      const envs = [
+        ['no variables', {}],
+        ['an undefined value', { GYM_PLANNER_STATE_DIR: undefined }],
+        ['a null value', { GYM_PLANNER_STATE_DIR: null }],
+        ['HEVY_BASE_URL alone', { HEVY_BASE_URL: 'http://127.0.0.1:8123' }],
+      ];
+      for (const [label, env] of envs) {
+        assert.equal(fsx.statePaths(env).testMode, false, `testMode with ${label}`);
+      }
+    });
+
+    test('is on exactly when GYM_PLANNER_STATE_DIR relocates the state folders', () => {
+      const state = freshDir('state-test-mode');
+      for (const value of [state, 'relative/state']) {
+        const paths = fsx.statePaths({ GYM_PLANNER_STATE_DIR: value });
+        assert.equal(paths.testMode, true, `testMode with GYM_PLANNER_STATE_DIR=${value}`);
+        assert.notEqual(path.resolve(paths.secrets), path.join(REPO_ROOT, '.secrets'));
+      }
+    });
+
+    test('refuses a blank GYM_PLANNER_STATE_DIR with STATE_DIR_INVALID (exit 3) rather than use the real state', () => {
+      for (const value of ['', ' ', '   ', '\t', '\n', ' \r\n ']) refusedStateDir(value);
+    });
+
+    test('refuses a GYM_PLANNER_STATE_DIR that names the repository itself with STATE_DIR_INVALID (exit 3)', () => {
+      const otherCwd = freshDir('cwd-repo-state');
+      const values = [REPO_ROOT, `${REPO_ROOT}${path.sep}`, `${REPO_ROOT}/`, '.', './', `.${path.sep}`, 'engine/..'];
+      for (const value of values) {
+        refusedStateDir(value, REPO_ROOT);
+        refusedStateDir(value, otherCwd);
+      }
+    });
+
+    test('refuses a GYM_PLANNER_STATE_DIR that reaches the repository through a symbolic link', (t) => {
+      const holder = fs.mkdtempSync(path.join(os.tmpdir(), 'gp-util-fsx-repo-alias-'));
+      const alias = path.join(holder, 'repo');
+      try {
+        try {
+          fs.symlinkSync(REPO_ROOT, alias, 'junction');
+        } catch (err) {
+          if (err.code === 'EPERM' || err.code === 'EACCES') {
+            t.skip('symbolic links cannot be created here');
+            return;
+          }
+          throw err;
+        }
+        refusedStateDir(alias);
+        refusedStateDir(`${alias}${path.sep}`);
+      } finally {
+        removeLinkOnly(alias);
+        fs.rmdirSync(holder);
+      }
+    });
   });
 });
 
@@ -1006,11 +1112,12 @@ describe('withLock', () => {
     assert.equal(fs.existsSync(lockFile), true);
   });
 
-  test('a lock 9 minutes old still blocks', async (t) => {
+  test('a lock 9 minutes old still blocks', async () => {
     const dir = freshDir('lock-nine');
+    const lockFile = path.join(dir, '.lock');
     const holder = holdLock(dir);
     await holder.acquired;
-    t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 9 * MINUTE_MS });
+    ageFile(lockFile, 9);
     let ran = false;
     await assert.rejects(
       async () =>
@@ -1020,19 +1127,18 @@ describe('withLock', () => {
       engineError('PLAN_LOCKED', 3),
     );
     assert.equal(ran, false);
-    t.mock.timers.reset();
     holder.release('first');
     assert.equal(await holder.done, 'first');
-    assert.equal(fs.existsSync(path.join(dir, '.lock')), false);
+    assert.equal(fs.existsSync(lockFile), false);
   });
 
-  test('a lock 11 minutes old is stale and is taken over', async (t) => {
+  test('a lock 11 minutes old is stale and is taken over', async () => {
     const dir = freshDir('lock-stale');
     const lockFile = path.join(dir, '.lock');
     const holder = holdLock(dir);
     await holder.acquired;
     assert.equal(fs.existsSync(lockFile), true);
-    t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 11 * MINUTE_MS });
+    ageFile(lockFile, 11);
     let sawLock = false;
     const value = await fsx.withLock(dir, async () => {
       sawLock = fs.existsSync(lockFile);
@@ -1041,20 +1147,18 @@ describe('withLock', () => {
     assert.equal(value, 'taken over');
     assert.equal(sawLock, true);
     assert.equal(fs.existsSync(lockFile), false);
-    t.mock.timers.reset();
     holder.release('first');
     await holder.done.catch(() => {});
   });
 
-  test('after a stale takeover, the old holder finishing does not unlock the new holder', async (t) => {
+  test('after a stale takeover, the old holder finishing does not unlock the new holder', async () => {
     const dir = freshDir('lock-owner');
     const lockFile = path.join(dir, '.lock');
     const first = holdLock(dir);
     await first.acquired;
-    t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 11 * MINUTE_MS });
+    ageFile(lockFile, 11);
     const second = holdLock(dir);
     await second.acquired;
-    t.mock.timers.reset();
     first.release('first');
     await first.done.catch(() => {});
     assert.equal(fs.existsSync(lockFile), true, "the old holder removed the new holder's lock");

@@ -1,9 +1,10 @@
-import { fail } from '../util/errors.mjs';
+import { EngineError, fail } from '../util/errors.mjs';
 import { parseInstant } from '../util/time.mjs';
 
 const MS_PER_MINUTE = 60_000;
 const SEC_PER_MINUTE = 60;
 const FLOAT_NOISE_DIGITS = 1e9;
+const CARRY_PACE_KEY = 'time.carrySecPerMetre';
 
 /**
  * A rep, duration or distance range: `{start, end}` (the baseline plan, Hevy's `rep_range`) or `[lo, hi]` (a track's
@@ -71,7 +72,7 @@ export function budgetSec(capMin, R) {
  * @param {import('../rules/load.mjs').Rules} R
  * @returns {number}
  * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID when `sec` is not a finite number;
- *   RULES_INVALID when `rest.grid` has no value at or below its `max`
+ *   RULES_INVALID when `rest.grid` has no value at or below its `max`, or one there that is not a multiple of 0.5 s
  */
 export function snapRest(sec, R) {
   if (!isFiniteNumber(sec)) invalid(`A rest must be a finite number of seconds, not ${describe(sec)}.`);
@@ -82,13 +83,15 @@ export function snapRest(sec, R) {
  * The work time of one set at the exercise's base range (generator.md 2.8): `setOverheadSec + secPerRep x mid(reps) x
  * sides`, plus `unilateralSwitchSec` when unilateral; duration sets `mid(seconds) x sides + setOverheadSec`; carries
  * by distance as duration sets of `time.carrySecPerMetre` seconds per metre. `sides` is 2 for a unilateral exercise,
- * else 1.
+ * else 1. Every time constant must be a multiple of 0.5 s, so sums are exact in any order (DESIGN.md 4.10).
  * @param {TimedExercise} x
  * @param {import('../rules/load.mjs').Rules} R
  * @returns {number} seconds
  * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID when the exercise has no rep, duration or distance
- *   range to time, or a range is malformed. A carry by distance reads `time.carrySecPerMetre`, so `R.get` throws for
- *   it while the rules file lacks that key
+ *   range to time, or a range is malformed; RULES_INVALID as `snapRest`, when a time constant (`time.*` in seconds,
+ *   `superset.minRoundRestSec`) is not a number 0 or more in steps of 0.5, and for a carry by distance while the rules
+ *   define no `time.carrySecPerMetre` (DESIGN.md 6b and generator.md 2.8 give no pace for one) or it is not a number
+ *   0 or more in steps of 0.5
  */
 export function workSec(x, R) {
   requireObject(x, 'An exercise to time');
@@ -104,7 +107,7 @@ export function workSec(x, R) {
  * @param {import('../rules/load.mjs').Rules} R
  * @returns {number} seconds
  * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID on an unknown setup class, a missing or malformed
- *   set count, range or rest
+ *   set count, range or rest; RULES_INVALID as `workSec` and `snapRest`
  */
 export function singleSec(x, R) {
   const p = timeParams(R);
@@ -123,7 +126,8 @@ export function singleSec(x, R) {
  * @param {TimedExercise} b
  * @param {import('../rules/load.mjs').Rules} R
  * @returns {{sec: number, roundRestSec: number}}
- * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID as `singleSec`, and when a member has no rest
+ * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID as `singleSec`, and when a member has no rest;
+ *   RULES_INVALID as `singleSec`
  */
 export function pairSec(a, b, R) {
   return groupSec([a, b], timeParams(R));
@@ -138,7 +142,7 @@ export function pairSec(a, b, R) {
  * @param {import('../rules/load.mjs').Rules} R
  * @returns {number} seconds
  * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID as `singleSec` and `pairSec`, and when the session
- *   has no exercise list
+ *   has no exercise list; RULES_INVALID as `singleSec`
  */
 export function sessionSec(session, R) {
   requireObject(session, 'A session to time');
@@ -175,19 +179,50 @@ export function loggedMinutes(w) {
 }
 
 function timeParams(R) {
+  const seconds = (key) => halfSteps(R.get(key), key);
+  const transitionSec = R.get('time.transitionSec');
+  for (const [setup, sec] of Object.entries(transitionSec)) halfSteps(sec, 'time.transitionSec', `time.transitionSec.${setup}`);
   return {
-    generalWarmupSec: R.get('time.generalWarmupSec'),
-    warmupSetSec: R.get('time.warmupSetSec'),
-    transitionSec: R.get('time.transitionSec'),
-    setOverheadSec: R.get('time.setOverheadSec'),
-    secPerRep: R.get('time.secPerRep'),
-    unilateralSwitchSec: R.get('time.unilateralSwitchSec'),
-    changeoverSec: R.get('time.changeoverSec'),
-    minRoundRestSec: R.get('superset.minRoundRestSec'),
+    generalWarmupSec: seconds('time.generalWarmupSec'),
+    warmupSetSec: seconds('time.warmupSetSec'),
+    transitionSec,
+    setOverheadSec: seconds('time.setOverheadSec'),
+    secPerRep: seconds('time.secPerRep'),
+    unilateralSwitchSec: seconds('time.unilateralSwitchSec'),
+    changeoverSec: seconds('time.changeoverSec'),
+    minRoundRestSec: seconds('superset.minRoundRestSec'),
     grid: restGrid(R),
-    // Read only for a carry by distance: generator.md 2.8 defines no pace for one, so the rules file may not hold it.
-    carrySecPerMetre: () => R.get('time.carrySecPerMetre'),
+    // Read only for a carry by distance: DESIGN.md 6b defines no carry pace, so no rules file holds one yet.
+    carrySecPerMetre: () => carryPace(R),
   };
+}
+
+function carryPace(R) {
+  let pace;
+  try {
+    pace = R.get(CARRY_PACE_KEY);
+  } catch (error) {
+    if (error instanceof EngineError) throw error;
+    fail(
+      'RULES_INVALID',
+      `A carry prescribed by distance cannot be timed: the rules define no ${CARRY_PACE_KEY}, the seconds per metre `
+        + 'to time it by (DESIGN.md 6b has no such key, and generator.md 2.8 times reps and durations only).',
+      { key: CARRY_PACE_KEY },
+    );
+  }
+  return halfSteps(pace, CARRY_PACE_KEY, CARRY_PACE_KEY, 'seconds per metre');
+}
+
+function halfSteps(value, key, path = key, unit = 'seconds') {
+  if (!isFiniteNumber(value) || value < 0 || !Number.isInteger(2 * value)) {
+    fail(
+      'RULES_INVALID',
+      `The rules file's ${path} must be a number of ${unit}, 0 or more, in steps of 0.5, so the time model's sums are `
+        + `exact (DESIGN.md 4.10), not ${describe(value)}.`,
+      { key },
+    );
+  }
+  return value;
 }
 
 function restGrid(R) {
@@ -204,6 +239,12 @@ function restGrid(R) {
   const grid = [...values].filter((value) => value <= max).sort((a, b) => a - b);
   if (grid.length === 0) {
     fail('RULES_INVALID', `The rules file's rest.grid has no value at or below its max (${max} s).`, { key: 'rest.grid' });
+  }
+  const offStep = grid.find((value) => !Number.isInteger(2 * value));
+  if (offStep !== undefined) {
+    fail('RULES_INVALID', `The rules file's rest.grid holds ${offStep} s, which is not a multiple of 0.5 s (DESIGN.md 4.10).`, {
+      key: 'rest.grid',
+    });
   }
   return grid;
 }

@@ -381,15 +381,19 @@ function expectRejectedByRulesCheck(raw, key, says = []) {
   expectSays(text, says);
 }
 
-function expectProblems(raw, keys) {
-  const problems = checkRuleSources(raw, syntheticRegistry());
+/** checkRuleSources reports at least one problem; the problems name every key of `keys` and say `says`. */
+function expectProblems(raw, keys, says = [], registry = syntheticRegistry()) {
+  const problems = checkRuleSources(raw, registry);
   assert.ok(Array.isArray(problems), 'checkRuleSources returns an array');
-  assert.ok(problems.length >= keys.length, `expected at least ${keys.length} problem(s), got ${safeJson(problems)}`);
-  for (const key of keys) assert.ok(safeJson(problems).includes(key), `a problem names ${key}: ${safeJson(problems)}`);
+  const least = Math.max(1, keys.length);
+  assert.ok(problems.length >= least, `expected at least ${least} problem(s), got ${safeJson(problems)}`);
+  const text = safeJson(problems);
+  for (const key of keys) assert.ok(text.includes(key), `a problem names ${key}: ${text}`);
+  expectSays(text, says);
 }
 
-function expectNoProblems(raw) {
-  const problems = checkRuleSources(raw, syntheticRegistry());
+function expectNoProblems(raw, registry = syntheticRegistry()) {
+  const problems = checkRuleSources(raw, registry);
   assert.ok(Array.isArray(problems), 'checkRuleSources returns an array');
   assert.deepEqual(problems, []);
 }
@@ -749,6 +753,11 @@ const INVALID = [
   ['an empty unit', 'rest.ranges', (r) => {
     param(r, 'rest.ranges').unit = '';
   }, ['unit']],
+  // Text of only spaces passes the schema's minLength 1, so only the loader's own check rejects this unit, and the
+  // brief clause and dissent text of only spaces further down.
+  ['a unit of only spaces', 'sets.min', (r) => {
+    param(r, 'sets.min').unit = '   ';
+  }, ['unit']],
   ['a record with a field 6b does not define', 'sets.max', (r) => {
     param(r, 'sets.max').note = 'extra';
   }, ['note']],
@@ -799,6 +808,9 @@ const INVALID = [
   ['a brief key with an empty clause', 'fullBody.minExercises', (r) => {
     param(r, 'fullBody.minExercises').brief = '';
   }, ['brief']],
+  ['a brief key whose clause is only spaces', 'fullBody.coverage', (r) => {
+    param(r, 'fullBody.coverage').brief = '  ';
+  }, ['brief']],
   ['a platform key without a PLATFORM-FACTS id', 'startingLoad.lbPerKg', (r) => {
     param(r, 'startingLoad.lbPerKg').facts = [];
   }, ['facts']],
@@ -806,6 +818,9 @@ const INVALID = [
   // Dissent ({text, sources (at least 1)} or null).
   ['a dissent without sources', 'volume.bands', (r) => {
     param(r, 'volume.bands').dissent = { text: 'Some argue for more sets.', sources: [] };
+  }, ['dissent']],
+  ['a dissent whose text is only spaces', 'volume.bands', (r) => {
+    param(r, 'volume.bands').dissent = { text: '  ', sources: [DISSENT_SOURCE] };
   }, ['dissent']],
   ['a dissent of two lines', 'volume.bands', (r) => {
     param(r, 'volume.bands').dissent = { text: 'Some argue\nfor more sets.', sources: [DISSENT_SOURCE] };
@@ -1101,6 +1116,13 @@ const INVALID = [
   ['a generated date with month 13', 'generated', (r) => {
     r.generated = '2026-13-01';
   }],
+  // The schema's date pattern accepts these two; rules.schema.json's date is a "Calendar date", which they are not.
+  ['a generated date of 30 February', 'generated', (r) => {
+    r.generated = '2026-02-30';
+  }, ['2026-02-30']],
+  ['a generated date of 29 February in a year that is not a leap year', 'generated', (r) => {
+    r.generated = '2026-02-29';
+  }, ['2026-02-29']],
   ['no generated date', 'generated', (r) => delete r.generated],
   ['a top-level field 6b does not define', 'comment', (r) => {
     r.comment = 'tuned by hand';
@@ -1332,6 +1354,9 @@ describe('loadRules: valid edge values load', () => {
     ['a platform key with a confidence', (r) => {
       param(r, 'startingLoad.lbPerKg').confidence = 'high';
     }, (rules) => assert.equal(rules.meta('startingLoad.lbPerKg').confidence, 'high')],
+    ['a generated date of 29 February in a leap year', (r) => {
+      r.generated = '2024-02-29';
+    }, (rules) => assert.equal(rules.version, '1.0.0')],
     ['a forbidden character and a markup marker that no rules text uses', (r) => {
       param(r, 'notes.forbiddenChars').value = ['@', '~'];
       param(r, 'notes.markupMarkers').value = ['**', '__', '#', '`', '~~'];
@@ -1384,6 +1409,49 @@ describe('the rules-file check of sources, confidence and rationale (R-06-002, D
     }), 'effort.dropoffHard', ['rationale']);
   });
 
+  // 6b: a heuristic is "an evidence question without a verified source", and its rationale "says so"; the premise row
+  // and 16.4 item 14 call this "labelled unverified" (R-02-024, R-05-052). These rationales are not empty, but two say
+  // nothing of the kind and one says the opposite.
+  const UNLABELLED_HEURISTICS = [
+    ['a heuristic key whose rationale does not say the value is unverified', 'premise.loadManagement', (r) => {
+      param(r, 'premise.loadManagement').rationale = 'Chosen from common coaching practice.';
+    }],
+    ['a heuristic key whose rationale calls the value verified', 'effort.dropoffHard', (r) => {
+      param(r, 'effort.dropoffHard').rationale = 'Verified in coaching practice; a common threshold.';
+    }],
+    ['an evidence-dependent key turned heuristic whose rationale does not say the value is unverified', 'volume.bands', (r) => {
+      Object.assign(param(r, 'volume.bands'), {
+        kind: 'heuristic',
+        confidence: 'low',
+        sources: [UNVERIFIED],
+        rationale: 'Chosen from common coaching practice.',
+      });
+    }],
+  ];
+
+  for (const [name, key, change] of UNLABELLED_HEURISTICS) {
+    test(name, () => {
+      expectRejectedByRulesCheck(withChange(change), key, ['rationale', /verified/i]);
+    });
+  }
+
+  // The same label in other words: anywhere and in any case, "not verified", and 6b's own "without a verified source".
+  const LABELLED_HEURISTICS = [
+    ['in lower case after the reason', 'effort.dropoffHard', 'Chosen from common coaching practice; unverified until a registry source confirms it.'],
+    ['as "not verified"', 'effort.dropoffHard', 'Not verified: chosen from common coaching practice.'],
+    ['in the words of 6b', 'premise.loadManagement', 'A coaching premise without a verified source, kept as a heuristic.'],
+  ];
+
+  for (const [name, key, rationale] of LABELLED_HEURISTICS) {
+    test(`a heuristic key whose rationale says the value is unverified ${name} passes`, () => {
+      const raw = withChange((r) => {
+        param(r, key).rationale = rationale;
+      });
+      assert.equal(load(raw).meta(key).rationale, rationale);
+      expectNoProblems(raw);
+    });
+  }
+
   test('an engineering key without a rationale', () => {
     expectRejectedByRulesCheck(withChange((r) => {
       param(r, 'time.secPerRep').rationale = '';
@@ -1414,41 +1482,70 @@ describe('checkRuleSources', () => {
     expectNoProblems(structuredClone(FIXTURE));
   });
 
+  // Each problem names the key and what failed (as `says` of expectRulesInvalid): the cited id that does not exist or
+  // is not a verified claim.
   const PROBLEMS = [
     ['an evidence key citing an unknown source', 'volume.credit', (r) => {
       param(r, 'volume.credit').sources = ['SRC-nosuch-2020#1'];
-    }],
+    }, ['SRC-nosuch-2020#1']],
     ['an evidence key citing an unknown claim of a known source', 'volume.credit', (r) => {
       param(r, 'volume.credit').sources = ['SRC-fixture-2026#9'];
-    }],
+    }, ['SRC-fixture-2026#9']],
     ['an evidence key citing an unverified claim', 'volume.credit', (r) => {
       param(r, 'volume.credit').sources = [UNVERIFIED];
-    }],
+    }, [UNVERIFIED]],
     ['an evidence key citing a refuted claim', 'volume.credit', (r) => {
       param(r, 'volume.credit').sources = [REFUTED];
-    }],
+    }, [REFUTED]],
     ['an evidence key citing a verified and an unverified claim', 'volume.credit', (r) => {
       param(r, 'volume.credit').sources = [VERIFIED, UNVERIFIED];
-    }],
+    }, [UNVERIFIED]],
+    // R-03-002: an evidence key cites at least one verified claim id, and a whole source is not a claim.
+    ['an evidence key citing only a whole source by its id', 'volume.credit', (r) => {
+      param(r, 'volume.credit').sources = ['SRC-fixture-2026'];
+    }, [/verified/i]],
     ['a heuristic key citing an unknown claim', 'premise.loadManagement', (r) => {
       param(r, 'premise.loadManagement').sources = ['SRC-fixture-2026#9'];
-    }],
+    }, ['SRC-fixture-2026#9']],
     ['an engineering key citing an unknown source', 'time.secPerRep', (r) => {
       param(r, 'time.secPerRep').sources = ['SRC-nosuch-2020'];
-    }],
+    }, ['SRC-nosuch-2020']],
     ['a brief key citing an unknown claim', 'fullBody.coverage', (r) => {
       param(r, 'fullBody.coverage').sources = ['SRC-nosuch-2020#4'];
-    }],
+    }, ['SRC-nosuch-2020#4']],
     ['a dissent whose only source does not exist', 'volume.bands', (r) => {
       param(r, 'volume.bands').dissent = { text: 'Some argue for more sets.', sources: ['SRC-nosuch-2021#1'] };
-    }],
+    }, ['SRC-nosuch-2021#1']],
+    // 4.8: checkRuleSources itself checks that every dissent cites at least one id, not only the schema at load.
+    ['a dissent that cites no source', 'volume.bands', (r) => {
+      param(r, 'volume.bands').dissent = { text: 'Some argue for more sets.', sources: [] };
+    }, ['dissent']],
   ];
 
-  for (const [name, key, change] of PROBLEMS) {
+  for (const [name, key, change, says] of PROBLEMS) {
     test(`reports ${name}`, () => {
-      expectProblems(withChange(change), [key]);
+      expectProblems(withChange(change), [key], says);
     });
   }
+
+  // 6b: sources "must exist in the registry version named at the top" (registryVersion), which a registry of another
+  // version cannot show. The problem names the field and both versions.
+  for (const [named, actual] of [['1.0.0', '1.0.1'], ['1.1.0', '1.0.0']]) {
+    test(`reports a rules file naming registry ${named} checked against registry ${actual}`, () => {
+      const raw = withChange((r) => {
+        r.registryVersion = named;
+      });
+      const registry = { ...syntheticRegistry(), registry_version: actual };
+      expectProblems(raw, [], [/registryVersion|registry_version/, named, actual], registry);
+    });
+  }
+
+  test('accepts a registry of the version the rules file names, other than 1.0.0', () => {
+    const raw = withChange((r) => {
+      r.registryVersion = '1.2.0';
+    });
+    expectNoProblems(raw, { ...syntheticRegistry(), registry_version: '1.2.0' });
+  });
 
   const ACCEPTED = [
     ['a heuristic key citing an unverified claim', (r) => {

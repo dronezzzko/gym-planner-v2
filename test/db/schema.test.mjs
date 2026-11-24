@@ -1,8 +1,9 @@
-// Tests for engine/db/load.mjs (loadTaxonomy, loadDatabase) and the db-validate checks V1 (manifest, entry schema,
-// slices, stray files) and V2 (taxonomy self-check [TAX T1]), on loaded files and through the db-validate script, which
-// reports a taxonomy or database that does not load under V2 or V1 instead of throwing: DESIGN.md 4.16 and 6a,
-// docs/design/taxonomy-and-mapping.md T1 and section 7 item 1, REQUIREMENTS R-05-006, R-05-010, R-05-080, R-05-081,
-// R-05-092. Expected results come from the design documents, never from the implementation.
+// Tests for engine/db/load.mjs (loadTaxonomy, loadDatabase, including the runtime load's refusal of an invalid
+// database) and the db-validate checks V1 (manifest, entry schema, slices, stray files) and V2 (taxonomy self-check
+// [TAX T1]), on loaded files and through the db-validate script, which reports a taxonomy or database that does not
+// load under V2 or V1 instead of throwing: DESIGN.md 4.16, 6a and 14.1, docs/design/taxonomy-and-mapping.md T1 and
+// section 7 item 1, REQUIREMENTS R-05-006, R-05-008, R-05-010, R-05-080, R-05-081, R-05-092. Expected results come from
+// the design documents, never from the implementation.
 
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { loadDatabase, loadTaxonomy } from '../../engine/db/load.mjs';
 import { validateDatabase } from '../../engine/db/validate.mjs';
 import * as validateModule from '../../engine/db/validate.mjs';
+import { EngineError } from '../../engine/util/errors.mjs';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Toy-database harness. S3-03 owns these test files and test/fixtures/db/ but no helper module, so every test/db file
@@ -563,6 +565,153 @@ describe('loadDatabase', () => {
     } finally {
       process.chdir(before);
     }
+  });
+});
+
+// DESIGN.md 4.16 "Throws: DB_INVALID (exit 3 when the runtime loader meets an invalid database; db-validate reports and
+// exits 1)". The design does not list the runtime load's checks; these tests read "invalid" as files failing their
+// schemas (V1: manifest.schema.json, and exercise.schema.json per entry) or entries that are not the release the
+// manifest records (V12's contentHash, R-05-008), since S3-12 records a release only after a full db-validate passes
+// (14.1). The --checks loop (allowPending) must still load entries whose release is not recorded yet, because slice
+// authors work against S3-01's placeholder release and never run V12 (14.1), and a schema-invalid entry, so V1 can name
+// each failing entry while the loop's other checks run (6a, R-05-080); nothing in the design says that loop must load a
+// manifest failing its schema. `verify: false` is the load db-validate uses (engine/db/load.mjs; not in 4.16's
+// signature).
+const BASE_HASH = databaseHash(BASE);
+const PLACEHOLDER_HASH = `sha256:${'0'.repeat(64)}`;
+const recordedRelease = (hash) => (m) => ({ ...m, contentHash: hash, releases: [{ databaseVersion: m.databaseVersion, contentHash: hash }] });
+const RUNTIME_LOAD_CASES = [
+  {
+    name: 'an entry missing a required field (V1, R-05-006)',
+    check: 'V1',
+    entries: () => baseWith((list, e) => { delete e('push_up').fatigue; }),
+    loaderNames: ['push_up'],
+    reportNames: ['push_up'],
+  },
+  {
+    name: 'a wrongly typed entry field (V1)',
+    check: 'V1',
+    entries: () => baseWith((list, e) => { e('crunch').unilateral = 'no'; }),
+    loaderNames: ['crunch'],
+    reportNames: ['crunch'],
+  },
+  {
+    name: 'an entry whose Hevy block is neither resolved nor flagged unresolved (V1, R-05-092)',
+    check: 'V1',
+    entries: () => baseWith((list, e) => { e('dead_bug').hevy = { status: 'pending' }; }),
+    loaderNames: ['dead_bug'],
+    reportNames: ['dead_bug'],
+  },
+  {
+    name: 'a manifest whose registryVersion is not MAJOR.MINOR.PATCH (V1)',
+    check: 'V1',
+    manifest: (m) => ({ ...m, registryVersion: '1.0' }),
+    loaderNames: ['manifest', 'registryVersion'],
+    reportNames: ['manifest', 'registryVersion'],
+    checksLoopMayRefuse: true,
+  },
+  {
+    name: 'a manifest with a property its schema does not declare (V1)',
+    check: 'V1',
+    manifest: (m) => ({ ...m, builtBy: 'S3-12' }),
+    loaderNames: ['manifest', 'builtBy'],
+    reportNames: ['manifest', 'builtBy'],
+    checksLoopMayRefuse: true,
+  },
+  {
+    name: 'entries changed after their release was recorded (V12, R-05-008)',
+    check: 'V12',
+    entries: () => baseWith((list, e) => { e('crunch').coaching.cues[1] = 'Exhale as you curl up'; }),
+    manifest: recordedRelease(BASE_HASH),
+    loaderNames: ['manifest'],
+    reportNames: ['contentHash'],
+  },
+  {
+    name: 'the placeholder release S3-01 records before the first release (V12)',
+    check: 'V12',
+    manifest: recordedRelease(PLACEHOLDER_HASH),
+    loaderNames: ['manifest'],
+    reportNames: ['contentHash'],
+  },
+];
+
+/** Writes the case's toy database: {written, entries}. */
+function writeCase(c) {
+  const entries = c.entries ? c.entries() : clone(BASE);
+  return { written: writeDb({ entries, manifest: c.manifest }), entries };
+}
+
+/** DESIGN.md 4 and 5.1: an EngineError with code DB_INVALID and exit 3, whose message or details name every token. */
+function expectDbInvalid(error, tokens, label) {
+  assert.ok(error, `${label}: loadDatabase throws`);
+  assert.ok(error instanceof EngineError, `${label}: an EngineError, not ${error?.name}: ${error?.message}`);
+  assert.equal(error.code, 'DB_INVALID', `${label}: ${errorText(error)}`);
+  assert.equal(error.exit, 3, `${label}: DB_INVALID is exit 3`);
+  for (const token of tokens) assert.ok(namesId(errorText(error), token), `${label}: the error names ${token}: ${errorText(error)}`);
+}
+
+/** The entries loaded as they are, with the hash of DESIGN.md 6a whatever the manifest records. */
+function expectLoaded(db, entries) {
+  assert.equal(db.hash, databaseHash(entries));
+  assert.equal(db.entries.size, entries.length);
+  for (const entry of entries) assert.deepEqual(db.entries.get(entry.id), entry);
+}
+
+describe('loadDatabase: the runtime load refuses an invalid database (DESIGN.md 4.16 "Throws")', () => {
+  for (const c of RUNTIME_LOAD_CASES) {
+    test(`throws DB_INVALID (exit 3) on ${c.name}, naming ${c.loaderNames.join(' and ')}`, async () => {
+      const { written, entries } = writeCase(c);
+      assert.equal(written.manifest.contentHash === databaseHash(entries), c.check === 'V1', 'test setup: only a V12 case records another hash');
+      const paths = pathsFor(written.root);
+      const taxonomy = await loadTaxonomy(paths);
+      expectDbInvalid(await captureError(() => loadDatabase(paths, taxonomy)), c.loaderNames, 'without options');
+      expectDbInvalid(await captureError(() => loadDatabase(paths, taxonomy, { allowPending: false })), c.loaderNames, 'allowPending false');
+    });
+
+    test(`db-validate reports ${c.name} as a ${c.check} error and does not pass, instead of throwing`, async () => {
+      const result = await runScript({ written: writeCase(c).written });
+      expectReported(result);
+      assert.equal(result.report.pass, false);
+      const hits = findProblems(result.report.errors, c.check).filter((p) => c.reportNames.every((token) => namesId(p, token)));
+      assert.ok(hits.length > 0, `a ${c.check} error naming ${c.reportNames.join(' and ')}: ${show(result.report.errors)}`);
+      const holds = c.check === 'V1' ? 'V12' : 'V1';
+      assert.deepEqual(
+        findProblems(result.report.errors, holds),
+        [],
+        `${holds} holds on these files, so the report loads them and ${holds} does not fail: ${show(result.report.errors)}`,
+      );
+    });
+
+    test(`verify false (db-validate's load) loads ${c.name} and hashes the entries as they are`, async () => {
+      const { written, entries } = writeCase(c);
+      const paths = pathsFor(written.root);
+      expectLoaded(await loadDatabase(paths, await loadTaxonomy(paths), { verify: false }), entries);
+    });
+
+    if (!c.checksLoopMayRefuse) {
+      test(`the --checks loop (allowPending) loads ${c.name}`, async () => {
+        const { written, entries } = writeCase(c);
+        const paths = pathsFor(written.root);
+        const db = await loadDatabase(paths, await loadTaxonomy(paths), { allowPending: true });
+        expectLoaded(db, entries);
+        assert.deepEqual([...(db.pending ?? [])], []);
+      });
+    }
+  }
+
+  test('two entries failing exercise.schema.json: the runtime load refuses them, and db-validate names each (R-05-080)', async () => {
+    const entries = baseWith((list, e) => {
+      delete e('push_up').fatigue;
+      e('crunch').unilateral = 'no';
+    });
+    const written = writeDb({ entries });
+    const paths = pathsFor(written.root);
+    const error = await captureError(async () => loadDatabase(paths, await loadTaxonomy(paths)));
+    expectDbInvalid(error, [], 'without options');
+    assert.ok(['push_up', 'crunch'].some((id) => namesId(errorText(error), id)), `the error names a failing entry: ${errorText(error)}`);
+    const result = await runScript({ written });
+    expectReported(result);
+    for (const id of ['push_up', 'crunch']) expectError(result, 'V1', id);
   });
 });
 

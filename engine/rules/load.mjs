@@ -27,6 +27,11 @@ const OBJECT_LEVEL_KEYWORDS = new Set([
 ]);
 const MAX_LISTED_PROBLEMS = 50;
 const COACHING_KINDS = new Set(['evidence', 'heuristic', 'brief']);
+const UNVERIFIED_WORD = /\b(?:un|non)-?verif/i;
+const VERIFY_WORD = /\bverif/i;
+const NEGATION_BEFORE_VERIFY = /\b(?:no|not|none|nor|neither|never|nothing|without|cannot|until|absent|absence|awaiting|(?:yet|remains?) to)\b|n['’]t\b/i;
+const NEGATION_AROUND_VERIFY = /\b(?:pending|lack(?:s|ed|ing)?|missing|outstanding)\b/i;
+const SENTENCE_END = /[.;:!?](?:\s+|$)/;
 const VERIFIED = 'verified';
 const SOURCE_CHECK = 'V10';
 const REGISTRY_VERSION_FIELD = 'registryVersion';
@@ -540,6 +545,14 @@ function recordProblems(parameters) {
     if (kind === 'heuristic' && record.confidence !== null && record.confidence !== 'low') {
       report(['confidence'], 'CONFIDENCE', `is ${record.confidence}, but ${key} is a heuristic (no verified source yet), so its confidence is low (DESIGN.md 6b).`);
     }
+    if (kind === 'heuristic' && !isBlank(record.rationale) && !saysUnverified(record.rationale)) {
+      report(
+        ['rationale'],
+        'UNVERIFIED_LABEL',
+        `does not say that the value is unverified; ${key} is a heuristic (no verified source yet), and a heuristic's rationale ` +
+          'says so, for example "Unverified: no verified source sets this value." (DESIGN.md 6b, R-02-024).',
+      );
+    }
     if (kind === 'brief' && isBlank(record.brief)) {
       report(['brief'], 'BRIEF_CLAUSE', `is blank, but ${key} is fixed by the brief, so brief names the clause, for example "§6 Volume" (DESIGN.md 6b).`);
     }
@@ -1033,6 +1046,17 @@ function isPlainObject(value) {
 
 function isBlank(text) {
   return typeof text !== 'string' || text.trim() === '';
+}
+
+// 6b fixes no wording for a heuristic's label, so any sentence that negates "verified" says so.
+function saysUnverified(text) {
+  if (UNVERIFIED_WORD.test(text)) return true;
+  return text.split(SENTENCE_END).some((sentence) => {
+    if (!VERIFY_WORD.test(sentence)) return false;
+    if (NEGATION_AROUND_VERIFY.test(sentence)) return true;
+    const negation = NEGATION_BEFORE_VERIFY.exec(sentence);
+    return negation !== null && VERIFY_WORD.test(sentence.slice(negation.index + negation[0].length));
+  });
 }
 
 function listOf(value) {

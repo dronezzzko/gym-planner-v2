@@ -14,6 +14,7 @@ const TEMP_NAME_ATTEMPTS = 100;
 const DEFAULT_FILE_MODE = 0o666;
 const LOCK_FILE = '.lock';
 const TAKEOVER_SUFFIX = '.takeover';
+const PROBE_SUFFIX = '.probe';
 const LOCK_STALE_MS = 10 * 60 * 1000;
 const LOCK_ATTEMPTS = 3;
 const ATOMIC_FS_METHODS = [
@@ -154,9 +155,10 @@ export function writeTextAtomic(absPath, text, opts = {}) {
  * Runs `fn` holding `<dir>/.lock`, created with `wx`. A lock file last modified at least 10 minutes ago is stale. One
  * command at a time takes a stale lock over, holding `<dir>/.lock.takeover` (also `wx`, and stale after 10 minutes
  * too): it checks the lock again, moves it aside under a name of its own, deletes it if it is still stale there and
- * otherwise puts it back and refuses. The lock is removed afterwards only if it is still this call's. Staleness is
- * measured on the operating-system clock, the clock that stamps the lock file's modification time; a command's
- * injected clock, which tests move, never decides it.
+ * otherwise puts it back and refuses. The lock is removed afterwards only if it is still this call's. A lock's age is
+ * the modification time of a probe file the call creates beside it (and deletes at once) minus the lock's own: both
+ * times come from the file system that stamps them, so neither the process clock nor a command's injected clock
+ * decides staleness (section 4.1: the utilities never read the clock).
  * @template T
  * @param {string} dir
  * @param {() => Promise<T> | T} fn
@@ -345,11 +347,32 @@ function tryCreateLock(lockPath, body) {
 }
 
 function lockAgeMs(file) {
+  let modifiedMs;
   try {
-    return Date.now() - Math.floor(fs.statSync(file).mtimeMs);
+    modifiedMs = Math.floor(fs.statSync(file).mtimeMs);
   } catch (error) {
     if (error?.code === 'ENOENT') return null;
     throw error;
+  }
+  return fileSystemNowMs(path.dirname(file)) - modifiedMs;
+}
+
+function fileSystemNowMs(dir) {
+  for (let attempt = 1; ; attempt += 1) {
+    const probe = path.join(dir, `${LOCK_FILE}.${nextToken()}${PROBE_SUFFIX}`);
+    let fd;
+    try {
+      fd = fs.openSync(probe, 'wx');
+    } catch (error) {
+      if (error?.code !== 'EEXIST' || attempt >= TEMP_NAME_ATTEMPTS) throw error;
+      continue;
+    }
+    try {
+      return Math.floor(fs.fstatSync(fd).mtimeMs);
+    } finally {
+      fs.closeSync(fd);
+      removeQuietly(fs, probe);
+    }
   }
 }
 

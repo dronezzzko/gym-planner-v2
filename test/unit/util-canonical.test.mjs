@@ -205,6 +205,33 @@ describe('canonicalJson', () => {
     }
   });
 
+  test('names where the non-finite number sits in details.path, and gives the bug exit 70', () => {
+    const cases = [
+      [{ load: NaN }, ['load']],
+      [[1, Infinity], ['1']],
+      [{ sets: [{ kg: 60 }, { kg: 60 }, { kg: -Infinity }] }, ['sets', '2', 'kg']],
+      [{ deep: { list: [0, NaN] } }, ['deep', 'list', '1']],
+    ];
+    for (const [value, steps] of cases) {
+      assert.throws(
+        () => canonicalJson(value),
+        (err) => {
+          engineError('NON_FINITE_NUMBER')(err);
+          assert.equal(err.exit, 70);
+          const where = err.details?.path;
+          assert.equal(typeof where, 'string', `details.path is missing: ${JSON.stringify(err.details)}`);
+          let from = 0;
+          for (const step of steps) {
+            const at = where.indexOf(step, from);
+            assert.ok(at >= 0, `details.path ${where} does not name ${steps.join(' > ')}`);
+            from = at + step.length;
+          }
+          return true;
+        },
+      );
+    }
+  });
+
   test('gives the same text whatever the insertion order', () => {
     const first = { name: 'Bench', sets: [{ reps: 8, kg: 60 }], meta: { b: 2, a: 1 } };
     const second = { meta: { a: 1, b: 2 }, sets: [{ kg: 60, reps: 8 }], name: 'Bench' };
