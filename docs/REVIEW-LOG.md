@@ -33,3 +33,112 @@ correctness and safety findings are fixed). Each line: finding id, then the prob
 - COR-24: When the key is in HEVY_API_KEY, every Bash or PowerShell command Claude runs inherits it, so 'env', 'printenv' or 'node -e "console.log(process.env)"' would print it into the conversation. Th
 - COR-25: The fixture database in the generator design's Appendix A uses tags that are not in 6a's closed movementTags list (squat, leg_press, row, vertical_pull, curl, face_pull, reverse_fly, anti_exte
 - COR-27: The 6c plan-file example contradicts itself. The head track's rx.target is 7, while this version's only changelog item is LOAD_UP from target 10 to 6, the bottom of 6-10, as progression.target
+
+## Stages 3-4 foundation package reviews (2026-11-24, workflow wf_1fa0829c-b0d)
+
+- S4-01 S4-01-T3 test/unit/util-fsx.test.mjs: The 'CRLF hashing equality' test that 4.1 asks for cannot fail. CR is JSON whitespace, so JSON.parse gives the same value with or without the normalisation. Sever
+- S4-01 S4-01-T4 test/unit/util-fsx.test.mjs: The util tests never exercise the atomic writer's permission handling, which keeps .secrets/hevy.env at 0600 (section 2). Three behaviours are untested: the expli
+- S4-01 S4-01-T5 test/unit/util-fsx.test.mjs: The tests check the 10-minute threshold but not the rest of withLock's stale-takeover protocol: the .lock.takeover guard that allows one takeover at a time, the c
+- S4-01 S4-01-I1 engine/util/fsx.mjs: withLock creates any missing folder (mkdir -p). An unknown plan id therefore leaves an empty plans/<id>/ behind. A caller that passes an unvalidated id would create a loc
+- S4-01 S4-01-I2 engine/util/fsx.mjs: readJson rethrows any read error other than ENOENT, ENOTDIR and EISDIR unchanged. An unreadable input file (EACCES, EPERM) therefore surfaces as exit 70 INTERNAL, the exi
+- S4-01 S4-01-I3 engine/util/fsx.mjs: writeJsonAtomic silently writes NaN and ±Infinity as null, while canonicalJson refuses them with NON_FINITE_NUMBER ('nothing was saved or sent'). A NaN load in a draft, c
+- S4-01 S4-01-I4 engine/util/fsx.mjs: readJson, writeJsonAtomic, writeTextAtomic and withLock accept a relative path and resolve it against process.cwd(). A caller's mistake then silently makes the engine dep
+- S4-01 S4-01-I5 engine/util/fsx.mjs: On Windows, only EPERM and EBUSY renames are retried, as section 2 specifies. graceful-fs, the common Windows fs shim, also retries EACCES, which suggests EACCES also occ
+- S3-01 S301-T2 test/db/schema.test.mjs: T1_CASES cover every case listed in TAX 7 item 1, but several T1 rules have no failing test. (1) hevy.muscleGroups or hevy.equipment drifting from Hevy's 20 and 9 valu
+- S3-01 S301-T3 test/db/schema.test.mjs: Before S3-12, no test checks the shipped data/exercises/manifest.json. Every V1 and V12 test writes its own toy manifest, and shipped.test.mjs cannot pass until the wh
+- S3-01 S301-I1 schemas/taxonomy.schema.json: hevy.equipmentToItem has no required keys, and neither the schema nor T1 checks that it covers Hevy's 9 equipment values. If a value were dropped, T12 (history eq
+- S3-01 S301-I2 data/exercises/manifest.json: The placeholder release {databaseVersion 0.1.0, contentHash = contentHash([])} is a real-looking release record for an empty database that was never released. DES
+- S3-01 S301-I3 schemas/manifest.schema.json: The releasedIds description says the ids are 'sorted', but neither the schema nor V12 checks the order. The description also leaves out half of V12's stable-id ru
+- S4-17 S4-17R-03 test/unit/fake-hevy.test.mjs: The test never imports the exported createFakeClock (it uses its own clock), so the refusals the README documents for it are untested: a start time without Z or
+- S4-17 S4-17R-04 test/unit/fake-hevy.test.mjs: No test moves one fake's clock across the seeded timeline, which the README's 'Time and the seeds' section defines and the incremental-sync tests (S4-04) rely o
+- S4-17 S4-17R-05 test/unit/fake-hevy.test.mjs: The README promises 'The same seed and the same calls give the same ids and timestamps, byte for byte', and the simulator (DESIGN 12.2) depends on it. No test r
+- S4-17 S4-17R-06 test/unit/fake-hevy.test.mjs: Some assertions are weak or circular. (a) The logWorkout test copies workout.title from the response into its expected object after checking only that it is a s
+- S4-17 S4-17R-07 test/unit/fake-hevy.test.mjs: Other documented behaviours have no test: the recorded body is the raw text for a non-JSON body and null for an empty one; applyThenEmpty on a failing write ans
+- S4-17 S4-17R-08 test/fake-hevy/state.mjs: logWorkout with a routineId the account never had stores a workout pointing at that id and raises no error, although the README says every control operation throws
+- S4-17 S4-17R-09 test/fake-hevy/state.mjs: Whenever updateRoutineValues is on, logWorkout sets the routine's updated_at to the workout's created_at plus 300 ms, even if no value changed (every exercise range
+- S4-17 S4-17R-10 test/helpers/temp-state.mjs: cleanup() sets `cleaned` before rmSync runs. If rmSync throws (EBUSY or EPERM on Windows while a child process holds a file, or a permission problem), the state
+- S4-17 S4-17R-11 test/helpers/run-cli.mjs: runCli writes `input` to the child's stdin without an 'error' listener. If the child exits before reading an input larger than the pipe buffer, the resulting EPIPE
+- S4-17 S4-17R-12 test/fake-hevy/server.mjs: A recorded request keeps only whether an api-key header was present. The end-to-end privacy check (DESIGN 13.3: no request contains the test key) therefore cannot
+- S4-17 S4-17R-13 test/fake-hevy/README.md: Three status labels claim more evidence than exists. (a) 'No deletes, workout writes, measurement writes or pinned notes through HTTP | documented': Hevy documents
+- S4-17 S4-17R-14 test/fake-hevy/README.md: The README says that with noStateDir any request 'goes to the fake, never to Hevy'. The helper guarantees only the environment: a loopback HEVY_BASE_URL and a test
+- S4-17 S4-17R-15 test/fake-hevy/state.mjs: A FakeClock whose now() has no zone is accepted when the fake is created and fails only at the first request, as a 500 'Internal Server Error' with a stack trace on
+- S4-17 S4-17R-16 test/helpers/temp-state.mjs: readJson strips a byte-order mark using a raw, invisible U+FEFF character inside the regex literal. It works, but reviewers cannot see it, and an editor or forma
+- S4-17 S4-17R-17 test/fake-hevy/server.mjs: When a fault's path is a RegExp with the g or y flag, pattern.test keeps state between calls (lastIndex), so the fault matches only every other request.
+- S4-17 S4-17R-18 test/fake-hevy/state.mjs: DESIGN 12.1 says Hevy's automatic update gives fixed exercises 'the logged weight and reps by set index'. The fake also copies duration_seconds, distance_meters and
+- S3-02 S3-02-R04 engine/db/validate.mjs: validate.mjs imports S4-12's renderer and S4-08's loader with a top-level await when the module loads, not lazily inside the check as DESIGN 14.1 describes. This caus
+- S3-02 S3-02-R06 test/db/notes-budget.test.mjs: V8's worst-case render has one test, and it accepts 'pending' while engine/notes/render.mjs is absent. Nothing tests the NOTE_NO_ROOM_FOR_STOP warning, which 6
+- S3-02 S3-02-R07 test/db/schema.test.mjs: Several implemented branches are not pinned by any test. I checked each by probe and each worked: SLICE_UNSORTED (6a 'entries sorted by id'), SLICE_SHAPE (extra or m
+- S3-02 S3-02-R08 test/db/schema.test.mjs: Some assertions are more permissive than the runs need. The V1 entry, slice and stray-file cases pass loadOk:true, so a DB_INVALID from the loader that names the id
+- S3-02 S3-02-R09 engine/db/validate.mjs: Windows portability: only dot-files in data/exercises/ are treated as harmless (HIDDEN_FILE warning). The metadata files Windows Explorer writes (Thumbs.db, desktop.i
+- S3-02 S3-02-R10 engine/db/validate.mjs: V3 accepts any stated equipment.loadClass on any equipment class. For example, a dumbbell or cable entry may state 'barbell', and its smallestStep is then checked aga
+- S3-02 S3-02-R11 engine/db/validate.mjs: Three messaging and report nits. (a) relative() resolves paths against REPOSITORY_ROOT rather than the run's root, so for another root a message names only the basena
+- S3-02 S3-02-R12 engine/util/json-schema.mjs: validateJson does not check the types of keyword values. A draft-4 style `exclusiveMinimum: true` is silently misread, `required: "ab"` requires properties 'a' a
+- S3-02 S3-02-R13 engine/db/validate.mjs: V8 tries every caution of every stressed region, but plans use only the first caution of a region (6a), and level 3 keeps one caution chosen by region (10.2). A longe
+- S4-02 S4-02-R3 engine/hevy/key.mjs: loadKey follows a symbolic link at .secrets/hevy.env, so it accepts a key from a file outside the state folders. The inbox side refuses links. DESIGN 4.2 says 'Never: acc
+- S4-02 S4-02-R4 engine/hevy/key.mjs: A UTF-16 secrets file gives FILE_NO_KEY_LINE. Windows PowerShell 5.1's '>' and Out-File write UTF-16LE with a BOM by default. The user then sees a correct HEVY_API_KEY= l
+- S4-02 S4-02-R5 engine/hevy/key.mjs: loadKey returns implausible keys without checking them. Two consequences: (a) a key written with cmd.exe quotes keeps its quotes and is rejected by Hevy even though the k
+- S4-02 S4-02-R6 engine/hevy/key.mjs: createKeyFile and wipeStaleInbox throw plain file-system Errors that their JSDoc does not document. At the CLI these become INTERNAL exit 70 ('a bug'). Because doctor, co
+- S4-02 S4-02-R7 test/unit/key.test.mjs: Non-regular entries at the key-file path are barely tested; only a folder named hevy.env is. Nothing pins two properties: a symlink at .secrets/hevy.env is never writt
+- S4-02 S4-02-R8 test/unit/key.test.mjs: Several behaviours that the implementation documents and Windows users will meet are untested: a UTF-8 BOM in hevy.env or the inbox, a trailing '# comment', spaces aro
+- S4-02 S4-02-R9 test/unit/key.test.mjs: No test runs the no-hard-link fallback. When linkSync fails with anything but EEXIST (FAT32 or exFAT drives, some network shares), createExclusive falls back to writeI
+- S4-02 S4-02-R10 test/unit/key.test.mjs: Weak exit-code assertions: every KEY_INBOX_MISSING and KEY_IMPLAUSIBLE check accepts any exit from 1 to 6, and the empty-inbox test accepts either code. A change of t
+- S4-18 S4-18-R04 test/sim/simulate.mjs: A missed session is skipped, not made up (header lines 10-11; k advances on every planned training day, lines 1204-1211 and 1328-1334). The plan's own routine note tel
+- S4-18 S4-18-R05 test/sim/behaviours.mjs: Latent strength keeps compounding through a layoff and through missed weeks: growthFactor removes only stall-window days (lines 421-431). A simulated lifter who retu
+- S4-18 S4-18-R06 test/sim/simulate.mjs: Latent e1RM is kept per template (header lines 23-24), while 12.2 says 'a latent e1RM per track'. Because of this, `stallTracks` naming one of two tracks of a template
+- S4-18 S4-18-R07 test/sim/behaviours.mjs: Op-level validation is incomplete, although the JSDoc says 'one with a missing or mistyped field throws before anything runs' (simulate.mjs 1271-1272). Value fields
+- S4-18 S4-18-R08 test/sim/simulate.mjs: preHistory returns only {workouts} and no strength or carry, and simulate re-anchors every plan track's latent e1RM to the plan's own prescription (anchorTrack, lines
+- S4-18 S4-18-R09 test/sim/simulate.mjs: Two scenario misconfigurations are silently accepted. (a) overCapWeeks is ignored when the plan's profile has no sessionCapMin (line 1025 makes overCap false). (b) Pla
+- S4-18 S4-18-T03 test/unit/sim.test.mjs: No test exercises the lifter-memory logic (lifterView and remember, simulate.mjs 459-471 and 859-872), the package's most intricate behaviour and the one the R-11-092
+- S4-18 S4-18-T04 test/unit/sim.test.mjs: Several statistical assertions are weaker than the behaviour allows. At typoRate 1 every typed working set must be an outlier, but the test requires only one (lines 1
+- S4-18 S4-18-T05 test/unit/sim.test.mjs: Documented error paths and edge cases have no test: the fake-clock-past-save RangeError (simulate.mjs 1036-1039); the routine-changed-after-save RangeError (1041-1045
+- S4-08 S4-08-R4 test/unit/rules-load.test.mjs: No test checks the RULES_INVALID error details (file, key, check, count, and a problems list capped at 50, which matches section 5.1's limit of 50 errors). No t
+- S4-08 S4-08-R5 test/unit/rules-load.test.mjs: The note-text cross-check tests (lines 1266-1276) always ban a character or marker that also appears in a note label ('O', 'OP'). They therefore pass even if ve
+- S4-08 S4-08-R6 test/unit/rules-load.test.mjs: Some assertions are weak. The 'no parameters' and 'parameters written as a list' cases (lines 1108-1111) only check that the message contains 'parameters', whic
+- S4-08 S4-08-I2 engine/rules/load.mjs: Design gap. loadRules reads data/taxonomy.json under paths.root and can throw TAXONOMY_INVALID (lines 317 and 765-789; JSDoc 297-299). DESIGN 4.8 lists only RULES_INVAL
+- S4-08 S4-08-I3 engine/rules/load.mjs: Design gap. DESIGN 4.8 says evidence parameters 'cite only verified claims', but recordSourceProblems (lines 940-958, return at 948) accepts a whole-source id cited alo
+- S4-08 S4-08-I4 engine/rules/load.mjs: Some internally inconsistent values load without complaint. 4.8 lists only two cross-key checks, so none of these is required, but each would surface later (at plan val
+- S4-07 S4-07-T3 test/unit/grid.test.mjs: More documented behaviour has no test: - gridFor lowering an answer's max to the last load on the step (the JSDoc says max 'is the highest load the grid reaches') - r
+- S4-07 S4-07-O1 engine/load/grid.mjs: A partial equipment answer throws GRID_INVALID (exit 3) instead of taking the missing lowest load from startingLoad.defaultGrids. Two answers a skill could plausibly rec
+- S4-07 S4-07-O2 engine/load/grid.mjs: floorG and ceilG round against the exact C value, but nothing warns callers not to round first with toC. toC rounds to the nearest hundredth, which can carry a load up a
+- S4-07 S4-07-O3 engine/load/grid.mjs: gridView validates kind, base, step, max and loads but not unit. A grid with a missing or unknown unit is accepted by every function, although the DESIGN 4 Grid type req
+- S4-09 S409-05 engine/plan/time.mjs: `roundRest` (time.mjs:273-281) decides that a pair is already laid out when exactly one member has a non-zero rest. That reading fails in three cases. (a) In a prescripti
+- S4-09 S409-06 engine/plan/time.mjs: Every timed exercise needs a database setup class: `transitionOf` (time.mjs:336-342) throws INPUT_INVALID without one. Exercises outside the database have none, and the d
+- S4-09 S409-07 engine/plan/volume.mjs: `fullBodyCheck` adds `slotsWaived`, which is not in DESIGN 4.9's signature (DESIGN.md:505), and also keeps waived slots in `slotsMissing`. A C12 written from DESIGN 4.9
+- S4-09 S409-08 test/unit/volume.test.mjs: Several documented paths are untested. (1) The `ctx.resolution` path: T7's main lookup `templateToEntry`, which DESIGN 4.6 passes to the history summary. Its two doc
+- S4-09 S409-09 test/unit/volume.test.mjs: Some assertions are weak. E5's excluded rows only check that the reason is non-empty (volume.test.mjs:1121-1125), not `cardio` for Treadmill and `non_training` for W
+- S4-09 S409-10 test/unit/time.test.mjs: Several documented time paths are untested: an exercise described only by `sets` (no workingSets; per-set ranges; warm-ups counted from `sets` when warmupSets is absen
+
+## Pilot slice push-horizontal reviews (2026-11-24, workflow wf_1fa0829c-b0d)
+
+- chest_dip, assisted_chest_dip, band_chest_fly, cable_crossover_fly, barbell_bench_press, close_grip_bench_press.cautions (range-shortening): The 'shorten the range when the bottom hurts' advice rests
+- assisted_chest_dip.tiers.hypertrophy: The tier is 'middle' while chest_dip is 'upper', yet the rationale says it gives 'the same loaded stretch as the dip'. At matched effort the stimulus is the dip's
+- assisted_chest_dip.cautions[slow_dip_reduce_load].modify/avoid; coaching.cues[2]: The elbow caution was copied from the unassisted dip. It says 'reduce the load with assistance' and avoid 'adding load
+- assisted_chest_dip (and the reverse proxies on chest_dip, weighted_chest_dip).proxies[].confidence: The variant proxies (ratio 1, margin 0 per strength design H.1) treat the machine's assistance numbe
+- band_chest_press.adjustments; tags: Its shoulder caution depends on depth ('lower only as deep as stays comfortable'), but adjustments has no 'range'. Its bottom position matches push_up and incline_p
+- band_chest_fly.cautions[controlled_stretch_range].avoid: The avoid text was copied from the cable fly. It names 'the weight' and describes a backward pull the band does not give: the entry's own longL
+- band_chest_fly, band_chest_press.longLength.sources: The 'no' long-length rating cites only a principle (SRC-pedrosa-2026#2: choose exercises with torque at long lengths). The mechanism it relies on,
+- barbell_bench_press.coaching.setup; cautions[moderate_grip_controlled_lowering].modify: The source puts the proposed injury threshold at grips wider than 1.5 times biacromial width. The entry turns th
+- barbell_bench_press.cautions[moderate_grip_controlled_lowering]: The shoulder caution changes grip, elbows, touch and range but never load. It also leaves out Cavaliere's verified protocol for pressin
+- chest_dip.tiers.hypertrophy.sources: The 'upper' hypertrophy tier cites only an expert article (level 4). R-03-030 and BRIEF §3 'cite at the right level' ask for the underlying principle (loading at l
+- cable_crossover_fly.note.setup: The fly uses two weight stacks with implements 1, so the prescribed weight is per stack. Only coaching.setup says 'the same weight on both stacks'. The compact phone no
+- close_grip_bench_press.coaching.rangeAlternatives; longLength.note: The alternative [4,6] starts below loadReps.hypertrophyReps [5,15]. CHANGE_REP_RANGE takes 'the database's next alternative range' w
+- barbell_bench_press.coaching.commonError: §5 asks for the single most common error, but this field lists three: bouncing, flared elbows and loose shoulder blades.
+- incline_barbell_bench_press.tiers.hypertrophy.sources: The 'upper' rating cites three claims. SRC-haugen-2023#1 (free weights vs machines are equivalent for hypertrophy) does not bear on an incline ba
+- incline_dumbbell_press.longLength.note; coaching.rom: longLength is 'yes' with 'Dumbbells can travel below the upper chest', and the tier rationale says 'dumbbells allow a deep stretch'. The coached r
+- dumbbell_fly.coaching.cues[2]; coaching.rom: The cue 'Bring the dumbbells together over the chest' spends each rep in the top position, where a dumbbell fly carries almost no load. The entry's own lon
+- dumbbell_fly.cautions[moderate_load_stop_at_chest].dissent.sources: The dissent text says 'no injury data single them out'. That statement comes from the registry's dissent on Cavaliere's list, which
+- incline_push_up.swaps: incline_push_up is the bottom rung of the push-up ladder (push_up lists it as 'easier') and is a reps_only entry. When a lifter stays below the range, progression opens AT_MINIM
+- incline_push_up.bodyweightFraction: The value 0.5 has no recorded source, although DESIGN 6a and STR 2.3 mark the field 'evidence-dependent: sourced with the database'. The coached setup allows 'a stu
+- machine_chest_press.swaps (order): The SWAP line fills its joint-friendly slot with the first joint_friendlier swap after the first swap, so it names dumbbell_floor_press. That target's joint profile
+- dumbbell_floor_press.coaching.setup: The setup starts with 'the dumbbells over the chest' but does not say how to get heavy dumbbells there from the floor, which is the hardest and riskiest step of th
+- push_up (also weighted_push_up).tiers.hypertrophy.sources (push_up line 3810; weighted_push_up line 4888): SRC-currier-2026#20 compares band, home and circuit training with doing no exercise; its clai
+- push_up; weighted_push_up.cautions[elbows_tucked_comfortable_depth].attributions (push_up line 3875; weighted_push_up about line 4950): The Nippard attribution SRC-nippard-2023-minimalist#2 is his adv
+- pec_deck_fly.swaps[band_chest_fly].reasons joint_friendlier (line 3655-3660): pec_deck_fly tags band_chest_fly as joint_friendlier, and band_chest_fly tags pec_deck_fly as joint_friendlier (line 421-4
+- weighted_push_up.swaps[push_up].reasons (line 4976-4980): push_up meets the joint_friendlier rule against this entry: total 4 < 5, wrist 2 = 2, lower back 0 < 1. Removing the plate does reduce wrist a
+- weighted_chest_dip; weighted_push_up.smallestStep.basis (lines 4583, 4865): Both entries have the same copied text, "The smallest plate added to the belt or back". Dips are loaded with a belt (or a du
+- weighted_chest_dip.coaching.commonError (line 4753): "Adding load before body-weight dips feel smooth at a controlled depth" is a programming error. The §5 coaching field is the most common error in d
+- smith_machine_bench_press.coaching.setup (line 4202): "set the stops just under the touch point, above the chest with the back flat" reads as contradictory: under the touch point, yet above the chest.
+- pec_deck_fly (also weighted_chest_dip, weighted_push_up).coaching.defaults.strength.repRange: GEN 2.7 says an entry's per-goal defaults 'may narrow a range' of the generator's category. pec_deck_fly s
+- pec_deck_fly.joints.elbow (line 3613): elbow is 0, while cable_crossover_fly, a handle fly on the same arc with a fixed soft elbow bend, is rated 1. This entry's cues ('Bring the handles together') de
+- smith_machine_bench_press.liftFamily bench_press / role main (line 4024): Generator key 10 ranks a performance-focus variant (perfVariant) by hypertrophy tier and then by setup. This entry would there
+- pec_deck_fly.hevy (mapping coverage): The catalog also holds an active built-in 'Chest Fly (Machine)' 78683336 (machine, chest, no secondaries, not archived), which many users log pec-deck work under.

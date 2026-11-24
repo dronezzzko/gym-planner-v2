@@ -25,14 +25,18 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 
 ## Running
 
-- 2026-11-23: the previous session ended while both workflows below were running; both resumed from their run ids
-  (task ids w5aq42z8y and wurexjr2h); impl:S3-01 came from cache, interrupted agents re-run on the current files.
+- `wf_af74c343-117` stage3b-slices (task ww61sj54t): registry addendum 1.1.0 (bodyweight fractions, lift ratios),
+  7 slice authors with the pilot's lessons, batch reviews, fix rounds; pilot slice closes its findings.
 
-- `wf_61583db5-8d2` stage2-close: closing fix of the 4 open design findings, then `data/rules.json` (5 group drafters,
-  merge, 5 independent group reviews, fix rounds).
-- `wf_1fa0829c-b0d` stage34a-foundation: DESIGN 14 waves 1-4 (S4-01, S3-01 (+ initial manifest, lead's assignment),
-  S4-17, S3-02, S4-02, S4-18, S4-08, S4-07, S4-09; S3-03 tests), independent tests, convergence, review; pilot slice
-  `data/exercises/push-horizontal.json` with batch reviews.
+- Sessions ended twice (2026-11-23, 2026-11-24); every workflow was resumed from its run id (cached agents replay).
+- `wf_61583db5-8d2` stage2-close (resumed as task wopc4dfqe): design closing rounds done (3 fix + 3 recheck);
+  rules drafting 1 of 5 groups done; then merge, 5 group reviews, fix rounds.
+- Done: `wf_1fa0829c-b0d` stage34a-foundation: 9 packages converged after review (lead re-run: 2,070 of 2,071 pass,
+  1 environment-conditional skip; committed 39b8b1f); pilot slice 20 entries, 4 requirement findings left (unsourced
+  bodyweight fractions, missing bench proxies), now being closed in stage3b-slices. Foundation packages verified by the lead: `node --test "test/unit/**/*.test.mjs"` 1482/1482
+  pass; `test/db` (all but shipped.test.mjs) 390/390 pass; committed 684b009.
+- `wf_57cc47b3-a4b` stage4b-engine (task wm1wnmsyq; the first launch, wf_df03bb30-0f1, crashed at start on a scheduler recursion bug in the lead's script, fixed and dry-run before relaunch): waves 5-8 (S4-03 client, S4-06 history/strength, S4-12 notes,
+  S4-04 sync, S4-05 catalog, S4-14 progression, S4-10 generator with S4-11 validator, S4-13 reconcile, S4-15 store).
 
 ## Next
 
@@ -45,6 +49,22 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   Stage 2 exit checks; commit; then Stages 3 and 4 (disjoint files, can overlap).
 - `tools/live-probe.mjs` is a build-time GET-only probe; Stage 4 rebuilds it on the engine client or removes it.
 - Remove `.tmp/design/`, `.tmp/evidence/` and `.tmp/requirements/` after their consumers finish.
+
+## Follow-ups handed back by agents (lead to route; none is optional)
+
+- F-1 (S4-09, S4-08, DESIGN 6b): add engineering rules key `time.carrySecPerMetre` (s/m, kind G, default 1) to DESIGN 6b,
+  `schemas/rules.schema.json`, RULE_KEYS in `engine/rules/load.mjs`, `test/fixtures/engine/rules-defaults.json`,
+  `data/rules.json`, and a distance-carry case in `test/unit/time.test.mjs`; until then a distance carry fails closed.
+- F-2 (S4-02 to S4-03, safety): on Node 26 `new Headers({'api-key': v})` throws a TypeError quoting the full value when
+  it holds an invalid character; the client must build headers inside its own try and mask the message.
+- F-3 (S4-01, S4-17): fold the implementation readings (resolveInput base folder, withLock clock, exit codes for
+  codes missing from DESIGN 5.1, fake-API control names) into DESIGN.md 16.4 / 12.1, or point there from the design.
+- F-4 (S4-17 to S4-16): align the engine clock with the fake's in e2e tests; check HEVY_BASE_URL before loadKey reads
+  `.secrets/hevy.env` in test mode.
+- F-5 (S4-17 to S4-19): personas may need a larger committed built-in template fixture (public catalog, D-010).
+- F-6 (S3-01, S3-03): a test that checks the shipped taxonomy content against the design tables; make the
+  "missing lazily loaded module never passes" DB test independent of repository state (it now skips).
+- F-7 (S3-12): replace the manifest's 0.1.0 placeholder release, contentHash and releasedIds at release.
 
 ## Open items for the owner
 
