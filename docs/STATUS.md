@@ -14,7 +14,11 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   - [x] Evidence registry `data/evidence/registry.json` (wf_5f981d22-a37): 416 sources, 1,208 claims (1,148 verified, 41 unverified, 19 refuted); named-expert claims 272 verified, 12 unverified, 5 refuted. Lead spot-check 2026-11-21 of 9 claims, all supported: SRC-helms-2015-pyramid#1 (all six part titles), SRC-nippard-2022-chest#1, SRC-nippard-2024-sets#5, SRC-cavaliere-2017-after-every-workout#1, SRC-norton-2016-phat#1, SRC-norton-2017-legion#2, SRC-ramos-campo-2024#1 (PMID 38595233), SRC-maeo-2023 (PMID 35819335); the ACSM 2026 anchor exists as SRC-currier-2026 (PMID 41843416).
   - [x] `docs/REQUIREMENTS.md`: 912 atomic requirements from two independent enumerations and a merge.
   - [x] Design: `docs/design/*.md` (5 judged), `docs/DESIGN.md`, `schemas/` (wf_ae13ebd9-21c, committed 8db09a9). Review: 81 findings, three fix rounds, 4 left open (closing round in wf_61583db5-8d2); 28 optional findings in `docs/REVIEW-LOG.md`; owner-flagged questions 11 and 12 settled as D-018 and D-019.
-  - [ ] Rules file `data/rules.json` drafted in 5 groups from the registry and reviewed (wf_61583db5-8d2, running).
+  - [x] Rules file `data/rules.json` drafted in 5 groups and merged (147 keys: 67 evidence, 12 heuristic, 8 brief, 7 platform,
+    53 engineering; passes schema, loader, source checks and V10). Reviews: 40 findings, 28 fixed; 15 left because they
+    sit in design files the rules fixer did not own.
+  - [ ] Closing round 2 (wf_58b96e3c-be1): one owner of design files, schemas and rules fixes those 15 plus the 3 design
+    re-review leftovers (CLOSE-NEW-1..3), D-020 applied, F-1 key added; then propagation to loader, fixture, tests.
 - [ ] Stage 3: exercise database. Exit: the §5 validation script exits 0 on the whole database.
 - [ ] Stage 4: engine. Exit: full test suite exits 0, including end-to-end dry runs asserting exact payloads.
 - [ ] Stage 5: skills and docs. Exit: valid frontmatter, each SKILL.md under 500 lines, only existing files referenced, engine-only logic.
@@ -28,7 +32,8 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 - Sessions ended again (2026-11-24, 2026-11-25). Resume is positional: a workflow whose agents run in dependency
   order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
   built from the journal instead of a resume; linear workflows are resumed.
-- `wf_61583db5-8d2` stage2-close (resumed, task wn1hmz6oh): 22 of 23 agents done; the rules file's third re-check.
+- Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
+- `wf_58b96e3c-be1` stage2-close-2 (task woyn2nh1e): 18 findings, F-1, propagation.
 - `wf_af74c343-117` stage3b-slices (resumed, task w8e2mlwwm): registry addendum, then 7 slices and the pilot fix.
 - `wf_4733d463-ef8` stage4b2-engine-continue (task wta702d20): finish interrupted post-review fixes of S4-06 (6) and
   S4-04 (7), re-check S4-12's 5 implementation findings, follow-up F-2 (key never in a header TypeError) on S4-03,
