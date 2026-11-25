@@ -27,7 +27,14 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   - [x] Candidate list (182), pilot slice, registry addendum 1.1.0 (48 sources, 65 claims: 62 verified), 8 slices with
     193 entries (committed 8244407). Lead check: `runDbValidate` all 12 checks: V1-V11 pass, V12 (release bookkeeping)
     fails as expected before the manifest is finalised. Slice reviews: 199 findings, 29 left after 3 rounds each.
-  - [ ] Close (wf_0817b67f-962): 29 slice findings, C2-NEW-5 and F-6 (S3-02/S3-03), whole-DB review, S3-12 release.
+  - [x] Close round (wf_0817b67f-962): push-horizontal clean; C2-NEW-5 (V8) fixed and F-6 tests added (test/db 552/554,
+    the 2 being the shipped-database tests); whole-DB review 14 findings (4 slices fixed, 5 multi-slice unrouted);
+    manifest release drafted, but full validation fails V4 (bodyweight_calf_raise lost its joint-friendlier swap).
+  - [ ] Remaining (`.tmp/db/open-after-3c.json`, `.tmp/db/whole-db-unrouted.json`): mostly engine and design gaps the
+    slice reviews surfaced (carries' rest, effort and injury reserve; lunge timing; Nordic and GHR rep ranges; band
+    entries; bodyweightFraction schema floor 0.3 too high for one-leg, head and arm movements; joint-friendlier and
+    easier swap rules; the machine-stability tier rule; held-weight grid; a registry EMG claim), plus V4 and the release.
+    Scheduled after stage4c, because they touch DESIGN.md, schemas and engine packages that stage4c is editing.
 - [ ] Stage 4: engine. Exit: full test suite exits 0, including end-to-end dry runs asserting exact payloads.
   - [x] Waves 1-8 implemented with independent tests and reviews (foundation 39b8b1f; waves 5-8 a6b931d, via the
     continuation wf_4733d463-ef8). Lead full-suite run: 6,476 tests, 6,321 pass, 154 fail: 151 in progress-*.test.mjs
