@@ -1,0 +1,5979 @@
+{
+  "schemaVersion": 1,
+  "slice": "arms",
+  "patterns": [
+    "elbow_flexion",
+    "elbow_extension",
+    "wrist_and_grip"
+  ],
+  "entries": [
+    {
+      "id": "band_hammer_curl",
+      "name": "Hammer Curl (Band)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "1D4B3D6B",
+        "title": "Hammer Curl (Band)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "resistance_band",
+          "primary": "biceps",
+          "secondary": [
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ],
+        "emphasis": [
+          "brachialis"
+        ]
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "A band is slackest at the bottom and tightest at the top, so the stretched biceps carries little load.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "band",
+        "requires": [
+          [
+            "resistance_bands"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "nominal",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then shorten the band or move to a stronger one."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Failing against a band is harmless: the band just draws your hands back down."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "stance"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "lower",
+          "rationale": "Works at home or when travelling, but band tension is lowest in the stretch and progression comes in coarse band steps.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#20",
+            "SRC-pedrosa-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Curls are assistance work: strength gains stay specific to the exercise trained, so they add little to main-lift strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-mannarino-2021#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "lighter_band_slow_return",
+          "region": "elbow",
+          "complaint": "Elbow discomfort when curling against a band",
+          "modify": "Use a lighter band, or stand with the feet closer together, for 15 to 25 reps, and let the band back down slowly.",
+          "avoid": "A band so strong that the last reps need a jerk to finish.",
+          "why": "Lighter resistance taken close to failure grows small muscles about as well as heavy work, and heavy low-rep sets add joint strain without extra growth.",
+          "noteText": "Lighter band, slow return.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2015-load#1",
+            "SRC-nippard-2023-5levels#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "hammer_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "dumbbell_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "cable_curl",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Stand on the middle of the band with the feet hip-width apart, holding the ends or handles at your sides with the palms facing in.",
+        "cues": [
+          "Keep the thumbs up and the elbows at your sides",
+          "Curl until the forearms are vertical",
+          "Let the band back down slowly"
+        ],
+        "rom": "From straight arms to forearms vertical, with the band already taut at the bottom.",
+        "commonError": "Starting with a slack band, so the first half of each rep has no tension.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            15,
+            25
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Stand on the band, palms in",
+        "cues": [
+          "Elbows at your sides",
+          "Band taut at the bottom",
+          "Slow on the way down"
+        ]
+      }
+    },
+    {
+      "id": "bar_pushdown",
+      "name": "Triceps Pushdown",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "93A552C6",
+        "title": "Triceps Pushdown",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "triceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_extension",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Elbows bent past 90 degrees stretch the triceps at the elbow, but arms at the sides keep the long head short.",
+        "sources": [
+          "SRC-maeo-2023#1",
+          "SRC-nippard-2023-push#4"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station",
+            "pulldown_row_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate of the cable stack, usually 5 kg or 10 lb; an add-on weight gives a finer step."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The bar rises and the stack lowers when you fail, so the last set can safely go to failure."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "handle",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Pushdown-style training grew the triceps well in a 12-week trial, though less than overhead work; a bar takes heavier loads.",
+          "confidence": "low",
+          "sources": [
+            "SRC-maeo-2023#1",
+            "SRC-nippard-2023-push#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Triceps isolation is assistance work: strength gains stay specific to the lift trained, so it adds little to pressing strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "rope_or_angled_bar_soft_lockout",
+          "region": "elbow",
+          "complaint": "Elbow discomfort when pushing down",
+          "modify": "Switch to a rope or an angled bar, use a lighter stack for 12 to 20 reps, and stop just short of a hard lockout.",
+          "avoid": "Heavy sets under six reps and snapping the elbows straight.",
+          "why": "A rope or an angled grip is the usual change for uncomfortable triceps work, and heavy sets under six reps add joint strain without extra growth.",
+          "noteText": "Rope or angled bar, soft lockout.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-nippard-2023-5levels#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "wrists_straight_over_bar",
+          "region": "wrist",
+          "complaint": "Wrist discomfort on a straight pushdown bar",
+          "modify": "Grip the bar with the wrists straight in line with the forearms, or use a rope so the hands can turn.",
+          "avoid": "Leaning the body weight onto bent-back wrists.",
+          "why": "Changing the grip, or swapping to an exercise with the same goal, is the first fix when an exercise is uncomfortable.",
+          "noteText": "Wrists straight over the bar.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_triceps_extension",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "rope_pushdown",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_kickback",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "rope_pushdown",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        },
+        {
+          "entryId": "overhead_cable_triceps_extension",
+          "kind": "related",
+          "ratio": 1.5,
+          "confidence": "low",
+          "sources": [
+            "SRC-maeo-2023#2"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Clip a straight or angled bar to a high pulley, grip it palms down about shoulder width, and stand close with the elbows at your sides.",
+        "cues": [
+          "Keep the elbows pinned at your sides",
+          "Push the bar down to straight arms",
+          "Let it rise until the forearms pass parallel"
+        ],
+        "rom": "From forearms just above parallel to straight arms, elbows fixed at your sides.",
+        "commonError": "Leaning over the bar and pushing with the shoulders and body weight.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            12,
+            20
+          ],
+          [
+            8,
+            12
+          ]
+        ]
+      },
+      "note": {
+        "setup": "High pulley, palms down on the bar",
+        "cues": [
+          "Elbows pinned at sides",
+          "Push to straight arms",
+          "Rise past parallel"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-08) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the bar from the rope pushdown 1.0. The ratio from the overhead extension, 1.5, is the low end of SRC-maeo-2023#2, where overhead loads were 34 to 39% lower than neutral-arm loads."
+      }
+    },
+    {
+      "id": "barbell_curl",
+      "name": "Bicep Curl (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "A5AC6449",
+        "title": "Bicep Curl (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "biceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Peak load comes mid-curl; the bar has little leverage at the bottom, where the biceps is longest.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, one on each side of the bar (1.25 kg or 2.5 lb each)."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed curl just stalls mid-range; lower the bar to your thighs and end the set before the back swings."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 20,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "The heaviest, most finely loadable curl; curls grew the elbow flexors about twice as much as rows in a within-subject trial.",
+          "confidence": "low",
+          "sources": [
+            "SRC-mannarino-2021#1",
+            "SRC-schoenfeld-2015-load#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Adding curls and triceps work to compound-only programmes gave no extra arm growth in two small trials, one in untrained men.",
+            "sources": [
+              "SRC-gentil-2013#1",
+              "SRC-de-franca-2015#1"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Curls are assistance work: strength gains stay specific to the exercise trained, so they add little to main-lift strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-mannarino-2021#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 2,
+        "wrist": 2,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "ez_bar_or_dumbbells_lighter",
+          "region": "elbow",
+          "complaint": "Pain at the inner elbow or forearm when curling a straight bar",
+          "modify": "Use a lighter load for 12 to 20 reps and ease into the bottom of each rep; if it still hurts, switch to an EZ bar or dumbbells so the forearms can turn to a comfortable angle.",
+          "avoid": "Heavy straight-bar curls with the palms forced fully up, and dropping fast into the bottom of each rep.",
+          "why": "An EZ bar instead of a straight bar is the usual change when curls are uncomfortable, and heavy sets under six reps add joint strain without extra growth.",
+          "noteText": "Lighter bar, ease into the bottom.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2015-load#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "straight_wrists_or_ez_bar",
+          "region": "wrist",
+          "complaint": "Wrist pain when curling a straight bar",
+          "modify": "Keep the wrists straight in line with the forearms with the hands about shoulder width, or switch to an EZ bar or dumbbells.",
+          "avoid": "Bending the wrists back or curling them up at the top of each rep with a heavy bar.",
+          "why": "A straight bar locks the hands palms up; an EZ bar or dumbbells let the wrists find a comfortable angle, the recommended change when curls are uncomfortable.",
+          "noteText": "Wrists straight, shoulder-width grip",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "brace_no_swing_bar",
+          "region": "lower_back",
+          "complaint": "Lower-back strain from swinging heavy curls",
+          "modify": "Use a load you can curl without leaning back: brace the trunk, soften the knees, or curl with the upper back against a wall.",
+          "avoid": "Leaning back and driving the hips forward to start each rep.",
+          "why": "Leaning back moves the work from the biceps to the lower back; changing the technique or the load is the first fix when an exercise is uncomfortable.",
+          "noteText": "Brace the trunk, no swinging.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Nippard accepts a little hip drive to start heavy EZ-bar curls, as long as every lowering phase is controlled.",
+            "sources": [
+              "SRC-nippard-2023-pull#6"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "ez_bar_curl",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "cable_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "machine_preacher_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "ez_bar_curl",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        },
+        {
+          "entryId": "dumbbell_curl",
+          "kind": "related",
+          "ratio": 2,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Stand tall holding the bar at arm's length, palms up, hands about shoulder width; lift it from a rack at hip height or from the floor.",
+        "cues": [
+          "Keep the elbows at your sides",
+          "Curl until the forearms are about vertical",
+          "Lower over about two seconds to straight arms"
+        ],
+        "rom": "From straight arms to forearms about vertical, without the elbows drifting forward.",
+        "commonError": "Leaning back and swinging the hips to start each rep.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            6,
+            10
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Stand tall, palms up, shoulder width",
+        "cues": [
+          "Elbows at your sides",
+          "Lower in 2 seconds",
+          "No hip swing"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-05, B1-F-10) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the same curl on an EZ bar 1.0, and the bar from one dumbbell of a pair 2.0 (barbell bench press data suggest one dumbbell lifts about 0.4 of the bar, SRC-vandentillaar-2012#1, but curls were not measured)."
+      }
+    },
+    {
+      "id": "barbell_preacher_curl",
+      "name": "Preacher Curl (EZ Bar)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "4F942934",
+        "title": "Preacher Curl (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "biceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The pad angle keeps load on the biceps near full elbow extension, where it is longest.",
+        "sources": [
+          "SRC-sato-2021#1",
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "ez_bar"
+          ],
+          [
+            "preacher_bench"
+          ]
+        ],
+        "loadClass": "ez_bar"
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, one on each side of the EZ bar (1.25 kg or 2.5 lb each)."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Heavy reps dropped into straight elbows strain the biceps tendons; end each set with a rep left."
+      },
+      "portable": false,
+      "station": "preacher_bench",
+      "repsCap": 20,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Loads the elbow flexors hardest near full extension, the long position that grew them more in a short trial, in fine 2.5 kg steps.",
+          "confidence": "low",
+          "sources": [
+            "SRC-sato-2021#1",
+            "SRC-kassiano-2023-rom#1",
+            "SRC-pedrosa-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "A 12-study meta-analysis found only trivial extra growth at longer muscle lengths, and preacher and incline curls did not differ over 9 weeks in trained women.",
+            "sources": [
+              "SRC-varovic-2025#1",
+              "SRC-zabaleta-korta-2023#1"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Curls are assistance work: strength gains stay specific to the exercise trained, so they add little to main-lift strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-mannarino-2021#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 2,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "control_bottom_ez",
+          "region": "elbow",
+          "complaint": "Pain at the front of the elbow at the bottom of preacher curls",
+          "modify": "Lower the bar under control and stop just short of locking the elbows, hold the angled grips, and use a lighter load for 10 to 15 reps.",
+          "avoid": "Letting a heavy bar drop into straight arms and bouncing it out of the bottom.",
+          "why": "The pad puts the most load where the biceps is stretched, so control matters there; go only as deep as stays comfortable and avoid pain that rises over time.",
+          "noteText": "Control the bottom, no bounce.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-bonilla-2022#3",
+            "SRC-silbernagel-2020#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_preacher_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_preacher_curl",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "cable_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "ez_bar_curl",
+          "kind": "related",
+          "ratio": 0.8,
+          "confidence": "low",
+          "sources": []
+        },
+        {
+          "entryId": "barbell_curl",
+          "kind": "related",
+          "ratio": 0.8,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Sit at the preacher bench with your armpits snug against the top of the pad, and take the EZ bar from the hooks with an underhand grip.",
+        "cues": [
+          "Lower slowly to almost straight elbows",
+          "Curl until the forearms are vertical",
+          "Keep the backs of both arms on the pad"
+        ],
+        "rom": "From almost straight elbows to forearms vertical; the upper arms never leave the pad.",
+        "commonError": "Letting the bar drop fast into the bottom and bouncing out of it.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            6,
+            10
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Armpits snug on the pad",
+        "cues": [
+          "Lower to near-straight arms",
+          "Curl to vertical forearms"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B2-AR7-06 and B3-F2, which name this entry as having the same dissent gap) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the preacher curl from the standing EZ-bar or straight-bar curl 0.8, since the pad removes all momentum. Hevy files this template as a barbell exercise; it is coached with an EZ bar, the usual preacher bar, so its load class is ez_bar."
+      }
+    },
+    {
+      "id": "barbell_reverse_curl",
+      "name": "Reverse Curl (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "112FC6B7",
+        "title": "Reverse Curl (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "biceps",
+          "secondary": [
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "forearms"
+        ],
+        "secondary": [
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Standing, the bar has little leverage at the bottom, where the elbow flexors are longest.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, one on each side of the bar (1.25 kg or 2.5 lb each)."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep just stalls the bar; lower it and end the set."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 20,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "A palms-down curl that adds brachioradialis and wrist-extensor work; varying elbow-flexion exercises grew the arm at more sites.",
+          "confidence": "low",
+          "sources": [
+            "SRC-costa-2021#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Forearm isolation is assistance work: strength gains stay specific to the exercise trained, so it adds little to main lifts.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 2,
+        "wrist": 2,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded",
+        "wrist_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "dumbbells_or_hammer_grip",
+          "region": "elbow",
+          "complaint": "Pain on the outside of the elbow with palms-down curls",
+          "modify": "Use a lighter bar for 12 to 20 reps and start each rep smoothly; if it still hurts, switch to dumbbell reverse curls or hammer curls.",
+          "avoid": "Heavy palms-down curls with the wrists bending and a jerky start.",
+          "why": "Easing the load, or swapping to an exercise with the same goal, is the first fix when an exercise is uncomfortable, and pain that rises over time is the signal to back off.",
+          "noteText": "Lighter bar, no jerky start.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-silbernagel-2020#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "level_wrists_end_set_if_bending",
+          "region": "wrist",
+          "complaint": "Wrist pain with palms-down barbell curls",
+          "modify": "Use a lighter bar for 12 to 20 reps, keep the wrists level with the forearms and end the set once they start to bend; if it still hurts, switch to dumbbell reverse curls or hammer curls.",
+          "avoid": "A heavy bar that bends the wrists down as it comes up.",
+          "why": "A straight bar fixes the forearms palms down while the wrist extensors hold the hands level against the load; changing the technique, or swapping to an exercise with the same goal, is the first fix when an exercise is uncomfortable.",
+          "noteText": "Stop the set if the wrists bend.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_reverse_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "hammer_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "dumbbell_reverse_curl",
+          "kind": "related",
+          "ratio": 2,
+          "confidence": "low",
+          "sources": []
+        },
+        {
+          "entryId": "barbell_curl",
+          "kind": "related",
+          "ratio": 0.7,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Stand holding the bar at arm's length with an overhand grip, palms facing back, hands about shoulder width.",
+        "cues": [
+          "Keep the wrists straight, knuckles up",
+          "Keep the elbows at your sides",
+          "Lower slowly to straight arms"
+        ],
+        "rom": "From straight arms to forearms about vertical, wrists in line with the forearms.",
+        "commonError": "Letting the wrists bend as the bar comes up.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            15,
+            20
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Overhand grip, hands shoulder width",
+        "cues": [
+          "Wrists straight",
+          "Elbows at your sides",
+          "Lower slowly"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-03, B1-F-06, B1-F-07) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the bar from one dumbbell of a pair of reverse curls 2.0, and from the palms-up barbell curl 0.7, since the overhand grip is much weaker."
+      }
+    },
+    {
+      "id": "barbell_skullcrusher",
+      "name": "Skullcrusher (EZ Bar)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "875F585F",
+        "title": "Skullcrusher (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "triceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": [],
+        "emphasis": [
+          "triceps_long_head"
+        ]
+      },
+      "movementPattern": "elbow_extension",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "Upper arms angled back lengthen the long head, and the load peaks near the bottom of the lowering.",
+        "sources": [
+          "SRC-brandao-2020#1",
+          "SRC-maeo-2023#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "ez_bar"
+          ],
+          [
+            "flat_bench"
+          ]
+        ],
+        "loadClass": "ez_bar"
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, one on each side of the EZ bar (1.25 kg or 2.5 lb each)."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "A failed rep leaves the bar over your face; end every set with a rep or two left."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 20,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Lying triceps extensions grew the triceps where bench pressing alone did not, and favoured the long head.",
+          "confidence": "low",
+          "sources": [
+            "SRC-brandao-2020#1",
+            "SRC-kassiano-2023-rom#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Triceps isolation is assistance work: strength gains stay specific to the lift trained, so it adds little to pressing strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 2,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "angled_grips_lower_slowly",
+          "region": "elbow",
+          "complaint": "Elbow pain during lying triceps extensions",
+          "modify": "Use the EZ bar's angled grips and a lighter load for 10 to 15 reps, lower slowly, and switch to rope pushdowns if it still hurts.",
+          "avoid": "Heavy sets lowered fast to the forehead and locking out hard at the top.",
+          "why": "An angled grip or a rope is the usual change for uncomfortable triceps work, and heavy sets under six reps add joint strain without extra growth.",
+          "noteText": "Angled grips, lower slowly.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-nippard-2023-5levels#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "upper_arms_nearer_vertical",
+          "region": "shoulder",
+          "complaint": "Shoulder discomfort with the arms angled back",
+          "modify": "Keep the upper arms closer to vertical and lower the bar to the forehead rather than behind the head.",
+          "avoid": "Letting the elbows drift far back over the head with a heavy bar.",
+          "why": "Go only as far as stays comfortable, and when one position aggravates, use the closest variation that does not.",
+          "noteText": "Upper arms closer to vertical.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            },
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_overhead_triceps_extension",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "rope_pushdown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "overhead_cable_triceps_extension",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "dumbbell_overhead_triceps_extension",
+          "kind": "related",
+          "ratio": 1.2,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Sit on the end of a flat bench with the EZ bar on your thighs, lie back while bringing it to your chest, and press it up to straight arms.",
+        "cues": [
+          "Angle the upper arms slightly back toward your head",
+          "Bend only at the elbows to lower the bar toward your forehead",
+          "Extend until the arms are straight"
+        ],
+        "rom": "From the bar just above the forehead or the top of the head to straight arms, upper arms still.",
+        "commonError": "Letting the elbows flare out and the upper arms swing as the bar comes up.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            6,
+            10
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Lie back, EZ bar at straight arms",
+        "cues": [
+          "Upper arms stay still",
+          "Lower to the forehead",
+          "Elbows in"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-02) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Fix round 2 (finding B2-AR7-05), applied by the slice owner on 2026-11-25 and not yet independently re-reviewed, removed joint_friendlier from the swap to dumbbell_overhead_triceps_extension: that entry's elbow is now 2 as well, so both rate shoulder 1, elbow 2, wrist 1 and neither is friendlier; rope_pushdown and overhead_cable_triceps_extension remain its joint-friendlier swaps. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the EZ bar from the one-dumbbell overhead extension 1.2. Hevy files this template as a barbell exercise; it is coached with an EZ bar, whose angled grips are the usual change for uncomfortable triceps work, so its load class is ez_bar."
+      }
+    },
+    {
+      "id": "barbell_wrist_curl",
+      "name": "Seated Wrist Curl (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "95F2E076",
+        "title": "Seated Wrist Curl (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "forearms",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "forearms"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "wrist_and_grip",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The wrists bend back over the knees into a stretch, but the load peaks with the hands level.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ],
+          [
+            "household_surface"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, one on each side of the bar (1.25 kg or 2.5 lb each)."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Light loads and a seated position make a failed rep harmless; set the bar down on your thighs."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Direct wrist-flexor work with both hands on one bar for finer load steps; light, high-rep sets grow small muscles well.",
+          "confidence": "low",
+          "sources": [
+            "SRC-refalo-2021#1",
+            "SRC-schoenfeld-2020-calf#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Forearm isolation is assistance work: strength gains stay specific to the exercise trained, so it adds little to main lifts.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 2,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "grip_intensive",
+        "wrist_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "light_bar_comfortable_range",
+          "region": "wrist",
+          "complaint": "Wrist pain during barbell wrist curls",
+          "modify": "Use a light bar for 15 to 25 reps, move only through the range that stays comfortable, and keep the forearms flat on the thighs.",
+          "avoid": "A heavy bar that pulls the wrists into a deep stretch, and rolling it down to the fingertips.",
+          "why": "Go only as far as stays comfortable, and light loads taken close to failure grow small muscles about as well as heavy ones.",
+          "noteText": "Light bar, comfortable range.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-schoenfeld-2020-calf#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "lighter_bar_slow_reps",
+          "region": "elbow",
+          "complaint": "Inner-elbow discomfort during wrist curls",
+          "modify": "Use a lighter bar for 15 to 25 slow, controlled reps, or switch to dumbbells.",
+          "avoid": "Heavy, jerky reps that strain the forearm where it meets the elbow.",
+          "why": "Keep to loads that do not provoke rising pain, and light loads taken close to failure grow small muscles about as well as heavy ones.",
+          "noteText": "Lighter bar, slow reps.",
+          "confidence": "low",
+          "sources": [
+            "SRC-silbernagel-2020#2",
+            "SRC-schoenfeld-2020-calf#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_wrist_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "hammer_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "dumbbell_reverse_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "dumbbell_wrist_curl",
+          "kind": "related",
+          "ratio": 1.8,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Sit on a bench holding the bar with an underhand grip, hands about shoulder width, forearms on your thighs and wrists just past your knees.",
+        "cues": [
+          "Keep the forearms flat on the thighs",
+          "Let the wrists bend back slowly",
+          "Curl the bar up as far as the wrists go"
+        ],
+        "rom": "From the wrists bent back as far as stays comfortable to fully curled up.",
+        "commonError": "Lifting the forearms off the thighs to heave the bar up.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            15,
+            25
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Forearms on thighs, palms up",
+        "cues": [
+          "Forearms stay down",
+          "Slow stretch back",
+          "Curl the bar fully up"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-04, B1-F-09, B1-F-11) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the bar from one dumbbell of a pair 1.8, since each hand holds about half the bar. Added to the candidate list so that wrist_and_grip keeps more than the minimum three options after the wrist roller was dropped."
+      }
+    },
+    {
+      "id": "bench_dip",
+      "name": "Bench Dip",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "CD6DC8E5",
+        "title": "Bench Dip",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "other",
+          "primary": "triceps",
+          "secondary": [
+            "shoulders",
+            "chest"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": [
+          "front_delts",
+          "chest"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_extension",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The deep elbow bend stretches the triceps at the elbow, but the arms behind the body keep the long head short.",
+        "sources": [
+          "SRC-maeo-2023#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "household_surface"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.75,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then straighten the legs to put more weight on the hands."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing at the bottom leaves the shoulders stretched under body weight; stop with reps to spare."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "stance",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "lower",
+          "rationale": "Body-weight triceps work for days without equipment; loading is coarse, and the bottom strains the front of the shoulder.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#20",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Triceps isolation is assistance work: strength gains stay specific to the lift trained, so it adds little to pressing strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 3,
+        "elbow": 2,
+        "wrist": 2,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_extension_loaded",
+        "deep_shoulder_extension",
+        "wrist_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "shallow_dip_chest_up",
+          "region": "shoulder",
+          "complaint": "Pain at the front of the shoulder at the bottom of the dip",
+          "modify": "Stop each rep a little above parallel and keep the chest up and the shoulders back; switch to pushdowns or kickbacks if it still hurts.",
+          "avoid": "Deep dips that let the shoulders roll forward and down.",
+          "why": "The maximum stretch of a dip is the usual source of discomfort and the first thing to cut; the triceps still work through the elbow bend.",
+          "noteText": "Stop above parallel, chest up.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Long-length evidence favours deeper stretches for growth, so this depth limit is for comfort, not a rule.",
+            "sources": [
+              "SRC-kassiano-2023-rom#1"
+            ]
+          }
+        },
+        {
+          "id": "unload_legs_slow_lowering",
+          "region": "elbow",
+          "complaint": "Elbow pain while dipping",
+          "modify": "Bend the knees more and bring the feet closer to take weight off the hands, lower slowly, and stop just short of a hard lockout.",
+          "avoid": "Dropping fast into the bottom and bouncing out of it.",
+          "why": "Reducing the load and staying with movements that do not provoke rising pain matters more than any one exercise; use the closest variation that does not hurt.",
+          "noteText": "Feet closer, lower slowly.",
+          "confidence": "low",
+          "sources": [
+            "SRC-silbernagel-2020#2",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "grip_edge_fingers_forward",
+          "region": "wrist",
+          "complaint": "Wrist pain with the hands behind you on the bench",
+          "modify": "Grip the bench edge with the fingers pointing forward or slightly out, and spread the weight over the whole hand.",
+          "avoid": "Leaning back onto the heels of the hands with the wrists bent far back.",
+          "why": "When a position bothers a joint, change the technique or swap to an exercise with the same goal.",
+          "noteText": "Grip the edge, fingers forward.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_overhead_triceps_extension",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "dumbbell_kickback",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "rope_pushdown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Sit on the edge of a stable bench, or a chair braced against a wall, hands beside your hips; walk the feet out, knees bent, and slide off the edge.",
+        "cues": [
+          "Keep the hips close to the bench",
+          "Bend the elbows straight back until the upper arms reach parallel",
+          "Press up until the arms are straight"
+        ],
+        "rom": "From the upper arms about parallel to the floor to straight arms, and no deeper than stays comfortable.",
+        "commonError": "Dropping too deep, so the shoulders roll forward at the bottom.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              20
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            15,
+            20
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Hands on the bench edge, knees bent",
+        "cues": [
+          "Hips close to the bench",
+          "No deeper than parallel",
+          "Press to straight arms"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B2-AR7-03) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. bodyweightFraction 0.75 is derived, not measured: no registry claim measures the share of body weight on the hands in a bench dip. Model (a stated simplification, unverified): with the knees bent and the feet on the floor, the hands carry the head, trunk and both arms plus half of the thighs; the other half of the thighs rests on the knees and so on the feet, which also carry the shanks and feet. de Leva's male segment masses (verified claims SRC-giraud-2026#1 and SRC-karatsidis-2016#1): 6.94 + 43.46 + 2 x (2.71 + 1.62 + 0.61) = 60.28%, plus half of 2 x 14.16 = 14.16%, gives 74.4%. The female column gives 57.73 + 14.78 = 72.5% (its head value is doubtful, see the dissent of SRC-giraud-2026#1), and Clauser's cadaver table (SRC-clauser-1969#1) gives 7.3 + 50.7 + 2 x 4.9 + 10.3 = 78.1%. Taken as 0.75. The model's bounds are 0.60 (no thigh weight on the hands) and 0.89 (all of it); straighter legs move the share up. No proxies: Hevy has no weighted or assisted bench dip, and no other elbow-extension entry uses similar equipment, so neither a variant nor a related proxy applies (strength design 2.9). The engine reads the fraction only where a proxy links this entry to a load-based lift, in either direction (engine/load/start.mjs, capacity and source paths); no proxy does, so it changes no estimate today."
+      }
+    },
+    {
+      "id": "cable_curl",
+      "name": "Bicep Curl (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "ADA8623C",
+        "title": "Bicep Curl (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "biceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Standing a step back from the low pulley keeps some tension at the bottom, but load still peaks mid-curl.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate of the cable stack, usually 5 kg or 10 lb; an add-on weight gives a finer step."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The stack simply lowers when you fail, so the last set can go to failure."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "handle",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Stepping back from the pulley keeps some load at the stretched bottom; cable curls grew the elbow flexors 7-9% in 10 weeks in untrained men.",
+          "confidence": "low",
+          "sources": [
+            "SRC-larsen-2026#1",
+            "SRC-pedrosa-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Curls are assistance work: strength gains stay specific to the exercise trained, so they add little to main-lift strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-mannarino-2021#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "lighter_stack_slow_lowering",
+          "region": "elbow",
+          "complaint": "Elbow discomfort when curling",
+          "modify": "Use a lighter stack for 12 to 20 reps, lower over about two seconds, and try a rope handle so the forearms can turn.",
+          "avoid": "Heavy sets under six reps and letting the stack yank the arms straight.",
+          "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
+          "noteText": "Lighter stack, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2015-load#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "rope_or_angled_handle",
+          "region": "wrist",
+          "complaint": "Wrist discomfort on a straight cable bar",
+          "modify": "Use a rope or an angled bar so the wrists stay straight in line with the forearms.",
+          "avoid": "Forcing the wrists palms up on a straight bar when they object.",
+          "why": "Changing the grip, or swapping to an exercise with the same goal, is the first fix when an exercise is uncomfortable.",
+          "noteText": "Rope or angled bar, wrists straight",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "hammer_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "ez_bar_curl",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Attach a bar to the low pulley, take it palms up, and step back so the cable pulls slightly toward the stack at the bottom.",
+        "cues": [
+          "Keep the elbows at your sides",
+          "Curl until the forearms are vertical",
+          "Lower until the arms are straight"
+        ],
+        "rom": "From straight arms to forearms vertical, elbows beside the body.",
+        "commonError": "Letting the elbows drift forward as the bar comes up.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            15,
+            20
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Low pulley, step back, palms up",
+        "cues": [
+          "Elbows at your sides",
+          "Lower to straight arms"
+        ]
+      }
+    },
+    {
+      "id": "dead_hang",
+      "name": "Dead Hang",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "B9380898",
+        "title": "Dead Hang",
+        "type": "duration",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": [
+          {
+            "check": "muscles",
+            "reason": "The entry is coached as a grip hold for the forearms; Hevy files the hang under the upper back, which holds the shoulders still without moving a joint."
+          }
+        ]
+      },
+      "muscles": {
+        "primary": [
+          "forearms"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "wrist_and_grip",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "A still hold with the fingers gripping at mid length; nothing is loaded through a long range.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "pull_up_bar"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": "hold",
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: progress by holding 5 seconds longer."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Holding until the grip gives out drops you off the bar; step down while you can still grip."
+      },
+      "portable": false,
+      "station": "pull_up_bar",
+      "repsCap": 30,
+      "durationCapSec": 60,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "lower",
+          "rationale": "A timed grip hold whose only lever is time, while continued growth needs a rising stimulus; it suits grip endurance more than size.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#25",
+            "SRC-ferrari-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Builds grip endurance for heavy pulls, but strength gains stay specific to the lift trained.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hanging",
+        "overhead_reach",
+        "grip_intensive"
+      ],
+      "cautions": [
+        {
+          "id": "toes_on_box_shoulders_set",
+          "region": "shoulder",
+          "complaint": "Shoulder discomfort when hanging from a bar",
+          "modify": "Keep the toes on a box to take part of your weight, set the shoulders lightly down instead of hanging fully relaxed, and use a shoulder-width grip.",
+          "avoid": "Dropping into a fully relaxed hang that pinches, and jumping down from a high bar.",
+          "why": "When a position aggravates a joint, change the technique or use the closest variation that does not.",
+          "noteText": "Toes on a box, shoulders set.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_wrist_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "dumbbell_reverse_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "hammer_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Grip a pull-up bar with both hands about shoulder width, palms forward, and step off a box or bench to hang with straight arms.",
+        "cues": [
+          "Squeeze the bar hard with the whole hand",
+          "Keep the shoulders lightly set, not shrugged",
+          "Step down before the grip gives out"
+        ],
+        "rom": "A still hang with straight arms; no swinging or kipping.",
+        "commonError": "Hanging until the grip fails and dropping off the bar.",
+        "progression": "duration",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              1,
+              1
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              1,
+              1
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": []
+      },
+      "note": {
+        "setup": "Hang from a bar, arms straight",
+        "cues": [
+          "Squeeze the bar hard",
+          "Step down before you slip"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "not reviewed yet: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date; no review has taken place yet. A hold of the duration type: each set is one hang, so both rep ranges read [1, 1]; the prescribed seconds come from the generator and durationCapSec (60 s). Hevy has no weighted hang, so the hold progresses by time only."
+      }
+    },
+    {
+      "id": "dumbbell_curl",
+      "name": "Bicep Curl (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "37FCC2BB",
+        "title": "Bicep Curl (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "biceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Standing, the dumbbells hang with little leverage at the bottom, where the biceps is longest; load peaks mid-curl.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next pair of dumbbells up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep just stops with the dumbbells at your sides; lower them and end the set."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "A minimal-kit curl with free wrist rotation; single-joint curls out-grew rows for elbow-flexor size in a within-subject trial.",
+          "confidence": "low",
+          "sources": [
+            "SRC-mannarino-2021#1",
+            "SRC-schoenfeld-2015-load#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Adding curls and triceps work to compound-only programmes gave no extra arm growth in two small trials, one in untrained men.",
+            "sources": [
+              "SRC-gentil-2013#1",
+              "SRC-de-franca-2015#1"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Curls are assistance work: strength gains stay specific to the exercise trained, so they add little to main-lift strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-mannarino-2021#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "lighter_dumbbells_slow_lowering",
+          "region": "elbow",
+          "complaint": "Elbow discomfort when curling",
+          "modify": "Use lighter dumbbells for 12 to 20 reps, lower over about two seconds, and turn the palms only as far up as feels comfortable.",
+          "avoid": "Heavy sets under six reps and dropping fast into straight arms.",
+          "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
+          "noteText": "Lighter dumbbells, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2015-load#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "thumbs_up_grip_option",
+          "region": "wrist",
+          "complaint": "Wrist discomfort with the palms turned up",
+          "modify": "Keep the wrists straight and turn the hands toward a thumbs-up grip, or switch to hammer curls.",
+          "avoid": "Forcing the palms fully up against wrist discomfort, and curling the wrists at the top.",
+          "why": "Changing the grip, or swapping to an exercise with the same goal, is the first fix when an exercise is uncomfortable.",
+          "noteText": "Wrists straight, thumbs up if needed",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "cable_curl",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "hammer_curl",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "ez_bar_curl",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "band_hammer_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "joint_friendlier",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "barbell_curl",
+          "kind": "related",
+          "ratio": 0.4,
+          "confidence": "low",
+          "sources": []
+        },
+        {
+          "entryId": "ez_bar_curl",
+          "kind": "related",
+          "ratio": 0.4,
+          "confidence": "low",
+          "sources": []
+        },
+        {
+          "entryId": "hammer_curl",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Stand with a dumbbell in each hand, arms straight at your sides, palms facing forward.",
+        "cues": [
+          "Keep the elbows pinned at your sides",
+          "Turn the palms up as you curl",
+          "Lower over about two seconds to straight arms"
+        ],
+        "rom": "From straight arms to forearms about vertical; the elbows stay beside the body.",
+        "commonError": "Swinging the elbows forward so the shoulders do part of the lifting.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            15,
+            20
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Dumbbells at sides, palms forward",
+        "cues": [
+          "Elbows pinned at sides",
+          "Turn palms up as you curl",
+          "Lower in 2 seconds"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "not reviewed yet: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date; no review has taken place yet. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: one dumbbell of a pair from the straight-bar or EZ-bar curl 0.4 (bench press data put one dumbbell at about 0.4 of the bar, SRC-vandentillaar-2012#1; curls were not measured), and from the hammer curl 0.9."
+      }
+    },
+    {
+      "id": "dumbbell_kickback",
+      "name": "Triceps Kickback (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "6127A3AD",
+        "title": "Triceps Kickback (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "triceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_extension",
+      "unilateral": true,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "Load peaks at lockout, where the triceps is shortest, and is near zero with the elbow bent.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "household_surface"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep just leaves the light dumbbell hanging, so failure is low risk."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Peak load at lockout, the short position, so the stretched triceps gets little; a light, joint-friendly home option.",
+          "confidence": "low",
+          "sources": [
+            "SRC-pedrosa-2026#1",
+            "SRC-maeo-2023#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Triceps isolation is assistance work: strength gains stay specific to the lift trained, so it adds little to pressing strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "light_dumbbell_smooth_lockout",
+          "region": "elbow",
+          "complaint": "Elbow discomfort at lockout",
+          "modify": "Use a lighter dumbbell for 15 to 25 reps and straighten the arm smoothly without snapping into lockout.",
+          "avoid": "Swinging a heavy dumbbell so the elbow snaps straight.",
+          "why": "Lighter loads taken close to failure grow the triceps about as well as heavy ones, and heavy sets under six reps add joint strain without extra growth.",
+          "noteText": "Light dumbbell, smooth lockout.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2015-load#1",
+            "SRC-nippard-2023-5levels#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "rope_pushdown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "machine_triceps_extension",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "dumbbell_overhead_triceps_extension",
+          "kind": "related",
+          "ratio": 0.35,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Lean forward with one hand braced on a bench or sturdy chair, back flat, holding a dumbbell with the upper arm against your side and parallel to the floor.",
+        "cues": [
+          "Keep the upper arm still and parallel to the floor",
+          "Straighten the elbow until the arm is in line with the body",
+          "Lower until the forearm hangs straight down"
+        ],
+        "rom": "From the forearm hanging straight down to the arm fully straight, upper arm still.",
+        "commonError": "Swinging the upper arm so the dumbbell rises by momentum.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            15,
+            25
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Hand braced on a bench, back flat",
+        "cues": [
+          "Upper arm still and level",
+          "Straighten the arm fully",
+          "No swinging"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "not reviewed yet: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date; no review has taken place yet. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: one arm's dumbbell from the two-hand overhead dumbbell extension 0.35, since the kickback works one arm in its weakest, shortened position."
+      }
+    },
+    {
+      "id": "dumbbell_overhead_triceps_extension",
+      "name": "Triceps Extension (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "3765684D",
+        "title": "Triceps Extension (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "triceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": [],
+        "emphasis": [
+          "triceps_long_head"
+        ]
+      },
+      "movementPattern": "elbow_extension",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "Arms overhead lengthen the long head, the position that grew the triceps more in a cable trial.",
+        "sources": [
+          "SRC-maeo-2023#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "household_surface"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing with a dumbbell behind your head is hard to escape safely; end each set with a rep left."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Same overhead arm position that grew the triceps about 1.4-fold with cables; one dumbbell makes it a home option.",
+          "confidence": "low",
+          "sources": [
+            "SRC-maeo-2023#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "A smaller 6-week study found no long-head difference between training at longer and shorter triceps lengths.",
+            "sources": [
+              "SRC-wolf-2023#7"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Triceps isolation is assistance work: strength gains stay specific to the lift trained, so it adds little to pressing strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 2,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_extension_loaded",
+        "overhead_reach",
+        "wrist_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "shorter_stretch_dumbbell",
+          "region": "shoulder",
+          "complaint": "Shoulder discomfort with the arms overhead",
+          "modify": "Lower only until just short of the deep stretch, keeping the ribs down; if the shoulder still objects, switch to kickbacks or pushdowns, which keep the arms down.",
+          "avoid": "Letting a heavy dumbbell pull the elbows far back behind the head.",
+          "why": "Go only as deep as stays comfortable, and when one position aggravates, use the closest variation that does not.",
+          "noteText": "Stop short of the deep stretch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            },
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "lighter_dumbbell_slow_lowering_overhead",
+          "region": "elbow",
+          "complaint": "Elbow discomfort in the deep stretch",
+          "modify": "Use a lighter dumbbell for 12 to 20 reps and lower it behind your head slowly.",
+          "avoid": "Heavy sets under six reps and dropping the dumbbell into the bottom.",
+          "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the triceps about as well.",
+          "noteText": "Lighter dumbbell, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2015-load#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "grip_handle_neutral_wrists",
+          "region": "wrist",
+          "complaint": "Wrist discomfort holding the dumbbell overhead",
+          "modify": "Wrap both hands around the handle with the wrists neutral instead of cupping the plate, or switch to a cable rope or kickbacks.",
+          "avoid": "Holding a heavy dumbbell with the wrists bent far back.",
+          "why": "Changing the grip, or swapping to an exercise with the same goal, is the first fix when an exercise is uncomfortable.",
+          "noteText": "Grip the handle, wrists neutral.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "overhead_cable_triceps_extension",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_kickback",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "rope_pushdown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "barbell_skullcrusher",
+          "kind": "related",
+          "ratio": 0.7,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Sit on a bench, stand a dumbbell on end on one thigh, lift it to your chest, then press it overhead and cup the top plate in both palms.",
+        "cues": [
+          "Keep the elbows pointing up, about shoulder width",
+          "Lower the dumbbell behind your head slowly",
+          "Straighten the arms without arching the back"
+        ],
+        "rom": "From a comfortable stretch behind the head to straight arms, upper arms still.",
+        "commonError": "Letting the elbows flare wide and pressing the weight up instead of extending.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            15,
+            20
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Seated, dumbbell overhead, both hands",
+        "cues": [
+          "Elbows up and in",
+          "Slow into the stretch",
+          "Ribs down"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B2-AR7-01, B2-AR7-04) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Fix round 2 (finding B2-AR7-05), applied by the slice owner on 2026-11-25 and not yet independently re-reviewed, raised the elbow from 1 to 2, the skull crusher's level: both lower a free weight held in a fixed two-hand grip into deep elbow flexion with the long head lengthened, and a failed or dropped rep lands in that position. No registry claim measures elbow stress for either (SRC-maeo-2023#2 notes that joint stress was not measured), so this judgement takes the more cautious level. The rope version, overhead_cable_triceps_extension, stays at 1: a rope lets the hands and wrists find their own path, the change SRC-bonilla-2022#3 gives for uncomfortable triceps work, and its stack lowers safely at failure. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the dumbbell from the EZ-bar skull crusher 0.7."
+      }
+    },
+    {
+      "id": "dumbbell_preacher_curl",
+      "name": "Preacher Curl (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "FAB6EB2F",
+        "title": "Preacher Curl (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "biceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": true,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The pad angle keeps load on the biceps near full elbow extension, where it is longest.",
+        "sources": [
+          "SRC-sato-2021#1",
+          "SRC-pedrosa-2026#1",
+          "SRC-nippard-2023-pull#5"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "preacher_bench",
+            "adjustable_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Heavy reps dropped into a straight elbow strain the biceps tendon; end each set with a rep left."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Pad keeps load near full extension, the long position that grew the flexors more in a short trial; Nippard programs its stretched half.",
+          "confidence": "low",
+          "sources": [
+            "SRC-sato-2021#1",
+            "SRC-kassiano-2023-rom#1",
+            "SRC-pedrosa-2026#1",
+            "SRC-nippard-2023-pull#5"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-pull#5"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "A 12-study meta-analysis found only trivial extra growth at longer muscle lengths, and preacher and incline curls did not differ over 9 weeks in trained women.",
+            "sources": [
+              "SRC-varovic-2025#1",
+              "SRC-zabaleta-korta-2023#1"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Curls are assistance work: strength gains stay specific to the exercise trained, so they add little to main-lift strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-mannarino-2021#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 2,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "control_bottom_dumbbell",
+          "region": "elbow",
+          "complaint": "Pain at the front of the elbow at the bottom of the curl",
+          "modify": "Lower under control and stop just short of a locked elbow, or keep to the part of the range that stays comfortable; use a lighter dumbbell for 10 to 15 reps.",
+          "avoid": "Dropping into a straight arm with a heavy dumbbell and bouncing out of the bottom.",
+          "why": "The pad puts the most load where the biceps is stretched, so control matters there; go only as deep as stays comfortable and avoid pain that rises over time.",
+          "noteText": "Control the bottom, no bounce.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-bonilla-2022#3",
+            "SRC-silbernagel-2020#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_preacher_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "cable_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "barbell_preacher_curl",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "dumbbell_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "dumbbell_curl",
+          "kind": "related",
+          "ratio": 0.8,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Sit or kneel behind a preacher pad, or the raised back of an incline bench, with the back of one upper arm flat on it and a dumbbell in that hand.",
+        "cues": [
+          "Lower slowly to an almost straight elbow",
+          "Curl up until the forearm is vertical",
+          "Keep the back of the arm on the pad"
+        ],
+        "rom": "From an almost straight elbow to the forearm vertical; the upper arm never leaves the pad.",
+        "commonError": "Letting the dumbbell drop fast into the bottom of each rep.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            15,
+            20
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Back of one arm flat on the pad",
+        "cues": [
+          "Lower to a near-straight arm",
+          "Curl to a vertical forearm"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B2-AR7-06) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: one arm on the pad from one dumbbell of a standing pair 0.8, since the pad removes all momentum."
+      }
+    },
+    {
+      "id": "dumbbell_reverse_curl",
+      "name": "Reverse Curl (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "B567DD46",
+        "title": "Reverse Curl (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "biceps",
+          "secondary": [
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "forearms"
+        ],
+        "secondary": [
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Standing, the dumbbells hang with little leverage at the bottom, where the elbow flexors are longest.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next pair of dumbbells up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep just stops with the dumbbells at your sides; lower them and end the set."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "A palms-down curl for the brachioradialis and wrist extensors; dumbbells let each forearm settle at a comfortable angle.",
+          "confidence": "low",
+          "sources": [
+            "SRC-mannarino-2021#1",
+            "SRC-costa-2021#1",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Forearm isolation is assistance work: strength gains stay specific to the exercise trained, so it adds little to main lifts.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded",
+        "wrist_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "turn_toward_hammer_lighter",
+          "region": "elbow",
+          "complaint": "Discomfort on the outside of the elbow with palms-down curls",
+          "modify": "Use lighter dumbbells for 12 to 20 smooth reps, and switch to hammer curls if it still bothers you.",
+          "avoid": "Heavy palms-down reps with the wrists bending.",
+          "why": "Easing the load, or swapping to an exercise with the same goal, is the first fix when an exercise is uncomfortable, and pain that rises over time is the signal to back off.",
+          "noteText": "Lighter dumbbells, smooth reps.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-silbernagel-2020#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "barbell_reverse_curl",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "hammer_curl",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "band_hammer_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "barbell_reverse_curl",
+          "kind": "related",
+          "ratio": 0.4,
+          "confidence": "low",
+          "sources": []
+        },
+        {
+          "entryId": "dumbbell_curl",
+          "kind": "related",
+          "ratio": 0.7,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Stand with a dumbbell in each hand at your sides, palms facing back in an overhand grip.",
+        "cues": [
+          "Keep the wrists straight, knuckles up",
+          "Keep the elbows at your sides",
+          "Lower slowly to straight arms"
+        ],
+        "rom": "From straight arms to forearms about vertical, wrists in line with the forearms.",
+        "commonError": "Letting the wrists bend as the dumbbells come up.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            15,
+            20
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Dumbbells at sides, palms back",
+        "cues": [
+          "Wrists straight",
+          "Elbows at your sides",
+          "Lower slowly"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F5) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: one dumbbell of a pair from the barbell reverse curl 0.4, and from the palms-up dumbbell curl 0.7. Added to the candidate list (finding F10) as the joint-friendlier, minimal-kit counterpart of the barbell reverse curl."
+      }
+    },
+    {
+      "id": "dumbbell_reverse_wrist_curl",
+      "name": "Reverse Wrist Curl (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "D8460FA6",
+        "title": "Reverse Wrist Curl (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "forearms",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "forearms"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "wrist_and_grip",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The wrists drop forward into a stretch of the extensors, but the load peaks with the hands level.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "household_surface"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next pair of dumbbells up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Light loads and a seated position make a failed rep harmless; lower the dumbbells."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Direct work for the wrist extensors; light loads at high reps grow small muscles about as well as heavy ones.",
+          "confidence": "low",
+          "sources": [
+            "SRC-refalo-2021#1",
+            "SRC-schoenfeld-2020-calf#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Forearm isolation is assistance work: strength gains stay specific to the exercise trained, so it adds little to main lifts.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 2,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "wrist_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "very_light_comfortable_range_extension",
+          "region": "wrist",
+          "complaint": "Wrist pain during reverse wrist curls",
+          "modify": "Use very light dumbbells for 15 to 25 reps, keep to the range that stays comfortable, and keep the forearms flat on the thighs.",
+          "avoid": "Heavy dumbbells that drag the wrists into a deep bend.",
+          "why": "Go only as far as stays comfortable, and light loads taken close to failure grow small muscles about as well as heavy ones.",
+          "noteText": "Very light weight, slow reps.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-schoenfeld-2020-calf#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "lighter_weight_smooth_reps_extension",
+          "region": "elbow",
+          "complaint": "Outer-elbow discomfort during reverse wrist curls",
+          "modify": "Use lighter dumbbells for 15 to 25 smooth reps, or swap to hammer curls.",
+          "avoid": "Heavy, jerky reps that strain the forearm where it meets the outside of the elbow.",
+          "why": "Keep to loads that do not provoke rising pain, and use the closest variation that does not aggravate.",
+          "noteText": "Lighter weight, smooth reps.",
+          "confidence": "low",
+          "sources": [
+            "SRC-silbernagel-2020#2",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "hammer_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "dumbbell_reverse_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "dumbbell_wrist_curl",
+          "kind": "related",
+          "ratio": 0.5,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Sit with a light dumbbell in each hand, forearms resting on your thighs, palms down and wrists just past your knees.",
+        "cues": [
+          "Keep the forearms flat on the thighs",
+          "Lift the backs of the hands as high as they go",
+          "Lower slowly"
+        ],
+        "rom": "From the wrists bent down as far as stays comfortable to fully lifted.",
+        "commonError": "Using too heavy a weight, so the forearms lift and the reps get short.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            15,
+            25
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Forearms on thighs, palms down",
+        "cues": [
+          "Forearms stay down",
+          "Lift the hands high",
+          "Lower slowly"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F4) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: one dumbbell from the palms-up wrist curl 0.5, since the wrist extensors are much weaker than the flexors."
+      }
+    },
+    {
+      "id": "dumbbell_wrist_curl",
+      "name": "Seated Palms Up Wrist Curl",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "1006DF48",
+        "title": "Seated Palms Up Wrist Curl",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "forearms",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "forearms"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "wrist_and_grip",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The wrists bend back over the knees into a stretch, but the load peaks with the hands level.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "household_surface"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next pair of dumbbells up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Light loads and a seated position make a failed rep harmless; lower the dumbbells."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Direct work for the wrist flexors; light loads at high reps grow small muscles about as well as heavy ones.",
+          "confidence": "low",
+          "sources": [
+            "SRC-refalo-2021#1",
+            "SRC-schoenfeld-2020-calf#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Forearm isolation is assistance work: strength gains stay specific to the exercise trained, so it adds little to main lifts.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 2,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "grip_intensive",
+        "wrist_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "light_weight_comfortable_range_flexion",
+          "region": "wrist",
+          "complaint": "Wrist pain during wrist curls",
+          "modify": "Use light dumbbells for 15 to 25 reps, move only through the range that stays comfortable, and keep the forearms flat on the thighs.",
+          "avoid": "Heavy dumbbells that pull the wrists into a deep stretch, and rolling a heavy weight down to the fingertips.",
+          "why": "Go only as far as stays comfortable, and light loads taken close to failure grow small muscles about as well as heavy ones.",
+          "noteText": "Light weight, comfortable range.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-schoenfeld-2020-calf#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "lighter_weight_slow_reps_flexion",
+          "region": "elbow",
+          "complaint": "Inner-elbow discomfort during wrist curls",
+          "modify": "Use lighter dumbbells for 15 to 25 slow, controlled reps.",
+          "avoid": "Heavy, jerky reps that strain the forearm where it meets the elbow.",
+          "why": "Keep to loads that do not provoke rising pain, and light loads taken close to failure grow small muscles about as well as heavy ones.",
+          "noteText": "Lighter weight, slow reps.",
+          "confidence": "low",
+          "sources": [
+            "SRC-silbernagel-2020#2",
+            "SRC-schoenfeld-2020-calf#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "barbell_wrist_curl",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "hammer_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "dumbbell_reverse_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "barbell_wrist_curl",
+          "kind": "related",
+          "ratio": 0.45,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Sit with a dumbbell in each hand, forearms resting on your thighs, palms up and wrists just past your knees.",
+        "cues": [
+          "Keep the forearms flat on the thighs",
+          "Let the wrists bend back slowly",
+          "Curl the wrists up as far as they go"
+        ],
+        "rom": "From the wrists bent back as far as stays comfortable to fully curled up.",
+        "commonError": "Lifting the forearms off the thighs to heave the weight up.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            15,
+            25
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Forearms on thighs, palms up",
+        "cues": [
+          "Forearms stay down",
+          "Slow stretch back",
+          "Curl the wrists fully up"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F1) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: one dumbbell of a pair from the barbell wrist curl 0.45, since each hand holds about half the bar."
+      }
+    },
+    {
+      "id": "ez_bar_curl",
+      "name": "EZ Bar Biceps Curl",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "01A35BF9",
+        "title": "EZ Bar Biceps Curl",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "biceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Peak load comes mid-curl; the EZ bar has little leverage at the bottom, where the biceps is longest.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "ez_bar"
+          ]
+        ],
+        "loadClass": "ez_bar"
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, one on each side of the EZ bar (1.25 kg or 2.5 lb each)."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed curl just stalls mid-range; lower the bar to your thighs and end the set before the back swings."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 20,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Nippard's heavier, tracked biceps lift: it loads like a barbell curl while the angled grip eases the wrists.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-pull#6",
+            "SRC-mannarino-2021#1",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-pull#6"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Adding curls and triceps work to compound-only programmes gave no extra arm growth in two small trials, one in untrained men.",
+            "sources": [
+              "SRC-gentil-2013#1",
+              "SRC-de-franca-2015#1"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Curls are assistance work: strength gains stay specific to the exercise trained, so they add little to main-lift strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-mannarino-2021#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "lighter_load_slow_lowering_ez",
+          "region": "elbow",
+          "complaint": "Elbow discomfort when curling",
+          "modify": "Use a lighter load for 12 to 20 reps, lower over about two seconds, and switch to hammer curls if the elbow still objects.",
+          "avoid": "Heavy sets under six reps and bouncing out of the bottom.",
+          "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
+          "noteText": "Lighter load, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2015-load#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "angled_grip_straight_wrists",
+          "region": "wrist",
+          "complaint": "Wrist discomfort when curling",
+          "modify": "Hold the angled grips so the wrists stay straight in line with the forearms; switch to hammer curls if they still hurt.",
+          "avoid": "Bending the wrists back under the bar or curling them up at the top.",
+          "why": "Changing the grip, or swapping to an exercise with the same goal, is the first fix when an exercise is uncomfortable.",
+          "noteText": "Wrists straight on the angled grips",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "brace_no_swing_ez",
+          "region": "lower_back",
+          "complaint": "Lower-back strain from swinging heavy curls",
+          "modify": "Use a load you can curl without leaning back: brace the trunk, soften the knees, or curl with the upper back against a wall.",
+          "avoid": "Leaning back and driving the hips forward to heave the bar up.",
+          "why": "Leaning back moves the work from the biceps to the lower back; changing the technique or the load is the first fix when an exercise is uncomfortable.",
+          "noteText": "Brace the trunk, no swinging.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Nippard accepts a little hip drive to start heavy EZ-bar curls, as long as every lowering phase is controlled.",
+            "sources": [
+              "SRC-nippard-2023-pull#6"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "hammer_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "cable_curl",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "barbell_curl",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        },
+        {
+          "entryId": "dumbbell_curl",
+          "kind": "related",
+          "ratio": 2,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Stand holding the EZ bar on its angled grips, palms up and turned slightly in, arms straight; pick it up from a rack or from the floor.",
+        "cues": [
+          "Keep the elbows at your sides",
+          "Curl the bar out and up, not straight up",
+          "Hold the bar loosely so the forearms do not take over",
+          "Lower over about two seconds"
+        ],
+        "rom": "From straight arms to forearms about vertical, elbows staying beside the body.",
+        "commonError": "Leaning back to heave the bar up instead of curling it.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            6,
+            10
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Angled grips, elbows at your sides",
+        "cues": [
+          "Curl out and up",
+          "Loose grip",
+          "Lower in 2 seconds"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-10) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the same curl on a straight bar 1.0, and the EZ bar from one dumbbell of a pair 2.0."
+      }
+    },
+    {
+      "id": "hammer_curl",
+      "name": "Hammer Curl (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "7E3BC8B6",
+        "title": "Hammer Curl (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "biceps",
+          "secondary": [
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ],
+        "emphasis": [
+          "brachialis"
+        ]
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Standing, the dumbbells hang with little leverage at the bottom, where the elbow flexors are longest.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next pair of dumbbells up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep just stops with the dumbbells at your sides; lower them and end the set."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "A neutral-grip curl that shifts work toward the brachialis and brachioradialis; varying curls grew the arm at more sites.",
+          "confidence": "low",
+          "sources": [
+            "SRC-mannarino-2021#1",
+            "SRC-costa-2021#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Curls are assistance work: strength gains stay specific to the exercise trained, so they add little to main-lift strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-mannarino-2021#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "lighter_dumbbells_slow_lowering_hammer",
+          "region": "elbow",
+          "complaint": "Elbow discomfort when curling",
+          "modify": "Use lighter dumbbells for 12 to 20 reps and lower over about two seconds without letting them drop.",
+          "avoid": "Heavy sets under six reps and swinging the dumbbells up.",
+          "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
+          "noteText": "Lighter dumbbells, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2015-load#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "cable_curl",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "band_hammer_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "dumbbell_curl",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Stand with a dumbbell in each hand at your sides, palms facing your thighs.",
+        "cues": [
+          "Keep the thumbs up for the whole rep",
+          "Keep the elbows at your sides",
+          "Lower over about two seconds to straight arms"
+        ],
+        "rom": "From straight arms to forearms about vertical, palms facing in throughout.",
+        "commonError": "Swinging the dumbbells up with the shoulders and back.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            15,
+            20
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Dumbbells at sides, palms in",
+        "cues": [
+          "Thumbs up all the way",
+          "Elbows at your sides",
+          "Lower in 2 seconds"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "not reviewed yet: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date; no review has taken place yet. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the hammer curl from the palms-up dumbbell curl 1.0."
+      }
+    },
+    {
+      "id": "incline_dumbbell_curl",
+      "name": "Seated Incline Curl (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "8BAB2735",
+        "title": "Seated Incline Curl (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "biceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The arm behind the body stretches the biceps, but the hanging dumbbell has little leverage at the bottom.",
+        "sources": [
+          "SRC-larsen-2026#1",
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "adjustable_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next pair of dumbbells up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "At failure the dumbbells simply hang at your sides; set them down on the floor."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "No more growth than a standing curl, yet it needs an incline bench and loads the front of the shoulder.",
+          "confidence": "low",
+          "sources": [
+            "SRC-larsen-2026#1",
+            "SRC-pedrosa-2026#1",
+            "SRC-zabaleta-korta-2023#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Curls are assistance work: strength gains stay specific to the exercise trained, so they add little to main-lift strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-mannarino-2021#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded",
+        "deep_shoulder_extension"
+      ],
+      "cautions": [
+        {
+          "id": "raise_bench_less_stretch",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder strain with the arms hanging behind the body",
+          "modify": "Raise the bench toward upright so the arms hang less far back, or switch to standing or preacher curls.",
+          "avoid": "Letting heavy dumbbells pull the shoulders forward and down at the bottom.",
+          "why": "The extra shoulder stretch added no biceps growth when the elbow load was matched, so reducing it costs little, and range should stay within comfortable limits.",
+          "noteText": "Bench higher, shoulders back.",
+          "confidence": "low",
+          "sources": [
+            "SRC-larsen-2026#1",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "lighter_dumbbells_slow_lowering_incline",
+          "region": "elbow",
+          "complaint": "Elbow discomfort at the bottom of the curl",
+          "modify": "Use lighter dumbbells for 12 to 20 reps and lower slowly into straight arms without letting them drop.",
+          "avoid": "Heavy sets under six reps and dropping the dumbbells into the stretched bottom position.",
+          "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
+          "noteText": "Lighter dumbbells, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2015-load#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "cable_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "hammer_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "dumbbell_curl",
+          "kind": "related",
+          "ratio": 0.8,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Set an adjustable bench to about 45 to 60 degrees, sit back with a dumbbell in each hand and let the arms hang straight down.",
+        "cues": [
+          "Keep the upper arms hanging straight down",
+          "Curl without letting the elbows drift forward",
+          "Lower all the way to straight arms"
+        ],
+        "rom": "From arms hanging straight to forearms about vertical, upper arms still.",
+        "commonError": "Bringing the elbows forward as the weight comes up, which turns the curl into a front raise.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            15,
+            20
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Incline bench, arms hanging straight",
+        "cues": [
+          "Upper arms stay still",
+          "Lower to straight arms"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F3, B3-F6) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: one dumbbell from the standing dumbbell curl 0.8, since the incline start is weaker."
+      }
+    },
+    {
+      "id": "machine_preacher_curl",
+      "name": "Preacher Curl (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "1E9A6B8E",
+        "title": "Preacher Curl (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "biceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "biceps"
+        ],
+        "secondary": [
+          "forearms"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The pad angle keeps load on the biceps near full elbow extension, where it is longest.",
+        "sources": [
+          "SRC-sato-2021#1",
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "biceps_curl_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate of the machine stack, usually 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The machine guides the path and the stack lowers safely, so the last set can go to failure."
+      },
+      "portable": false,
+      "station": "biceps_curl_machine",
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Long-length preacher loading on a stable path that is safe to take to failure; machines matched free weights for growth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-sato-2021#1",
+            "SRC-pedrosa-2026#2",
+            "SRC-haugen-2023#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "A 12-study meta-analysis found only trivial extra growth at longer muscle lengths, and preacher and incline curls did not differ over 9 weeks in trained women.",
+            "sources": [
+              "SRC-varovic-2025#1",
+              "SRC-zabaleta-korta-2023#1"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Curls are assistance work: strength gains stay specific to the exercise trained, so they add little to main-lift strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-mannarino-2021#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 2,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "pivot_aligned_control_bottom",
+          "region": "elbow",
+          "complaint": "Pain at the front of the elbow at the bottom of the curl",
+          "modify": "Set the seat so the elbows line up with the machine's pivot, lower under control and stop just short of locked elbows, and use a lighter stack for 10 to 15 reps.",
+          "avoid": "Letting the stack drop and yank the arms straight.",
+          "why": "The pad puts the most load where the biceps is stretched, so control matters there; go only as deep as stays comfortable and avoid pain that rises over time.",
+          "noteText": "Elbows on the pivot, slow bottom.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-silbernagel-2020#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_preacher_curl",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "barbell_preacher_curl",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "cable_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_curl",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Adjust the seat so your upper arms lie flat on the pad and your elbows line up with the machine's pivot; take the handles palms up.",
+        "cues": [
+          "Keep the upper arms on the pad",
+          "Lower slowly to almost straight elbows",
+          "Curl until the forearms are vertical"
+        ],
+        "rom": "From almost straight elbows to forearms vertical, arms flat on the pad.",
+        "commonError": "Setting the seat so the elbows sit off the machine's pivot.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            15,
+            20
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Elbows on the pivot, arms on the pad",
+        "cues": [
+          "Lower to near-straight arms",
+          "Curl to vertical forearms"
+        ]
+      }
+    },
+    {
+      "id": "machine_triceps_extension",
+      "name": "Triceps Extension (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "3092FADD",
+        "title": "Triceps Extension (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "triceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_extension",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The arms rest forward on the pad, which partly lengthens the long head; how much depends on the machine.",
+        "sources": [
+          "SRC-maeo-2023#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "triceps_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate of the machine stack, usually 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The machine guides the path and the stack lowers safely, so the last set can go to failure."
+      },
+      "portable": false,
+      "station": "triceps_machine",
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Arms forward on the pad partly lengthen the long head; stable, stack-loaded and safe to take to failure; machines matched free weights.",
+          "confidence": "low",
+          "sources": [
+            "SRC-maeo-2023#1",
+            "SRC-haugen-2023#1",
+            "SRC-refalo-2023#7"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Triceps isolation is assistance work: strength gains stay specific to the lift trained, so it adds little to pressing strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "lighter_stack_smooth_lockout",
+          "region": "elbow",
+          "complaint": "Elbow discomfort on the triceps machine",
+          "modify": "Use a lighter stack for 12 to 20 reps, move smoothly into lockout without slamming it, and switch to a rope pushdown or a kickback if it still hurts.",
+          "avoid": "Heavy sets under six reps and letting the stack slam the arms back.",
+          "why": "Heavy sets under six reps add joint strain without extra growth, lighter loads taken close to failure grow the triceps about as well, and a same-goal exercise is the next step.",
+          "noteText": "Lighter stack, smooth lockout.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2015-load#1",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "rope_pushdown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_kickback",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "overhead_cable_triceps_extension",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Adjust the seat so your upper arms rest on the pad and your elbows line up with the machine's pivot, then take the handles.",
+        "cues": [
+          "Keep the upper arms on the pad",
+          "Extend until the arms are straight",
+          "Return slowly until the elbows bend past 90 degrees"
+        ],
+        "rom": "From the elbows bent past 90 degrees to straight arms, upper arms on the pad.",
+        "commonError": "Setting the seat so the elbows sit off the machine's pivot.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            12,
+            20
+          ],
+          [
+            8,
+            12
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Elbows on the pivot, arms on the pad",
+        "cues": [
+          "Extend to straight arms",
+          "Return slowly"
+        ]
+      }
+    },
+    {
+      "id": "overhead_cable_triceps_extension",
+      "name": "Overhead Triceps Extension (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "B5EFBF9C",
+        "title": "Overhead Triceps Extension (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "triceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": [],
+        "emphasis": [
+          "triceps_long_head"
+        ]
+      },
+      "movementPattern": "elbow_extension",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "Arms overhead lengthen the long head; overhead training grew the triceps about 1.4 times as much as neutral arms.",
+        "sources": [
+          "SRC-maeo-2023#1"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate of the cable stack, usually 5 kg or 10 lb; an add-on weight gives a finer step."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The stack lowers when you fail; let the rope come back over your head under control."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "stance",
+        "handle",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Arms overhead lengthen the long head: 12 weeks gave about 1.4 times the triceps growth of neutral arms; Nippard's one-exercise pick.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-maeo-2023#1",
+            "SRC-maeo-2023#3",
+            "SRC-nippard-2023-minimalist#5"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-minimalist#5"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "A smaller 6-week study found no long-head difference between training at longer and shorter triceps lengths.",
+            "sources": [
+              "SRC-wolf-2023#7"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Triceps isolation is assistance work: strength gains stay specific to the lift trained, so it adds little to pressing strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_extension_loaded",
+        "overhead_reach"
+      ],
+      "cautions": [
+        {
+          "id": "elbows_in_ease_stretch_cable",
+          "region": "shoulder",
+          "complaint": "Shoulder discomfort with the arms overhead",
+          "modify": "Keep the elbows about shoulder width, stop the stretch before the shoulders pinch, or switch to pushdowns with the arms at your sides.",
+          "avoid": "Forcing the elbows far back behind the head under a heavy stack.",
+          "why": "Go only as deep as stays comfortable, and when one position aggravates, use the closest variation that does not.",
+          "noteText": "Elbows in, ease into the stretch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            },
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "lighter_stack_slow_stretch",
+          "region": "elbow",
+          "complaint": "Elbow discomfort in the deep stretch",
+          "modify": "Use a lighter stack for 12 to 20 reps, lower into the stretch slowly, and stop just short of a hard lockout.",
+          "avoid": "Heavy sets under six reps and bouncing out of the stretch.",
+          "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the triceps about as well.",
+          "noteText": "Lighter stack, slow stretch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2015-load#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_overhead_triceps_extension",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "rope_pushdown",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "machine_triceps_extension",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "rope_pushdown",
+          "kind": "related",
+          "ratio": 0.6,
+          "confidence": "low",
+          "sources": [
+            "SRC-maeo-2023#2"
+          ]
+        },
+        {
+          "entryId": "bar_pushdown",
+          "kind": "related",
+          "ratio": 0.6,
+          "confidence": "low",
+          "sources": [
+            "SRC-maeo-2023#2"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Clip a rope to a pulley at chest height or lower, hold it over your head as you turn away, and step forward into a split stance, elbows pointing forward.",
+        "cues": [
+          "Keep the elbows pointing forward and still",
+          "Lower the rope behind your head into a deep stretch",
+          "Straighten the arms fully without arching the back"
+        ],
+        "rom": "From a deep, comfortable stretch behind the head to straight arms, upper arms still.",
+        "commonError": "Letting the elbows flare out and drop, which turns the extension into a press.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            15,
+            20
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Face away, rope behind your head",
+        "cues": [
+          "Elbows forward and still",
+          "Deep stretch behind head",
+          "Ribs down, arms straight"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "not reviewed yet: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date; no review has taken place yet. Proxy ratios from SRC-maeo-2023#2: overhead cable loads and 1RM were 34 to 39% lower than in the neutral-arm (pushdown-style) position, so the overhead extension takes 0.6 of either pushdown, the low end, with confidence low (one trial, unilateral cable work)."
+      }
+    },
+    {
+      "id": "rope_pushdown",
+      "name": "Triceps Rope Pushdown",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "94B7239B",
+        "title": "Triceps Rope Pushdown",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "triceps",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "triceps"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "elbow_extension",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Elbows bent past 90 degrees stretch the triceps at the elbow, but arms at the sides keep the long head short.",
+        "sources": [
+          "SRC-maeo-2023#1",
+          "SRC-nippard-2023-push#4"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station",
+            "pulldown_row_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate of the cable stack, usually 5 kg or 10 lb; an add-on weight gives a finer step."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The rope rises and the stack lowers when you fail, so the last set can safely go to failure."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "stance",
+        "handle",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Pushdown-style training grew the triceps well in a 12-week trial, though less than overhead work; the rope is easy on the elbows.",
+          "confidence": "low",
+          "sources": [
+            "SRC-maeo-2023#1",
+            "SRC-nippard-2023-push#4",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Triceps isolation is assistance work: strength gains stay specific to the lift trained, so it adds little to pressing strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 0,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "lighter_stack_soft_lockout_rope",
+          "region": "elbow",
+          "complaint": "Elbow discomfort when pushing down",
+          "modify": "Use a lighter stack for 12 to 20 reps, stop just short of a hard lockout, and if it still hurts switch to a kickback or the triceps machine.",
+          "avoid": "Heavy sets under six reps and snapping the elbows straight.",
+          "why": "Heavy sets under six reps add joint strain without extra growth, lighter loads taken close to failure grow the triceps about as well, and a same-goal exercise is the next step.",
+          "noteText": "Lighter stack, no hard lockout.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2015-load#1",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_kickback",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "machine_triceps_extension",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_overhead_triceps_extension",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "bar_pushdown",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": []
+        },
+        {
+          "entryId": "overhead_cable_triceps_extension",
+          "kind": "related",
+          "ratio": 1.5,
+          "confidence": "low",
+          "sources": [
+            "SRC-maeo-2023#2"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Clip a rope to a high pulley, take an end in each hand, and stand close with a slight forward lean and the elbows at your sides.",
+        "cues": [
+          "Keep the elbows pinned at your sides",
+          "Push down and spread the rope apart at the bottom",
+          "Let the rope rise until the forearms pass parallel"
+        ],
+        "rom": "From forearms just above parallel to straight arms, elbows fixed at your sides.",
+        "commonError": "Letting the elbows drift forward so the shoulders and body weight push the stack.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            12,
+            20
+          ],
+          [
+            8,
+            12
+          ]
+        ]
+      },
+      "note": {
+        "setup": "High pulley, rope, slight lean",
+        "cues": [
+          "Elbows pinned at sides",
+          "Spread rope at the bottom",
+          "Rise past parallel"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B4-TRI-R-05, B4-TRI-R-06) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the rope from the bar pushdown 0.9. The ratio from the overhead extension, 1.5, is the low end of SRC-maeo-2023#2, where overhead loads were 34 to 39% lower than neutral-arm loads."
+      }
+    }
+  ]
+}

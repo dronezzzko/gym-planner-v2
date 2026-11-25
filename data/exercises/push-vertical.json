@@ -1,0 +1,4798 @@
+{
+  "schemaVersion": 1,
+  "slice": "push-vertical",
+  "patterns": [
+    "push_vertical",
+    "shoulder_flexion",
+    "shoulder_abduction"
+  ],
+  "entries": [
+    {
+      "id": "band_front_raise",
+      "name": "Front Raise (Band)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "47B036EF",
+        "title": "Front Raise (Band)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "resistance_band",
+          "primary": "shoulders",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "Band tension is lowest at the bottom, where the front delts are longest.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "band",
+        "requires": [
+          [
+            "resistance_bands"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "nominal",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then move to a stronger band."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep just lets the band pull the arms down; there is no weight to drop."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "lower",
+          "rationale": "A home front raise: band tension peaks at the top and steps are coarse, and presses already train the front delts.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#20",
+            "SRC-pelland-2024#18"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Light band work builds little maximal strength; heavier loads build it best.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-currier-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [
+        {
+          "id": "lighter_to_shoulder_height",
+          "region": "shoulder",
+          "complaint": "Pain at the front of the shoulder when raising the arms forward",
+          "modify": "Use a lighter band and raise only to shoulder height; if it still hurts, leave the front raise out, since presses already train the front delts.",
+          "avoid": "Raising above the head and letting the band snap the arms down.",
+          "why": "Changing the technique or swapping the exercise is the advised first response to discomfort, and pressing already counts as direct front-delt work.",
+          "noteText": "Lighter, to shoulder height only",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-pelland-2024#18"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_front_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "band_lateral_raise",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "cable_front_raise",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Check the band for tears; stand on its middle, feet hip-width, one end in each hand in front of the thighs.",
+        "cues": [
+          "Raise the hands forward to shoulder height",
+          "Pause briefly at the top",
+          "Lower slowly; do not let the band snap down"
+        ],
+        "rom": "From the hands at the thighs to shoulder height.",
+        "commonError": "Letting the band snap the arms back down.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            15,
+            25
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Stand on the band, hands at thighs",
+        "cues": [
+          "Raise to shoulder height",
+          "Brief pause at the top",
+          "Slow down, no snap"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B1 (build agent); the fix round 1 change below is not yet re-reviewed",
+        "reviewedAt": "2026-11-25",
+        "notes": "Fix round 1 (2026-11-25, slice owner; B1-PV7-02): band_lateral_raise stays the joint_friendlier swap as a different-muscle fallback, a side-delt raise rather than a front-delt one, because no front-delt entry has a lower or equal joint profile. This entry is shoulder 1 and nothing else; the dumbbell and cable front raises add elbow 1, the plate front raise elbow 1 and wrist 1, and every press loads the elbow and wrist, so none of them passes V4 (for an entry whose highest region is 1, the target may have no region above it). The entries that pass are raises, flies and pulls that load only the shoulder, at 1; the band lateral raise is the closest delt exercise among them that needs only a band, so the slot keeps a home delt raise, and presses already count as direct front-delt work (SRC-pelland-2024#18), which is why the shoulder caution says the front raise can be left out."
+      }
+    },
+    {
+      "id": "band_lateral_raise",
+      "name": "Lateral Raise (Band)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "DF200976",
+        "title": "Lateral Raise (Band)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "resistance_band",
+          "primary": "shoulders",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "side_delts"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "Band tension is lowest at the bottom, where the side delts are longest.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "band",
+        "requires": [
+          [
+            "resistance_bands"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "nominal",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then move to a stronger band."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep just lets the band pull the arms down; there is no weight to drop."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "A home lateral raise: band work builds muscle, and in a lateral-raise trial the load profile alone made no difference; steps are coarse.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#20",
+            "SRC-pedrosa-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Light band work builds little maximal strength; heavier loads build it best.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-currier-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "lateral_raise"
+      ],
+      "cautions": [
+        {
+          "id": "raise_to_shoulder_height",
+          "region": "shoulder",
+          "complaint": "Pain at the top of the shoulder when raising the arms",
+          "modify": "Use a lighter band, raise with the arms slightly forward of the body and the thumbs level or slightly up, never tipped down, and stop below any painful point, even if that is under shoulder height; if it still hurts, swap to the machine or cable raise, or leave lateral raises out for now.",
+          "avoid": "Tipping the thumbs down as the arms rise, raising above shoulder height, and letting the band snap the arms down.",
+          "why": "Raising the arm while it is turned inward is the position used to test for impingement, and raises above 90 degrees were linked to impingement signs in weight trainers; thumbs up and a slightly forward path, in the plane of the shoulder blade, are thought to leave the joint more room. Changing the technique or swapping is the advised response to discomfort, and Nippard notes that stopping at 90 degrees works when the set goes to failure.",
+          "noteText": "Light, thumbs up, arms a bit forward",
+          "confidence": "low",
+          "sources": [
+            "SRC-kolber-2014#1",
+            "SRC-kolber-2014#2",
+            "SRC-cavaliere-2023-upright-row#1",
+            "SRC-cavaliere-2017-after-every-workout#2",
+            "SRC-cavaliere-2021-overhead-press#1",
+            "SRC-bonilla-2022#3",
+            "SRC-nippard-2023-minimalist#6"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-minimalist#6"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "machine_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "cable_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Check the band for tears; stand on its middle, feet hip-width, one end in each hand at the sides, elbows slightly bent.",
+        "cues": [
+          "Raise the arms out to the sides to shoulder height",
+          "Lead with the elbows",
+          "Lower slowly; do not let the band snap down"
+        ],
+        "rom": "From the hands at the sides to about shoulder height.",
+        "commonError": "Letting the band snap the arms back down.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            15,
+            25
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Stand on the band, hands at sides",
+        "cues": [
+          "Raise to shoulder height",
+          "Lead with the elbows",
+          "Slow down, no snap"
+        ]
+      }
+    },
+    {
+      "id": "barbell_overhead_press",
+      "name": "Overhead Press (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "7B8D84E8",
+        "title": "Overhead Press (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "shoulders",
+          "secondary": [
+            "triceps",
+            "abdominals"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [
+          "side_delts",
+          "triceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_vertical",
+      "unilateral": false,
+      "liftFamily": "overhead_press",
+      "role": "main",
+      "assistance": [
+        "triceps"
+      ],
+      "longLength": {
+        "value": "no",
+        "note": "With the bar at the upper chest and the elbows forward, the front delts sit at mid length, not in a stretch.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "high",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, 1.25 kg or 2.5 lb on each side of the bar."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "A failed rep overhead can bring the bar down on the head or shoulders; stop one rep short."
+      },
+      "portable": false,
+      "station": "rack",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Trains the front delts and triceps with fine load steps; standing balance or the lower back may end sets before the delts (untested).",
+          "confidence": "low",
+          "sources": [
+            "SRC-pelland-2024#18",
+            "SRC-haugen-2023#3",
+            "SRC-saeterbakken-2013-shoulder#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "A meta-analysis found free-weight and machine training grew muscle about equally, so stability may matter less than this rating assumes.",
+            "sources": [
+              "SRC-haugen-2023#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "top",
+          "rationale": "The standard overhead strength lift: strength is specific to the lift trained, and heavy, finely loaded practice of it builds it best.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-currier-2026#59",
+            "SRC-norton-2024-foundmyfitness#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 2,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_press",
+        "axial_load"
+      ],
+      "cautions": [
+        {
+          "id": "bar_in_front_scapular_plane",
+          "region": "shoulder",
+          "complaint": "Shoulder pain when pressing a bar overhead",
+          "modify": "Press with the bar in front of the face and the elbows slightly forward of the bar so the arms travel in the scapular plane, grip just outside the shoulders, and if it still hurts halve the load and press slowly or switch to a landmine or machine press.",
+          "avoid": "Pressing behind the neck, flaring the elbows straight out to the sides, and grinding reps through pain.",
+          "why": "Cavaliere advises pressing in the scapular plane and calls the behind-the-neck press bad for the shoulder, a position linked to signs of instability; halving the load and pressing slowly is his way to keep pressing pain-free.",
+          "noteText": "Bar in front, elbows forward",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2021-overhead-press#1",
+            "SRC-cavaliere-2019-stop-11#1",
+            "SRC-kolber-2013#2",
+            "SRC-cavaliere-2023-bench-shoulder-pain#1",
+            "SRC-cavaliere-2025-landmine-press#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2021-overhead-press#1"
+            },
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2019-stop-11#1"
+            },
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-shoulder-pain#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "McKean et al. found behind-the-head pressing stayed within passive range for most lifters and judged both techniques safe with normal trunk stability and shoulder range.",
+            "sources": [
+              "SRC-mckean-2015#1"
+            ]
+          }
+        },
+        {
+          "id": "ribs_down_no_lean_back",
+          "region": "lower_back",
+          "complaint": "Lower-back pain when pressing overhead standing",
+          "modify": "Squeeze the glutes and pull the ribs down toward the pelvis before each rep, keep the bar close to the face instead of leaning back, and press seated against a back pad if the lower back still complains.",
+          "avoid": "Leaning back to turn the press into an incline press, and arching the lower back to finish reps.",
+          "why": "Leaning back shifts the load onto an arched lower back. Cavaliere cues ribs toward the pelvis and squeezed glutes for the standing landmine press, and Norton swaps to the closest variation that does not hurt.",
+          "noteText": "Ribs down, glutes tight, no lean",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2025-landmine-press#2",
+            "SRC-norton-2017-legion#2",
+            "SRC-mckean-2015#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2025-landmine-press#2"
+            },
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Norton notes that little research shows strict form prevents injury, and that tissues adapt to positions loaded progressively.",
+            "sources": [
+              "SRC-norton-2024-foundmyfitness#9"
+            ]
+          }
+        },
+        {
+          "id": "bar_low_in_palm",
+          "region": "wrist",
+          "complaint": "Wrist pain under a pressing bar",
+          "modify": "Set the bar low in the palm over the forearm bones, with the forearms vertical under it at the shoulders and overhead.",
+          "avoid": "Letting the bar sit toward the fingers so the wrists bend back under the load.",
+          "why": "A bar held high in the hand bends the wrist back under the whole load; Cavaliere's bench-press advice to grip the bar from underneath applies to any pressing bar.",
+          "noteText": "Bar low in palm, wrists straight",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2023-bench-checklist#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-checklist#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "standing_dumbbell_overhead_press",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "machine_shoulder_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "seated_dumbbell_shoulder_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "single_arm_landmine_press",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "smith_machine_overhead_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "pike_push_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "smith_machine_overhead_press",
+          "kind": "related",
+          "ratio": 0.95,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2013-shoulder#1",
+            "SRC-vandentillaar-2012#1",
+            "SRC-saeterbakken-2011#2"
+          ]
+        },
+        {
+          "entryId": "standing_dumbbell_overhead_press",
+          "kind": "related",
+          "ratio": 2.15,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2013-shoulder#1"
+          ]
+        },
+        {
+          "entryId": "seated_dumbbell_shoulder_press",
+          "kind": "related",
+          "ratio": 1.94,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2013-shoulder#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Bar in the rack at upper-chest height; grip just outside the shoulders, unrack, step back, feet hip-width, glutes and abs braced.",
+        "cues": [
+          "Press the bar close to the face, then bring the head through",
+          "Keep the elbows slightly in front of the bar",
+          "Keep the ribs down and do not lean back",
+          "Lower under control to the upper chest"
+        ],
+        "rom": "From the bar at the upper chest to straight arms with the bar over the middle of the feet.",
+        "commonError": "Leaning back so the press turns into an incline press.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              3,
+              6
+            ],
+            "rir": [
+              1,
+              3
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            5,
+            8
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bar at upper chest, glutes tight",
+        "cues": [
+          "Bar close to the face",
+          "Head through at the top",
+          "Ribs down, no lean back"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. Proxies (starting loads only): SRC-saeterbakken-2013-shoulder#1 reports the standing dumbbell 1RM about 7% below the standing barbell 1RM and about 10% below the seated dumbbell 1RM, without saying per hand or pair; only the pair reading is plausible (per hand would make the pair 1.86 times the barbell), so one dumbbell is about 0.93 / 2 = 0.465 of the standing barbell press, and one seated dumbbell about 0.465 / 0.90 = 0.517. So standing_dumbbell_overhead_press gives 1 / 0.465 = 2.15 per dumbbell and seated_dumbbell_shoulder_press 1 / 0.517 = 1.94 per dumbbell (low: pair reading inferred, abstract only, 15 men). No registry study compares Smith and free-barbell overhead presses. By analogy, a seated, back-supported press lifts up to about 10% more than a standing one (dumbbells, SRC-saeterbakken-2013-shoulder#1) and a Smith bar costs about 3% in the bench press (SRC-vandentillaar-2012#1, SRC-saeterbakken-2011#2), so the seated Smith press is about 1.02 to 1.08 times the standing barbell press (inverse 0.93 to 0.98). smith_machine_overhead_press therefore gives 0.95, inside 0.93 to 0.98 (low: analogy, not measured). Every proxy here is kind related, so the strength design adds its 15% related margin and caps the confidence at low."
+      }
+    },
+    {
+      "id": "cable_front_raise",
+      "name": "Front Raise (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "DBB91A3C",
+        "title": "Front Raise (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "shoulders",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Facing away from a low pulley, the cable still pulls at the bottom, where the front delts are longer.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate of the weight stack, usually 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep just stops short; the stack lowers the handle safely."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range",
+        "handle"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Direct front-delt isolation whose cable keeps some tension low in the range; presses already train the front delts.",
+          "confidence": "low",
+          "sources": [
+            "SRC-pelland-2024#18",
+            "SRC-pedrosa-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint raises build little maximal strength, which is specific to the lift trained and built with heavy loads.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-currier-2026#59"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [
+        {
+          "id": "lighter_to_shoulder_height",
+          "region": "shoulder",
+          "complaint": "Pain at the front of the shoulder when raising the arms forward",
+          "modify": "Use a lighter stack weight and raise only to shoulder height; if it still hurts, leave the front raise out, since presses already train the front delts.",
+          "avoid": "Raising above the head and leaning forward to drag the stack up.",
+          "why": "Changing the technique or swapping the exercise is the advised first response to discomfort, and pressing already counts as direct front-delt work.",
+          "noteText": "Lighter, to shoulder height only",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-pelland-2024#18"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_front_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "band_front_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "plate_front_raise",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Low pulley with a straight bar or rope; stand facing away from the stack with the cable between the feet, arms straight down.",
+        "cues": [
+          "Raise the handle forward to shoulder height",
+          "Keep the trunk upright; do not lean",
+          "Lower slowly until the hands reach the thighs"
+        ],
+        "rom": "From the hands at the thighs to shoulder height with the arms nearly straight.",
+        "commonError": "Leaning forward and swinging to move the stack.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 75
+          }
+        },
+        "rangeAlternatives": [
+          [
+            12,
+            20
+          ],
+          [
+            8,
+            12
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Low pulley, face away from stack",
+        "cues": [
+          "Raise to shoulder height",
+          "Trunk upright",
+          "Lower slowly"
+        ]
+      }
+    },
+    {
+      "id": "cable_lateral_raise",
+      "name": "Lateral Raise (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "BE289E45",
+        "title": "Lateral Raise (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "shoulders",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "side_delts"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The crossed cables pull the arms across the body at the bottom, loading the side delts where they are longest.",
+        "sources": [
+          "SRC-nippard-2023-push#5",
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on each weight stack, usually 5 kg or 10 lb per stack."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep just stops short; the stacks lower the handles safely."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range",
+        "handle"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Cable and dumbbell raises grew the side delts equally in trained lifters; the crossed cables add tension at the bottom.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-larsen-2025#1",
+            "SRC-pedrosa-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint raises build little maximal strength, which is specific to the lift trained and built with heavy loads.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-currier-2026#59"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "lateral_raise"
+      ],
+      "cautions": [
+        {
+          "id": "raise_to_shoulder_height",
+          "region": "shoulder",
+          "complaint": "Pain at the top of the shoulder when raising the arms",
+          "modify": "Use a lighter weight on each stack, raise with the arms slightly forward of the body and the thumbs level or slightly up, never tipped down, and stop below any painful point, even if that is under shoulder height; if it still hurts, swap to the machine raise.",
+          "avoid": "Tipping the thumbs down as the arms rise, raising above shoulder height, and leaning back to drag the handles up.",
+          "why": "Raising the arm while it is turned inward is the position used to test for impingement, and raises above 90 degrees were linked to impingement signs in weight trainers; thumbs up and a slightly forward path, in the plane of the shoulder blade, are thought to leave the joint more room. Changing the technique or swapping is the advised response to discomfort, and Nippard notes that stopping at 90 degrees works when the set goes to failure.",
+          "noteText": "Light, thumbs up, arms a bit forward",
+          "confidence": "low",
+          "sources": [
+            "SRC-kolber-2014#1",
+            "SRC-kolber-2014#2",
+            "SRC-cavaliere-2023-upright-row#1",
+            "SRC-cavaliere-2017-after-every-workout#2",
+            "SRC-cavaliere-2021-overhead-press#1",
+            "SRC-bonilla-2022#3",
+            "SRC-nippard-2023-minimalist#6"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-minimalist#6"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "machine_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "single_arm_cable_lateral_raise",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Both pulleys low, the same weight on each stack; take the left handle in the right hand and the right in the left so the cables cross.",
+        "cues": [
+          "Raise both arms out to the sides to shoulder height",
+          "Keep a slight, fixed bend in the elbows",
+          "Lower slowly until the hands cross in front"
+        ],
+        "rom": "From the hands crossed in front of the hips to about shoulder height.",
+        "commonError": "Shrugging the shoulders up so the traps lift the handles.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            15,
+            25
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Same weight each stack, cables cross",
+        "cues": [
+          "Raise to shoulder height",
+          "Fixed elbow bend",
+          "Slow return, hands cross"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. Hevy's thumbnail for BE289E45 shows the two-arm raise between two low pulleys with the cables crossed, as coached here (checked 2026-11-25). The prescribed weight is per stack: implements stays 1 because Hevy logs one number for the pair of stacks, and coaching.setup and note.setup say the same weight goes on each stack. Proxy single_arm_cable_lateral_raise ratio 1.0 per side: an unverified build estimate, low confidence, no registry ratio; the same station, with one stack per arm on both sides of the comparison, and the strength design adds the 15% related margin."
+      }
+    },
+    {
+      "id": "dumbbell_front_raise",
+      "name": "Front Raise (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "8293E554",
+        "title": "Front Raise (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "shoulders",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "The dumbbells hang straight down at the bottom, so the front delts carry no load where they are longest.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep just stops short of shoulder height; the dumbbells lower safely to the thighs."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Direct front-delt isolation for a front-delt focus; presses already count as direct front-delt work.",
+          "confidence": "low",
+          "sources": [
+            "SRC-pelland-2024#18",
+            "SRC-schoenfeld-2021-iusca#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint raises build little maximal strength, which is specific to the lift trained and built with heavy loads.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-currier-2026#59"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [
+        {
+          "id": "lighter_to_shoulder_height",
+          "region": "shoulder",
+          "complaint": "Pain at the front of the shoulder when raising the arms forward",
+          "modify": "Use a lighter weight and raise only to shoulder height; if it still hurts, leave the front raise out, since presses already train the front delts.",
+          "avoid": "Raising above the head and swinging heavy dumbbells up.",
+          "why": "Changing the technique or swapping the exercise is the advised first response to discomfort, and pressing already counts as direct front-delt work.",
+          "noteText": "Lighter, to shoulder height only",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-pelland-2024#18"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "cable_front_raise",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "band_front_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "plate_front_raise",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Stand tall with a dumbbell in each hand in front of the thighs, palms facing down or in, elbows slightly bent.",
+        "cues": [
+          "Raise the dumbbells forward to shoulder height",
+          "Keep the trunk still; no swinging",
+          "Lower slowly to the thighs"
+        ],
+        "rom": "From the dumbbells at the thighs to shoulder height with the arms nearly straight.",
+        "commonError": "Swinging the trunk to heave the dumbbells up.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 75
+          }
+        },
+        "rangeAlternatives": [
+          [
+            12,
+            20
+          ],
+          [
+            8,
+            12
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Dumbbells at thighs, stand tall",
+        "cues": [
+          "Raise to shoulder height",
+          "No swinging",
+          "Lower slowly"
+        ]
+      }
+    },
+    {
+      "id": "dumbbell_lateral_raise",
+      "name": "Lateral Raise (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "422B08F1",
+        "title": "Lateral Raise (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "shoulders",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "side_delts"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "Dumbbells put almost no load on the side delts at the bottom, where they are longest.",
+        "sources": [
+          "SRC-nippard-2020-rom#3",
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep just stops short of shoulder height; the dumbbells lower safely to the sides."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "The side-delt staple: it grew the side delts as well as cable raises in a trial in trained lifters, and pressing alone under-trains them.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-larsen-2025#1",
+            "SRC-nippard-2023-5levels#5",
+            "SRC-pedrosa-2026#4"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#5"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Nippard cuts the bottom of dumbbell raises because the delt carries no tension there; resistance-profile reasoning favours cables.",
+            "sources": [
+              "SRC-nippard-2020-rom#3"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint raises build little maximal strength, which is specific to the lift trained and built with heavy loads.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-currier-2026#59"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "lateral_raise"
+      ],
+      "cautions": [
+        {
+          "id": "raise_to_shoulder_height",
+          "region": "shoulder",
+          "complaint": "Pain at the top of the shoulder when raising the arms",
+          "modify": "Use a lighter weight, raise with the arms slightly forward of the body and the thumbs level or slightly up, never tipped down, and stop below any painful point, even if that is under shoulder height; if it still hurts, swap to the machine or cable raise.",
+          "avoid": "Tipping the thumbs down as the arms rise, raising above shoulder height, and swinging heavy dumbbells up.",
+          "why": "Raising the arm while it is turned inward is the position used to test for impingement, and raises above 90 degrees were linked to impingement signs in weight trainers; thumbs up and a slightly forward path, in the plane of the shoulder blade, are thought to leave the joint more room. Changing the technique or swapping is the advised response to discomfort, and Nippard notes that stopping at 90 degrees works when the set goes to failure.",
+          "noteText": "Light, thumbs up, arms a bit forward",
+          "confidence": "low",
+          "sources": [
+            "SRC-kolber-2014#1",
+            "SRC-kolber-2014#2",
+            "SRC-cavaliere-2023-upright-row#1",
+            "SRC-cavaliere-2017-after-every-workout#2",
+            "SRC-cavaliere-2021-overhead-press#1",
+            "SRC-bonilla-2022#3",
+            "SRC-nippard-2023-minimalist#6"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-minimalist#6"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "cable_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "machine_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "single_arm_cable_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Stand tall with a dumbbell in each hand at the sides, palms facing in, elbows slightly bent.",
+        "cues": [
+          "Raise the arms out to the sides to shoulder height",
+          "Lead with the elbows, not the hands",
+          "Lower slowly; do not swing"
+        ],
+        "rom": "From the arms at the sides to about shoulder height, not higher.",
+        "commonError": "Swinging the body to heave dumbbells that are too heavy.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            15,
+            25
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Dumbbells at sides, elbows soft",
+        "cues": [
+          "Raise to shoulder height",
+          "Lead with the elbows",
+          "Lower slowly"
+        ]
+      }
+    },
+    {
+      "id": "dumbbell_upright_row",
+      "name": "Upright Row (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "797F0782",
+        "title": "Upright Row (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "shoulders",
+          "secondary": [
+            "traps",
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "side_delts"
+        ],
+        "secondary": [
+          "traps",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "The arms hang in front at the bottom with no load across the body, so the side delts are not loaded long.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Near failure the elbows drift above the shoulders, into the position the caution avoids; keep a rep in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 20,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Heavier side-delt and trap work; a wide grip raises delt activity, but its shoulder caution keeps it below the raises.",
+          "confidence": "low",
+          "sources": [
+            "SRC-mcallister-2013#1",
+            "SRC-schoenfeld-2021-iusca#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Cavaliere rates the upright row low reward and high risk at any load, height or grip, and advises dropping it.",
+            "sources": [
+              "SRC-cavaliere-2023-upright-row#1",
+              "SRC-cavaliere-2019-stop-11#2"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "A light accessory pull builds little maximal strength, which is specific to the lift trained and built with heavy loads.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-currier-2026#59"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 3,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 1,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "upright_row"
+      ],
+      "cautions": [
+        {
+          "id": "wide_grip_stop_at_shoulder_height",
+          "region": "shoulder",
+          "complaint": "Pain at the top or front of the shoulder when pulling up",
+          "modify": "Hold the dumbbells at least shoulder-width apart, lead with the elbows, stop when the upper arms reach shoulder height and use a lighter weight; if it still hurts, switch to lateral raises.",
+          "avoid": "A narrow grip and pulling the elbows above shoulder height.",
+          "why": "Raising the arm while it turns inward is the position used to test for impingement; upright rows above 90 degrees were linked to impingement signs in weight trainers, and a wider grip shifts work to the delts and traps.",
+          "noteText": "Wide grip, stop at shoulder height",
+          "confidence": "low",
+          "sources": [
+            "SRC-kolber-2014#1",
+            "SRC-kolber-2014#2",
+            "SRC-mcallister-2013#1",
+            "SRC-cavaliere-2023-upright-row#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-upright-row#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Cavaliere says no load, height, grip or dumbbell version makes the upright row safe and advises replacing it; neither view rests on injury data.",
+            "sources": [
+              "SRC-cavaliere-2023-upright-row#1"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "cable_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_lateral_raise",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "machine_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Stand tall with a dumbbell in each hand in front of the thighs, palms facing the body, hands at least shoulder-width apart.",
+        "cues": [
+          "Pull the elbows up and out, leading with the elbows",
+          "Stop when the upper arms reach shoulder height",
+          "Keep the dumbbells close to the body",
+          "Lower slowly to the thighs"
+        ],
+        "rom": "From the dumbbells at the thighs until the upper arms are level with the shoulders, no higher.",
+        "commonError": "Pulling the elbows above shoulder height.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 75
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 75
+          }
+        },
+        "rangeAlternatives": [
+          [
+            12,
+            15
+          ],
+          [
+            8,
+            12
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Dumbbells at thighs, hands wide",
+        "cues": [
+          "Elbows lead, up and out",
+          "Stop at shoulder height",
+          "Lower slowly"
+        ]
+      }
+    },
+    {
+      "id": "handstand_push_up",
+      "name": "Handstand Push Up",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "90B04F96",
+        "title": "Handstand Push Up",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "shoulders",
+          "secondary": [
+            "chest",
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [
+          "side_delts",
+          "triceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_vertical",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "At the bottom the arms are overhead relative to the trunk, so the front delts are short to mid length.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "floor"
+          ],
+          [
+            "wall"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.95,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "high",
+      "stability": "low",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, or deepen the range by taking away mats from under the head."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "A failed rep upside down can drop you onto the head and neck; stop well short of failure."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range",
+        "handle"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Presses close to the whole body weight overhead, but balance and skill may end sets before the delts and triceps do (untested).",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#60",
+            "SRC-haugen-2023#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "A heavy body-weight press that builds strength in its own pattern; strength is specific, so it transfers only partly to loaded presses.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-currier-2026#59"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 3,
+        "elbow": 2,
+        "wrist": 3,
+        "neck": 2,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_press",
+        "wrist_extension_loaded",
+        "elbow_extension_loaded",
+        "neck_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "mats_shorten_range",
+          "region": "shoulder",
+          "complaint": "Shoulder pain when pressing upside down",
+          "modify": "Shorten the range with a stack of mats under the head, keep the elbows angled forward and lower slowly; if it still hurts, go back to pike push-ups or a seated dumbbell press.",
+          "avoid": "Flaring the elbows wide and dropping into the bottom.",
+          "why": "Upside down the shoulders carry close to the whole body weight; a partial range is a valid alternative when the full range hurts, and the closest variation that does not hurt keeps the pressing going.",
+          "noteText": "Mats under head, lower slowly",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "elbows_over_wrists_shorter_range",
+          "region": "elbow",
+          "complaint": "Elbow pain at the bottom of a deep press",
+          "modify": "Lower more slowly, keep the elbows pointing forward over the wrists and stop higher with a thicker stack of mats.",
+          "avoid": "Dropping into the bottom and bouncing out of it.",
+          "why": "At the bottom the elbows bend to about a right angle under nearly the whole body weight; a shorter range or a changed technique keeps the training going when the bottom hurts.",
+          "noteText": "Thicker mats, elbows over wrists",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "parallettes_straight_wrists",
+          "region": "wrist",
+          "complaint": "Wrist pain under the full body weight",
+          "modify": "Press from parallettes or push-up handles so the wrists stay straight, or go back to pike push-ups, which put less weight on the hands.",
+          "avoid": "Pressing through bent-back wrists that ache.",
+          "why": "Upside down the wrists carry nearly the whole body while bent back toward the end of their range; a grip that keeps them straight, or a lighter variation, keeps the training going.",
+          "noteText": "Parallettes, wrists straight",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "slow_lowering_head_light",
+          "region": "neck",
+          "complaint": "Neck pain or a jarring head contact at the bottom",
+          "modify": "Lower slowly onto a folded mat so the head only touches lightly, keep the neck in line with the body, and stop the range higher with more mats.",
+          "avoid": "Dropping onto the head or resting weight on it.",
+          "why": "At the bottom the head nears the floor under nearly the whole body weight, so a fast descent can jar the neck; a controlled, shorter range keeps the pressing going.",
+          "noteText": "Lower slowly, head touches lightly",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "standing_dumbbell_overhead_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "pike_push_up",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "seated_dumbbell_shoulder_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "machine_shoulder_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "pike_push_up",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Hands shoulder-width about a hand's length from a wall, a folded mat under the head; kick up into a handstand with the heels on the wall.",
+        "cues": [
+          "Lower slowly until the head lightly touches the mat",
+          "Keep the elbows angled forward, not flared out",
+          "Press back to straight arms with the body braced"
+        ],
+        "rom": "From straight arms until the head lightly touches the mat; more mats shorten the range.",
+        "commonError": "Dropping fast onto the head instead of lowering under control.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              2,
+              3
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              3,
+              6
+            ],
+            "rir": [
+              2,
+              3
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Hands near wall, mat under head",
+        "cues": [
+          "Lower slowly to the mat",
+          "Elbows forward, not out",
+          "Press to straight arms"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. bodyweightFraction 0.95, derived from verified segment masses: upside down the hands carry the whole body and the hands and forearms do not rise. Hands plus forearms are 2.3% of body mass per arm in Clauser's cadavers (SRC-clauser-1969#1: hand 0.7 + forearm 1.6), 2.23% in de Leva's male column and 1.94% in the female column (SRC-giraud-2026#1), so f = 1 - 2 x 2.3% = 0.954 (de Leva 0.955 male, 0.961 female), rounded down to 0.95, the same basis as the chest-dip entries. The wall may take a little weight through friction, which no registry claim measures, so the true share may be slightly lower. Proxy pike_push_up ratio 1.0: unverified build estimate, low confidence, no registry ratio (see pike_push_up); the strength design adds the 15% related margin."
+      }
+    },
+    {
+      "id": "kettlebell_overhead_press",
+      "name": "Kettlebell Shoulder Press",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "6433CD93",
+        "title": "Kettlebell Shoulder Press",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "kettlebell",
+          "primary": "shoulders",
+          "secondary": [
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [
+          "side_delts",
+          "triceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_vertical",
+      "unilateral": true,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "From the racked bell at the shoulder the front delts start at mid length, not in a stretch.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "kettlebell",
+        "requires": [
+          [
+            "kettlebells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "low",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2,
+        "lb": 3,
+        "basis": "The next bell up: the default set's smallest gaps are 2 kg (4, 6, 8 kg) and 3 lb (50 to 53 lb); most jumps are 4 kg."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "A failed rep leaves a bell overhead or tipping off the wrist; keep a rep in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "stance",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "One-arm press that grows muscle like two-arm pressing, but coarse bell jumps make steady loading hard.",
+          "confidence": "low",
+          "sources": [
+            "SRC-kassiano-2025-unilateral#1",
+            "SRC-haugen-2023#5",
+            "SRC-loomis-2025#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Light, one-arm pressing with coarse load jumps; strength is specific, so it transfers little to the two-arm press.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-kassiano-2025-unilateral#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_press",
+        "axial_load"
+      ],
+      "cautions": [
+        {
+          "id": "elbow_forward_comfortable_depth",
+          "region": "shoulder",
+          "complaint": "Shoulder pain when pressing a kettlebell overhead",
+          "modify": "Press with the elbow slightly in front of the body so the arm travels in the scapular plane, and lower only as deep as stays comfortable; if it still hurts, use a lighter bell or switch to a landmine press.",
+          "avoid": "Flaring the elbow straight out to the side and grinding reps through pain.",
+          "why": "Cavaliere advises pressing overhead in the scapular plane and uses the landmine press for shoulders that object to overhead work; going past comfortable limits brings no extra benefit.",
+          "noteText": "Elbow forward, comfortable depth",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2021-overhead-press#1",
+            "SRC-cavaliere-2025-landmine-press#1",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2021-overhead-press#1"
+            },
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2025-landmine-press#1"
+            },
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "standing_dumbbell_overhead_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "single_arm_landmine_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "machine_shoulder_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "seated_dumbbell_shoulder_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "standing_dumbbell_overhead_press",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Clean the bell to the rack on one side, resting on the back of the forearm with the wrist straight; stand tall, glutes and abs braced.",
+        "cues": [
+          "Press up to a straight arm with the elbow slightly forward",
+          "Keep the forearm vertical under the bell",
+          "Stay tall; do not lean away from the bell",
+          "Lower under control back to the rack"
+        ],
+        "rom": "From the bell racked at the shoulder to a straight arm overhead.",
+        "commonError": "Leaning the trunk away from the bell to finish the press.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            6,
+            10
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bell racked, wrist straight",
+        "cues": [
+          "Press up, elbow forward",
+          "Forearm under the bell",
+          "Stay tall, no side lean"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. Proxy standing_dumbbell_overhead_press ratio 1.0 per implement: an unverified build estimate, low confidence, with no registry ratio. One-arm pressing avoids any two-arm deficit while the offset bell is harder to balance, and the two are taken to cancel; the coarse kettlebell grid then rounds the start down, and the strength design adds the 15% related margin."
+      }
+    },
+    {
+      "id": "machine_lateral_raise",
+      "name": "Lateral Raise (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "D5D0354D",
+        "title": "Lateral Raise (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "shoulders",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "side_delts"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The machine keeps some load on the side delts low in the range, though not with the arms across the body.",
+        "sources": [
+          "SRC-nippard-2023-minimalist#6",
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "lateral_raise_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate of the weight stack, usually 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep ends safely: the machine arms travel back down their guided path."
+      },
+      "portable": false,
+      "station": "lateral_raise_machine",
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "The most stable lateral raise, safe to take near failure; machines grow muscle like free weights, and Nippard programs a machine raise.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#5",
+            "SRC-nippard-2023-minimalist#6",
+            "SRC-refalo-2023#7"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-minimalist#6"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint raises build little maximal strength, which is specific to the lift trained and built with heavy loads.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-currier-2026#59"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "lateral_raise"
+      ],
+      "cautions": [
+        {
+          "id": "raise_to_shoulder_height",
+          "region": "shoulder",
+          "complaint": "Pain at the top of the shoulder when raising the arms",
+          "modify": "Use a lighter stack weight, keep the shoulders lined up with the pivots, and stop each rep below any painful point, even if that is under shoulder height; if it still hurts, swap to a cable or band raise.",
+          "avoid": "Driving the pads above shoulder height, or raising with the shoulders out of line with the pivots.",
+          "why": "Lateral raises above 90 degrees were linked to impingement signs in weight trainers, and Nippard notes that stopping at 90 degrees works when the set goes to failure; changing the technique or swapping is the advised response to discomfort.",
+          "noteText": "Raise to shoulder height only",
+          "confidence": "low",
+          "sources": [
+            "SRC-kolber-2014#1",
+            "SRC-kolber-2014#2",
+            "SRC-bonilla-2022#3",
+            "SRC-nippard-2023-minimalist#6"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-minimalist#6"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "cable_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "band_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set the seat so the shoulders line up with the machine's pivots; elbows against the pads, hands resting loosely on the handles.",
+        "cues": [
+          "Drive the pads up with the elbows to shoulder height",
+          "Keep the shoulders down; do not shrug",
+          "Lower slowly to the start"
+        ],
+        "rom": "From the arms at the sides to about shoulder height.",
+        "commonError": "Shrugging the shoulders up so the traps lift the pads.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            15,
+            25
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Shoulders level with the pivots",
+        "cues": [
+          "Drive up with the elbows",
+          "Shoulders down, no shrug",
+          "Lower slowly"
+        ]
+      }
+    },
+    {
+      "id": "machine_shoulder_press",
+      "name": "Seated Shoulder Press (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "9237BAD1",
+        "title": "Seated Shoulder Press (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "shoulders",
+          "secondary": [
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [
+          "side_delts",
+          "triceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_vertical",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "With the handles starting at shoulder height and the elbows forward, the front delts sit near mid length.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "shoulder_press_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate of the weight stack, usually 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep ends safely: the handles travel back down their guided path."
+      },
+      "portable": false,
+      "station": "shoulder_press_machine",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range",
+        "handle"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Stable, low-skill press that can be pushed close to failure safely; machines and free weights grow muscle about equally.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#5",
+            "SRC-iversen-2021#21",
+            "SRC-pelland-2024#18"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Heavy loading with little skill, but strength gained on a machine transfers only partly to free-weight overhead pressing.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "The ACSM 2026 stand found no difference in strength gains between machines and free weights.",
+            "sources": [
+              "SRC-currier-2026#19"
+            ]
+          }
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_press"
+      ],
+      "cautions": [
+        {
+          "id": "seat_lower_shorter_range",
+          "region": "shoulder",
+          "complaint": "Shoulder pain at the bottom of a machine press",
+          "modify": "Lower the seat until the handles start at or just above shoulder height, use the neutral handles if the machine has them, and stop the lowering where it stays comfortable.",
+          "avoid": "A seat so high that each rep starts with the hands well below the shoulders.",
+          "why": "On most machines the handles start from a fixed stop while the seat moves the lifter, so a higher seat starts each rep deeper and a lower seat shortens the range; going past comfortable limits brings no extra benefit, and changing the grip is an advised first fix for discomfort.",
+          "noteText": "Seat lower so handles start higher",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "seated_dumbbell_shoulder_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "single_arm_landmine_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "smith_machine_overhead_press",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set the seat so the handles start at shoulder height, back flat on the pad, feet planted; use the neutral handles if there are any.",
+        "cues": [
+          "Press to straight arms without slamming the lockout",
+          "Keep the back and head on the pad",
+          "Lower under control until the hands reach shoulder height"
+        ],
+        "rom": "From the handles at shoulder height to straight arms; a higher seat starts each rep deeper, a lower one higher.",
+        "commonError": "A seat set so high that every rep starts in a deep, uncomfortable stretch.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Seat so handles start at shoulders",
+        "cues": [
+          "Press to straight arms",
+          "Back and head on the pad",
+          "Slow return to shoulders"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B2 (build agent); the fix round 1 changes below are not yet re-reviewed",
+        "reviewedAt": "2026-11-25",
+        "notes": "Drafted and reviewed on 2026-11-25. No proxies, deliberately: machine stack numbers are not comparable with free-weight loads or between machines (strength design 2.9: never between machines of different stations; 2.10: machine loads stay empty after a gym change), and the registry has no machine shoulder-press ratio. A lifter with no history on this machine starts with a find-your-working-weight first session. Fix round 1 (2026-11-25, slice owner): the seat direction is corrected everywhere (B2-PV-REV-01). On most machines the handles start from a fixed stop and the seat moves the lifter, so a higher seat starts each rep deeper and a lower one shortens the range; this is geometry, not a registry claim. longLength is now no: at the coached shoulder-height start the front delts sit near mid length, as on the other presses coached to that depth (the dumbbell presses changed the same way, B3-PV5-03). joints.shoulder is now 2 (was 1; B2-PV-REV-02): the press ends in the same stacked overhead position as the other overhead presses, the guided Smith press is rated 2, and no registry claim says a machine lowers overhead-press shoulder stress. Its joint_friendlier swaps stay valid (single_arm_landmine_press and machine_chest_press have no region above it and lower totals), and the joint_friendlier reason was removed from the swaps into this entry from kettlebell_overhead_press, seated_dumbbell_shoulder_press and smith_machine_overhead_press (equal profiles) and from single_arm_landmine_press (a lower profile; B3-PV5-04); each keeps another valid joint_friendlier swap."
+      }
+    },
+    {
+      "id": "pike_push_up",
+      "name": "Pike Pushup",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "0EFE8162",
+        "title": "Pike Pushup",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "shoulders",
+          "secondary": [
+            "triceps",
+            "chest"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [
+          "triceps",
+          "side_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_vertical",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "At the bottom the arms are overhead relative to the trunk, so the front delts are short to mid length.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "floor"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.45,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then raise the feet on a box or move to a harder variation."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep can be set down onto the knees; keep the head clear of the floor."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range",
+        "handle"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Equipment-free vertical press that trains the front delts when sets end near failure; body weight sets the load, so harder angles add it.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#3",
+            "SRC-currier-2026#60"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Body weight caps the load well below the heavy loading that builds maximal pressing strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-currier-2026#59"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 2,
+        "neck": 1,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_press",
+        "wrist_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "comfortable_depth_elbows_back",
+          "region": "shoulder",
+          "complaint": "Shoulder pain at the bottom of a pike push-up",
+          "modify": "Lower only as deep as stays comfortable, keep the elbows angled back rather than flared, and lower the hips toward a push-up position to ease the load; if it still hurts, switch to push-ups or a seated dumbbell press.",
+          "avoid": "Flaring the elbows straight out and forcing the head toward the floor through pain.",
+          "why": "Going past comfortable limits brings no extra benefit, and switching to the closest variation that does not hurt keeps the pressing going.",
+          "noteText": "Comfortable depth, elbows back",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            },
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "handles_straight_wrists",
+          "region": "wrist",
+          "complaint": "Wrist pain with the hands on the floor",
+          "modify": "Use push-up handles, parallettes or hex dumbbells so the wrists stay straight.",
+          "avoid": "Pressing through bent-back wrists that ache.",
+          "why": "A flat hand loads the wrist near the end of its bending range; changing the grip, or a close variation that does not hurt, keeps the training going.",
+          "noteText": "Use handles, wrists straight",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "standing_dumbbell_overhead_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "handstand_push_up",
+          "reasons": [
+            "home_minimal",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "incline_push_up",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "machine_shoulder_press",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "handstand_push_up",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Hands shoulder-width on the floor; walk the feet in and lift the hips high so the body forms an upside-down V.",
+        "cues": [
+          "Lower the head to just in front of the hands",
+          "Keep the elbows angled back, not flared wide",
+          "Press back up to straight arms",
+          "Keep the hips high throughout"
+        ],
+        "rom": "From straight arms until the head nearly touches the floor just in front of the hands.",
+        "commonError": "Letting the hips drop so the rep turns into a push-up.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            5,
+            8
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Hips high, body an upside-down V",
+        "cues": [
+          "Head just ahead of hands",
+          "Elbows angled back",
+          "Press to straight arms"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B2 (build agent); the fix round 1 change below is not yet re-reviewed",
+        "reviewedAt": "2026-11-25",
+        "notes": "Drafted and reviewed on 2026-11-25. bodyweightFraction 0.45 (was 0.5; fix round 1, B2-PV-REV-06) is a build derivation, unverified as a whole: the segment masses are verified registry claims, but the segment lengths, centre-of-mass positions and postures are textbook values and assumptions, not measurements. Method: in the top position the straight arms continue the line of the trunk and the straight legs close a triangle with the floor, so the hip angle fixes where every segment sits; by moments about the feet the hands carry 1 - x/L of body weight, where x is the horizontal distance of the body's centre of mass from the hands and L the hands-to-feet distance. Inputs: de Leva male segment masses as % of body mass, both sides summed (SRC-giraud-2026#1): hands 1.22, forearms 3.24, upper arms 5.42, head 6.94, trunk 43.46, thighs 28.32, calves 8.66, feet 2.74; de Leva's male segment lengths and centre-of-mass fractions (textbook values, not registry claims), with the arm line starting at the wrist because the hand lies flat on the floor. Results: at a 90-degree hip angle the hands carry 0.46 to 0.48 with the feet on their balls (contact 8 cm nearer the hands than the ankle) and 0.49 to 0.51 with the heels down, the range covering where the shoulder joint sits relative to the top of the sternum; on the balls of the feet, walking the feet in to 70 degrees gives 0.43 to 0.45 and opening to 100 degrees 0.48 to 0.49. Winter's stature proportions give 0.46 on the balls of the feet and 0.49 heels down at 90 degrees. 0.45 is the conservative pick for the coached posture (feet walked in, hips high, usually on the balls of the feet): it sits at the low end of the balls-of-the-feet band (0.43 to 0.49 from 70 to 100 degrees), so a handstand push-up estimated from pike history errs light. It is the top-position share, matching how push_up uses its top-position share; with the head near the floor at the bottom the hands carry more. For comparison a floor push-up loads the hands with about 62-67% (SRC-gouvali-2005#1, SRC-mier-2014#1, SRC-vandentillaar-2020#1). The earlier 0.5 came from assumed centre positions that did not close into one posture; a review recomputation gave about 0.44 with the hip about 0.65 L from the hands, against 0.57 to 0.62 L here. Proxy handstand_push_up ratio 1.0 (unverified build estimate, low confidence, no registry ratio): both press the body with the arms overhead relative to the trunk, so the same pressing strength on the system-load scale is assumed and the two fractions carry the difference in load; the strength design adds the 15% related margin."
+      }
+    },
+    {
+      "id": "plate_front_raise",
+      "name": "Plate Front Raise",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "DBF9273A",
+        "title": "Plate Front Raise",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "plate",
+          "primary": "shoulders",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_flexion",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "The plate hangs at the thighs at the bottom, so the front delts carry no load where they are longest.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "plate",
+        "requires": [
+          [
+            "weight_plates"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 1.25,
+        "lb": 2.5,
+        "basis": "The next plate up: 1.25 kg or 2.5 lb only between the smallest plates; most jumps are 5 kg or 10 lb or more."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep just stops short of shoulder height; lower the plate to the thighs."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "lower",
+          "rationale": "Trains the front delts directly, but one plate's coarse jumps make steady loading hard, and presses already cover them.",
+          "confidence": "low",
+          "sources": [
+            "SRC-pelland-2024#18",
+            "SRC-loomis-2025#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint raises build little maximal strength, which is specific to the lift trained and built with heavy loads.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-currier-2026#59"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [
+        {
+          "id": "lighter_to_shoulder_height",
+          "region": "shoulder",
+          "complaint": "Pain at the front of the shoulder when raising the arms forward",
+          "modify": "Use a lighter plate and raise only to shoulder height; if it still hurts, leave the front raise out, since presses already train the front delts.",
+          "avoid": "Raising the plate above the head and swinging a heavy plate up.",
+          "why": "Changing the technique or swapping the exercise is the advised first response to discomfort, and pressing already counts as direct front-delt work.",
+          "noteText": "Lighter, to shoulder height only",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-pelland-2024#18"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_front_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "cable_front_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "band_front_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Take a plate from the rack, grip its rim at the sides with both hands, arms straight in front of the thighs, abs braced.",
+        "cues": [
+          "Raise the plate forward to shoulder height",
+          "Keep the arms nearly straight and the trunk still",
+          "Lower slowly to the thighs"
+        ],
+        "rom": "From the plate at the thighs to shoulder height.",
+        "commonError": "Leaning back to swing up a plate that is too heavy.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 75
+          }
+        },
+        "rangeAlternatives": [
+          [
+            12,
+            20
+          ],
+          [
+            8,
+            12
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Plate at thighs, hands on the rim",
+        "cues": [
+          "Raise to shoulder height",
+          "Trunk still",
+          "Lower slowly"
+        ]
+      }
+    },
+    {
+      "id": "seated_dumbbell_shoulder_press",
+      "name": "Shoulder Press (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "878CD1D0",
+        "title": "Shoulder Press (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "shoulders",
+          "secondary": [
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [
+          "side_delts",
+          "triceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_vertical",
+      "unilateral": false,
+      "liftFamily": "overhead_press",
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "The coached bottom stops at shoulder height with the elbows forward, so the front delts stay near mid length.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "adjustable_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing with dumbbells overhead is risky even when seated; end each set with a rep in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Direct front-delt press; the back pad adds steadiness and about 10% load, neither shown to add growth, so it rates level with standing.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#58",
+            "SRC-haugen-2023#5",
+            "SRC-pelland-2024#18",
+            "SRC-saeterbakken-2013-shoulder#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Meta-analysis authors speculate, untested, that trunk fatigue or technique breakdown can end free-weight sets before the delts, which would favour back support.",
+            "sources": [
+              "SRC-haugen-2023#3"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Heavier than standing dumbbell pressing, but strength is specific, so it transfers only partly to standing presses.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-saeterbakken-2013-shoulder#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_press"
+      ],
+      "cautions": [
+        {
+          "id": "elbows_forward_comfortable_depth",
+          "region": "shoulder",
+          "complaint": "Shoulder pain when pressing dumbbells seated",
+          "modify": "Keep the elbows slightly in front of the body so the arms travel in the scapular plane, stop the dumbbells at shoulder height, and if it still hurts halve the weight and press slowly.",
+          "avoid": "Elbows flared straight out, dropping the dumbbells well below the shoulders, and grinding reps through pain.",
+          "why": "Cavaliere advises pressing overhead in the scapular plane and halving the load to press pain-free; going past comfortable limits brings no extra benefit.",
+          "noteText": "Elbows forward, comfortable depth",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2021-overhead-press#1",
+            "SRC-cavaliere-2023-bench-shoulder-pain#1",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2021-overhead-press#1"
+            },
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-shoulder-pain#1"
+            },
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_shoulder_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "single_arm_landmine_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "smith_machine_overhead_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "standing_dumbbell_overhead_press",
+          "reasons": [
+            "home_minimal",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "barbell_overhead_press",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "standing_dumbbell_overhead_press",
+          "kind": "related",
+          "ratio": 1.11,
+          "confidence": "moderate",
+          "sources": [
+            "SRC-saeterbakken-2013-shoulder#1"
+          ]
+        },
+        {
+          "entryId": "barbell_overhead_press",
+          "kind": "related",
+          "ratio": 0.51,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2013-shoulder#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Bench upright; sit with the dumbbells on the thighs, kick them up one at a time to the shoulders, back flat on the pad.",
+        "cues": [
+          "Press up and slightly in to straight arms",
+          "Keep the back and head on the pad",
+          "Keep the elbows slightly in front of the body",
+          "Lower under control to shoulder height"
+        ],
+        "rom": "From the dumbbells at shoulder height to straight arms overhead.",
+        "commonError": "Arching the back off the pad to grind out the last reps.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bench upright, back on the pad",
+        "cues": [
+          "Press up and slightly in",
+          "Back and head on the pad",
+          "Elbows a little forward"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. Mapped to 878CD1D0 \"Shoulder Press (Dumbbell)\", the common seated dumbbell press in Hevy's web library (priority 10; its thumbnail shows a back-supported seated press), instead of the candidate's 9930DF71 \"Seated Overhead Press (Dumbbell)\" (priority 0); history logged under 9930DF71 falls back to Hevy's metadata unless the user aliases it. Proxies (starting loads only): SRC-saeterbakken-2013-shoulder#1 reports the standing dumbbell 1RM about 7% below the standing barbell 1RM and about 10% below the seated dumbbell 1RM, without saying per hand or pair; only the pair reading is plausible (per hand would make the pair 1.86 times the barbell), so one dumbbell is about 0.93 / 2 = 0.465 of the standing barbell press, and one seated dumbbell about 0.465 / 0.90 = 0.517. So standing_dumbbell_overhead_press gives 1 / 0.90 = 1.11 (moderate: same tool on both sides) and barbell_overhead_press gives 0.517, rounded down to 0.51 per dumbbell (low: pair reading inferred). Every proxy here is kind related, so the strength design adds its 15% related margin and caps the confidence at low. Fix round 3 (2026-11-25, slice owner; B3-PV5-01): the hypertrophy tier is now middle (was upper), level with standing_dumbbell_overhead_press. Under BRIEF §3 the higher-quality evidence wins: the pooled free-weight versus machine data (SRC-haugen-2023#5, moderate) and the load data (SRC-currier-2026#58, high) show no growth gain from steadiness or a heavier load, and the gap rested only on the meta-analysis authors' untested speculation (SRC-haugen-2023#3, low), which is now the dissent. machine_shoulder_press keeps upper on a ground this press lacks: its failure is low-risk, this one's is not. Stability and joint stress rank through their own generator keys (12a, 12c and 12d; 7 and 8 for beginners and cautious lifters), so the tier does not count them again."
+      }
+    },
+    {
+      "id": "single_arm_cable_lateral_raise",
+      "name": "Single Arm Lateral Raise (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "DE68C825",
+        "title": "Single Arm Lateral Raise (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "shoulders",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "side_delts"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_abduction",
+      "unilateral": true,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The cable crosses the body and pulls the arm inward at the bottom, loading the side delt where it is longest.",
+        "sources": [
+          "SRC-nippard-2023-push#5",
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate of the weight stack, usually 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep just stops short; the stack lowers the handle safely."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range",
+        "handle"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "top",
+          "rationale": "Loads the side delt from the stretched, arm-across start; cable and dumbbell raises grew it equally in trained lifters, one arm each.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-larsen-2025#1",
+            "SRC-pedrosa-2026#4",
+            "SRC-nippard-2023-push#5"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint raises build little maximal strength, which is specific to the lift trained and built with heavy loads.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-currier-2026#59"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "lateral_raise"
+      ],
+      "cautions": [
+        {
+          "id": "raise_to_shoulder_height",
+          "region": "shoulder",
+          "complaint": "Pain at the top of the shoulder when raising the arms",
+          "modify": "Use a lighter stack weight, raise with the arm slightly forward of the body and the thumb level or slightly up, never tipped down, and stop below any painful point, even if that is under shoulder height; if it still hurts, swap to the machine raise.",
+          "avoid": "Tipping the thumb down as the arm rises, raising above shoulder height, and leaning away from the pulley to swing the handle up.",
+          "why": "Raising the arm while it is turned inward is the position used to test for impingement, and raises above 90 degrees were linked to impingement signs in weight trainers; a thumb turned up and a slightly forward path, in the plane of the shoulder blade, are thought to leave the joint more room. Changing the technique or swapping is the advised response to discomfort, and Nippard notes that stopping at 90 degrees works when the set goes to failure.",
+          "noteText": "Light, thumb up, arm a bit forward",
+          "confidence": "low",
+          "sources": [
+            "SRC-kolber-2014#1",
+            "SRC-kolber-2014#2",
+            "SRC-cavaliere-2023-upright-row#1",
+            "SRC-cavaliere-2017-after-every-workout#2",
+            "SRC-cavaliere-2021-overhead-press#1",
+            "SRC-bonilla-2022#3",
+            "SRC-nippard-2023-minimalist#6"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-minimalist#6"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "machine_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_lateral_raise",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "cable_lateral_raise",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Low pulley with a handle; stand side-on and take the handle in the far hand so the cable crosses in front of the body; hold the frame.",
+        "cues": [
+          "Raise the arm out to the side to shoulder height",
+          "Keep a slight, fixed bend in the elbow",
+          "Lower slowly until the hand passes the hip"
+        ],
+        "rom": "From the hand in front of the opposite hip to about shoulder height.",
+        "commonError": "Leaning away from the pulley to swing the handle up.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            15,
+            25
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Side-on, cable across the body",
+        "cues": [
+          "Raise to shoulder height",
+          "Fixed elbow bend",
+          "Slow return past the hip"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. Proxy cable_lateral_raise ratio 1.0 per side: an unverified build estimate, low confidence, no registry ratio; the inverse of the proxy on cable_lateral_raise, whose prescribed weight is per stack. The strength design adds the 15% related margin."
+      }
+    },
+    {
+      "id": "single_arm_landmine_press",
+      "name": "Single Arm Landmine Press (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "1837BA23",
+        "title": "Single Arm Landmine Press (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "shoulders",
+          "secondary": [
+            "triceps",
+            "chest"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [
+          "triceps",
+          "chest"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_vertical",
+      "unilateral": true,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "Each rep starts with the bar end at the shoulder and the elbow down, a mid-length position for the front delts.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "landmine"
+          ],
+          [
+            "barbell"
+          ]
+        ],
+        "loadClass": "plate_loaded"
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "One 2.5 kg or 5 lb plate added to the loaded end of the bar."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "A failed one-arm rep twists the trunk under the loaded bar end; keep a rep in reserve."
+      },
+      "portable": false,
+      "station": "landmine",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "stance"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "A one-arm diagonal press that spares the overhead position; one-arm work grows muscle like two-arm work, but the trunk limits the load.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2025-landmine-press#1",
+            "SRC-kassiano-2025-unilateral#1",
+            "SRC-pelland-2024#18"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2025-landmine-press#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "A light, one-arm diagonal press; strength is specific to the lift and to one- or two-arm work, so it does little for the overhead press.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-kassiano-2025-unilateral#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [
+        {
+          "id": "press_along_the_arc",
+          "region": "shoulder",
+          "complaint": "Shoulder pain when pressing",
+          "modify": "Press up and slightly forward along the bar's arc with the elbow slightly tucked, and lower only to about shoulder height.",
+          "avoid": "Flaring the elbow out to the side and swinging the bar forward like a front raise.",
+          "why": "The diagonal path avoids the stacked overhead position, which is why Cavaliere uses the landmine press for lifters whose shoulders object to overhead pressing.",
+          "noteText": "Elbow tucked, press along the arc",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2025-landmine-press#1",
+            "SRC-cavaliere-2025-landmine-press#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2025-landmine-press#1"
+            },
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2025-landmine-press#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_shoulder_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "kettlebell_overhead_press",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "seated_dumbbell_shoulder_press",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "pike_push_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Bar end in the landmine; lift the loaded end to one shoulder with both hands, then hold it in one hand; stagger the feet or half-kneel.",
+        "cues": [
+          "Press up and slightly forward along the bar's arc",
+          "Keep the wrist stacked over the elbow",
+          "Lean slightly forward to match the bar line",
+          "Lower under control to the shoulder"
+        ],
+        "rom": "From the bar end at the shoulder to a straight arm along the bar's arc.",
+        "commonError": "Swinging the bar forward like a front raise instead of pressing it.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bar end at shoulder, feet staggered",
+        "cues": [
+          "Press up and slightly out",
+          "Wrist over the elbow",
+          "Lower to the shoulder"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. No proxies, deliberately: the logged load is the plates on one end of a bar pivoting at the floor, which is on a different scale from free-weight presses, and the registry has no landmine ratio. A lifter with no landmine history starts with a find-your-working-weight first session."
+      }
+    },
+    {
+      "id": "smith_machine_overhead_press",
+      "name": "Overhead Press (Smith Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "B09A1304",
+        "title": "Overhead Press (Smith Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "shoulders",
+          "secondary": [
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [
+          "side_delts",
+          "triceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_vertical",
+      "unilateral": false,
+      "liftFamily": "overhead_press",
+      "role": "main",
+      "assistance": [
+        "triceps"
+      ],
+      "longLength": {
+        "value": "no",
+        "note": "With the bar at about chin height and the elbows forward, the front delts sit at mid length.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "smith",
+        "requires": [
+          [
+            "smith_machine"
+          ],
+          [
+            "adjustable_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, 1.25 kg or 2.5 lb on each side of the Smith bar."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "A failed rep brings the bar down toward the face; set the stops at chin height and keep a rep in reserve."
+      },
+      "portable": false,
+      "station": "smith_machine",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Guided bar, back support and safety stops allow hard sets without a spotter; machines and free weights grow muscle about equally.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#5",
+            "SRC-iversen-2021#21",
+            "SRC-pelland-2024#18"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Heavy and finely loadable, but strength gained on a guided bar transfers only partly to the free-weight press.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "The ACSM 2026 stand found no difference in strength gains between machines and free weights.",
+            "sources": [
+              "SRC-currier-2026#19"
+            ]
+          }
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_press"
+      ],
+      "cautions": [
+        {
+          "id": "bar_path_in_front",
+          "region": "shoulder",
+          "complaint": "Shoulder pain when pressing in a Smith machine",
+          "modify": "Set the bench so the bar passes just in front of the face, never behind the head, set the stops at chin height and lower only as deep as stays comfortable; if the fixed path still hurts, switch to dumbbells or a machine press.",
+          "avoid": "A bench position that brings the bar down behind the head, and grinding reps through pain.",
+          "why": "A guided bar cannot follow the shoulder, so the bench position decides the path; Cavaliere calls pressing behind the neck bad for the shoulder, and switching to an exercise with the same aim is the advised response to discomfort.",
+          "noteText": "Bar in front of the face",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2019-stop-11#1",
+            "SRC-kolber-2013#2",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2019-stop-11#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "McKean et al. found behind-the-head pressing stayed within passive range for most lifters and judged both techniques safe with normal trunk stability and shoulder range.",
+            "sources": [
+              "SRC-mckean-2015#1"
+            ]
+          }
+        },
+        {
+          "id": "bar_low_in_palm",
+          "region": "wrist",
+          "complaint": "Wrist pain under a pressing bar",
+          "modify": "Set the bar low in the palm over the forearm bones, with the forearms vertical under it from the start to lockout.",
+          "avoid": "Letting the bar sit toward the fingers so the wrists bend back under the load.",
+          "why": "A bar held high in the hand bends the wrist back under the whole load; Cavaliere's bench-press advice to grip the bar from underneath applies to any pressing bar.",
+          "noteText": "Bar low in palm, wrists straight",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2023-bench-checklist#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-checklist#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_shoulder_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "single_arm_landmine_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "seated_dumbbell_shoulder_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "barbell_overhead_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "barbell_overhead_press",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2013-shoulder#1",
+            "SRC-vandentillaar-2012#1",
+            "SRC-saeterbakken-2011#2"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Upright bench under the bar so it passes just in front of the face; stops at chin height; grip just outside the shoulders, twist the bar off the hooks.",
+        "cues": [
+          "Press straight up to straight arms",
+          "Keep the back and head on the pad",
+          "Lower under control to about chin height"
+        ],
+        "rom": "From the bar at about chin height, just above the stops, to straight arms.",
+        "commonError": "Placing the bench so the bar comes down behind the head.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              3,
+              6
+            ],
+            "rir": [
+              1,
+              3
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            5,
+            8
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bar in front of face, stops set",
+        "cues": [
+          "Press straight up",
+          "Back and head on the pad",
+          "Lower to the chin"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. Coached seated against a back pad, although Hevy's thumbnail for B09A1304 shows a standing press: the title does not specify a position, and the seated press is the stable, low-skill option this entry is for. Proxy barbell_overhead_press ratio 1.0 (starting loads only): No registry study compares Smith and free-barbell overhead presses. By analogy, a seated, back-supported press lifts up to about 10% more than a standing one (dumbbells, SRC-saeterbakken-2013-shoulder#1) and a Smith bar costs about 3% in the bench press (SRC-vandentillaar-2012#1, SRC-saeterbakken-2011#2), so the seated Smith press is about 1.02 to 1.08 times the standing barbell press (inverse 0.93 to 0.98). 1.0 is the conservative end of 1.02 to 1.08 (low: analogy, not measured). Every proxy here is kind related, so the strength design adds its 15% related margin and caps the confidence at low."
+      }
+    },
+    {
+      "id": "standing_dumbbell_overhead_press",
+      "name": "Overhead Press (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "6AC96645",
+        "title": "Overhead Press (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "shoulders",
+          "secondary": [
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "front_delts"
+        ],
+        "secondary": [
+          "side_delts",
+          "triceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_vertical",
+      "unilateral": false,
+      "liftFamily": "overhead_press",
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "The coached bottom stops at shoulder height with the elbows forward, so the front delts stay near mid length.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "low",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Losing control of two dumbbells overhead is risky; end each set with a rep in reserve."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Direct front-delt press; less steady and about 10% lighter than seated, neither shown to cost growth, so it rates level with seated.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#58",
+            "SRC-haugen-2023#5",
+            "SRC-pelland-2024#18",
+            "SRC-saeterbakken-2013-shoulder#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Meta-analysis authors speculate, untested, that trunk fatigue or technique breakdown can end free-weight sets before the delts, which would favour seated pressing.",
+            "sources": [
+              "SRC-haugen-2023#3"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Builds overhead pressing strength, but strength is specific to the lift, so it transfers only partly to the barbell press.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-saeterbakken-2013-shoulder#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 2,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_press",
+        "axial_load"
+      ],
+      "cautions": [
+        {
+          "id": "elbows_forward_comfortable_depth",
+          "region": "shoulder",
+          "complaint": "Shoulder pain when pressing dumbbells overhead",
+          "modify": "Keep the elbows slightly in front of the body so the arms travel in the scapular plane, lower only as deep as stays comfortable, and if it still hurts halve the weight and press slowly.",
+          "avoid": "Elbows flared straight out to the sides, dropping the dumbbells far below the shoulders, and grinding reps through pain.",
+          "why": "Cavaliere advises pressing overhead in the scapular plane and halving the load to press pain-free; going past comfortable limits brings no extra benefit.",
+          "noteText": "Elbows forward, comfortable depth",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2021-overhead-press#1",
+            "SRC-cavaliere-2023-bench-shoulder-pain#1",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2021-overhead-press#1"
+            },
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-shoulder-pain#1"
+            },
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "ribs_down_no_lean_back",
+          "region": "lower_back",
+          "complaint": "Lower-back pain when pressing overhead standing",
+          "modify": "Squeeze the glutes and pull the ribs down toward the pelvis before each rep, press the dumbbells up and slightly in instead of leaning back, and press seated against a back pad if the lower back still complains.",
+          "avoid": "Leaning back to turn the press into an incline press, and arching the lower back to finish reps.",
+          "why": "Leaning back shifts the load onto an arched lower back. Cavaliere cues ribs toward the pelvis and squeezed glutes for the standing landmine press, and Norton swaps to the closest variation that does not hurt.",
+          "noteText": "Ribs down, glutes tight, no lean",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2025-landmine-press#2",
+            "SRC-norton-2017-legion#2",
+            "SRC-mckean-2015#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2025-landmine-press#2"
+            },
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Norton notes that little research shows strict form prevents injury, and that tissues adapt to positions loaded progressively.",
+            "sources": [
+              "SRC-norton-2024-foundmyfitness#9"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_shoulder_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "seated_dumbbell_shoulder_press",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "barbell_overhead_press",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "kettlebell_overhead_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "single_arm_landmine_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "pike_push_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "barbell_overhead_press",
+          "kind": "related",
+          "ratio": 0.46,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2013-shoulder#1"
+          ]
+        },
+        {
+          "entryId": "seated_dumbbell_shoulder_press",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "moderate",
+          "sources": [
+            "SRC-saeterbakken-2013-shoulder#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Lift the dumbbells to the shoulders with a curl or a small hip drive; stand tall, feet hip-width, glutes and abs braced.",
+        "cues": [
+          "Press up and slightly in to straight arms",
+          "Keep the wrists stacked over the elbows",
+          "Keep the ribs down and do not lean back",
+          "Lower under control to shoulder height"
+        ],
+        "rom": "From the dumbbells at shoulder height to straight arms overhead.",
+        "commonError": "Leaning back and arching the lower back to finish reps.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Dumbbells at shoulders, abs braced",
+        "cues": [
+          "Press up and slightly in",
+          "Wrists over the elbows",
+          "Ribs down, no lean back"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. Proxies (starting loads only): SRC-saeterbakken-2013-shoulder#1 reports the standing dumbbell 1RM about 7% below the standing barbell 1RM and about 10% below the seated dumbbell 1RM, without saying per hand or pair; only the pair reading is plausible (per hand would make the pair 1.86 times the barbell), so one dumbbell is about 0.93 / 2 = 0.465 of the standing barbell press, and one seated dumbbell about 0.465 / 0.90 = 0.517. So barbell_overhead_press gives 0.465, rounded down to 0.46 per dumbbell (low: pair reading inferred), and seated_dumbbell_shoulder_press gives 0.90 (moderate: the same tool on both sides, so the per-hand question cancels). Every proxy here is kind related, so the strength design adds its 15% related margin and caps the confidence at low. Fix round 3 (2026-11-25, slice owner; B3-PV5-01): the hypertrophy tier stays middle, now level with seated_dumbbell_shoulder_press. The rationale no longer rests on the untested speculation SRC-haugen-2023#3, which is now the dissent; it cites SRC-haugen-2023#5 and SRC-currier-2026#58 instead (the reasoning is recorded on the seated entry)."
+      }
+    }
+  ]
+}

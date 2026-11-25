@@ -94,19 +94,19 @@ example the scoping review `SRC-bell-2020` was corrected to level 2.
 | `position-stand` | 9 | An organisation's official recommendations (for example ACSM) |
 | `guideline` | 6 | Clinical or public-health guideline from a health body |
 | `consensus` | 7 | Expert-panel consensus statement |
-| `rct` | 76 | Randomised controlled trial (between or within participants) |
+| `rct` | 78 | Randomised controlled trial (between or within participants) |
 | `controlled-trial` | 22 | Controlled training trial whose allocation is not reported as randomised |
 | `cohort` | 6 | Prospective or retrospective cohort, or single-group pre/post study |
-| `cross-sectional` | 18 | Survey or one-time observational comparison |
-| `acute-study` | 34 | Single-session or short-term experiment (performance, perception, RIR accuracy) |
-| `emg-study` | 6 | Electromyography study |
-| `mechanistic` | 2 | Physiology or biomechanics mechanism study |
+| `cross-sectional` | 25 | Survey or one-time observational comparison |
+| `acute-study` | 62 | Single-session or short-term experiment (performance, perception, RIR accuracy) |
+| `emg-study` | 14 | Electromyography study |
+| `mechanistic` | 4 | Physiology or biomechanics mechanism study |
 | `qualitative-study` | 1 | Interviews or another qualitative design |
 | `narrative-review` | 24 | Non-systematic review or commentary in a journal |
 | `expert-article` | 32 | Article or blog post by a named expert or coach |
 | `expert-video` | 26 | Video by a named expert or coach, read from its public watch page only |
 | `expert-podcast` | 6 | Podcast episode page or show notes |
-| `other` | 27 | Anything else, for example third-party reports of an expert's views, forms (PAR-Q+), perspective pieces, injury-surveillance analyses and multi-method papers |
+| `other` | 28 | Anything else, for example third-party reports of an expert's views, forms (PAR-Q+), perspective pieces, injury-surveillance analyses and multi-method papers |
 
 ## applies_to vocabulary
 
@@ -195,22 +195,28 @@ Add a tag only by adding it to `applies_to_vocabulary` and to this table in the 
 - Claim ids were renumbered only where needed to keep them unique and prefixed by their source id (229 claims); each
   renumbered claim's `status_note` shows its raw id. Claim text, locators, quotes, tags and dissent are unchanged.
 
-## Current counts (version 1.0.0)
+## Changelog
+
+- 1.1.0 (2026-11-24): added the addendum units `bodyweight-fractions` and `lift-ratios` under the 1.0.0 merge rules:
+  48 new sources (16 and 32) with 65 claims (62 verified, 1 unverified, 2 refuted). No source matched an existing
+  entry, the verifiers made no corrections, and no existing source or claim changed.
+
+## Current counts (version 1.1.0)
 
 | Measure | Count |
 | --- | ---: |
-| Sources | 416 (63 recorded by more than one unit) |
-| Claims | 1,208 |
-| Verified claims | 1,148 |
-| Unverified claims | 41 |
-| Refuted claims | 19 |
+| Sources | 464 (63 recorded by more than one unit) |
+| Claims | 1,273 |
+| Verified claims | 1,210 |
+| Unverified claims | 42 |
+| Refuted claims | 21 |
 | Preprint sources | 7 |
 
 | Evidence level | Sources |
 | --- | ---: |
 | 1 | 98 |
-| 2 | 99 |
-| 3 | 97 |
+| 2 | 101 |
+| 3 | 143 |
 | 4 | 122 |
 
 Named-expert claims are claims whose source has `expert` set. This includes papers an expert co-wrote that a unit

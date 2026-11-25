@@ -1,6 +1,6 @@
 {
-  "registry_version": "1.0.0",
-  "generated": "2026-11-21",
+  "registry_version": "1.1.0",
+  "generated": "2026-11-24",
   "policy": "Evidence hierarchy (docs/BRIEF.md §3): level 1, systematic reviews, meta-analyses and position stands built on longitudinal training studies; level 2, individual controlled trials; level 3, acute, EMG, mechanistic and observational studies, and reviews whose included studies are of that kind; level 4, expert opinion (articles, videos and podcasts by named experts and coaches, narrative reviews, consensus statements and guidelines not built on a systematic review, qualitative interview studies). When sources disagree, the higher level wins and the dissenting view is kept as a note; an expert's \"never do this exercise\" becomes a caution with a rationale and a confidence level, not a ban, unless the evidence supports a ban. Every claim records a confidence level and every preprint is flagged. A claim is verified only when an agent that did not find the source opened it and confirmed the specific claim; claims that could not be confirmed, including expert statements not found in the expert's own words (video title, description or chapters, or the expert's own article, paper, post or show notes; DECISIONS D-017), stay unverified, and refuted claims are kept only as a record. Only verified claims may back a top-tier or upper-tier exercise rating, an injury caution or a recommendation attributed to a named person, and a named attribution must link to where that person said it; otherwise the database cites the research principle and labels it general evidence-based practice.",
   "applies_to_vocabulary": [
     "db.cautions",
@@ -764,6 +764,53 @@
           "dissent": "Singer et al. 2024 excluded this study because neither set volume nor volume load was equated between conditions. Acute data (McMahon 2024) show better force maintenance and more volume with 5 min than with 2 min.",
           "status": "verified",
           "status_note": "verify:singer-2024-rest: PMID 16095405 abstract: 13 recreationally strength-trained men; 6-month crossover of two 3-month periods, 2 vs 5 min; leg press and squat 10RM protocols; 'similar with regard to the total volume of work' with higher intensity in the 5-min protocol; quote verbatim. Dissent checked: Singer 2024 Results excludes ref 30 (= Ahtiainen 2005) 'because neither set volume nor volume load was equated between conditions'. NOTE THE TENSION: the Ahtiainen abstract itself describes total work as similar. Keep both descriptions rather than presenting the exclusion reason as settled."
+        }
+      ]
+    },
+    {
+      "id": "SRC-andersen-2018",
+      "citation": "Andersen V, Fimland MS, Mo DA, et al. Electromyographic comparison of barbell deadlift, hex bar deadlift, and hip thrust exercises: a cross-over study. J Strength Cond Res. 2018;32(3):587-593.",
+      "url": "https://doi.org/10.1519/JSC.0000000000001826",
+      "doi": "10.1519/JSC.0000000000001826",
+      "type": "emg-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0000000000001826",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 28151780 (batched call)",
+          "https://api.openalex.org/works/doi:10.1519/JSC.0000000000001826 (only open copy listed: https://hdl.handle.net/11250/2493870)",
+          "https://hdl.handle.net/11250/2493870 (redirects to https://nva.sikt.no/registration/0198cc4ff79d-6485e12a-be3a-44d2-8f6d-438e34782605)",
+          "https://api.nva.unit.no/publication/0198cc4ff79d-6485e12a-be3a-44d2-8f6d-438e34782605 (record lists two accepted-version PDFs)",
+          "https://api.nva.unit.no/download/public/0198cc4ff79d-6485e12a-be3a-44d2-8f6d-438e34782605/files/9072a010-86a8-4896-aabf-7a7d4572d0fc and .../files/ecd915fd-bf6e-4834-96e5-3505e1193b65 (HTTP 403 Forbidden; full text not read)",
+          "https://api.semanticscholar.org/graph/v1/paper/DOI:10.1519/JSC.0000000000001826 (lists the same handle only)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-andersen-2018#1",
+          "claim": "Thirteen resistance-trained men (4.5 ± 1.9 years) tested 1RM in one session in randomized order: 150.6 ± 24.2 kg in the barbell deadlift and 153.5 ± 22.4 kg in the hex bar deadlift (≈ 1.02; the text tests only the hip thrust, 176.6 ± 32.4 kg, against each). The barbell grip was set to 72 cm to match the hex-bar handles, foot placement was identical, and lifting straps were allowed.",
+          "locator": "Methods (Subjects, Procedures); Results, last paragraph (accepted manuscript)",
+          "quote": "higher than for both the barbell (150.6 ± 24.2 kg, p=0.001) and the hex bar deadlift (153.5 ± 22.4 kg, p<0.001)",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "unverified",
+          "status_note": "verify:lift-ratios: Unverified: the full text could not be opened. The only open copy, the accepted manuscript on NVA, returned HTTP 403 for both files. So the 1RM values (150.6 ± 24.2, 153.5 ± 22.4 and 176.6 ± 32.4 kg), the 4.5 ± 1.9 years of training, the 72 cm grip, the identical foot placement, the straps and the quote could not be checked; the quote is not in the abstract. The abstract confirms only the design: 13 resistance-trained men did 2 familiarization sessions, then a 1RM in all 3 exercises in one session, in randomized and counterbalanced order. The arithmetic for the stated means is right (153.5/150.6 = 1.019)."
         }
       ]
     },
@@ -3012,6 +3059,49 @@
       ]
     },
     {
+      "id": "SRC-bozkurt-2026",
+      "citation": "Bozkurt Ö, Erdağ D, Tinazci C, et al. Mechanobiological and neuromuscular responses to foot-position variations during front and back squat exercises. Front Physiol. 2026;16:1727141.",
+      "url": "https://doi.org/10.3389/fphys.2025.1727141",
+      "doi": "10.3389/fphys.2025.1727141",
+      "type": "emg-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.3389/fphys.2025.1727141",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 41574199 (batched call; ArticleDate 2026-01-07, PubDate 2025)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12820588/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-bozkurt-2026#1",
+          "claim": "Twelve resistance-trained male athletes (8.1 ± 2.7 years of training) had a 1RM of 145.0 ± 18.8 kg in the back squat and 107.5 ± 17.7 kg in the front squat with flat feet (front/back ≈ 0.74), both to 90° of knee flexion set by stoppers; with the heels elevated 145.4 ± 22.1 against 100.4 ± 16.9 kg (≈ 0.69), and with the forefoot elevated 123.8 ± 21.7 against 90.4 ± 13.6 kg (≈ 0.73).",
+          "locator": "Methods 2.2 and 2.4 (1RM test); Table 1",
+          "quote": "Twelve healthy, right-hand–dominant male athletes (age: 23.4 ± 3.8 years; training experience: 8.08 ± 2.7 years)",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Table 1: back squat 1RM 145.0 ± 18.8 and front squat 107.5 ± 17.7 kg (flat foot); heel-elevated 145.4 ± 22.1 and 100.4 ± 16.9 kg; forefoot-elevated 123.8 ± 21.7 and 90.4 ± 13.6 kg. The ratios 0.741, 0.690 and 0.730 are correct. 2.2 (Participants): 12 male athletes with 8.08 ± 2.7 years of training experience (Table 1: 8.1 ± 2.7) and at least 3 years of resistance training; the abstract calls them resistance-trained. The quote matches. 2.4.1: each 1RM was determined separately for the front and back squat in each foot position, with 90° knee flexion as the lower limit, standardized with adjustable stoppers. 2.5: the elevated positions used 5 cm hardwood blocks and all trials were barefoot. The citation year 2026 matches the e-publication date; volume 16 is the 2025 eCollection."
+        }
+      ]
+    },
+    {
       "id": "SRC-bradshaw-2026",
       "citation": "Bradshaw JT, Sanzo K, Barakat C, et al. Similar Strength and Hypertrophic Adaptations in Less Time? Myo-Reps vs. Traditional Straight-Sets in Resistance-Trained Men. J Strength Cond Res. 2026;40(6):638-649.",
       "url": "https://doi.org/10.1519/JSC.0000000000005388",
@@ -3363,6 +3453,49 @@
           "dissent": null,
           "status": "verified",
           "status_note": "verify:screening-special-populations: Table 4 children and adolescents row (quote verbatim) and practical notes ('safe and equitable opportunities ... appropriate for their age and ability, that are enjoyable, and that offer variety')."
+        }
+      ]
+    },
+    {
+      "id": "SRC-camara-2016",
+      "citation": "Camara KD, Coburn JW, Dunnick DD, et al. An examination of muscle activation and power characteristics while performing the deadlift exercise with straight and hexagonal barbells. J Strength Cond Res. 2016;30(5):1183-1188.",
+      "url": "https://doi.org/10.1519/JSC.0000000000001352",
+      "doi": "10.1519/JSC.0000000000001352",
+      "type": "emg-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0000000000001352",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 26840440 (batched call)",
+          "https://api.openalex.org/works/doi:10.1519/JSC.0000000000001352 (no open-access copy listed)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-camara-2016#1",
+          "claim": "Twenty men with deadlift experience, tested for 1RM with each bar on separate occasions, showed no significant difference: 181.4 ± 27.3 kg with the straight bar against 181.1 ± 27.6 kg with the hexagonal bar (≈ 1.00).",
+          "locator": "Abstract",
+          "quote": "no significant difference for 1RM values between the straight and hexagonal barbells",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Swinton et al. 2011 and Lake et al. 2017 found the hex-bar 1RM 6-8% higher.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: 20 men with deadlifting experience each did a 1RM test with each barbell on 2 separate occasions. There was no significant difference: 181.4 ± 27.3 vs 181.1 ± 27.6 kg, p > 0.05. The quote matches, and the ratio is 0.998. The dissent figures are right: Swinton 265/245 = 1.08 and Lake 194/183 = 1.06."
         }
       ]
     },
@@ -5053,6 +5186,74 @@
       ]
     },
     {
+      "id": "SRC-clauser-1969",
+      "citation": "Clauser CE, McConville JT, Young JW. Weight, volume, and center of mass of segments of the human body. AMRL-TR-69-70. Wright-Patterson Air Force Base (OH): Aerospace Medical Research Laboratory; 1969 Aug. DTIC accession AD0710622.",
+      "url": "https://web.archive.org/web/20220701022950/https://apps.dtic.mil/sti/pdfs/AD0710622.pdf",
+      "doi": null,
+      "type": "cross-sectional",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://web.archive.org/web/20220701022950/https://apps.dtic.mil/sti/pdfs/AD0710622.pdf (112-page scan; text layer read for PDF pp. 1-8, 20-21 and 70-71; PDF p. 70 rendered to an image and Table 24 read visually because the OCR garbles three of its cells)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-clauser-1969#1",
+          "claim": "Thirteen male cadavers were dissected into 14 segments and each segment was weighed. Mean segment weights as a percentage of total body weight: head 7.3, trunk 50.7, upper arm 2.6, forearm 1.6, hand 0.7 (forearm and hand 2.3; whole arm 4.9), thigh 10.3, calf 4.3, foot 1.5 (calf and foot 5.8; whole leg 16.1). Head + trunk + 2 x (whole arm + whole leg) = 100.0%.",
+          "locator": "Summary (report p. iv); Table 24, column 'This Study' (report p. 59, PDF p. 70)",
+          "quote": "Thirteen male cadavers were each dissected into 14 segments.",
+          "confidence": "high",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load"
+          ],
+          "dissent": "Cadavers of middle-aged and older men (mean 49.3 years and 66.52 kg according to Otmani et al. 2023), and the segment boundaries differ from those of living-subject tables: the thigh is 10.3% here against 14.16% in de Leva's male values, and the trunk 50.7% against 43.46%.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Summary (report p. iv, PDF p. 7): 'Thirteen male cadavers were each dissected into 14 segments. The weight, volume, and center of mass of each segment were determined' (quote matches). Table 24 (report p. 59, PDF p. 70, read from the page image), column 'This Study', sample size 13: head 7.3, trunk 50.7, total arm 4.9, upper arm 2.6, forearm & hand 2.3, forearm 1.6, hand 0.7, total leg 16.1, thigh 10.3, calf & foot 5.8, calf 4.3, foot 1.5, sum 100.0; the footnote defines the sum as Head + Trunk + 2 (Total Arm + Total Leg). Every value matches. The PDF text layer misreads total leg as 10.1; the image shows 16.1. Citation confirmed from the title page (PDF p. 6), DD Form 1473 (PDF p. 4) and NTIS cover (PDF p. 1, AD-710 622). Type cross-sectional accepted for a one-time descriptive cadaver measurement; level 3 is right, and preprint false is right for a government technical report. Dissent check: the age and mass (49.3 years, 66.52 kg) match Otmani et al. 2023, Section 2."
+        },
+        {
+          "id": "SRC-clauser-1969#2",
+          "claim": "Table 24 also reports Dempster's 1955 ratios from 8 cadavers: head 7.9, trunk 48.6, upper arm 2.7, forearm 1.6, hand 0.6 (forearm and hand 2.2; whole arm 4.9), thigh 9.7, calf 4.5, foot 1.4 (calf and foot 6.0; whole leg 15.7), summing to only 97.7%. Scaled proportionally to 100% they become head 8.1, trunk 49.7, upper arm 2.8, forearm 1.6, hand 0.6 (forearm and hand 2.2; whole arm 5.0), thigh 9.9, calf 4.6, foot 1.4 (calf and foot 6.1; whole leg 16.1). The authors assume the missing 2.3% reflects fluid and tissue losses during segmentation.",
+          "locator": "Table 24, columns 'Dempster (1955)' and adjusted 'Dempster (1955)', and the paragraph below the table (report p. 59, PDF p. 70)",
+          "quote": "Note that Dempster's sum of the ratio of parts is 97.7% rather than 100%.",
+          "confidence": "high",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load"
+          ],
+          "dissent": "Dempster's cadavers came from older, lighter men: Clauser et al. quote him that they 'represented individuals of the older segment of the population' (report p. 10), and Otmani et al. 2023 give a mean age of 68.5 years and mean mass of 61.1 kg.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Table 24 (page image), column 'Dempster (1955)', sample size 8: head 7.9, trunk 48.6, total arm 4.9, upper arm 2.7, forearm & hand 2.2, forearm 1.6, hand 0.6, total leg 15.7, thigh 9.7, calf & foot 6.0, calf 4.5, foot 1.4, sum 97.7. The adjusted column (footnote 'Adjusted values. Explanation in text.'): 8.1, 49.7, 5.0, 2.8, 2.2, 1.6, 0.6, 16.1, 9.9, 6.1, 4.6, 1.4, sum 100.0. All match the claim. The paragraph below the table says the shortfall 'is assumed' to reflect fluid and tissue losses during segmentation and that adding the loss proportionately gives the values in parentheses; the quote matches. Arithmetic re-run: scaling by 100/97.7 reproduces each adjusted value to one decimal except forearm & hand (2.25, printed 2.2). The text layer misreads the adjusted hand and calf cells as '(0.8)' and '(t.o)'; the image shows 0.6 and 4.6. Dissent check: the quote 'represented individuals of the older segment of the population' is on report p. 10 (PDF p. 21), quoted from Dempster p. 47."
+        },
+        {
+          "id": "SRC-clauser-1969#3",
+          "claim": "The authors caution that cadaver studies dismembered the body in different ways, so comparisons of segment ratios between studies are only rough indications, and that data from Dempster's older sample are probably not fully representative of a younger population.",
+          "locator": "Summary and Conclusions, paragraph 1 (report p. 59); review of Dempster 1955 in the historical introduction (report p. 10)",
+          "quote": "differences in the techniques of dismemberment, etc., are such that any comparisons are necessarily gross",
+          "confidence": "high",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Report p. 59 (PDF p. 70), first paragraph of 'Summary and Conclusions': 'differences in the techniques of dismemberment, etc., are such that any comparisons are necessarily gross and only indicative of similarities and/or differences between results' (quote matches). Report p. 10 (PDF p. 21), review of Dempster 1955: 'the data obtained on an older sample is in all probability not fully representative of a younger population'. The same paragraph adds that Dempster's data 'remain the best available and are widely used by researchers today'. Both locators are correct."
+        }
+      ]
+    },
+    {
       "id": "SRC-coleman-2022",
       "citation": "Coleman M, Harrison K, Arias R, et al. Muscular Adaptations in Drop Set vs. Traditional Training: A meta-analysis. Int J Strength Cond. 2022;2(1).",
       "url": "https://doi.org/10.47206/ijsc.v2i1.135",
@@ -5274,6 +5475,64 @@
       ]
     },
     {
+      "id": "SRC-coratella-2021",
+      "citation": "Coratella G, Tornatore G, Caccavale F, et al. The activation of gluteal, thigh, and lower back muscles in different squat variations performed by competitive bodybuilders: implications for resistance training. Int J Environ Res Public Health. 2021;18(2):772.",
+      "url": "https://doi.org/10.3390/ijerph18020772",
+      "doi": "10.3390/ijerph18020772",
+      "type": "emg-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.3390/ijerph18020772",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 33477561 (batched call)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7831128/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-coratella-2021#1",
+          "claim": "Ten male competitive bodybuilders (at least 5 years of regional competition) had tempo-controlled 1RMs (2 s down, 0.5 s pause, 2 s up) of 238 ± 31 kg in the parallel back squat and 176 ± 33 kg in the parallel front squat (front/back ≈ 0.74); against their below-parallel (full) back squat of 215 ± 28 kg the front squat was ≈ 0.82.",
+          "locator": "Methods 2.2, 2.4 and 2.5; Results, paragraph 1",
+          "quote": "215(28) kg for full-BS, 238(31) kg for parallel-BS, 255(36) kg for sumo-BS, 258(41) kg for external-rotated-sumo-BS, and 176(33) kg for FS",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: 2.2: 10 male competitive bodybuilders who had competed regionally for at least 5 years (training seniority 10.6 ± 1.8 years). 2.4: the 1-RM used 2 s ascending and descending phases and a 0.5 s isometric phase, paced by a metronome. 2.5: the parallel back squat and the front squat went to thighs parallel with a regular stance; the full back squat went below parallel. Results paragraph 1: 215(28), 238(31), 255(36), 258(41) and 176(33) kg. The quote matches, and 176/238 = 0.74 and 176/215 = 0.82 are correct. 2.1: each 1-RM had its own session, in random order."
+        },
+        {
+          "id": "SRC-coratella-2021#2",
+          "claim": "Squat depth and stance in the same lifters: the full (below-parallel) back squat 1RM was ≈ 0.90 of the parallel back squat (215 against 238 kg), and the wide-stance (sumo) back squats were heavier still (255 ± 36 and 258 ± 41 kg), so depth and stance alone moved the 1RM by up to about 10% in these lifters (computed from the means).",
+          "locator": "Methods 2.5 (exercise technique); Results, paragraph 1",
+          "quote": "the participants were required to descent below the parallel thighs, with a regular feet stance",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Results paragraph 1 and the 2.5 definitions; the quote matches. 215/238 = 0.90. The sumo (255 kg) and externally rotated sumo (258 kg) squats also went to parallel, with a two-fold stance. 'Up to about 10%' holds for each factor alone: depth -9.7% from parallel, stance +7.1% and +8.4%. Combined, from the full squat to the externally rotated sumo squat, the spread is 20% (215 to 258 kg). 2.7: the ANOVA covered EMG only, so the 1-RM differences are untested means, as the claim says."
+        }
+      ]
+    },
+    {
       "id": "SRC-costa-2021",
       "citation": "Costa BDV, Kassiano W, Nunes JP, et al. Does Performing Different Resistance Exercises for the Same Muscle Group Induce Non-homogeneous Hypertrophy? Int J Sports Med. 2021;42(9):803-811.",
       "url": "https://doi.org/10.1055/a-1308-3674",
@@ -5314,6 +5573,64 @@
           "dissent": null,
           "status": "verified",
           "status_note": "verify:exercise-selection: PMID 33440446 abstract: 22 detrained men, N-VAR = 11, VAR = 11, 3 weekly sessions for nine weeks; muscle thickness at proximal, middle and distal sites of the lateral and anterior thigh, elbow flexors and extensors; 'The VAR group significantly increased all the sites analyzed'; N-VAR showed no significant gain 'only for the middle site of the lateral thigh and the proximal site of the elbow flexors'. Quote verbatim. The abstract reports within-group tests only, as the claim says. 'Across the week' is inferred from 'performed the same exercises in all training sessions' versus 'varied the exercises'; the abstract does not give the rotation scheme."
+        }
+      ]
+    },
+    {
+      "id": "SRC-cotterman-2005",
+      "citation": "Cotterman ML, Darby LA, Skelly WA. Comparison of muscle force production using the Smith machine and free weights for bench press and squat exercises. J Strength Cond Res. 2005;19(1):169-176.",
+      "url": "https://doi.org/10.1519/14433.1",
+      "doi": "10.1519/14433.1",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/14433.1",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 15705030 (batched call)",
+          "https://api.openalex.org/works/doi:10.1519/14433.1 (no open-access copy listed)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-cotterman-2005#1",
+          "claim": "Smith machine versus free-weight bench press: in 16 men and 16 women (training status not given in the abstract), each tested for 1RM on both, the free-weight bench 1RM was greater than the Smith machine bench 1RM for the whole group and for each sex. One conversion is given for both sexes: Smith bench 1RM (kg) = -6.76 + 0.95 × free-weight bench 1RM (kg). Because of the intercept the predicted Smith/free-weight ratio falls with strength level: ≈ 0.88 at a 100 kg free-weight bench and ≈ 0.84 at 60 kg (computed from the equation).",
+          "locator": "Abstract",
+          "quote": "For both sexes, the equation SM bench 1RM (in kilograms) = -6.76 + 0.95 (FW bench 1RM) can be used.",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Saeterbakken et al. 2011 and van den Tillaar and Saeterbakken 2012 found the Smith machine bench only about 3% below the barbell, and Pérez-Castilla et al. 2024 (velocity-estimated 1RM) found it about 3% above, so the direction and size of the Smith-versus-free-weight bench gap differ between studies and machines.",
+          "status": "refuted",
+          "status_note": "verify:lift-ratios: Partly refuted: only the direction word is wrong. The abstract confirms the rest: 16 men and 16 women; the free-weight bench 1RM was greater than the Smith bench for the whole group and for each sex; training status is not given. The equation quote matches. The computed values are right (88.24/100 = 0.882 and 50.24/60 = 0.837), but they show the predicted Smith/free-weight ratio rising with strength (0.90 at 140 kg), not falling. Fix the wording to 'the predicted ratio is lower for weaker lifters: ≈ 0.84 at a 60 kg and ≈ 0.88 at a 100 kg free-weight bench'."
+        },
+        {
+          "id": "SRC-cotterman-2005#2",
+          "claim": "Smith machine versus free-weight parallel back squat: the Smith machine squat 1RM was greater than the free-weight squat 1RM for the whole group, but split by sex the difference was significant only in the 16 women. The women-only conversion is Smith squat 1RM (kg) = 28.3 + 0.73 × free-weight squat 1RM (kg); no squat equation is given for men.",
+          "locator": "Abstract",
+          "quote": "For women only, SM squat 1RM (in kilograms) = 28.3 + 0.73 (FW squat 1RM).",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Saeterbakken et al. 2019 found Smith machine squat 10RM loads about 7-8% above free-weight loads in 59 men, so the non-significant result in Cotterman's 16 men may reflect the small sample.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: the squat 1RM was greater on the Smith machine than with free weights for all participants, and greater 'for women only' when split by sex. The women-only equation quote matches, and no men's squat equation is given. The test was the parallel back squat. Tsoukos and Bogdanis 2025 report the women's means as 86.6 ± 13.8 vs 80.4 ± 17.2 kg, which fits the equation (28.3 + 0.73 × 80.4 = 87.0). The dissent is right: the Saeterbakken 2019 Smith/free-weight 10RM ratios are 1.076 and 1.073."
         }
       ]
     },
@@ -6918,6 +7235,47 @@
       ]
     },
     {
+      "id": "SRC-deleva-1996",
+      "citation": "de Leva P. Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters. J Biomech. 1996;29(9):1223-1230.",
+      "url": "https://doi.org/10.1016/0021-9290(95)00178-6",
+      "doi": "10.1016/0021-9290(95)00178-6",
+      "type": "other",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1016/0021-9290(95)00178-6",
+          "PubMed E-utilities: esearch by DOI, then efetch abstract text and XML record for PMID 8872282 (batched calls)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-deleva-1996#1",
+          "claim": "Zatsiorsky and colleagues measured relative segment masses, centre-of-mass positions and radii of gyration with a gamma-ray scanning technique in samples of college-aged Caucasian men and women. De Leva re-referenced the mean centre-of-mass positions and radii of gyration to joint centres and other commonly used landmarks so the data fit standard biomechanical models. The abstract calls these the only comprehensive set of inertial parameters for young adult Caucasians.",
+          "locator": "Abstract",
+          "quote": "these data are the only available and comprehensive set of inertial parameters regarding young adult Caucasians",
+          "confidence": "high",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load"
+          ],
+          "dissent": "The segment-mass table itself could not be opened (publisher paywall, no open copy found); its values are recorded from the reproductions in Karatsidis et al. 2016 and Giraud et al. 2026. The samples were young Caucasian adults (100 men and 15 women according to Otmani et al. 2023), so shares for older, heavier or more muscular lifters may differ.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: PubMed abstract: Zatsiorsky et al. obtained, 'by means of a gamma-ray scanning technique', the relative segment masses, CM positions and radii of gyration 'for samples of college-aged Caucasian males and females'; de Leva's purpose was 'to adjust the mean relative CM positions and radii of gyration ... in order to reference them to the joint centers or other commonly used landmarks, rather than the original landmarks', because Zatsiorsky's bony landmarks were 'markedly distant from the joint centers currently used by most researchers'. The quote matches verbatim, and 'so the data fit standard biomechanical models' fairly paraphrases that reason. The abstract describes adjustments to the CM positions and radii of gyration only and does not say whether the segment-mass shares were changed. I could not open the segment table either (no open copy reached). Type 'other' and level 3 accepted: PubMed lists only 'Journal Article', and the paper re-references gamma-scan measurements, which is level 3 evidence."
+        }
+      ]
+    },
+    {
       "id": "SRC-deller-2026",
       "citation": "Deller M, Weiershaus J, Held S, et al. Effects of Calorie Restriction With and Without Strength, Endurance or Mixed Training on Fat-Free and Skeletal Muscle Mass in Overweight or Obese Individuals-A Systematic Review With Pairwise Meta-Analysis and Network Meta-Analysis of Randomized Controlled Studies. Diabetes Obes Metab. 2026;28(8):6810-6823.",
       "url": "https://doi.org/10.1111/dom.70873",
@@ -7323,6 +7681,49 @@
           "dissent": null,
           "status": "verified",
           "status_note": "verify:lean-deficit: Abstract (PMID 19127177; Europe PMC lists the erratum Med Sci Sports Exerc 2009 Jul;41(7):1532, matching the citation; full text not opened): resistance training 'does not enhance weight loss but may increase fat-free mass and increase loss of fat mass and is associated with reductions in health risk' (quote verbatim); 150-250 min/week gives only modest weight loss; more than 250 min/week is associated with clinically significant weight loss; activity improves weight loss with moderate but not severe diet restriction. Wording caution: the gloss 'Exercise alone does little for the scale' overstates the stand, which links more than 250 min/week of activity to clinically significant weight loss. What it supports is that resistance training alone does little for the scale."
+        }
+      ]
+    },
+    {
+      "id": "SRC-ebben-2011",
+      "citation": "Ebben WP, Wurm B, VanderZanden TL, Spadavecchia ML, Durocher JJ, Bickham CT, Petushek EJ. Kinetic analysis of several variations of push-ups. J Strength Cond Res. 2011;25(10):2891-2894.",
+      "url": "https://doi.org/10.1519/JSC.0b013e31820c8587",
+      "doi": "10.1519/JSC.0b013e31820c8587",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0b013e31820c8587",
+          "PubMed E-utilities: esearch by DOI, then efetch abstract text and XML record for PMID 21873902 (batched calls)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-ebben-2011#1",
+          "claim": "In 23 recreationally fit adults (14 men, 9 women), peak vertical ground reaction force under the hands, also expressed relative to body mass, was higher for push-ups with the feet on a 30.48 cm or 60.96 cm box than for all other variants, and lower for push-ups with the hands on a 30.48 cm or 60.96 cm box and for push-ups from the knees than for all other variants. There was no sex difference, and height was related to the force only with the hands on the 60.96 cm box (r = 0.63). The authors offer the data for grading push-up progressions and quantifying training load as a percentage of body mass. The abstract gives no percentages.",
+          "locator": "Abstract",
+          "quote": "Push-ups with the feet elevated produced a higher GRF than all other push-up variations",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "rules.progression",
+            "db.swaps"
+          ],
+          "dissent": "Peak (dynamic) forces, not static shares. The per-variant percentages are only in the paywalled full text, which could not be reached. Open papers attribute about 64% (regular) and 49% (bent-knee) of body weight to this study (Kikuchi and Nakazato 2017, PMC5812864), and Wu et al. 2025 report 41% (hands on a 60.96 cm box) and 74% (feet on a 60.96 cm box) with this study's box heights but a citation to another paper.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: PubMed abstract: 23 recreationally fit individuals (14 men, 9 women) did 6 push-up variants in random order; peak GRF and peak GRF as a coefficient of body mass came from a force platform. Feet-elevated variants gave a higher GRF than all others, and hands-elevated and flexed-knee variants a lower GRF than all others (p ≤ 0.05). There were no gender differences, and height was related to GRF only with the hands on the 60.96 cm box (r = 0.63). The data 'can be used to progress the intensity of push-ups in a program and to quantify the training load as a percentage of body mass'. The quote matches, and the abstract gives no percentages. 'Under the hands' is not stated in the abstract; it follows from the direction of the results (raising the feet raised the force). PubMed tags the paper 'Randomized Controlled Trial' only because the variant order was randomised within one session, so type acute-study and level 3 are right."
         }
       ]
     },
@@ -8268,6 +8669,64 @@
       ]
     },
     {
+      "id": "SRC-garcia-ramos-2021",
+      "citation": "García-Ramos A, Suzovic D, Pérez-Castilla A. The load-velocity profiles of three upper-body pushing exercises in men and women. Sports Biomech. 2021;20(6):693-705.",
+      "url": "https://doi.org/10.1080/14763141.2019.1597155",
+      "doi": "10.1080/14763141.2019.1597155",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1080/14763141.2019.1597155",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 31296136 (batched call)",
+          "https://api.openalex.org/works/doi:10.1080/14763141.2019.1597155 (no open-access copy listed)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-garcia-ramos-2021#1",
+          "claim": "Incline versus flat bench press: in 24 sport sciences students (12 men, 12 women) the 1RM was 94.2 ± 14.6 kg (men) and 45.4 ± 10.1 kg (women) on the horizontal bench press and 87.7 ± 11.6 kg and 41.6 ± 6.6 kg on the inclined bench press, ≈ 0.93 and ≈ 0.92 of the flat value. The abstract does not give the incline angle, the equipment (free weight or Smith machine) or training status.",
+          "locator": "Abstract",
+          "quote": "higher for the HBP (men: 94.2 ± 14.6 kg; women: 45.4 ± 10.1 kg), followed by the IBP (men: 87.7 ± 11.6 kg;",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Rodríguez-Ridao et al. 2020 found much larger drops in trained adults (≈ 0.78 at 30° and ≈ 0.71 at 45°), Saeterbakken et al. 2017 found ≈ 0.82 at +25° (6RM, competitive bench pressers), and Marques et al. 2025 found almost no drop at 45° in men without resistance-training experience.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: 24 sport sciences students (12 men). 1RM on the horizontal bench press: men 94.2 ± 14.6, women 45.4 ± 10.1 kg; inclined bench press: 87.7 ± 11.6 and 41.6 ± 6.6 kg. The quote matches, and the ratios are 0.931 and 0.916. Confirmed that the abstract gives no incline angle, equipment or training status."
+        },
+        {
+          "id": "SRC-garcia-ramos-2021#2",
+          "claim": "Seated military press versus bench press: in the same 12 men and 12 women the seated military press 1RM was 67.4 ± 7.8 kg and 37.3 ± 6.3 kg, ≈ 0.72 (men) and ≈ 0.82 (women) of the horizontal bench press 1RM; individual 1RMs correlated highly across the three pushing exercises (r = 0.714-0.982). It is the only study found whose readable text reports both an overhead press and a bench press 1RM for the same people.",
+          "locator": "Abstract",
+          "quote": "and finally the SMP (men: 67.4 ± 7.8 kg; women: 37.3 ± 6.3 kg)",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: seated military press 67.4 ± 7.8 and 37.3 ± 6.3 kg; the quote matches. Ratios 67.4/94.2 = 0.716 and 37.3/45.4 = 0.822. The abstract says 'correlations between the exercises were very high for the individual 1RM values (r range = 0.714-0.982)'. It does not say whether men and women were pooled, which would inflate those correlations, and it gives no equipment for the military press. 'The only study found ...' describes the search, not the source; it fits this unit's other sources (Wong 2013 reports 6RM, not 1RM)."
+        }
+      ]
+    },
+    {
       "id": "SRC-garthe-2011",
       "citation": "Garthe I, Raastad T, Refsnes PE, et al. Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes. Int J Sport Nutr Exerc Metab. 2011;21(2):97-104.",
       "url": "https://doi.org/10.1123/ijsnem.21.2.97",
@@ -8466,6 +8925,193 @@
           "dissent": null,
           "status": "verified",
           "status_note": "verify:beginners-volume-experience (raw id SRC-gentil-2013#1): PubMed abstract: 29 untrained young men, 10 weeks, randomly divided into multi-joint only (lat pulldown, bench press) vs the same plus elbow flexion and extension; elbow-flexor thickness +6.5% vs +7.04%, peak torque +10.40% vs +12.85%, no between-group differences; quote verbatim."
+        }
+      ]
+    },
+    {
+      "id": "SRC-giancotti-2021",
+      "citation": "Giancotti GF, Fusco A, Varalda C, Capelli G, Cortis C. Evaluation of training load during suspension exercise. J Strength Cond Res. 2021;35(8):2151-2157.",
+      "url": "https://doi.org/10.1519/JSC.0000000000003100",
+      "doi": "10.1519/JSC.0000000000003100",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0000000000003100",
+          "PubMed E-utilities: esearch by DOI, then efetch abstract text and XML record for PMID 30893278 (batched calls)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-giancotti-2021#1",
+          "claim": "In 30 adults (16 men, 14 women; 63.9 kg) holding static suspension back-rows at 7 strap lengths with the elbows flexed or extended, longer straps lowered both the body inclination and the ground reaction force under the feet (so the hands carried more), and the flexed-elbow position gave a higher ground reaction force than the extended one. Multilevel regressions predicted the load distribution from body inclination or strap length plus body mass, height, BMI and elbow position (ICC 0.31 and 0.37).",
+          "locator": "Abstract",
+          "quote": "When the length of the straps increased, ground reaction force and body inclination decreased.",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Only the abstract could be read (the repository copy returned HTTP 403 and OpenAlex lists no open copy); it gives no shares of body weight and no equation coefficients. 'So the hands carried more' follows from static equilibrium (hands plus feet carry body weight), not from a reported number.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: PubMed abstract: 30 volunteers (16 men, 14 women; 23.3 years; 63.9 ± 13.3 kg) did 14 static back-rows at 7 strap lengths in 2 elbow positions (flexed and extended). Longer straps lowered both ground reaction force and body inclination, and flexed elbows gave a higher ground reaction force than extended. Two multilevel models used ground reaction force as the dependent variable with body inclination (model 1, ICC 0.31) or strap length (model 2, ICC 0.37) plus body mass, height, BMI and elbow position. All match, and the quote matches. The abstract does not say where the force was measured; 'under the feet' follows because the feet are the only ground contact in a suspension row. As the dissent says, the abstract gives no body-weight shares and no coefficients."
+        }
+      ]
+    },
+    {
+      "id": "SRC-giraud-2026",
+      "citation": "Giraud S, Sachet I, Brunet E, Clanet C. Solving the standing-start paradox in track cycling. R Soc Open Sci. 2026;13(9):252273.",
+      "url": "https://doi.org/10.1098/rsos.252273",
+      "doi": "10.1098/rsos.252273",
+      "type": "mechanistic",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1098/rsos.252273",
+          "PubMed E-utilities: esearch by DOI, then efetch abstract text and XML record for PMID 42891175 (batched calls)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13673559/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-giraud-2026#1",
+          "claim": "Appendix Table A.2 reproduces de Leva's (1996) sex-specific segment masses as a percentage of body mass (male / female): head 6.94 / 6.18, trunk 43.46 / 42.57, upper arm 2.71 / 2.55, forearm 1.62 / 1.38, hand 0.61 / 0.56, thigh 14.16 / 14.78, calf 4.33 / 4.81, foot 1.37 / 1.29.",
+          "locator": "Appendix, Table A.2",
+          "quote": "Segment percentage of body mass and α (longitudinal CoM position from the proximal endpoint) from de Leva",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load"
+          ],
+          "dissent": "Secondary reproduction. Arithmetic check: with both limbs counted the male column sums to 100.00% but the female column to 99.49%; a female head share of about 6.69% would close the gap, so the printed 6.18 may be a transcription error. Check de Leva's original table before using the female head value.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Appendix Table A.2 (Europe PMC full text), body mass (%) male / female: calf 4.33 / 4.81, thigh 14.16 / 14.78, trunk 43.46 / 42.57, arm 2.71 / 2.55, forearm 1.62 / 1.38, head 6.94 / 6.18, hand 0.61 / 0.56, foot 1.37 / 1.29. All match; the table's 'arm' is the upper arm. The caption quote matches (the caption continues '[11].'), and reference 11 is de Leva 1996, J Biomech 29:1223-1230. Arithmetic re-run: counting both limbs, the male column sums to 100.00% and the female column to 99.49%; a female head share of 6.69% would close the gap, so the dissent's warning about the printed 6.18 stands."
+        }
+      ]
+    },
+    {
+      "id": "SRC-glassbrook-2019",
+      "citation": "Glassbrook DJ, Brown SR, Helms ER, et al. The high-bar and low-bar back-squats: a biomechanical analysis. J Strength Cond Res. 2019;33 Suppl 1:S1-S18.",
+      "url": "https://doi.org/10.1519/JSC.0000000000001836",
+      "doi": "10.1519/JSC.0000000000001836",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0000000000001836",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 28195975 (batched call)",
+          "https://api.openalex.org/works/doi:10.1519/JSC.0000000000001836 (open copy listed in the AUT repository)",
+          "https://openrepository.aut.ac.nz/bitstreams/2142b6b9-5de4-45d9-bd8a-bbadd12b24b5/download (accepted manuscript, Publish Ahead of Print, 55 pages; text extracted locally with macOS PDFKit)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-glassbrook-2019#1",
+          "claim": "Six recreationally trained men (8.67 ± 3.5 years of strength training, back-squatting at least weekly), after two guided and one self-directed familiarization session, tested a beltless 1RM in both squats in one session in random order (powerlifting depth, weightlifting shoes): 135.2 ± 11.1 kg high bar against 143.4 ± 20.7 kg low bar, a 5.7% difference with a small effect (ES 0.4; low/high ≈ 1.06). Between separate groups, international powerlifters (low bar) lifted 181.2 ± 21.8 kg and national-level weightlifters (high bar) 169.5 ± 26.5 kg.",
+          "locator": "Methods (Subjects; Comparison group; Back-squat 1RM testing protocol); Tables 1 and 2 (100% load rows)",
+          "quote": "followed by a 1RM test of both the HBBS and LBBS in random order",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Larsen et al. 2024 found no significant high-bar versus low-bar 3RM difference (≈ 1.01) in 12 recreationally trained men.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Subjects: 6 recreationally trained men with 8.67 ± 3.5 years of strength training who back-squatted at least once a week. Procedures, Comparison group: 2 guided and 1 self-directed familiarization session, then 'a 1RM test of both the HBBS and LBBS in random order' in one session; the quote matches. 1RM protocol: IPF depth, beltless 1RM, weightlifting shoes with a 1.5-2.0 cm heel. Table 1 (100% row): HBCOM 135.2 ± 11.1, LBCOM 143.4 ± 20.7, POW 181.2 ± 21.8 and OLY 169.5 ± 26.5 kg. Table 2: ES 0.4 (small) and 5.7%; 143.4/135.2 = 1.061. The powerlifters competed at international (Oceania) level and the weightlifters had qualified for national championships. Caveat for the between-group figures: the weightlifters squatted to their usual training depth, not IPF depth."
+        },
+        {
+          "id": "SRC-glassbrook-2019#2",
+          "claim": "The authors' pilot testing found that a lifter's 1RM in the back-squat variant they did not usually train was around 90% of the 1RM in the variant they knew, whichever variant that was; they used this to set familiarization loads. No pilot data are reported, but it is a direct estimate of the cost of switching to an unpractised bar position.",
+          "locator": "Methods, Comparison group, paragraph 1",
+          "quote": "the load of the unknown back-squat variation would be around 90% of the known back-squat 1RM regardless of which squat style was routinely performed",
+          "confidence": "low",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "rules.experience",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Procedures, Comparison group: pilot testing found the unknown back-squat variant would be around 90% of the known one's 1RM, whichever style was routinely performed; the authors used this to set familiarization loads. The quote matches, and no pilot data are reported. 'Direct estimate' slightly overstates it: this is an unreported pilot observation used only to set loads, so low confidence is right."
+        }
+      ]
+    },
+    {
+      "id": "SRC-gouvali-2005",
+      "citation": "Gouvali MK, Boudolos K. Dynamic and electromyographical analysis in variants of push-up exercise. J Strength Cond Res. 2005;19(1):146-151.",
+      "url": "https://doi.org/10.1519/14733.1",
+      "doi": "10.1519/14733.1",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/14733.1",
+          "PubMed E-utilities: esearch by DOI, then efetch abstract text and XML record for PMID 15705025 (batched calls)",
+          "http://web.archive.org/web/20230209104142/https://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.512.4229&rep=rep1&type=pdf (full text, 6-page PDF, text layer read)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-gouvali-2005#1",
+          "claim": "In 8 recreationally trained men (20.5 years, 74.4 kg), the hands carried the following share of body weight in the start position (elbows extended), read from a force plate: normal push-up (hands shoulder-width apart, under the shoulders) 66.4% (SD 2.3); hands at 150% of shoulder width 63.2% (3.4); hands at 50% of shoulder width 65.0% (2.6); posterior variant 72.9% (3.0); anterior variant 60.7% (3.0); on the knees 52.9% (3.5). The anterior and posterior variants shift the hands relative to the body in the anterior-posterior direction (set by moving the foot marks by 30% of arm-forearm length). The authors read this initial load as the share carried by the arms throughout the exercise.",
+          "locator": "Abstract; Methods (Subjects; Testing Procedures); Results; Table 1, row 'Fz In/BW'. Full text read from the CiteSeerX copy archived by the Wayback Machine on 2023-02-09.",
+          "quote": "The initial load relative to body weight was 66.4% at the normal position, while only 52.9% at the on-knees EV.",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Small sample of young men; start-position values are lower than the down-position shares of about 70-75% in Mier et al. 2014 and San Juan et al. 2015. The Fz max and Fz min rows of Table 1 were recorded after the plate was reset to zero at the start position (Testing Procedures), so they are not shares of body weight.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Full text. Subjects: 8 men in recreational strengthening programs, 20.5 (0.4) years, 74.4 (5.1) kg. Testing Procedures: normal posture with the hands shoulder-width apart, directly under the shoulder joint; abducted and adducted variants at 150% and 50% of shoulder width; anterior and posterior variants set by foot marks 30% of arm-forearm length from the normal foot marks; on-knees variant. The initial vertical force (FzIn) is the load with the hands on the plate before the plate was reset to 0. Results: FzIn/BW 'expressed the percentage of their body weight that had to be carried by the upper extremities throughout the exercise'. Table 1, row 'Fz In/BW': NP 66.4% (2.3), AB 63.2% (3.4), AD 65.0% (2.6), PV 72.9% (3.0), AV 60.7% (3.0), OK 52.9% (3.5). All values match, and the abstract quote matches. The start position is the elbows-extended 'initial position' (Results, description of the phases)."
         }
       ]
     },
@@ -9060,6 +9706,48 @@
           "dissent": "Like Wolf 2025, this contradicts the Wolf 2023 sub-group signal that long-length partials beat full ROM. As the largest trial to date it is the stronger evidence for practical equivalence.",
           "status": "verified",
           "status_note": "verify:wolf-2023-rom-length: PubMed abstract (PMID 41055237): pre-registered randomized controlled cluster trial at 15 sites; lpROM n = 163 vs fROM n = 134; 12 weeks. Condition-by-time estimates -0.032 (arm) and 0 (thigh) for estimated CSA; equivalence p = 0.071 and p = 0.019; alpha 0.01 adjusted to 0.005; SESOI [-0.1, 0.1]; \"small and practically equivalent\", verbatim. Context from the trial's SportRxiv preprint (same n and estimates): participants were \"previously trained\", which supports the \"trained lifters\" wording in this unit's dissents; CSA was estimated from circumference and skinfold measurements, not imaging, which tempers the dissent's \"stronger evidence\". \"Largest trial to date\" was not checked."
+        }
+      ]
+    },
+    {
+      "id": "SRC-gulmez-2017",
+      "citation": "Gulmez I. Effects of angle variations in suspension push-up exercise. J Strength Cond Res. 2017;31(4):1017-1023.",
+      "url": "https://doi.org/10.1519/JSC.0000000000001401",
+      "doi": "10.1519/JSC.0000000000001401",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0000000000001401",
+          "PubMed E-utilities: esearch by DOI, then efetch abstract text and XML record for PMID 26950344 (batched calls)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-gulmez-2017#1",
+          "claim": "In 28 male physical education students (78.8 kg), load cells in the TRX straps and a force platform under the feet showed that as the TRX angle was reduced (tested at 0°, 15°, 30° and 45°) the load on the straps rose and the load on the platform fell. At 0° the straps carried 50.4% of body weight with the elbows extended and 75.3% with the elbows flexed.",
+          "locator": "Abstract",
+          "quote": "When the TRX angle was set at 0° and subjects' elbows were at extension during TRX push-up, 50.4% of the subjects' body weight",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Only the abstract could be read (the repository copy could not be reached); it does not define how the TRX angle was measured (Vural et al. 2023 read the 0° condition as straps hanging vertically) and gives no values for 15°-45°.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: PubMed abstract: 28 male physical education and sports students (24.1 years; 78.8 ± 9.8 kg) were tested at TRX angles of 0, 15, 30 and 45° with a force platform and load cells in the straps. As the angle was reduced, the strap load rose and the platform load fell, in both elbow directions. At 0° the straps registered 50.4% of body weight with the elbows extended and 75.3% with them flexed. All match, and the quote matches. The abstract does not say where the platform was; 'under the feet' follows because the hands hold the straps. The dissent is confirmed: Vural et al. 2023 (Introduction) describe these values for straps 'adjusted to 90° toward the ceiling'."
         }
       ]
     },
@@ -9664,6 +10352,49 @@
           "dissent": null,
           "status": "verified",
           "status_note": "verify:time-efficiency: Discussion 'Chronic Effects of Drop-Set Training' paragraph 2: 'often requiring half to one-third of the training duration of TRAD' (ref 14 = Sodal et al.); Practical Applications: quote verbatim, and use in higher-frequency programmes 'should be carefully managed to avoid excessive fatigue accumulation'."
+        }
+      ]
+    },
+    {
+      "id": "SRC-heinecke-2021",
+      "citation": "Heinecke ML, Mauldin ML, Hunter ML, et al. Relationship of barbell and dumbbell repetitions with one repetition maximum bench press in college football players. J Strength Cond Res. 2021;35(Suppl 1):S66-S71.",
+      "url": "https://doi.org/10.1519/JSC.0000000000003539",
+      "doi": "10.1519/JSC.0000000000003539",
+      "type": "cross-sectional",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0000000000003539",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 33666593 (batched call)",
+          "https://api.openalex.org/works/doi:10.1519/JSC.0000000000003539 (no open-access copy listed)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-heinecke-2021#1",
+          "claim": "In 40 college football players, repetitions to fatigue with a 90.9 kg barbell bench press (13.8 ± 9.2) were slightly but significantly more (ES = 0.14) than with bilateral dumbbells of the same total weight, 90.9 kg (12.5 ± 9.5; a separate unilateral test used one 45.5 kg dumbbell), and highly correlated (r = 0.96). Both predicted the barbell 1RM about equally well (r = 0.90 and 0.87; total errors 7.3% and 8.2%). At the same total load these college football players lost only about one repetition with dumbbells; no dumbbell 1RM was measured.",
+          "locator": "Abstract",
+          "quote": "Barbell RTF (13.8 ± 9.2) were significantly greater (effect size [ES] = 0.14) than bilateral dumbbell RTF (12.5 ± 9.5)",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Saeterbakken et al. 2011 and van den Tillaar and Saeterbakken 2012 found the dumbbell-pair 1RM 16-17% below the barbell 1RM in trained men; the gap may be smaller at moderate repetitions or in athletes who train with dumbbells.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: 40 college football players did a 1RM barbell bench press and repetitions to fatigue with a 90.9 kg barbell; on separate days, unilateral (45.5 kg) and bilateral dumbbell (90.9 kg) repetitions to fatigue. Barbell 13.8 ± 9.2 vs bilateral dumbbell 12.5 ± 9.5 repetitions, ES 0.14, r = 0.96; the quote matches. 1RM prediction: r = 0.90 with the barbell and 0.87 with 'equivalent weight bilateral dumbbells' (so 90.9 kg is the pair total), total errors 7.3 and 8.2%. No dumbbell 1RM was measured, and the gap is 1.3 repetitions. PubMed cites 35(Suppl 1); the abstract header says 35(2S)."
         }
       ]
     },
@@ -11236,6 +11967,49 @@
       ]
     },
     {
+      "id": "SRC-herrera-bermudo-2024",
+      "citation": "Herrera-Bermudo JC, Puente-Alcaraz C, Díaz-Sánchez P, et al. Influence of grip width on the load-velocity relationship and 1 repetition maximum value in the bench press exercise: a comparative and reliability analysis of mean velocity vs. mean propulsive velocity vs. peak velocity. J Strength Cond Res. 2024;38(12):2013-2021.",
+      "url": "https://doi.org/10.1519/JSC.0000000000004920",
+      "doi": "10.1519/JSC.0000000000004920",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0000000000004920",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 39178098 (batched call)",
+          "https://api.openalex.org/works/doi:10.1519/JSC.0000000000004920 (no open-access copy listed)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-herrera-bermudo-2024#1",
+          "claim": "Fifty-four healthy, physically active men did two incremental tests up to 1RM with each of three grips on a Smith machine bench press (narrow 120%, medium 160% and wide 200% of biacromial distance); the 1RM did not differ significantly between grip widths.",
+          "locator": "Abstract",
+          "quote": "There are no significant differences in the value of 1RM and V1RM between grip widths.",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Studies with grips at or near biacromial width (95-100%) found 5-10% lower loads with the narrow grip (Lockie et al. 2017; Larsen et al. 2021; Saeterbakken et al. 2017 and 2021).",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: 54 healthy, physically active men did 6 incremental tests to 1RM on a Smith machine, in random order and 1 week apart: 2 with each grip at 120%, 160% and 200% of biacromial distance. The quote matches. The dissent figures are right: Lockie 2017 5%, Larsen 2021 5.6% below wide, Saeterbakken 2017 10.2% below wide and 4.9% below medium, Saeterbakken 2021 6.6-8.4%."
+        }
+      ]
+    },
+    {
       "id": "SRC-hickey-2020",
       "citation": "Hickey JT, Timmins RG, Maniar N, et al. Pain-Free Versus Pain-Threshold Rehabilitation Following Acute Hamstring Strain Injury: A Randomized Controlled Trial. J Orthop Sports Phys Ther. 2020;50(2):91-103.",
       "url": "https://doi.org/10.2519/jospt.2020.8895",
@@ -12479,6 +13253,49 @@
       ]
     },
     {
+      "id": "SRC-johnson-2009",
+      "citation": "Johnson D, Lynch J, Nash K, et al. Relationship of lat-pull repetitions and pull-ups to maximal lat-pull and pull-up strength in men and women. J Strength Cond Res. 2009;23(3):1022-1028.",
+      "url": "https://doi.org/10.1519/JSC.0b013e3181a2d7f5",
+      "doi": "10.1519/JSC.0b013e3181a2d7f5",
+      "type": "cross-sectional",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0b013e3181a2d7f5",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 19387371 (batched call)",
+          "https://api.openalex.org/works/doi:10.1519/JSC.0b013e3181a2d7f5 (no open-access copy listed)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-johnson-2009#1",
+          "claim": "In 35 college men and 23 college women (training status not given in the abstract), the 1RM pull-up load (body mass plus added weight, or minus a counterweight) was 1.16 ± 0.15 × body mass in men and 0.73 ± 0.09 in women, against a 1RM lat-pull of 0.93 ± 0.17 and 0.55 ± 0.11 × body mass. From the means the pull-up system load was ≈ 1.25 (men) and ≈ 1.33 (women) times the lat-pull 1RM; the two 1RMs correlated r = 0.78 in men but only r = 0.44 (not significant) in women.",
+          "locator": "Abstract",
+          "quote": "more weight relative to body mass in the PUmax (1.16 +/- 0.15 and 0.73 +/- 0.09, respectively) than in the LPmax (0.93 +/- 0.17",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Sanchez-Moreno et al. 2016 found bodyweight pull-up repetitions unrelated to lat-pull 1RM (r = 0.09) in trained men.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: 35 college men and 23 college women; the pull-up 1RM was set by adding to or counter-weighting body mass. Pull-up 1RM 1.16 ± 0.15 and 0.73 ± 0.09, lat-pull 1RM 0.93 ± 0.17 and 0.55 ± 0.11 × body mass; the quote matches. The two 1RMs correlated r = 0.78 (p < 0.01) in men and r = 0.44 (p > 0.05) in women. The ratios of means, 1.247 and 1.327, are correct. Training status is not given."
+        }
+      ]
+    },
+    {
       "id": "SRC-jukic-2023",
       "citation": "Jukic I, Castilla AP, Ramos AG, et al. The Acute and Chronic Effects of Implementing Velocity Loss Thresholds During Resistance Training: A Systematic Review, Meta-Analysis, and Critical Evaluation of the Literature. Sports Med. 2023;53(1):177-214.",
       "url": "https://doi.org/10.1007/s40279-022-01754-4",
@@ -12532,6 +13349,48 @@
           "dissent": null,
           "status": "verified",
           "status_note": "verify:robinson-2024-failure: Abstract Results and Conclusions: as VL rises, reps per set, lactate and RPE generally rise while CMJ height and fixed-load velocity fall; graded relationship modulated by exercise, load and trainee characteristics; quote matches. 'Closer to failure' is the researcher's reading of higher VL."
+        }
+      ]
+    },
+    {
+      "id": "SRC-karatsidis-2016",
+      "citation": "Karatsidis A, Bellusci G, Schepers HM, de Zee M, Andersen MS, Veltink PH. Estimation of ground reaction forces and moments during gait using only inertial motion capture. Sensors (Basel). 2016;17(1):75.",
+      "url": "https://doi.org/10.3390/s17010075",
+      "doi": "10.3390/s17010075",
+      "type": "cross-sectional",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.3390/s17010075",
+          "PubMed E-utilities: esearch by DOI, then efetch abstract text and XML record for PMID 28042857 (batched calls)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5298648/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-karatsidis-2016#1",
+          "claim": "Table 1 reproduces de Leva's (1996) 16-segment mass ratios as a percentage of body mass: head 6.94, upper trunk 15.96, middle trunk 16.33, pelvis 11.17, upper arm 2.71, forearm 1.62, hand 0.61, upper leg 14.16, lower leg 4.33, foot 1.37. Counting both limbs these sum to 100.00%, and the three trunk parts add to the 43.46% trunk of de Leva's male column as reproduced by Giraud et al. 2026, with every limb value equal to that male column.",
+          "locator": "Methods, Table 1, column 'De Leva 1996, m (%)'",
+          "quote": "Segments used in the 16-segment body biomechanical model, as described by De Leva",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load"
+          ],
+          "dissent": "Secondary reproduction; the table does not label the values as male, which follows only from the match with Giraud et al. 2026.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Table 1 (Europe PMC full text), column 'm (%)': head 6.94, upper trunk 15.96, middle trunk 16.33, pelvis 11.17, upper arm 2.71, forearm 1.62, hand 0.61, upper leg 14.16, lower leg 4.33, foot 1.37. All match; the caption quote matches, and reference 29 is de Leva 1996. Arithmetic re-run: the trunk parts add to 43.46%, the total with both limbs is 100.00%, and the head and every limb value equal Giraud's male column. The table has no sex label, but all 11 participants were men (Methods), which fits the male values. Citation: PubMed gives 'Sensors (Basel). 2016 Dec 31;17(1):75'. Type cross-sectional accepted for a one-session method-validation study; level 3 is right."
         }
       ]
     },
@@ -13880,6 +14739,50 @@
       ]
     },
     {
+      "id": "SRC-kristiansen-2021",
+      "citation": "Kristiansen E, Larsen S, Haugen ME, et al. A biomechanical comparison of the safety-bar, high-bar and low-bar squat around the sticking region among recreationally resistance-trained men and women. Int J Environ Res Public Health. 2021;18(16):8351.",
+      "url": "https://doi.org/10.3390/ijerph18168351",
+      "doi": "10.3390/ijerph18168351",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.3390/ijerph18168351",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 34444101 (batched call)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8392107/fullTextXML (HTTP 500)",
+          "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=8392107&retmode=xml (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-kristiansen-2021#1",
+          "claim": "Fourteen recreationally trained lifters (6 men, 8 women; self-reported 1RM of at least 1.5 and 1.0 × body mass; powerlifting-standard depth) lifted a 3RM of 116.1 ± 14.5, 118.5 ± 12.7 and 123.3 ± 12.1 kg (men) and 71.8 ± 23.3, 74.5 ± 22.4 and 78.4 ± 25.3 kg (women) with the safety bar, high bar and low bar. The low bar was significantly heavier than both others and the high bar heavier than the safety bar: low/high ≈ 1.04-1.05 and safety/high ≈ 0.96-0.98.",
+          "locator": "Methods 2.1; Results, paragraph 1",
+          "quote": "The participants lifted significantly more with the low-bar condition compared with the two other squat conditions (p ≤ 0.012).",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: 2.1: 6 men and 8 women. Inclusion: a self-reported 1-RM of 1.5 (men) and 1.0 (women) × body mass in the last 12 months, and IPF depth. Results paragraph 1: 3-RM 116.1 ± 14.5, 118.5 ± 12.7 and 123.3 ± 12.1 kg (men) and 71.8 ± 23.3, 74.5 ± 22.4 and 78.4 ± 25.3 kg (women) with the safety, high and low bar. The low bar was heavier than both others (p ≤ 0.012), and the high bar heavier than the safety bar (p ≤ 0.007). The quote matches. Ratios: low/high 1.040 and 1.052, safety/high 0.980 and 0.964. 2.3.1: stance width was fixed at 0.7 × bi-acromion length."
+        }
+      ]
+    },
+    {
       "id": "SRC-kubo-2019",
       "citation": "Kubo K, Ikebukuro T, Yata H. Effects of squat training with different depths on lower limb muscle volumes. Eur J Appl Physiol. 2019;119(9):1933-1942.",
       "url": "https://pubmed.ncbi.nlm.nih.gov/31230110/",
@@ -13940,6 +14843,49 @@
           "dissent": null,
           "status": "verified",
           "status_note": "verify:balance-neglected (raw id SRC-kubo-2019#1): PMID 31230110 abstract: 17 males randomly assigned to FST (n=8) or HST (n=9); 10 weeks, 2 days/week; MRI; knee extensors +4.9 +/- 2.6% (FST) and +4.6 +/- 3.1% (HST); adductors 6.2% vs 2.7% and gluteus maximus 6.7% vs 2.2%, greater with FST (p = 0.026 and 0.008); quote verbatim."
+        }
+      ]
+    },
+    {
+      "id": "SRC-lake-2017",
+      "citation": "Lake J, Duncan F, Jackson M, et al. Effect of a hexagonal barbell on the mechanical demand of deadlift performance. Sports (Basel). 2017;5(4):82.",
+      "url": "https://doi.org/10.3390/sports5040082",
+      "doi": "10.3390/sports5040082",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.3390/sports5040082",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 29910442 (batched call)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5969032/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-lake-2017#1",
+          "claim": "Eleven men proficient in both lifts lifted a 1RM of 194 ± 20 kg in the hexagonal-bar deadlift against 183 ± 22 kg in the conventional barbell deadlift (6% more, p = 0.003, ES = 0.50; ≈ 1.06). Both 1RMs were tested in one session in counterbalanced order with 30 minutes between them; the hex bar was lifted with a parallel grip.",
+          "locator": "Abstract; Methods 2.1 and 2.3; Results",
+          "quote": "lift significantly greater loads during the HBD (194 ± 20 vs. 183 ± 22 kg; p = 0.003, ES = 0.503)",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Camara et al. 2016 (20 men) found no 1RM difference (181.4 vs 181.1 kg).",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract and 2.1: 11 men proficient with both deadlifts; 1RM 183 ± 22 kg conventional and 194 ± 20 kg hex bar (abstract: 6%). Results: p = 0.003, ES = 0.503; the quote matches, and the ratio is 1.060. 2.3: both 1RMs in session one, order counterbalanced, with 30 min of recovery between them. The hex bar used a parallel (palms-facing) overhand grip and the conventional bar a reverse (mixed) grip, all barefoot."
         }
       ]
     },
@@ -14012,6 +14958,135 @@
           "dissent": null,
           "status": "verified",
           "status_note": "verify:progression-autoregulation: Results: one APRE study; Discussion, APRE section: not randomised, LP group significantly stronger at baseline in bench and repeated bench, no attempt to match volume and intensity, 1RM estimated from 5 or fewer reps. Quote verbatim."
+        }
+      ]
+    },
+    {
+      "id": "SRC-larsen-2021-grip",
+      "citation": "Larsen S, Gomo O, van den Tillaar R. A biomechanical analysis of wide, medium, and narrow grip width effects on kinematics, horizontal kinetics, and muscle activity on the sticking region in recreationally trained males during 1-RM bench pressing. Front Sports Act Living. 2021;2:637066.",
+      "url": "https://doi.org/10.3389/fspor.2020.637066",
+      "doi": "10.3389/fspor.2020.637066",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.3389/fspor.2020.637066",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 33554113 (batched call; ArticleDate 2021-01-22, PubDate 2020)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7862765/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-larsen-2021-grip#1",
+          "claim": "Fourteen recreationally bench-trained men (at least 3 years, bench press at least 1.2 × body mass) lifted a 1RM of 109.8 ± 24.5 kg with a wide grip (1.7 × biacromial distance, 0.71 m), 108.9 ± 26.4 kg with a medium grip (1.4 ×, 0.56 m) and 103.7 ± 24 kg with a narrow grip (1.0 ×, 0.40 m); wide and medium were significantly heavier than narrow (narrow/wide ≈ 0.94).",
+          "locator": "Methods (Participants, Procedures); Results, paragraph 1",
+          "quote": "The participants lifted 109.8 ± 24.5, 108.9 ± 26.4, and 103.7 ± 24 kg in the wide, medium, and narrow bench press conditions.",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Participants: 14 recreational bench-trained men with at least 3 years of bench press training who could bench 1.2 × body weight. Procedures, in random order: wide 1.7 × biacromial (0.71 ± 0.06 m), medium 1.4 × (0.56 ± 0.04 m) and narrow 1.0 × (0.40 ± 0.04 m). Results: 109.8 ± 24.5, 108.9 ± 26.4 and 103.7 ± 24 kg; the quote matches. Wide and medium were significantly heavier than narrow (p < 0.001). 103.7/109.8 = 0.944. The citation year 2021 matches the e-publication date; volume 2 is the 2020 eCollection."
+        }
+      ]
+    },
+    {
+      "id": "SRC-larsen-2021-stance",
+      "citation": "Larsen S, Kristiansen E, Helms E, et al. Effects of stance width and barbell placement on kinematics, kinetics, and myoelectric activity in back squats. Front Sports Act Living. 2021;3:719013.",
+      "url": "https://doi.org/10.3389/fspor.2021.719013",
+      "doi": "10.3389/fspor.2021.719013",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.3389/fspor.2021.719013",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 34541522 (batched call)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8440835/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-larsen-2021-stance#1",
+          "claim": "Eighteen recreationally trained lifters (9 men, 9 women; powerlifting-standard depth) lifted more at 3RM with a low bar than a high bar regardless of stance (p ≤ 0.001): with a narrow stance 122.2 ± 10.1 against 118.6 ± 10.9 kg in men and 85 ± 19.9 against 82 ± 17.3 kg in women (low/high ≈ 1.03-1.04); a narrow stance also allowed more load than a wide one.",
+          "locator": "Results, paragraph 1 and Table 2",
+          "quote": "squatting with a low-bar placement allowed the participants to squat with a greater load independent of stance width (p ≤ 0.001)",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "The abstract gives the low-bar wide-stance load as 97.1 ± 25.6 kg while Table 2 gives 95.6 ± 25.4 kg.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Participants: 18 recreationally trained lifters (abstract: 9 men and 9 women). Inclusion: a 1-RM of at least 1.5 (men) and 1.0 (women) × body mass, and IPF depth. Results paragraph 1: the low bar was heavier regardless of stance (p ≤ 0.001; the quote matches), and the narrow stance was heavier (p ≤ 0.001). Table 2, narrow stance, low vs high bar: 122.2 ± 10.1 vs 118.6 ± 10.9 kg (men) and 85 ± 19.9 vs 82 ± 17.3 kg (women), ratios 1.030 and 1.037; wide stance 1.044 and 1.040. Narrow and wide stances were 0.7 and 1.7 × acromion length. The dissent is right: the abstract gives 97.1 ± 25.6 kg and Table 2 gives 95.6 ± 25.4 kg. Table 2 also prints '102.5.9 ± 24.7'."
+        }
+      ]
+    },
+    {
+      "id": "SRC-larsen-2024",
+      "citation": "Larsen S, de Zee M, Kristiansen EL, et al. A biomechanical comparison between a high and low barbell placement on net joint moments, kinematics, muscle forces, and muscle-specific moments in 3 repetition maximum back squats. J Strength Cond Res. 2024;38(7):1221-1230.",
+      "url": "https://doi.org/10.1519/JSC.0000000000004790",
+      "doi": "10.1519/JSC.0000000000004790",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0000000000004790",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 38900172 (batched call)",
+          "https://api.openalex.org/works/doi:10.1519/JSC.0000000000004790 (no open-access copy listed)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-larsen-2024#1",
+          "claim": "Twelve recreationally trained men squatting with a standardized stance width lifted a 3RM of 129.1 ± 13.4 kg with a high bar and 130.2 ± 12.7 kg with a low bar, not significantly different (low/high ≈ 1.01).",
+          "locator": "Abstract",
+          "quote": "barbell load lifted by the subjects was 129.1 ± 13.4 kg and 130.2 ± 12.7 kg in the high bar and low bar",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Kristiansen et al. 2021 and Larsen et al. 2021 (same research group) found the low-bar 3RM 3-5% higher, and Glassbrook et al. 2019 found the low-bar 1RM 5.7% higher in six recreationally trained men.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: 12 recreationally trained men; 3RM 129.1 ± 13.4 kg high bar and 130.2 ± 12.7 kg low bar, not significantly different. The quote matches, and the abstract says stance width was standardized. 130.2/129.1 = 1.009. The dissent figures are right: Kristiansen 2021 1.040-1.052, Larsen 2021 1.030-1.044, Glassbrook 2019 5.7%."
         }
       ]
     },
@@ -14588,6 +15663,49 @@
           "dissent": "AAP's 2011 parent handout (SRC-aap-2011#2) says no 1RM, maximal weights or ballistic lifts before skeletal maturity, and does not recommend Olympic lifting, powerlifting or bodybuilding for children. The newer consensus is better sourced, but the current AAP 2020 clinical report was not read. The brief already forbids requiring a 1RM test, so the conservative reading costs this build nothing.",
           "status": "verified",
           "status_note": "verify:screening-special-populations: Journal p.118: maximal strength and power testing of children and adolescents 'es segura y fiable cuando se establecen protocolos estandarizados y controlados por profesionales cualificados' (quote verbatim); prediction is less accurate 'cuando se superan las 10 repeticiones'; fatigue in 5RM or 10RM procedures affects technique. Journal p.117: weightlifting 'puede ser segura, eficaz y agradable para niños y adolescentes siempre que sea posible la supervisión e instrucción cualificada y que la progresión se base en la ejecución técnica de cada levantamiento'. For the dissent: the endorsement list on journal p.111 names the American Academy of Pediatrics among the bodies that endorsed this 2014 consensus, which weakens the counterweight from AAP's 2011 parent handout."
+        }
+      ]
+    },
+    {
+      "id": "SRC-lockie-2017",
+      "citation": "Lockie RG, Callaghan SJ, Moreno MR, et al. An investigation of the mechanics and sticking region of a one-repetition maximum close-grip bench press versus the traditional bench press. Sports (Basel). 2017;5(3):46.",
+      "url": "https://doi.org/10.3390/sports5030046",
+      "doi": "10.3390/sports5030046",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.3390/sports5030046",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 29910406 (batched call)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5968970/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-lockie-2017#1",
+          "claim": "Twenty-seven resistance-trained adults (21 men, 6 women, data pooled; at least 2 years of training and experienced with both lifts) lifted a 1RM of 87.35 ± 27.23 kg on the traditional bench press with their preferred grip (mean 175% of biacromial distance, 0.60 m) and 83.03 ± 24.67 kg on the close-grip bench press at 95% of biacromial distance (0.34 m): about 5% less (≈ 0.95), significant but a trivial effect.",
+          "locator": "Methods 2.1 and 2.3; Results, Table 1",
+          "quote": "A 5% significantly greater load was lifted in the TBP compared to the CGBP, although the effect was trivial.",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: 2.1: 27 resistance-trained people (21 men, 6 women), data combined. Each had at least 2 years of resistance training, experience with maximal lifts and experience with both the traditional and close-grip bench press. 2.3: the close grip was 95% of biacromial distance, and the test order was randomized. Results and Table 1: grip 0.60 ± 0.11 vs 0.34 ± 0.04 m, with a mean preferred grip of 175% of biacromial distance; 1RM 87.35 ± 27.23 vs 83.03 ± 24.67 kg (p < 0.001, ES 0.17, trivial). The quote matches; 83.03/87.35 = 0.951."
         }
       ]
     },
@@ -15255,6 +16373,50 @@
       ]
     },
     {
+      "id": "SRC-marques-2025",
+      "citation": "Marques DL, Abohasel W, Alkahtani S, et al. Load-velocity relationship in the free-weight horizontal and incline bench press. Sci Rep. 2025;15(1):26203.",
+      "url": "https://doi.org/10.1038/s41598-025-12166-5",
+      "doi": "10.1038/s41598-025-12166-5",
+      "type": "cross-sectional",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1038/s41598-025-12166-5",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 40681852 (batched call)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12274453/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-marques-2025#1",
+          "claim": "Thirty physically active men without regular resistance-training experience had directly tested free-weight 1RMs of 53.9 ± 10.5 kg on the horizontal bench press and 52.5 ± 10.2 kg on a 45° incline bench press (≈ 0.97). The paper does not test the 1RM difference.",
+          "locator": "Methods (Participants; direct 1RM assessment); Results, Table 3 (1RMactual)",
+          "quote": "none of the participants had previous experience in regular resistance training routines",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps",
+            "rules.experience"
+          ],
+          "dissent": "Rodríguez-Ridao et al. 2020 found the 45° incline 1RM ≈ 0.71 of flat in resistance-trained adults; the small gap here may reflect untrained lifters' low flat-bench skill.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Participants: 30 physically active Saudi men who had performed the free-weight bench press before but had no regular resistance-training experience; the quote matches. Direct 1RM: free-weight bench at 0° and 45° (checked with a goniometer), shoulder-width grip, bar to the chest. Table 3 (1RMactual): 53.9 ± 10.5 and 52.5 ± 10.2 kg; 52.5/53.9 = 0.974. The paired t-tests cover velocities, actual vs estimated 1RM and general vs individual estimates, not horizontal vs incline 1RM, so 'does not test the 1RM difference' holds. The paper calls itself 'a cross-sectional study', so the type is right."
+        }
+      ]
+    },
+    {
       "id": "SRC-martinezcava-2022",
       "citation": "Martínez-Cava A, Hernández-Belmonte A, Courel-Ibáñez J, et al. Bench press at full range of motion produces greater neuromuscular adaptations than partial executions after prolonged resistance training. J Strength Cond Res. 2022;36(1):10-15.",
       "url": "https://doi.org/10.1519/JSC.0000000000003391",
@@ -15814,6 +16976,106 @@
           "dissent": "Disagrees with the longer expert-opinion contraindication lists in obstetric guidelines (SRC-mottola-2018#2). The review's systematic evidence outranks those lists for the conditions it examined, but it calls for guideline re-evaluation, not self-management: a pregnancy complication still means the care provider decides.",
           "status": "verified",
           "status_note": "verify:screening-special-populations: PubMed abstract: databases 'searched up to 5 April 2019'; 'Forty-four unique studies'; quote verbatim (the sentence continues 'and benefit of activity restriction'); 11 complications, e.g., gestational hypertension and twin pregnancy; the same 8 conditions. WORDING FIX NEEDED: the abstract says these 8 'are associated with strong potential for maternal/fetal harm and warrant classification as absolute contraindications', not that they should be 'kept'. Two of them, placental abruption and vasa previa, are not on the 2019 Canadian absolute list (SRC-mottola-2018#2). PubMed publication type 'Systematic Review'. Level 3 fits the build's rule for reviews whose included studies are not longitudinal training studies; here they are mostly observational studies of acute or chronic exercise in complicated pregnancies."
+        }
+      ]
+    },
+    {
+      "id": "SRC-melrose-2015",
+      "citation": "Melrose D, Dawes J. Resistance characteristics of the TRX suspension training system at different angles and distances from the hanging point. J Athl Enhancement. 2015;4(1).",
+      "url": "https://www.scitechnol.com/resistance-characteristics-of-the-trx-suspension-training-system-at-different-angles-and-distances-from-the-hanging-point-pIuk.php?article_id=3265",
+      "doi": "10.4172/2324-9080.1000184",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://www.scitechnol.com/resistance-characteristics-of-the-trx-suspension-training-system-at-different-angles-and-distances-from-the-hanging-point-pIuk.php?article_id=3265 (publisher article page: abstract, citation line and citation_* metadata)",
+          "https://api.crossref.org/works/10.4172/2324-9080.1000184",
+          "PubMed E-utilities: esearch by DOI 10.4172/2324-9080.1000184 (0 hits)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-melrose-2015#1",
+          "claim": "In 40 female and male college students who leaned back from standing while holding the TRX handles at arm's length, feet directly under the anchor, a dynamometer connected to the TRX registered on average 37.44% (± 1.45) of body mass at 30° from vertical, 52.88% (± 0.59) at 45°, 68.08% (± 1.95) at 60° and 79.38% (± 2.14) at 75°. The abstract calls the effect of moving the feet away from the anchor in 30.5 cm steps somewhat variable.",
+          "locator": "Abstract (publisher article page)",
+          "quote": "As the angle from standing increased, the amount of resistance encountered increased.",
+          "confidence": "low",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "rules.progression",
+            "db.swaps"
+          ],
+          "dissent": "Static arm's-length holds, not rows. Only the abstract is readable (the full text needs a subscription), the journal is not indexed in PubMed (searched 2026-11-25) and its peer review could not be checked, and the reported spreads are very small for a mixed sample of 40 (they may be standard errors).",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Abstract on the publisher page: 40 female and male college students; the TRX was connected to a dynamometer; from standing, subjects leaned back holding the handles at arm's length at 30, 45, 60 and 75° with their feet directly under the hanging point. They experienced 37.44 ± 1.45% of body mass at 30°, 52.88 ± 0.59% at 45°, 68.08 ± 1.95% at 60° and 79.38 ± 2.14% at 75° from vertical, and the effect of 30.5 cm increments 'was somewhat variable'. All match, and the quote matches. Caveat: the same abstract also says 'Increment changes produced progressive, linear variations in resistance', so it contradicts itself on the distance effect; the claim reports only the first statement. Citation confirmed from the page (authors Don Melrose and Jay Dawes; 'J Athl Enhancement Vol: 4 Issue: 1'; citation line dated 2015; published online 14 December 2014). The DOI has no PubMed record, and the journal's peer review could not be assessed; preprint false is still right, because this is a published journal article."
+        }
+      ]
+    },
+    {
+      "id": "SRC-mier-2014",
+      "citation": "Mier CM, Amasay T, Capehart S, Garner H. Differences between men and women in percentage of body weight supported during push-up exercise. Int J Exerc Sci. 2014;7(2):161-168.",
+      "url": "https://digitalcommons.wku.edu/ijes/vol7/iss2/7/",
+      "doi": "10.70252/TGVX7403",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://digitalcommons.wku.edu/ijes/vol7/iss2/7/ (journal article page: abstract in the page text and its og:description metadata, recommended citation)",
+          "https://api.crossref.org/works/10.70252/TGVX7403"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-mier-2014#1",
+          "claim": "In 37 men and women measured on force platforms during 5-second static holds, the hands supported in the up position (elbows extended) 67.0% (SD 3.8) of body weight in men and 65.1% (3.1) in women for the standard push-up, and 52.5% (3.7) and 51.5% (3.1) for the modified (knees) push-up, with no sex difference. In the down position (elbows flexed) men supported more: standard 74.6% (3.6) vs 70.3% (3.1), modified 60.1% (4.5) vs 56.6% (2.7).",
+          "locator": "Abstract (journal article page)",
+          "quote": "In the static up position, relative load did not differ between men and women",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Only the abstract could be read (the PDF download was blocked, HTTP 403), so the split of participants by sex and their training status are not confirmed.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Abstract on the journal page: 37 men and women did five push-ups and 5-s static holds in the up (elbow extension) and down (elbow flexion) positions in the standard (SPU) and modified (MPU) positions; vertical GRF was measured on force platforms as load relative to body weight. Static up: SPU 67.0 ± 3.8% vs 65.1 ± 3.1%, MPU 52.5 ± 3.7% vs 51.5 ± 3.1%, no sex difference. Static down was greater in men: SPU 74.6 ± 3.6 vs 70.3 ± 3.1%, MPU 60.1 ± 4.5 vs 56.6 ± 2.7% (p < .0001). All numbers match, and the quote matches. The abstract does not say the hands were on the platforms or that MPU was on the knees; both are the standard setup, and the values match hand loads in Gouvali and Boudolos 2005 (66.4% and 52.9%), not foot loads."
+        },
+        {
+          "id": "SRC-mier-2014#2",
+          "claim": "During five dynamic push-ups the maximal relative load exceeded the static values: standard push-up 97.7% (SD 8.1) of body weight in men vs 80.0% (3.9) in women, modified 79.7% (7.4) vs 68.2% (3.0). Women also lowered through less of the full vertical range in the standard push-up (50.1% vs 67.7%), which the authors link to differences in movement pattern.",
+          "locator": "Abstract (journal article page)",
+          "quote": "Maximal relative load was greater in men than women",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load"
+          ],
+          "dissent": "Peak dynamic loads include the force that accelerates the body and depend on tempo and depth, so they are not a share of body mass moved; static or average values fit that purpose better.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Same abstract: maximal relative load was greater in men (SPU 97.7 ± 8.1% vs 80.0 ± 3.9%; MPU 79.7 ± 7.4% vs 68.2 ± 3.0%; p < .0001). The percentage of full vertical ROM was greater in men (SPU 67.7 ± 6.1% vs 50.1 ± 11.4%). The authors conclude that women push up with less relative load and ROM, 'likely due to gender differences in movement patterns which can be altered by fatigue'. All numbers match, and the quote matches. 'Exceeded the static values' compares the reported means (each maximum is above the matching static down value); the abstract does not test it."
         }
       ]
     },
@@ -17011,6 +18273,49 @@
           "dissent": "Nuance to the ACSM 2026 summary: the stand reports non-serious events as no different from aerobic exercise, but compared with not exercising they are more frequent (about 1 extra per 6 people). Population was patients in exercise-therapy trials, not healthy lifters.",
           "status": "verified",
           "status_note": "verify:acsm-2026: PubMed abstract (PMID 31563884): 180 Cochrane reviews, 773 primary studies; serious events 378 studies (n=38 368), RR 0.96 (0.90 to 1.02); non-serious events 375 studies (n=38 517), RR 1.19 (1.09 to 1.30); number needed to harm 6 (4 to 11); quote verbatim. Population: patients in exercise-therapy RCTs vs non-exercising controls. The 2026 stand's ref 182 is this paper, cited in its safety paragraph."
+        }
+      ]
+    },
+    {
+      "id": "SRC-nieto-acevedo-2023",
+      "citation": "Nieto-Acevedo R, Romero-Moraleda B, Montalvo-Pérez A, et al. Sex differences in the load-velocity profiles of three different row exercises. Sports (Basel). 2023;11(11):220.",
+      "url": "https://doi.org/10.3390/sports11110220",
+      "doi": "10.3390/sports11110220",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.3390/sports11110220",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 37999437 (batched call)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10675667/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-nieto-acevedo-2023#1",
+          "claim": "Twenty-eight adults with at least 2 years of resistance training (14 men, 14 women) had tested 1RMs (heaviest load lifted in an incremental test) of 90.00 ± 19.12, 93.65 ± 17.16 and 99.04 ± 23.20 kg (men) and 50.39 ± 11.49, 55.962 ± 11.25 and 55.39 ± 11.45 kg (women) in the prone bench row, barbell bent-over row and Smith machine bent-over row. Smith/barbell bent-over row ≈ 1.06 (men) and ≈ 0.99 (women); prone bench row/bent-over row ≈ 0.96 and ≈ 0.90. Differences between exercises were not tested, and no dumbbell row was included.",
+          "locator": "Methods 2.1 and 2.3; Results, Table 2",
+          "quote": "Inclusion criteria were: (1) having at least 2 years of resistance training experience",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "refuted",
+          "status_note": "verify:lift-ratios: Partly refuted: only 'Differences between exercises were not tested' is wrong. Section 2.4 says an ANOVA with exercise as a within-participant factor was applied to 1-RM strength, with Bonferroni post hoc tests. The Results and Table 2 report only sex differences, so no between-exercise result is reported. Everything else matches: 2.1 (14 men, 14 women, at least 2 years of resistance training; the quote matches); 2.3 (1-RM is the heaviest load properly lifted in the incremental test); the Table 2 values; the ratios 1.058, 0.990, 0.961 and 0.900; and no dumbbell row. Fix the wording to 'the paper reports no between-exercise 1RM comparison (its Methods put 1-RM in the exercise × sex ANOVA, but only sex differences are reported)'."
         }
       ]
     },
@@ -20044,6 +21349,50 @@
       ]
     },
     {
+      "id": "SRC-otmani-2023",
+      "citation": "Otmani S, Michon G, Watier B. Use of adult anthropometric tables to estimate children body segment inertial parameters. Int Biomech. 2023;10(1):18-28.",
+      "url": "https://doi.org/10.1080/23335432.2023.2268686",
+      "doi": "10.1080/23335432.2023.2268686",
+      "type": "mechanistic",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1080/23335432.2023.2268686",
+          "PubMed E-utilities: esearch by DOI, then efetch abstract text and XML record for PMID 38014806 (batched calls)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11072689/fullTextXML (HTTP 500)",
+          "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11072689&retmode=xml (PMC full text)",
+          "https://hal.science/hal-04421690 (returned a 12 KB page without the record, probably a bot check; not used)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-otmani-2023#1",
+          "claim": "Describes the samples behind common adult segment tables: Zatsiorsky et al. 1990 (the data adjusted by de Leva 1996) scanned 100 men (mean 23.8 years, 73 kg, 1.74 m) and 15 women (19 years, 61.9 kg, 1.73 m) with a gamma-ray scanner; Dempster 1955 measured 8 male cadavers (68.5 years, 61.1 kg, 1.69 m); Clauser et al. 1969 dissected 13 male cadavers (49.3 years, 66.52 kg, 1.72 m); Chandler et al. 1975 studied 6 male cadavers (54.3 years, 65.173 kg, 1.72 m); McConville 1981 and Young et al. 1983 (the data adjusted by Dumas and Wojtusch 2018) used photogrammetry on 31 men and 46 women.",
+          "locator": "Section 2, list of adult anthropometric tables and the paragraph after Table 1 (pp. 19-20). Read from the HAL copy hal-04421690.",
+          "quote": "Zatsiorsky et al. (1990) measured the BSIPs by frontal gamma-ray scanner on 100 males",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load"
+          ],
+          "dissent": "Secondary description of the original samples. The female values in de Leva's tables rest on 15 young women.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Section 2 'Related work and literature' (PMC full text): the list of adult tables says Dumas and Wojtsuch 2018 adjusted McConville 1981 and Young et al. 1983, and de Leva 1996 adjusted Zatsiorsky et al. 1990. A later paragraph of the section (after Figure 1) gives Zatsiorsky et al. 1990: frontal gamma-ray scanner, 100 males (23.8 years, 73 kg, 1.74 m) and 15 females (19 years, 61.9 kg, 1.73 m); Dempster 1955: 8 male cadavers (68.5 years, 61.1 kg, 1.69 m); McConville and Young: photogrammetry on 31 males and 46 females; Clauser et al. 1969: 13 male cadavers dissected into 14 segments (49.3 years, 66.52 kg, 1.72 m); Chandler et al. 1975: 6 male cadavers (54.3 years, 65.173 kg, 1.72 m). All match, and the quote matches. The paper spells the co-author 'Wojtsuch'; the claim's 'Wojtusch' is the correct spelling."
+        }
+      ]
+    },
+    {
       "id": "SRC-owen-2020",
       "citation": "Owen PJ, Miller CT, Mundell NL, et al. Which specific modes of exercise training are most effective for treating low back pain? Network meta-analysis. Br J Sports Med. 2020;54(21):1279-1287.",
       "url": "https://pubmed.ncbi.nlm.nih.gov/31666220/",
@@ -21397,6 +22746,53 @@
           "dissent": null,
           "status": "verified",
           "status_note": "verify:strength-estimation: Abstract: 23 healthy subjects (12 men, 11 women) did the lat pull-down and seated cable row, with a reps-to-failure set at 80% 1RM. The Mayhew and Wathen equations significantly underestimated 1RM (range -6.65 to -2.14 kg). Velocity-based methods showed no systematic differences (-1.75 to 1.65 kg), and all predictions correlated with the actual 1RM at r ≥ 0.96. The quote matches."
+        }
+      ]
+    },
+    {
+      "id": "SRC-perez-castilla-2024",
+      "citation": "Pérez-Castilla A, Martínez-Rubio C, Baena-Raya A, et al. Sex and equipment impact on lifting velocity and the maximum repetitions in bench press. Int J Sports Med. 2024;45(10):767-774.",
+      "url": "https://doi.org/10.1055/a-2339-2217",
+      "doi": "10.1055/a-2339-2217",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1055/a-2339-2217",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 38925149 (batched call)",
+          "https://api.openalex.org/works/doi:10.1055/a-2339-2217 (open copy listed: http://hdl.handle.net/10835/21200)",
+          "http://hdl.handle.net/10835/21200 (redirects to a bot-check page)",
+          "https://repositorio.ual.es/server/api/pid/find?id=10835/21200 and https://repositorio.ual.es/server/api/core/items/3835e05a-f85b-4069-bd4a-e7f216631d81/bundles (DSpace REST)",
+          "https://repositorio.ual.es/server/api/core/bitstreams/d9dd76c2-594f-4b7f-ad49-4eccc10f4203/content (repository's extracted text of the accepted PDF; read in full)",
+          "https://repositorio.ual.es/server/api/core/bitstreams/d68de605-0832-43c6-91ae-dd27a7406bb6/content (the PDF itself)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-perez-castilla-2024#1",
+          "claim": "Twenty-eight recreationally trained adults (16 men, 12 women) had bench press 1RM estimated from the individual load-velocity relationship (the load at 0.17 m/s), not lifted: men 94 ± 14 kg with free weights against 97 ± 15 kg on the Smith machine, women 47.9 ± 5.7 against 49.4 ± 5.8 kg. The Smith machine value was significantly but trivially higher (main effect P = 0.017, ES = 0.08), ≈ 1.03 of the free-weight value in both sexes.",
+          "locator": "Methods (Participants, Table 1; familiarization session); Results, paragraph 1",
+          "quote": "greater 1RM for the Smith machine bench press exercise and men than for the free-weight bench press exercise and women",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Cotterman et al. 2005 and Saeterbakken et al. 2011 found the opposite direction (free weight higher) with tested 1RMs. Ruiz-Alias et al. 2025 report almost the same values from the same research group, probably an overlapping sample.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Participants and Table 1: 28 recreationally trained people (16 men, 12 women); free-weight bench 1RM 94 ± 14 and 47.9 ± 5.7 kg, Smith machine 97 ± 15 and 49.4 ± 5.8 kg. Familiarization session: the 1RM was estimated from the individual load-velocity relationship as the load at a mean velocity of 0.17 m/s, then re-estimated from warm-up sets in each session. Results paragraph 1: main effect of equipment P = 0.017, ES = 0.08, Smith higher; the quote matches. The ratios are 1.032 and 1.031. The Ruiz-Alias 2025 point in the dissent was not checked."
         }
       ]
     },
@@ -24032,6 +25428,49 @@
       ]
     },
     {
+      "id": "SRC-rodriguez-ridao-2020",
+      "citation": "Rodríguez-Ridao D, Antequera-Vique JA, Martín-Fuentes I, et al. Effect of five bench inclinations on the electromyographic activity of the pectoralis major, anterior deltoid, and triceps brachii during the bench press exercise. Int J Environ Res Public Health. 2020;17(19):7339.",
+      "url": "https://doi.org/10.3390/ijerph17197339",
+      "doi": "10.3390/ijerph17197339",
+      "type": "emg-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.3390/ijerph17197339",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 33049982 (batched call)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7579505/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-rodriguez-ridao-2020#1",
+          "claim": "Thirty resistance-trained adults (at least 1 year, three or more sessions a week; sex not reported) tested free-weight barbell bench press 1RM at five bench angles with a grip at 150% of biacromial width, lowering the bar to 1 cm above the chest: 81.4 ± 15.5 kg at 0°, 72.0 ± 14.0 kg at 15°, 63.3 ± 12.3 kg at 30°, 57.9 ± 9.7 kg at 45° and 52.2 ± 9.0 kg at 60°. Relative to flat that is ≈ 0.88, ≈ 0.78, ≈ 0.71 and ≈ 0.64.",
+          "locator": "Methods 2.1 and 2.2.1; Table 1; Discussion (free-weight barbell)",
+          "quote": "the absolute load lifted was lower as the bench angle increased",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Marques et al. 2025 found the 45° incline 1RM almost equal to the flat 1RM (52.5 vs 53.9 kg) in men without resistance-training experience, and García-Ramos et al. 2021 found ≈ 0.92-0.93 for an incline of unreported angle.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: 2.1: 30 young, physically active adults with at least 1 year of resistance training and at least 3 sessions a week. No sex breakdown is given anywhere; the abstract says 'Thirty trained adults'. Table 1: 1RM 81.4 ± 15.5, 72.0 ± 14.0, 63.3 ± 12.3, 57.9 ± 9.7 and 52.2 ± 9.0 kg at 0° to 60°, ratios 0.885, 0.778, 0.711 and 0.641. 2.2.1: one 1RM per bench angle, in randomized and counterbalanced order. The 150% biacromial grip and lowering the bar to 1 cm from the sternum are in 2.2.2, not 2.2.1, which says the procedure was kept for all inclinations. Discussion: a free-weight barbell was used. The quote matches."
+        }
+      ]
+    },
+    {
       "id": "SRC-rogerson-2024",
       "citation": "Rogerson D, Nolan D, Androulakis Korakakis P, et al. Deloading Practices in Strength and Physique Sports: A Cross-sectional Survey. Sports Med Open. 2024;10(1):26.",
       "url": "https://doi.org/10.1186/s40798-024-00691-y",
@@ -24422,6 +25861,167 @@
       ]
     },
     {
+      "id": "SRC-saeterbakken-2011",
+      "citation": "Saeterbakken AH, van den Tillaar R, Fimland MS. A comparison of muscle activity and 1-RM strength of three chest-press exercises with different stability requirements. J Sports Sci. 2011;29(5):533-538.",
+      "url": "https://doi.org/10.1080/02640414.2010.543916",
+      "doi": "10.1080/02640414.2010.543916",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1080/02640414.2010.543916",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 21225489 (batched call)",
+          "https://api.openalex.org/works/doi:10.1080/02640414.2010.543916 (no open-access copy listed)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-saeterbakken-2011#1",
+          "claim": "Dumbbell versus barbell bench press: in 12 resistance-trained men (mean age 22.7 years) tested for 1RM in counterbalanced order, the dumbbell load was 14% below the Smith machine and 17% below the barbell 1RM. The abstract does not say whether the dumbbell figure is one dumbbell or the pair; only the pair total fits a 17% gap, which puts one dumbbell at ≈ 0.42 of the barbell 1RM (inference and arithmetic, not stated in the source).",
+          "locator": "Abstract",
+          "quote": "17% less than that for the barbell (P ≤ 0.001, ES = 1.11)",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps",
+            "db.stability_skill"
+          ],
+          "dissent": "Saeterbakken et al. 2020 found the dumbbell 6RM gap almost closed after 10 weeks of dumbbell training, and Heinecke et al. 2021 found only about one fewer repetition with dumbbells than with a barbell of the same total weight. Van den Tillaar and Saeterbakken 2012 probably report the same participants, so the two papers are not independent.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: 12 healthy, resistance-trained men aged 22.7 ± 1.7 did 1-RM tests in counterbalanced order, 3-5 days apart. The dumbbell load was 14% below the Smith machine (ES 1.05) and 17% below the barbell (ES 1.11); the quote matches. Per hand or pair is not stated. The pair reading is a sound inference: a single dumbbell at 83% of the barbell would make the pair 1.66 × the barbell. One dumbbell is then 0.83/2 = 0.415 ≈ 0.42 of the barbell; the claim labels this as inference."
+        },
+        {
+          "id": "SRC-saeterbakken-2011#2",
+          "claim": "Smith machine versus barbell bench press: in the same 12 resistance-trained men the barbell 1RM was about 3% higher than the Smith machine 1RM (P = 0.016, ES = 0.18), a small difference.",
+          "locator": "Abstract",
+          "quote": "The barbell load was ∼3% higher than that for the Smith machine (P = 0.016, ES = 0.18)",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Pérez-Castilla et al. 2024 (velocity-estimated 1RM, 28 recreationally trained adults) found the Smith machine bench about 3% above the free-weight bench, and Cotterman et al. 2005 found a larger free-weight advantage.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: the barbell load was ~3% above the Smith machine (P = 0.016, ES = 0.18) in the same 12 men. The quote matches."
+        }
+      ]
+    },
+    {
+      "id": "SRC-saeterbakken-2013-shoulder",
+      "citation": "Saeterbakken AH, Fimland MS. Effects of body position and loading modality on muscle activity and strength in shoulder presses. J Strength Cond Res. 2013;27(7):1824-1831.",
+      "url": "https://doi.org/10.1519/JSC.0b013e318276b873",
+      "doi": "10.1519/JSC.0b013e318276b873",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0b013e318276b873",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 23096062 (batched call)",
+          "https://api.openalex.org/works/doi:10.1519/JSC.0b013e318276b873 (no open-access copy listed)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-saeterbakken-2013-shoulder#1",
+          "claim": "Fifteen healthy men (training status not given in the abstract) were tested for 1RM in barbell and dumbbell shoulder presses, seated and standing. The standing dumbbell press 1RM was about 7% below the standing barbell press and about 10% below the seated dumbbell press. The abstract reports no other 1RM comparison (for example seated versus standing barbell) and does not say whether the dumbbell load is per hand or the pair.",
+          "locator": "Abstract",
+          "quote": "1-RM strength for standing dumbbells was ~7% lower than standing barbell (p = 0.002) and ~10% lower than seated dumbbells (p < 0.001).",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps",
+            "db.stability_skill"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: 15 healthy men (no training status) were tested for 1-RM and EMG in seated and standing barbell and dumbbell shoulder presses. The standing dumbbell 1-RM was ~7% below the standing barbell (p = 0.002) and ~10% below the seated dumbbell (p < 0.001); the quote matches. No other 1-RM comparison is reported, and per hand or pair is not stated."
+        }
+      ]
+    },
+    {
+      "id": "SRC-saeterbakken-2017",
+      "citation": "Saeterbakken AH, Mo DA, Scott S, et al. The effects of bench press variations in competitive athletes on muscle activity and performance. J Hum Kinet. 2017;57:61-71.",
+      "url": "https://doi.org/10.1515/hukin-2017-0047",
+      "doi": "10.1515/hukin-2017-0047",
+      "type": "emg-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1515/hukin-2017-0047",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 28713459 (batched call)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5504579/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-saeterbakken-2017#1",
+          "claim": "Twelve national- and international-level bench press athletes (sex not reported) lifted a 6RM of 109.2 ± 11.1 kg on a +25° incline against 132.7 ± 17.1 kg on a flat bench (21.5% lower, ≈ 0.82) and 129.4 ± 13.7 kg on a -25° decline (not different from flat), all with the widest competition grip (81 cm).",
+          "locator": "Methods (design); Results, 6-RM loads",
+          "quote": "The 6-RM load in the inclined bench condition (109.2 ± 11.1 kg) was 21.5% lower than in the flat condition (132.7 ± 17.1 kg)",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Participants: 12 bench press athletes competing at national and international level. Sex is not stated; the weight classes listed (59 to +120 kg, mostly men's IPF classes) suggest men. Procedures: a +25° incline and a -25° decline, both with the competition's widest grip (81 cm between palms). 6-RM loads: incline 109.2 ± 11.1, flat 132.7 ± 17.1 and decline 129.4 ± 13.7 kg; flat vs decline p = 0.212. The quote matches. Caveat: the paper's '21.5% lower' is the gap divided by the incline load (23.5/109.2). Relative to flat, the incline is 17.7% lower (109.2/132.7 = 0.823), so use the ratio, not the 21.5%."
+        },
+        {
+          "id": "SRC-saeterbakken-2017#2",
+          "claim": "On the flat bench the same athletes lifted a 6RM of 132.7 ± 17.0 kg with the wide grip (81 cm), 125.4 ± 17.4 kg with a medium grip (61.5 cm) and 119.2 ± 16.6 kg with a narrow grip at biacromial width (42 cm): narrow/wide ≈ 0.90 and medium/wide ≈ 0.94, all pairs significantly different.",
+          "locator": "Methods (design); Results, 6-RM loads",
+          "quote": "the wide grip condition (132.7 ± 17.0 kg) compared with the medium (125.4 ± 17.4 kg) and narrow grip (119.2 ± 16.6 kg)",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Herrera-Bermudo et al. 2024 found no 1RM difference between grips at 120%, 160% and 200% of biacromial distance on a Smith machine, so a moderately narrow grip may cost little.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: 6-RM loads: wide 132.7 ± 17.0, medium 125.4 ± 17.4 and narrow 119.2 ± 16.6 kg; the quote matches. Wide beat medium and narrow (p ≤ 0.001), and medium beat narrow (p = 0.016), so all pairs differ. Procedures: narrow at biacromial distance (42.0 ± 3.5 cm), medium halfway (61.5 ± 3.5 cm), wide 81 cm. The ratios are 0.898 and 0.945. The paper's 5.8% and 11.1% are taken relative to the smaller load."
+        }
+      ]
+    },
+    {
       "id": "SRC-saeterbakken-2019",
       "citation": "Saeterbakken AH, Chaudhari A, van den Tillaar R, et al. The effects of performing integrated compared to isolated core exercises. PLoS One. 2019;14(2):e0212216.",
       "url": "https://doi.org/10.1371/journal.pone.0212216",
@@ -24480,6 +26080,269 @@
       ]
     },
     {
+      "id": "SRC-saeterbakken-2019-stability",
+      "citation": "Saeterbakken AH, Olsen A, Behm DG, et al. The short- and long-term effects of resistance training with different stability requirements. PLoS One. 2019;14(4):e0214302.",
+      "url": "https://doi.org/10.1371/journal.pone.0214302",
+      "doi": "10.1371/journal.pone.0214302",
+      "type": "rct",
+      "evidence_level": 2,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1371/journal.pone.0214302",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 30934001 (batched call)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6443166/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-saeterbakken-2019-stability#1",
+          "claim": "Fifty-nine men (4.7 ± 3.8 years of strength training, but no regular leg training in the previous 6 months and a squat below twice body weight), squatting to a 90° knee angle, had a 10RM of 109.1 ± 21.1 kg on the Smith machine against 101.4 ± 17.2 kg with free weights at baseline (≈ 1.08), and 130.9 ± 18.5 against 122.0 ± 16.7 kg after a 3-week familiarization (≈ 1.07).",
+          "locator": "Methods, Participants and testing procedures; Results, Table 2",
+          "quote": "none had performed leg strength training regularly for the past six months (<1 session per week)",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps",
+            "db.stability_skill"
+          ],
+          "dissent": "Cotterman et al. 2005 found no significant Smith-versus-free-weight squat 1RM difference in 16 men. Table 2 lists the same week-3 value (122.0 ± 16.7 kg) for the free-weight and wobble-board conditions, a possible typo.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Participants: 59 healthy men with 4.7 ± 3.8 years of strength training; none had trained legs regularly in the past six months (the quote matches), and none could squat twice body weight. 10RM: depth was set by a band at a 90° knee angle, in randomized order. Table 2: Smith 109.1 ± 21.1 vs free weight 101.4 ± 17.2 kg at pre-test (1.076), and 130.9 ± 18.5 vs 122.0 ± 16.7 kg at week 3 (1.073). The dissent's possible typo is real: the wobble-board week-3 value repeats 122.0 ± 16.7 kg although its gain is 27.3%. These data come before randomization, so they are within-subject observations, not randomized comparisons."
+        },
+        {
+          "id": "SRC-saeterbakken-2019-stability#2",
+          "claim": "Four familiarization sessions of one 10RM set per squat variant over 3 weeks raised 10RM loads by 21.8-27.3% in these men who had not trained legs regularly for 6 months, with larger gains in the less stable variants: loads in a newly learned or long-unpractised lift can rise quickly over the first sessions.",
+          "locator": "Abstract; Results, Table 2; Discussion, subsection on the familiarization period, paragraph 1",
+          "quote": "After familiarization, greater 10RM loads (21.8–27.3%), MVIC (7.4–13.5%), RFD (29.7–43.8%) and CMJ (4.9–8.5%) were observed in all conditions.",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.starting_load",
+            "rules.layoff",
+            "rules.experience"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Verified with narrower wording. The abstract gives the 21.8-27.3% 10RM gains after familiarization; the quote matches. Training procedures: 4 sessions of one 10RM set in each squat variant. Table 2 gains: Smith 22.2%, free weight 21.8%, wobble board 27.3% (significantly larger). Only the least stable variant gained more; Smith and free weight gained about the same. The Discussion attributes the gains to learning effects ('a massive short-term familiarization effect'), which supports the claim's closing inference."
+        }
+      ]
+    },
+    {
+      "id": "SRC-saeterbakken-2020",
+      "citation": "Saeterbakken AH, Andersen V, van den Tillaar R, et al. The effects of ten weeks resistance training on sticking region in chest-press exercises. PLoS One. 2020;15(7):e0235555.",
+      "url": "https://doi.org/10.1371/journal.pone.0235555",
+      "doi": "10.1371/journal.pone.0235555",
+      "type": "rct",
+      "evidence_level": 2,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1371/journal.pone.0235555",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 32645111 (batched call)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7347144/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-saeterbakken-2020#1",
+          "claim": "Before training, 35 resistance-trained men (at least 2 years of training, barbell bench 1RM at least body weight, weekly bench pressing) were tested for 6RM. In the group later assigned to dumbbells (n = 11) the dumbbell chest-press 6RM was 60.8 ± 9.8 kg against 75.3 ± 10.9 kg on the barbell bench press (≈ 0.81); in the Smith machine group (n = 12) the Smith 6RM was 68.8 ± 8.7 kg against 71.0 ± 9.5 kg on the barbell (≈ 0.97). The paper does not say whether the dumbbell load is per hand or the pair; only the pair total is plausible at these values.",
+          "locator": "Methods, Participants; Results, Table 2 (pre-test values)",
+          "quote": null,
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps",
+            "db.stability_skill"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Participants: 35 resistance-trained men with at least 2 years of training, a barbell bench 1RM of at least body weight, and weekly bench pressing in the six months before. Groups were randomized by drawing after the pre-test. Table 2, pre-test: dumbbell 60.8 ± 9.8 vs barbell 75.3 ± 10.9 kg (n = 11, 0.807); Smith 68.8 ± 8.7 vs barbell 71.0 ± 9.5 kg (n = 12, 0.969). The text never says per hand or pair. The pair reading is the plausible one: per hand would make the pair about 1.6 × the barbell."
+        },
+        {
+          "id": "SRC-saeterbakken-2020#2",
+          "claim": "After 10 weeks of twice-weekly 6RM dumbbell chest-press training, the dumbbell group's dumbbell 6RM rose 38.6% to 82.7 ± 6.0 kg and their barbell bench 6RM rose 11.6% to 83.7 ± 11.0 kg, so dumbbells/barbell went from ≈ 0.81 to ≈ 0.99. The Smith machine group finished at 84.0 ± 8.8 kg on the Smith machine against 82.3 ± 7.0 kg on the barbell (≈ 1.02). The authors note, discussing lifting kinematics, that the participants had trained dumbbell presses with higher repetitions before the study and may have become more familiar with heavy dumbbell pressing; the rise in the ratio suggests that a related-lift ratio depends on how practised the lifter is in each variant (inference).",
+          "locator": "Results, Table 2; Discussion, paragraph on the dumbbell group",
+          "quote": "after performing 10 weeks of 6RM training with dumbbells, the participants may be more familiar of heavy dumbbell chest-press",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "rules.experience",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Table 2: dumbbell 82.7 ± 6.0 kg (+38.6%) and barbell 83.7 ± 11.0 kg (+11.6%); Smith group 84.0 ± 8.8 vs barbell 82.3 ± 7.0 kg. The ratios are 0.988 and 1.021. Training: twice a week for 10 weeks, 4 sets of 6 at about 85% 1RM. The Discussion paragraph on the dumbbell group (kinematics, Table 3) says the dumbbell press had been trained with higher repetitions before the study and that heavy dumbbell pressing may have become more familiar; the quote matches. The 38.6% is the paper's mean of individual gains; the group means give 36%."
+        }
+      ]
+    },
+    {
+      "id": "SRC-saeterbakken-2021",
+      "citation": "Saeterbakken AH, Stien N, Pedersen H, et al. The effect of grip width on muscle strength and electromyographic activity in bench press among novice- and resistance-trained men. Int J Environ Res Public Health. 2021;18(12):6444.",
+      "url": "https://doi.org/10.3390/ijerph18126444",
+      "doi": "10.3390/ijerph18126444",
+      "type": "emg-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.3390/ijerph18126444",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 34198674 (batched call)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8296276/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-saeterbakken-2021#1",
+          "claim": "In 28 men (15 resistance-trained: at least 1 year and a bench press of at least 125% of body mass; 13 novices: below 80% of body mass), the 6RM with a narrow grip (the distance between the armpits) was 7.0-7.1% below the medium and wide grips (wide = widest competition grip, 81 cm) in the trained group and 6.6-8.4% below in novices; medium and wide grips did not differ.",
+          "locator": "Methods 2.1 and 2.3 (grip definitions); Results 4.1",
+          "quote": "7.0% and 7.1% lower 6-RM loads with a narrow grip compared to both medium (p < 0.001, ES = 0.55) and wide grips",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps",
+            "rules.experience"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: 2.1: 28 men. The trained group (n = 15) benched at least 125% of body mass and had trained at least twice a week for at least 1 year. The novices (n = 13) benched under 80% of body weight. 2.3: the narrow grip is the distance between the armpits, the wide grip is the competition maximum (81 cm), and the medium grip is halfway. 4.1: in the trained group the narrow grip was 7.0% and 7.1% below medium and wide (the quote matches); in novices it was 8.4% and 6.6% below. Medium vs wide gave p = 1.000 in both groups."
+        }
+      ]
+    },
+    {
+      "id": "SRC-saeterbakken-2022",
+      "citation": "Saeterbakken AH, Stien N, Pedersen H, et al. Core muscle activation in three lower extremity exercises with different stability requirements. J Strength Cond Res. 2022;36(2):304-309.",
+      "url": "https://doi.org/10.1519/JSC.0000000000003465",
+      "doi": "10.1519/JSC.0000000000003465",
+      "type": "emg-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0000000000003465",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 31895283 (batched call)",
+          "https://api.openalex.org/works/doi:10.1519/JSC.0000000000003465 (no open-access copy listed)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-saeterbakken-2022#1",
+          "claim": "Nineteen resistance-trained women (4.5 ± 2.0 years of training) lifted 5% more at 3RM in the Smith machine squat than in the free-weight squat (≈ 1.05).",
+          "locator": "Abstract",
+          "quote": "with 5% greater loads with the Smith machine than with free weights",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps",
+            "db.stability_skill"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: 19 women with 4.5 (±2.0) years of resistance training did 3RMs in randomized order after one familiarization session. Loads were 5% greater with the Smith machine than with free weights; the quote matches."
+        },
+        {
+          "id": "SRC-saeterbakken-2022#2",
+          "claim": "Leg press versus squat: in the same women the leg press 3RM was ≈ 1.5 times the squat 3RM. The abstract says 54% and 47% greater \"than squats using the Smith machine and free weights\"; read in that order the figures contradict the 5% Smith advantage, so the likely meaning is about 54% above the free-weight squat and 47% above the Smith squat (inference; the full text was not accessible). The leg press type and sled angle are not given in the abstract.",
+          "locator": "Abstract",
+          "quote": "The 3RM loads in leg press were 54 and 47% greater than squats using the Smith machine and free weights",
+          "confidence": "low",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: the leg press 3RM was '54 and 47% greater than squats using the Smith machine and free weights'; the quote matches. The inference holds. Read in that order, leg press/free weight 1.47 and leg press/Smith 1.54 would put the free-weight squat 5% above the Smith squat, the reverse of what the abstract reports. The swapped reading fits (1.54/1.05 = 1.47). The abstract gives no leg press type or sled angle. The claim labels the inference, at low confidence."
+        }
+      ]
+    },
+    {
+      "id": "SRC-sanchez-moreno-2016",
+      "citation": "Sanchez-Moreno M, Pareja-Blanco F, Diaz-Cueli D, et al. Determinant factors of pull-up performance in trained athletes. J Sports Med Phys Fitness. 2016;56(7-8):825-833.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26176615/",
+      "doi": null,
+      "type": "cross-sectional",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "PubMed E-utilities: efetch XML record with abstract for PMID 26176615 (batched call; the record has no DOI, so no Crossref lookup)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-sanchez-moreno-2016#1",
+          "claim": "In 25 trained male athletes, the maximum number of bodyweight pull-ups correlated with lat-pull repetitions at a load equal to body mass (r = 0.62) but not with lat-pull 1RM (r = 0.09) or lat-pull repetitions at 80% 1RM (r = -0.15); heavier athletes did fewer pull-ups. Lat-pull 1RM alone did not predict pull-up repetitions in this sample.",
+          "locator": "Abstract (Results)",
+          "quote": "Pull-ups were significantly correlated with Lat Pull at BM-load (r=0.62, P<0.01) but neither with 1RM Lat Pull (r=0.09)",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract (Methods, Results): 25 men; the title and aim say trained athletes. Pull-ups correlated with lat-pull repetitions at a body-mass load (r = 0.62, P < 0.01), but not with lat-pull 1RM (r = 0.09) or repetitions at 80% 1RM (r = -0.15); the quote matches. Pull-ups correlated negatively with body mass (r = -0.55), lean mass (r = -0.51) and fat mass (r = -0.52)."
+        }
+      ]
+    },
+    {
       "id": "SRC-sandal-2016",
       "citation": "Sandal LF, Roos EM, Bøgesvang SJ, et al. Pain trajectory and exercise-induced pain flares during 8 weeks of neuromuscular exercise in individuals with knee and hip pain. Osteoarthritis Cartilage. 2016;24(4):589-592.",
       "url": "https://doi.org/10.1016/j.joca.2015.11.002",
@@ -24524,6 +26387,63 @@
           "dissent": null,
           "status": "verified",
           "status_note": "verify:pain-injury-management: PubMed 26564575 abstract: over 35 years with knee or hip pain \"for the past 3 months\"; 8 weeks of supervised NEMEX twice weekly in groups, 11 exercises; NRS 3.6 (3.2-4.1) to 2.6 (2.1-3.1); -0.04 per session (0.02-0.05); pre-to-post pain change shrank by 0.04 per session (0.03-0.05), \"approaching no acute exercise-induced pain in the last weeks\". Quote is verbatim. The abstract describes one intervention group with no comparator. Caveat: PubMed and Europe PMC index the paper as \"Randomized Controlled Trial\" (no trial ID in the record), and I could not reach the full text, so whether the participants came from a randomised trial is unconfirmed. The analysis reported is single-group either way, so the cohort type and level 3 stand."
+        }
+      ]
+    },
+    {
+      "id": "SRC-sanjuan-2015",
+      "citation": "San Juan JG, Suprak DN, Roach SM, Lyda M. The effects of exercise type and elbow angle on vertical ground reaction force and muscle activity during a push-up plus exercise. BMC Musculoskelet Disord. 2015;16:23.",
+      "url": "https://doi.org/10.1186/s12891-015-0486-5",
+      "doi": "10.1186/s12891-015-0486-5",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1186/s12891-015-0486-5",
+          "PubMed E-utilities: esearch by DOI, then efetch abstract text and XML record for PMID 25881172 (batched calls)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4327800/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-sanjuan-2015#1",
+          "claim": "In 22 adults with push-up and resistance-training experience (18 men, 4 women; 75.3 kg) moving at 2 s down and 2 s up with the hands on a force plate, vertical ground reaction force during the concentric phase of a traditional push-up plus ranged from 70.18% to 75.99% of body weight (76% at 90° elbow flexion, 70% at 20°), and during the modified (knees) push-up plus from 52.95% to 57.95%. Force fell linearly as the elbows extended, and the traditional variant was higher by a mean difference of 17%.",
+          "locator": "Methods (Participants; procedure); Results (vGRF paragraph); Discussion (vGRF paragraph); Figure 4",
+          "quote": "In the traditional variant, vGRF ranged from 70.18% - 75.99% body weight, while in the modified variant, vGRF ranged from 52.95% - 57.95%.",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Push-up plus (adds scapular protraction at the top), measured during movement rather than in static holds; mixed-sex sample.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Methods, Participants: 22 healthy subjects, 18 males and 4 females (28.4 years, 75.3 ± 10.3 kg), all with previous push-up and resistance-training experience. Procedure: hands on a force plate, 2 s down and 2 s up, three continuous repetitions. Results: vGRF was higher in the traditional variant (mean difference 17%), highest at 90° (76% BW) and lowest at 20° (70% BW) of elbow flexion, with a significant linear decrease across the ROM in both variants. The Discussion gives the ranges 70.18-75.99% (traditional) and 52.95-57.95% (modified); the quote matches. All numbers match."
+        },
+        {
+          "id": "SRC-sanjuan-2015#2",
+          "claim": "The authors summarise Ebben et al. 2011 as reporting peak vertical force rising in this order: hands on a 60.96 cm box, modified (knees), hands on a 30.48 cm box, traditional, feet on a 30.48 cm box, feet on a 60.96 cm box.",
+          "locator": "Discussion, paragraph comparing vGRF with earlier studies",
+          "quote": "These investigators reported increasing peak vGRFs as the push-up variant was altered from hands elevated 60.96 cm to modified to hands elevated 30.48 cm",
+          "confidence": "moderate",
+          "applies_to": [
+            "db.swaps",
+            "rules.progression"
+          ],
+          "dissent": "Second-hand summary of a paper whose full text could not be reached; the paper prints the last box height as 60.98 cm.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Discussion, vGRF paragraph: Ebben et al. (ref 40) 'reported increasing peak vGRFs as the push-up variant was altered from hands elevated 60.96 cm to modified to hands elevated 30.48 cm to traditional to feet elevated 30.48 cm and 60.98 cm'. The order matches the claim, and the quote matches. The paper prints 60.98 cm for the last height, as the dissent says."
         }
       ]
     },
@@ -27496,6 +29416,92 @@
       ]
     },
     {
+      "id": "SRC-suprak-2011",
+      "citation": "Suprak DN, Dawes J, Stephenson MD. The effect of position on the percentage of body mass supported during traditional and modified push-up variants. J Strength Cond Res. 2011;25(2):497-503.",
+      "url": "https://doi.org/10.1519/JSC.0b013e3181bde2cf",
+      "doi": "10.1519/JSC.0b013e3181bde2cf",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0b013e3181bde2cf",
+          "PubMed E-utilities: esearch by DOI (2 hits: PMID 20179649, and PMID 22249346, an unrelated Ther Drug Monit record that carries this DOI by mistake), then efetch abstract text and XML record for PMID 20179649 (batched calls)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-suprak-2011#1",
+          "claim": "In 28 highly strength-trained men holding 4 static positions with the hands on a force platform, the share of body mass supported by the arms was lower in the up than in the down position for both the traditional (feet) and the modified (knees) push-up, and the up-to-down increase was larger in the modified variant. The authors attribute the pattern to the changing moment arms between the hands and the floor contact (feet or knees). The abstract gives no percentages.",
+          "locator": "Abstract",
+          "quote": "In both the traditional and modified push-ups, subjects supported less weight in the up vs. the down position.",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "The percentages are only in the paywalled full text, for which no open copy was found (the open copy OpenAlex lists is a different paper). Van den Tillaar and Ball 2020 cite 69% for this study and explain its higher value by a sample of special forces and SWAT members with many years of push-up experience.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: PubMed abstract: 28 highly strength-trained male subjects with their hands on a force platform held 4 static positions (up and down, traditional and modified knees-down). The outcome was average vertical GRF as % body mass. Subjects supported less weight up than down in both variants, and the up-to-down percentage change was greater in the modified variant. The pattern 'may be a result of differing moment arms between the support surface contact point (knees or feet) and the hands'. All match, the quote matches, and the abstract gives no percentages. 'Attribute' is a little firmer than the authors' 'may be a result of'."
+        }
+      ]
+    },
+    {
+      "id": "SRC-swinton-2011",
+      "citation": "Swinton PA, Stewart A, Agouris I, et al. A biomechanical analysis of straight and hexagonal barbell deadlifts using submaximal loads. J Strength Cond Res. 2011;25(7):2000-2009.",
+      "url": "https://doi.org/10.1519/JSC.0b013e3181e73f87",
+      "doi": "10.1519/JSC.0b013e3181e73f87",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0b013e3181e73f87",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 21659894 (batched call)",
+          "https://api.openalex.org/works/doi:10.1519/JSC.0b013e3181e73f87 (accepted version listed in the RGU repository)",
+          "https://rgu-repository.worktribe.com/file/248377/1/SWINTON%202011%20A%20biomechanical%20analysis (HTTP 403; full text not read)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-swinton-2011#1",
+          "claim": "Nineteen male powerlifters lifted a heavier 1RM with a hexagonal (trap) bar than with a straight bar: 265 ± 41 kg against 245 ± 39 kg (p < 0.05; ≈ 1.08). The abstract does not say which hex-bar handle height was used.",
+          "locator": "Abstract",
+          "quote": "heavier 1RM load in the hexagonal barbell deadlift (HBD) than the straight barbell deadlift (SBD) (265 ± 41 kg vs. 245 ± 39 kg",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Camara et al. 2016 (20 men) found no difference (181.4 vs 181.1 kg), and Andersen et al. 2018 found ≈ 1.02.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: 19 male powerlifters lifted a heavier 1RM with the hexagonal bar than the straight bar, 265 ± 41 vs 245 ± 39 kg, p < 0.05. The quote matches; 265/245 = 1.082. The abstract gives no handle height, and the repository full text returned HTTP 403, so that detail could not be checked."
+        }
+      ]
+    },
+    {
       "id": "SRC-swinton-2024",
       "citation": "Swinton PA, Schoenfeld BJ, Murphy A. Dose-Response Modelling of Resistance Exercise Across Outcome Domains in Strength and Conditioning: A Meta-analysis. Sports Med. 2024;54(6):1579-1594.",
       "url": "https://doi.org/10.1007/s40279-024-02006-3",
@@ -27914,6 +29920,65 @@
       ]
     },
     {
+      "id": "SRC-tsoukos-2025",
+      "citation": "Tsoukos A, Bogdanis GC. Effects of transducer placement on load-velocity relationships in Smith machine and free weight squats in trained women. J Funct Morphol Kinesiol. 2025;10(2):178.",
+      "url": "https://doi.org/10.3390/jfmk10020178",
+      "doi": "10.3390/jfmk10020178",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.3390/jfmk10020178",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 40407462 (batched call)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12101428/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-tsoukos-2025#1",
+          "claim": "Eleven trained women (national- and international-level track and field athletes, at least 3 years of resistance training, more experienced with free-weight than Smith machine squats) had a full back squat 1RM of 92.9 ± 16.2 kg on the Smith machine against 85.1 ± 14.5 kg with free weights (+9.2%, d = 0.53; ≈ 1.09).",
+          "locator": "Abstract; Methods 2.1 and 2.3; Table 2",
+          "quote": "In SM compared to FW, 1-RM was higher (92.9 ± 16.2 kg vs. 85.1 ± 14.5 kg, p < 0.05, d = 0.53).",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps",
+            "db.stability_skill"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: 2.1: 11 female track and field athletes at national and international level, with at least 3 years of resistance training, free-weight squats at least twice a week, and less Smith machine experience. 2.3: full squats with the thigh below parallel, knee angle checked on video. Abstract and Table 2: 1-RM 92.9 ± 16.2 vs 85.1 ± 14.5 kg, d = 0.53; the quote matches. Discussion paragraph 7 gives 9.2%; 92.9/85.1 = 1.092. The abstract gives p < 0.05, the Discussion p < 0.01."
+        },
+        {
+          "id": "SRC-tsoukos-2025#2",
+          "claim": "The authors report, citing Cotterman et al. 2005, that women's squat 1RM in that study was 7.7% higher on the Smith machine (86.6 ± 13.8 kg against 80.4 ± 17.2 kg), comparable to their own 9.2%. These are Cotterman's numbers as reported by Tsoukos and Bogdanis; Cotterman's abstract gives only the regression equation.",
+          "locator": "Discussion, paragraph 7",
+          "quote": "women’s 1-RM was 7.7% higher using the SM than FW (SM: 86.6 ± 13.8 kg vs. FW: 80.4 ± 17.2 kg, p < 0.01)",
+          "confidence": "low",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Discussion paragraph 7, citing Cotterman et al.: women's squat 1-RM was 7.7% higher on the Smith machine, 86.6 ± 13.8 vs 80.4 ± 17.2 kg. The quote matches, and 86.6/80.4 = 1.077. This is a secondary report, but it fits Cotterman's women's equation (28.3 + 0.73 × 80.4 = 87.0 kg). Cotterman's abstract gives no means. Low confidence is right."
+        }
+      ]
+    },
+    {
       "id": "SRC-tung-2024",
       "citation": "Tung MJ, Lantz GA, Lopes AD, et al. Injuries in weightlifting and powerlifting: an updated systematic review. BMJ Open Sport Exerc Med. 2024;10(4):e001884.",
       "url": "https://doi.org/10.1136/bmjsem-2023-001884",
@@ -28023,6 +30088,106 @@
           "dissent": null,
           "status": "verified",
           "status_note": "verify:keogh-2017-injury: Abstract and \"PFD in weightlifting and powerlifting\" section: urinary incontinence 50% of women vs 9.3% of men; in women, higher BMI, international level and weightlifting more than 4 days a week associated with stress urinary and anal incontinence. Quote verbatim."
+        }
+      ]
+    },
+    {
+      "id": "SRC-vandentillaar-2012",
+      "citation": "van den Tillaar R, Sæterbakken A. The sticking region in three chest-press exercises with increasing degrees of freedom. J Strength Cond Res. 2012;26(11):2962-2969.",
+      "url": "https://doi.org/10.1519/JSC.0b013e3182443430",
+      "doi": "10.1519/JSC.0b013e3182443430",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "abstract-only",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1519/JSC.0b013e3182443430",
+          "PubMed E-utilities: esearch by DOI, then efetch XML record with abstract for PMID 22158100 (batched call)",
+          "https://api.openalex.org/works/doi:10.1519/JSC.0b013e3182443430 (no open-access copy listed)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-vandentillaar-2012#1",
+          "claim": "Eleven men with at least 1 year of bench press training (mean age 22.6 years) reached a 1RM of 106.4 ± 15.5 kg with a free barbell, 103.6 ± 14.8 kg on a Smith machine and 89.5 ± 13.7 kg with dumbbells. From the means, Smith/barbell ≈ 0.97 and dumbbells/barbell ≈ 0.84, or ≈ 0.42 per dumbbell if 89.5 kg is the pair total, which its size implies (the abstract does not say).",
+          "locator": "Abstract",
+          "quote": "free barbell (106.4 ± 15.5 kg), followed by the Smith machine (103.6 ± 14.8 kg) and dumbbells (89.5 ± 13.7 kg)",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps",
+            "db.stability_skill"
+          ],
+          "dissent": "The participants' age, body mass and stature match the 12 men of Saeterbakken et al. 2011 from the same group, so these are probably one data collection and should not be counted as independent evidence.",
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Abstract: 11 men with at least 1 year of bench press training, aged 22.6 ± 1.7. 1RM 106.4 ± 15.5 kg free barbell, 103.6 ± 14.8 kg Smith machine and 89.5 ± 13.7 kg dumbbells; the quote matches. The ratios are 0.974 and 0.841, or 0.421 per dumbbell if 89.5 kg is the pair total, which the abstract does not say. The dissent's overlap point holds: 22.6 ± 1.7 years, 78.6 ± 8.0 kg and 1.80 ± 0.07 m nearly match the Saeterbakken 2011 sample (22.7 ± 1.7, 78.6 ± 7.6, 1.80 ± 0.06)."
+        }
+      ]
+    },
+    {
+      "id": "SRC-vandentillaar-2020",
+      "citation": "van den Tillaar R, Ball N. Push-ups are able to predict the bench press 1-RM and constitute an alternative for measuring maximum upper body strength based on load-velocity relationships. J Hum Kinet. 2020;73:7-18.",
+      "url": "https://doi.org/10.2478/hukin-2019-0133",
+      "doi": "10.2478/hukin-2019-0133",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.2478/hukin-2019-0133",
+          "PubMed E-utilities: esearch by DOI, then efetch abstract text and XML record for PMID 32774533 (batched calls)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7386139/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-vandentillaar-2020#1",
+          "claim": "In 20 resistance-trained men (83.7 kg), with push-up handles on a force plate and the feet level with the plate, the start-position load was 52.3 kg, or 62.6% (SD 4.3) of body mass, without a vest. With a 10, 20 and 30 kg weight vest it was 59.5, 66.7 and 73.9 kg, or 63.7% (3.6), 64.4% (3.4) and 65.1% (3.4) of body mass plus vest.",
+          "locator": "Methods (measurement of push-up load); Results paragraph 1; Table 1",
+          "quote": "This made the relative load from 62.6 to 65.1% of body mass (+ weight vest) that had to be lifted during the different push-ups",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load"
+          ],
+          "dissent": "Same 20 participants and push-up data as van den Tillaar 2019 (Sports Med Int Open, doi 10.1055/a-1001-2526), which reports the same 62.6-65.1% range; count them as one sample. Arithmetic on the Table 1 means, not stated by the authors: each 10 kg of vest raised the load on the hands by about 7.2 kg, so about 72% of a vest's weight reached the hands, more than the 62.6% share of body mass.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Abstract: 20 resistance-trained male athletes, 83.7 ± 10.7 kg. Methods: push-up handles on a strain-gauge force plate, feet behind the plate at the same height; initial GRF measured in the start position with full weight on the handles. Results paragraph 1 and Table 1: actual load 52.3 ± 6.8, 59.5 ± 6.4, 66.7 ± 6.2 and 73.9 ± 6.8 kg, and % of body mass (+ weight vest) 62.6 ± 4.3, 63.7 ± 3.6, 64.4 ± 3.4 and 65.1 ± 3.4, at 0, 10, 20 and 30 kg. All match, and the quote matches the Results text. Dissent arithmetic re-run: each 10 kg of vest added 7.2 kg at the hands (72%)."
+        },
+        {
+          "id": "SRC-vandentillaar-2020#2",
+          "claim": "The authors compare their 62.6% with 64.0% and 63.2% from earlier studies and with 69% in Suprak et al. 2011, and attribute the higher value of Suprak et al. to a sample of special forces and SWAT members with many years of push-up experience.",
+          "locator": "Discussion, paragraph after Eq. 1",
+          "quote": "was lower than in the study (69%) of Suprak et al. (2011)",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load"
+          ],
+          "dissent": "The comparison figures are partly mis-cited: Gouvali and Boudolos 2005 report 66.4% for the normal push-up, and 63.2% is their wide-hand variant.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Discussion paragraph after Eq. 1 (it begins 'Within Eq. 1'): 62.6 ± 4.3% 'while similar to previous studies (64.0 and 63.2%) (Gouvali and Boudolos, 2005; Wurm et al., 2010) was lower than in the study (69%) of Suprak et al. (2011)'. 'The differences may be explained by the type of athletes used': Suprak et al. tested 'members of Special Forces and SWAT units who were reported to have many years of push-up experience'. The quote matches. The authors hedge ('may be explained'). Dissent check: the paper does not say which figure belongs to which study. 63.2% equals Gouvali's abducted-hands value, and Gouvali's normal value is 66.4%, so the dissent's reading is plausible but not certain."
         }
       ]
     },
@@ -28375,6 +30540,65 @@
           "dissent": "Enes et al. 2025 (preprint) point out that this study had no no-warm-up condition and that within-exercise differences were limited (bench press, 80% against 60%); their own trial found 1-2 warm-up sets no better than none at 10RM.",
           "status": "verified",
           "status_note": "verify:warmup-timing: PubMed abstract (PMID 39593476): 15 men with at least six months of training; warm-up at 40%, 60% and 80% of 10RM for 15, 10 and 5 repetitions; bench press, inclined leg press and wide-grip lat pulldown, 3 sets to failure, 2-min rest between sets and exercises; total training volume 80% > 60% (p = 0.010) and 40% (p = 0.038); bench-press volume load and repetitions 80% > 60% (p = 0.037; p = 0.015); quote verbatim. 'One warm-up set before each exercise' is not spelled out in the abstract's methods: the single repetition count implies one set, the conclusion recommends a warm-up 'for each exercise', and the Enes et al. preprint (SportRxiv 559, Discussion) describes the protocols as 'performed before each exercise'. The Elsevier full text was not opened."
+        }
+      ]
+    },
+    {
+      "id": "SRC-vural-2023",
+      "citation": "Vural F, Erman B, Ranisavljev I, Yuzbasioglu Y, Ćopić N, Aksit T, Dopsaj M, Ozkol MZ. Can different variations of suspension exercises provide adequate loads and muscle activations for upper body training? PLoS One. 2023;18(9):e0291608.",
+      "url": "https://doi.org/10.1371/journal.pone.0291608",
+      "doi": "10.1371/journal.pone.0291608",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1371/journal.pone.0291608",
+          "PubMed E-utilities: esearch by DOI, then efetch abstract text and XML record for PMID 37738266 (batched calls)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10516423/fullTextXML (HTTP 500)",
+          "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10516423&retmode=xml (PMC full text with peer-review history)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-vural-2023#1",
+          "claim": "In 12 male athletes (83.08 kg), with the TRX straps hanging vertically, the body held straight and the strap length set for each participant, load cells on the straps showed the arms carrying, in the TRX inverted row with the feet on the ground, 69.49% (SD 2.97) of body weight in an isometric hold at 90° elbow flexion and 73.38% (1.85) during repetitions; with the feet in a second suspension device, 73.33% (2.85) and 75.69% (3.04).",
+          "locator": "Methods (Exercise sessions and applications); Table 4, rows 'TRX Inverted Row', columns 'Arms %BW'",
+          "quote": "Paired sample t-test results for the percentage of one repetition maximum and body weight of isometric and isotonic exercises",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Small sample of strong athletes, and the body angle to the floor was not reported as a number; Melrose and Dawes 2015 and Giancotti et al. 2021 show that the share changes with body angle.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Abstract: 12 male athletes, 83.08 ± 6.81 kg. Methods, 'Exercise sessions and applications': straps 'set at 90° toward the ceiling'; the body kept in a straight head-trunk-hip line, with strap lengths adjusted to that; elbows at 90° in the isometric push-up and inverted row; two S-type load cells on the straps. Table 4 (its title is the quote), TRX Inverted Row, Arms %BW: FG 69.49 ± 2.97 isometric vs 73.38 ± 1.85 isotonic; FD 73.33 ± 2.85 vs 75.69 ± 3.04. All match. In the published peer-review history a reviewer asked how the authors knew the body was parallel to the ground, which supports the dissent that the body angle was not measured."
+        },
+        {
+          "id": "SRC-vural-2023#2",
+          "claim": "In the same setup the TRX push-up loaded the arms with 72.39% (SD 1.62) of body weight isometrically and 70.11% (1.52) during repetitions with the feet on the ground, and 74.96% (1.62) and 72.08% (1.19) with the feet in the suspension device.",
+          "locator": "Table 4, rows 'TRX Push-up', columns 'Arms %BW'; Discussion paragraph on %BW",
+          "quote": "72% of %BW and 74% of %BW in the straps were obtained during the FG and FD variations",
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Body angle not reported as a number; the Discussion says the body was parallel to the ground in the flexion phase.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Table 4, TRX Push-up, Arms %BW: FG 72.39 ± 1.62 isometric vs 70.11 ± 1.52 isotonic; FD 74.96 ± 1.62 vs 72.08 ± 1.19. All match. The Discussion says '72% of %BW and 74% of %BW in the straps were obtained during the FG and FD variations of TRX push-ups' (quote matches) and that 'the participants' bodies were parallel to the ground' in the flexion phase. The same paragraph says %BW was higher in isotonic than isometric work, but Table 4 shows that only for the inverted row; for the push-up the isometric values are higher, as the claim states."
         }
       ]
     },
@@ -29135,6 +31359,107 @@
           "dissent": "SRC-ronnestad-2007 (legs) and SRC-hammarstrom-2020 found 3 sets beat 1 set within 11-12 weeks in untrained people, and SRC-krieger-2010 found the multiple-set advantage for hypertrophy in both trained and untrained subjects.",
           "status": "verified",
           "status_note": "verify:beginners-volume-experience: PubMed abstract: 16 studies, 103 ESs, 621 subjects aged 15-71; significant interactions of training status and program duration (6-16 vs 17-40 weeks) with number of sets; trained individuals doing multiple sets gained more (p < 0.001); extended programmes favoured multiple sets (p < 0.05); quote verbatim."
+        }
+      ]
+    },
+    {
+      "id": "SRC-wong-2013",
+      "citation": "Wong DP, Ngo KL, Tse MA, et al. Using bench press load to predict upper body exercise loads in physically active individuals. J Sports Sci Med. 2013;12(1):38-43.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3761768/",
+      "doi": null,
+      "type": "cross-sectional",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "lift-ratios"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:lift-ratios"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "PubMed E-utilities: esearch by PMCID, then efetch XML record with abstract for PMID 24149723 (batched call; no DOI)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3761768/fullTextXML (HTTP 500)",
+          "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=3761768&retmode=xml (publisher does not allow full-text XML)",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC3761768/ (full text read)"
+        ],
+        "notes": "verify:lift-ratios: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-wong-2013#1",
+          "claim": "In 29 physically active male college students (2.9 ± 2.1 years of weight training), the 6RM bench press (50.10 ± 12.18 kg) predicted the 6RM seated dumbbell shoulder press (26.65 ± 5.79 kg; r = 0.87): dumbbell shoulder press = 0.42 × bench press load + 5.84 kg, with mean errors of 6.52-8.54% across the paper's four equations. The paper does not say whether its dumbbell loads are per hand or the pair, so the equation cannot be mapped to a per-dumbbell ratio with confidence.",
+          "locator": "Abstract; Methods (Participants, exercise descriptions); Results, Table 1",
+          "quote": "(d) Dumbbell shoulder press = Bench press load (0.42) + 5.84 kg.",
+          "confidence": "low",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:lift-ratios: Participants: 29 healthy, physically active male college students with 2.9 ± 2.1 years of weight training. Table 1: 6RM bench press 50.10 ± 12.18 kg and dumbbell shoulder press 26.65 ± 5.79 kg; Results: r = 0.87. The abstract and Table 2 give the equation 0.42 × bench + 5.84 kg (R² 0.76, SEE 2.87 kg); the quote matches. Table 3: errors of 6.52-8.54% across the 4 equations, 7.05% for the shoulder press. The press was seated on a vertical-back bench. The text never says per hand or pair; the Discussion says only that it involves 'holding a separate weight in each arm'. PubMed lists the first author as 'Wong del P' (Del P. Wong), so 'Wong DP' is right."
+        }
+      ]
+    },
+    {
+      "id": "SRC-wu-2025-pushup",
+      "citation": "Wu H, Zhai H, Ma R, Wei H. A predictive model for vertical ground reaction force during incline push-ups. Sci Rep. 2025;15(1):44454.",
+      "url": "https://doi.org/10.1038/s41598-025-28012-7",
+      "doi": "10.1038/s41598-025-28012-7",
+      "type": "acute-study",
+      "evidence_level": 3,
+      "preprint": false,
+      "expert": null,
+      "access": "full-text",
+      "found_in_units": [
+        "bodyweight-fractions"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:bodyweight-fractions"
+        ],
+        "checked_on": "2026-11-25",
+        "opened": [
+          "https://api.crossref.org/works/10.1038/s41598-025-28012-7",
+          "PubMed E-utilities: esearch by DOI, then efetch abstract text and XML record for PMID 41444268 (batched calls)",
+          "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12738558/fullTextXML (open-access full text)"
+        ],
+        "notes": "verify:bodyweight-fractions: citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-wu-2025-pushup#1",
+          "claim": "In 27 male university students (78.74 kg), push-ups with the feet elevated so the body was inclined 10°, 20° or 30° to the horizontal, at three metronome tempos, gave rhythm-adjusted (marginal mean) maximum vertical forces under the hands of 666.7 N at 10°, 663.1 N at 20° and 595.6 N at 30°; the 30° value was lower than both others. Body mass was a positive predictor of force at every angle.",
+          "locator": "Abstract; Methods (Feet-elevation height calculation and angle verification); Discussion, paragraph 1; Tables 1, 4 and 5",
+          "quote": "After accounting for rhythm (i.e., marginal means), maximum force at 10° exceeded 30° by 71.12 N",
+          "confidence": "low",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load"
+          ],
+          "dissent": "Dynamic peak forces, and the fall at 30° runs against Ebben et al. 2011, where raising the feet raised the force. Arithmetic on the group means, not stated by the authors: against a mean body weight of about 772 N (78.74 kg), the peaks are about 86%, 86% and 77% of body weight.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Abstract and Table 1: 27 male university students, 78.74 ± 6.12 kg; feet elevated for 10, 20 and 30° at three metronome tempos. Methods: θ is measured from the horizontal along the acromion-greater trochanter line, and the feet-elevation formula includes the force-platform height, so the hands were on the platform. Results and Table 5: non-weighted marginal means 666.72, 663.10 and 595.61 N; 10° exceeded 30° by 71.12 N (p = 0.03) and 20° exceeded 30° by 67.50 N (p = 0.04); 10° vs 20° was not significant. The quote is in Discussion paragraph 1. All numbers match. Caveat on the last sentence: the abstract says 'body mass was a positive predictor of force across angles', but of the nine equations in Table 2 the body-mass coefficient is positive in all 10° and 30° models and in the 20° fast- and slow-tempo maximum-force models, and negative in the 20° medium-tempo maximum (-0.724 N/kg) and the 20° medium- and slow-tempo minimum-force models (-4.794, -2.025). Read it as the authors' summary, not a result that holds in every model. Dissent arithmetic re-run: 86.3%, 85.9% and 77.1% of a 772.2 N body weight."
+        },
+        {
+          "id": "SRC-wu-2025-pushup#2",
+          "claim": "Summarising earlier studies, the authors report about 64-66% of body mass for conventional push-ups and 49-53% for knee push-ups, 52.9-72.9% across hand-position changes, as little as 41% with the hands elevated 60.96 cm and up to 74% with the feet elevated 60.96 cm.",
+          "locator": "Discussion, section 'Biomechanical Impact of Incline Angles on Push-Up Force Output', paragraph 1",
+          "quote": "push-ups with hands elevated to 60.96 cm produce vertical forces as low as 41% of body mass",
+          "confidence": "low",
+          "applies_to": [
+            "rules.strength_estimation",
+            "rules.starting_load",
+            "db.swaps"
+          ],
+          "dissent": "Second-hand, and the reference numbers attached to these figures point to other papers: the box heights are those of Ebben et al. 2011 and the 52.9-72.9% range matches Gouvali and Boudolos 2005, so the attributions cannot be checked from this paper.",
+          "status": "verified",
+          "status_note": "verify:bodyweight-fractions: Discussion, section 'Biomechanical Impact of Incline Angles on Push-Up Force Output', paragraph 1: 'about 64% to 66% and 49% to 53% of body mass' for conventional and knee-flexion push-ups, '52.9% to 72.9%' with hand-position changes, 'as low as 41%' with the hands elevated to 60.96 cm and 'up to 74%' with the feet at the same height. All match, and the quote matches. Dissent confirmed: the attached references are 28 (Freeman et al. 2006), 29 (Borreani et al. 2015) and 30 (García-Massó et al. 2011), not Ebben et al. 2011 or Gouvali and Boudolos 2005, which the paper lists separately as references 21 and 37."
         }
       ]
     },

@@ -1,0 +1,5469 @@
+{
+  "schemaVersion": 1,
+  "slice": "push-horizontal",
+  "patterns": [
+    "push_horizontal",
+    "shoulder_horizontal_adduction"
+  ],
+  "entries": [
+    {
+      "id": "assisted_chest_dip",
+      "name": "Chest Dip (Assisted)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "E9E4089F",
+        "title": "Chest Dip (Assisted)",
+        "type": "bodyweight_assisted",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The bottom of a dip puts the pecs and front delts in a large stretch, here under a reduced load.",
+        "sources": [
+          "SRC-nippard-2023-minimalist#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "assisted_pull_up_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.955,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate less assistance on the stack, 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing deep in a dip still loads the shoulder in its deepest stretch; stop a rep short."
+      },
+      "portable": false,
+      "station": "assisted_pull_up_machine",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "The dip's loaded pec stretch with the load cut to the lifter's level; at high effort, the load used does not change muscle growth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-minimalist#1",
+            "SRC-currier-2026#58",
+            "SRC-schoenfeld-2021-iusca#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "The pecs have not been studied for long-length effects, so the stretch advantage is extrapolated from other muscles.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "An assisted dip is not a tested lift; strength is specific to the exercise trained, so it transfers only partly to pressing.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 3,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press",
+        "deep_shoulder_extension",
+        "elbow_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "limit_dip_depth",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder pain at the bottom of a dip",
+          "modify": "Stop with the upper arms a little above parallel and lower slowly, without bouncing; keep the shoulders down and back and the torso leaning slightly forward.",
+          "avoid": "Sinking to parallel or deeper, and bouncing out of the bottom.",
+          "why": "The bottom of a dip holds the shoulder in deep extension under body weight; avoiding the maximum stretch on dips is advised when it causes discomfort, and going past comfortable limits brings no extra benefit.",
+          "noteText": "Stop above parallel, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Training at long muscle lengths may add some growth, so lifters whose shoulders tolerate it can dip deeper.",
+            "sources": [
+              "SRC-androulakis-korakakis-2023#1"
+            ]
+          }
+        },
+        {
+          "id": "slow_dip_reduce_load",
+          "region": "elbow",
+          "complaint": "Elbow pain during or after dips",
+          "modify": "Slow the lowering, shorten the range and add assistance or do fewer reps; change one of these at a time and keep what does not make it worse.",
+          "avoid": "Fast, bouncing reps and cutting the assistance while the elbow aches.",
+          "why": "Dips bend the elbows deeply under body weight; Norton's graded approach adjusts depth, load or speed so training continues without making the pain worse.",
+          "noteText": "Slow lowering, no bounce.",
+          "confidence": "low",
+          "sources": [
+            "SRC-norton-2024-foundmyfitness#10",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#10"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_floor_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "chest_dip",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "dumbbell_bench_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "chest_dip",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [
+            "SRC-giraud-2026#1",
+            "SRC-karatsidis-2016#1",
+            "SRC-clauser-1969#1",
+            "SRC-clauser-1969#2",
+            "SRC-johnson-2009#1"
+          ]
+        },
+        {
+          "entryId": "weighted_chest_dip",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [
+            "SRC-giraud-2026#1",
+            "SRC-karatsidis-2016#1",
+            "SRC-clauser-1969#1",
+            "SRC-clauser-1969#2",
+            "SRC-johnson-2009#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Set the assistance, kneel or stand on the pad, grip the bars with straight arms and lean the torso slightly forward.",
+        "cues": [
+          "Lower slowly, only as deep as you control without pain",
+          "Keep the shoulders down and back",
+          "Press up to straight arms under control"
+        ],
+        "rom": "From straight arms down to the upper arms about parallel or just below, as deep as you control without pain.",
+        "commonError": "Letting the pad bounce you out of the bottom.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Set assistance, lean forward",
+        "cues": [
+          "Only as deep as you control",
+          "Shoulders down and back"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "bodyweightFraction 0.955 (was an unsourced 0.95) is derived from verified segment-mass claims (B1-F01, B3-PH-B-06). In a parallel-bar dip the hands hold the bars and the forearms stay roughly upright over them while the rest of the body is lowered and raised, so f = 1 - 2 x (hand + forearm share of body mass). De Leva 1996, male: 1 - 2 x (0.61 % + 1.62 %) = 1 - 4.46 % = 0.9554 (SRC-giraud-2026#1, SRC-karatsidis-2016#1), used as 0.955. Cross-checks: de Leva 1996, female: 1 - 2 x (0.56 % + 1.38 %) = 0.9612 (SRC-giraud-2026#1); Clauser et al. 1969, 13 male cadavers: 1 - 2 x 2.3 % = 0.954 (SRC-clauser-1969#1); Dempster 1955 scaled to 100 %: 1 - 2 x 2.2 % = 0.956 (SRC-clauser-1969#2). The tables span 0.954 to 0.961. Limits: the upper arms turn about the elbows instead of travelling the full distance with the trunk, so the true share is a little lower, and the tables come from young adults (de Leva) or older men's cadavers (Clauser, Dempster; SRC-clauser-1969#3, SRC-otmani-2023#1). The variant proxies (ratio 1 on the system-load scale f x body weight plus added load or minus assistance, STR 2.9 H1) cite the four segment-mass claims used above and SRC-johnson-2009#1, which scores pull-up 1RMs the same way (body mass plus added weight or minus a counterweight). Confidence is moderate between the plain and the weighted dip, whose belt load moves with the trunk, and low wherever the assisted dip is involved: the number on an assisted machine need not equal the kilograms of support it gives, machines differ in their pulleys and levers, and no registry claim measures it. The three dip entries use the same fraction, so the variant proxies stay consistent. Here the assistance is subtracted on that scale (STR 2.3), which takes the machine's number as the support in kilograms. Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): hypertrophy tier upper (was middle; B1-PH7-04), as for chest_dip and pull-vertical's assisted_pull_up: the assisted dip keeps the dip's loaded pec stretch (SRC-nippard-2023-minimalist#1, SRC-schoenfeld-2021-iusca#4), and at high effort the load used does not change muscle growth (SRC-currier-2026#58, level 1), so the reduced load is no reason for a lower rating. SRC-iversen-2021#21 was dropped: it is about the fixed movement path of machines for novices, which does not bear on this rating. The Pedrosa dissent is chest_dip's."
+      }
+    },
+    {
+      "id": "band_chest_fly",
+      "name": "Chest Fly (Band)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "DDB7C19F",
+        "title": "Chest Fly (Band)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "resistance_band",
+          "primary": "chest",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_adduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "Band tension peaks at the squeeze and is lowest with the arms open.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "band",
+        "requires": [
+          [
+            "resistance_bands"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "nominal",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then move to a stronger band."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A band carries no falling load; a failed rep just releases the tension."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "stance",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "lower",
+          "rationale": "A home or travel fly; band tension peaks at the squeeze rather than the stretch, so it supplements presses.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#20",
+            "SRC-pedrosa-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint work does not train the pressing pattern that maximal strength depends on; strength is specific to the lift.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "fly"
+      ],
+      "cautions": [
+        {
+          "id": "controlled_stretch_range",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder pain in the stretched position of a fly",
+          "modify": "Set the start so the arms open only as far as stays comfortable, keep a soft, fixed elbow bend and control the return.",
+          "avoid": "Opening the arms past a comfortable stretch at the end of each return.",
+          "why": "Avoiding the maximum stretch on flies is advised when it causes discomfort; a shorter opening keeps the fly in use.",
+          "noteText": "Open only to a comfortable stretch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Training at long muscle lengths may add some growth, so lifters who tolerate it can use the full stretch.",
+            "sources": [
+              "SRC-androulakis-korakakis-2023#1"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "cable_crossover_fly",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "pec_deck_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Check the band for tears, anchor it securely behind you at chest height, a handle in each hand, step forward until taut, elbows slightly bent.",
+        "cues": [
+          "Bring the hands together in a wide arc",
+          "Squeeze briefly at the front",
+          "Return slowly to the start"
+        ],
+        "rom": "From the arms open at shoulder level to the hands meeting in front.",
+        "commonError": "Bending the elbows so the fly turns into a press.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Secure band at chest height, step out",
+        "cues": [
+          "Wide arc, hands meet",
+          "Slow return"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Pilot slice reviewers, workflow wf_1fa0829c-b0d (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): elbow 1 (was 0; knock-on of B3-PHR-PDF-01): the hands hold the band handles with a soft, fixed elbow bend against the band's pull, as on the cable, dumbbell and machine flys, so every fly in the slice now rates the elbow at least 1; the band pulls least with the arms open, so this fly loads the elbow least, but not at zero. With elbow 0 and the pec deck at 1, no chest entry would have been left as a joint_friendlier swap under V4. That swap to pec_deck_fly (B3-PHR-PDF-02) rests on control, not on the stress numbers, which are equal (shoulder 1, elbow 1; V4's 'highest region at most 1' branch): the machine fixes the path, supports the back and lets the start position cap the stretch exactly, with no split-stance bracing against the band. The pec deck's tag back to this entry rests on the band's tension curve instead (see pec_deck_fly)."
+      }
+    },
+    {
+      "id": "band_chest_press",
+      "name": "Chest Press (Band)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "EAC7D9C5",
+        "title": "Chest Press (Band)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "resistance_band",
+          "primary": "chest",
+          "secondary": [
+            "shoulders",
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "Band tension is lowest at the start of the press, where the pecs are longest.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "band",
+        "requires": [
+          [
+            "resistance_bands"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "nominal",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then move to a stronger band."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A band carries no falling load; a failed rep just releases the tension."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "stance",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "lower",
+          "rationale": "Band training builds muscle compared with none, but tension is lowest at the stretch and hard to progress in steps.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#20",
+            "SRC-pedrosa-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Bands build some strength, but are hard to load heavy or in measured steps, and heavier loads build maximal strength best.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#20",
+            "SRC-currier-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press"
+      ],
+      "cautions": [
+        {
+          "id": "elbows_tucked_comfortable_depth",
+          "region": "shoulder",
+          "complaint": "Shoulder pain at the bottom of a push or press",
+          "modify": "Keep the elbows tucked in toward the body rather than flared out, and lower only as deep as stays comfortable.",
+          "avoid": "Elbows flared straight out to the sides and forcing the deepest position.",
+          "why": "Tucking the elbows is the advised fix when flaring bothers the shoulder in dumbbell pressing, and it applies to this press too; going past comfortable limits brings no extra benefit.",
+          "noteText": "Elbows tucked, comfortable depth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-minimalist#2",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "dumbbell_floor_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "band_chest_fly",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "incline_push_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Check the band for tears, anchor it securely behind you at chest height, hold a handle in each hand and step forward until the band is taut.",
+        "cues": [
+          "Press forward and slightly together to straight arms",
+          "Return slowly until the hands reach the chest",
+          "Brace in a split stance so you do not lean"
+        ],
+        "rom": "Hands from beside the chest to straight arms in front.",
+        "commonError": "Letting the band snap the hands back instead of controlling the return.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Secure band at chest height, step out",
+        "cues": [
+          "Press forward and together",
+          "Slow return"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Pilot slice reviewers, workflow wf_1fa0829c-b0d (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): hypertrophy range [8, 12] (was [10, 15]; B1-PH7-03). The generator keeps only the overlap with the compound range (beginners [8, 12], others [6, 10]), so [10, 15] left intermediate and advanced lifters a fixed 10 reps, and with no load step and no logged band value the top of the range stayed at 10, so reps could never build before the stronger band. [8, 12] gives beginners 8-12 and others 8-10; the old range is kept as the alternative. 'range' added to adjustments (B1-PH7-06): the shoulder caution has the lifter lower only as deep as stays comfortable, and a band press can stop short at will."
+      }
+    },
+    {
+      "id": "barbell_bench_press",
+      "name": "Bench Press (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "79D0BB3A",
+        "title": "Bench Press (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": "bench_press",
+      "role": "main",
+      "assistance": [
+        "triceps"
+      ],
+      "longLength": {
+        "value": "partial",
+        "note": "The pecs stretch at the bottom, but the bar on the chest stops the range short of dumbbells or dips.",
+        "sources": [
+          "SRC-nippard-2023-minimalist#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ],
+          [
+            "flat_bench"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "high",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, 1.25 kg or 2.5 lb on each side."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing under a bar needs a spotter or safety arms; keep a rep in reserve."
+      },
+      "portable": false,
+      "station": "rack",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Heavy, finely loadable press that grows the pecs; the bar stops on the chest, so it stretches them less than dumbbells or dips.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-brandao-2020#1",
+            "SRC-haugen-2023#1",
+            "SRC-nippard-2023-minimalist#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "top",
+          "rationale": "The tested lift: strength is specific, heavy practice of the lift itself builds it, and full-range bench work gave the largest gains.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-martinezcava-2022#1",
+            "SRC-norton-2024-foundmyfitness#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press",
+        "deep_shoulder_extension"
+      ],
+      "cautions": [
+        {
+          "id": "moderate_grip_controlled_lowering",
+          "region": "shoulder",
+          "complaint": "Shoulder pain when pressing a bar",
+          "modify": "Grip no wider than about 1.5 times the distance between the bony tips of the shoulders, keep the elbows about 75 degrees from the body and never flared straight out, tucking them in further if that angle still bothers the shoulder, lower under control and touch the chest lightly; if the bottom still hurts, shorten the range with a board or the safety pins.",
+          "avoid": "Very wide grips, elbows flared straight out to the sides and bouncing the bar off the chest.",
+          "why": "Grips wider than 1.5 times biacromial (bony shoulder) width and heavy end-range loading are the proposed mechanisms of bench-press shoulder injury, though some authors use a wide grip to shorten the range. A moderate grip, elbows off the flared position and a light touch ease those positions while keeping the full range, which built the most bench strength in a trial; Nippard lets lifters whose shoulders dislike flaring keep the elbows tucked.",
+          "noteText": "Moderate grip, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bengtsson-2018#4",
+            "SRC-keogh-2017#5",
+            "SRC-cavaliere-2023-bench-checklist#1",
+            "SRC-cavaliere-2023-bench-checklist#2",
+            "SRC-martinezcava-2022#1",
+            "SRC-nippard-2023-push#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-checklist#1"
+            },
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-checklist#2"
+            },
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-push#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Cavaliere (2010) advised stopping with the upper arms parallel, citing a tenfold AC-joint risk without data; full range built more bench strength in an RCT.",
+            "sources": [
+              "SRC-cavaliere-2010-four-to-ignore#3",
+              "SRC-martinezcava-2022#1"
+            ]
+          }
+        },
+        {
+          "id": "bar_low_in_palm",
+          "region": "wrist",
+          "complaint": "Wrist pain under a pressing bar",
+          "modify": "Set the bar low in the palm over the forearm bones and keep the wrists straight and stacked over the elbows.",
+          "avoid": "Letting the bar sit in the fingers and roll the wrists back.",
+          "why": "A bar held high in the hand bends the wrist back under the whole load; Cavaliere cues gripping the bar from underneath for this reason.",
+          "noteText": "Bar low in palm, wrists straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2023-bench-checklist#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-checklist#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_bench_press",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "smith_machine_bench_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_floor_press",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "home_minimal",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "smith_machine_bench_press",
+          "kind": "related",
+          "ratio": 0.97,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2011#2",
+            "SRC-vandentillaar-2012#1",
+            "SRC-saeterbakken-2020#1",
+            "SRC-perez-castilla-2024#1"
+          ]
+        },
+        {
+          "entryId": "dumbbell_bench_press",
+          "kind": "related",
+          "ratio": 2.02,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2011#1",
+            "SRC-vandentillaar-2012#1",
+            "SRC-saeterbakken-2020#1",
+            "SRC-saeterbakken-2020#2",
+            "SRC-heinecke-2021#1",
+            "SRC-glassbrook-2019#2"
+          ]
+        },
+        {
+          "entryId": "close_grip_bench_press",
+          "kind": "related",
+          "ratio": 1.05,
+          "confidence": "moderate",
+          "sources": [
+            "SRC-lockie-2017#1",
+            "SRC-larsen-2021-grip#1",
+            "SRC-saeterbakken-2017#2",
+            "SRC-saeterbakken-2021#1"
+          ]
+        },
+        {
+          "entryId": "incline_barbell_bench_press",
+          "kind": "related",
+          "ratio": 1.22,
+          "confidence": "low",
+          "sources": [
+            "SRC-rodriguez-ridao-2020#1",
+            "SRC-saeterbakken-2017#1",
+            "SRC-garcia-ramos-2021#1",
+            "SRC-marques-2025#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Eyes under the bar, feet planted, shoulder blades pulled back and down, grip about 1.5 times bony shoulder width; set safety arms or use a spotter.",
+        "cues": [
+          "Lower the bar under control to the lower chest",
+          "Touch lightly with no bounce, then press up and slightly back",
+          "Keep the elbows about 75 degrees from the body, never flared straight out",
+          "Keep the hips, upper back and head on the bench"
+        ],
+        "rom": "Bar to a light touch on the lower chest and back to straight arms; shorten the range only if the bottom hurts.",
+        "commonError": "Bouncing the bar off the chest.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              3,
+              5
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            5,
+            8
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Safeties set, shoulder blades pinched",
+        "cues": [
+          "Lower to the lower chest",
+          "Light touch, no bounce",
+          "Press up and slightly back"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "Related proxies added for B1-F03 (BRIEF §7: estimate from a closely related lift with a wider safety margin). Ratio = this entry's e1RM / the source's (STR 2.9 H2), per dumbbell for dumbbell entries: the lowest ratio verified in resistance-trained lifters for the comparison, rounded to two decimals; after the related (15 %) and the smallest calibration (5 %) margins, the week-one start, ratio x 0.8075, stays below every verified ratio, untrained samples included. A ratio derived from other ratios has confidence low. From smith_machine_bench_press, 0.97, low: barbell / Smith is about 1.03 from 1RMs (SRC-saeterbakken-2011#2; 106.4 / 103.6 = 1.03, SRC-vandentillaar-2012#1, probably the same men) and 71.0 / 68.8 = 1.03 from 6RMs (SRC-saeterbakken-2020#1), but 94 / 97 = 0.97 from velocity-estimated 1RMs (SRC-perez-castilla-2024#1), and Smith machines differ. From dumbbell_bench_press, 2.02 per dumbbell, low: 2 x barbell / dumbbell pair is 2 x 75.3 / 60.8 = 2.48 from 6RMs before and 2 x 83.7 / 82.7 = 2.02 after 10 weeks of dumbbell training (SRC-saeterbakken-2020#1, #2), and 2 / 0.83 = 2.41 and 2 x 106.4 / 89.5 = 2.38 from 1RMs (SRC-saeterbakken-2011#1, SRC-vandentillaar-2012#1); the pair reading is inferred from the loads, and at one total load football players lost only about one rep with dumbbells (SRC-heinecke-2021#1). A lifter who has pressed only dumbbells may manage about 90 % of a practised lift on the unpractised barbell (SRC-glassbrook-2019#2, a squat pilot), 2.02 x 0.9 = 1.82, still above 2.02 x 0.8075 = 1.63. From close_grip_bench_press, 1.05, moderate: medium / close grip is 108.9 / 103.7 = 1.05 (1RM, 1.4 vs 1.0 x biacromial width, SRC-larsen-2021-grip#1), 87.35 / 83.03 = 1.05 (1RM, SRC-lockie-2017#1), 125.4 / 119.2 = 1.05 (6RM, SRC-saeterbakken-2017#2) and 1 / 0.93 = 1.08 (6RM, SRC-saeterbakken-2021#1). From incline_barbell_bench_press, 1.22, low: flat / incline is 132.7 / 109.2 = 1.22 at 25 degrees (6RM, competitive lifters, SRC-saeterbakken-2017#1), 81.4 / 63.3 = 1.29 at 30 and 81.4 / 57.9 = 1.41 at 45 degrees (SRC-rodriguez-ridao-2020#1); students show 1.07-1.09 (SRC-garcia-ramos-2021#1) and untrained men 53.9 / 52.5 = 1.03 (SRC-marques-2025#1), above 1.22 x 0.8075 = 0.99. Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): the setup and the shoulder caution now give the grip limit in the source's own measure, 1.5 times biacromial width (the distance between the bony tips of the shoulders), instead of 'shoulder width', which readers may take as the wider outer shoulders (B1-PH7-05; SRC-bengtsson-2018#4). The proxy from smith_machine_bench_press stays: Smith loads logged without the bar only make it err light (see smith_machine_bench_press)."
+      }
+    },
+    {
+      "id": "cable_crossover_fly",
+      "name": "Cable Fly Crossovers",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "651F844C",
+        "title": "Cable Fly Crossovers",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "chest",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_adduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The cables pull the arms open under tension, loading the pecs in a deep stretch.",
+        "sources": [
+          "SRC-nippard-2023-minimalist#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on a typical weight stack, 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The handles can be let go safely; a failed rep just returns the cables."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range",
+        "handle"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Constant-tension stretch fly; Nippard uses it to offset the bar's short range, and Cavaliere prefers it to dumbbell flys for overload.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-minimalist#1",
+            "SRC-cavaliere-2014-worst-5#2",
+            "SRC-schoenfeld-2021-iusca#4"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-minimalist#1"
+            },
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2014-worst-5#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Pecs are unstudied for long-length effects, and a cable profile loading the stretch only matched dumbbells for lateral raises, so the benefit is extrapolated.",
+            "sources": [
+              "SRC-pedrosa-2026#5",
+              "SRC-pedrosa-2026#4"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint work does not train the pressing pattern that maximal strength depends on; strength is specific to the lift.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "fly"
+      ],
+      "cautions": [
+        {
+          "id": "controlled_stretch_range",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder pain in the stretched position of a fly",
+          "modify": "Set the start so the arms open only as far as stays comfortable, keep a soft, fixed elbow bend and control the return.",
+          "avoid": "Letting the weight pull the arms back past a comfortable stretch.",
+          "why": "Avoiding the maximum stretch on flies is advised when it causes discomfort; a shorter opening keeps the fly in use.",
+          "noteText": "Open only to a comfortable stretch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Training at long muscle lengths may add some growth, so lifters who tolerate it can use the full stretch.",
+            "sources": [
+              "SRC-androulakis-korakakis-2023#1"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "pec_deck_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "band_chest_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Pulleys at shoulder height or higher, the same weight on both stacks, a handle in each hand, one step forward, elbows slightly bent.",
+        "cues": [
+          "Bring the hands together in a wide arc",
+          "Keep the elbow bend fixed",
+          "Let the arms open slowly to a controlled stretch"
+        ],
+        "rom": "From a controlled stretch with the arms open to the hands meeting in front of the chest.",
+        "commonError": "Bending and straightening the elbows so the fly turns into a press.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            12,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Pulleys high, one step forward",
+        "cues": [
+          "Wide arc, hands meet",
+          "Fixed elbow bend",
+          "Slow, controlled stretch"
+        ]
+      }
+    },
+    {
+      "id": "chest_dip",
+      "name": "Chest Dip",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "6FCD7755",
+        "title": "Chest Dip",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "chest",
+          "secondary": [
+            "shoulders",
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The bottom of a dip puts the pecs and front delts in a large stretch under body weight.",
+        "sources": [
+          "SRC-nippard-2023-minimalist#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "dip_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.955,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "low",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then move to a harder variation."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing at the bottom of a dip loads the shoulder in its deepest stretch; stop a rep short."
+      },
+      "portable": false,
+      "station": "dip_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Nippard's pick with the dumbbell press when one chest press must do: it loads the pecs at long length, as IUSCA advises; high shoulder cost.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-minimalist#1",
+            "SRC-schoenfeld-2021-iusca#4"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-minimalist#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "The pecs have not been studied for long-length effects, so the stretch advantage is extrapolated from other muscles.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "A heavy body-weight press that can be loaded later, but strength is specific, so it transfers only partly to the bench.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 3,
+        "elbow": 2,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press",
+        "deep_shoulder_extension",
+        "elbow_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "limit_dip_depth",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder pain at the bottom of a dip",
+          "modify": "Stop with the upper arms a little above parallel and lower slowly, without bouncing; keep the shoulders down and back and the torso leaning slightly forward.",
+          "avoid": "Sinking to parallel or deeper, and bouncing out of the bottom.",
+          "why": "The bottom of a dip holds the shoulder in deep extension under body weight; avoiding the maximum stretch on dips is advised when it causes discomfort, and going past comfortable limits brings no extra benefit.",
+          "noteText": "Stop above parallel, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Training at long muscle lengths may add some growth, so lifters whose shoulders tolerate it can dip deeper.",
+            "sources": [
+              "SRC-androulakis-korakakis-2023#1"
+            ]
+          }
+        },
+        {
+          "id": "slow_dip_reduce_load",
+          "region": "elbow",
+          "complaint": "Elbow pain during or after dips",
+          "modify": "Slow the lowering, shorten the range and reduce the load with assistance or fewer reps; change one of these at a time and keep what does not make it worse.",
+          "avoid": "Fast, bouncing reps and adding load while the elbow aches.",
+          "why": "Dips bend the elbows deeply under body weight; Norton's graded approach adjusts depth, load or speed so training continues without making the pain worse.",
+          "noteText": "Slow lowering, no bounce.",
+          "confidence": "low",
+          "sources": [
+            "SRC-norton-2024-foundmyfitness#10",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#10"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "assisted_chest_dip",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_floor_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_bench_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "weighted_chest_dip",
+          "reasons": [
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "weighted_chest_dip",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "moderate",
+          "sources": [
+            "SRC-giraud-2026#1",
+            "SRC-karatsidis-2016#1",
+            "SRC-clauser-1969#1",
+            "SRC-clauser-1969#2",
+            "SRC-johnson-2009#1"
+          ]
+        },
+        {
+          "entryId": "assisted_chest_dip",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [
+            "SRC-giraud-2026#1",
+            "SRC-karatsidis-2016#1",
+            "SRC-clauser-1969#1",
+            "SRC-clauser-1969#2",
+            "SRC-johnson-2009#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Grip the parallel bars with straight arms and the shoulders down; lean the torso slightly forward and bend the knees.",
+        "cues": [
+          "Lower slowly, only as deep as you control without pain",
+          "Keep the shoulders down and back",
+          "Press up to straight arms without swinging"
+        ],
+        "rom": "From straight arms down to the upper arms about parallel or just below, as deep as you control without pain.",
+        "commonError": "Dropping too deep with the shoulders rolling forward.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Lean forward, shoulders down",
+        "cues": [
+          "Only as deep as you control",
+          "Press up, no swing"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "bodyweightFraction 0.955 (was an unsourced 0.95) is derived from verified segment-mass claims (B1-F01, B3-PH-B-06). In a parallel-bar dip the hands hold the bars and the forearms stay roughly upright over them while the rest of the body is lowered and raised, so f = 1 - 2 x (hand + forearm share of body mass). De Leva 1996, male: 1 - 2 x (0.61 % + 1.62 %) = 1 - 4.46 % = 0.9554 (SRC-giraud-2026#1, SRC-karatsidis-2016#1), used as 0.955. Cross-checks: de Leva 1996, female: 1 - 2 x (0.56 % + 1.38 %) = 0.9612 (SRC-giraud-2026#1); Clauser et al. 1969, 13 male cadavers: 1 - 2 x 2.3 % = 0.954 (SRC-clauser-1969#1); Dempster 1955 scaled to 100 %: 1 - 2 x 2.2 % = 0.956 (SRC-clauser-1969#2). The tables span 0.954 to 0.961. Limits: the upper arms turn about the elbows instead of travelling the full distance with the trunk, so the true share is a little lower, and the tables come from young adults (de Leva) or older men's cadavers (Clauser, Dempster; SRC-clauser-1969#3, SRC-otmani-2023#1). The variant proxies (ratio 1 on the system-load scale f x body weight plus added load or minus assistance, STR 2.9 H1) cite the four segment-mass claims used above and SRC-johnson-2009#1, which scores pull-up 1RMs the same way (body mass plus added weight or minus a counterweight). Confidence is moderate between the plain and the weighted dip, whose belt load moves with the trunk, and low wherever the assisted dip is involved: the number on an assisted machine need not equal the kilograms of support it gives, machines differ in their pulleys and levers, and no registry claim measures it. The three dip entries use the same fraction, so the variant proxies stay consistent. Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): the hypertrophy tier now also cites SRC-schoenfeld-2021-iusca#4, the IUSCA position stand's advice to favour exercises that load muscles at long lengths, and its rationale names that principle (B1-PH7-01); the Nippard attribution and the Pedrosa dissent stay."
+      }
+    },
+    {
+      "id": "close_grip_bench_press",
+      "name": "Bench Press - Close Grip (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "35B51B87",
+        "title": "Bench Press - Close Grip (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "triceps",
+          "secondary": [
+            "chest",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "triceps",
+          "chest"
+        ],
+        "secondary": [
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": "bench_press",
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The narrow grip and the bar on the chest limit the chest stretch; the triceps work through a long range.",
+        "sources": [
+          "SRC-androulakis-korakakis-2023#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ],
+          [
+            "flat_bench"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "high",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, 1.25 kg or 2.5 lb on each side."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing under a bar needs a spotter or safety arms; keep a rep in reserve."
+      },
+      "portable": false,
+      "station": "rack",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Shifts bench work toward the triceps for variety, but the narrow grip shortens the chest stretch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-pelland-2024#18"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "A classic bench assistance with heavy, fine loading; strength is specific, so it supports the bench rather than replaces it.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 2,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press",
+        "deep_shoulder_extension",
+        "close_grip",
+        "elbow_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "lighter_load_slow_lowering",
+          "region": "elbow",
+          "complaint": "Elbow pain on close-grip pressing",
+          "modify": "Use a lighter load and lower slowly, and widen the grip slightly if the elbows still ache; if pressing still hurts, switch to the neutral-grip dumbbell floor press.",
+          "avoid": "Hands closer than shoulder width, fast lowering and heavy, grinding reps while the elbow aches.",
+          "why": "A narrow grip makes the triceps, which straighten the elbow, a prime mover of the press; easing load and speed, adjusting the grip or moving to a variation that does not hurt keeps pressing going without making the elbow worse.",
+          "noteText": "Slow lowering, lighter load.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2024-foundmyfitness#10",
+            "SRC-pelland-2024#18"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "light_touch_no_bounce",
+          "region": "shoulder",
+          "complaint": "Shoulder pain at the bottom of the press",
+          "modify": "Lower under control and touch the chest lightly; if the bottom hurts, shorten the range with a board or the safety pins.",
+          "avoid": "Bouncing the bar off the chest.",
+          "why": "Full range builds the most bench strength, so it stays the default; a controlled touch, and a shorter range only when the bottom hurts, keep pressing going.",
+          "noteText": "Light touch, no bounce.",
+          "confidence": "low",
+          "sources": [
+            "SRC-martinezcava-2022#1",
+            "SRC-cavaliere-2023-bench-checklist#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-checklist#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Cavaliere (2010) advised stopping with the upper arms parallel, citing a tenfold AC-joint risk without data; full range built more bench strength in an RCT.",
+            "sources": [
+              "SRC-cavaliere-2010-four-to-ignore#3",
+              "SRC-martinezcava-2022#1"
+            ]
+          }
+        },
+        {
+          "id": "bar_low_in_palm",
+          "region": "wrist",
+          "complaint": "Wrist pain under a pressing bar",
+          "modify": "Set the bar low in the palm over the forearm bones and keep the wrists straight and stacked over the elbows.",
+          "avoid": "Letting the bar sit in the fingers and roll the wrists back.",
+          "why": "A bar held high in the hand bends the wrist back under the whole load; Cavaliere cues gripping the bar from underneath for this reason.",
+          "noteText": "Bar low in palm, wrists straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2023-bench-checklist#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-checklist#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_floor_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "barbell_bench_press",
+          "kind": "related",
+          "ratio": 0.93,
+          "confidence": "moderate",
+          "sources": [
+            "SRC-lockie-2017#1",
+            "SRC-larsen-2021-grip#1",
+            "SRC-saeterbakken-2017#2",
+            "SRC-saeterbakken-2021#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Set up as for a bench press with the hands about shoulder width, wrists stacked over the elbows and shoulder blades back; use safety arms or a spotter.",
+        "cues": [
+          "Lower to the lower chest with the elbows tucked",
+          "Touch lightly, then press back up",
+          "Keep the wrists straight over the elbows"
+        ],
+        "rom": "Bar to a light touch on the lower chest and back to straight arms.",
+        "commonError": "Gripping too narrow, which bends the wrists and flares the elbows.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            4,
+            6
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Hands shoulder width, safeties set",
+        "cues": [
+          "Elbows tucked",
+          "Lower to the lower chest",
+          "Light touch, then press"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "Related proxy added for B1-F03 (ratio rule as on barbell_bench_press). From barbell_bench_press, 0.93, moderate: close / medium or preferred grip is 103.7 / 108.9 = 0.95 (1RM, 1.0 vs 1.4 x biacromial width, SRC-larsen-2021-grip#1), 83.03 / 87.35 = 0.95 (1RM, 95 % vs a preferred 175 % of biacromial width, SRC-lockie-2017#1), 119.2 / 125.4 = 0.95 (6RM, SRC-saeterbakken-2017#2) and 0.93 (6RM, 7.0 % below the medium grip in trained men, SRC-saeterbakken-2021#1). Novices (0.92, SRC-saeterbakken-2021#1) and the widest competition grip (119.2 / 132.7 = 0.90, SRC-saeterbakken-2017#2) stay above 0.93 x 0.8075 = 0.75. The bench press entry's grip, about 1.5 times shoulder width, is close to the medium grips of these studies. Changed 2026-11-25 by the slice owner; not yet independently reviewed."
+      }
+    },
+    {
+      "id": "dumbbell_bench_press",
+      "name": "Bench Press (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "3601968B",
+        "title": "Bench Press (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "Dumbbells can travel below chest level, loading the pecs in a long stretch.",
+        "sources": [
+          "SRC-nippard-2023-minimalist#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "flat_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing with heavy dumbbells over the chest and face is risky; end sets with a rep left."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Nippard's pick when one chest press must do: dumbbells travel deeper than a bar, loading the pecs in a long stretch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-minimalist#1",
+            "SRC-androulakis-korakakis-2023#1",
+            "SRC-haugen-2023#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-minimalist#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "A meta-analysis found only trivial extra growth from longer-length training, and the pecs have not been studied directly.",
+            "sources": [
+              "SRC-varovic-2025#1",
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Builds pressing strength, but strength is specific to the lift trained, so it transfers only partly to the barbell bench.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press",
+        "deep_shoulder_extension"
+      ],
+      "cautions": [
+        {
+          "id": "pinkies_lead_elbows_tucked",
+          "region": "shoulder",
+          "complaint": "Shoulder pain when pressing dumbbells",
+          "modify": "Lead with the pinkies, keep the elbows tucked in rather than flared to the sides, and stop the dumbbells at chest level instead of sinking deeper.",
+          "avoid": "Elbows flared to 90 degrees and heavy dumbbells sinking below the chest.",
+          "why": "Cavaliere's pinkies-first grip and Nippard's tucked elbows both aim to keep dumbbell pressing comfortable, and Nippard sees no extra benefit in going past comfortable limits.",
+          "noteText": "Pinkies lead, stop at chest level.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2017-db-bench#2",
+            "SRC-nippard-2023-minimalist#2",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2017-db-bench#2"
+            },
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-minimalist#2"
+            },
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "barbell_bench_press",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "dumbbell_floor_press",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "barbell_bench_press",
+          "kind": "related",
+          "ratio": 0.4,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2011#1",
+            "SRC-vandentillaar-2012#1",
+            "SRC-saeterbakken-2020#1",
+            "SRC-saeterbakken-2020#2"
+          ]
+        },
+        {
+          "entryId": "smith_machine_bench_press",
+          "kind": "related",
+          "ratio": 0.43,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2011#1",
+            "SRC-vandentillaar-2012#1"
+          ]
+        },
+        {
+          "entryId": "incline_dumbbell_press",
+          "kind": "related",
+          "ratio": 1.22,
+          "confidence": "low",
+          "sources": [
+            "SRC-rodriguez-ridao-2020#1",
+            "SRC-saeterbakken-2017#1",
+            "SRC-garcia-ramos-2021#1",
+            "SRC-marques-2025#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Sit with the dumbbells on the thighs and kick them up as you lie back; feet planted, shoulder blades back and down.",
+        "cues": [
+          "Lower with the elbows slightly tucked",
+          "Ease into a stretch you control without pain",
+          "Press up and slightly together"
+        ],
+        "rom": "Dumbbells to chest level or slightly below in a controlled stretch, then back to straight arms.",
+        "commonError": "Flaring the elbows straight out to 90 degrees.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Feet planted, shoulder blades back",
+        "cues": [
+          "Elbows slightly tucked",
+          "Slow, controlled stretch",
+          "Press up and together"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "Related proxies added for B1-F03 (ratio rule as on barbell_bench_press; per dumbbell). From barbell_bench_press, 0.40, low: dumbbell pair / barbell is 60.8 / 75.3 = 0.81 from 6RMs (SRC-saeterbakken-2020#1), 0.83 (17 % below) and 89.5 / 106.4 = 0.84 from 1RMs (SRC-saeterbakken-2011#1, SRC-vandentillaar-2012#1), halved for one dumbbell: 0.40 to 0.42; the pair reading is inferred from the loads. After 10 weeks of dumbbell training the pair matched the barbell (82.7 / 83.7 = 0.99, SRC-saeterbakken-2020#2), so a lifter practised with dumbbells is stronger than 0.40 suggests. From smith_machine_bench_press, 0.43, low: the pair 14 % below the Smith machine, 0.86 / 2 = 0.43 (SRC-saeterbakken-2011#1; 89.5 / 103.6 / 2 = 0.43, SRC-vandentillaar-2012#1, probably the same men). From incline_dumbbell_press, 1.22, low: derived, the barbell flat / incline ratio (see barbell_bench_press) taken to hold for dumbbells; no registry claim compares dumbbell incline loads. Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): commonError now names one error, elbow flare (as for push_up, B3-PHR-PU-01); the second cue covers easing into the stretch. The proxy from smith_machine_bench_press stays: Smith loads logged without the bar only make it err light (see smith_machine_bench_press)."
+      }
+    },
+    {
+      "id": "dumbbell_floor_press",
+      "name": "Floor Press (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "756EE329",
+        "title": "Floor Press (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "chest",
+          "secondary": [
+            "shoulders",
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "The floor stops the upper arms at torso level, so the pecs never reach a deep stretch.",
+        "sources": [
+          "SRC-cavaliere-2025-floor-press#1"
+        ],
+        "confidence": "moderate"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "floor"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep stops with the upper arms on the floor, like built-in safety pins."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Joint-friendly press whose floor stops the stretch, so growth is likely lower than with full-range dumbbell pressing.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2025-floor-press#1",
+            "SRC-androulakis-korakakis-2023#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Cavaliere's floor-press article lists more muscle growth among its benefits, though it calls the lift less ideal than the bench as a primary mass-builder.",
+            "sources": [
+              "SRC-cavaliere-2025-floor-press#1"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Partial-range dumbbell press: strength is specific, and partial range transfers less to the full bench.",
+          "confidence": "low",
+          "sources": [
+            "SRC-martinezcava-2022#1",
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Cavaliere says the floor press builds a bigger overall bench and programs it after the main bench, using dumbbells for lighter shoulder-stability work (2-3 sets of 12-15).",
+            "sources": [
+              "SRC-cavaliere-2025-floor-press#1",
+              "SRC-cavaliere-2025-floor-press#2"
+            ]
+          }
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press"
+      ],
+      "cautions": [
+        {
+          "id": "elbows_45_soft_touch",
+          "region": "shoulder",
+          "complaint": "Shoulder pain when pressing",
+          "modify": "Keep the elbows about 45 degrees from the torso, let the upper arms touch the floor softly and pause without bouncing.",
+          "avoid": "Elbows flared to 90 degrees and bouncing off the floor.",
+          "why": "The floor already limits how far the shoulder extends; a 45-degree elbow angle and a soft pause keep the bottom of the press controlled.",
+          "noteText": "Elbows 45 degrees, soft touch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2025-floor-press#2",
+            "SRC-cavaliere-2025-floor-press#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2025-floor-press#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "band_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_bench_press",
+          "reasons": [
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "dumbbell_bench_press",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        },
+        {
+          "entryId": "barbell_bench_press",
+          "kind": "related",
+          "ratio": 0.4,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2011#1",
+            "SRC-vandentillaar-2012#1",
+            "SRC-saeterbakken-2020#1",
+            "SRC-saeterbakken-2020#2"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Lie on the floor with the knees bent and the dumbbells over the chest, palms facing forward or toward each other.",
+        "cues": [
+          "Lower until the upper arms lightly touch the floor",
+          "Pause briefly without bouncing",
+          "Keep the elbows about 45 degrees from the torso"
+        ],
+        "rom": "From straight arms down to the upper arms resting lightly on the floor.",
+        "commonError": "Bouncing the elbows off the floor instead of pausing.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            12,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "On the floor, knees bent",
+        "cues": [
+          "Upper arms touch, pause",
+          "Elbows at 45 degrees"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "Related proxies (B2-PH7-01, fix round 1; BRIEF §7: estimate from a closely related lift with a wider safety margin, marked low-confidence). No registry claim compares floor-press loads with any other press, so both ratios rest on an unverified build heuristic, confidence low: the floor cuts off the bottom of the dumbbell press, which usually lets a lifter move at least the same load, while the pause on the floor takes some of that back, so floor press / dumbbell bench press is taken as 1.0 per dumbbell (no source). From barbell_bench_press, 0.40 per dumbbell: that heuristic times dumbbell_bench_press's verified dumbbell / barbell ratio (0.40 to 0.42 per dumbbell in trained men; SRC-saeterbakken-2011#1, SRC-vandentillaar-2012#1, SRC-saeterbakken-2020#1, SRC-saeterbakken-2020#2). After the related (15 %) and the smallest calibration (5 %) margins, week one starts at the estimate x 0.8075, so it stays at or below the load for the bottom of the range at the target effort as long as the true floor / bench ratio is at least about 0.81; a failed floor-press rep stops with the upper arms on the floor. A verified study comparing floor-press and bench-press loads would replace the heuristic. commonError now names one error (as for push_up, B3-PHR-PU-01); the 45-degree elbow cue covers flaring. Changed 2026-11-25 by the slice owner; not yet independently reviewed."
+      }
+    },
+    {
+      "id": "dumbbell_fly",
+      "name": "Chest Fly (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "12017185",
+        "title": "Chest Fly (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "chest",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_adduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The load pulls hardest on the pecs with the arms open, the stretched position.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "flat_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing in the stretch leaves heavy dumbbells at arm's length; stop a rep short."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Single-joint fly that loads the pecs at long lengths without a machine; dumbbell steps are coarse for an isolation lift.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-pedrosa-2026#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Cavaliere lists the dumbbell fly among his worst exercises: no extra stretch, and more pec-injury risk as loads rise; he prefers the crossover.",
+            "sources": [
+              "SRC-cavaliere-2014-worst-5#2"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint work does not train the pressing pattern that maximal strength depends on; strength is specific to the lift.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "fly"
+      ],
+      "cautions": [
+        {
+          "id": "moderate_load_stop_at_chest",
+          "region": "shoulder",
+          "complaint": "Chest or front-of-shoulder strain at the bottom of a fly",
+          "modify": "Use a moderate load, keep a soft, fixed elbow bend and stop the dumbbells a hand's width above chest level, short of the deepest stretch; a cable crossover is the gentler swap.",
+          "avoid": "Heavy dumbbells, straight elbows and lowering to chest level or below.",
+          "why": "Cavaliere warns that heavy loads held at arm's length raise the chance of a pec injury, and avoiding the maximum stretch on flies is advised when it causes discomfort; a moderate load and a bottom stop above chest level limit that strain.",
+          "noteText": "Moderate load, stop above chest.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2014-worst-5#2",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2014-worst-5#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Cavaliere lists chest flies among exercises to stop doing; no injury data single them out, so the fly stays with this caution rather than a ban.",
+            "sources": [
+              "SRC-cavaliere-2019-stop-11#2"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "cable_crossover_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "pec_deck_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_chest_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Lie on a flat bench with the dumbbells over the chest, palms facing each other and a slight, fixed bend in the elbows.",
+        "cues": [
+          "Open the arms in a wide arc into a controlled stretch at about chest level",
+          "Keep the elbow bend fixed",
+          "Bring the dumbbells together over the chest"
+        ],
+        "rom": "From the arms over the chest down to the dumbbells about level with the chest.",
+        "commonError": "Going too heavy and letting the dumbbells sink on straight arms.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            12,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Palms facing, elbows soft",
+        "cues": [
+          "Wide arc, controlled stretch",
+          "Fixed elbow bend"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Pilot slice reviewers, workflow wf_1fa0829c-b0d (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): the shoulder caution now stops the dumbbells a hand's width above chest level, short of the default range (about chest level), so a reported shoulder gets a real range change and not only the extra rep in reserve (B2-PH7-03; SRC-bonilla-2022#3: avoid the maximum stretch on flies when it causes discomfort). Its avoid text no longer repeats commonError, and the first note cue no longer names a depth, so the HOW line neither repeats nor contradicts the caution's note text."
+      }
+    },
+    {
+      "id": "incline_barbell_bench_press",
+      "name": "Incline Bench Press (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "50DFDFAB",
+        "title": "Incline Bench Press (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front_delts",
+          "triceps"
+        ],
+        "emphasis": [
+          "chest_upper"
+        ]
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": "bench_press",
+      "role": "main",
+      "assistance": [
+        "triceps"
+      ],
+      "longLength": {
+        "value": "partial",
+        "note": "The pecs stretch at the bottom, but the bar on the upper chest stops the range short of dumbbells.",
+        "sources": [
+          "SRC-nippard-2023-minimalist#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ],
+          [
+            "adjustable_bench"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "high",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, 1.25 kg or 2.5 lb on each side."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing under a bar needs a spotter or safety arms; keep a rep in reserve."
+      },
+      "portable": false,
+      "station": "rack",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Adds an incline pressing angle with fine load steps; the bar limits depth compared with dumbbells.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-haugen-2023#1",
+            "SRC-nippard-2023-minimalist#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "A close bench variation for heavy practice; strength is specific, so it supports rather than replaces the flat bench press.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press",
+        "deep_shoulder_extension"
+      ],
+      "cautions": [
+        {
+          "id": "moderate_grip_controlled_lowering",
+          "region": "shoulder",
+          "complaint": "Shoulder pain when pressing a bar",
+          "modify": "Grip no wider than about 1.5 times the distance between the bony tips of the shoulders, keep the elbows in a middle position, neither flared straight out nor pinned to the sides, lower under control and touch the chest lightly; if the bottom still hurts, shorten the range with a board or the safety pins.",
+          "avoid": "Very wide grips, elbows flared straight out to the sides and bouncing the bar off the chest.",
+          "why": "Grips wider than 1.5 times biacromial (bony shoulder) width and heavy end-range loading are the proposed mechanisms of bench-press shoulder injury, though some authors use a wide grip to shorten the range. A moderate grip, elbows off the flared position and a light touch ease those positions while keeping the full range, which built the most bench strength in a trial.",
+          "noteText": "Moderate grip, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bengtsson-2018#4",
+            "SRC-keogh-2017#5",
+            "SRC-cavaliere-2023-bench-checklist#1",
+            "SRC-cavaliere-2023-bench-checklist#2",
+            "SRC-martinezcava-2022#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-checklist#1"
+            },
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-checklist#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Cavaliere (2010) advised stopping with the upper arms parallel, citing a tenfold AC-joint risk without data; full range built more bench strength in an RCT.",
+            "sources": [
+              "SRC-cavaliere-2010-four-to-ignore#3",
+              "SRC-martinezcava-2022#1"
+            ]
+          }
+        },
+        {
+          "id": "bar_low_in_palm",
+          "region": "wrist",
+          "complaint": "Wrist pain under a pressing bar",
+          "modify": "Set the bar low in the palm over the forearm bones and keep the wrists straight and stacked over the elbows.",
+          "avoid": "Letting the bar sit in the fingers and roll the wrists back.",
+          "why": "A bar held high in the hand bends the wrist back under the whole load; Cavaliere cues gripping the bar from underneath for this reason.",
+          "noteText": "Bar low in palm, wrists straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2023-bench-checklist#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-checklist#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "incline_dumbbell_press",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "smith_machine_incline_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_floor_press",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "barbell_bench_press",
+          "kind": "related",
+          "ratio": 0.71,
+          "confidence": "low",
+          "sources": [
+            "SRC-rodriguez-ridao-2020#1",
+            "SRC-saeterbakken-2017#1",
+            "SRC-garcia-ramos-2021#1",
+            "SRC-marques-2025#1"
+          ]
+        },
+        {
+          "entryId": "incline_dumbbell_press",
+          "kind": "related",
+          "ratio": 2.02,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2011#1",
+            "SRC-vandentillaar-2012#1",
+            "SRC-saeterbakken-2020#1",
+            "SRC-saeterbakken-2020#2",
+            "SRC-heinecke-2021#1",
+            "SRC-glassbrook-2019#2"
+          ]
+        },
+        {
+          "entryId": "smith_machine_incline_press",
+          "kind": "related",
+          "ratio": 0.97,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2011#2",
+            "SRC-vandentillaar-2012#1",
+            "SRC-saeterbakken-2020#1",
+            "SRC-perez-castilla-2024#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Bench at 30-45 degrees, eyes under the bar, feet planted, shoulder blades back and down, grip slightly wider than the shoulders; use safety arms or a spotter.",
+        "cues": [
+          "Lower the bar under control to the upper chest",
+          "Touch lightly with no bounce, then press up over the shoulders",
+          "Keep the elbows slightly tucked"
+        ],
+        "rom": "Bar to a light touch on the upper chest and back to straight arms.",
+        "commonError": "Setting the bench too steep, which turns the lift into a shoulder press.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              4,
+              6
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            5,
+            8
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bench 30-45 degrees, safeties set",
+        "cues": [
+          "Lower to the upper chest",
+          "Light touch, no bounce",
+          "Press up over the shoulders"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "Related proxies added for B1-F03 (ratio rule as on barbell_bench_press). From barbell_bench_press, 0.71, low: incline / flat in trained adults is 63.3 / 81.4 = 0.78 at 30 and 57.9 / 81.4 = 0.71 at 45 degrees (SRC-rodriguez-ridao-2020#1, the entry's 30-45 degrees) and 109.2 / 132.7 = 0.82 at 25 degrees (6RM, SRC-saeterbakken-2017#1); students show 0.92-0.93 at an unreported angle (SRC-garcia-ramos-2021#1) and untrained men 52.5 / 53.9 = 0.97 at 45 degrees (SRC-marques-2025#1). From incline_dumbbell_press, 2.02 per dumbbell, low: derived, the flat barbell / dumbbell ratio (see barbell_bench_press) taken to hold on an incline. From smith_machine_incline_press, 0.97, low: derived, the flat barbell / Smith ratio (see barbell_bench_press). Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): the shoulder caution now gives the grip limit in the source's own measure, 1.5 times biacromial width (the distance between the bony tips of the shoulders), instead of 'shoulder width', which readers may take as the wider outer shoulders (B1-PH7-05; SRC-bengtsson-2018#4). The proxy from smith_machine_incline_press stays: Smith loads logged without the bar only make it err light (see smith_machine_bench_press)."
+      }
+    },
+    {
+      "id": "incline_dumbbell_press",
+      "name": "Incline Bench Press (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "07B38369",
+        "title": "Incline Bench Press (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front_delts",
+          "triceps"
+        ],
+        "emphasis": [
+          "chest_upper"
+        ]
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "Dumbbells can travel below the upper chest, loading the pecs in a long stretch.",
+        "sources": [
+          "SRC-nippard-2023-minimalist#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "adjustable_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing with heavy dumbbells over the chest and face is risky; end sets with a rep left."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "A second pressing angle adds variety for whole-chest development, and dumbbells allow a deep stretch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-nippard-2023-minimalist#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "A meta-analysis found only trivial extra growth from longer-length training, and the pecs have not been studied directly.",
+            "sources": [
+              "SRC-varovic-2025#1",
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Both the incline and the dumbbells differ from the flat barbell bench; strength is specific, so it transfers only partly.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-haugen-2023#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press",
+        "deep_shoulder_extension"
+      ],
+      "cautions": [
+        {
+          "id": "pinkies_lead_elbows_tucked",
+          "region": "shoulder",
+          "complaint": "Shoulder pain when pressing dumbbells",
+          "modify": "Lead with the pinkies, keep the elbows tucked in rather than flared to the sides, and stop the dumbbells a few centimetres above the upper chest.",
+          "avoid": "Elbows flared to 90 degrees and heavy dumbbells sinking to or below the upper chest.",
+          "why": "Cavaliere's pinkies-first grip for dumbbell pressing and Nippard's tucked elbows both aim to keep pressing comfortable, and Nippard sees no extra benefit in going past comfortable limits.",
+          "noteText": "Pinkies lead, stop short of chest.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2017-db-bench#2",
+            "SRC-nippard-2023-minimalist#2",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2017-db-bench#2"
+            },
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-minimalist#2"
+            },
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "smith_machine_incline_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "incline_barbell_bench_press",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "dumbbell_floor_press",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "dumbbell_bench_press",
+          "kind": "related",
+          "ratio": 0.71,
+          "confidence": "low",
+          "sources": [
+            "SRC-rodriguez-ridao-2020#1",
+            "SRC-saeterbakken-2017#1",
+            "SRC-garcia-ramos-2021#1",
+            "SRC-marques-2025#1"
+          ]
+        },
+        {
+          "entryId": "incline_barbell_bench_press",
+          "kind": "related",
+          "ratio": 0.4,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2011#1",
+            "SRC-vandentillaar-2012#1",
+            "SRC-saeterbakken-2020#1",
+            "SRC-saeterbakken-2020#2"
+          ]
+        },
+        {
+          "entryId": "barbell_bench_press",
+          "kind": "related",
+          "ratio": 0.28,
+          "confidence": "low",
+          "sources": [
+            "SRC-saeterbakken-2011#1",
+            "SRC-vandentillaar-2012#1",
+            "SRC-saeterbakken-2020#1",
+            "SRC-saeterbakken-2020#2",
+            "SRC-rodriguez-ridao-2020#1",
+            "SRC-saeterbakken-2017#1",
+            "SRC-garcia-ramos-2021#1",
+            "SRC-marques-2025#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Bench at 30 to 45 degrees; kick the dumbbells up from the thighs, feet planted, shoulder blades back and down.",
+        "cues": [
+          "Lower toward the upper chest with the elbows slightly tucked",
+          "Ease into a stretch you control without pain",
+          "Press up and slightly together over the shoulders"
+        ],
+        "rom": "Dumbbells to upper-chest level in a controlled stretch, then back to straight arms.",
+        "commonError": "Setting the bench too steep, which shifts the work to the front delts.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bench at 30-45 degrees, blades back",
+        "cues": [
+          "Lower toward the upper chest",
+          "Slow, controlled stretch",
+          "Press up and together"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "Related proxies added for B1-F03 (ratio rule as on barbell_bench_press; per dumbbell). No registry claim measures incline dumbbell loads, so all three are derived and low. From dumbbell_bench_press, 0.71: the barbell incline / flat ratio at 45 degrees (see incline_barbell_bench_press). From incline_barbell_bench_press, 0.40: the flat dumbbell / barbell ratio per dumbbell (see dumbbell_bench_press). From barbell_bench_press, 0.28: 0.40 x 0.71 = 0.284. Changed 2026-11-25 by the slice owner; not yet independently reviewed."
+      }
+    },
+    {
+      "id": "incline_push_up",
+      "name": "Incline Push Ups",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "39C99849",
+        "title": "Incline Push Ups",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "chest",
+          "secondary": [
+            "shoulders",
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The chest stops at the edge of the surface, a moderate stretch at a light load.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "household_surface"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.5,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then move to a harder variation."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep ends against a braced surface; there is nothing to drop."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "lower",
+          "rationale": "A regression toward the full push-up; once it gets easy, sets inside the 15-rep cap end far from failure.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#60",
+            "SRC-currier-2026#20"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "The light load builds little maximal strength beyond the first weeks of training.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press",
+        "deep_shoulder_extension",
+        "wrist_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "elbows_tucked_comfortable_depth",
+          "region": "shoulder",
+          "complaint": "Shoulder pain at the bottom of a push or press",
+          "modify": "Keep the elbows tucked in toward the body rather than flared out, and lower only as deep as stays comfortable.",
+          "avoid": "Elbows flared straight out to the sides and forcing the deepest position.",
+          "why": "Tucking the elbows is the advised fix when flaring bothers the shoulder in dumbbell pressing, and it applies to this press too; going past comfortable limits brings no extra benefit.",
+          "noteText": "Elbows tucked, comfortable depth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-minimalist#2",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "neutral_wrists_edge_grip",
+          "region": "wrist",
+          "complaint": "Wrist pain in the push-up position",
+          "modify": "Make fists or wrap the fingers over the front edge of the bench or box to keep the wrists straighter, or use a higher stable surface, such as a wall, to take load off them; never set handles or dumbbells on a raised surface.",
+          "avoid": "Pushing through bent-back wrists that ache.",
+          "why": "A flat-hand push-up loads the wrist near the end of its extension range; changing the grip, or using a close variation that does not hurt, keeps the chest training going.",
+          "noteText": "Grip the edge, wrists straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "band_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "harder",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "dumbbell_floor_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "push_up",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [
+            "SRC-gouvali-2005#1",
+            "SRC-mier-2014#1",
+            "SRC-ebben-2011#1",
+            "SRC-sanjuan-2015#2",
+            "SRC-wu-2025-pushup#2"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Hands on a sturdy bench or box about knee height that cannot slide, slightly wider than the shoulders; body straight from head to heels.",
+        "cues": [
+          "Lower the chest to the edge under control",
+          "Keep the elbows about 45 degrees from the body",
+          "Push the surface away with the body in one line"
+        ],
+        "rom": "Chest to the edge of the surface, then back to straight arms.",
+        "commonError": "Letting the hips sag out of a straight body line.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Hands on a knee-high bench or box",
+        "cues": [
+          "Chest to the edge",
+          "Elbows at about 45 degrees",
+          "Body in one straight line"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "bodyweightFraction 0.5 is for the entry's surface, a sturdy bench or box at about knee height (the household_surface item, about 45-50 cm), and is bracketed by verified push-up kinetics, confidence low (B3-PH-B-05). Peak hand force rises in this order: hands on a 60.96 cm box, knees, hands on a 30.48 cm box, the floor push-up, feet raised (SRC-ebben-2011#1, SRC-sanjuan-2015#2). Start-position shares are 51.5-52.9 % on the knees (SRC-gouvali-2005#1, SRC-mier-2014#1) and about 65 % on the floor (see Push Up), and about 41 % is reported for hands on a 60.96 cm box (a secondary report, SRC-wu-2025-pushup#2). Taking that order to hold for start-position shares too, a 30.48 cm box lies between 0.52 and 0.65 (midpoint 0.585) and a 60.96 cm box near 0.41; interpolating linearly in height, 0.585 - (0.585 - 0.41) x (45.72 - 30.48) / (60.96 - 30.48) = 0.50 at 45.72 cm and 0.47 at 50 cm, used as 0.5. A higher surface such as a wall carries less, so the setup, the HOW note and equipment.requires now name a knee-high bench or box instead of a wall, and the cue to lower the surface over time was replaced by an execution cue (the harder swap, Push Up, is the next step). The related proxy from Push Up (ratio 1 on the system-load scale with the related margin, STR 2.9 H2) rests on the two entries' fractions; confidence low. Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): the wrist caution no longer suggests push-up handles or hex dumbbells, which can roll or slide off a raised surface under body weight; it now uses fists or a grip over the front edge, and 'handle' left adjustments (B2-PH7-02). The caution id changed from neutral_wrists_handles to neutral_wrists_edge_grip to match. commonError now names one error (as for push_up, B3-PHR-PU-01); the setup already asks for a surface that cannot slide."
+      }
+    },
+    {
+      "id": "machine_chest_press",
+      "name": "Chest Press (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "7EB3F7C3",
+        "title": "Chest Press (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "chest",
+          "secondary": [
+            "shoulders",
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Depth depends on the start position; set it for a deep stretch you can control.",
+        "sources": [
+          "SRC-wolf-2025#3",
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "chest_press_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on a typical weight stack, 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "Guided path with nothing over the body; a failed rep simply returns the stack."
+      },
+      "portable": false,
+      "station": "chest_press_machine",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range",
+        "handle"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Stable, low-skill press that can be pushed close to failure safely; Nippard names it a straight swap for the bench press.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-nippard-2023-push#3",
+            "SRC-haugen-2023#1",
+            "SRC-iversen-2021#21"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-push#3"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Allows heavy loading with little skill, but strength gained on a machine transfers only partly to free-weight presses.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "The ACSM 2026 stand found no difference in strength gains between machines and free weights.",
+            "sources": [
+              "SRC-currier-2026#19"
+            ]
+          }
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press"
+      ],
+      "cautions": [
+        {
+          "id": "controlled_start_position",
+          "region": "shoulder",
+          "complaint": "Shoulder pain at the start of a machine press",
+          "modify": "Set the seat so the handles line up with mid-chest and choose a start position, or the neutral handles, that gives a stretch you can control.",
+          "avoid": "A start position that pulls the elbows far behind the torso.",
+          "why": "On a machine the start position sets how deep the stretch goes, and going past comfortable limits brings no extra benefit.",
+          "noteText": "Start with a stretch you control.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_bench_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "dumbbell_floor_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "band_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set the seat so the handles line up with mid-chest; back against the pad, shoulder blades back, and pick a start position you can control.",
+        "cues": [
+          "Press forward without letting the shoulders roll up",
+          "Return slowly to a comfortable stretch",
+          "Keep the elbows a little below shoulder height"
+        ],
+        "rom": "From a controlled stretch at the start position to nearly straight arms.",
+        "commonError": "Seat too low or too high, so the handles start at the neck or the belly.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Handles at mid-chest, back on pad",
+        "cues": [
+          "Shoulders down as you press",
+          "Slow return to the stretch"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "No proxy (B1-F03): no registry claim compares a chest-press machine's stack with a free-weight or Smith press, and stack numbers depend on the machine's leverage (STR 2.10 treats them as not comparable across machines). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3). Changed 2026-11-25 by the slice owner; not yet independently reviewed."
+      }
+    },
+    {
+      "id": "pec_deck_fly",
+      "name": "Butterfly (Pec Deck)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "9DCE2D64",
+        "title": "Butterfly (Pec Deck)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "chest",
+          "secondary": []
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_adduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The arms open wide under load, stretching the pecs at the start of each rep.",
+        "sources": [
+          "SRC-schoenfeld-2021-iusca#4"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "pec_deck"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on a typical weight stack, 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A guided single-joint machine; a failed rep just returns the arms to the start."
+      },
+      "portable": false,
+      "station": "pec_deck",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Stable fly that loads the pecs in a stretch and can be taken near failure; the IUSCA stand advises adding single-joint, long-length work.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-iversen-2021#21"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "The pecs have not been studied for long-length effects, so the stretch advantage is extrapolated from other muscles.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint work does not train the pressing pattern that maximal strength depends on; strength is specific to the lift.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "fly"
+      ],
+      "cautions": [
+        {
+          "id": "controlled_stretch_range",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder pain in the stretched position of a fly",
+          "modify": "Set the start so the arms open only as far as stays comfortable, keep a soft, fixed elbow bend and control the return.",
+          "avoid": "Letting the weight pull the arms back past a comfortable stretch.",
+          "why": "Avoiding the maximum stretch on flies is advised when it causes discomfort; a shorter opening keeps the fly in use.",
+          "noteText": "Open only to a comfortable stretch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Training at long muscle lengths may add some growth, so lifters who tolerate it can use the full stretch.",
+            "sources": [
+              "SRC-androulakis-korakakis-2023#1"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "cable_crossover_fly",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "band_chest_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "dumbbell_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set the seat so the handles are at chest height, back flat on the pad, and the start position gives a comfortable stretch.",
+        "cues": [
+          "Bring the handles together in a wide arc",
+          "Squeeze the chest briefly at the front",
+          "Return slowly to the stretch"
+        ],
+        "rom": "From a comfortable stretch with the arms open to the handles meeting in front.",
+        "commonError": "Letting the weight yank the arms back past a comfortable stretch.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            12,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Handles at chest height",
+        "cues": [
+          "Wide arc, squeeze",
+          "Slow return to the stretch"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Pilot slice reviewers, workflow wf_1fa0829c-b0d (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): elbow 1 (was 0; B3-PHR-PDF-01): the coaching uses the handle pec deck, where the hands hold the load at the end of the machine arms with a soft, fixed elbow bend, as on the cable and dumbbell flys (elbow 1), so an elbow reported as excluded now filters this fly out too. The joint_friendlier swap to band_chest_fly (B3-PHR-PDF-02) rests on the tension curve: a band pulls least with the arms open, the stretched position this entry's shoulder caution is about. Both entries now rate shoulder 1 and elbow 1, so V4 accepts the tag through its 'highest region at most 1' branch; the reverse tag rests on a different mechanism (see band_chest_fly)."
+      }
+    },
+    {
+      "id": "push_up",
+      "name": "Push Up",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "392887AA",
+        "title": "Push Up",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The floor stops the chest near hand level; push-up handles let it sink lower for more stretch.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "floor"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.65,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then move to a harder variation."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep ends with the chest on the floor; there is nothing to drop."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range",
+        "handle"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Equipment-free press that works when taken near failure; body weight caps the load, so strong lifters need to add load.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#20",
+            "SRC-currier-2026#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Body weight caps the load well below the heavy loading that builds maximal pressing strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-currier-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 2,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press",
+        "deep_shoulder_extension",
+        "wrist_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "neutral_wrists_handles",
+          "region": "wrist",
+          "complaint": "Wrist pain in the push-up position",
+          "modify": "Use push-up handles, hex dumbbells or fists to keep the wrists straight, or raise the hands on a bench to take load off them.",
+          "avoid": "Pushing through bent-back wrists that ache.",
+          "why": "A flat-hand push-up loads the wrist near the end of its extension range; changing the grip, or using a close variation that does not hurt, keeps the chest training going.",
+          "noteText": "Handles or fists, wrists straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "elbows_tucked_comfortable_depth",
+          "region": "shoulder",
+          "complaint": "Shoulder pain at the bottom of a push or press",
+          "modify": "Keep the elbows tucked in toward the body rather than flared out, and lower only as deep as stays comfortable.",
+          "avoid": "Elbows flared straight out to the sides and forcing the deepest position.",
+          "why": "Tucking the elbows is the advised fix when flaring bothers the shoulder in dumbbell pressing, and it applies to this press too; going past comfortable limits brings no extra benefit.",
+          "noteText": "Elbows tucked, comfortable depth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-minimalist#2",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_floor_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "incline_push_up",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "weighted_push_up",
+          "reasons": [
+            "harder"
+          ]
+        },
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "weighted_push_up",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [
+            "SRC-gouvali-2005#1",
+            "SRC-mier-2014#1",
+            "SRC-vandentillaar-2020#1"
+          ]
+        },
+        {
+          "entryId": "incline_push_up",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [
+            "SRC-gouvali-2005#1",
+            "SRC-mier-2014#1",
+            "SRC-ebben-2011#1",
+            "SRC-sanjuan-2015#2",
+            "SRC-wu-2025-pushup#2"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Hands slightly wider than the shoulders, body straight from head to heels, glutes and abs tight.",
+        "cues": [
+          "Lower until the chest nearly touches the floor",
+          "Keep the elbows about 45 degrees from the body",
+          "Push the floor away with the body in one line"
+        ],
+        "rom": "Chest to about a fist above the floor or lower, then back to straight arms.",
+        "commonError": "Hips sagging or piking out of a straight body line.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            6,
+            10
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Hands just wider than shoulders",
+        "cues": [
+          "Chest near the floor",
+          "Elbows at about 45 degrees",
+          "Body in one straight line"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "bodyweightFraction 0.65 is sourced from direct force-plate measurements of the share of body weight on the hands with the elbows extended (start or up position): 66.4 % (8 men, SRC-gouvali-2005#1), 67.0 % in men and 65.1 % in women (37 adults, SRC-mier-2014#1) and 62.6 % (20 trained men on push-up handles, SRC-vandentillaar-2020#1); their mean, (66.4 + 67.0 + 65.1 + 62.6) / 4 = 65.3 %, rounds to 0.65 (B3-PH-B-05). The hands carry more near the bottom, 70.3-74.6 % in a static hold with the elbows bent (SRC-mier-2014#1) and 70.2-76.0 % while pressing up in a push-up plus (SRC-sanjuan-2015#1); the start-position share is the convention these studies report, and every push-up entry uses it. The variant proxy between Push Up and Push Up (Weighted) (ratio 1 on the system-load scale, STR 2.9 H1) has confidence low: the scale counts an added plate in full, but with a weight vest only about 72 % of the vest's weight reached the hands ((73.9 - 52.3) kg / 30 kg of vest = 0.72, SRC-vandentillaar-2020#1), and no registry claim measures a plate on the upper back. So added loads estimated from body-weight push-ups err light, and push-up reps estimated from weighted push-ups err high (week one calibrates them). The related proxy from Incline Push Ups (ratio 1 on the system-load scale with the related margin, STR 2.9 H2) rests on the two entries' fractions, so its confidence is low (see Incline Push Ups). Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): commonError now names one error, the hips leaving a straight body line (B3-PHR-PU-01); elbow flare is covered by the second cue and the shoulder caution."
+      }
+    },
+    {
+      "id": "smith_machine_bench_press",
+      "name": "Bench Press (Smith Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "0FBF7195",
+        "title": "Bench Press (Smith Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "chest",
+          "secondary": [
+            "shoulders",
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": "bench_press",
+      "role": "main",
+      "assistance": [
+        "triceps"
+      ],
+      "longLength": {
+        "value": "partial",
+        "note": "The bar touching the chest limits the stretch, as on a barbell bench press.",
+        "sources": [
+          "SRC-nippard-2023-minimalist#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "smith",
+        "requires": [
+          [
+            "smith_machine"
+          ],
+          [
+            "flat_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates on the Smith bar, 1.25 kg or 2.5 lb on each side."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "The bar travels over the chest and neck; set the safety stops and keep a rep in reserve."
+      },
+      "portable": false,
+      "station": "smith_machine",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Guided bar and safety stops allow hard sets without a spotter; machines and free weights grow muscle about equally.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-iversen-2021#21"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Heavy and finely loadable, but strength gained on a machine transfers only partly to free-weight lifts.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "The ACSM 2026 stand found no difference in strength gains between machines and free weights.",
+            "sources": [
+              "SRC-currier-2026#19"
+            ]
+          }
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press",
+        "deep_shoulder_extension"
+      ],
+      "cautions": [
+        {
+          "id": "bench_placement_controlled_lowering",
+          "region": "shoulder",
+          "complaint": "Shoulder pain when pressing on a Smith machine",
+          "modify": "Place the bench so the bar lands on the lower chest, grip no wider than about 1.5 times the distance between the bony tips of the shoulders, lower under control and set the safety stops at the depth that stays comfortable; if the shoulder still hurts, switch to a dumbbell or machine press.",
+          "avoid": "A bench position that brings the bar down on the neck or belly, very wide grips and bouncing the bar.",
+          "why": "The Smith bar runs on a fixed path that cannot adjust to the shoulder, so the bench position decides where it lands; wide grips under heavy load are a proposed mechanism of pressing shoulder injury, though some authors use a wide grip to shorten the range, and changing the technique or the exercise is advised when a lift causes discomfort.",
+          "noteText": "Moderate grip, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bengtsson-2018#4",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Full-range bench training built more strength than partial ranges in an RCT, so raise the stops only as far as the shoulder needs.",
+            "sources": [
+              "SRC-martinezcava-2022#1"
+            ]
+          }
+        },
+        {
+          "id": "bar_low_in_palm",
+          "region": "wrist",
+          "complaint": "Wrist pain under a pressing bar",
+          "modify": "Set the bar low in the palm over the forearm bones and keep the wrists straight and stacked over the elbows.",
+          "avoid": "Letting the bar sit in the fingers and roll the wrists back.",
+          "why": "A bar held high in the hand bends the wrist back under the whole load; Cavaliere cues gripping the bar from underneath for this reason.",
+          "noteText": "Bar low in palm, wrists straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2023-bench-checklist#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-checklist#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "barbell_bench_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "dumbbell_floor_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "smith_machine_incline_press",
+          "kind": "related",
+          "ratio": 1.22,
+          "confidence": "low",
+          "sources": [
+            "SRC-rodriguez-ridao-2020#1",
+            "SRC-saeterbakken-2017#1",
+            "SRC-garcia-ramos-2021#1",
+            "SRC-marques-2025#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Place the bench so the bar lands on the lower chest; set the stops just below the touch point to catch a failed rep with the back flat; blades back and down.",
+        "cues": [
+          "Unhook by turning the bar, then lower under control",
+          "Touch the lower chest lightly, then press",
+          "Keep the elbows about 75 degrees from the body, never flared straight out"
+        ],
+        "rom": "Bar to a light touch on the lower chest and back to straight arms.",
+        "commonError": "Placing the bench so the bar lands on the neck or upper chest.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              4,
+              6
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bar over lower chest, stops set",
+        "cues": [
+          "Lower under control",
+          "Light touch, then press"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "Related proxy from smith_machine_incline_press, 1.22, low (B1-F03; ratio rule as on barbell_bench_press): derived, the barbell flat / incline ratio (see barbell_bench_press) taken to hold on a Smith machine; no registry claim compares Smith incline loads. No proxy from a free-weight press (B3-PHR-SMB-01, fix round 1): the measured Smith / barbell ratios (68.8 / 71.0 = 0.97 from 6RMs, SRC-saeterbakken-2020#1; 1 / 1.03 from 1RMs, SRC-saeterbakken-2011#2; 103.6 / 106.4, SRC-vandentillaar-2012#1; 97 / 94 from velocity-estimated 1RMs, SRC-perez-castilla-2024#1) compare totals that include the Smith bar, but nothing defines whether a user's Smith loads include it, the default Smith grid starts at 0 (STR 3.1), and Smith bars differ in weight and counterbalance. Read as plates only, a start derived from a barbell e1RM E (intermediate, 6-10 reps, RIR 2: 0.97 x 30 / 38 x 0.95 x 0.85 = 0.618 E) plus a 20 kg bar passes the 6-rep max (0.97 x 30 / 36 = 0.808 E) whenever E is under about 105 kg. So without its own or Smith incline history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), as machine_chest_press does for stacks. The Smith incline proxy stays on one machine's scale; with its ratio of 1.22, loads logged without the bar move its start by at most about 0.1 x the bar weight. The shoulder caution now gives the grip limit in the source's own measure, 1.5 times biacromial width (the distance between the bony tips of the shoulders), instead of 'shoulder width', which readers may take as the wider outer shoulders (B1-PH7-05; SRC-bengtsson-2018#4). Changed 2026-11-25 by the slice owner (fix round 1); not yet independently reviewed."
+      }
+    },
+    {
+      "id": "smith_machine_incline_press",
+      "name": "Incline Bench Press (Smith Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "3A6FA3D1",
+        "title": "Incline Bench Press (Smith Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "chest",
+          "secondary": [
+            "shoulders",
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "front_delts",
+          "triceps"
+        ],
+        "emphasis": [
+          "chest_upper"
+        ]
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The bar touching the upper chest limits the stretch, as on a barbell incline press.",
+        "sources": [
+          "SRC-nippard-2023-minimalist#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "smith",
+        "requires": [
+          [
+            "smith_machine"
+          ],
+          [
+            "adjustable_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates on the Smith bar, 1.25 kg or 2.5 lb on each side."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "The bar travels over the chest and neck; set the safety stops and keep a rep in reserve."
+      },
+      "portable": false,
+      "station": "smith_machine",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Stable incline press adding a pressing angle; safety stops allow hard sets without a spotter, and machines grow muscle like free weights.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-iversen-2021#21",
+            "SRC-schoenfeld-2021-iusca#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Heavy and finely loadable, but the machine and the incline both differ from the flat barbell bench, so strength transfers only partly.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "The ACSM 2026 stand found no difference in strength gains between machines and free weights.",
+            "sources": [
+              "SRC-currier-2026#19"
+            ]
+          }
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press",
+        "deep_shoulder_extension"
+      ],
+      "cautions": [
+        {
+          "id": "bench_placement_controlled_lowering",
+          "region": "shoulder",
+          "complaint": "Shoulder pain when pressing on a Smith machine",
+          "modify": "Place the bench so the bar lands on the upper chest, grip no wider than about 1.5 times the distance between the bony tips of the shoulders, lower under control and set the safety stops at the depth that stays comfortable; if the shoulder still hurts, switch to a dumbbell or machine press.",
+          "avoid": "A bench position that brings the bar down on the neck or belly, very wide grips and bouncing the bar.",
+          "why": "The Smith bar runs on a fixed path that cannot adjust to the shoulder, so the bench position decides where it lands; wide grips under heavy load are a proposed mechanism of pressing shoulder injury, though some authors use a wide grip to shorten the range, and changing the technique or the exercise is advised when a lift causes discomfort.",
+          "noteText": "Moderate grip, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bengtsson-2018#4",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Full-range bench training built more strength than partial ranges in an RCT, so raise the stops only as far as the shoulder needs.",
+            "sources": [
+              "SRC-martinezcava-2022#1"
+            ]
+          }
+        },
+        {
+          "id": "bar_low_in_palm",
+          "region": "wrist",
+          "complaint": "Wrist pain under a pressing bar",
+          "modify": "Set the bar low in the palm over the forearm bones and keep the wrists straight and stacked over the elbows.",
+          "avoid": "Letting the bar sit in the fingers and roll the wrists back.",
+          "why": "A bar held high in the hand bends the wrist back under the whole load; Cavaliere cues gripping the bar from underneath for this reason.",
+          "noteText": "Bar low in palm, wrists straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2023-bench-checklist#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2023-bench-checklist#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "incline_dumbbell_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "incline_barbell_bench_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "dumbbell_floor_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Bench at 30 to 45 degrees, placed so the bar lands on the upper chest; set the safety stops, shoulder blades back and down.",
+        "cues": [
+          "Unhook by turning the bar, then lower under control",
+          "Touch the upper chest lightly, then press",
+          "Keep the elbows slightly tucked"
+        ],
+        "rom": "Bar to a light touch on the upper chest and back to straight arms.",
+        "commonError": "Bench too steep or badly placed, so the bar lands on the neck or the belly.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bench 30-45 degrees, stops set",
+        "cues": [
+          "Lower to the upper chest",
+          "Light touch, then press"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "No proxy (B3-PHR-SMI-01, fix round 1). No registry claim measures Smith incline loads, so each ratio this entry had was derived, and each assumed Smith loads that include the bar, which nothing defines (see smith_machine_bench_press). From the free-weight presses (incline_barbell_bench_press 0.97, barbell_bench_press 0.69), a start read as plates only is too heavy by the whole bar. The Smith flat proxy (0.71) was dropped too: on loads logged without the bar, a ratio below 1 leaves part of the bar unaccounted for, about 1 - 0.71 x 0.61 x 1.33 = 0.43 of it for an intermediate (8-10 reps, RIR 2, from a basis set with reps plus reps in reserve of about 10), so with a 20 kg bar the week-one start is about 8.5 kg heavier than intended and, before rounding, above the 8-rep max whenever the true Smith flat e1RM (bar included) is under about 65 kg. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3). The shoulder caution now gives the grip limit in the source's own measure, 1.5 times biacromial width (the distance between the bony tips of the shoulders), instead of 'shoulder width', which readers may take as the wider outer shoulders (B1-PH7-05; SRC-bengtsson-2018#4). Changed 2026-11-25 by the slice owner (fix round 1); not yet independently reviewed."
+      }
+    },
+    {
+      "id": "weighted_chest_dip",
+      "name": "Chest Dip (Weighted)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "29472BE1",
+        "title": "Chest Dip (Weighted)",
+        "type": "bodyweight_weighted",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The bottom of a dip puts the pecs and front delts in a large stretch under body weight plus added load.",
+        "sources": [
+          "SRC-nippard-2023-minimalist#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "dip_station"
+          ],
+          [
+            "dip_belt",
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.955,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "moderate",
+      "stability": "low",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 1.25,
+        "lb": 2.5,
+        "basis": "The smallest plate added to the dip belt, 1.25 kg or 2.5 lb; with a dumbbell between the feet, the next dumbbell up."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing at the bottom of a loaded dip strains the shoulder in its deepest stretch; stop a rep short."
+      },
+      "portable": false,
+      "station": "dip_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Nippard's dip pick: the bottom loads the pecs at long length, as IUSCA advises, and added load rises in small steps for tolerant shoulders.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-minimalist#1",
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-currier-2026#61"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-minimalist#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "The pecs have not been studied for long-length effects, so the stretch advantage is extrapolated from other muscles.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Allows heavy loading of the pressing muscles; strength is specific, so it supports rather than replaces the bench.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-currier-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 3,
+        "elbow": 2,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press",
+        "deep_shoulder_extension",
+        "elbow_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "limit_dip_depth",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder pain at the bottom of a dip",
+          "modify": "Stop with the upper arms a little above parallel and lower slowly, without bouncing; keep the shoulders down and back and the torso leaning slightly forward.",
+          "avoid": "Sinking to parallel or deeper, and bouncing out of the bottom.",
+          "why": "The bottom of a dip holds the shoulder in deep extension under body weight; avoiding the maximum stretch on dips is advised when it causes discomfort, and going past comfortable limits brings no extra benefit.",
+          "noteText": "Stop above parallel, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Training at long muscle lengths may add some growth, so lifters whose shoulders tolerate it can dip deeper.",
+            "sources": [
+              "SRC-androulakis-korakakis-2023#1"
+            ]
+          }
+        },
+        {
+          "id": "slow_dip_reduce_load",
+          "region": "elbow",
+          "complaint": "Elbow pain during or after dips",
+          "modify": "Slow the lowering, shorten the range and cut the added load, down to body weight if needed; change one of these at a time and keep what does not make it worse.",
+          "avoid": "Fast, bouncing reps and adding load while the elbow aches.",
+          "why": "Dips bend the elbows deeply under body weight; Norton's graded approach adjusts depth, load or speed so training continues without making the pain worse.",
+          "noteText": "Slow lowering, no bounce.",
+          "confidence": "low",
+          "sources": [
+            "SRC-norton-2024-foundmyfitness#10",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#10"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_bench_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "chest_dip",
+          "reasons": [
+            "easier"
+          ]
+        },
+        {
+          "entryId": "barbell_bench_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "chest_dip",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "moderate",
+          "sources": [
+            "SRC-giraud-2026#1",
+            "SRC-karatsidis-2016#1",
+            "SRC-clauser-1969#1",
+            "SRC-clauser-1969#2",
+            "SRC-johnson-2009#1"
+          ]
+        },
+        {
+          "entryId": "assisted_chest_dip",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [
+            "SRC-giraud-2026#1",
+            "SRC-karatsidis-2016#1",
+            "SRC-clauser-1969#1",
+            "SRC-clauser-1969#2",
+            "SRC-johnson-2009#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Dip belt with a plate, or a dumbbell held between the feet; grip the bars with straight arms, shoulders down, torso leaning slightly forward.",
+        "cues": [
+          "Lower slowly, only as deep as you control without pain",
+          "Keep the shoulders down and back",
+          "Press up to straight arms without swinging"
+        ],
+        "rom": "From straight arms down to the upper arms about parallel or just below, as deep as you control without pain.",
+        "commonError": "Dropping too deep under the added load, with the shoulders rolling forward.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              4,
+              6
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            5,
+            8
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Belt or dumbbell, lean forward",
+        "cues": [
+          "Only as deep as you control",
+          "Press up, no swing"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "bodyweightFraction 0.955 (was an unsourced 0.95) is derived from verified segment-mass claims (B1-F01, B3-PH-B-06). In a parallel-bar dip the hands hold the bars and the forearms stay roughly upright over them while the rest of the body is lowered and raised, so f = 1 - 2 x (hand + forearm share of body mass). De Leva 1996, male: 1 - 2 x (0.61 % + 1.62 %) = 1 - 4.46 % = 0.9554 (SRC-giraud-2026#1, SRC-karatsidis-2016#1), used as 0.955. Cross-checks: de Leva 1996, female: 1 - 2 x (0.56 % + 1.38 %) = 0.9612 (SRC-giraud-2026#1); Clauser et al. 1969, 13 male cadavers: 1 - 2 x 2.3 % = 0.954 (SRC-clauser-1969#1); Dempster 1955 scaled to 100 %: 1 - 2 x 2.2 % = 0.956 (SRC-clauser-1969#2). The tables span 0.954 to 0.961. Limits: the upper arms turn about the elbows instead of travelling the full distance with the trunk, so the true share is a little lower, and the tables come from young adults (de Leva) or older men's cadavers (Clauser, Dempster; SRC-clauser-1969#3, SRC-otmani-2023#1). The variant proxies (ratio 1 on the system-load scale f x body weight plus added load or minus assistance, STR 2.9 H1) cite the four segment-mass claims used above and SRC-johnson-2009#1, which scores pull-up 1RMs the same way (body mass plus added weight or minus a counterweight). Confidence is moderate between the plain and the weighted dip, whose belt load moves with the trunk, and low wherever the assisted dip is involved: the number on an assisted machine need not equal the kilograms of support it gives, machines differ in their pulleys and levers, and no registry claim measures it. The three dip entries use the same fraction, so the variant proxies stay consistent. The added load, a plate on a dip belt or a dumbbell between the feet, moves with the trunk, so it counts in full. Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): the hypertrophy tier now also cites SRC-schoenfeld-2021-iusca#4 for the long-length principle it rests on, and its rationale names it (B3-PHR-WCD-01). SRC-currier-2026#61 stays for the rationale's other half, raising the load in small steps (progressive overload is likely needed for continued progress)."
+      }
+    },
+    {
+      "id": "weighted_push_up",
+      "name": "Push Up (Weighted)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "19372ABC",
+        "title": "Push Up (Weighted)",
+        "type": "bodyweight_weighted",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "chest",
+          "secondary": [
+            "triceps",
+            "shoulders"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "front_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "push_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The floor stops the chest near hand level; push-up handles let it sink lower for more stretch.",
+        "sources": [
+          "SRC-pedrosa-2026#2"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "floor"
+          ],
+          [
+            "weight_plates"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.65,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 1.25,
+        "lb": 2.5,
+        "basis": "The smallest plate added on the upper back, 1.25 kg or 2.5 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep lowers you to the floor; place the plate so it can slide off safely."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range",
+        "handle"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Keeps push-ups in a productive rep range by adding load in small steps once body-weight sets get easy.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#61",
+            "SRC-currier-2026#20"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Loadable, but the plate and the plank position limit how heavy it can go for maximal strength.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 2,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "horizontal_press",
+        "deep_shoulder_extension",
+        "wrist_extension_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "neutral_wrists_handles",
+          "region": "wrist",
+          "complaint": "Wrist pain in the push-up position",
+          "modify": "Use push-up handles, hex dumbbells or fists to keep the wrists straight, or raise the hands on a bench to take load off them.",
+          "avoid": "Pushing through bent-back wrists that ache.",
+          "why": "A flat-hand push-up loads the wrist near the end of its extension range; changing the grip, or using a close variation that does not hurt, keeps the chest training going.",
+          "noteText": "Handles or fists, wrists straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2017-legion#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "elbows_tucked_comfortable_depth",
+          "region": "shoulder",
+          "complaint": "Shoulder pain at the bottom of a push or press",
+          "modify": "Keep the elbows tucked in toward the body rather than flared out, and lower only as deep as stays comfortable.",
+          "avoid": "Elbows flared straight out to the sides and forcing the deepest position.",
+          "why": "Tucking the elbows is the advised fix when flaring bothers the shoulder in dumbbell pressing, and it applies to this press too; going past comfortable limits brings no extra benefit.",
+          "noteText": "Elbows tucked, comfortable depth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-minimalist#2",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_floor_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
+            "home_minimal",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "machine_chest_press",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_bench_press",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "push_up",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [
+            "SRC-gouvali-2005#1",
+            "SRC-mier-2014#1",
+            "SRC-vandentillaar-2020#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Plate on the upper back, placed by a partner or set on from all fours before stepping the feet back; hands just wider than the shoulders, abs tight.",
+        "cues": [
+          "Lower until the chest nearly touches the floor",
+          "Keep the hips level and the plate steady",
+          "Keep the elbows about 45 degrees from the body"
+        ],
+        "rom": "Chest to about a fist above the floor or lower, then back to straight arms.",
+        "commonError": "Letting the hips sag under the extra load.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Plate on upper back, body straight",
+        "cues": [
+          "Chest near the floor",
+          "Hips level, abs tight"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
+        "reviewedAt": "2026-11-24",
+        "notes": "bodyweightFraction 0.65 is sourced from direct force-plate measurements of the share of body weight on the hands with the elbows extended (start or up position): 66.4 % (8 men, SRC-gouvali-2005#1), 67.0 % in men and 65.1 % in women (37 adults, SRC-mier-2014#1) and 62.6 % (20 trained men on push-up handles, SRC-vandentillaar-2020#1); their mean, (66.4 + 67.0 + 65.1 + 62.6) / 4 = 65.3 %, rounds to 0.65 (B3-PH-B-05). The hands carry more near the bottom, 70.3-74.6 % in a static hold with the elbows bent (SRC-mier-2014#1) and 70.2-76.0 % while pressing up in a push-up plus (SRC-sanjuan-2015#1); the start-position share is the convention these studies report, and every push-up entry uses it. Push Up (Weighted) uses the same body-weight share. The variant proxy between Push Up and Push Up (Weighted) (ratio 1 on the system-load scale, STR 2.9 H1) has confidence low: the scale counts an added plate in full, but with a weight vest only about 72 % of the vest's weight reached the hands ((73.9 - 52.3) kg / 30 kg of vest = 0.72, SRC-vandentillaar-2020#1), and no registry claim measures a plate on the upper back. So added loads estimated from body-weight push-ups err light, and push-up reps estimated from weighted push-ups err high (week one calibrates them). Changed 2026-11-25 by the slice owner; not yet independently reviewed."
+      }
+    }
+  ]
+}

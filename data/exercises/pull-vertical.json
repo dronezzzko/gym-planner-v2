@@ -1,0 +1,3482 @@
+{
+  "schemaVersion": 1,
+  "slice": "pull-vertical",
+  "patterns": [
+    "pull_vertical",
+    "shoulder_extension"
+  ],
+  "entries": [
+    {
+      "id": "assisted_pull_up",
+      "name": "Pull Up (Assisted)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "2C37EC5E",
+        "title": "Pull Up (Assisted)",
+        "type": "bodyweight_assisted",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": "pull_up",
+      "role": "accessory",
+      "assistance": [
+        "biceps",
+        "upper_back"
+      ],
+      "longLength": {
+        "value": "yes",
+        "note": "Each rep starts from a full hang with the lats at their longest; the counterweight lightens that hang, not removes it.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-schoenfeld-2021-iusca#4"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "assisted_pull_up_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.95,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One stack plate less counterweight, 5 kg or 10 lb; each step makes the pull-up harder."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The counterweight carries you back down; a failed rep just stops short of the top."
+      },
+      "portable": false,
+      "station": "assisted_pull_up_machine",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "The pull-up path and full hang with the load cut to the lifter's level; at high effort, the load used does not change muscle growth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#58",
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-iversen-2021#21"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "The lats have not been studied for long-length effects, so the value of the stretched position is extrapolated from other muscles.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "A step toward body-weight pull-ups rather than a test of them; strength is specific to the exercise trained.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hanging",
+        "overhead_reach",
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "more_assistance_front_pull",
+          "region": "shoulder",
+          "complaint": "Pain at the front or top of the shoulder in the hang or as the pull starts",
+          "modify": "Add assistance, set the shoulders down before each rep, use the neutral handles if the machine has them, pull toward the upper chest and stop each rep just short of a painful hang.",
+          "avoid": "Dropping fast into the bottom, very wide grips and pulling behind the head.",
+          "why": "The counterweight lowers the load but not the overhead hang position; pulling behind the neck puts the shoulder in the high-five position that is linked to signs of anterior instability, so pulling to the front is advised; going past comfortable limits brings no extra benefit.",
+          "noteText": "More assistance, no deep drop.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#2",
+            "SRC-kolber-2013#2",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Kolber et al. advise modifying high-five exercises rather than avoiding them; neither source has intervention data.",
+            "sources": [
+              "SRC-kolber-2013#3"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "rope_straight_arm_pulldown",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "pull_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "band_assisted_pull_up",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "band_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "pull_up",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [
+            "SRC-clauser-1969#1",
+            "SRC-giraud-2026#1"
+          ]
+        },
+        {
+          "entryId": "weighted_pull_up",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [
+            "SRC-clauser-1969#1",
+            "SRC-giraud-2026#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Set the counterweight, kneel or stand on the pad, take the handles a little wider than the shoulders and sink to straight arms with the shoulders set down.",
+        "cues": [
+          "Pull the elbows down to your sides until the chin clears the handles",
+          "Keep the chest up and the shoulders away from the ears",
+          "Lower slowly to straight arms; do not let the pad bounce you"
+        ],
+        "rom": "From straight arms in a full hang to the chin above the handles, as deep as stays comfortable.",
+        "commonError": "Bouncing off the pad at the bottom so the counterweight does the work.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Set weight, knees on pad",
+        "cues": [
+          "Elbows down to your sides",
+          "Shoulders away from ears",
+          "Slow, no pad bounce"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. bodyweightFraction 0.95 is derived from verified segment-mass claims, not measured for this exercise (no registry source measures the load of a pull-up): the hands stay on the bar or handles and the forearms pivot under them, ending each rep about where they started, so the lift raises the rest of the body. Hand plus forearm per side is 0.61 + 1.62 = 2.23% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 0.56 + 1.38 = 1.94% in the female values (SRC-giraud-2026#1), 2.3% in Clauser's cadaver means and 2.2% in Dempster's adjusted values (SRC-clauser-1969#1, SRC-clauser-1969#2). f = 1 - 2 x share = 0.955, 0.961, 0.954 and 0.956; taken as 0.95, rounded down, the same value on every pull-up and chin-up entry so their variant proxies share one system-load scale. Limits: the tables come from small or older samples (SRC-clauser-1969#3, SRC-otmani-2023#1); Johnson et al. count the whole body mass in a pull-up 1RM (SRC-johnson-2009#1), which would give 1.0; the upper arms rise only about half as far as the trunk, which would give about 0.93 (geometry estimate, unsourced). Proxies: variants pull_up and weighted_pull_up at ratio 1 on the system-load scale, confidence low because the stack number is the machine's counterweight, whose leverage differs between machines, so it may not equal the body weight it removes. No related proxy: the pulldown entries are machines of other stations, whose numbers are not comparable (strength design 2.9)."
+      }
+    },
+    {
+      "id": "band_assisted_pull_up",
+      "name": "Pull Up (Band)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "56808FD2",
+        "title": "Pull Up (Band)",
+        "type": "bodyweight_assisted",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "resistance_band",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": [
+          {
+            "check": "equipment",
+            "reason": "The band only removes part of the body weight, so the class is bodyweight (taxonomy 2.3); Hevy files the template under resistance_band."
+          }
+        ]
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": "pull_up",
+      "role": "accessory",
+      "assistance": [
+        "biceps",
+        "upper_back"
+      ],
+      "longLength": {
+        "value": "partial",
+        "note": "The band helps most in the hang, where the lats are longest, and least near the top.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "pull_up_bar"
+          ],
+          [
+            "resistance_bands"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.95,
+      "loadModel": "nominal",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "In practice the step is the next lighter band; the assistance grid's default step of 5 kg or 10 lb stands for it."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "At failure the stretched band can bounce you in the hang; stop a rep short and step out of the band with care."
+      },
+      "portable": false,
+      "station": "pull_up_bar",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Brings the pull-up to a home bar, but the band unloads the hang most, where the lats are longest, and cannot be set in measured steps.",
+          "confidence": "low",
+          "sources": [
+            "SRC-pedrosa-2026#1",
+            "SRC-currier-2026#20"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "A bridge to body-weight pull-ups; the band's help changes through the rep, so it does not test pull-up strength.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hanging",
+        "overhead_reach",
+        "elbow_flexion_loaded",
+        "grip_intensive"
+      ],
+      "cautions": [
+        {
+          "id": "thicker_band_controlled_hang",
+          "region": "shoulder",
+          "complaint": "Pain at the front or top of the shoulder in the hang or as the pull starts",
+          "modify": "Use a thicker band, set the shoulders down before each rep, lower slowly so the band does not bounce you in the hang, and stop each rep just short of a painful hang.",
+          "avoid": "Bouncing out of the bottom on the band, very wide grips and pulling behind the head.",
+          "why": "The band lightens the hang but can bounce the shoulder into it if the lowering is fast; pulling behind the neck puts the shoulder in the high-five position that is linked to signs of anterior instability, so pulling to the front is advised; going past comfortable limits brings no extra benefit.",
+          "noteText": "Thicker band, controlled hang.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#2",
+            "SRC-kolber-2013#2",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Kolber et al. advise modifying high-five exercises rather than avoiding them; neither source has intervention data.",
+            "sources": [
+              "SRC-kolber-2013#3"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "assisted_pull_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "pull_up",
+          "reasons": [
+            "harder"
+          ]
+        },
+        {
+          "entryId": "chin_up",
+          "reasons": [
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Loop a long band around the bar, stand on a box, grip the bar a little wider than the shoulders, put a foot or knee in the band and lower to a full hang.",
+        "cues": [
+          "Set the shoulders down, then pull the elbows to your sides",
+          "Bring the chin over the bar without kicking",
+          "Lower slowly so the band does not bounce you"
+        ],
+        "rom": "From a full hang with straight arms to the chin above the bar, as deep as stays comfortable.",
+        "commonError": "Bouncing out of the bottom on the stretched band.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "From a box, foot in band, full hang",
+        "cues": [
+          "Shoulders down, then pull",
+          "Chin over, no kicking",
+          "Slow down, no bounce"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. bodyweightFraction 0.95 is derived from verified segment-mass claims, not measured for this exercise (no registry source measures the load of a pull-up): the hands stay on the bar or handles and the forearms pivot under them, ending each rep about where they started, so the lift raises the rest of the body. Hand plus forearm per side is 0.61 + 1.62 = 2.23% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 0.56 + 1.38 = 1.94% in the female values (SRC-giraud-2026#1), 2.3% in Clauser's cadaver means and 2.2% in Dempster's adjusted values (SRC-clauser-1969#1, SRC-clauser-1969#2). f = 1 - 2 x share = 0.955, 0.961, 0.954 and 0.956; taken as 0.95, rounded down, the same value on every pull-up and chin-up entry so their variant proxies share one system-load scale. Limits: the tables come from small or older samples (SRC-clauser-1969#3, SRC-otmani-2023#1); Johnson et al. count the whole body mass in a pull-up 1RM (SRC-johnson-2009#1), which would give 1.0; the upper arms rise only about half as far as the trunk, which would give about 0.93 (geometry estimate, unsourced). loadModel nominal (strength design 2.13): a band's label is not a load, so the logged value is carried forward and the engine neither uses proxies for this entry nor uses it as a proxy source; proxies are therefore empty. The smallest step is the assistance grid default that V3 requires; the real step is a lighter band."
+      }
+    },
+    {
+      "id": "band_lat_pulldown",
+      "name": "Lat Pulldown (Band)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "D2FE7B2E",
+        "title": "Lat Pulldown (Band)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "resistance_band",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "Band tension is lowest with the arms overhead, where the lats are longest, and highest at the bottom.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "band",
+        "requires": [
+          [
+            "resistance_bands"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "nominal",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then use a stronger band or kneel further from the anchor."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A band carries no falling load; a failed rep just lets the band draw the arms back up."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "stance",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "lower",
+          "rationale": "Builds the lats compared with no training, but the band is lightest at the overhead stretch and hard to load in steps.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#20",
+            "SRC-pedrosa-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Bands build some strength, but cannot load the pull heavily or in measured steps, and heavier loads build strength best.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#20",
+            "SRC-currier-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_reach",
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "front_pull_comfortable_reach",
+          "region": "shoulder",
+          "complaint": "Shoulder discomfort with the arms overhead",
+          "modify": "Kneel a little further back so the band pulls from in front rather than straight above, pull to the upper chest and let the arms rise only as high as stays comfortable.",
+          "avoid": "Pulling the band down behind the head.",
+          "why": "Pulls to the front of the body are advised over behind-the-neck pulls, which take the shoulder into the high-five position, and going past comfortable limits brings no extra benefit.",
+          "noteText": "Pull to chest, comfortable reach.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#2",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Kolber et al. advise modifying high-five exercises rather than avoiding them; neither source has intervention data.",
+            "sources": [
+              "SRC-kolber-2013#3"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "dumbbell_pullover",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "rope_straight_arm_pulldown",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "band_assisted_pull_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "pull_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Anchor the band high in a door or on a bar, kneel facing it, hold the ends with straight arms overhead and move back until the band is taut.",
+        "cues": [
+          "Pull the elbows down to the sides of the ribs",
+          "Squeeze the shoulder blades down at the bottom",
+          "Let the arms rise slowly back to the start"
+        ],
+        "rom": "From the arms overhead with the band taut to the hands at the upper chest.",
+        "commonError": "Letting the band snap the arms back up instead of controlling the return.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Band anchored high, kneel, arms up",
+        "cues": [
+          "Elbows down to your ribs",
+          "Shoulder blades down",
+          "Slow on the way up"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. loadModel nominal (strength design 2.13): a band's label is not a load, so the engine carries the logged value forward and neither uses proxies for this entry nor uses it as a proxy source; proxies are therefore empty. It is the minimal-kit option of pull_vertical (resistance bands with a door anchor, taxonomy 2.3). Fix round 1 (2026-11-25, B1-PV-A-04): the shoulder caution keeps the dissent of Kolber et al. (SRC-kolber-2013#3), who advise modifying high-five exercises rather than avoiding them, next to the avoid stance of SRC-bonilla-2022#2, as the sibling cautions do."
+      }
+    },
+    {
+      "id": "chin_up",
+      "name": "Chin Up",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "29083183",
+        "title": "Chin Up",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": "pull_up",
+      "role": "accessory",
+      "assistance": [
+        "biceps",
+        "upper_back"
+      ],
+      "longLength": {
+        "value": "yes",
+        "note": "Every rep starts from a full hang, where the lats are longest, with the whole body weight on them.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-schoenfeld-2021-iusca#4"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "pull_up_bar"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.95,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then add load on a belt or move to the weighted pull-up."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing in the hang strains the elbows and shoulders at full stretch; stop a rep short."
+      },
+      "portable": false,
+      "station": "pull_up_bar",
+      "repsCap": 12,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "A palms-up vertical pull loaded from a full hang where the lats are longest; body weight is load enough for growth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-currier-2026#58"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "The lats have not been studied for long-length effects, so the value of the stretched position is extrapolated from other muscles.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Heavy at body weight for most lifters; strength is specific to the grip trained, so it carries over only partly to the pull-up.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-currier-2026#59"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 2,
+        "wrist": 2,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hanging",
+        "overhead_reach",
+        "elbow_flexion_loaded",
+        "grip_intensive"
+      ],
+      "cautions": [
+        {
+          "id": "shoulders_set_front_pull",
+          "region": "shoulder",
+          "complaint": "Pain at the front or top of the shoulder in the hang or as the pull starts",
+          "modify": "Set the shoulders down before each rep, keep the elbows in front of the body, pull the chest toward the bar and stop each rep just short of a painful hang; if it still hurts, use assistance or a pulldown.",
+          "avoid": "Kipping, dropping fast into the hang and forcing a full dead hang that hurts.",
+          "why": "The hang loads the shoulder overhead under the whole body weight; going past comfortable limits brings no extra benefit, a shorter range can stand in when the full range hurts, and an exercise with the same aim is the advised swap when discomfort persists.",
+          "noteText": "Elbows in front, no full dead hang.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-wolf-2023#6",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "neutral_grip_slow_lowering",
+          "region": "elbow",
+          "complaint": "Pain at the inside or outside of the elbow during or after chin-ups",
+          "modify": "Switch to a neutral grip or a pulldown, slow the lowering, and cut the reps or add assistance; change one of these at a time and keep what does not make the pain worse.",
+          "avoid": "Fast drops into the hang and adding reps or load while the elbow aches.",
+          "why": "Chin-ups bend the elbows under the whole body weight with the forearms locked palms-up; changing the grip or exercise when one is uncomfortable, and adjusting load or speed one step at a time, keeps training going without making the pain worse.",
+          "noteText": "Neutral grip, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2024-foundmyfitness#10"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#10"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "neutral_grip_wrists_straight",
+          "region": "wrist",
+          "complaint": "Wrist pain with the palms-up grip on a straight bar",
+          "modify": "Use parallel handles or rings so the wrists can turn, or widen the palms-up grip slightly; if it still hurts, switch to pull-ups or a pulldown.",
+          "avoid": "Forcing a narrow palms-up grip on a straight bar.",
+          "why": "A straight bar locks the forearms fully palms-up; changing the grip or implement when it is uncomfortable is the advised fix, as with an EZ bar instead of a straight bar for curls.",
+          "noteText": "Neutral grip, wrists straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "close_grip_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "pull_up",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "assisted_pull_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_assisted_pull_up",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "weighted_pull_up",
+          "reasons": [
+            "harder"
+          ]
+        },
+        {
+          "entryId": "band_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "joint_friendlier",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "pull_up",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Grip the bar palms toward you about shoulder width, hang with straight arms, set the shoulders down and keep the legs still.",
+        "cues": [
+          "Pull the elbows down and back until the chin clears the bar",
+          "Keep the chest up and the neck long",
+          "Lower under control to straight arms"
+        ],
+        "rom": "From a full hang with straight arms to the chin above the bar, as deep as stays comfortable.",
+        "commonError": "Swinging or kicking the legs to get the chin over the bar.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            5,
+            8
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Palms toward you, shoulders down",
+        "cues": [
+          "Elbows down, chin over bar",
+          "Chest up, neck long",
+          "Slow to straight arms"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. bodyweightFraction 0.95 is derived from verified segment-mass claims, not measured for this exercise (no registry source measures the load of a pull-up): the hands stay on the bar or handles and the forearms pivot under them, ending each rep about where they started, so the lift raises the rest of the body. Hand plus forearm per side is 0.61 + 1.62 = 2.23% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 0.56 + 1.38 = 1.94% in the female values (SRC-giraud-2026#1), 2.3% in Clauser's cadaver means and 2.2% in Dempster's adjusted values (SRC-clauser-1969#1, SRC-clauser-1969#2). f = 1 - 2 x share = 0.955, 0.961, 0.954 and 0.956; taken as 0.95, rounded down, the same value on every pull-up and chin-up entry so their variant proxies share one system-load scale. Limits: the tables come from small or older samples (SRC-clauser-1969#3, SRC-otmani-2023#1); Johnson et al. count the whole body mass in a pull-up 1RM (SRC-johnson-2009#1), which would give 1.0; the upper arms rise only about half as far as the trunk, which would give about 0.93 (geometry estimate, unsourced). Muscles: biceps stay secondary although the candidate list made them primary, because the volume evidence the rules follow codes pulldowns and rows as indirect biceps work (SRC-pelland-2024#18) and rows grew the elbow flexors about half as much as curls (SRC-mannarino-2021#1); no registry source measures chin-up biceps growth. Proxy: related pull_up at ratio 1.0, confidence low, no source: no registry source compares chin-up and pull-up loads, so 1.0 is a neutral assumption protected by the 15% related margin and week-one calibration. No chin-up variant entries exist (Chin Up (Assisted) D23C609B and Chin Up (Weighted) 023943F1 are left out to keep the slice focused). Fix round 1 (2026-11-25): the hypertrophy tier no longer credits Jeff Nippard (B1-PV-A-02): SRC-nippard-2023-pull#3 only says every pull day needs a vertical pull, and its article names pulldowns, not pull-ups or chin-ups, so the tier is general practice on SRC-schoenfeld-2021-iusca#4 and SRC-currier-2026#58. The shoulder caution drops the behind-the-neck and high-five text, its sources SRC-bonilla-2022#2 and SRC-kolber-2013#2 and the SRC-kolber-2013#3 dissent (B1-PV-A-03): a palms-up, shoulder-width chin-up is not pulled behind the neck, and those sources are about behind-the-neck pulldowns and presses."
+      }
+    },
+    {
+      "id": "close_grip_lat_pulldown",
+      "name": "Lat Pulldown - Close Grip (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "4E5257DE",
+        "title": "Lat Pulldown - Close Grip (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The arms reach fully overhead at the top while the stack still pulls, so the lats are loaded long.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-wolf-2025#3"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "pulldown_row_station",
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on the stack, 5 kg or 10 lb; finer with add-on weights."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The stack just rises back under control; no load is over you and nothing falls."
+      },
+      "portable": false,
+      "station": "pulldown_row_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "handle",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "A vertical pull with a neutral close handle; Nippard puts a vertical pull in every pull day and favours varying grips across sets.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-pull#3",
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-iversen-2021#21"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-pull#3"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "The lats have not been studied for long-length effects, so the value of the stretched position is extrapolated from other muscles.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Builds vertical-pull strength in fine steps; strength is specific, so it carries over only partly to the pull-up.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_reach",
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "comfortable_top_chest_pull",
+          "region": "shoulder",
+          "complaint": "Shoulder pain at the top of the pulldown or as the pull starts",
+          "modify": "Keep the handle in front and pull it to the upper chest with the chest up, let the arms rise only as high as stays comfortable at the top, and lower the weight.",
+          "avoid": "Letting the stack yank the arms up past a comfortable stretch, and leaning far back to row the handle.",
+          "why": "Going past comfortable limits brings no extra benefit, and a shorter range is an effective alternative when the full range hurts.",
+          "noteText": "Comfortable top, lighter weight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-wolf-2023#6"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Emphasising the stretched position may add growth, so lifters whose shoulders tolerate it can use the full stretch at the top.",
+            "sources": [
+              "SRC-wolf-2025#3"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "assisted_pull_up",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "rope_straight_arm_pulldown",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "pull_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "band_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "lat_pulldown",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Attach a close neutral-grip handle, set the thigh pad snug, grip with the palms facing and sit tall with the arms straight overhead.",
+        "cues": [
+          "Pull the handle to the upper chest, elbows down and in",
+          "Keep the chest up as the handle comes down",
+          "Let the arms rise slowly until the lats stretch"
+        ],
+        "rom": "From straight arms overhead with the lats stretched to the handle at the upper chest.",
+        "commonError": "Leaning far back and rowing the handle down to the stomach.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Close handle, thigh pad snug",
+        "cues": [
+          "Handle to chest, elbows in",
+          "Chest up as it comes down",
+          "Slow stretch at the top"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. Proxy: related lat_pulldown at ratio 1.0, confidence low, no source: the same station with another handle; no registry source compares pulldown grips, so 1.0 is a neutral assumption protected by the 15% related margin and week-one calibration. No proxy to the pull-up family: the Johnson et al. 2009 ratio was measured against a standard lat-pull, not a close neutral grip, and proxies are never chained."
+      }
+    },
+    {
+      "id": "dumbbell_pullover",
+      "name": "Pullover (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "67280085",
+        "title": "Pullover (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "lats",
+          "secondary": [
+            "chest",
+            "upper_back",
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "chest",
+          "triceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_extension",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The dumbbell pulls hardest with the arms back beside the head, where the lats are longest.",
+        "sources": [
+          "SRC-nippard-2023-pull#4",
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "flat_bench",
+            "floor"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb; widen the rep range before a big relative jump."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing with a dumbbell over the face and head is not safe; stop a rep or two short."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Nippard keeps it as a stretch-focused lat exercise but concedes that no study has tested it for growth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-pull#4",
+            "SRC-schoenfeld-2021-iusca#4"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-pull#4"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Some coaches drop the pullover because the lats are poorly leveraged with the arms overhead; no longitudinal study settles it either way.",
+            "sources": [
+              "SRC-nippard-2023-pull#4"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "A light isolation exercise; strength is specific to the lifts trained.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_reach"
+      ],
+      "cautions": [
+        {
+          "id": "half_arc_light_load",
+          "region": "shoulder",
+          "complaint": "Shoulder pain with the arms back beside or past the head",
+          "modify": "Stop about halfway back, with the upper arms well short of beside the head, and sooner if it hurts; keep the elbows slightly bent, use a lighter dumbbell and, if it still hurts, swap to a straight-arm or band pulldown.",
+          "avoid": "Lowering the arms to beside or past the head, heavy dumbbells and bouncing at the bottom.",
+          "why": "Avoiding the maximum stretch in pullovers is advised when it causes discomfort, going past comfortable limits brings no extra benefit, and a shorter range can stand in when the full range hurts.",
+          "noteText": "Half arc at most, light dumbbell.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-nippard-2020-rom#1",
+            "SRC-wolf-2023#6"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "A range biased toward long muscle lengths may add growth, so lifters whose shoulders tolerate it can use the deeper stretch.",
+            "sources": [
+              "SRC-androulakis-korakakis-2023#1"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "straight_arm_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "rope_straight_arm_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "joint_friendlier",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Sit on the end of a flat bench, or the floor, dumbbell on the thighs; lie back holding it to the chest, press it up and cup the inner plate in both hands.",
+        "cues": [
+          "Lower the dumbbell back past the head in an arc",
+          "Keep the elbows slightly bent and the ribs down",
+          "Pull it back over the chest with the lats"
+        ],
+        "rom": "From the dumbbell over the chest back until the upper arms are about level with the head, or reach the floor.",
+        "commonError": "Bending the elbows as it lowers, which turns it into a triceps extension.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            12,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bench or floor, dumbbell over chest",
+        "cues": [
+          "Arc it back past the head",
+          "Elbows soft, ribs down",
+          "Pull back over the chest"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. No proxies: no other entry of this pattern is loaded with a dumbbell, and the cable straight-arm pulldowns use a weight stack. equipment.requires lists flat_bench or the floor: the floor version stops the arms at about head level, a built-in shorter range, while a chair (household_surface) is left out because it can tip under a lifter lying on it. It is the minimal-kit option of shoulder_extension. Pullover (Machine) B123DD01 was a candidate but is left out: the taxonomy has no pullover-machine item, so its availability cannot be stated. Fix round 1 (2026-11-25, B1-PV-A-01): the shoulder caution, renamed from head_level_light_load to half_arc_light_load, now stops the arc about halfway, well short of the arms-beside-the-head position its complaint names; before, it stopped at head level, the same end point as coaching.rom. At about 135 degrees of shoulder flexion the dumbbell is still past the crown of the head, so the HOW cue holds, and the lats keep about 71% of the peak moment (geometry estimate, unsourced). SRC-wolf-2023#6 backs the shorter range and SRC-bonilla-2022#3 the swap."
+      }
+    },
+    {
+      "id": "lat_pulldown",
+      "name": "Lat Pulldown (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "6A6C31A5",
+        "title": "Lat Pulldown (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "With the arms fully overhead at the top the stack still pulls, so the lats are loaded long.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-nippard-2023-pull#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "pulldown_row_station",
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on the stack, 5 kg or 10 lb; finer with add-on weights."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The stack just rises back under control; no load is over you and nothing falls."
+      },
+      "portable": false,
+      "station": "pulldown_row_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "handle",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "A low-skill vertical pull Nippard puts in every pull day, loadable in stack steps; cables and machines grow muscle as free weights do.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-pull#3",
+            "SRC-haugen-2023#1",
+            "SRC-schoenfeld-2021-iusca#4"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-pull#3"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "The lats have not been studied for long-length effects, so the value of the stretched position is extrapolated from other muscles.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Builds vertical-pull strength in fine steps; strength is specific, so it carries over only partly to the pull-up.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-currier-2026#69"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_reach",
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "front_pull_moderate_grip",
+          "region": "shoulder",
+          "complaint": "Shoulder pain at the top of the pulldown or as the bar comes down",
+          "modify": "Pull the bar to the upper chest, never behind the head, with a grip about 1 to 1.5 times shoulder width or a neutral close handle; let the arms rise only as high as stays comfortable and lower the weight.",
+          "avoid": "Behind-the-neck pulldowns and very wide grips.",
+          "why": "Behind-the-neck pulling puts the shoulder in the high-five position that is linked to signs of anterior instability, so pulling to the front is advised; a very wide grip also shortens the range of motion.",
+          "noteText": "Never behind the neck, modest grip.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#2",
+            "SRC-kolber-2013#2",
+            "SRC-nippard-2023-pull#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-pull#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Kolber et al. advise modifying high-five exercises rather than avoiding them; neither source has intervention data.",
+            "sources": [
+              "SRC-kolber-2013#3"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "assisted_pull_up",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "rope_straight_arm_pulldown",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "pull_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "band_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "close_grip_lat_pulldown",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Set the thigh pad snug, take an overhand grip about 1 to 1.5 times shoulder width and sit down with the arms straight overhead and the chest up.",
+        "cues": [
+          "Pull the bar to the upper chest, elbows down to your sides",
+          "Lean back only slightly and keep the torso from swinging",
+          "Let the bar rise slowly until the lats stretch"
+        ],
+        "rom": "From straight arms overhead with the lats stretched to the bar at the upper chest.",
+        "commonError": "Leaning far back and swinging the bar down with momentum.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Pad snug, grip 1-1.5x shoulder width",
+        "cues": [
+          "Bar to chest, elbows down",
+          "Lean back slightly, no swing",
+          "Slow stretch at the top"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. No related proxy from pull_up or weighted_pull_up (fix round 1, 2026-11-25, B2-PV-B-04). The strength design (2.9) limits related proxies to the same pattern and similar equipment, and a stack number is not a body-weight load: the pulldown may run on any cable station, and a 2:1 station doubles the number, which would put a large added load on a hanging lift. The published relation is also weak: the pull-up and lat-pull 1RMs correlated r = 0.78 in men but only r = 0.44 (not significant) in women (SRC-johnson-2009#1), and body-weight pull-up reps did not track lat-pull 1RM in trained men (r = 0.09, SRC-sanchez-moreno-2016#1). With only pull-up history this entry gets find-your-working-weight. Related close_grip_lat_pulldown at ratio 1.0, confidence low, no source: the same station with another handle, and no registry source compares pulldown grips. No proxy to machine_lat_pulldown, assisted_pull_up or single_arm_lat_pulldown: they are, or may be, machines of other stations, whose numbers are not comparable (strength design 2.9)."
+      }
+    },
+    {
+      "id": "machine_lat_pulldown",
+      "name": "Lat Pulldown (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "473CF5B8",
+        "title": "Lat Pulldown (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "With the seat set so the arms straighten at the top, the machine loads the lats at their longest.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-schoenfeld-2021-iusca#4"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "pulldown_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on the stack, 5 kg or 10 lb; a plate-loaded model steps by two of its smallest plates."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The machine guides the handles back up; a failed rep just stops."
+      },
+      "portable": false,
+      "station": "pulldown_machine",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "The pulldown on a guided path, quick to set and load; machines build muscle as well as free weights do.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-nippard-2023-pull#3",
+            "SRC-iversen-2021#21"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-pull#3"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "The lats have not been studied for long-length effects, so the value of the stretched position is extrapolated from other muscles.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Builds vertical-pull strength on its own machine; strength is specific, so it carries over only partly to the pull-up.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-currier-2026#69"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_reach",
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "neutral_handles_comfortable_reach",
+          "region": "shoulder",
+          "complaint": "Shoulder pain at the top of the pulldown or as the handles come down",
+          "modify": "Use the neutral handles if the machine has them, set the seat so the arms reach the handles only as high as stays comfortable, pull to the upper chest and lower the weight.",
+          "avoid": "The widest handle positions and leaning back to drag the handles down.",
+          "why": "Pulls to the front of the body are advised over positions that take the shoulder into the high-five position, and going past comfortable limits brings no extra benefit.",
+          "noteText": "Neutral handles, comfortable reach.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#2",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Kolber et al. advise modifying high-five exercises rather than avoiding them; neither source has intervention data.",
+            "sources": [
+              "SRC-kolber-2013#3"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "rope_straight_arm_pulldown",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "pull_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "band_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set the seat so the thigh pads hold you down and the handles are just within reach with straight arms, then grip them and sit tall.",
+        "cues": [
+          "Pull the elbows down to your sides",
+          "Keep the chest up and the torso still",
+          "Let the handles rise slowly until the lats stretch"
+        ],
+        "rom": "From straight arms at the top with the lats stretched to the hands at the upper chest.",
+        "commonError": "Sitting so close to the handles that the arms never straighten at the top.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Seat so straight arms reach handles",
+        "cues": [
+          "Elbows down to your sides",
+          "Chest up, torso still",
+          "Slow stretch at the top"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. No proxies: the only entries of this pattern with comparable loading are cable or counterweight machines of other stations, whose numbers are not comparable with this machine's (strength design 2.9). loadClass is left to the class default (machine stack); a plate-loaded pulldown is the less common build. Fix round 1 (2026-11-25, B1-PV-A-04): the shoulder caution keeps the dissent of Kolber et al. (SRC-kolber-2013#3), who advise modifying high-five exercises rather than avoiding them, next to the avoid stance of SRC-bonilla-2022#2, as the sibling cautions do."
+      }
+    },
+    {
+      "id": "pull_up",
+      "name": "Pull Up",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "1B2B1E7C",
+        "title": "Pull Up",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": "pull_up",
+      "role": "accessory",
+      "assistance": [
+        "biceps",
+        "upper_back"
+      ],
+      "longLength": {
+        "value": "yes",
+        "note": "Each rep starts from a full hang with the lats at their longest under the whole body weight.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-schoenfeld-2021-iusca#4"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "pull_up_bar"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.95,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then add load on a belt as a weighted pull-up."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing in the hang strains the shoulders and elbows at full stretch; stop a rep short."
+      },
+      "portable": false,
+      "station": "pull_up_bar",
+      "repsCap": 12,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "A vertical pull loaded from a full hang where the lats are longest; body weight is load enough for growth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-currier-2026#58"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "The lats have not been studied for long-length effects, so the value of the stretched position is extrapolated from other muscles.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "upper",
+          "rationale": "The specific lift for pull-up strength; body weight alone is a heavy load for most lifters, and stronger ones add load.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4",
+            "SRC-currier-2026#59",
+            "SRC-johnson-2009#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 2,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hanging",
+        "overhead_reach",
+        "elbow_flexion_loaded",
+        "grip_intensive"
+      ],
+      "cautions": [
+        {
+          "id": "shoulders_set_front_pull",
+          "region": "shoulder",
+          "complaint": "Pain at the front or top of the shoulder in the hang or as the pull starts",
+          "modify": "Set the shoulders down before each rep, use a neutral or shoulder-width grip, pull the chest toward the bar and stop each rep just short of a painful hang; if it still hurts, use assistance or a pulldown.",
+          "avoid": "Kipping, dropping fast into the hang, very wide grips and pulling behind the head.",
+          "why": "The hang loads the shoulder overhead under the whole body weight; pulling behind the neck puts the shoulder in the high-five position that is linked to signs of anterior instability, so pulling to the front is advised; going past comfortable limits brings no extra benefit.",
+          "noteText": "Front pull, stop before deep hang.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#2",
+            "SRC-kolber-2013#2",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Kolber et al. advise modifying high-five exercises rather than avoiding them; neither source has intervention data.",
+            "sources": [
+              "SRC-kolber-2013#3"
+            ]
+          }
+        },
+        {
+          "id": "neutral_grip_slow_lowering",
+          "region": "elbow",
+          "complaint": "Pain at the inside or outside of the elbow during or after pull-ups",
+          "modify": "Switch to a neutral grip, slow the lowering, and cut the reps or add assistance; change one of these at a time and keep what does not make the pain worse.",
+          "avoid": "Fast drops into the hang and adding reps or load while the elbow aches.",
+          "why": "The pull bends the elbows under the whole body weight; changing the grip or exercise when one is uncomfortable, and adjusting load or speed one step at a time, keeps training going without making the pain worse.",
+          "noteText": "Neutral grip, slow lowering.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2024-foundmyfitness#10"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#10"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "assisted_pull_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_assisted_pull_up",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "chin_up",
+          "reasons": [
+            "easier"
+          ]
+        },
+        {
+          "entryId": "weighted_pull_up",
+          "reasons": [
+            "harder"
+          ]
+        },
+        {
+          "entryId": "band_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "joint_friendlier",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "weighted_pull_up",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "moderate",
+          "sources": [
+            "SRC-clauser-1969#1",
+            "SRC-giraud-2026#1"
+          ]
+        },
+        {
+          "entryId": "assisted_pull_up",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [
+            "SRC-clauser-1969#1",
+            "SRC-giraud-2026#1"
+          ]
+        },
+        {
+          "entryId": "chin_up",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Grip the bar palms forward a little wider than the shoulders, hang with straight arms, set the shoulders down and keep the legs still.",
+        "cues": [
+          "Pull the elbows down to your sides until the chin clears the bar",
+          "Keep the chest up and the neck long",
+          "Lower under control to straight arms"
+        ],
+        "rom": "From a full hang with straight arms to the chin above the bar, as deep as stays comfortable.",
+        "commonError": "Cutting the reps short of straight arms at the bottom.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            5,
+            8
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Palms forward, shoulders down",
+        "cues": [
+          "Elbows down, chin over bar",
+          "Chest up, neck long",
+          "Slow to straight arms"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. bodyweightFraction 0.95 is derived from verified segment-mass claims, not measured for this exercise (no registry source measures the load of a pull-up): the hands stay on the bar or handles and the forearms pivot under them, ending each rep about where they started, so the lift raises the rest of the body. Hand plus forearm per side is 0.61 + 1.62 = 2.23% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 0.56 + 1.38 = 1.94% in the female values (SRC-giraud-2026#1), 2.3% in Clauser's cadaver means and 2.2% in Dempster's adjusted values (SRC-clauser-1969#1, SRC-clauser-1969#2). f = 1 - 2 x share = 0.955, 0.961, 0.954 and 0.956; taken as 0.95, rounded down, the same value on every pull-up and chin-up entry so their variant proxies share one system-load scale. Limits: the tables come from small or older samples (SRC-clauser-1969#3, SRC-otmani-2023#1); Johnson et al. count the whole body mass in a pull-up 1RM (SRC-johnson-2009#1), which would give 1.0; the upper arms rise only about half as far as the trunk, which would give about 0.93 (geometry estimate, unsourced). Proxies: variants weighted_pull_up (ratio 1, confidence moderate: the same movement, only the belt load differs) and assisted_pull_up (ratio 1, confidence low: the machine's counterweight number depends on its leverage). No related proxy to lat_pulldown (fix round 1, 2026-11-25, B2-PV-B-04). The strength design (2.9) limits related proxies to the same pattern and similar equipment, and a stack number is not a body-weight load: the pulldown may run on any cable station, and a 2:1 station doubles the number, which would put a large added load on a hanging lift. The published relation is also weak: the pull-up and lat-pull 1RMs correlated r = 0.78 in men but only r = 0.44 (not significant) in women (SRC-johnson-2009#1), and body-weight pull-up reps did not track lat-pull 1RM in trained men (r = 0.09, SRC-sanchez-moreno-2016#1). With only pulldown history this entry has no estimate (no_history), and the skill may ask for a reported lift. Related chin_up at ratio 1.0, confidence low, no source: no registry source compares chin-up and pull-up loads, so 1.0 is a neutral assumption. Fix round 1 (2026-11-25): the hypertrophy tier no longer credits Jeff Nippard, as on chin_up (B1-PV-A-02): the article behind SRC-nippard-2023-pull#3 names pulldowns, not pull-ups, as the vertical pull."
+      }
+    },
+    {
+      "id": "rope_straight_arm_pulldown",
+      "name": "Rope Straight Arm Pulldown",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "9273BA17",
+        "title": "Rope Straight Arm Pulldown",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lats",
+          "secondary": [
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "triceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_extension",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Lats start long with the arms up, but the cable pulls least there; it peaks near shoulder height, easing at the hips.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station",
+            "pulldown_row_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on the stack, 5 kg or 10 lb; finer with add-on weights."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The cable just draws the arms back up; a failed rep leaves nothing to drop."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "stance",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Trains the lats without the biceps or grip limiting the set, but the cable pulls least at the overhead stretch and past the hips.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-pedrosa-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "A light isolation exercise; strength is specific to the lifts trained.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_reach"
+      ],
+      "cautions": [
+        {
+          "id": "comfortable_overhead_start",
+          "region": "shoulder",
+          "complaint": "Shoulder discomfort with the arms up at the start",
+          "modify": "Start with the arms angled forward rather than straight overhead, step back just enough to keep the rope taut, and use a lighter weight.",
+          "avoid": "Letting the stack pull the arms up past a comfortable stretch.",
+          "why": "Going past comfortable limits brings no extra benefit, and a shorter range is an effective alternative when the full range hurts.",
+          "noteText": "Start arms forward, not overhead.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-wolf-2023#6"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_pullover",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "band_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "straight_arm_pulldown",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Attach a rope to a high pulley, hold one end in each hand, step back and hinge forward slightly with the arms straight and the rope taut.",
+        "cues": [
+          "Sweep the hands down to the thighs with straight arms",
+          "Spread the rope ends past the hips at the bottom",
+          "Let the arms rise slowly until the lats stretch"
+        ],
+        "rom": "From the arms angled up toward the pulley with the lats stretched to the hands at or just past the hips.",
+        "commonError": "Bending the elbows and turning it into a triceps pushdown.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            12,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Rope on high pulley, step back, hinge",
+        "cues": [
+          "Straight arms to the thighs",
+          "Rope ends past the hips",
+          "Slow back to the stretch"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. Proxy: related straight_arm_pulldown at ratio 1.0, confidence low, no source: the same station and movement with a bar instead of a rope; no registry source compares the two loads. The joint-friendlier swap is band_lat_pulldown, whose load is lightest at the overhead stretch; this entry is itself one of the lowest-stress lat options in the slice. Fix round 1 (2026-11-25, B2-PV-B-01 and B2-PV-B-02): longLength.note corrected. The cable's moment arm at the shoulder is zero with the arms pointing at the pulley, peaks with the arms about square to the cable (near shoulder height) and falls toward the hips (geometry check, unsourced: at the thighs 16 to 64% of the peak and 15 degrees past the hips 1 to 48% for pulleys 0.3 to 1.2 m ahead of and 0.6 to 1.2 m above the shoulder). The hypertrophy rationale no longer presents the finish past the hips as a benefit: resistance is lowest there."
+      }
+    },
+    {
+      "id": "single_arm_lat_pulldown",
+      "name": "Single Arm Lat Pulldown",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "2EE45F81",
+        "title": "Single Arm Lat Pulldown",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": true,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "One arm can reach higher and slightly across at the top, so the lat is stretched further under load.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-wolf-2025#3"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station",
+            "pulldown_row_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on the stack, 5 kg or 10 lb; add-on weights matter more here, since one arm uses a small part of the stack."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The cable just pulls the arm back up; a failed rep leaves nothing to drop."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "handle",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "A one-arm pulldown with a longer reach at the top, in line with the advice to emphasise the stretched position for growth.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2025#3",
+            "SRC-schoenfeld-2021-iusca#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "The lats have not been studied for long-length effects, so the value of the stretched position is extrapolated from other muscles.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Light one-arm loads; strength is specific, and one-arm training builds one-arm strength most.",
+          "confidence": "low",
+          "sources": [
+            "SRC-kassiano-2025-unilateral#2",
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_reach",
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "comfortable_reach_elbow_to_ribs",
+          "region": "shoulder",
+          "complaint": "Shoulder pain at the top of the reach or as the pull starts",
+          "modify": "Reach up only as far as stays comfortable, keep the shoulder away from the ear as you start, pull the elbow down to the side of the ribs and use a lighter weight.",
+          "avoid": "Letting the cable drag the arm far across the body or up past a comfortable stretch.",
+          "why": "Going past comfortable limits brings no extra benefit, and a shorter range is an effective alternative when the full range hurts.",
+          "noteText": "Comfortable reach, lighter weight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-wolf-2023#6"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "The longer stretch is the reason for this exercise, so lifters whose shoulders tolerate it can use the full reach.",
+            "sources": [
+              "SRC-wolf-2025#3"
+            ]
+          }
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "lat_pulldown",
+          "reasons": [
+            "easier"
+          ]
+        },
+        {
+          "entryId": "machine_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "assisted_pull_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "rope_straight_arm_pulldown",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "band_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set a pulley high with a single handle, kneel or sit facing it a little to one side and reach up with the working arm straight.",
+        "cues": [
+          "Pull the elbow down to the side of the ribs",
+          "Keep the torso still; do not lean away or twist",
+          "Let the arm rise slowly until the lat stretches"
+        ],
+        "rom": "From the arm reaching up with the lat stretched to the elbow at the side of the ribs.",
+        "commonError": "Twisting the torso to finish the pull instead of driving the elbow down.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Single handle high, kneel, reach up",
+        "cues": [
+          "Elbow down to your ribs",
+          "Torso still, no twist",
+          "Slow stretch at the top"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. No proxies: this pulldown is often done on an adjustable cable station whose pulley ratio differs from the pulldown station, so a ratio to lat_pulldown could join machines of different stations (strength design 2.9); no registry source gives a one-arm to two-arm pulldown ratio either."
+      }
+    },
+    {
+      "id": "straight_arm_pulldown",
+      "name": "Straight Arm Lat Pulldown (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "D2387AB1",
+        "title": "Straight Arm Lat Pulldown (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lats",
+          "secondary": [
+            "triceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "triceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_extension",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Lats start long with the arms up, but the cable pulls least there; it peaks near shoulder height, easing at the thighs.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station",
+            "pulldown_row_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on the stack, 5 kg or 10 lb; finer with add-on weights."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The cable just draws the arms back up; a failed rep leaves nothing to drop."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "handle",
+        "stance",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Trains the lats without the biceps or grip limiting the set, but the cable pulls least at the overhead stretch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-pedrosa-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "A light isolation exercise; strength is specific to the lifts trained.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_reach"
+      ],
+      "cautions": [
+        {
+          "id": "comfortable_overhead_start",
+          "region": "shoulder",
+          "complaint": "Shoulder discomfort with the arms up at the start",
+          "modify": "Start with the arms angled forward rather than straight overhead, step back just enough to keep the cable taut, and use a lighter weight.",
+          "avoid": "Letting the stack pull the arms up past a comfortable stretch.",
+          "why": "Going past comfortable limits brings no extra benefit, and a shorter range is an effective alternative when the full range hurts.",
+          "noteText": "Start arms forward, not overhead.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2020-rom#1",
+            "SRC-wolf-2023#6"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "rope_straight_arm_pulldown",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "dumbbell_pullover",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "harder"
+          ]
+        },
+        {
+          "entryId": "band_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "rope_straight_arm_pulldown",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Attach a straight bar to a high pulley, grip it overhand about shoulder width, step back and hinge forward slightly with the arms straight.",
+        "cues": [
+          "Sweep the bar down to the thighs in an arc, arms straight",
+          "Keep the ribs down and the torso still",
+          "Let the bar rise slowly until the lats stretch"
+        ],
+        "rom": "From the arms angled up toward the pulley with the lats stretched to the bar at the thighs.",
+        "commonError": "Bending the elbows and pushing the bar down like a triceps pushdown.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            12,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bar on high pulley, step back, hinge",
+        "cues": [
+          "Straight arms to the thighs",
+          "Ribs down, torso still",
+          "Slow back to the stretch"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. Proxy: related rope_straight_arm_pulldown at ratio 1.0, confidence low, no source: the same station and movement with a rope instead of a bar; no registry source compares the two loads. Wrist stress is rated 1 for the overhand straight-bar grip as the hands press down; the rope version, with the wrists free to turn, is rated 0. Fix round 1 (2026-11-25, B2-PV-B-01 and B2-PV-B-02): longLength.note corrected. The cable's moment arm at the shoulder is zero with the arms pointing at the pulley, peaks with the arms about square to the cable (near shoulder height) and falls toward the hips (geometry check, unsourced: at the thighs 16 to 64% of the peak and 15 degrees past the hips 1 to 48% for pulleys 0.3 to 1.2 m ahead of and 0.6 to 1.2 m above the shoulder)."
+      }
+    },
+    {
+      "id": "weighted_pull_up",
+      "name": "Pull Up (Weighted)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "729237D1",
+        "title": "Pull Up (Weighted)",
+        "type": "bodyweight_weighted",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": "pull_up",
+      "role": "accessory",
+      "assistance": [
+        "biceps",
+        "upper_back"
+      ],
+      "longLength": {
+        "value": "yes",
+        "note": "Each rep starts from a full hang with the lats at their longest under body weight plus the added load.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-schoenfeld-2021-iusca#4"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "pull_up_bar"
+          ],
+          [
+            "dip_belt",
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.95,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "moderate",
+      "stability": "low",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 1.25,
+        "lb": 2.5,
+        "basis": "The smallest plate on a dip belt, 1.25 kg or 2.5 lb; a dumbbell held between the feet steps by the dumbbell rack instead."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing in the hang with extra load strains the shoulders and elbows at full stretch; stop a rep or two short."
+      },
+      "portable": false,
+      "station": "pull_up_bar",
+      "repsCap": 12,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "The pull-up for lifters past about 12 body-weight reps, with load added in small steps to keep progressing.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-currier-2026#61"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "The lats have not been studied for long-length effects, so the value of the stretched position is extrapolated from other muscles.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "top",
+          "rationale": "Loads the vertical pull heavily in small steps, and heavy loads and practice of the lift itself build strength best.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-currier-2026#59",
+            "SRC-haugen-2023#4",
+            "SRC-norton-2024-foundmyfitness#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 3,
+        "elbow": 3,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hanging",
+        "overhead_reach",
+        "elbow_flexion_loaded",
+        "grip_intensive"
+      ],
+      "cautions": [
+        {
+          "id": "less_load_shoulders_set",
+          "region": "shoulder",
+          "complaint": "Pain at the front or top of the shoulder in the hang or as the pull starts",
+          "modify": "Take the added load off first, down to body weight if needed; set the shoulders down before each rep, use a neutral or shoulder-width grip and stop each rep just short of a painful hang.",
+          "avoid": "Adding load while the shoulder aches, kipping, dropping fast into the hang and pulling behind the head.",
+          "why": "Cavaliere describes most shoulder trouble as building up over many reps rather than from a single one; behind-the-neck pulling puts the shoulder in the high-five position linked to signs of instability, and going past comfortable limits brings no extra benefit.",
+          "noteText": "Less added load, no deep drop.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2014-worst-shoulder#1",
+            "SRC-bonilla-2022#2",
+            "SRC-kolber-2013#2",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2014-worst-shoulder#1"
+            },
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "The overuse share Cavaliere gives is unsourced, and the injury data cannot separate load from exercise choice as the cause.",
+            "sources": [
+              "SRC-cavaliere-2014-worst-shoulder#1",
+              "SRC-keogh-2017#17"
+            ]
+          }
+        },
+        {
+          "id": "less_load_neutral_grip",
+          "region": "elbow",
+          "complaint": "Pain at the inside or outside of the elbow during or after weighted pull-ups",
+          "modify": "Cut the added load first, down to body weight if needed, then try a neutral grip and a slower lowering; change one of these at a time and keep what does not make the pain worse.",
+          "avoid": "Adding load or reps while the elbow aches.",
+          "why": "The elbows bend under body weight plus the added load; adjusting load, grip or speed one step at a time keeps training going without making the pain worse, and a variation that does not hurt is preferred to stopping.",
+          "noteText": "Less added load, neutral grip.",
+          "confidence": "low",
+          "sources": [
+            "SRC-norton-2024-foundmyfitness#10",
+            "SRC-norton-2017-legion#2",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#10"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "pull_up",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "machine_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "chin_up",
+          "reasons": [
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "pull_up",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "moderate",
+          "sources": [
+            "SRC-clauser-1969#1",
+            "SRC-giraud-2026#1"
+          ]
+        },
+        {
+          "entryId": "assisted_pull_up",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [
+            "SRC-clauser-1969#1",
+            "SRC-giraud-2026#1"
+          ]
+        }
+      ],
+      "coaching": {
+        "setup": "Hang a plate from a dip belt or grip a dumbbell between the feet, stand on a box, take the bar palms forward a little wider than the shoulders and step off.",
+        "cues": [
+          "Set the shoulders down, then pull the elbows to your sides",
+          "Keep the legs still so the load does not swing",
+          "Lower under control to straight arms"
+        ],
+        "rom": "From a full hang with straight arms to the chin above the bar, as deep as stays comfortable.",
+        "commonError": "Swinging the legs and the load to get the chin over the bar.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              4,
+              6
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            5,
+            8
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Belt or dumbbell, step off a box",
+        "cues": [
+          "Shoulders down, then pull",
+          "Legs still, no swing",
+          "Slow to straight arms"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedAt": "2026-11-25",
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. bodyweightFraction 0.95 is derived from verified segment-mass claims, not measured for this exercise (no registry source measures the load of a pull-up): the hands stay on the bar or handles and the forearms pivot under them, ending each rep about where they started, so the lift raises the rest of the body. Hand plus forearm per side is 0.61 + 1.62 = 2.23% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 0.56 + 1.38 = 1.94% in the female values (SRC-giraud-2026#1), 2.3% in Clauser's cadaver means and 2.2% in Dempster's adjusted values (SRC-clauser-1969#1, SRC-clauser-1969#2). f = 1 - 2 x share = 0.955, 0.961, 0.954 and 0.956; taken as 0.95, rounded down, the same value on every pull-up and chin-up entry so their variant proxies share one system-load scale. Limits: the tables come from small or older samples (SRC-clauser-1969#3, SRC-otmani-2023#1); Johnson et al. count the whole body mass in a pull-up 1RM (SRC-johnson-2009#1), which would give 1.0; the upper arms rise only about half as far as the trunk, which would give about 0.93 (geometry estimate, unsourced). Proxies: variants pull_up (ratio 1, confidence moderate) and assisted_pull_up (ratio 1, confidence low: the machine's counterweight number depends on its leverage). No related proxy to lat_pulldown (fix round 1, 2026-11-25, B2-PV-B-04). The strength design (2.9) limits related proxies to the same pattern and similar equipment, and a stack number is not a body-weight load: the pulldown may run on any cable station, and a 2:1 station doubles the number, which would put a large added load on a hanging lift. The published relation is also weak: the pull-up and lat-pull 1RMs correlated r = 0.78 in men but only r = 0.44 (not significant) in women (SRC-johnson-2009#1), and body-weight pull-up reps did not track lat-pull 1RM in trained men (r = 0.09, SRC-sanchez-moreno-2016#1). With only pulldown history this entry has no load estimate (no_history), and the skill may ask for a reported lift. Fix round 1 (2026-11-25): the hypertrophy tier no longer credits Jeff Nippard, as on chin_up (B1-PV-A-02): SRC-nippard-2023-pull#3 is about a vertical pull on every pull day, names pulldowns, and says nothing about this rationale (added load to keep progressing)."
+      }
+    }
+  ]
+}

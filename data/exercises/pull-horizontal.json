@@ -1,0 +1,5889 @@
+{
+  "schemaVersion": 1,
+  "slice": "pull-horizontal",
+  "patterns": [
+    "pull_horizontal",
+    "shoulder_horizontal_abduction",
+    "scapular_elevation"
+  ],
+  "entries": [
+    {
+      "id": "band_bent_over_row",
+      "name": "Bent Over Row (Band)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "EA820646",
+        "title": "Bent Over Row (Band)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "resistance_band",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back"
+        ],
+        "secondary": [
+          "lats",
+          "biceps",
+          "rear_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "Band tension is lowest with the arms straight, where the upper back is longest.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "band",
+        "requires": [
+          [
+            "resistance_bands"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "nominal",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then use a stronger band or stand on it with the feet wider apart."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A band carries no falling load; a failed rep just releases the tension."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "stance",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "lower",
+          "rationale": "Band rowing builds muscle compared with none, but tension is lowest where the upper back is stretched and steps are coarse.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#20",
+            "SRC-pedrosa-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Bands cannot be loaded heavily or in measured steps, and heavier loads build maximal strength best.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#20",
+            "SRC-currier-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hinge",
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "stand_taller_shorter_lean",
+          "region": "lower_back",
+          "complaint": "Lower-back discomfort while bent over",
+          "modify": "Stand taller with a shorter forward lean and soft knees, or anchor the band at chest height and row standing upright.",
+          "avoid": "Holding a deep, rounded bend through long sets.",
+          "why": "The bent-over stance makes the lower back hold the torso for the whole set; a more upright stance keeps the row while asking less of the lower back.",
+          "noteText": "Stand taller, shorter lean.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-tung-2024#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "elbows_to_torso_line",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder discomfort at the end of the pull",
+          "modify": "Stop when the elbows reach the line of the torso, or use a lighter band so the end of the pull stays controlled.",
+          "avoid": "Driving the elbows far behind the body against a band that is too strong.",
+          "why": "A shorter range is an effective option when pain blocks the full one, and Nippard advises against pushing past comfortable limits.",
+          "noteText": "Elbows only to torso line.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "one_arm_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "chest_supported_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "machine_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_pull_apart",
+          "reasons": [
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Check the band for tears, stand on its middle with the feet hip-width, take an end in each hand and hinge forward to about 45 degrees with a flat back.",
+        "cues": [
+          "Pull the hands toward the lower ribs",
+          "Squeeze the shoulder blades together at the top",
+          "Return slowly so the band does not snap back"
+        ],
+        "rom": "From straight arms to the hands beside the lower ribs, keeping the torso still.",
+        "commonError": "Standing up out of the hinge as the band gets harder.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            12,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Stand on band, hinge to 45 degrees",
+        "cues": [
+          "Hands to lower ribs",
+          "Squeeze shoulder blades",
+          "Slow return"
+        ]
+      }
+    },
+    {
+      "id": "band_pull_apart",
+      "name": "Band Pullaparts",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "E8D86EE8",
+        "title": "Band Pullaparts",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "resistance_band",
+          "primary": "shoulders",
+          "secondary": [
+            "upper_back"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "rear_delts"
+        ],
+        "secondary": [
+          "upper_back"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "Band tension is lowest with the hands in front, where the rear delts are longest.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "band",
+        "requires": [
+          [
+            "resistance_bands"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.3,
+      "loadModel": "nominal",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then use a stronger band or start with the hands closer together."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A band carries no falling load; a failed rep just releases the tension."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "lower",
+          "rationale": "Band work builds muscle compared with none, but tension is lowest where the rear delts are stretched and steps are coarse.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#20",
+            "SRC-pedrosa-2026#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint band work cannot be loaded heavily and trains no main lift.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#4",
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [
+        {
+          "id": "lighter_band_palms_up",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder discomfort as the band stretches",
+          "modify": "Use a lighter band, take a wider grip and stop when the band reaches the chest; a palms-up grip may feel better.",
+          "avoid": "Forcing a strong band apart with the palms down and the shoulders shrugged.",
+          "why": "A shorter range is an effective option when pain blocks the full one, and the band study's authors flagged palms-down pulls aimed upward as a possible pinch for the shoulder.",
+          "noteText": "Lighter band, palms up.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-fukunaga-2022#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "face_pull",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "machine_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "chest_supported_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "bent_over_dumbbell_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Check the band for tears and hold it at shoulder height with straight arms, hands about shoulder-width apart.",
+        "cues": [
+          "Pull the hands apart until the band touches the chest",
+          "Keep the arms straight and the shoulders down",
+          "Return slowly to the start"
+        ],
+        "rom": "From the hands shoulder-width apart in front to the band touching the chest with the arms out wide.",
+        "commonError": "Shrugging the shoulders up toward the ears as the band gets harder.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              15,
+              25
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            20,
+            30
+          ],
+          [
+            12,
+            20
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Band at shoulder height, arms straight",
+        "cues": [
+          "Band to the chest",
+          "Shoulders down",
+          "Slow return"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. bodyweightFraction 0.3 is the schema minimum, not a body-weight share: the band supplies the resistance, body weight does not resist the pull-apart itself, and the only body weight the arms hold up is their own, about 9.8 to 9.9 % for both arms (SRC-clauser-1969#1: whole arm 4.9 % each; SRC-giraud-2026#1, de Leva male values: 2.71 + 1.62 + 0.61 = 4.94 % each), below the schema floor of 0.3. Hevy types this built-in reps_only, which requires a fraction (V3), and without one the engine answers no_load_model, which would also block estimates from the user's own pull-apart history. The value is not inert: the user's own history gives a rep capacity without it, and loadModel nominal keeps the entry from serving as a load source, but with no own history the engine converts a confirmed custom-template override of the same pattern whose load class is none (a weight-typed band template, for example) into a rep capacity through 0.3 x body weight, which has no physical meaning for a band. Open for the lead and the strength-design and engine owners: allow a null fraction for band reps_only entries and require it only when a load source is converted, or skip that conversion for nominal entries."
+      }
+    },
+    {
+      "id": "barbell_bent_over_row",
+      "name": "Bent Over Row (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "55E6546F",
+        "title": "Bent Over Row (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back",
+          "lats"
+        ],
+        "secondary": [
+          "biceps",
+          "rear_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": false,
+      "liftFamily": "row",
+      "role": "main",
+      "assistance": [
+        "biceps",
+        "rear_delts"
+      ],
+      "longLength": {
+        "value": "partial",
+        "note": "The hanging bar pulls the shoulder blades apart at the bottom; the lats get little tension there.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "moderate",
+      "stability": "low",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, usually 1.25 kg or 2.5 lb each."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing in the bent-over position strains the lower back; end sets with a rep or two left."
+      },
+      "portable": false,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Heavy rowing for the upper back and lats in small steps, but the lower back can end a bent-over set before the back muscles do.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#3",
+            "SRC-schoenfeld-2021-iusca#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "A meta-analysis found free-weight and machine training grew muscle about equally, so the bent-over stance may matter less than this rating assumes.",
+            "sources": [
+              "SRC-haugen-2023#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "upper",
+          "rationale": "Loads heavy in 2.5 kg steps; strength is specific to the lift trained, so heavy rowing is what builds rowing strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-currier-2026#4",
+            "SRC-haugen-2023#1",
+            "SRC-norton-2024-foundmyfitness#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 3,
+        "hip": 1,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hinge",
+        "grip_intensive",
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "lighter_braced_or_supported",
+          "region": "lower_back",
+          "complaint": "Lower-back discomfort in the bent-over position",
+          "modify": "Use less weight and fewer reps per set, hold a slightly more upright torso with the trunk braced, or switch to a chest-supported row; build the load back up gradually.",
+          "avoid": "Heavy sets that round the lower back or heave the torso upward to move the bar.",
+          "why": "The bent-over position makes the lower back hold the load for the whole set. Norton trains around pain by finding a version that does not make it worse and building back gradually; a chest-supported row trains the same muscles.",
+          "noteText": "Lighter, torso braced and still.",
+          "confidence": "low",
+          "sources": [
+            "SRC-norton-2024-foundmyfitness#10",
+            "SRC-bonilla-2022#3",
+            "SRC-tung-2024#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#10"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Spinal loading did not consistently raise or prolong nonspecific low-back pain in a scoping review, so a back that tolerates heavy rows need not avoid it.",
+            "sources": [
+              "SRC-debruin-2024#1"
+            ]
+          }
+        },
+        {
+          "id": "elbows_to_torso_line",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder discomfort at the end of the pull",
+          "modify": "Stop when the elbows reach the line of the torso, and let the shoulder blades move back with the arms.",
+          "avoid": "Driving the elbows far behind the body while the shoulders roll forward.",
+          "why": "A shorter range is an effective option when pain blocks the full one, and Nippard advises against pushing past comfortable limits.",
+          "noteText": "Elbows only to torso line.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "straps_wrists_straight",
+          "region": "wrist",
+          "complaint": "Hand or wrist discomfort from gripping a heavy bar",
+          "modify": "Use lifting straps or a lighter bar, and keep the wrists straight; a dumbbell row with a neutral grip is the alternative.",
+          "avoid": "Squeezing a heavy bar with bent wrists through long sets.",
+          "why": "Straps keep the grip from limiting a heavy pulling set, and changing the technique or swapping the exercise is the advised response when it hurts.",
+          "noteText": "Use straps, wrists straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-pull#1",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "chest_supported_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "one_arm_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "chest_supported_t_bar_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "seated_cable_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "one_arm_dumbbell_row",
+          "kind": "related",
+          "ratio": 2,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Lift the bar from the floor or from a rack set at knee height, hands just wider than the shoulders, then hinge to about 45 degrees with soft knees.",
+        "cues": [
+          "Brace the trunk and keep the torso still",
+          "Pull the bar to the lower ribs",
+          "Lower under control to straight arms"
+        ],
+        "rom": "From straight arms, shoulder blades allowed forward, to the bar touching the lower ribs or upper stomach.",
+        "commonError": "Heaving the torso up to lift the bar instead of rowing it.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              4,
+              6
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            5,
+            8
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Hinge to 45 degrees, back braced",
+        "cues": [
+          "Torso still",
+          "Bar to lower ribs",
+          "Lower with control"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxy: barbell row e1RM taken as 2.0 times the one-arm dumbbell row e1RM per side. No registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted), so the ratio is a build estimate with confidence low and no sources. The two directions (2.0 here, 0.45 on one_arm_dumbbell_row) are deliberately not reciprocal: each is rounded toward the lower target. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+      }
+    },
+    {
+      "id": "barbell_shrug",
+      "name": "Shrug (Barbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "0B841777",
+        "title": "Shrug (Barbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "barbell",
+          "primary": "traps",
+          "secondary": [
+            "neck"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "traps"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "scapular_elevation",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The bar pulls the shoulders down at the bottom, loading the upper traps at their longest; untested for growth.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "barbell",
+        "requires": [
+          [
+            "barbell"
+          ],
+          [
+            "rack"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, usually 1.25 kg or 2.5 lb each."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep leaves the bar hanging at arm's length; step in and return it to the rack."
+      },
+      "portable": false,
+      "station": "rack",
+      "repsCap": 20,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Direct upper-trap work in small steps; by EMG, shrugs drive the upper traps two to four times harder than nearby muscles.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schory-2016#1",
+            "SRC-schoenfeld-2021-iusca#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "A single-joint lift that trains no main lift; strength is specific to the lift trained.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 1,
+        "neck": 1,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "grip_intensive",
+        "axial_load",
+        "neck_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "lighter_straight_up_chin_level",
+          "region": "neck",
+          "complaint": "Neck or upper-trap discomfort when shrugging",
+          "modify": "Use less weight, lift the shoulders straight up toward the ears and lower slowly, keeping the chin level.",
+          "avoid": "Jerking heavy weights up or rolling the shoulders in circles.",
+          "why": "The load on a sore region may matter more than the exercise itself, so a lighter, controlled shrug keeps the traps trained while the neck settles.",
+          "noteText": "Lighter, straight up, chin level.",
+          "confidence": "low",
+          "sources": [
+            "SRC-tung-2024#3",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "straps_wrists_straight",
+          "region": "wrist",
+          "complaint": "Hand or wrist discomfort from holding heavy weights",
+          "modify": "Use lifting straps or a lighter bar, and keep the wrists straight.",
+          "avoid": "Squeezing a heavy bar with bent wrists through long sets.",
+          "why": "Straps keep the grip from limiting a heavy pulling set, and changing the technique or swapping the exercise is the advised response when it hurts.",
+          "noteText": "Use straps, wrists straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-pull#1",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_shrug",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "smith_machine_shrug",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "cable_shrug",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "smith_machine_shrug",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        },
+        {
+          "entryId": "dumbbell_shrug",
+          "kind": "related",
+          "ratio": 2,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Set the bar in a rack at mid-thigh height, grip it just outside the thighs, and stand up with it on straight arms, feet hip-width.",
+        "cues": [
+          "Lift the shoulders straight up toward the ears",
+          "Pause briefly at the top",
+          "Lower slowly to a full stretch"
+        ],
+        "rom": "From shoulders fully lowered with straight arms to shoulders raised as high as they go.",
+        "commonError": "Bouncing a heavy bar through a tiny range instead of full shrugs.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 90
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 90
+          }
+        },
+        "rangeAlternatives": [
+          [
+            12,
+            20
+          ],
+          [
+            8,
+            12
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bar from rack at mid-thigh",
+        "cues": [
+          "Shoulders straight up",
+          "Pause at the top",
+          "Slow, full lowering"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxies: ratio 1 to the Smith machine shrug (the same movement on a guided bar; Smith bars vary in weight) and 2.0 times the dumbbell shrug per dumbbell (about the pair's total). No registry claim compares shrug variants, so both are build estimates with confidence low and no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+      }
+    },
+    {
+      "id": "bent_over_dumbbell_reverse_fly",
+      "name": "Rear Delt Reverse Fly (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "E5988A0A",
+        "title": "Rear Delt Reverse Fly (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "shoulders",
+          "secondary": [
+            "upper_back"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "rear_delts"
+        ],
+        "secondary": [
+          "upper_back"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "The dumbbells hang straight down at the bottom, so the stretched rear delts carry almost no load.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "low",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "End sets with a rep left so the bent-over position stays steady; the chest-supported version suits failure."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Minimal-kit rear-delt isolation, which Nippard says compound work can under-train; the hinge, not the delts, can end the set.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-5levels#1",
+            "SRC-schoenfeld-2021-iusca#4"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "By EMG, compound pulls also activate the rear delts strongly, so isolation work may matter less than practice suggests.",
+            "sources": [
+              "SRC-rabello-2024#1"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint work does not train a main lift, and strength is specific to the lift trained.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 2,
+        "hip": 1,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hinge"
+      ],
+      "cautions": [
+        {
+          "id": "support_head_or_chest",
+          "region": "lower_back",
+          "complaint": "Lower-back discomfort while bent over",
+          "modify": "Rest the forehead on the top of an incline bench or use the chest-supported version; lighter dumbbells and a slightly higher torso also ease the load.",
+          "avoid": "Long sets in a deep bend with the lower back rounding, or swinging the torso to lift the dumbbells.",
+          "why": "Holding the torso near horizontal makes the lower back work for the whole set; supporting the head or chest keeps the rear-delt work while sparing the back.",
+          "noteText": "Lighter, or rest head on a bench.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-tung-2024#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "stop_short_of_body_line",
+          "region": "shoulder",
+          "complaint": "Shoulder discomfort at the top of the fly",
+          "modify": "Stop a little short of the body line with lighter dumbbells and a soft elbow bend; a thumbs-up grip may feel better than palms down.",
+          "avoid": "Swinging the arms up to or past the body line with the palms turned down.",
+          "why": "A shorter range is an effective option when pain blocks the full one, and Nippard advises against pushing past comfortable limits; a band study's authors flagged palms-down upward pulls as an impingement concern.",
+          "noteText": "Stop short of body line, lighter.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1",
+            "SRC-fukunaga-2022#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "chest_supported_reverse_fly",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_pull_apart",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "machine_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "cable_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "face_pull",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "chest_supported_reverse_fly",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Hold a dumbbell in each hand, hinge forward until the torso is close to parallel with the floor, back flat, arms hanging with soft elbows.",
+        "cues": [
+          "Raise the arms out to the sides in a wide arc",
+          "Keep the elbow bend fixed",
+          "Lower slowly without swinging the torso"
+        ],
+        "rom": "From arms hanging under the shoulders to arms level with the body, out to the sides.",
+        "commonError": "Swinging the torso up to throw the dumbbells back.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            15,
+            25
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Hinge to near parallel, back flat",
+        "cues": [
+          "Wide arc to the sides",
+          "Fixed elbow bend",
+          "Torso stays still"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxy: ratio 1 to the chest-supported reverse fly, the same dumbbell movement with the chest supported. No registry claim compares the two, so the ratio is a build estimate with confidence low and no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+      }
+    },
+    {
+      "id": "cable_reverse_fly",
+      "name": "Rear Delt Reverse Fly (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "C315DC2A",
+        "title": "Rear Delt Reverse Fly (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "shoulders",
+          "secondary": [
+            "upper_back"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "rear_delts"
+        ],
+        "secondary": [
+          "upper_back"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "Crossed cables pull the arms across the body at the start, loading the rear delts in a stretch.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on each stack, 5 kg or 10 lb; the prescribed weight is per stack."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The handles can be let go safely; a failed rep just returns the cables."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Crossed cables load the rear delts stretched with constant tension; isolation covers what compound pulls can under-train.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-nippard-2023-5levels#1",
+            "SRC-pedrosa-2026#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "A cable that moved peak tension toward the stretch matched dumbbells for lateral-raise growth, so the cable's edge here is unproven.",
+            "sources": [
+              "SRC-pedrosa-2026#4"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint work does not train a main lift, and strength is specific to the lift trained.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [
+        {
+          "id": "stop_short_of_body_line",
+          "region": "shoulder",
+          "complaint": "Shoulder discomfort at the end of the fly",
+          "modify": "Stop a little short of the body line with a lighter weight, and set the pulleys a little lower if the shoulders object.",
+          "avoid": "Pulling the arms back to or past the line of the body.",
+          "why": "A shorter range is an effective option when pain blocks the full one, Nippard advises against pushing past comfortable limits, and changing the technique is the advised response to discomfort.",
+          "noteText": "Stop short of body line, lighter.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "chest_supported_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "band_pull_apart",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "bent_over_dumbbell_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set both pulleys just above shoulder height with the same weight on each stack, then hold each handle in the opposite hand, arms crossed in front.",
+        "cues": [
+          "Open the arms out wide in an arc",
+          "Keep the elbow bend fixed",
+          "Let the cables cross back slowly"
+        ],
+        "rom": "From arms crossed in front of the chest to arms level with the body, out to the sides.",
+        "commonError": "Bending the elbows so the fly turns into a row.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            15,
+            25
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Same weight each stack, arms crossed",
+        "cues": [
+          "Open wide in an arc",
+          "Fixed elbow bend",
+          "Slow return"
+        ]
+      }
+    },
+    {
+      "id": "cable_shrug",
+      "name": "Shrug (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "FFABC123",
+        "title": "Shrug (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "traps",
+          "secondary": [
+            "neck"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "traps"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "scapular_elevation",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The cable pulls the shoulders down at the bottom, loading the upper traps at their longest; untested for growth.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on a typical weight stack, 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The stack lowers itself; a failed rep just returns the bar to the start."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 20,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "handle",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Direct upper-trap work with steady cable tension in stack steps, though a stack caps the load for strong lifters.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schory-2016#1",
+            "SRC-haugen-2023#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "A single-joint lift that trains no main lift; strength is specific to the lift trained.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 1,
+        "neck": 1,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "grip_intensive",
+        "axial_load",
+        "neck_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "lighter_straight_up_chin_level",
+          "region": "neck",
+          "complaint": "Neck or upper-trap discomfort when shrugging",
+          "modify": "Use less weight, lift the shoulders straight up toward the ears and lower slowly, keeping the chin level, with the bar close to the body.",
+          "avoid": "Jerking heavy weights up or rolling the shoulders in circles.",
+          "why": "The load on a sore region may matter more than the exercise itself, so a lighter, controlled shrug keeps the traps trained while the neck settles.",
+          "noteText": "Lighter, straight up, chin level.",
+          "confidence": "low",
+          "sources": [
+            "SRC-tung-2024#3",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "straps_wrists_straight",
+          "region": "wrist",
+          "complaint": "Hand or wrist discomfort from holding heavy weights",
+          "modify": "Use lifting straps or less weight on the stack, and keep the wrists straight.",
+          "avoid": "Squeezing the bar hard with bent wrists through long sets.",
+          "why": "Straps keep the grip from limiting a heavy pulling set, and changing the technique or swapping the exercise is the advised response when it hurts.",
+          "noteText": "Use straps, wrists straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-pull#1",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_shrug",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "smith_machine_shrug",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "barbell_shrug",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Attach a straight bar to the low pulley, stand close facing the stack and hold the bar at arm's length with an overhand grip.",
+        "cues": [
+          "Lift the shoulders straight up toward the ears",
+          "Pause briefly at the top",
+          "Lower slowly to a full stretch"
+        ],
+        "rom": "From shoulders fully lowered with straight arms to shoulders raised as high as they go.",
+        "commonError": "Bending the elbows to pull the bar up instead of shrugging.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            12,
+            20
+          ],
+          [
+            8,
+            12
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bar on low pulley, stand close",
+        "cues": [
+          "Shoulders straight up",
+          "Pause at the top",
+          "Slow, full lowering"
+        ]
+      }
+    },
+    {
+      "id": "chest_supported_dumbbell_row",
+      "name": "Chest Supported Incline Row (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "914F3A96",
+        "title": "Chest Supported Incline Row (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back",
+          "lats"
+        ],
+        "secondary": [
+          "rear_delts",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The dumbbells hang from straight arms, so the shoulder blades spread under load at the bottom.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "adjustable_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The bench holds the body; a failed rep just lowers the dumbbells to straight arms."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Chest support takes the lower back out, so the back muscles rather than the trunk end the set; a stable free-weight row.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-haugen-2023#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Free weights and machines grew muscle alike in a meta-analysis, so support is a matter of comfort and preference rather than extra growth.",
+            "sources": [
+              "SRC-haugen-2023#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Builds rowing strength, but strength is specific to the lift trained, so it transfers only partly to heavy barbell rows.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "elbows_to_torso_line",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder discomfort at the top of the row",
+          "modify": "Stop when the elbows reach the line of the torso and keep the chest on the pad.",
+          "avoid": "Lifting the chest off the pad to drive the dumbbells higher.",
+          "why": "A shorter range is an effective option when pain blocks the full one, and Nippard advises against pushing past comfortable limits.",
+          "noteText": "Elbows only to torso line.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "chest_supported_t_bar_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "one_arm_dumbbell_row",
+          "reasons": [
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "band_bent_over_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "one_arm_dumbbell_row",
+          "kind": "related",
+          "ratio": 0.8,
+          "confidence": "low",
+          "sources": []
+        },
+        {
+          "entryId": "barbell_bent_over_row",
+          "kind": "related",
+          "ratio": 0.35,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Lie chest-down on a bench set to about 30 degrees, toes on the floor, and pick up a dumbbell in each hand from the floor beside it.",
+        "cues": [
+          "Keep the chest on the pad",
+          "Row the dumbbells to the lower ribs",
+          "Squeeze the shoulder blades, then lower slowly"
+        ],
+        "rom": "From straight arms with the shoulder blades spread to the dumbbells beside the lower ribs.",
+        "commonError": "Lifting the chest off the pad to swing the dumbbells up.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Chest down on a 30-degree bench",
+        "cues": [
+          "Chest stays on the pad",
+          "Dumbbells to lower ribs",
+          "Lower to straight arms"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxies: per dumbbell, 0.8 of the one-arm dumbbell row (supporting the chest and rowing both arms at once usually costs some load per side) and 0.35 of the barbell row e1RM. No registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted), so the ratio is a build estimate with confidence low and no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+      }
+    },
+    {
+      "id": "chest_supported_reverse_fly",
+      "name": "Chest Supported Reverse Fly (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "B582299E",
+        "title": "Chest Supported Reverse Fly (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "shoulders",
+          "secondary": [
+            "upper_back"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "rear_delts"
+        ],
+        "secondary": [
+          "upper_back"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "The dumbbells hang straight down at the bottom, so the stretched rear delts carry almost no load.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "adjustable_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The bench holds the body; a failed rep just lowers light dumbbells."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 30,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Stable rear-delt isolation that is easy to take close to failure, but dumbbells give little tension where the rear delts stretch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-5levels#1",
+            "SRC-pedrosa-2026#1",
+            "SRC-haugen-2023#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint work does not train a main lift, and strength is specific to the lift trained.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [
+        {
+          "id": "stop_short_of_body_line",
+          "region": "shoulder",
+          "complaint": "Shoulder discomfort at the top of the fly",
+          "modify": "Stop a little short of the body line and use lighter dumbbells; a thumbs-up grip may feel better than palms down.",
+          "avoid": "Raising the arms to or past the body line with the palms turned down.",
+          "why": "A shorter range is an effective option when pain blocks the full one, and Nippard advises against pushing past comfortable limits; a band study's authors flagged palms-down upward pulls as an impingement concern.",
+          "noteText": "Stop short of body line, lighter.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1",
+            "SRC-fukunaga-2022#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "cable_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "band_pull_apart",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "bent_over_dumbbell_reverse_fly",
+          "reasons": [
+            "home_minimal",
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "bent_over_dumbbell_reverse_fly",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Lie chest-down on a bench set to about 30 degrees, toes on the floor, and pick up a light dumbbell in each hand from the floor beside it.",
+        "cues": [
+          "Raise the arms out to the sides in a wide arc",
+          "Keep the elbow bend fixed",
+          "Lower slowly to hanging arms"
+        ],
+        "rom": "From arms hanging under the shoulders to arms level with the body, out to the sides.",
+        "commonError": "Bending the elbows and rowing the dumbbells up.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            15,
+            25
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Chest down on a 30-degree bench",
+        "cues": [
+          "Wide arc to the sides",
+          "Fixed elbow bend",
+          "Slow lowering"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxy: ratio 1 to the bent-over dumbbell reverse fly, the same dumbbell movement without chest support. No registry claim compares the two, so the ratio is a build estimate with confidence low and no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+      }
+    },
+    {
+      "id": "chest_supported_t_bar_row",
+      "name": "Chest Supported T Bar Row",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "6A8D3193",
+        "title": "Chest Supported T Bar Row",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back",
+          "lats"
+        ],
+        "secondary": [
+          "biceps",
+          "rear_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": false,
+      "liftFamily": "row",
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The lever hangs from straight arms, so the upper back is loaded with the shoulder blades spread.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "t_bar_row"
+          ]
+        ],
+        "loadClass": "plate_loaded"
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "A 2.5 kg or 5 lb plate added to the lever."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The chest pad holds the body; a failed rep just lowers the lever to straight arms."
+      },
+      "portable": false,
+      "station": "t_bar_row",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "handle",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Heavy plate-loaded rowing with the chest supported, so the back ends the set; machine and free-weight training grow muscle alike.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-haugen-2023#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "The lats and traps have not been studied for long-length effects, so the value of the stretch under load is a mechanical argument, not tested growth.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Takes heavy loads without lower-back demand, but strength is specific to the lift trained, so it transfers only partly.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-currier-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "grip_intensive",
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "elbows_to_torso_line",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder discomfort at the top of the row",
+          "modify": "Stop when the elbows reach the line of the torso and keep the chest on the pad; a wider or neutral handle may feel better.",
+          "avoid": "Lifting the chest off the pad to drive the lever higher.",
+          "why": "A shorter range is an effective option when pain blocks the full one, and Nippard advises against pushing past comfortable limits.",
+          "noteText": "Elbows only to torso line.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "chest_supported_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "machine_row",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "seated_cable_row",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "one_arm_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "barbell_bent_over_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Load plates on the lever, step onto the foot platform, lie chest-down on the pad and take the handles, lifting the lever off its rest with straight arms.",
+        "cues": [
+          "Keep the chest on the pad",
+          "Pull the handles toward the lower ribs",
+          "Lower until the arms are straight"
+        ],
+        "rom": "From straight arms with the shoulder blades spread to the handles near the lower ribs.",
+        "commonError": "Lifting the chest off the pad to jerk heavy plates up.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          },
+          "strength": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 180
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Chest on the pad, straight arms",
+        "cues": [
+          "Chest stays on the pad",
+          "Handles to lower ribs",
+          "Lower to straight arms"
+        ]
+      }
+    },
+    {
+      "id": "chest_supported_y_raise",
+      "name": "Chest Supported Y Raise (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "F21D5693",
+        "title": "Chest Supported Y Raise (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "shoulders",
+          "secondary": [
+            "upper_back"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back"
+        ],
+        "secondary": [
+          "rear_delts",
+          "side_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "no",
+        "note": "The dumbbells hang straight down at the bottom, where the lower traps are longest, so the stretch is barely loaded.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "adjustable_bench"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The bench holds the body; a failed rep just lowers light dumbbells."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Targets the lower traps, which prone raises work best relative to the upper traps by EMG; light loads suit control more than size.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schory-2016#1",
+            "SRC-kolber-2017#2"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Light single-joint work that trains no main lift; strength is specific to the lift trained.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "overhead_reach"
+      ],
+      "cautions": [
+        {
+          "id": "t_raise_thumbs_up",
+          "region": "shoulder",
+          "complaint": "Shoulder discomfort raising the arms overhead",
+          "modify": "Raise the arms only as high as stays comfortable, or out to the sides in a T, with the thumbs pointing up and light dumbbells.",
+          "avoid": "Forcing the arms to full overhead height with heavy dumbbells.",
+          "why": "Cavaliere cues turning the thumbs out as the arms rise overhead to clear room in the shoulder, and a shorter range is an effective option when pain blocks the full one.",
+          "noteText": "Lighter, or arms out in a T.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2017-after-every-workout#2",
+            "SRC-wolf-2023#6"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2017-after-every-workout#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "chest_supported_reverse_fly",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "face_pull",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "band_pull_apart",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "machine_reverse_fly",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Lie chest-down on a bench set to about 30 degrees, toes on the floor, and pick up a light dumbbell in each hand, thumbs pointing up.",
+        "cues": [
+          "Raise the arms forward and out in a Y",
+          "Draw the shoulder blades down and back",
+          "Lower slowly to hanging arms"
+        ],
+        "rom": "From arms hanging under the shoulders to arms in line with the body in a Y, as high as stays comfortable.",
+        "commonError": "Shrugging the shoulders up toward the ears to lift the weight.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            8,
+            12
+          ],
+          [
+            12,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Chest down, 30-degree bench",
+        "cues": [
+          "Arms up and out in a Y",
+          "Shoulder blades down",
+          "Thumbs point up"
+        ]
+      }
+    },
+    {
+      "id": "dumbbell_shrug",
+      "name": "Shrug (Dumbbell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "ABEC557F",
+        "title": "Shrug (Dumbbell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "traps",
+          "secondary": [
+            "neck"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "traps"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "scapular_elevation",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The dumbbells pull the shoulders down at the bottom, loading the upper traps at their longest; untested for growth.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb per hand."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "A failed rep leaves the dumbbells hanging at the sides; just set them down."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 20,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Direct upper-trap work with the arms free at the sides; by EMG, shrugs drive the upper traps far harder than nearby muscles.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schory-2016#1",
+            "SRC-schoenfeld-2021-iusca#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "A single-joint lift that trains no main lift; strength is specific to the lift trained.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 1,
+        "neck": 1,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "grip_intensive",
+        "axial_load",
+        "neck_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "lighter_straight_up_chin_level",
+          "region": "neck",
+          "complaint": "Neck or upper-trap discomfort when shrugging",
+          "modify": "Use less weight, lift the shoulders straight up toward the ears and lower slowly, keeping the chin level.",
+          "avoid": "Jerking heavy weights up or rolling the shoulders in circles.",
+          "why": "The load on a sore region may matter more than the exercise itself, so a lighter, controlled shrug keeps the traps trained while the neck settles.",
+          "noteText": "Lighter, straight up, chin level.",
+          "confidence": "low",
+          "sources": [
+            "SRC-tung-2024#3",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "straps_wrists_straight",
+          "region": "wrist",
+          "complaint": "Hand or wrist discomfort from holding heavy weights",
+          "modify": "Use lifting straps or lighter dumbbells, and keep the wrists straight.",
+          "avoid": "Squeezing heavy dumbbells with bent wrists through long sets.",
+          "why": "Straps keep the grip from limiting a heavy pulling set, and changing the technique or swapping the exercise is the advised response when it hurts.",
+          "noteText": "Use straps, wrists straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-pull#1",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "cable_shrug",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "smith_machine_shrug",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "barbell_shrug",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "barbell_shrug",
+          "kind": "related",
+          "ratio": 0.4,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Pick the dumbbells up from the floor with a flat back and stand tall, one at each side, palms facing in, feet hip-width.",
+        "cues": [
+          "Lift the shoulders straight up toward the ears",
+          "Pause briefly at the top",
+          "Lower slowly to a full stretch"
+        ],
+        "rom": "From shoulders fully lowered with straight arms to shoulders raised as high as they go.",
+        "commonError": "Bouncing heavy dumbbells through a tiny range instead of full shrugs.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            12,
+            20
+          ],
+          [
+            8,
+            12
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Dumbbells at sides, palms in",
+        "cues": [
+          "Shoulders straight up",
+          "Pause at the top",
+          "Slow, full lowering"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxy: per dumbbell, 0.4 of the barbell shrug (a pair about 0.8 of the bar). No registry claim compares shrug variants, so the ratio is a build estimate with confidence low and no sources; it is deliberately below the reciprocal of the barbell shrug's 2.0. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+      }
+    },
+    {
+      "id": "face_pull",
+      "name": "Face Pull",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "BE640BA0",
+        "title": "Face Pull",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "shoulders",
+          "secondary": [
+            "biceps"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "rear_delts"
+        ],
+        "secondary": [
+          "upper_back"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The high cable pulls the arms forward at the start, loading the rear delts at a moderate stretch.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on a typical weight stack, 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The rope can be let go safely; a failed rep just returns the cable."
+      },
+      "portable": false,
+      "station": "cable_station",
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "handle",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Cavaliere's shoulder-balance staple for rear delts, mid traps and rotator cuff; light loads make it a balance tool more than a size builder.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2017-after-every-workout#3",
+            "SRC-cavaliere-2019-face-pull#3",
+            "SRC-nippard-2023-5levels#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2017-after-every-workout#3"
+            },
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2019-face-pull#3"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Prospectively, external-rotation strength did not predict overuse shoulder injury, so the injury-prevention case for face pulls is untested.",
+            "sources": [
+              "SRC-andersson-2018#1"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint work does not train a main lift, and strength is specific to the lift trained.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [
+        {
+          "id": "lighter_load_pause",
+          "region": "shoulder",
+          "complaint": "Shoulder discomfort during face pulls",
+          "modify": "Use a lighter load you can hold for a second at the face, and stop the turn-out before it becomes uncomfortable.",
+          "avoid": "Heaving a heavy stack with a backward lean, a low pulley or an overhand grip.",
+          "why": "Cavaliere wants a load heavy enough to squeeze and hold but never one that needs momentum or a backward lean, calls a low anchor unsafe for the shoulders and says an overhand grip turns the arm in as it rises; the band study's authors flagged that turned-in position too, and a shorter range is an effective option when pain blocks the full one.",
+          "noteText": "Lighter, pause, comfortable range.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2019-face-pull#2",
+            "SRC-cavaliere-2019-face-pull#1",
+            "SRC-fukunaga-2022#1",
+            "SRC-wolf-2023#6"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2019-face-pull#2"
+            },
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2019-face-pull#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "band_pull_apart",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "machine_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "chest_supported_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set a rope on a pulley above head height, take it underhand with the thumbs pointing back, and step back until the arms are straight.",
+        "cues": [
+          "Pull the rope toward the nose, hands apart",
+          "Finish with the thumbs pointing behind you",
+          "Keep the elbows no higher than the shoulders"
+        ],
+        "rom": "From straight arms toward the pulley to the hands beside the face with the shoulders turned out.",
+        "commonError": "Leaning back to heave a weight that is too heavy.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            15,
+            25
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Rope above head height, underhand",
+        "cues": [
+          "Pull toward the nose",
+          "Thumbs end pointing back",
+          "Elbows below shoulders"
+        ]
+      }
+    },
+    {
+      "id": "inverted_row",
+      "name": "Inverted Row",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "425805F4",
+        "title": "Inverted Row",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back",
+          "lats"
+        ],
+        "secondary": [
+          "biceps",
+          "rear_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Body weight pulls the shoulder blades apart at the bottom; the lats get little tension there.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "rack",
+            "smith_machine"
+          ],
+          [
+            "barbell",
+            "smith_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.7,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then lower the bar so the body hangs closer to horizontal."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The heels stay on the floor; a failed rep just lowers the body to straight arms."
+      },
+      "portable": false,
+      "station": "rack",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Effective when taken close to failure and made harder by lowering the bar, but body weight caps the load for strong lifters.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Body weight caps the load well below the heavy loading that builds maximal strength.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-currier-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "elbows_to_torso_line",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder discomfort at the top of the pull",
+          "modify": "Pull until the elbows reach the line of the torso rather than touching the bar, or raise the bar to take some body weight off.",
+          "avoid": "Letting the shoulders roll forward to reach the bar with the chest.",
+          "why": "A shorter range is an effective option when pain blocks the full one, and Nippard advises against pushing past comfortable limits.",
+          "noteText": "Elbows only to torso line.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "knees_bent_feet_flat",
+          "region": "lower_back",
+          "complaint": "Lower-back discomfort holding the body straight",
+          "modify": "Bend the knees with the feet flat on the floor, which shortens the body and lightens the hold, or raise the bar.",
+          "avoid": "Letting the hips sag while holding a long, straight body.",
+          "why": "A long straight body makes the trunk hold a plank under load; bending the knees keeps the row while asking less of the lower back.",
+          "noteText": "Knees bent, feet flat.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-tung-2024#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "chest_supported_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_bent_over_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "suspension_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "one_arm_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "suspension_row",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Set a bar at about waist height in a rack or Smith machine, lie under it and hang with straight arms, heels on the floor and the body straight.",
+        "cues": [
+          "Keep the body in one straight line",
+          "Pull the chest toward the bar",
+          "Lower until the arms are straight"
+        ],
+        "rom": "From straight arms to the chest near the bar, without the hips sagging.",
+        "commonError": "Letting the hips sag so the chest never reaches the bar.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            6,
+            10
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bar at waist height, body straight",
+        "cues": [
+          "Body in one line",
+          "Chest to the bar",
+          "Lower to straight arms"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. bodyweightFraction 0.7 is a direct measurement, not a segment-mass estimate: SRC-vural-2023#1 (verified) found the arms carried 69.49 % of body weight in a 90-degree hold and 73.38 % during repetitions of a strap inverted row with the straps vertical, the body straight and the feet on the floor, the same supports as a bar inverted row with the heels down; their mean is 71.4 %, stored as 0.7. It holds for the coached waist-height bar, where the body hangs close to horizontal: a higher bar makes the body more upright and puts less weight on the arms (SRC-melrose-2015#1, verified, low: 68 % at 60 degrees and 53 % at 45 degrees from vertical in a strap lean-back), and bent knees also lower it. Variant proxy to suspension_row: the same movement on straps, ratio 1 on the system-load scale (fraction times body weight); no study compares the two, so confidence is low."
+      }
+    },
+    {
+      "id": "kettlebell_gorilla_row",
+      "name": "Gorilla Row (Kettlebell)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "05487216",
+        "title": "Gorilla Row (Kettlebell)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "kettlebell",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back",
+          "lats"
+        ],
+        "secondary": [
+          "biceps",
+          "rear_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": true,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Each rep lifts the bell from the floor, so the upper back is loaded at length only as the bell breaks from a dead stop.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "kettlebell",
+        "requires": [
+          [
+            "kettlebells"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 2,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "moderate",
+      "stability": "low",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 2,
+        "lb": 3,
+        "basis": "The smallest gap between common bells: 2 kg (4, 6, 8 kg) or 3 lb (50 to 53 lb); heavier bells jump 4 kg or more."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Failing reps in the wide bent-over stance tend to twist the torso; end sets with a rep or two left."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "stance",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "A solid row for kettlebell-only setups, but coarse bell jumps and the bent-over stance limit how hard the back can be pushed.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#3",
+            "SRC-haugen-2023#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Bell weights jump in large steps and cap the load, so it cannot build maximal rowing strength the way a barbell can.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 2,
+        "hip": 1,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hinge",
+        "grip_intensive",
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "lighter_bells_no_twist",
+          "region": "lower_back",
+          "complaint": "Lower-back discomfort in the bent-over stance",
+          "modify": "Use lighter bells, bend the knees more so the hinge is shorter, keep the hips and torso square, or switch to a one-arm row supported on a bench.",
+          "avoid": "Twisting the torso to swing the bell up, or rounding the lower back to reach the bells.",
+          "why": "The stance makes the lower back hold the torso for the whole set while each pull tries to twist it. Norton trains around pain by finding a version that does not make it worse and building back gradually.",
+          "noteText": "Lighter bells, shorter hinge.",
+          "confidence": "low",
+          "sources": [
+            "SRC-norton-2024-foundmyfitness#10",
+            "SRC-bonilla-2022#3",
+            "SRC-tung-2024#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#10"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Spinal loading did not consistently raise or prolong nonspecific low-back pain in a scoping review, so a back that tolerates the stance need not avoid it.",
+            "sources": [
+              "SRC-debruin-2024#1"
+            ]
+          }
+        },
+        {
+          "id": "elbow_to_torso_line",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder discomfort at the top of the row",
+          "modify": "Stop when the elbow reaches the line of the torso and use a lighter bell.",
+          "avoid": "Yanking the bell high behind the body with the shoulder rolling forward.",
+          "why": "A shorter range is an effective option when pain blocks the full one, and Nippard advises against pushing past comfortable limits.",
+          "noteText": "Elbow only to torso line.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "one_arm_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_bent_over_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "chest_supported_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "barbell_bent_over_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "one_arm_dumbbell_row",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Place two kettlebells between the feet, take a wide stance, bend the knees and hinge forward with a flat back, a hand on each bell.",
+        "cues": [
+          "Row one bell to the hip while pressing into the other",
+          "Keep the hips and shoulders square",
+          "Set the bell down softly, then switch sides"
+        ],
+        "rom": "From the bell resting on the floor to the hand beside the hip, one side at a time.",
+        "commonError": "Twisting the torso to swing the bell up.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            6,
+            10
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Wide stance, hinge, bells between feet",
+        "cues": [
+          "Bell to the hip",
+          "Press into the other bell",
+          "Hips and torso square"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxy: per bell, 0.9 of the one-arm dumbbell row per side (no bench support, so a little less). No registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted), so the ratio is a build estimate with confidence low and no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+      }
+    },
+    {
+      "id": "machine_reverse_fly",
+      "name": "Rear Delt Reverse Fly (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "D8281C62",
+        "title": "Rear Delt Reverse Fly (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "shoulders",
+          "secondary": [
+            "upper_back"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "rear_delts"
+        ],
+        "secondary": [
+          "upper_back"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "shoulder_horizontal_abduction",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The machine resists from the start with the hands together in front, loading the rear delts lengthened.",
+        "sources": [
+          "SRC-pedrosa-2026#1"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "pec_deck"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on a typical weight stack, 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The stack lowers itself and the seat holds the body; a failed rep is safe."
+      },
+      "portable": false,
+      "station": "pec_deck",
+      "repsCap": 25,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "The most stable rear-delt isolation, easy to take close to failure; isolation covers what compound pulls can under-train.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-5levels#1",
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-haugen-2023#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "By EMG, compound pulls also activate the rear delts strongly, so isolation work may matter less than practice suggests.",
+            "sources": [
+              "SRC-rabello-2024#1"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Single-joint work does not train a main lift, and strength is specific to the lift trained.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [],
+      "cautions": [
+        {
+          "id": "stop_short_of_body_line",
+          "region": "shoulder",
+          "complaint": "Shoulder discomfort at the end of the fly",
+          "modify": "Stop a little short of the body line and use a lighter stack weight; neutral handles, where the machine has them, may feel better.",
+          "avoid": "Pulling the arms back to or past the line of the body.",
+          "why": "A shorter range is an effective option when pain blocks the full one, Nippard advises against pushing past comfortable limits, and changing the technique is the advised response to discomfort.",
+          "noteText": "Stop short of body line, lighter.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "cable_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "chest_supported_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "face_pull",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "band_pull_apart",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "bent_over_dumbbell_reverse_fly",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Sit facing the pad of the pec deck, set the handles to the rear position and the seat so they are at shoulder height, and hold them with straight arms.",
+        "cues": [
+          "Sweep the arms back in a wide arc",
+          "Keep a soft, fixed elbow bend",
+          "Return slowly until the hands meet in front"
+        ],
+        "rom": "From hands together in front of the chest to arms level with the body, out to the sides.",
+        "commonError": "Shrugging the shoulders up so the upper traps take over.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              12,
+              20
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            15,
+            25
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Face the pad, handles at shoulders",
+        "cues": [
+          "Sweep arms back wide",
+          "Fixed elbow bend",
+          "Slow return"
+        ]
+      }
+    },
+    {
+      "id": "machine_row",
+      "name": "Seated Row (Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "1DF4A847",
+        "title": "Seated Row (Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back",
+          "lats"
+        ],
+        "secondary": [
+          "biceps",
+          "rear_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The handles pull the arms forward with the chest on the pad, loading the upper back with the shoulder blades spread.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "machine",
+        "requires": [
+          [
+            "row_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on a typical weight stack, 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The chest pad holds the body and the stack lowers itself; a failed rep is safe."
+      },
+      "portable": false,
+      "station": "row_machine",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "handle",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "The most stable row: easy to learn and safe to take close to failure, and machines grow muscle as well as free weights.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-haugen-2023#3",
+            "SRC-iversen-2021#21"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Builds rowing strength, but strength is specific to the lift trained, so it transfers only partly to free-weight rows.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "elbows_to_torso_line",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder discomfort at the end of the pull",
+          "modify": "Set the seat so the handles are at mid-chest, stop when the elbows reach the line of the torso and keep the chest on the pad.",
+          "avoid": "Leaning back off the pad to drive the elbows far behind the body.",
+          "why": "A shorter range is an effective option when pain blocks the full one, and Nippard advises against pushing past comfortable limits.",
+          "noteText": "Elbows only to torso line.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "chest_supported_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "seated_cable_row_v_grip",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "one_arm_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "barbell_bent_over_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Set the seat so the handles line up with mid-chest and the chest pad lets the arms reach straight forward; sit tall with the feet planted.",
+        "cues": [
+          "Keep the chest on the pad",
+          "Drive the elbows back",
+          "Let the arms reach forward slowly"
+        ],
+        "rom": "From arms reaching forward with the shoulder blades spread to the handles beside the ribs.",
+        "commonError": "Leaning back off the chest pad to finish each rep.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Handles at mid-chest, chest on pad",
+        "cues": [
+          "Chest stays on the pad",
+          "Elbows drive back",
+          "Slow reach forward"
+        ]
+      }
+    },
+    {
+      "id": "one_arm_dumbbell_row",
+      "name": "Dumbbell Row",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "F1E57334",
+        "title": "Dumbbell Row",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "dumbbell",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats",
+          "upper_back"
+        ],
+        "secondary": [
+          "biceps",
+          "rear_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": true,
+      "liftFamily": "row",
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The dumbbell hangs from a straight arm, so the shoulder blade is pulled forward under load at the bottom.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "dumbbell",
+        "requires": [
+          [
+            "dumbbells"
+          ],
+          [
+            "flat_bench",
+            "household_surface"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "The next dumbbell up, usually 2.5 kg or 5 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The free hand and knee support the body; a failed rep just lowers the dumbbell."
+      },
+      "portable": true,
+      "station": null,
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "A supported one-arm row with a long reach; Nippard puts a row in every pull day, and consensus favours loading muscles long.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-nippard-2023-pull#3",
+            "SRC-wolf-2025#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-pull#3"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "The lats and traps have not been studied for long-length effects, so the value of the stretch under load is a mechanical argument, not tested growth.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Heavy single-arm loads build rowing strength, but strength is specific to the lift and to one-arm versus two-arm work.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-kassiano-2025-unilateral#2",
+            "SRC-haugen-2023#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "grip_intensive",
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "elbow_to_torso_line",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder discomfort at the top of the row",
+          "modify": "Stop when the elbow reaches the line of the torso and keep the shoulder from rolling forward.",
+          "avoid": "Yanking the dumbbell high behind the body.",
+          "why": "A shorter range is an effective option when pain blocks the full one, and Nippard advises against pushing past comfortable limits.",
+          "noteText": "Elbow only to torso line.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "hips_square_no_twist",
+          "region": "lower_back",
+          "complaint": "Lower-back discomfort while bent over the bench",
+          "modify": "Keep the hips square with the free hand pressing into the bench, use a lighter dumbbell, or switch to the chest-supported row.",
+          "avoid": "Twisting the torso open to heave the dumbbell up.",
+          "why": "Twisting under a heavy dumbbell loads the lower back; staying square, or supporting the chest, keeps the work on the back muscles.",
+          "noteText": "Lighter dumbbell, hips square.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-tung-2024#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "chest_supported_dumbbell_row",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "seated_cable_row_v_grip",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "band_bent_over_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "barbell_bent_over_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "barbell_bent_over_row",
+          "kind": "related",
+          "ratio": 0.45,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Put one knee and the same-side hand on a flat bench, plant the other foot wide, and pick the dumbbell up from the floor with the free hand.",
+        "cues": [
+          "Pull the elbow back toward the hip",
+          "Keep the hips and shoulders square",
+          "Let the arm reach straight down at the bottom"
+        ],
+        "rom": "From a straight arm with the shoulder blade drawn forward to the dumbbell beside the lower ribs.",
+        "commonError": "Twisting the torso open to heave the dumbbell up.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Knee and hand on bench, back flat",
+        "cues": [
+          "Elbow toward the hip",
+          "Hips square",
+          "Long reach at the bottom"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxy: one-arm dumbbell row e1RM per side taken as 0.45 of the barbell row e1RM. No registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted), so the ratio is a build estimate with confidence low and no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+      }
+    },
+    {
+      "id": "seated_cable_row",
+      "name": "Seated Cable Row - Bar Grip",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "F1D60854",
+        "title": "Seated Cable Row - Bar Grip",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back",
+          "lats"
+        ],
+        "secondary": [
+          "biceps",
+          "rear_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The cable pulls the arms and shoulder blades forward at the start, loading the upper back stretched.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "pulldown_row_station",
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on a typical weight stack, 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The handle can be returned to the stack under control; a failed rep is safe."
+      },
+      "portable": false,
+      "station": "pulldown_row_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "handle",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Steady cable tension and quick pin changes; Nippard puts a row in every pull day, and cables grow muscle like free weights.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-nippard-2023-pull#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-pull#3"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Builds rowing strength, but strength is specific to the lift trained, so it transfers only partly to heavy free-weight rows.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "elbows_to_torso_line",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder discomfort at the end of the pull",
+          "modify": "Stop when the elbows reach the line of the torso, and sit tall instead of leaning back to finish.",
+          "avoid": "Leaning back to drive the elbows far behind the body.",
+          "why": "A shorter range is an effective option when pain blocks the full one, and Nippard advises against pushing past comfortable limits.",
+          "noteText": "Elbows only to torso line.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "sit_tall_no_rocking",
+          "region": "lower_back",
+          "complaint": "Lower-back discomfort when rowing seated",
+          "modify": "Sit tall with the knees slightly bent, keep the torso nearly still and use a lighter stack weight.",
+          "avoid": "Rocking far forward to reach and far back to pull.",
+          "why": "Rocking makes the lower back move the load on every rep; a still, upright torso keeps the work on the back muscles.",
+          "noteText": "Lighter weight, no rocking.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-tung-2024#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "seated_cable_row_v_grip",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "chest_supported_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "one_arm_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "barbell_bent_over_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "seated_cable_row_v_grip",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Attach a straight bar to the low pulley, sit with the feet on the platform and the knees slightly bent, and take the bar with an overhand grip.",
+        "cues": [
+          "Sit tall and keep the torso nearly still",
+          "Pull the bar to the lower ribs",
+          "Let the arms reach forward slowly"
+        ],
+        "rom": "From arms reaching forward with the shoulder blades spread to the bar at the lower ribs.",
+        "commonError": "Leaning far back to move the weight instead of pulling with the back.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Bar on low pulley, sit tall",
+        "cues": [
+          "Torso nearly still",
+          "Bar to lower ribs",
+          "Slow reach forward"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Mapped to Seated Cable Row - Bar Grip (F1D60854), the most common built-in seated cable row (priority 10 in Hevy's public web library, against 0 for the V-grip template the candidate named); the V grip is kept as seated_cable_row_v_grip. Related proxy to seated_cable_row_v_grip: the same station and pull with another handle, ratio 1. A handle change is not another loading tool, so it is not a variant (STR 2.9), and no study compares handles on the cable row, so the engine applies the related margin (15 %) and confidence low."
+      }
+    },
+    {
+      "id": "seated_cable_row_v_grip",
+      "name": "Seated Cable Row - V Grip (Cable)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "0393F233",
+        "title": "Seated Cable Row - V Grip (Cable)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back",
+          "lats"
+        ],
+        "secondary": [
+          "biceps",
+          "rear_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The cable pulls the arms and shoulder blades forward at the start, loading the upper back stretched.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "pulldown_row_station",
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on a typical weight stack, 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The handle can be returned to the stack under control; a failed rep is safe."
+      },
+      "portable": false,
+      "station": "pulldown_row_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "handle",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "A neutral close-grip cable row; Nippard says varying grips across sets likely helps back growth, and cables grow muscle like free weights.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-nippard-2023-pull#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-pull#3"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Builds rowing strength, but strength is specific to the lift trained, so it transfers only partly to heavy free-weight rows.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "elbows_to_torso_line",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder discomfort at the end of the pull",
+          "modify": "Stop when the elbows reach the line of the torso, keep the elbows close to the body and sit tall.",
+          "avoid": "Leaning back to drive the elbows far behind the body.",
+          "why": "A shorter range is an effective option when pain blocks the full one, and Nippard advises against pushing past comfortable limits.",
+          "noteText": "Elbows only to torso line.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "sit_tall_no_rocking",
+          "region": "lower_back",
+          "complaint": "Lower-back discomfort when rowing seated",
+          "modify": "Sit tall with the knees slightly bent, keep the torso nearly still and use a lighter stack weight.",
+          "avoid": "Rocking far forward to reach and far back to pull.",
+          "why": "Rocking makes the lower back move the load on every rep; a still, upright torso keeps the work on the back muscles.",
+          "noteText": "Lighter weight, no rocking.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-tung-2024#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "chest_supported_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "one_arm_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "band_bent_over_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "seated_cable_row",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Attach a V handle to the low pulley, sit with the feet on the platform and the knees slightly bent, and hold the handle with the palms facing.",
+        "cues": [
+          "Sit tall and keep the torso nearly still",
+          "Pull the handle to the stomach, elbows close",
+          "Let the arms reach forward slowly"
+        ],
+        "rom": "From arms reaching forward with the shoulder blades spread to the handle touching the stomach.",
+        "commonError": "Leaning far back to move the weight instead of pulling with the back.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ],
+          [
+            10,
+            15
+          ]
+        ]
+      },
+      "note": {
+        "setup": "V handle on low pulley, sit tall",
+        "cues": [
+          "Torso nearly still",
+          "Handle to the stomach",
+          "Slow reach forward"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Added: the candidate list mapped its seated cable row to this V-grip template, while seated_cable_row now holds the more common bar-grip template; this entry keeps V-grip history attributed and gives the straight-bar rows a neutral-grip, wrist-friendlier swap. Related proxy to seated_cable_row: the same station and pull with another handle, ratio 1. A handle change is not another loading tool, so it is not a variant (STR 2.9), and no study compares handles on the cable row, so the engine applies the related margin (15 %) and confidence low."
+      }
+    },
+    {
+      "id": "smith_machine_shrug",
+      "name": "Shrug (Smith Machine)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "742E5BD5",
+        "title": "Shrug (Smith Machine)",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "traps",
+          "secondary": [
+            "neck"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "traps"
+        ],
+        "secondary": [],
+        "emphasis": []
+      },
+      "movementPattern": "scapular_elevation",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "yes",
+        "note": "The bar pulls the shoulders down at the bottom, loading the upper traps at their longest; untested for growth.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "smith",
+        "requires": [
+          [
+            "smith_machine"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "high",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, one on each side, usually 1.25 kg or 2.5 lb each."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The bar runs on fixed rails and hooks onto the nearest peg with a turn of the wrists."
+      },
+      "portable": false,
+      "station": "smith_machine",
+      "repsCap": 20,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Direct upper-trap work on a fixed path in small steps; by EMG, shrugs drive the upper traps far harder than nearby muscles.",
+          "confidence": "low",
+          "sources": [
+            "SRC-schory-2016#1",
+            "SRC-haugen-2023#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "A single-joint lift that trains no main lift; strength is specific to the lift trained.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 0,
+        "wrist": 1,
+        "neck": 1,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "grip_intensive",
+        "axial_load",
+        "neck_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "lighter_straight_up_chin_level",
+          "region": "neck",
+          "complaint": "Neck or upper-trap discomfort when shrugging",
+          "modify": "Use less weight, lift the shoulders straight up toward the ears and lower slowly, keeping the chin level.",
+          "avoid": "Jerking heavy weights up or rolling the shoulders in circles.",
+          "why": "The load on a sore region may matter more than the exercise itself, so a lighter, controlled shrug keeps the traps trained while the neck settles.",
+          "noteText": "Lighter, straight up, chin level.",
+          "confidence": "low",
+          "sources": [
+            "SRC-tung-2024#3",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "straps_wrists_straight",
+          "region": "wrist",
+          "complaint": "Hand or wrist discomfort from holding heavy weights",
+          "modify": "Use lifting straps or fewer plates, and keep the wrists straight.",
+          "avoid": "Squeezing a heavy bar with bent wrists through long sets.",
+          "why": "Straps keep the grip from limiting a heavy pulling set, and changing the technique or swapping the exercise is the advised response when it hurts.",
+          "noteText": "Use straps, wrists straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-pull#1",
+            "SRC-bonilla-2022#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "dumbbell_shrug",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "cable_shrug",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "barbell_shrug",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "barbell_shrug",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Set the Smith bar at mid-thigh height, stand close facing it, grip just outside the thighs and unrack it with a turn of the wrists, arms straight.",
+        "cues": [
+          "Lift the shoulders straight up toward the ears",
+          "Pause briefly at the top",
+          "Lower slowly to a full stretch"
+        ],
+        "rom": "From shoulders fully lowered with straight arms to shoulders raised as high as they go.",
+        "commonError": "Bouncing a heavy bar through a tiny range instead of full shrugs.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              10,
+              15
+            ],
+            "rir": [
+              0,
+              2
+            ],
+            "restSec": 60
+          },
+          "strength": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 60
+          }
+        },
+        "rangeAlternatives": [
+          [
+            12,
+            20
+          ],
+          [
+            8,
+            12
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Smith bar at mid-thigh, stand close",
+        "cues": [
+          "Shoulders straight up",
+          "Pause at the top",
+          "Slow, full lowering"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Added (candidate finding F01): scapular_elevation had exactly three options and one minimal-kit witness; this adds a fourth option and the Smith class. Proxy: ratio 1 to the barbell shrug, the same movement on a free bar; Smith bars vary in weight, and no registry claim compares the two, so confidence is low and there are no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+      }
+    },
+    {
+      "id": "suspension_row",
+      "name": "Low Row (Suspension)",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "8A2E6481",
+        "title": "Low Row (Suspension)",
+        "type": "reps_only",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "suspension",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back",
+          "lats"
+        ],
+        "secondary": [
+          "biceps",
+          "rear_delts"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "Body weight pulls the shoulder blades apart at arm's length; the lats get little tension there.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "suspension",
+        "requires": [
+          [
+            "suspension_trainer"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.53,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "low",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: add reps, then walk the feet forward so the body leans back further."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The feet stay on the floor; a failed rep just lowers the body to straight arms."
+      },
+      "portable": false,
+      "station": "suspension_trainer",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "stance",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Lean angle sets the load, about half body weight at 45 degrees; near-failure sets grow muscle, but body weight caps the load.",
+          "confidence": "low",
+          "sources": [
+            "SRC-melrose-2015#1",
+            "SRC-currier-2026#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "Body weight caps the load, and unstable straps rule out heavy, measured progression.",
+          "confidence": "low",
+          "sources": [
+            "SRC-currier-2026#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 0,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "elbows_to_torso_lean_less",
+          "region": "shoulder",
+          "complaint": "Front-of-shoulder discomfort at the top of the pull",
+          "modify": "Stop when the elbows reach the line of the torso, before the hands reach the ribs, and step the feet back to lean less.",
+          "avoid": "Pulling the elbows far behind the body with the shoulders rolling forward.",
+          "why": "A shorter range is an effective option when pain blocks the full one, and Nippard advises against pushing past comfortable limits.",
+          "noteText": "Elbows only to torso line.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2020-rom#1",
+            "SRC-melrose-2015#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "stand_more_upright",
+          "region": "lower_back",
+          "complaint": "Lower-back discomfort holding the leaning body straight",
+          "modify": "Step the feet back so the body is more upright, which lightens the hold, and keep the body in one line.",
+          "avoid": "Letting the hips sag while leaning far back.",
+          "why": "Leaning further back puts more body weight on the arms and asks more of the trunk; a more upright lean keeps the row while asking less of the lower back.",
+          "noteText": "Lean back less, body straight.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-tung-2024#3",
+            "SRC-melrose-2015#1"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "inverted_row",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
+          "entryId": "chest_supported_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "machine_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "one_arm_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_bent_over_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "inverted_row",
+          "kind": "variant",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Anchor the straps overhead, hold the handles, stand with the feet under the anchor and lean back on straight arms until the body is at about 45 degrees.",
+        "cues": [
+          "Keep the body in one straight line",
+          "Pull the hands to the ribs",
+          "Lower until the arms are straight"
+        ],
+        "rom": "From straight arms to the hands beside the ribs, keeping the hips in line.",
+        "commonError": "Letting the hips sag or bend so the body is not lifted in one piece.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              10
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            6,
+            10
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Lean back 45 degrees, arms straight",
+        "cues": [
+          "Body in one line",
+          "Hands to the ribs",
+          "Lower to straight arms"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. bodyweightFraction 0.53 is a direct measurement: SRC-melrose-2015#1 (verified, low: abstract only, journal not indexed in PubMed) found that leaning back from the feet under the anchor on straight arms put 52.88 % of body mass on the straps at 45 degrees from vertical, stored as 0.53 for the coached 45-degree lean. Leaning further back raises the share (68.08 % at 60 degrees, 79.38 % at 75 degrees), and a strap row with the body parallel to the floor carried 69 to 73 % (SRC-vural-2023#1, verified); standing more upright lowers it (37.44 % at 30 degrees). These are arm's-length start-position shares; bending the arms lowers the share on the straps (SRC-giancotti-2021#1). Variant proxy to inverted_row: the same movement on a bar, ratio 1 on the system-load scale (fraction times body weight); no study compares the two, so confidence is low."
+      }
+    },
+    {
+      "id": "wide_grip_cable_row",
+      "name": "Seated Cable Row - Bar Wide Grip",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "C3BCABB3",
+        "title": "Seated Cable Row - Bar Wide Grip",
+        "type": "weight_reps",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "machine",
+          "primary": "upper_back",
+          "secondary": [
+            "lats",
+            "traps",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "upper_back"
+        ],
+        "secondary": [
+          "lats",
+          "rear_delts",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_horizontal",
+      "unilateral": false,
+      "liftFamily": null,
+      "role": "accessory",
+      "assistance": [],
+      "longLength": {
+        "value": "partial",
+        "note": "The cable pulls the arms forward, loading the upper back and rear delts with the shoulder blades spread.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-pedrosa-2026#5"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "cable",
+        "requires": [
+          [
+            "pulldown_row_station",
+            "cable_station"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": null,
+      "loadModel": "standard",
+      "durationKind": null,
+      "setup": "low",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "low",
+      "smallestStep": {
+        "kg": 5,
+        "lb": 10,
+        "basis": "One plate on a typical weight stack, 5 kg or 10 lb."
+      },
+      "failure": {
+        "lowRisk": true,
+        "note": "The bar can be returned to the stack under control; a failed rep is safe."
+      },
+      "portable": false,
+      "station": "pulldown_row_station",
+      "repsCap": 15,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "handle",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "upper",
+          "rationale": "Varies the grip and angle of pull on a cable, which Nippard says likely helps back growth; machines grow muscle like free weights.",
+          "confidence": "low",
+          "sources": [
+            "SRC-nippard-2023-pull#3",
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-haugen-2023#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-pull#3"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        "strength": {
+          "tier": "middle",
+          "rationale": "Builds rowing strength, but strength is specific to the lift trained, so it transfers only partly to heavy free-weight rows.",
+          "confidence": "moderate",
+          "sources": [
+            "SRC-haugen-2023#1",
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 1,
+        "elbow": 1,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 1,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "elbow_flexion_loaded"
+      ],
+      "cautions": [
+        {
+          "id": "elbows_below_shoulder_height",
+          "region": "shoulder",
+          "complaint": "Shoulder discomfort pulling with the elbows out wide",
+          "modify": "Keep the elbows a little below shoulder height and stop when the upper arms reach the line of the torso; a narrower grip may feel better.",
+          "avoid": "Pulling with the elbows above shoulder height or far behind the body.",
+          "why": "After linking lateral raises and upright rows above shoulder height to impingement signs in lifters, researchers advise staying at or below that height; a shorter range is also an effective option when pain blocks the full one.",
+          "noteText": "Elbows only to torso line.",
+          "confidence": "low",
+          "sources": [
+            "SRC-kolber-2014#1",
+            "SRC-kolber-2014#2",
+            "SRC-wolf-2023#6"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        },
+        {
+          "id": "sit_tall_no_rocking",
+          "region": "lower_back",
+          "complaint": "Lower-back discomfort when rowing seated",
+          "modify": "Sit tall with the knees slightly bent, keep the torso nearly still and use a lighter stack weight.",
+          "avoid": "Rocking far forward to reach and far back to pull.",
+          "why": "Rocking makes the lower back move the load on every rep; a still, upright torso keeps the work on the back muscles.",
+          "noteText": "Lighter weight, no rocking.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-tung-2024#3"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "machine_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "seated_cable_row_v_grip",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "chest_supported_dumbbell_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
+          ]
+        },
+        {
+          "entryId": "barbell_bent_over_row",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "harder"
+          ]
+        }
+      ],
+      "proxies": [
+        {
+          "entryId": "seated_cable_row",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": []
+        }
+      ],
+      "coaching": {
+        "setup": "Attach a long straight bar to the low pulley, sit with the feet on the platform and the knees slightly bent, and grip overhand well outside the shoulders.",
+        "cues": [
+          "Sit tall and keep the torso nearly still",
+          "Pull the bar to the lower chest, elbows out",
+          "Let the arms reach forward slowly"
+        ],
+        "rom": "From arms reaching forward with the shoulder blades spread to the bar at the lower chest.",
+        "commonError": "Leaning far back to move the weight instead of pulling with the upper back.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              8,
+              12
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              6,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            6,
+            10
+          ]
+        ]
+      },
+      "note": {
+        "setup": "Wide overhand grip, sit tall",
+        "cues": [
+          "Torso nearly still",
+          "Bar to the lower chest",
+          "Elbows out, below shoulders"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxy: 0.9 of the bar-grip seated cable row on the same station, since a wide, flared-elbow pull usually moves less weight. No registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted), so the ratio is a build estimate with confidence low and no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy. Muscles (fix round 1): rear_delts are secondary, not primary, because no verified registry claim shows the posterior deltoid limiting a wide-grip row and compound rows count as indirect rear-delt work (SRC-nippard-2023-5levels#1), so the plan keeps direct rear-delt isolation; lats stay secondary because the elbows-out path trades shoulder extension for horizontal abduction, an authoring judgement with no registry claim."
+      }
+    }
+  ]
+}
