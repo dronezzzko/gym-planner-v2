@@ -1,6 +1,7 @@
 // Tests for db-validate check V8: note field limits, forbidden characters and Markdown markers from the rules file,
-// and the worst-case trial render within notes.exerciseBudgetChars (DESIGN.md 6a, 10.1, 10.2; REQUIREMENTS R-05-051,
-// R-05-080, R-05-091, R-08-005). Only the trial render needs S4-12's renderer, which V8 loads lazily: while that module
+// and the worst-case trial render within notes.exerciseBudgetChars, the top-set DO line of every main weight_reps
+// entry included (DESIGN.md 6a, 10.1, 10.2; REQUIREMENTS R-05-051, R-05-080, R-05-091, R-08-005; review finding
+// C2-NEW-5). Only the trial render needs S4-12's renderer, which V8 loads lazily: while that module
 // is missing the render may be reported pending, but the length and character rules need no render, so they must fail
 // on their own whatever the renderer's state (R-05-080: the script names each failing entry and check). Expected
 // results come from the design documents, never from the implementation.
@@ -393,5 +394,211 @@ describe('V8: the worst-case trial render fits the budget (R-05-091)', () => {
       e('incline_press_dumbbell').hevy.title = `Incline Bench Press (Dumbbell) ${'with a very long title '.repeat(6)}`.trim();
       e('chest_press_machine').hevy.title = `Chest Press (Machine) ${'with another very long title '.repeat(5)}`.trim();
     });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The top-set DO line belongs to the worst case of every main weight_reps entry, whatever its equipment (C2-NEW-5).
+// DESIGN.md 6a: the role row ("top set: a main entry of type weight_reps, whatever its equipment") and V8 ("the top-set
+// DO line when it is a main weight_reps entry (barbell, Smith machine, machine or free weight)"); 10.2 says the same.
+// [PRO 2.3] gives top_backoff to every main weight_reps lift under a strength goal, and [GEN 2.7] keeps an accessory
+// entry and a main entry of another type on straight sets. So an entry and its accessory twin (the same entry with role
+// accessory) differ in V8's worst case only by the top-set note. The search lengthens one swap title until V8 fails an
+// entry: a main weight_reps entry must fail where its twin still fits, and a main entry the top set does not take must
+// fail exactly where its twin does. The SWAP line carries both titles whole at every compaction level (10.2: a swap name
+// is never dropped), so the note grows by one character per character of the title and the search is exact.
+// ---------------------------------------------------------------------------------------------------------------
+
+const SWAP_TARGETS = ['swap_target_a', 'swap_target_b'];
+/** 10.2: the longest built-in Hevy title, which the 6a limits were chosen to fit on each side of the SWAP line. */
+const LONGEST_BUILTIN_TITLE = 41;
+/** A title longer than the whole budget fails any note that names it. */
+const OVER_BUDGET_TITLE = 400;
+/** The coaching values of the toy main barbell lift, given to every subject so that only equipment and type differ. */
+const MAIN_COACHING = (() => {
+  const { defaults, rangeAlternatives } = entryOf(BASE, 'bench_press_barbell').coaching;
+  return { defaults: clone(defaults), rangeAlternatives: clone(rangeAlternatives), progression: 'double' };
+})();
+
+/** A title of exactly `length` characters. */
+function titleOf(label, length) {
+  const title = `${label} ${'x'.repeat(Math.max(0, length - label.length - 1))}`;
+  assert.equal(title.length, length, `test setup: a ${length}-character title`);
+  return title;
+}
+
+/** The two swap targets: chest-press machines, the first titled with `lengthA` characters, the second with 41. */
+function swapTargets(lengthA) {
+  return SWAP_TARGETS.map((id, i) => {
+    const target = clone(entryOf(BASE, 'chest_press_machine'));
+    target.id = id;
+    target.name = `Swap target ${i + 1}`;
+    target.hevy.templateId = `TOYSWAP${i + 1}`;
+    target.hevy.title = titleOf(`Swap Target ${i + 1}`, i === 0 ? lengthA : LONGEST_BUILTIN_TITLE);
+    target.swaps = [{ entryId: SWAP_TARGETS[1 - i], reasons: ['joint_friendlier'] }];
+    return target;
+  });
+}
+
+/**
+ * A main entry of each equipment class [TAX 2.3], built from the toy entry of that class with the main barbell lift's
+ * coaching (a strength range inside loadReps.strengthReps, as V3 asks of a main lift): `bodyweight_weighted` is the
+ * weighted push-up, a main entry of a type the top set does not take.
+ */
+function mainSubject(kind) {
+  const from = {
+    barbell: 'bench_press_barbell',
+    smith: 'bench_press_barbell',
+    machine: 'chest_press_machine',
+    cable: 'cable_row_v',
+    dumbbell: 'incline_press_dumbbell',
+    kettlebell: 'goblet_squat',
+    bodyweight_weighted: 'push_up',
+  }[kind];
+  const e = clone(entryOf(BASE, from));
+  e.role = 'main';
+  e.coaching = { ...e.coaching, ...clone(MAIN_COACHING) };
+  e.swaps = SWAP_TARGETS.map((entryId) => ({ entryId, reasons: ['joint_friendlier'] }));
+  const rename = (id, title, templateId) => {
+    e.id = id;
+    e.name = title;
+    e.hevy = { ...e.hevy, title, templateId };
+  };
+  if (kind === 'smith') {
+    rename('bench_press_smith', 'Bench Press (Smith Machine)', 'TOYSMITH1');
+    e.equipment = { class: 'smith', requires: [['smith_machine'], ['flat_bench']], loadClass: null };
+    e.hevy.snapshot = { ...e.hevy.snapshot, equipment: 'machine' };
+  } else if (kind === 'kettlebell') {
+    rename('goblet_squat_kettlebell', 'Goblet Squat (Kettlebell)', 'TOYKB1');
+    e.equipment = { class: 'kettlebell', requires: [['kettlebells']], loadClass: null };
+    e.hevy.snapshot = { ...e.hevy.snapshot, equipment: 'kettlebell' };
+    // TAX 2.3: the default kettlebell grids 4, 6, 8, 12, ... kg and 10 to 50 by 5, 53, 62, 70 lb; their smallest gaps.
+    e.smallestStep = { kg: 2, lb: 3, basis: 'the next bell minus the current one' };
+  } else if (kind === 'bodyweight_weighted') {
+    rename('push_up_weighted', 'Push Up (Weighted)', 'TOYWPU1');
+    e.hevy.type = 'bodyweight_weighted';
+    // TAX 2.3: added_load, min 0, step 1.25 kg or 2.5 lb.
+    e.smallestStep = { kg: 1.25, lb: 2.5, basis: 'the smallest plate' };
+  }
+  return e;
+}
+const accessoryTwin = (entry) => ({ ...clone(entry), role: 'accessory' });
+
+/** V8 on a toy database of `entry` and the two swap targets, the first titled with `lengthA` characters. */
+async function v8With(entry, lengthA, rules) {
+  const result = await run({ written: writeDb({ entries: [entry, ...swapTargets(lengthA)] }), checks: ['V8'], rules });
+  assert.equal(result.loadError, undefined, `loadDatabase threw: ${result.loadError ? errorText(result.loadError) : ''}`);
+  return result;
+}
+const v8Fails = (result, id) => findProblems(result.report.errors, 'V8', id).length > 0;
+
+/**
+ * True when S4-12's renderer is missing: V8 must then report its render pending (DESIGN.md 14.1), and the render tests
+ * below have nothing more to measure.
+ */
+async function renderPending(entry) {
+  if (RENDERER_PRESENT) return false;
+  const result = await v8With(entry, LONGEST_BUILTIN_TITLE);
+  assert.ok(reportsPending(result.report, 'V8'), `without the renderer V8's render is pending: ${show(result.report)}`);
+  return true;
+}
+
+/** The shortest title of the first swap target at which V8 fails `entry`; it fits at 41 characters and fails at 400. */
+async function failingTitleLength(entry, rules) {
+  let fits = LONGEST_BUILTIN_TITLE;
+  let fails = OVER_BUDGET_TITLE;
+  const first = await v8With(entry, fits, rules);
+  expectNoError(first, ['V8'], entry.id);
+  assert.ok(!reportsPending(first.report, 'V8'), `V8 rendered ${entry.id}: ${show(first.report)}`);
+  expectError(await v8With(entry, fails, rules), 'V8', entry.id);
+  while (fails - fits > 1) {
+    const middle = Math.floor((fits + fails) / 2);
+    if (v8Fails(await v8With(entry, middle, rules), entry.id)) fails = middle;
+    else fits = middle;
+  }
+  return fails;
+}
+
+describe('V8: the top-set DO line is in the worst case of every main weight_reps entry, whatever its equipment (C2-NEW-5)', () => {
+  const WEIGHT_REPS_KINDS = ['barbell', 'smith', 'machine', 'cable', 'dumbbell', 'kettlebell'];
+
+  test('every subject is a valid entry as main and as accessory (V1, V3)', async () => {
+    for (const kind of [...WEIGHT_REPS_KINDS, 'bodyweight_weighted']) {
+      for (const entry of [mainSubject(kind), accessoryTwin(mainSubject(kind))]) {
+        const result = await run({ written: writeDb({ entries: [entry, ...swapTargets(LONGEST_BUILTIN_TITLE)] }), checks: ['V1', 'V3'] });
+        expectNoError(result, ['V1', 'V3'], entry.id);
+      }
+    }
+  });
+
+  for (const kind of WEIGHT_REPS_KINDS) {
+    test(`a main ${kind} entry fails on its top-set note at a swap title its accessory twin still fits`, async () => {
+      const main = mainSubject(kind);
+      if (await renderPending(main)) return;
+      const length = await failingTitleLength(main);
+      const twin = await v8With(accessoryTwin(main), length);
+      expectNoError(twin, ['V8'], main.id);
+      assert.ok(!reportsPending(twin.report, 'V8'), `V8 rendered the twin: ${show(twin.report)}`);
+      expectError(await v8With(accessoryTwin(main), OVER_BUDGET_TITLE), 'V8', main.id);
+    });
+  }
+
+  test('a main bodyweight_weighted entry gets no top-set line: it fails at exactly the title length its accessory twin does', async () => {
+    const main = mainSubject('bodyweight_weighted');
+    if (await renderPending(main)) return;
+    const length = await failingTitleLength(main);
+    expectError(await v8With(accessoryTwin(main), length), 'V8', main.id);
+    expectNoError(await v8With(accessoryTwin(main), length - 1), ['V8'], main.id);
+  });
+
+  // The 6a limits (setup 38, cues 28, caution text 36) with the longest phrases each line can take: three cues, a
+  // caution of a region the entry loads, two-digit ranges at the compound cap of 15, a 3 min 15 s rest.
+  const LIMIT_SETUP = 'Feet planted, shoulder blades squeezed';
+  const LIMIT_CUES = ['Lower under control to chest', 'Press up and a bit backwards', 'Keep both wrists over elbows'];
+  const LIMIT_CAUTION = 'Use a moderate grip, lower it slowly';
+  function atNoteLimits(entry) {
+    assert.deepEqual([LIMIT_SETUP.length, ...LIMIT_CUES.map((c) => c.length), LIMIT_CAUTION.length], [38, 28, 28, 28, 36], 'test setup: 6a limits');
+    const e = clone(entry);
+    e.note = { setup: LIMIT_SETUP, cues: [...LIMIT_CUES] };
+    const caution = clone(e.cautions[0] ?? entryOf(BASE, 'bench_press_barbell').cautions[0]);
+    e.cautions = [{ ...caution, region: 'shoulder', noteText: LIMIT_CAUTION }];
+    assert.ok(e.joints.shoulder >= 1, 'test setup: the caution is of a region the entry loads');
+    e.coaching.defaults = {
+      hypertrophy: { repRange: [10, 15], rir: [1, 2], restSec: 195 },
+      strength: { repRange: [3, 6], rir: [1, 2], restSec: 195 },
+    };
+    e.coaching.rangeAlternatives = [[12, 15]];
+    return e;
+  }
+
+  test('main barbell, Smith machine and machine entries at the 6a limits fit with two 41-character swap titles (10.2: at most 395)', async () => {
+    const smithMachineBench = mainSubject('smith');
+    const machineBench = mainSubject('barbell');
+    Object.assign(machineBench, { id: 'bench_press_machine_toy', name: 'Bench Press (Machine)' });
+    machineBench.equipment = { class: 'machine', requires: [['chest_press_machine']], loadClass: null };
+    machineBench.smallestStep = { kg: 5, lb: 10, basis: 'one plate of the stack' };
+    machineBench.hevy = { ...machineBench.hevy, templateId: 'TOYMBENCH1', title: 'Bench Press (Machine)', snapshot: { ...machineBench.hevy.snapshot, equipment: 'machine' } };
+    for (const entry of [mainSubject('barbell'), smithMachineBench, machineBench, mainSubject('machine')].map(atNoteLimits)) {
+      if (await renderPending(entry)) return;
+      const result = await v8With(entry, LONGEST_BUILTIN_TITLE);
+      expectNoError(result, ['V8'], entry.id);
+      assert.ok(!reportsPending(result.report, 'V8'), `V8 rendered ${entry.id}: ${show(result.report)}`);
+    }
+  });
+
+  test('a main dumbbell entry at the 6a limits fails on its top-set note under 10.2\'s conditions (about 408 with "per dumbbell"), its accessory twin fits', async () => {
+    // 10.2: computed "with a 3 min 15 s rest and a 1.25 kg step"; the toy rules give the top set that rest and the
+    // dumbbells that step.
+    const rules = rulesWith((raw) => {
+      raw.parameters['rx.topBackoff'].value.restSec = [195, 195];
+      raw.parameters['startingLoad.defaultGrids'].value.dumbbell.kg = Array.from({ length: 40 }, (_, i) => (i + 1) * 1.25);
+    });
+    const main = atNoteLimits(mainSubject('dumbbell'));
+    assert.equal(main.implements, 2, 'test setup: loads read "per dumbbell"');
+    if (await renderPending(main)) return;
+    expectError(await v8With(main, LONGEST_BUILTIN_TITLE, rules), 'V8', main.id);
+    const twin = await v8With(accessoryTwin(main), LONGEST_BUILTIN_TITLE, rules);
+    expectNoError(twin, ['V8'], main.id);
+    assert.ok(!reportsPending(twin.report, 'V8'), `V8 rendered the twin: ${show(twin.report)}`);
   });
 });

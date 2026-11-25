@@ -1034,15 +1034,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "pull_up",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Grip the bar palms toward you about shoulder width, hang with straight arms, set the shoulders down and keep the legs still.",
         "cues": [
@@ -1100,7 +1092,7 @@
         "draftedBy": "S3 pull-vertical slice owner (build agent)",
         "reviewedBy": "Not yet reviewed: independent slice review pending",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. bodyweightFraction 0.95 is derived from verified segment-mass claims, not measured for this exercise (no registry source measures the load of a pull-up): the hands stay on the bar or handles and the forearms pivot under them, ending each rep about where they started, so the lift raises the rest of the body. Hand plus forearm per side is 0.61 + 1.62 = 2.23% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 0.56 + 1.38 = 1.94% in the female values (SRC-giraud-2026#1), 2.3% in Clauser's cadaver means and 2.2% in Dempster's adjusted values (SRC-clauser-1969#1, SRC-clauser-1969#2). f = 1 - 2 x share = 0.955, 0.961, 0.954 and 0.956; taken as 0.95, rounded down, the same value on every pull-up and chin-up entry so their variant proxies share one system-load scale. Limits: the tables come from small or older samples (SRC-clauser-1969#3, SRC-otmani-2023#1); Johnson et al. count the whole body mass in a pull-up 1RM (SRC-johnson-2009#1), which would give 1.0; the upper arms rise only about half as far as the trunk, which would give about 0.93 (geometry estimate, unsourced). Muscles: biceps stay secondary although the candidate list made them primary, because the volume evidence the rules follow codes pulldowns and rows as indirect biceps work (SRC-pelland-2024#18) and rows grew the elbow flexors about half as much as curls (SRC-mannarino-2021#1); no registry source measures chin-up biceps growth. Proxy: related pull_up at ratio 1.0, confidence low, no source: no registry source compares chin-up and pull-up loads, so 1.0 is a neutral assumption protected by the 15% related margin and week-one calibration. No chin-up variant entries exist (Chin Up (Assisted) D23C609B and Chin Up (Weighted) 023943F1 are left out to keep the slice focused). Fix round 1 (2026-11-25): the hypertrophy tier no longer credits Jeff Nippard (B1-PV-A-02): SRC-nippard-2023-pull#3 only says every pull day needs a vertical pull, and its article names pulldowns, not pull-ups or chin-ups, so the tier is general practice on SRC-schoenfeld-2021-iusca#4 and SRC-currier-2026#58. The shoulder caution drops the behind-the-neck and high-five text, its sources SRC-bonilla-2022#2 and SRC-kolber-2013#2 and the SRC-kolber-2013#3 dissent (B1-PV-A-03): a palms-up, shoulder-width chin-up is not pulled behind the neck, and those sources are about behind-the-neck pulldowns and presses."
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. bodyweightFraction 0.95 is derived from verified segment-mass claims, not measured for this exercise (no registry source measures the load of a pull-up): the hands stay on the bar or handles and the forearms pivot under them, ending each rep about where they started, so the lift raises the rest of the body. Hand plus forearm per side is 0.61 + 1.62 = 2.23% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 0.56 + 1.38 = 1.94% in the female values (SRC-giraud-2026#1), 2.3% in Clauser's cadaver means and 2.2% in Dempster's adjusted values (SRC-clauser-1969#1, SRC-clauser-1969#2). f = 1 - 2 x share = 0.955, 0.961, 0.954 and 0.956; taken as 0.95, rounded down, the same value on every pull-up and chin-up entry so their variant proxies share one system-load scale. Limits: the tables come from small or older samples (SRC-clauser-1969#3, SRC-otmani-2023#1); Johnson et al. count the whole body mass in a pull-up 1RM (SRC-johnson-2009#1), which would give 1.0; the upper arms rise only about half as far as the trunk, which would give about 0.93 (geometry estimate, unsourced). Muscles: biceps stay secondary although the candidate list made them primary, because the volume evidence the rules follow codes pulldowns and rows as indirect biceps work (SRC-pelland-2024#18) and rows grew the elbow flexors about half as much as curls (SRC-mannarino-2021#1); no registry source measures chin-up biceps growth. No proxies (closing round 1, 2026-11-25, D-028): the related pull_up proxy at ratio 1.0 is removed, because no registry claim compares chin-up and pull-up loads, so its ratio had no source. With only pull-up history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift. No chin-up variant entries exist (Chin Up (Assisted) D23C609B and Chin Up (Weighted) 023943F1 are left out to keep the slice focused). Fix round 1 (2026-11-25): the hypertrophy tier no longer credits Jeff Nippard (B1-PV-A-02): SRC-nippard-2023-pull#3 only says every pull day needs a vertical pull, and its article names pulldowns, not pull-ups or chin-ups, so the tier is general practice on SRC-schoenfeld-2021-iusca#4 and SRC-currier-2026#58. The shoulder caution drops the behind-the-neck and high-five text, its sources SRC-bonilla-2022#2 and SRC-kolber-2013#2 and the SRC-kolber-2013#3 dissent (B1-PV-A-03): a palms-up, shoulder-width chin-up is not pulled behind the neck, and those sources are about behind-the-neck pulldowns and presses."
       }
     },
     {
@@ -1299,15 +1291,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "lat_pulldown",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Attach a close neutral-grip handle, set the thigh pad snug, grip with the palms facing and sit tall with the arms straight overhead.",
         "cues": [
@@ -1365,7 +1349,7 @@
         "draftedBy": "S3 pull-vertical slice owner (build agent)",
         "reviewedBy": "Not yet reviewed: independent slice review pending",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. Proxy: related lat_pulldown at ratio 1.0, confidence low, no source: the same station with another handle; no registry source compares pulldown grips, so 1.0 is a neutral assumption protected by the 15% related margin and week-one calibration. No proxy to the pull-up family: the Johnson et al. 2009 ratio was measured against a standard lat-pull, not a close neutral grip, and proxies are never chained."
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. No proxies (closing round 1, 2026-11-25, D-028): the related lat_pulldown proxy at ratio 1.0 (the same station with another handle) is removed, because no registry claim compares pulldown handles or grips, so its ratio had no source. With only lat_pulldown history this entry gets find-your-working-weight, unless the user reports a lift. No proxy to the pull-up family: the Johnson et al. 2009 ratio was measured against a standard lat-pull, not a close neutral grip, and proxies are never chained."
       }
     },
     {
@@ -1817,15 +1801,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "close_grip_lat_pulldown",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Set the thigh pad snug, take an overhand grip about 1 to 1.5 times shoulder width and sit down with the arms straight overhead and the chest up.",
         "cues": [
@@ -1883,7 +1859,7 @@
         "draftedBy": "S3 pull-vertical slice owner (build agent)",
         "reviewedBy": "Not yet reviewed: independent slice review pending",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. No related proxy from pull_up or weighted_pull_up (fix round 1, 2026-11-25, B2-PV-B-04). The strength design (2.9) limits related proxies to the same pattern and similar equipment, and a stack number is not a body-weight load: the pulldown may run on any cable station, and a 2:1 station doubles the number, which would put a large added load on a hanging lift. The published relation is also weak: the pull-up and lat-pull 1RMs correlated r = 0.78 in men but only r = 0.44 (not significant) in women (SRC-johnson-2009#1), and body-weight pull-up reps did not track lat-pull 1RM in trained men (r = 0.09, SRC-sanchez-moreno-2016#1). With only pull-up history this entry gets find-your-working-weight. Related close_grip_lat_pulldown at ratio 1.0, confidence low, no source: the same station with another handle, and no registry source compares pulldown grips. No proxy to machine_lat_pulldown, assisted_pull_up or single_arm_lat_pulldown: they are, or may be, machines of other stations, whose numbers are not comparable (strength design 2.9)."
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. No related proxy from pull_up or weighted_pull_up (fix round 1, 2026-11-25, B2-PV-B-04). The strength design (2.9) limits related proxies to the same pattern and similar equipment, and a stack number is not a body-weight load: the pulldown may run on any cable station, and a 2:1 station doubles the number, which would put a large added load on a hanging lift. The published relation is also weak: the pull-up and lat-pull 1RMs correlated r = 0.78 in men but only r = 0.44 (not significant) in women (SRC-johnson-2009#1), and body-weight pull-up reps did not track lat-pull 1RM in trained men (r = 0.09, SRC-sanchez-moreno-2016#1). With only pull-up history this entry gets find-your-working-weight. No related close_grip_lat_pulldown proxy either (closing round 1, 2026-11-25, D-028): its ratio of 1.0 had no source, because no registry claim compares pulldown handles or grips, so it is removed and the entry has no proxies; with only close-grip history it also gets find-your-working-weight. No proxy to machine_lat_pulldown, assisted_pull_up or single_arm_lat_pulldown: they are, or may be, machines of other stations, whose numbers are not comparable (strength design 2.9)."
       }
     },
     {
@@ -2387,13 +2363,6 @@
             "SRC-clauser-1969#1",
             "SRC-giraud-2026#1"
           ]
-        },
-        {
-          "entryId": "chin_up",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
         }
       ],
       "coaching": {
@@ -2453,7 +2422,7 @@
         "draftedBy": "S3 pull-vertical slice owner (build agent)",
         "reviewedBy": "Not yet reviewed: independent slice review pending",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. bodyweightFraction 0.95 is derived from verified segment-mass claims, not measured for this exercise (no registry source measures the load of a pull-up): the hands stay on the bar or handles and the forearms pivot under them, ending each rep about where they started, so the lift raises the rest of the body. Hand plus forearm per side is 0.61 + 1.62 = 2.23% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 0.56 + 1.38 = 1.94% in the female values (SRC-giraud-2026#1), 2.3% in Clauser's cadaver means and 2.2% in Dempster's adjusted values (SRC-clauser-1969#1, SRC-clauser-1969#2). f = 1 - 2 x share = 0.955, 0.961, 0.954 and 0.956; taken as 0.95, rounded down, the same value on every pull-up and chin-up entry so their variant proxies share one system-load scale. Limits: the tables come from small or older samples (SRC-clauser-1969#3, SRC-otmani-2023#1); Johnson et al. count the whole body mass in a pull-up 1RM (SRC-johnson-2009#1), which would give 1.0; the upper arms rise only about half as far as the trunk, which would give about 0.93 (geometry estimate, unsourced). Proxies: variants weighted_pull_up (ratio 1, confidence moderate: the same movement, only the belt load differs) and assisted_pull_up (ratio 1, confidence low: the machine's counterweight number depends on its leverage). No related proxy to lat_pulldown (fix round 1, 2026-11-25, B2-PV-B-04). The strength design (2.9) limits related proxies to the same pattern and similar equipment, and a stack number is not a body-weight load: the pulldown may run on any cable station, and a 2:1 station doubles the number, which would put a large added load on a hanging lift. The published relation is also weak: the pull-up and lat-pull 1RMs correlated r = 0.78 in men but only r = 0.44 (not significant) in women (SRC-johnson-2009#1), and body-weight pull-up reps did not track lat-pull 1RM in trained men (r = 0.09, SRC-sanchez-moreno-2016#1). With only pulldown history this entry has no estimate (no_history), and the skill may ask for a reported lift. Related chin_up at ratio 1.0, confidence low, no source: no registry source compares chin-up and pull-up loads, so 1.0 is a neutral assumption. Fix round 1 (2026-11-25): the hypertrophy tier no longer credits Jeff Nippard, as on chin_up (B1-PV-A-02): the article behind SRC-nippard-2023-pull#3 names pulldowns, not pull-ups, as the vertical pull."
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. bodyweightFraction 0.95 is derived from verified segment-mass claims, not measured for this exercise (no registry source measures the load of a pull-up): the hands stay on the bar or handles and the forearms pivot under them, ending each rep about where they started, so the lift raises the rest of the body. Hand plus forearm per side is 0.61 + 1.62 = 2.23% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 0.56 + 1.38 = 1.94% in the female values (SRC-giraud-2026#1), 2.3% in Clauser's cadaver means and 2.2% in Dempster's adjusted values (SRC-clauser-1969#1, SRC-clauser-1969#2). f = 1 - 2 x share = 0.955, 0.961, 0.954 and 0.956; taken as 0.95, rounded down, the same value on every pull-up and chin-up entry so their variant proxies share one system-load scale. Limits: the tables come from small or older samples (SRC-clauser-1969#3, SRC-otmani-2023#1); Johnson et al. count the whole body mass in a pull-up 1RM (SRC-johnson-2009#1), which would give 1.0; the upper arms rise only about half as far as the trunk, which would give about 0.93 (geometry estimate, unsourced). Proxies: variants weighted_pull_up (ratio 1, confidence moderate: the same movement, only the belt load differs) and assisted_pull_up (ratio 1, confidence low: the machine's counterweight number depends on its leverage). No related proxy to lat_pulldown (fix round 1, 2026-11-25, B2-PV-B-04). The strength design (2.9) limits related proxies to the same pattern and similar equipment, and a stack number is not a body-weight load: the pulldown may run on any cable station, and a 2:1 station doubles the number, which would put a large added load on a hanging lift. The published relation is also weak: the pull-up and lat-pull 1RMs correlated r = 0.78 in men but only r = 0.44 (not significant) in women (SRC-johnson-2009#1), and body-weight pull-up reps did not track lat-pull 1RM in trained men (r = 0.09, SRC-sanchez-moreno-2016#1). With only pulldown history this entry has no estimate (no_history), and the skill may ask for a reported lift. No related chin_up proxy (closing round 1, 2026-11-25, D-028): its ratio of 1.0 had no source, because no registry claim compares chin-up and pull-up loads, so it is removed and only the two variants remain; with only chin-up history this entry also has no estimate. Fix round 1 (2026-11-25): the hypertrophy tier no longer credits Jeff Nippard, as on chin_up (B1-PV-A-02): the article behind SRC-nippard-2023-pull#3 names pulldowns, not pull-ups, as the vertical pull."
       }
     },
     {
@@ -2614,15 +2583,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "straight_arm_pulldown",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Attach a rope to a high pulley, hold one end in each hand, step back and hinge forward slightly with the arms straight and the rope taut.",
         "cues": [
@@ -2680,7 +2641,7 @@
         "draftedBy": "S3 pull-vertical slice owner (build agent)",
         "reviewedBy": "Not yet reviewed: independent slice review pending",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. Proxy: related straight_arm_pulldown at ratio 1.0, confidence low, no source: the same station and movement with a bar instead of a rope; no registry source compares the two loads. The joint-friendlier swap is band_lat_pulldown, whose load is lightest at the overhead stretch; this entry is itself one of the lowest-stress lat options in the slice. Fix round 1 (2026-11-25, B2-PV-B-01 and B2-PV-B-02): longLength.note corrected. The cable's moment arm at the shoulder is zero with the arms pointing at the pulley, peaks with the arms about square to the cable (near shoulder height) and falls toward the hips (geometry check, unsourced: at the thighs 16 to 64% of the peak and 15 degrees past the hips 1 to 48% for pulleys 0.3 to 1.2 m ahead of and 0.6 to 1.2 m above the shoulder). The hypertrophy rationale no longer presents the finish past the hips as a benefit: resistance is lowest there."
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. No proxies (closing round 1, 2026-11-25, D-028): the related straight_arm_pulldown proxy at ratio 1.0 (the same station and movement with a bar instead of a rope) is removed, because no registry claim compares the two loads, so its ratio had no source. With only bar history this entry gets find-your-working-weight, unless the user reports a lift. The joint-friendlier swap is band_lat_pulldown, whose load is lightest at the overhead stretch; this entry is itself one of the lowest-stress lat options in the slice. Fix round 1 (2026-11-25, B2-PV-B-01 and B2-PV-B-02): longLength.note corrected. The cable's moment arm at the shoulder is zero with the arms pointing at the pulley, peaks with the arms about square to the cable (near shoulder height) and falls toward the hips (geometry check, unsourced: at the thighs 16 to 64% of the peak and 15 degrees past the hips 1 to 48% for pulleys 0.3 to 1.2 m ahead of and 0.6 to 1.2 m above the shoulder). The hypertrophy rationale no longer presents the finish past the hips as a benefit: resistance is lowest there."
       }
     },
     {
@@ -3101,15 +3062,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "rope_straight_arm_pulldown",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Attach a straight bar to a high pulley, grip it overhand about shoulder width, step back and hinge forward slightly with the arms straight.",
         "cues": [
@@ -3167,7 +3120,7 @@
         "draftedBy": "S3 pull-vertical slice owner (build agent)",
         "reviewedBy": "Not yet reviewed: independent slice review pending",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. Proxy: related rope_straight_arm_pulldown at ratio 1.0, confidence low, no source: the same station and movement with a rope instead of a bar; no registry source compares the two loads. Wrist stress is rated 1 for the overhand straight-bar grip as the hands press down; the rope version, with the wrists free to turn, is rated 0. Fix round 1 (2026-11-25, B2-PV-B-01 and B2-PV-B-02): longLength.note corrected. The cable's moment arm at the shoulder is zero with the arms pointing at the pulley, peaks with the arms about square to the cable (near shoulder height) and falls toward the hips (geometry check, unsourced: at the thighs 16 to 64% of the peak and 15 degrees past the hips 1 to 48% for pulleys 0.3 to 1.2 m ahead of and 0.6 to 1.2 m above the shoulder)."
+        "notes": "Draft record of 2026-11-25: reviewedBy and reviewedAt mark the draft, not a review. No proxies (closing round 1, 2026-11-25, D-028): the related rope_straight_arm_pulldown proxy at ratio 1.0 (the same station and movement with a rope instead of a bar) is removed, because no registry claim compares the two loads, so its ratio had no source. With only rope history this entry gets find-your-working-weight, unless the user reports a lift. Wrist stress is rated 1 for the overhand straight-bar grip as the hands press down; the rope version, with the wrists free to turn, is rated 0. Fix round 1 (2026-11-25, B2-PV-B-01 and B2-PV-B-02): longLength.note corrected. The cable's moment arm at the shoulder is zero with the arms pointing at the pulley, peaks with the arms about square to the cable (near shoulder height) and falls toward the hips (geometry check, unsourced: at the thighs 16 to 64% of the peak and 15 degrees past the hips 1 to 48% for pulleys 0.3 to 1.2 m ahead of and 0.6 to 1.2 m above the shoulder)."
       }
     },
     {

@@ -1,5 +1,7 @@
 // Tests for engine/db/validate.mjs validateDatabase as a whole: the DbReport of DESIGN.md 4.16 (ran, pass, errors,
-// warnings, counts, coverage, mapping), full runs and --checks runs, determinism, V9 (size, a warning only), and one
+// warnings, counts, coverage, mapping), full runs and --checks runs, a complete toy database on which a full run
+// passes and the same run through copies of the validator that lack a lazily loaded module (follow-up F-6b),
+// determinism, V9 (size, a warning only), and one
 // seeded invalid database per failing check from test/fixtures/db/failures.json, run through validateDatabase and
 // through the db-validate script itself (DESIGN.md 13.1, REQUIREMENTS R-05-005, R-05-080). Expected results come from
 // the design documents, never from the implementation.
@@ -10,7 +12,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { loadDatabase, loadTaxonomy } from '../../engine/db/load.mjs';
 import { validateDatabase } from '../../engine/db/validate.mjs';
@@ -382,15 +384,6 @@ describe('validateDatabase: the report', () => {
     assert.equal(typeof report.mapping, 'object');
   });
 
-  const lazySkip = LAZY.length === 0 ? 'the V8 and V10 modules are present, so nothing is pending' : false;
-  test('a full run while a lazily loaded module is missing never passes', { skip: lazySkip }, async () => {
-    const { report } = await run();
-    assert.equal(report.pass, false);
-    for (const check of LAZY) {
-      assert.ok(findProblems(report.errors, check).length > 0 || reportsPending(report, check), `${check} is reported pending or failing`);
-    }
-  });
-
   test('counts give the number of entries (R-05-005)', async () => {
     const { report } = await run({ checks: ['V9'] });
     assert.equal(typeof report.counts, 'object');
@@ -417,6 +410,206 @@ describe('validateDatabase: the report', () => {
     assert.deepEqual(manifest, written.manifest);
     assert.deepEqual(registry, REGISTRY);
   });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// A full run needs every lazily loaded module (follow-up F-6b). DESIGN.md 4.16 "Never: ... report a pass when a check
+// could not run (a check whose dependency has not landed is reported pending, which fails a full run)"; 14.1 (S3-02):
+// V8 and V10 load S4-12's renderer and S4-08's rules loader lazily and report pending until they land. So that this
+// holds whatever the repository holds, the tests build temporary copies of the validator's module graph, one without
+// each lazily loaded module, and run one full run through each and through the validator itself, on a complete toy
+// database: one on which a full run passes, so a copy's failure can only come from the module it lacks.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** DESIGN.md 3 and 14.1: the modules V8 and V10 load lazily. */
+const LAZY_MODULES = { V8: 'engine/notes/render.mjs', V10: 'engine/rules/load.mjs' };
+const VALIDATOR_FILE = 'engine/db/validate.mjs';
+const RELATIVE_SPECIFIERS = [/\bfrom\s*['"](\.{1,2}\/[^'"]+)['"]/g, /\bimport\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g, /\brequire\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g];
+
+/** The repository files that the validator and its lazily loaded modules reach through relative imports and requires. */
+function validatorGraph() {
+  const seen = new Set();
+  const todo = [VALIDATOR_FILE, ...Object.values(LAZY_MODULES)];
+  while (todo.length > 0) {
+    const rel = todo.pop();
+    if (seen.has(rel) || !fs.existsSync(path.join(REPO, rel))) continue;
+    seen.add(rel);
+    if (!rel.endsWith('.mjs')) continue;
+    const text = fs.readFileSync(path.join(REPO, rel), 'utf8');
+    for (const re of RELATIVE_SPECIFIERS) {
+      for (const [, spec] of text.matchAll(re)) todo.push(path.posix.normalize(path.posix.join(path.posix.dirname(rel), spec)));
+    }
+  }
+  return [...seen].sort(compareIds);
+}
+
+/**
+ * A temporary copy of the validator's module graph and the schemas it reads, without the files `without`, imported
+ * from its own folder (so it is a module instance of its own). Returns the copy's engine/db/validate.mjs.
+ */
+async function validatorCopy(without = []) {
+  const root = fs.mkdtempSync(path.join(TMP, 'validator-'));
+  for (const rel of validatorGraph()) {
+    if (without.includes(rel)) continue;
+    fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+    fs.copyFileSync(path.join(REPO, rel), path.join(root, rel));
+  }
+  fs.cpSync(path.join(REPO, 'schemas'), path.join(root, 'schemas'), { recursive: true });
+  for (const rel of without) assert.equal(fs.existsSync(path.join(root, rel)), false, `the copy lacks ${rel}`);
+  return import(pathToFileURL(path.join(root, VALIDATOR_FILE)).href);
+}
+
+/**
+ * A toy database that meets every coverage condition [TAX T11], so a full run on it passes: the toy base, three
+ * entries per pattern and primary set (an isolation pattern takes one primary at a time; another pattern its first
+ * three allowed primaries), of classes dumbbell, cable and machine, the dumbbell one low-skill, joint-friendly (no
+ * stress at all) and available with the minimal kit, each swapping to the next of its three; and a Smith machine and
+ * a kettlebell entry, the first at skill high, for scope S1 and S2.
+ */
+function completeEntries() {
+  const templates = { dumbbell: 'bicep_curl_dumbbell', cable: 'bicep_curl_cable', machine: 'chest_press_machine' };
+  const hevyGroup = new Map(TAXONOMY_RAW.muscles.map((m) => [m.id, m.hevyGroup]));
+  const hevyDefault = new Map(TAXONOMY_RAW.equipmentClasses.map((c) => [c.id, c.hevyDefault]));
+  const noStress = Object.fromEntries(TAXONOMY_RAW.jointRegions.map((region) => [region, 0]));
+  const units = TAXONOMY_RAW.patterns.flatMap((p) =>
+    p.kind === 'isolation' ? p.allowedPrimary.map((m) => ({ pattern: p.id, primary: [m] })) : [{ pattern: p.id, primary: p.allowedPrimary.slice(0, 3) }],
+  );
+  const generated = units.flatMap((unit, u) => {
+    const tag = String(u).padStart(2, '0');
+    const ids = Object.keys(templates).map((cls) => `cov_${tag}_${cls}`);
+    return Object.entries(templates).map(([cls, from], k) => {
+      const e = clone(entryOf(BASE, from));
+      const title = `Toy ${unit.pattern.replaceAll('_', ' ')} ${tag} ${cls}`;
+      Object.assign(e, {
+        id: ids[k],
+        name: title,
+        movementPattern: unit.pattern,
+        unilateral: false,
+        liftFamily: null,
+        role: 'accessory',
+        assistance: [],
+        muscles: { primary: [...unit.primary], secondary: [], emphasis: [] },
+        joints: { ...noStress },
+        tags: [],
+        cautions: [],
+        proxies: [],
+        repsCap: 15,
+        swaps: [{ entryId: ids[(k + 1) % ids.length], reasons: ['joint_friendlier'] }],
+      });
+      e.hevy = {
+        status: 'resolved',
+        templateId: `TOYCOV${tag}${k}`,
+        title,
+        type: 'weight_reps',
+        verifiedAt: '2026-11-20',
+        snapshot: { equipment: hevyDefault.get(cls), primary: hevyGroup.get(unit.primary[0]), secondary: [] },
+        aliases: [],
+        reviewOk: [],
+      };
+      e.coaching.defaults = { hypertrophy: { repRange: [8, 12], rir: [1, 2], restSec: 90 }, strength: { repRange: [5, 8], rir: [1, 2], restSec: 120 } };
+      e.coaching.rangeAlternatives = [];
+      return e;
+    });
+  });
+  const smith = clone(entryOf(BASE, 'bench_press_barbell'));
+  Object.assign(smith, { id: 'bench_press_smith', name: 'Bench Press (Smith Machine)', skill: 'high' });
+  smith.equipment = { class: 'smith', requires: [['smith_machine'], ['flat_bench']], loadClass: null };
+  smith.hevy = { ...smith.hevy, templateId: 'TOYSMITH1', title: 'Bench Press (Smith Machine)', snapshot: { ...smith.hevy.snapshot, equipment: 'machine' } };
+  const kettlebell = clone(entryOf(BASE, 'goblet_squat'));
+  Object.assign(kettlebell, { id: 'goblet_squat_kettlebell', name: 'Goblet Squat (Kettlebell)' });
+  kettlebell.equipment = { class: 'kettlebell', requires: [['kettlebells']], loadClass: null };
+  // TAX 2.3: the default kettlebell grids 4, 6, 8, 12, ... kg and 10 to 50 by 5, 53, 62, 70 lb; their smallest gaps.
+  kettlebell.smallestStep = { kg: 2, lb: 3, basis: 'the next bell minus the current one' };
+  kettlebell.hevy = { ...kettlebell.hevy, templateId: 'TOYKB1', title: 'Goblet Squat (Kettlebell)', snapshot: { ...kettlebell.hevy.snapshot, equipment: 'kettlebell' } };
+  return [...clone(BASE), ...generated, smith, kettlebell];
+}
+
+/** The complete toy database as a repository root, with the toy registry, the 6b defaults and the phrasebook. */
+function writeCompleteDb() {
+  const written = writeDb({ entries: completeEntries() });
+  writeRootFile(written.root, ['data', 'evidence', 'registry.json'], REGISTRY);
+  writeRootFile(written.root, ['data', 'rules.json'], RULES_RAW);
+  writeRootFile(written.root, ['data', 'notes', 'en.json'], NOTES_EN);
+  return written;
+}
+
+/** A full run of `validator` (a module like engine/db/validate.mjs) through both entry points: the loaded files and db-validate. */
+async function fullRuns(validator, written) {
+  const paths = pathsFor(written.root);
+  const taxonomy = await loadTaxonomy(paths);
+  const db = await loadDatabase(paths, taxonomy);
+  return {
+    validateDatabase: await validator.validateDatabase({ db, manifest: clone(written.manifest), taxonomy, rules: RULES, registry: clone(REGISTRY), notesEn: NOTES_EN }),
+    'db-validate': await validator.runDbValidate(pathsFor(written.root)),
+  };
+}
+
+describe('a full run while a lazily loaded module is missing never passes (DESIGN.md 4.16, 14.1; F-6b)', () => {
+  /** A full run can pass only once the renderer, the rules loader and the English phrasebook are all there. */
+  const READY = RENDERER_PRESENT && RULES_LOADER_PRESENT && NOTES_EN !== null;
+  let written = null;
+  let reference = null;
+  before(async () => {
+    written = writeCompleteDb();
+    reference = await fullRuns(validateModule, written);
+  });
+
+  test('the module graph copied holds the validator and both lazily loaded modules', () => {
+    const graph = validatorGraph();
+    for (const rel of [VALIDATOR_FILE, ...Object.values(LAZY_MODULES).filter((rel) => fs.existsSync(path.join(REPO, rel)))]) {
+      assert.ok(graph.includes(rel), `${rel} is in the copied graph: ${graph}`);
+    }
+  });
+
+  test('a full run on the complete toy database passes and is a release, by both entry points, once every module is there', () => {
+    for (const [entry, report] of Object.entries(reference)) {
+      assert.deepEqual(ranOf(report), ALL_CHECKS, `${entry} ran every check`);
+      assert.deepEqual(report.errors, [], `${entry}: no error on the complete toy database: ${show(report.errors)}`);
+      if (READY) {
+        assert.deepEqual(report.pending, [], `${entry}: nothing pending`);
+        assert.equal(report.pass, true, `${entry} passes`);
+        assert.equal(report.release, true, `${entry} is a release`);
+        assert.equal(report.coverage.pass, true, `${entry}: coverage passes`);
+      } else {
+        assert.equal(report.pass, false, `${entry}: a full run with a module or the phrasebook missing does not pass`);
+        assert.ok(report.pending.length > 0, `${entry}: what is missing is reported pending`);
+      }
+    }
+  });
+
+  test('a temporary copy of the module graph reports exactly what the validator reports', async () => {
+    assert.deepEqual(await fullRuns(await validatorCopy(), written), reference);
+  });
+
+  const variants = [
+    ['the note renderer', ['V8']],
+    ['the rules loader', ['V10']],
+    ['both modules', ['V8', 'V10']],
+  ];
+  for (const [label, checks] of variants) {
+    const files = checks.map((check) => LAZY_MODULES[check]);
+    test(`without ${label} (${files.join(', ')}): ${checks.join(' and ')} pending, nothing else changed, no pass and no release`, async () => {
+      const runs = await fullRuns(await validatorCopy(files), written);
+      for (const [entry, report] of Object.entries(runs)) {
+        const expected = reference[entry];
+        assert.deepEqual(ranOf(report), ALL_CHECKS, `${entry} ran every check`);
+        for (const check of checks) {
+          assert.equal(report.status[check], 'pending', `${entry}: ${check} is pending: ${show(report.status)}`);
+          assert.ok(findProblems(report.pending, check).length > 0, `${entry}: a pending item of ${check}: ${show(report.pending)}`);
+          assert.deepEqual(findProblems(report.errors, check), [], `${entry}: ${check} is pending, not failing`);
+        }
+        const others = ALL_CHECKS.filter((check) => !checks.includes(check));
+        assert.deepEqual(
+          Object.fromEntries(others.map((check) => [check, report.status[check]])),
+          Object.fromEntries(others.map((check) => [check, expected.status[check]])),
+          `${entry}: every other check as the validator reports it`,
+        );
+        assert.deepEqual(report.errors, expected.errors, `${entry}: the same errors`);
+        assert.equal(report.pass, false, `${entry}: a full run with ${checks.join(' and ')} pending never passes`);
+        assert.equal(report.release, false, `${entry}: and is never a release`);
+      }
+    });
+  }
 });
 
 describe('V9: the size of the database (a warning, never an error)', () => {

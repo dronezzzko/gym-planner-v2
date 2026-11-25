@@ -625,18 +625,17 @@
       ],
       "swaps": [
         {
+          "entryId": "seated_calf_raise",
+          "reasons": [
+            "same_stimulus_other_equipment"
+          ]
+        },
+        {
           "entryId": "single_leg_dumbbell_calf_raise",
           "reasons": [
             "same_stimulus_other_equipment",
             "harder",
             "home_minimal"
-          ]
-        },
-        {
-          "entryId": "seated_calf_raise",
-          "reasons": [
-            "same_stimulus_other_equipment",
-            "joint_friendlier"
           ]
         },
         {
@@ -712,7 +711,7 @@
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
         "reviewedBy": "Not yet reviewed (independent slice review pending)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.97: a two-leg calf raise lifts the whole body except both feet. De Leva's male segment masses (SRC-karatsidis-2016#1; the same foot value in SRC-giraud-2026#1) give 100 - 2 x foot 1.37 = 97.26% of body mass, rounded to 0.97; his female column gives 97.42%. No proxy reads it. Added to the candidates so that the single-leg raise has a genuinely lighter swap (half the load on each side) and the slice has a no-equipment, no-step calf option for beginners."
+        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.97: a two-leg calf raise lifts the whole body except both feet. De Leva's male segment masses (SRC-karatsidis-2016#1; the same foot value in SRC-giraud-2026#1) give 100 - 2 x foot 1.37 = 97.26% of body mass, rounded to 0.97; his female column gives 97.42%. No proxy reads it. Added to the candidates so that the single-leg raise has a genuinely lighter swap (half the load on each side) and the slice has a no-equipment, no-step calf option for beginners. No joint_friendlier swap (whole-database review WDB-01, 2026-11-25; still open for the lead): seated_calf_raise rates the ankle 2 like every other loaded calf raise (B4-TCN-R7-02, safety), because registry 1.1.0 has no verified claim that a bent-knee raise loads the ankle or Achilles less, so its swap here is same_stimulus_other_equipment only. This entry is the least joint-stressful calf entry, and no active entry in any slice has a profile at or below it (ankle 1, every other region 0). V4 therefore reports NO_JOINT_FRIENDLIER here until the lead records the V4 floor exemption and the validator implements it. Do not tag the seated raise joint_friendlier again: at ankle 2 it is not friendlier, and recalculation would prefer the tag."
       }
     },
     {
@@ -1567,17 +1566,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "hanging_knee_raise",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": [
-            "SRC-karatsidis-2016#1"
-          ]
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "On a captain's chair, forearms on the pads and back on the back pad; on parallel bars, arms locked straight. Shoulders down, legs hanging straight.",
         "cues": [
@@ -1635,7 +1624,7 @@
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
         "reviewedBy": "Not yet reviewed (independent slice review pending)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.40: a knee raise moves both legs. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 39.72% of body mass, rounded to 0.40; his female column gives 2 x 20.88 = 41.76%, and Clauser's cadaver table, whose thigh boundary differs, 2 x 16.1 = 32.2% (SRC-clauser-1969#1). The related proxy to Hanging Knee Raise has ratio 1 because both lift the same segments; grip and swing are not in the ratio, so its confidence is low."
+        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.40: a knee raise moves both legs. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 39.72% of body mass, rounded to 0.40; his female column gives 2 x 20.88 = 41.76%, and Clauser's cadaver table, whose thigh boundary differs, 2 x 16.1 = 32.2% (SRC-clauser-1969#1). No proxy (D-028; whole-database review WDB-05, 2026-11-25, slice owner; not yet independently re-reviewed): the related hanging_knee_raise proxy at ratio 1 is removed. Its one source, the segment-mass table above, backs bodyweightFraction, not a ratio: it shows that both raises lift the same segments, not that the two capacities match, and hanging adds grip and shoulder limits that the ratio ignored. Registry 1.1.0 has no verified claim that compares the two. It is not a variant either (STR 2.9): the loading tool is the same and the support differs, so no ratio is fixed by definition. Without its own history the start takes the no-history path with a find-your-working-weight instruction (STR 2.9, K3). A verified study comparing the two could restore a related proxy."
       }
     },
     {
@@ -2508,6 +2497,13 @@
           ]
         },
         {
+          "entryId": "hammer_curl",
+          "reasons": [
+            "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
           "entryId": "plank",
           "reasons": [
             "joint_friendlier",
@@ -2739,17 +2735,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "captains_chair_knee_raise",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": [
-            "SRC-karatsidis-2016#1"
-          ]
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Hang from a pull-up bar with an overhand, shoulder-width grip, arms straight and shoulders pulled slightly down.",
         "cues": [
@@ -2807,7 +2793,7 @@
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
         "reviewedBy": "Not yet reviewed (independent slice review pending)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.40: a knee raise moves both legs. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 39.72% of body mass, rounded to 0.40; his female column gives 2 x 20.88 = 41.76%, and Clauser's cadaver table, whose thigh boundary differs, 2 x 16.1 = 32.2% (SRC-clauser-1969#1). The related proxy to Knee Raise Parallel Bars has ratio 1 because both lift the same segments; grip and swing are not in the ratio, so its confidence is low. Added to the candidates as the step between the captain's chair and the hanging leg raise, and as the hanging option for a home gym with only a pull-up bar (candidate finding F16)."
+        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.40: a knee raise moves both legs. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 39.72% of body mass, rounded to 0.40; his female column gives 2 x 20.88 = 41.76%, and Clauser's cadaver table, whose thigh boundary differs, 2 x 16.1 = 32.2% (SRC-clauser-1969#1). No proxy (D-028; whole-database review WDB-05, 2026-11-25, slice owner; not yet independently re-reviewed): the related captains_chair_knee_raise proxy at ratio 1 is removed. Its one source, the segment-mass table above, backs bodyweightFraction, not a ratio: it shows that both raises lift the same segments, not that the two capacities match, and hanging adds grip and shoulder limits that the ratio ignored. Registry 1.1.0 has no verified claim that compares the two. It is not a variant either (STR 2.9): the loading tool is the same and the support differs, so no ratio is fixed by definition. Without its own history the start takes the no-history path with a find-your-working-weight instruction (STR 2.9, K3). A verified study comparing the two could restore a related proxy. Added to the candidates as the step between the captain's chair and the hanging leg raise, and as the hanging option for a home gym with only a pull-up bar (candidate finding F16)."
       }
     },
     {
@@ -2925,7 +2911,8 @@
         "hanging",
         "overhead_reach",
         "grip_intensive",
-        "spinal_flexion_loaded"
+        "spinal_flexion_loaded",
+        "deep_hip_flexion"
       ],
       "cautions": [
         {
@@ -3056,7 +3043,7 @@
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
         "reviewedBy": "Not yet reviewed (independent slice review pending)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.40: a straight-leg raise moves both legs. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 39.72% of body mass, rounded to 0.40; his female column gives 2 x 20.88 = 41.76%, and Clauser's cadaver table, whose thigh boundary differs, 2 x 16.1 = 32.2% (SRC-clauser-1969#1)."
+        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.40: a straight-leg raise moves both legs. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 39.72% of body mass, rounded to 0.40; his female column gives 2 x 20.88 = 41.76%, and Clauser's cadaver table, whose thigh boundary differs, 2 x 16.1 = 32.2% (SRC-clauser-1969#1). deep_hip_flexion added (whole-database review WDB-09, 2026-11-25, slice owner; not yet independently re-reviewed): the coached range lifts straight legs to at least hip height with the pelvis curled, at least the hip flexion of hanging_knee_raise, captains_chair_knee_raise and reverse_crunch, which carry the tag, so a hip problem that deep hip flexion aggravates now filters this entry too (GEN 2.2 test 5)."
       }
     },
     {
@@ -4920,7 +4907,7 @@
         "lower_back": 0,
         "hip": 0,
         "knee": 0,
-        "ankle": 1
+        "ankle": 2
       },
       "tags": [
         "calf_raise"
@@ -5401,8 +5388,7 @@
         {
           "entryId": "seated_calf_raise",
           "reasons": [
-            "same_stimulus_other_equipment",
-            "joint_friendlier"
+            "same_stimulus_other_equipment"
           ]
         }
       ],

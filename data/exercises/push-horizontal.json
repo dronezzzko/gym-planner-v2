@@ -1093,7 +1093,7 @@
         "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
         "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
         "reviewedAt": "2026-11-24",
-        "notes": "Related proxies added for B1-F03 (BRIEF §7: estimate from a closely related lift with a wider safety margin). Ratio = this entry's e1RM / the source's (STR 2.9 H2), per dumbbell for dumbbell entries: the lowest ratio verified in resistance-trained lifters for the comparison, rounded to two decimals; after the related (15 %) and the smallest calibration (5 %) margins, the week-one start, ratio x 0.8075, stays below every verified ratio, untrained samples included. A ratio derived from other ratios has confidence low. From smith_machine_bench_press, 0.97, low: barbell / Smith is about 1.03 from 1RMs (SRC-saeterbakken-2011#2; 106.4 / 103.6 = 1.03, SRC-vandentillaar-2012#1, probably the same men) and 71.0 / 68.8 = 1.03 from 6RMs (SRC-saeterbakken-2020#1), but 94 / 97 = 0.97 from velocity-estimated 1RMs (SRC-perez-castilla-2024#1), and Smith machines differ. From dumbbell_bench_press, 2.02 per dumbbell, low: 2 x barbell / dumbbell pair is 2 x 75.3 / 60.8 = 2.48 from 6RMs before and 2 x 83.7 / 82.7 = 2.02 after 10 weeks of dumbbell training (SRC-saeterbakken-2020#1, #2), and 2 / 0.83 = 2.41 and 2 x 106.4 / 89.5 = 2.38 from 1RMs (SRC-saeterbakken-2011#1, SRC-vandentillaar-2012#1); the pair reading is inferred from the loads, and at one total load football players lost only about one rep with dumbbells (SRC-heinecke-2021#1). A lifter who has pressed only dumbbells may manage about 90 % of a practised lift on the unpractised barbell (SRC-glassbrook-2019#2, a squat pilot), 2.02 x 0.9 = 1.82, still above 2.02 x 0.8075 = 1.63. From close_grip_bench_press, 1.05, moderate: medium / close grip is 108.9 / 103.7 = 1.05 (1RM, 1.4 vs 1.0 x biacromial width, SRC-larsen-2021-grip#1), 87.35 / 83.03 = 1.05 (1RM, SRC-lockie-2017#1), 125.4 / 119.2 = 1.05 (6RM, SRC-saeterbakken-2017#2) and 1 / 0.93 = 1.08 (6RM, SRC-saeterbakken-2021#1). From incline_barbell_bench_press, 1.22, low: flat / incline is 132.7 / 109.2 = 1.22 at 25 degrees (6RM, competitive lifters, SRC-saeterbakken-2017#1), 81.4 / 63.3 = 1.29 at 30 and 81.4 / 57.9 = 1.41 at 45 degrees (SRC-rodriguez-ridao-2020#1); students show 1.07-1.09 (SRC-garcia-ramos-2021#1) and untrained men 53.9 / 52.5 = 1.03 (SRC-marques-2025#1), above 1.22 x 0.8075 = 0.99. Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): the setup and the shoulder caution now give the grip limit in the source's own measure, 1.5 times biacromial width (the distance between the bony tips of the shoulders), instead of 'shoulder width', which readers may take as the wider outer shoulders (B1-PH7-05; SRC-bengtsson-2018#4). The proxy from smith_machine_bench_press stays: Smith loads logged without the bar only make it err light (see smith_machine_bench_press)."
+        "notes": "Related proxies added for B1-F03 (BRIEF §7: estimate from a closely related lift with a wider safety margin). Ratio = this entry's e1RM / the source's (STR 2.9 H2), per dumbbell for dumbbell entries: the lowest ratio verified in resistance-trained lifters for the comparison, rounded to two decimals; after the related (15 %) and the smallest calibration (5 %) margins, the week-one start, ratio x 0.8075, stays below every verified ratio, untrained samples included. A ratio derived from other ratios, or taken from one pair to another implement or angle, is not kept, because no registry claim measures it (D-028; closing round whole-db, WDB-03). From smith_machine_bench_press, 0.97, low: barbell / Smith is about 1.03 from 1RMs (SRC-saeterbakken-2011#2; 106.4 / 103.6 = 1.03, SRC-vandentillaar-2012#1, probably the same men) and 71.0 / 68.8 = 1.03 from 6RMs (SRC-saeterbakken-2020#1), but 94 / 97 = 0.97 from velocity-estimated 1RMs (SRC-perez-castilla-2024#1), and Smith machines differ. From dumbbell_bench_press, 2.02 per dumbbell, low: 2 x barbell / dumbbell pair is 2 x 75.3 / 60.8 = 2.48 from 6RMs before and 2 x 83.7 / 82.7 = 2.02 after 10 weeks of dumbbell training (SRC-saeterbakken-2020#1, #2), and 2 / 0.83 = 2.41 and 2 x 106.4 / 89.5 = 2.38 from 1RMs (SRC-saeterbakken-2011#1, SRC-vandentillaar-2012#1); the pair reading is inferred from the loads, and at one total load football players lost only about one rep with dumbbells (SRC-heinecke-2021#1). A lifter who has pressed only dumbbells may manage about 90 % of a practised lift on the unpractised barbell (SRC-glassbrook-2019#2, a squat pilot), 2.02 x 0.9 = 1.82, still above 2.02 x 0.8075 = 1.63. From close_grip_bench_press, 1.05, moderate: medium / close grip is 108.9 / 103.7 = 1.05 (1RM, 1.4 vs 1.0 x biacromial width, SRC-larsen-2021-grip#1), 87.35 / 83.03 = 1.05 (1RM, SRC-lockie-2017#1), 125.4 / 119.2 = 1.05 (6RM, SRC-saeterbakken-2017#2) and 1 / 0.93 = 1.08 (6RM, SRC-saeterbakken-2021#1). From incline_barbell_bench_press, 1.22, low: flat / incline is 132.7 / 109.2 = 1.22 at 25 degrees (6RM, competitive lifters, SRC-saeterbakken-2017#1), 81.4 / 63.3 = 1.29 at 30 and 81.4 / 57.9 = 1.41 at 45 degrees (SRC-rodriguez-ridao-2020#1); students show 1.07-1.09 (SRC-garcia-ramos-2021#1) and untrained men 53.9 / 52.5 = 1.03 (SRC-marques-2025#1), above 1.22 x 0.8075 = 0.99. Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): the setup and the shoulder caution now give the grip limit in the source's own measure, 1.5 times biacromial width (the distance between the bony tips of the shoulders), instead of 'shoulder width', which readers may take as the wider outer shoulders (B1-PH7-05; SRC-bengtsson-2018#4). The proxy from smith_machine_bench_press stays: Smith loads logged without the bar only make it err light (see smith_machine_bench_press). Closing round whole-db (2026-11-25, slice owner; not yet independently reviewed; WDB-03, D-028): the ratio rule above now excludes derived ratios, so the slice's seven derived related proxies and the two push-up proxies that rested on body-weight shares alone were removed (see dumbbell_bench_press, incline_barbell_bench_press, incline_dumbbell_press, smith_machine_bench_press, push_up and incline_push_up). This entry's four ratios each rest on verified claims that measure their own pair, so they stay."
       }
     },
     {
@@ -2149,18 +2149,6 @@
             "SRC-saeterbakken-2011#1",
             "SRC-vandentillaar-2012#1"
           ]
-        },
-        {
-          "entryId": "incline_dumbbell_press",
-          "kind": "related",
-          "ratio": 1.22,
-          "confidence": "low",
-          "sources": [
-            "SRC-rodriguez-ridao-2020#1",
-            "SRC-saeterbakken-2017#1",
-            "SRC-garcia-ramos-2021#1",
-            "SRC-marques-2025#1"
-          ]
         }
       ],
       "coaching": {
@@ -2220,7 +2208,7 @@
         "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
         "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
         "reviewedAt": "2026-11-24",
-        "notes": "Related proxies added for B1-F03 (ratio rule as on barbell_bench_press; per dumbbell). From barbell_bench_press, 0.40, low: dumbbell pair / barbell is 60.8 / 75.3 = 0.81 from 6RMs (SRC-saeterbakken-2020#1), 0.83 (17 % below) and 89.5 / 106.4 = 0.84 from 1RMs (SRC-saeterbakken-2011#1, SRC-vandentillaar-2012#1), halved for one dumbbell: 0.40 to 0.42; the pair reading is inferred from the loads. After 10 weeks of dumbbell training the pair matched the barbell (82.7 / 83.7 = 0.99, SRC-saeterbakken-2020#2), so a lifter practised with dumbbells is stronger than 0.40 suggests. From smith_machine_bench_press, 0.43, low: the pair 14 % below the Smith machine, 0.86 / 2 = 0.43 (SRC-saeterbakken-2011#1; 89.5 / 103.6 / 2 = 0.43, SRC-vandentillaar-2012#1, probably the same men). From incline_dumbbell_press, 1.22, low: derived, the barbell flat / incline ratio (see barbell_bench_press) taken to hold for dumbbells; no registry claim compares dumbbell incline loads. Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): commonError now names one error, elbow flare (as for push_up, B3-PHR-PU-01); the second cue covers easing into the stretch. The proxy from smith_machine_bench_press stays: Smith loads logged without the bar only make it err light (see smith_machine_bench_press)."
+        "notes": "Related proxies added for B1-F03 (ratio rule as on barbell_bench_press; per dumbbell). From barbell_bench_press, 0.40, low: dumbbell pair / barbell is 60.8 / 75.3 = 0.81 from 6RMs (SRC-saeterbakken-2020#1), 0.83 (17 % below) and 89.5 / 106.4 = 0.84 from 1RMs (SRC-saeterbakken-2011#1, SRC-vandentillaar-2012#1), halved for one dumbbell: 0.40 to 0.42; the pair reading is inferred from the loads. After 10 weeks of dumbbell training the pair matched the barbell (82.7 / 83.7 = 0.99, SRC-saeterbakken-2020#2), so a lifter practised with dumbbells is stronger than 0.40 suggests. From smith_machine_bench_press, 0.43, low: the pair 14 % below the Smith machine, 0.86 / 2 = 0.43 (SRC-saeterbakken-2011#1; 89.5 / 103.6 / 2 = 0.43, SRC-vandentillaar-2012#1, probably the same men). No proxy from incline_dumbbell_press (closing round whole-db, 2026-11-25, D-028, WDB-03; slice owner, not yet independently reviewed): its ratio of 1.22 was derived, the barbell flat / incline ratio (see barbell_bench_press) taken to hold for dumbbells, and none of its claims (SRC-rodriguez-ridao-2020#1, SRC-saeterbakken-2017#1, SRC-garcia-ramos-2021#1, SRC-marques-2025#1) measures a dumbbell press. Registry 1.1.0 has no claim that compares incline and flat dumbbell loads, so the ratio had no source and was removed. Without its own history or a barbell or Smith bench press to estimate from, the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known lift (STR 2.9 H3). Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): commonError now names one error, elbow flare (as for push_up, B3-PHR-PU-01); the second cue covers easing into the stretch. The proxy from smith_machine_bench_press stays: Smith loads logged without the bar only make it err light (see smith_machine_bench_press)."
       }
     },
     {
@@ -2408,27 +2396,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_bench_press",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        },
-        {
-          "entryId": "barbell_bench_press",
-          "kind": "related",
-          "ratio": 0.4,
-          "confidence": "low",
-          "sources": [
-            "SRC-saeterbakken-2011#1",
-            "SRC-vandentillaar-2012#1",
-            "SRC-saeterbakken-2020#1",
-            "SRC-saeterbakken-2020#2"
-          ]
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Lie on the floor with the knees bent and the dumbbells over the chest, palms facing forward or toward each other.",
         "cues": [
@@ -2485,7 +2453,7 @@
         "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
         "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
         "reviewedAt": "2026-11-24",
-        "notes": "Related proxies (B2-PH7-01, fix round 1; BRIEF §7: estimate from a closely related lift with a wider safety margin, marked low-confidence). No registry claim compares floor-press loads with any other press, so both ratios rest on an unverified build heuristic, confidence low: the floor cuts off the bottom of the dumbbell press, which usually lets a lifter move at least the same load, while the pause on the floor takes some of that back, so floor press / dumbbell bench press is taken as 1.0 per dumbbell (no source). From barbell_bench_press, 0.40 per dumbbell: that heuristic times dumbbell_bench_press's verified dumbbell / barbell ratio (0.40 to 0.42 per dumbbell in trained men; SRC-saeterbakken-2011#1, SRC-vandentillaar-2012#1, SRC-saeterbakken-2020#1, SRC-saeterbakken-2020#2). After the related (15 %) and the smallest calibration (5 %) margins, week one starts at the estimate x 0.8075, so it stays at or below the load for the bottom of the range at the target effort as long as the true floor / bench ratio is at least about 0.81; a failed floor-press rep stops with the upper arms on the floor. A verified study comparing floor-press and bench-press loads would replace the heuristic. commonError now names one error (as for push_up, B3-PHR-PU-01); the 45-degree elbow cue covers flaring. Changed 2026-11-25 by the slice owner; not yet independently reviewed."
+        "notes": "No proxy (D-028; closing round 1, NEW-1): registry 1.1.0 has no claim that compares floor-press loads with any other press. Its floor-press claims (SRC-cavaliere-2025-floor-press#1, SRC-cavaliere-2025-floor-press#2) cover joint-friendliness, cues and dosing, and SRC-martinezcava-2022#1 covers training adaptations to partial-range benching, not loads. Fix round 1 (B2-PH7-01) had added two related proxies resting on an unsourced floor / bench heuristic of 1.0 per dumbbell: from dumbbell_bench_press at 1.0 (no source) and from barbell_bench_press at 0.40, whose sources (SRC-saeterbakken-2011#1, SRC-vandentillaar-2012#1, SRC-saeterbakken-2020#1, SRC-saeterbakken-2020#2) back only its dumbbell / barbell factor. Both were removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), as for machine_chest_press, unless the lifter reports a known floor-press lift (STR 2.9 H3). A verified study comparing floor-press and bench-press loads could restore a related proxy. commonError now names one error (as for push_up, B3-PHR-PU-01); the 45-degree elbow cue covers flaring. Changed 2026-11-25 by the slice owner; not yet independently reviewed."
       }
     },
     {
@@ -2954,32 +2922,6 @@
             "SRC-garcia-ramos-2021#1",
             "SRC-marques-2025#1"
           ]
-        },
-        {
-          "entryId": "incline_dumbbell_press",
-          "kind": "related",
-          "ratio": 2.02,
-          "confidence": "low",
-          "sources": [
-            "SRC-saeterbakken-2011#1",
-            "SRC-vandentillaar-2012#1",
-            "SRC-saeterbakken-2020#1",
-            "SRC-saeterbakken-2020#2",
-            "SRC-heinecke-2021#1",
-            "SRC-glassbrook-2019#2"
-          ]
-        },
-        {
-          "entryId": "smith_machine_incline_press",
-          "kind": "related",
-          "ratio": 0.97,
-          "confidence": "low",
-          "sources": [
-            "SRC-saeterbakken-2011#2",
-            "SRC-vandentillaar-2012#1",
-            "SRC-saeterbakken-2020#1",
-            "SRC-perez-castilla-2024#1"
-          ]
         }
       ],
       "coaching": {
@@ -3039,7 +2981,7 @@
         "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
         "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
         "reviewedAt": "2026-11-24",
-        "notes": "Related proxies added for B1-F03 (ratio rule as on barbell_bench_press). From barbell_bench_press, 0.71, low: incline / flat in trained adults is 63.3 / 81.4 = 0.78 at 30 and 57.9 / 81.4 = 0.71 at 45 degrees (SRC-rodriguez-ridao-2020#1, the entry's 30-45 degrees) and 109.2 / 132.7 = 0.82 at 25 degrees (6RM, SRC-saeterbakken-2017#1); students show 0.92-0.93 at an unreported angle (SRC-garcia-ramos-2021#1) and untrained men 52.5 / 53.9 = 0.97 at 45 degrees (SRC-marques-2025#1). From incline_dumbbell_press, 2.02 per dumbbell, low: derived, the flat barbell / dumbbell ratio (see barbell_bench_press) taken to hold on an incline. From smith_machine_incline_press, 0.97, low: derived, the flat barbell / Smith ratio (see barbell_bench_press). Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): the shoulder caution now gives the grip limit in the source's own measure, 1.5 times biacromial width (the distance between the bony tips of the shoulders), instead of 'shoulder width', which readers may take as the wider outer shoulders (B1-PH7-05; SRC-bengtsson-2018#4). The proxy from smith_machine_incline_press stays: Smith loads logged without the bar only make it err light (see smith_machine_bench_press)."
+        "notes": "Related proxies added for B1-F03 (ratio rule as on barbell_bench_press). From barbell_bench_press, 0.71, low: incline / flat in trained adults is 63.3 / 81.4 = 0.78 at 30 and 57.9 / 81.4 = 0.71 at 45 degrees (SRC-rodriguez-ridao-2020#1, the entry's 30-45 degrees) and 109.2 / 132.7 = 0.82 at 25 degrees (6RM, SRC-saeterbakken-2017#1); students show 0.92-0.93 at an unreported angle (SRC-garcia-ramos-2021#1) and untrained men 52.5 / 53.9 = 0.97 at 45 degrees (SRC-marques-2025#1). No proxy from incline_dumbbell_press or smith_machine_incline_press (closing round whole-db, 2026-11-25, D-028, WDB-03; slice owner, not yet independently reviewed): their ratios, 2.02 per dumbbell and 0.97, were derived, the flat barbell / dumbbell and barbell / Smith ratios (see barbell_bench_press) taken to hold on an incline, and registry 1.1.0 has no claim that compares incline barbell loads with incline dumbbell or Smith loads, so neither had a source and both were removed. Without its own or flat barbell history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known lift (STR 2.9 H3). Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): the shoulder caution now gives the grip limit in the source's own measure, 1.5 times biacromial width (the distance between the bony tips of the shoulders), instead of 'shoulder width', which readers may take as the wider outer shoulders (B1-PH7-05; SRC-bengtsson-2018#4). Fix round 1 kept the proxy from smith_machine_incline_press because Smith loads logged without the bar only make it err light (see smith_machine_bench_press); the closing round whole-db removed it for want of a source (above)."
       }
     },
     {
@@ -3236,48 +3178,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_bench_press",
-          "kind": "related",
-          "ratio": 0.71,
-          "confidence": "low",
-          "sources": [
-            "SRC-rodriguez-ridao-2020#1",
-            "SRC-saeterbakken-2017#1",
-            "SRC-garcia-ramos-2021#1",
-            "SRC-marques-2025#1"
-          ]
-        },
-        {
-          "entryId": "incline_barbell_bench_press",
-          "kind": "related",
-          "ratio": 0.4,
-          "confidence": "low",
-          "sources": [
-            "SRC-saeterbakken-2011#1",
-            "SRC-vandentillaar-2012#1",
-            "SRC-saeterbakken-2020#1",
-            "SRC-saeterbakken-2020#2"
-          ]
-        },
-        {
-          "entryId": "barbell_bench_press",
-          "kind": "related",
-          "ratio": 0.28,
-          "confidence": "low",
-          "sources": [
-            "SRC-saeterbakken-2011#1",
-            "SRC-vandentillaar-2012#1",
-            "SRC-saeterbakken-2020#1",
-            "SRC-saeterbakken-2020#2",
-            "SRC-rodriguez-ridao-2020#1",
-            "SRC-saeterbakken-2017#1",
-            "SRC-garcia-ramos-2021#1",
-            "SRC-marques-2025#1"
-          ]
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Bench at 30 to 45 degrees; kick the dumbbells up from the thighs, feet planted, shoulder blades back and down.",
         "cues": [
@@ -3335,7 +3236,7 @@
         "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
         "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
         "reviewedAt": "2026-11-24",
-        "notes": "Related proxies added for B1-F03 (ratio rule as on barbell_bench_press; per dumbbell). No registry claim measures incline dumbbell loads, so all three are derived and low. From dumbbell_bench_press, 0.71: the barbell incline / flat ratio at 45 degrees (see incline_barbell_bench_press). From incline_barbell_bench_press, 0.40: the flat dumbbell / barbell ratio per dumbbell (see dumbbell_bench_press). From barbell_bench_press, 0.28: 0.40 x 0.71 = 0.284. Changed 2026-11-25 by the slice owner; not yet independently reviewed."
+        "notes": "No proxy (closing round whole-db, 2026-11-25, D-028, WDB-03; slice owner, not yet independently reviewed): registry 1.1.0 has no claim that measures incline dumbbell loads, so each of the three related proxies added for B1-F03 (2026-11-25, slice owner) was derived from another pair's ratio, and all three were removed. They were: from dumbbell_bench_press, 0.71, the barbell incline / flat ratio at 45 degrees (SRC-rodriguez-ridao-2020#1, see incline_barbell_bench_press) taken to hold for dumbbells; from incline_barbell_bench_press, 0.40, the flat dumbbell / barbell ratio per dumbbell (see dumbbell_bench_press) taken to hold on an incline; from barbell_bench_press, 0.28, their product (0.40 x 0.71 = 0.284). None of their claims measures an incline dumbbell press, so none is a source for these ratios. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known incline dumbbell lift (STR 2.9 H3). A verified study comparing incline dumbbell loads with another press could restore a related proxy."
       }
     },
     {
@@ -3484,7 +3385,7 @@
           "id": "neutral_wrists_edge_grip",
           "region": "wrist",
           "complaint": "Wrist pain in the push-up position",
-          "modify": "Make fists or wrap the fingers over the front edge of the bench or box to keep the wrists straighter, or use a higher stable surface, such as a wall, to take load off them; never set handles or dumbbells on a raised surface.",
+          "modify": "Make fists or wrap the fingers over the front edge of the bench or box to keep the wrists straighter, but never set handles or dumbbells on the raised surface; if the wrists still ache, switch to a band chest press or dumbbell floor press.",
           "avoid": "Pushing through bent-back wrists that ache.",
           "why": "A flat-hand push-up loads the wrist near the end of its extension range; changing the grip, or using a close variation that does not hurt, keeps the chest training going.",
           "noteText": "Grip the edge, wrists straight.",
@@ -3530,21 +3431,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "push_up",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": [
-            "SRC-gouvali-2005#1",
-            "SRC-mier-2014#1",
-            "SRC-ebben-2011#1",
-            "SRC-sanjuan-2015#2",
-            "SRC-wu-2025-pushup#2"
-          ]
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Hands on a sturdy bench or box about knee height that cannot slide, slightly wider than the shoulders; body straight from head to heels.",
         "cues": [
@@ -3598,7 +3485,7 @@
         "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
         "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
         "reviewedAt": "2026-11-24",
-        "notes": "bodyweightFraction 0.5 is for the entry's surface, a sturdy bench or box at about knee height (the household_surface item, about 45-50 cm), and is bracketed by verified push-up kinetics, confidence low (B3-PH-B-05). Peak hand force rises in this order: hands on a 60.96 cm box, knees, hands on a 30.48 cm box, the floor push-up, feet raised (SRC-ebben-2011#1, SRC-sanjuan-2015#2). Start-position shares are 51.5-52.9 % on the knees (SRC-gouvali-2005#1, SRC-mier-2014#1) and about 65 % on the floor (see Push Up), and about 41 % is reported for hands on a 60.96 cm box (a secondary report, SRC-wu-2025-pushup#2). Taking that order to hold for start-position shares too, a 30.48 cm box lies between 0.52 and 0.65 (midpoint 0.585) and a 60.96 cm box near 0.41; interpolating linearly in height, 0.585 - (0.585 - 0.41) x (45.72 - 30.48) / (60.96 - 30.48) = 0.50 at 45.72 cm and 0.47 at 50 cm, used as 0.5. A higher surface such as a wall carries less, so the setup, the HOW note and equipment.requires now name a knee-high bench or box instead of a wall, and the cue to lower the surface over time was replaced by an execution cue (the harder swap, Push Up, is the next step). The related proxy from Push Up (ratio 1 on the system-load scale with the related margin, STR 2.9 H2) rests on the two entries' fractions; confidence low. Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): the wrist caution no longer suggests push-up handles or hex dumbbells, which can roll or slide off a raised surface under body weight; it now uses fists or a grip over the front edge, and 'handle' left adjustments (B2-PH7-02). The caution id changed from neutral_wrists_handles to neutral_wrists_edge_grip to match. commonError now names one error (as for push_up, B3-PHR-PU-01); the setup already asks for a surface that cannot slide."
+        "notes": "bodyweightFraction 0.5 is for the entry's surface, a sturdy bench or box at about knee height (the household_surface item, about 45-50 cm), and is bracketed by verified push-up kinetics, confidence low (B3-PH-B-05). Peak hand force rises in this order: hands on a 60.96 cm box, knees, hands on a 30.48 cm box, the floor push-up, feet raised (SRC-ebben-2011#1, SRC-sanjuan-2015#2). Start-position shares are 51.5-52.9 % on the knees (SRC-gouvali-2005#1, SRC-mier-2014#1) and about 65 % on the floor (see Push Up), and about 41 % is reported for hands on a 60.96 cm box (a secondary report, SRC-wu-2025-pushup#2). Taking that order to hold for start-position shares too, a 30.48 cm box lies between 0.52 and 0.65 (midpoint 0.585) and a 60.96 cm box near 0.41; interpolating linearly in height, 0.585 - (0.585 - 0.41) x (45.72 - 30.48) / (60.96 - 30.48) = 0.50 at 45.72 cm and 0.47 at 50 cm, used as 0.5. A higher surface such as a wall carries less, so the setup, the HOW note and equipment.requires now name a knee-high bench or box instead of a wall, and the cue to lower the surface over time was replaced by an execution cue (the harder swap, Push Up, is the next step). No proxy (closing round whole-db, 2026-11-25, D-028, WDB-03; slice owner, not yet independently reviewed): the related proxy from Push Up at ratio 1 on the system-load scale (STR 2.9 H2) is removed with its inverse on Push Up, because it rested only on the two entries' fractions and no registry claim compares push-up capacities across body angles (the claims above measure the load on the hands), so its ratio had no source; the incline and floor push-ups are different movements, not variants (STR 2.9 H1). Without its own history it takes the no-history path (STR 2.9, K3). Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): the wrist caution no longer suggests push-up handles or hex dumbbells, which can roll or slide off a raised surface under body weight; it now uses fists or a grip over the front edge, and 'handle' left adjustments (B2-PH7-02). The caution id changed from neutral_wrists_handles to neutral_wrists_edge_grip to match. commonError now names one error (as for push_up, B3-PHR-PU-01); the setup already asks for a surface that cannot slide. Closing round 1 (2026-11-25, slice owner; not yet independently reviewed): the wrist caution no longer offers a higher surface such as a wall, which carries less than the knee-high surface behind the 0.5 fraction; sets logged under this template from a wall would be scored at 0.5 x body weight and overstate the capacity that Push Up's related proxy reads (NEW-2). When fists or the edge grip are not enough, it now points to the band chest press or the dumbbell floor press, both listed joint_friendlier swaps without loaded wrist extension, which is the swap-or-closest-variation advice of its two sources (SRC-bonilla-2022#3, SRC-norton-2017-legion#2). Since the closing round whole-db removed Push Up's related proxy, the NEW-2 reason about the proxy no longer applies; the caution keeps the change, which matches the entry's knee-high setup and follows the advice of its sources."
       }
     },
     {
@@ -4280,19 +4167,6 @@
             "SRC-mier-2014#1",
             "SRC-vandentillaar-2020#1"
           ]
-        },
-        {
-          "entryId": "incline_push_up",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": [
-            "SRC-gouvali-2005#1",
-            "SRC-mier-2014#1",
-            "SRC-ebben-2011#1",
-            "SRC-sanjuan-2015#2",
-            "SRC-wu-2025-pushup#2"
-          ]
         }
       ],
       "coaching": {
@@ -4352,7 +4226,7 @@
         "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
         "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
         "reviewedAt": "2026-11-24",
-        "notes": "bodyweightFraction 0.65 is sourced from direct force-plate measurements of the share of body weight on the hands with the elbows extended (start or up position): 66.4 % (8 men, SRC-gouvali-2005#1), 67.0 % in men and 65.1 % in women (37 adults, SRC-mier-2014#1) and 62.6 % (20 trained men on push-up handles, SRC-vandentillaar-2020#1); their mean, (66.4 + 67.0 + 65.1 + 62.6) / 4 = 65.3 %, rounds to 0.65 (B3-PH-B-05). The hands carry more near the bottom, 70.3-74.6 % in a static hold with the elbows bent (SRC-mier-2014#1) and 70.2-76.0 % while pressing up in a push-up plus (SRC-sanjuan-2015#1); the start-position share is the convention these studies report, and every push-up entry uses it. The variant proxy between Push Up and Push Up (Weighted) (ratio 1 on the system-load scale, STR 2.9 H1) has confidence low: the scale counts an added plate in full, but with a weight vest only about 72 % of the vest's weight reached the hands ((73.9 - 52.3) kg / 30 kg of vest = 0.72, SRC-vandentillaar-2020#1), and no registry claim measures a plate on the upper back. So added loads estimated from body-weight push-ups err light, and push-up reps estimated from weighted push-ups err high (week one calibrates them). The related proxy from Incline Push Ups (ratio 1 on the system-load scale with the related margin, STR 2.9 H2) rests on the two entries' fractions, so its confidence is low (see Incline Push Ups). Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): commonError now names one error, the hips leaving a straight body line (B3-PHR-PU-01); elbow flare is covered by the second cue and the shoulder caution."
+        "notes": "bodyweightFraction 0.65 is sourced from direct force-plate measurements of the share of body weight on the hands with the elbows extended (start or up position): 66.4 % (8 men, SRC-gouvali-2005#1), 67.0 % in men and 65.1 % in women (37 adults, SRC-mier-2014#1) and 62.6 % (20 trained men on push-up handles, SRC-vandentillaar-2020#1); their mean, (66.4 + 67.0 + 65.1 + 62.6) / 4 = 65.3 %, rounds to 0.65 (B3-PH-B-05). The hands carry more near the bottom, 70.3-74.6 % in a static hold with the elbows bent (SRC-mier-2014#1) and 70.2-76.0 % while pressing up in a push-up plus (SRC-sanjuan-2015#1); the start-position share is the convention these studies report, and every push-up entry uses it. The variant proxy between Push Up and Push Up (Weighted) (ratio 1 on the system-load scale, STR 2.9 H1) has confidence low: the scale counts an added plate in full, but with a weight vest only about 72 % of the vest's weight reached the hands ((73.9 - 52.3) kg / 30 kg of vest = 0.72, SRC-vandentillaar-2020#1), and no registry claim measures a plate on the upper back. So added loads estimated from body-weight push-ups err light, and push-up reps estimated from weighted push-ups err high (week one calibrates them). No related proxy from Incline Push Ups (closing round whole-db, 2026-11-25, D-028, WDB-03; slice owner, not yet independently reviewed): its ratio of 1 on the system-load scale (STR 2.9 H2) rested only on the two entries' body-weight shares, and none of its claims (SRC-gouvali-2005#1, SRC-mier-2014#1, SRC-ebben-2011#1, SRC-sanjuan-2015#2, SRC-wu-2025-pushup#2) compares push-up capacities across body angles; they measure the load on the hands. With no registry claim for the ratio it was removed, with its inverse on Incline Push Ups; the two are different movements, not variants (STR 2.9 H1), as push-vertical ruled for the pike and handstand push-ups. Only the variant proxy from Push Up (Weighted) remains. Changed 2026-11-25 by the slice owner; not yet independently reviewed. Fix round 1 (2026-11-25, slice owner; not yet independently reviewed): commonError now names one error, the hips leaving a straight body line (B3-PHR-PU-01); elbow flare is covered by the second cue and the shoulder caution."
       }
     },
     {
@@ -4558,20 +4432,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "smith_machine_incline_press",
-          "kind": "related",
-          "ratio": 1.22,
-          "confidence": "low",
-          "sources": [
-            "SRC-rodriguez-ridao-2020#1",
-            "SRC-saeterbakken-2017#1",
-            "SRC-garcia-ramos-2021#1",
-            "SRC-marques-2025#1"
-          ]
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Place the bench so the bar lands on the lower chest; set the stops just below the touch point to catch a failed rep with the back flat; blades back and down.",
         "cues": [
@@ -4628,7 +4489,7 @@
         "draftedBy": "S3-04 push-horizontal slice owner (build agent)",
         "reviewedBy": "Independent slice reviewers B1 and B3 (build agents)",
         "reviewedAt": "2026-11-24",
-        "notes": "Related proxy from smith_machine_incline_press, 1.22, low (B1-F03; ratio rule as on barbell_bench_press): derived, the barbell flat / incline ratio (see barbell_bench_press) taken to hold on a Smith machine; no registry claim compares Smith incline loads. No proxy from a free-weight press (B3-PHR-SMB-01, fix round 1): the measured Smith / barbell ratios (68.8 / 71.0 = 0.97 from 6RMs, SRC-saeterbakken-2020#1; 1 / 1.03 from 1RMs, SRC-saeterbakken-2011#2; 103.6 / 106.4, SRC-vandentillaar-2012#1; 97 / 94 from velocity-estimated 1RMs, SRC-perez-castilla-2024#1) compare totals that include the Smith bar, but nothing defines whether a user's Smith loads include it, the default Smith grid starts at 0 (STR 3.1), and Smith bars differ in weight and counterbalance. Read as plates only, a start derived from a barbell e1RM E (intermediate, 6-10 reps, RIR 2: 0.97 x 30 / 38 x 0.95 x 0.85 = 0.618 E) plus a 20 kg bar passes the 6-rep max (0.97 x 30 / 36 = 0.808 E) whenever E is under about 105 kg. So without its own or Smith incline history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), as machine_chest_press does for stacks. The Smith incline proxy stays on one machine's scale; with its ratio of 1.22, loads logged without the bar move its start by at most about 0.1 x the bar weight. The shoulder caution now gives the grip limit in the source's own measure, 1.5 times biacromial width (the distance between the bony tips of the shoulders), instead of 'shoulder width', which readers may take as the wider outer shoulders (B1-PH7-05; SRC-bengtsson-2018#4). Changed 2026-11-25 by the slice owner (fix round 1); not yet independently reviewed."
+        "notes": "No proxy. The related proxy from smith_machine_incline_press at 1.22 (B1-F03) was removed (closing round whole-db, 2026-11-25, D-028, WDB-03; slice owner, not yet independently reviewed): its ratio was derived, the barbell flat / incline ratio (see barbell_bench_press) taken to hold on a Smith machine, and registry 1.1.0 has no claim that compares Smith incline and flat loads (SRC-garcia-ramos-2021#1 compares incline and flat 1RMs without reporting the equipment), so it had no source. No proxy from a free-weight press (B3-PHR-SMB-01, fix round 1): the measured Smith / barbell ratios (68.8 / 71.0 = 0.97 from 6RMs, SRC-saeterbakken-2020#1; 1 / 1.03 from 1RMs, SRC-saeterbakken-2011#2; 103.6 / 106.4, SRC-vandentillaar-2012#1; 97 / 94 from velocity-estimated 1RMs, SRC-perez-castilla-2024#1) compare totals that include the Smith bar, but nothing defines whether a user's Smith loads include it, the default Smith grid starts at 0 (STR 3.1), and Smith bars differ in weight and counterbalance. Read as plates only, a start derived from a barbell e1RM E (intermediate, 6-10 reps, RIR 2: 0.97 x 30 / 38 x 0.95 x 0.85 = 0.618 E) plus a 20 kg bar passes the 6-rep max (0.97 x 30 / 36 = 0.808 E) whenever E is under about 105 kg. So without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), as machine_chest_press does for stacks. The shoulder caution now gives the grip limit in the source's own measure, 1.5 times biacromial width (the distance between the bony tips of the shoulders), instead of 'shoulder width', which readers may take as the wider outer shoulders (B1-PH7-05; SRC-bengtsson-2018#4). Changed 2026-11-25 by the slice owner (fix round 1); not yet independently reviewed."
       }
     },
     {

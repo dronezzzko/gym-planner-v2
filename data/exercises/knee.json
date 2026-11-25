@@ -1364,17 +1364,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "barbell_back_squat",
-          "kind": "related",
-          "ratio": 0.9,
-          "confidence": "low",
-          "sources": [
-            "SRC-coratella-2021#2"
-          ]
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Set a box or bench at about parallel behind you and the safeties just below the bar's height when you sit on it; unrack the bar and step back to the box.",
         "cues": [
@@ -1432,7 +1422,7 @@
         "draftedBy": "S3 knee slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the safeties now sit just below the bar's height when seated on the box (setup and failure note), because safeties at box height sit far below a bar on the back of a seated lifter and cannot catch a failed rep (B1-KNEE-A-01); the proxy note now states which way the cited depth data point (B1-KNEE-A-04). Added to the candidate list: a depth-limited barbell squat gives the back squat a joint-friendlier barbell swap and a squat-family main lift for lifters whose knees or hips limit depth, and its alias F2FCE72D (the archived built-in Box Squat, taxonomy archivedBuiltins) lets history logged under that template count as this entry (candidate finding F09). Proxy ratio from barbell_back_squat, 0.9 (confidence low) is a deliberately conservative build heuristic, not a measured ratio: no registry study compares box and free squat loads. Depth alone points the other way: in the same lifters the parallel back squat 1RM was about 11 % above the below-parallel one (238 against 215 kg, SRC-coratella-2021#2), so a box squat at parallel could match or pass a full-depth back squat, while the touch on the box removes part of the rebound by an amount no registry source measures. That source is cited only for the size of the depth and stance effect, about 10 % either way, and 0.9 takes the light end of that band so that a first session errs light. The related margin (15 %) applies on top."
+        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the safeties now sit just below the bar's height when seated on the box (setup and failure note), because safeties at box height sit far below a bar on the back of a seated lifter and cannot catch a failed rep (B1-KNEE-A-01); the proxy note then stated which way the cited depth data point (B1-KNEE-A-04; closing round 2 removed that proxy, R-knee-2). Added to the candidate list: a depth-limited barbell squat gives the back squat a joint-friendlier barbell swap and a squat-family main lift for lifters whose knees or hips limit depth, and its alias F2FCE72D (the archived built-in Box Squat, taxonomy archivedBuiltins) lets history logged under that template count as this entry (candidate finding F09). No proxy (D-028; closing round 2, R-knee-2): the related barbell_back_squat proxy at 0.9 is removed. Its one source, SRC-coratella-2021#2, compares squat depths and stances (the below-parallel back squat 1RM was about 0.90 of the parallel one, 215 against 238 kg), not box-squat and back-squat loads, and depth alone points the other way: a box squat at parallel could match or pass a full-depth back squat, while the touch on the box removes part of the rebound by an amount no registry source measures. The claim bounds the size of a depth effect but does not measure this ratio, so 0.9 was a build heuristic, and registry 1.1.0 has no claim that compares box-squat loads with any other squat. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known box-squat lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
       }
     },
     {
@@ -1656,15 +1646,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_split_squat",
-          "kind": "related",
-          "ratio": 0.8,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Hold the dumbbells at your sides, stand about a stride in front of a bench, then reach one foot back and rest its laces on the bench.",
         "cues": [
@@ -1723,7 +1705,7 @@
         "draftedBy": "S3 knee slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. Proxy ratio from dumbbell_split_squat, 0.8 per dumbbell (confidence low, no registry study): raising the rear foot moves more of the load onto the front leg, so lighter dumbbells are expected; 0.8 is a build heuristic. The related margin (15 %) applies on top."
+        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. No proxy (D-028; closing round 2, R-knee-1): the related dumbbell_split_squat proxy at 0.8 per dumbbell, an unsourced build heuristic (raising the rear foot moves more of the load onto the front leg), is removed, because registry 1.1.0 has no verified claim that compares Bulgarian split squat and split squat loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known Bulgarian split squat lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
       }
     },
     {
@@ -1919,15 +1901,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_split_squat",
-          "kind": "related",
-          "ratio": 0.9,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Stand tall with the dumbbells at your sides and the feet hip-width apart.",
         "cues": [
@@ -1985,7 +1959,7 @@
         "draftedBy": "S3 knee slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the front-knee caution no longer cites Cavaliere's leg-extension claim, which is about ACL shear in open-chain extensions, not front-knee pain in a lunge, and whose registry record carries the closed-chain dissent; it now rests on the knee-compression and partial-range evidence as general practice (B1-KNEE-A-06). axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. Proxy ratio from dumbbell_split_squat, 0.9 per dumbbell (confidence low, no registry study): the step back adds a balance demand, so slightly lighter dumbbells are expected. The related margin (15 %) applies on top."
+        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the front-knee caution no longer cites Cavaliere's leg-extension claim, which is about ACL shear in open-chain extensions, not front-knee pain in a lunge, and whose registry record carries the closed-chain dissent; it now rests on the knee-compression and partial-range evidence as general practice (B1-KNEE-A-06). axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. No proxy (D-028; closing round 2, R-knee-1): the related dumbbell_split_squat proxy at 0.9 per dumbbell, an unsourced build heuristic (the step back adds a balance demand), is removed, because registry 1.1.0 has no verified claim that compares reverse lunge and split squat loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known reverse-lunge lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
       }
     },
     {
@@ -2180,22 +2154,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_reverse_lunge",
-          "kind": "related",
-          "ratio": 1.0,
-          "confidence": "low",
-          "sources": []
-        },
-        {
-          "entryId": "dumbbell_bulgarian_split_squat",
-          "kind": "related",
-          "ratio": 1.0,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Hold the dumbbells at your sides and take a long split stance, back heel raised, feet hip-width apart side to side.",
         "cues": [
@@ -2253,7 +2212,7 @@
         "draftedBy": "S3 knee slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. Proxy ratios from dumbbell_reverse_lunge and dumbbell_bulgarian_split_squat, 1.0 per dumbbell each (confidence low, no registry study): the static split squat usually takes at least the load of either, so 1.0 errs light. The related margin (15 %) applies on top."
+        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. No proxy (D-028; closing round 2, R-knee-1): the related dumbbell_reverse_lunge and dumbbell_bulgarian_split_squat proxies at 1.0 per dumbbell each, unsourced build heuristics (the static split squat usually takes at least the load of either), are removed, because registry 1.1.0 has no verified claim that compares split squat loads with reverse lunge or Bulgarian split squat loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known split-squat lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
       }
     },
     {
@@ -2457,15 +2416,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "goblet_squat",
-          "kind": "related",
-          "ratio": 0.5,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Lift a dumbbell into each hand from the rack and stand with them at your sides, feet about shoulder-width, toes slightly out.",
         "cues": [
@@ -2523,7 +2474,7 @@
         "draftedBy": "S3 knee slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. The swap to dumbbell_split_squat no longer claims easier (B2-KR7-07, same defect as goblet_squat): a split stance adds balance and puts most of the load on one leg, so at the lightest dumbbells the easier step is goblet_squat or bodyweight_squat. Added to the candidate list: Squat (Dumbbell) DCFF3E9F is one of the most common squat templates in the catalog (library priority 9, beside Squat (Barbell) and Squat (Bodyweight)), so history logged under it maps to an entry, and it gives home lifters with a pair of dumbbells a squat loadable beyond one goblet dumbbell. Proxy ratio from goblet_squat, 0.5 per dumbbell (confidence low, no registry study): the pair at the sides is assumed to equal the single goblet dumbbell; most lifters can hold more at their sides, so the estimate errs light. The related margin (15 %) applies on top."
+        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. The swap to dumbbell_split_squat no longer claims easier (B2-KR7-07, same defect as goblet_squat): a split stance adds balance and puts most of the load on one leg, so at the lightest dumbbells the easier step is goblet_squat or bodyweight_squat. Added to the candidate list: Squat (Dumbbell) DCFF3E9F is one of the most common squat templates in the catalog (library priority 9, beside Squat (Barbell) and Squat (Bodyweight)), so history logged under it maps to an entry, and it gives home lifters with a pair of dumbbells a squat loadable beyond one goblet dumbbell. No proxy (D-028; closing round 2, R-knee-1): the related goblet_squat proxy at 0.5 per dumbbell, an unsourced build heuristic (the pair at the sides taken to equal the single goblet dumbbell), is removed, because registry 1.1.0 has no verified claim that compares the two loads. The pair is not a variant either (STR 2.9): one dumbbell at the chest and two at the sides are held differently, so the ratio is not fixed by definition. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell-squat lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
       }
     },
     {
@@ -2735,15 +2686,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_split_squat",
-          "kind": "related",
-          "ratio": 0.8,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Stand facing a solid box or bench at knee height or lower, dumbbells at your sides, and place one whole foot on top; a chair can tip.",
         "cues": [
@@ -2801,7 +2744,7 @@
         "draftedBy": "S3 knee slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. Equipment requires a plyo box or flat bench, not any household surface, because a loaded step-up on a chair can tip (candidate finding F05). Proxy ratio from dumbbell_split_squat, 0.8 per dumbbell (confidence low, no registry study): a knee-height step-up is usually done with lighter dumbbells than a split squat. The related margin (15 %) applies on top."
+        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. Equipment requires a plyo box or flat bench, not any household surface, because a loaded step-up on a chair can tip (candidate finding F05). No proxy (D-028; closing round 2, R-knee-1): the related dumbbell_split_squat proxy at 0.8 per dumbbell, an unsourced build heuristic (a knee-height step-up is usually done with lighter dumbbells), is removed, because registry 1.1.0 has no verified claim that compares step-up and split squat loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known step-up lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
       }
     },
     {
@@ -4917,15 +4860,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "single_leg_extension",
-          "kind": "related",
-          "ratio": 1.8,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Line the knee joint up with the machine's pivot, set the pad low on the shins, sit back (reclined if the seat adjusts) and hold the handles.",
         "cues": [
@@ -4983,7 +4918,7 @@
         "draftedBy": "S3 knee slice owner (build agent)",
         "reviewedBy": "Not yet reviewed: awaiting the independent slice review",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: no independent review has run yet, so reviewedAt holds the draft date because the schema requires a date. Proxy ratio from single_leg_extension, 1.8 (two-leg load from one-leg load; confidence low, no registry study): two legs together usually lift somewhat less than twice the one-leg load, so 1.8 rather than 2. The related margin (15 %) applies on top."
+        "notes": "Draft record: no independent review has run yet, so reviewedAt holds the draft date because the schema requires a date. No proxy (D-028; closing round 2, R-knee-1): the related single_leg_extension proxy at 1.8 (two-leg load from one-leg load), an unsourced build heuristic (two legs together usually lift somewhat less than twice the one-leg load), is removed, because registry 1.1.0 has no verified claim that compares one-leg and two-leg extension loads (SRC-lemmer-2000#1 reports one-leg loads only). One leg against two on the same machine is not another loading tool, so the pair is not a variant either (STR 2.9). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known leg-extension lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
       }
     },
     {
@@ -5912,15 +5847,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "leg_extension",
-          "kind": "related",
-          "ratio": 0.5,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Set the machine as for two legs, with one leg under the pad and the other foot resting off to the side; hold the handles.",
         "cues": [
@@ -5978,7 +5905,7 @@
         "draftedBy": "S3 knee slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the knee caution now records Cavaliere's verified advice to replace leg extensions, the higher-level evidence that answers it (SRC-perriman-2018#1) and his view as the dissent, as leg_extension's caution does: the one-leg version is the same open-chain knee extension (B4-RK5-01). Proxy ratio from leg_extension, 0.5 per leg (confidence low, no registry study): one leg usually lifts a little more than half the two-leg load, so 0.5 errs light. Same station as the two-leg machine. The related margin (15 %) applies on top."
+        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the knee caution now records Cavaliere's verified advice to replace leg extensions, the higher-level evidence that answers it (SRC-perriman-2018#1) and his view as the dissent, as leg_extension's caution does: the one-leg version is the same open-chain knee extension (B4-RK5-01). No proxy (D-028; closing round 2, R-knee-1): the related leg_extension proxy at 0.5 per leg, an unsourced build heuristic (one leg usually lifts a little more than half the two-leg load), is removed, because registry 1.1.0 has no verified claim that compares one-leg and two-leg extension loads (SRC-lemmer-2000#1 reports one-leg loads only). One leg against two on the same machine is not another loading tool, so the pair is not a variant either (STR 2.9). Same station as the two-leg machine. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known single-leg-extension lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
       }
     },
     {

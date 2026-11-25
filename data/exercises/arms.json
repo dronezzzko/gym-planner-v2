@@ -405,13 +405,6 @@
       ],
       "proxies": [
         {
-          "entryId": "rope_pushdown",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        },
-        {
           "entryId": "overhead_cable_triceps_extension",
           "kind": "related",
           "ratio": 1.5,
@@ -478,7 +471,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-08) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the bar from the rope pushdown 1.0. The ratio from the overhead extension, 1.5, is the low end of SRC-maeo-2023#2, where overhead loads were 34 to 39% lower than neutral-arm loads."
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-08) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: the related proxy from rope_pushdown (ratio 1.0, an unsourced build heuristic) was removed, because registry 1.1.0 has no claim that measures loads between pushdown handles and D-028 keeps no unsourced related ratio. The one proxy left, from overhead_cable_triceps_extension at 1.5, cites SRC-maeo-2023#2: overhead cable loads and 1RM were 34 to 39% lower than neutral-arm (pushdown-style) loads, a pushdown / overhead ratio of 1.52 to 1.64, so 1.5 sits just below it; confidence low (one trial, unilateral cable work). With no history of its own or of that extension, the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known bar-pushdown lift (STR 2.9 H3)."
       }
     },
     {
@@ -694,22 +687,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "ez_bar_curl",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        },
-        {
-          "entryId": "dumbbell_curl",
-          "kind": "related",
-          "ratio": 2,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Stand tall holding the bar at arm's length, palms up, hands about shoulder width; lift it from a rack at hip height or from the floor.",
         "cues": [
@@ -767,7 +745,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-05, B1-F-10) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the same curl on an EZ bar 1.0, and the bar from one dumbbell of a pair 2.0 (barbell bench press data suggest one dumbbell lifts about 0.4 of the bar, SRC-vandentillaar-2012#1, but curls were not measured)."
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-05, B1-F-10) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures loads between curl variants, so the related proxies from ez_bar_curl (1.0) and dumbbell_curl (2.0), both unsourced build heuristics, were removed. SRC-vandentillaar-2012#1, which the old note named for the dumbbell / bar factor, measured the bench press, not curls, so it cannot back a curl ratio. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known barbell-curl lift (STR 2.9 H3). The proxy from ez_bar_curl was not relabelled as a variant (STR 2.9: the same movement with another loading tool, margin 0): the EZ bar also changes the grip, so whether the two count as the same movement is left to the lead. A verified study comparing these loads could restore a related proxy."
       }
     },
     {
@@ -950,22 +928,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "ez_bar_curl",
-          "kind": "related",
-          "ratio": 0.8,
-          "confidence": "low",
-          "sources": []
-        },
-        {
-          "entryId": "barbell_curl",
-          "kind": "related",
-          "ratio": 0.8,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Sit at the preacher bench with your armpits snug against the top of the pad, and take the EZ bar from the hooks with an underhand grip.",
         "cues": [
@@ -1022,7 +985,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B2-AR7-06 and B3-F2, which name this entry as having the same dissent gap) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the preacher curl from the standing EZ-bar or straight-bar curl 0.8, since the pad removes all momentum. Hevy files this template as a barbell exercise; it is coached with an EZ bar, the usual preacher bar, so its load class is ez_bar."
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B2-AR7-06 and B3-F2, which name this entry as having the same dissent gap) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures preacher-curl loads against standing curls, so the related proxies from ez_bar_curl and barbell_curl (0.8 each, unsourced build heuristics) were removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known preacher-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Hevy files this template as a barbell exercise; it is coached with an EZ bar, the usual preacher bar, so its load class is ez_bar."
       }
     },
     {
@@ -1192,22 +1155,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_reverse_curl",
-          "kind": "related",
-          "ratio": 2,
-          "confidence": "low",
-          "sources": []
-        },
-        {
-          "entryId": "barbell_curl",
-          "kind": "related",
-          "ratio": 0.7,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Stand holding the bar at arm's length with an overhand grip, palms facing back, hands about shoulder width.",
         "cues": [
@@ -1265,7 +1213,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-03, B1-F-06, B1-F-07) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the bar from one dumbbell of a pair of reverse curls 2.0, and from the palms-up barbell curl 0.7, since the overhand grip is much weaker."
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-03, B1-F-06, B1-F-07) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures reverse-curl loads against dumbbell reverse curls or palms-up curls, so the related proxies from dumbbell_reverse_curl (2.0) and barbell_curl (0.7), both unsourced build heuristics, were removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known reverse-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
       }
     },
     {
@@ -1459,15 +1407,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_overhead_triceps_extension",
-          "kind": "related",
-          "ratio": 1.2,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Sit on the end of a flat bench with the EZ bar on your thighs, lie back while bringing it to your chest, and press it up to straight arms.",
         "cues": [
@@ -1525,7 +1465,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-02) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Fix round 2 (finding B2-AR7-05), applied by the slice owner on 2026-11-25 and not yet independently re-reviewed, removed joint_friendlier from the swap to dumbbell_overhead_triceps_extension: that entry's elbow is now 2 as well, so both rate shoulder 1, elbow 2, wrist 1 and neither is friendlier; rope_pushdown and overhead_cable_triceps_extension remain its joint-friendlier swaps. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the EZ bar from the one-dumbbell overhead extension 1.2. Hevy files this template as a barbell exercise; it is coached with an EZ bar, whose angled grips are the usual change for uncomfortable triceps work, so its load class is ez_bar."
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-02) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Fix round 2 (finding B2-AR7-05), applied by the slice owner on 2026-11-25 and not yet independently re-reviewed, removed joint_friendlier from the swap to dumbbell_overhead_triceps_extension: that entry's elbow is now 2 as well, so both rate shoulder 1, elbow 2, wrist 1 and neither is friendlier; rope_pushdown and overhead_cable_triceps_extension remain its joint-friendlier swaps. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures skull-crusher loads against overhead dumbbell extensions (SRC-maeo-2023#2 compares cable positions only), so the related proxy from dumbbell_overhead_triceps_extension (1.2, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known skull-crusher lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Hevy files this template as a barbell exercise; it is coached with an EZ bar, whose angled grips are the usual change for uncomfortable triceps work, so its load class is ez_bar."
       }
     },
     {
@@ -1707,15 +1647,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_wrist_curl",
-          "kind": "related",
-          "ratio": 1.8,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Sit on a bench holding the bar with an underhand grip, hands about shoulder width, forearms on your thighs and wrists just past your knees.",
         "cues": [
@@ -1773,7 +1705,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-04, B1-F-09, B1-F-11) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the bar from one dumbbell of a pair 1.8, since each hand holds about half the bar. Added to the candidate list so that wrist_and_grip keeps more than the minimum three options after the wrist roller was dropped."
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-04, B1-F-09, B1-F-11) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-curl loads between a bar and dumbbells, so the related proxy from dumbbell_wrist_curl (1.8, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Added to the candidate list so that wrist_and_grip keeps more than the minimum three options after the wrist roller was dropped."
       }
     },
     {
@@ -2681,29 +2613,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "barbell_curl",
-          "kind": "related",
-          "ratio": 0.4,
-          "confidence": "low",
-          "sources": []
-        },
-        {
-          "entryId": "ez_bar_curl",
-          "kind": "related",
-          "ratio": 0.4,
-          "confidence": "low",
-          "sources": []
-        },
-        {
-          "entryId": "hammer_curl",
-          "kind": "related",
-          "ratio": 0.9,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Stand with a dumbbell in each hand, arms straight at your sides, palms facing forward.",
         "cues": [
@@ -2761,7 +2671,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "not reviewed yet: independent slice review pending",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date; no review has taken place yet. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: one dumbbell of a pair from the straight-bar or EZ-bar curl 0.4 (bench press data put one dumbbell at about 0.4 of the bar, SRC-vandentillaar-2012#1; curls were not measured), and from the hammer curl 0.9."
+        "notes": "reviewedAt is the drafting date; no review has taken place yet. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures loads between curl variants, so the related proxies from barbell_curl (0.4), ez_bar_curl (0.4) and hammer_curl (0.9), all unsourced build heuristics, were removed. SRC-vandentillaar-2012#1, which the old note named for the dumbbell / bar factor, measured the bench press, not curls, so it cannot back a curl ratio. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
       }
     },
     {
@@ -2918,15 +2828,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_overhead_triceps_extension",
-          "kind": "related",
-          "ratio": 0.35,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Lean forward with one hand braced on a bench or sturdy chair, back flat, holding a dumbbell with the upper arm against your side and parallel to the floor.",
         "cues": [
@@ -2984,7 +2886,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "not reviewed yet: independent slice review pending",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date; no review has taken place yet. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: one arm's dumbbell from the two-hand overhead dumbbell extension 0.35, since the kickback works one arm in its weakest, shortened position."
+        "notes": "reviewedAt is the drafting date; no review has taken place yet. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures kickback loads against overhead dumbbell extensions, so the related proxy from dumbbell_overhead_triceps_extension (0.35, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known kickback lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
       }
     },
     {
@@ -3198,15 +3100,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "barbell_skullcrusher",
-          "kind": "related",
-          "ratio": 0.7,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Sit on a bench, stand a dumbbell on end on one thigh, lift it to your chest, then press it overhead and cup the top plate in both palms.",
         "cues": [
@@ -3264,7 +3158,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B2-AR7-01, B2-AR7-04) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Fix round 2 (finding B2-AR7-05), applied by the slice owner on 2026-11-25 and not yet independently re-reviewed, raised the elbow from 1 to 2, the skull crusher's level: both lower a free weight held in a fixed two-hand grip into deep elbow flexion with the long head lengthened, and a failed or dropped rep lands in that position. No registry claim measures elbow stress for either (SRC-maeo-2023#2 notes that joint stress was not measured), so this judgement takes the more cautious level. The rope version, overhead_cable_triceps_extension, stays at 1: a rope lets the hands and wrists find their own path, the change SRC-bonilla-2022#3 gives for uncomfortable triceps work, and its stack lowers safely at failure. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the dumbbell from the EZ-bar skull crusher 0.7."
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B2-AR7-01, B2-AR7-04) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Fix round 2 (finding B2-AR7-05), applied by the slice owner on 2026-11-25 and not yet independently re-reviewed, raised the elbow from 1 to 2, the skull crusher's level: both lower a free weight held in a fixed two-hand grip into deep elbow flexion with the long head lengthened, and a failed or dropped rep lands in that position. No registry claim measures elbow stress for either (SRC-maeo-2023#2 notes that joint stress was not measured), so this judgement takes the more cautious level. The rope version, overhead_cable_triceps_extension, stays at 1: a rope lets the hands and wrists find their own path, the change SRC-bonilla-2022#3 gives for uncomfortable triceps work, and its stack lowers safely at failure. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures overhead dumbbell extension loads against skull crushers (SRC-maeo-2023#2 compares cable positions only), so the related proxy from barbell_skullcrusher (0.7, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known overhead dumbbell extension lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
       }
     },
     {
@@ -3453,15 +3347,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_curl",
-          "kind": "related",
-          "ratio": 0.8,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Sit or kneel behind a preacher pad, or the raised back of an incline bench, with the back of one upper arm flat on it and a dumbbell in that hand.",
         "cues": [
@@ -3518,7 +3404,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B2-AR7-06) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: one arm on the pad from one dumbbell of a standing pair 0.8, since the pad removes all momentum."
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B2-AR7-06) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures preacher-curl loads against standing curls, so the related proxy from dumbbell_curl (0.8, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known preacher-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
       }
     },
     {
@@ -3678,22 +3564,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "barbell_reverse_curl",
-          "kind": "related",
-          "ratio": 0.4,
-          "confidence": "low",
-          "sources": []
-        },
-        {
-          "entryId": "dumbbell_curl",
-          "kind": "related",
-          "ratio": 0.7,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Stand with a dumbbell in each hand at your sides, palms facing back in an overhand grip.",
         "cues": [
@@ -3751,7 +3622,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F5) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: one dumbbell of a pair from the barbell reverse curl 0.4, and from the palms-up dumbbell curl 0.7. Added to the candidate list (finding F10) as the joint-friendlier, minimal-kit counterpart of the barbell reverse curl."
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F5) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures reverse-curl loads against barbell reverse curls or palms-up curls, so the related proxies from barbell_reverse_curl (0.4) and dumbbell_curl (0.7), both unsourced build heuristics, were removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known reverse-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Added to the candidate list (finding F10) as the joint-friendlier, minimal-kit counterpart of the barbell reverse curl."
       }
     },
     {
@@ -3929,15 +3800,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_wrist_curl",
-          "kind": "related",
-          "ratio": 0.5,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Sit with a light dumbbell in each hand, forearms resting on your thighs, palms down and wrists just past your knees.",
         "cues": [
@@ -3995,7 +3858,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F4) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: one dumbbell from the palms-up wrist curl 0.5, since the wrist extensors are much weaker than the flexors."
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F4) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-extension loads against wrist curls, so the related proxy from dumbbell_wrist_curl (0.5, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known reverse wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
       }
     },
     {
@@ -4175,15 +4038,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "barbell_wrist_curl",
-          "kind": "related",
-          "ratio": 0.45,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Sit with a dumbbell in each hand, forearms resting on your thighs, palms up and wrists just past your knees.",
         "cues": [
@@ -4241,7 +4096,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F1) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: one dumbbell of a pair from the barbell wrist curl 0.45, since each hand holds about half the bar."
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F1) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-curl loads between dumbbells and a bar, so the related proxy from barbell_wrist_curl (0.45, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
       }
     },
     {
@@ -4453,22 +4308,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "barbell_curl",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        },
-        {
-          "entryId": "dumbbell_curl",
-          "kind": "related",
-          "ratio": 2,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Stand holding the EZ bar on its angled grips, palms up and turned slightly in, arms straight; pick it up from a rack or from the floor.",
         "cues": [
@@ -4527,7 +4367,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-10) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the same curl on a straight bar 1.0, and the EZ bar from one dumbbell of a pair 2.0."
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-10) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures loads between curl variants, so the related proxies from barbell_curl (1.0) and dumbbell_curl (2.0), both unsourced build heuristics, were removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known EZ-bar-curl lift (STR 2.9 H3). The proxy from barbell_curl was not relabelled as a variant (STR 2.9: the same movement with another loading tool, margin 0): the EZ bar also changes the grip, so whether the two count as the same movement is left to the lead. A verified study comparing these loads could restore a related proxy."
       }
     },
     {
@@ -4687,15 +4527,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_curl",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Stand with a dumbbell in each hand at your sides, palms facing your thighs.",
         "cues": [
@@ -4753,7 +4585,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "not reviewed yet: independent slice review pending",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date; no review has taken place yet. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the hammer curl from the palms-up dumbbell curl 1.0."
+        "notes": "reviewedAt is the drafting date; no review has taken place yet. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures hammer-curl loads against palms-up curls, so the related proxy from dumbbell_curl (1.0, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known hammer-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
       }
     },
     {
@@ -4945,15 +4777,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_curl",
-          "kind": "related",
-          "ratio": 0.8,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Set an adjustable bench to about 45 to 60 degrees, sit back with a dumbbell in each hand and let the arms hang straight down.",
         "cues": [
@@ -5010,7 +4834,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F3, B3-F6) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: one dumbbell from the standing dumbbell curl 0.8, since the incline start is weaker."
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F3, B3-F6) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures incline-curl loads against standing curls, so the related proxy from dumbbell_curl (0.8, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known incline-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
       }
     },
     {
@@ -5899,13 +5723,6 @@
       ],
       "proxies": [
         {
-          "entryId": "bar_pushdown",
-          "kind": "related",
-          "ratio": 0.9,
-          "confidence": "low",
-          "sources": []
-        },
-        {
           "entryId": "overhead_cable_triceps_extension",
           "kind": "related",
           "ratio": 1.5,
@@ -5972,7 +5789,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent slice review round 1 (build agents)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B4-TRI-R-05, B4-TRI-R-06) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. The proxy ratios without sources are unverified build heuristics: no registry claim measures loads between these variants. They are set on the conservative side, each pair's two directions multiply to at most 1, and confidence low makes the strength design add its 15% related margin to the calibration margin and the 110% jump cap. Here: the rope from the bar pushdown 0.9. The ratio from the overhead extension, 1.5, is the low end of SRC-maeo-2023#2, where overhead loads were 34 to 39% lower than neutral-arm loads."
+        "notes": "reviewedAt is the review date. Fix round 1 (findings B4-TRI-R-05, B4-TRI-R-06) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: the related proxy from bar_pushdown (ratio 0.9, an unsourced build heuristic) was removed, because registry 1.1.0 has no claim that measures loads between pushdown handles and D-028 keeps no unsourced related ratio. The one proxy left, from overhead_cable_triceps_extension at 1.5, cites SRC-maeo-2023#2: overhead cable loads and 1RM were 34 to 39% lower than neutral-arm (pushdown-style) loads, a pushdown / overhead ratio of 1.52 to 1.64, so 1.5 sits just below it; confidence low (one trial, unilateral cable work). With no history of its own or of that extension, the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known rope-pushdown lift (STR 2.9 H3)."
       }
     }
   ]

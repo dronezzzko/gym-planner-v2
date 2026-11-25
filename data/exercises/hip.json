@@ -588,7 +588,8 @@
         "ankle": 0
       },
       "tags": [
-        "hinge"
+        "hinge",
+        "axial_load"
       ],
       "cautions": [
         {
@@ -684,6 +685,12 @@
           "Drive the hips forward",
           "Slow return"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-09 hip slice owner (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "Closing round of the whole-DB review (WDB-10; applied by the slice owner on 2026-11-25, not yet independently reviewed). axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): the band, anchored under the feet and held in the hands, pulls straight down through the arms, a load the trunk bears down the spine that is heaviest at lockout. cable_pull_through stays untagged: its low pulley behind the lifter pulls the hands mostly backward between the legs, along the hinge rather than down the spine. No provenance was recorded for this entry before this round; reviewedAt holds the date of this change until an independent slice review replaces this record."
       }
     },
     {
@@ -807,7 +814,7 @@
         "wrist": 1,
         "neck": 1,
         "lower_back": 3,
-        "hip": 1,
+        "hip": 2,
         "knee": 0,
         "ankle": 0
       },
@@ -843,6 +850,33 @@
               "SRC-norton-2017-legion#3"
             ]
           }
+        },
+        {
+          "id": "stance_and_depth_without_pinch",
+          "region": "hip",
+          "complaint": "Hip pinching or pain at the bottom of a good morning",
+          "modify": "Hinge only to the depth that stays free at the front of the hip and set the safety pins there, try a slightly wider stance with the toes turned a little out, and keep the load light while you build the range back.",
+          "avoid": "Forcing the torso lower when the front of the hip pinches, and heavy loads through hip pain.",
+          "why": "A shorter range is a reasonable option when an injury prevents the full range, and Norton advises fitting stance and set-up to your build; he did a lot of good mornings through a hip injury, so hip tolerance of the lift is individual.",
+          "noteText": "Stance and depth without a pinch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-norton-2017-legion#4",
+            "SRC-norton-2017-legion#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#4"
+            },
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#3"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
         }
       ],
       "swaps": [
@@ -879,15 +913,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "conventional_deadlift",
-          "kind": "related",
-          "ratio": 0.4,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Take the bar from a rack onto the upper back as for a squat, step back, feet hip-width, knees soft; set safety pins at your lowest point.",
         "cues": [
@@ -945,7 +971,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "Proxy ratio from Deadlift (Barbell): 0.4 has no registry measurement; it is a cautious build heuristic at confidence low (a good morning is lifted on a long lever with the bar on the back), so the strength design adds its 15% related margin and week-one calibration. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). No related proxy: the proxy from conventional_deadlift (0.4, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures good-morning loads against any other lift. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known good-morning lift (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (was 1) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the bar on the back is lowered on a long lever to the bottom of the hinge with the hips flexed under load, so the entry gains the hip caution stance_and_depth_without_pinch; Norton did a lot of good mornings through a hip injury (SRC-norton-2017-legion#3), so tolerance varies, which the caution's why records. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
       }
     },
     {
@@ -1150,15 +1176,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "smith_machine_hip_thrust",
-          "kind": "related",
-          "ratio": 0.9,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Sit with the upper back against the long edge of a bench, roll a padded bar over the legs into the hip crease, feet flat about hip-width.",
         "cues": [
@@ -1216,7 +1234,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "Proxy ratio from Hip Thrust (Smith Machine): 0.9 has no registry measurement for the hip thrust; it is a cautious build heuristic at confidence low (a free bar must also be balanced), so the strength design adds its 15% related margin and week-one calibration. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). No related proxy: the proxy from smith_machine_hip_thrust (0.9, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures hip-thrust loads between a free bar and a Smith machine, and a Smith pair is related, not a variant (smith_machine_hip_thrust's provenance). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known barbell hip thrust (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a heavy bar on the front of the hips is driven to full extension, where the hip caution treats a pinch at the top; the heavy hinges now rate hip 2 too, so a hip thrust no longer rates above a deadlift, and conventional_deadlift lists this entry as a joint_friendlier swap (lower back 1 against 3). Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
       }
     },
     {
@@ -1342,12 +1360,13 @@
         "wrist": 1,
         "neck": 0,
         "lower_back": 3,
-        "hip": 1,
+        "hip": 2,
         "knee": 0,
         "ankle": 0
       },
       "tags": [
         "hinge",
+        "axial_load",
         "grip_intensive"
       ],
       "cautions": [
@@ -1384,6 +1403,43 @@
               "SRC-norton-2024-foundmyfitness#9"
             ]
           }
+        },
+        {
+          "id": "stance_and_depth_without_pinch",
+          "region": "hip",
+          "complaint": "Hip pinching or pain at the bottom of the hinge",
+          "modify": "Stop the descent above the point where the hip pinches or hurts and try a slightly wider stance with the toes turned a little out; lighten the load and build the range back a little at a time.",
+          "avoid": "Pushing deeper into a pinch at the front of the hip to reach the floor.",
+          "why": "A shorter range is a reasonable option when an injury prevents the full range. Nippard reverses the RDL at a big hamstring stretch rather than aiming for the floor and sees no benefit in pushing range past comfortable limits; Norton returns from pain with a variation that does not make it worse, changing depth or load a little each week, and advises fitting stance and set-up to your build.",
+          "noteText": "Stance and depth without a pinch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-nippard-2023-minimalist#3",
+            "SRC-nippard-2020-rom#1",
+            "SRC-norton-2024-foundmyfitness#10",
+            "SRC-norton-2017-legion#4"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-minimalist#3"
+            },
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            },
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#10"
+            },
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#4"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
         },
         {
           "id": "straps_for_a_sore_grip",
@@ -1441,22 +1497,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "conventional_deadlift",
-          "kind": "related",
-          "ratio": 0.7,
-          "confidence": "low",
-          "sources": []
-        },
-        {
-          "entryId": "dumbbell_romanian_deadlift",
-          "kind": "related",
-          "ratio": 2,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Deadlift the bar from the floor or take it from a rack at mid-thigh; stand tall, feet hip-width, knees soft, shoulder blades back.",
         "cues": [
@@ -1514,7 +1555,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "Proxy ratios without a registry measurement, set as cautious build heuristics at confidence low so the strength design adds its 15% related margin and week-one calibration: from Deadlift (Barbell) 0.7 (an RDL is lifted without the floor start and the knee drive) and from Romanian Deadlift (Dumbbell) 2.0 per dumbbell (the same movement with a pair of dumbbells at about 0.4 to 0.5 of the bar each). The tier's top rating rests on SRC-kassiano-2025-variation#1 (a stiff-leg deadlift programme) and SRC-bourne-2017#1 (hip-extension training); Nippard is cited only for RDL technique, not as favouring the lift (candidate review F06). Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). No related proxy: the proxies from conventional_deadlift (0.7) and dumbbell_romanian_deadlift (2.0 per dumbbell), both unsourced build heuristics, were removed, because registry 1.1.0 has no verified claim that measures RDL loads against the deadlift or between a bar and dumbbells. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known barbell RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (was 1) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the bar is lowered to a deep hamstring stretch with the hips flexed under a heavy load, so the entry gains the hip caution stance_and_depth_without_pinch. axial_load added: the slice tags by how the load is carried, not by its size, as the knee slice does (knee.json sissy_squat, the dumbbell lunges and step-ups) and as the trunk slice tags its carries. A bar, dumbbell, kettlebell or band held in the hands is a load the trunk bears down the spine, as in the deadlifts that carry the tag, so a lower-back problem that axial loading aggravates now filters this entry too. The tier's top rating rests on SRC-kassiano-2025-variation#1 (a stiff-leg deadlift programme) and SRC-bourne-2017#1 (hip-extension training); Nippard is cited only for RDL technique, not as favouring the lift (candidate review F06). Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
       }
     },
     {
@@ -2525,7 +2566,7 @@
         "wrist": 1,
         "neck": 0,
         "lower_back": 3,
-        "hip": 1,
+        "hip": 2,
         "knee": 1,
         "ankle": 0
       },
@@ -2567,6 +2608,38 @@
               "SRC-norton-2024-foundmyfitness#9"
             ]
           }
+        },
+        {
+          "id": "stance_and_start_without_pinch",
+          "region": "hip",
+          "complaint": "Hip pinching at the start of a pull from the floor",
+          "modify": "Set the stance width and toe angle so the start position feels free, or pull from blocks or pins just above the pinch and lower them as the hip allows; lighten the load while you build back.",
+          "avoid": "Forcing the hips down into a start position that pinches the front of the hip, and grinding heavy pulls through hip pain.",
+          "why": "A shorter range is a reasonable option when an injury prevents the full range, and Norton returns from pain with a variation that does not make it worse, changing depth or load a little each week. He advises fitting stance and set-up to your build, and pulled conventional with almost no pain through a hip injury that made sumo a little uncomfortable, so hip tolerance of a pull is individual.",
+          "noteText": "Stance and start without a pinch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-norton-2024-foundmyfitness#10",
+            "SRC-norton-2017-legion#4",
+            "SRC-norton-2017-legion#3"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#10"
+            },
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#4"
+            },
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#3"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
         },
         {
           "id": "straps_for_a_sore_grip",
@@ -2622,6 +2695,12 @@
           ]
         },
         {
+          "entryId": "barbell_hip_thrust",
+          "reasons": [
+            "joint_friendlier"
+          ]
+        },
+        {
           "entryId": "sumo_deadlift",
           "reasons": [
             "harder"
@@ -2639,20 +2718,6 @@
             "SRC-lake-2017#1",
             "SRC-swinton-2011#1"
           ]
-        },
-        {
-          "entryId": "sumo_deadlift",
-          "kind": "related",
-          "ratio": 0.9,
-          "confidence": "low",
-          "sources": []
-        },
-        {
-          "entryId": "barbell_romanian_deadlift",
-          "kind": "related",
-          "ratio": 1.2,
-          "confidence": "low",
-          "sources": []
         }
       ],
       "coaching": {
@@ -2713,7 +2778,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "Proxy ratios. From Deadlift (Trap bar): 0.93 = 1 / 1.08, the conservative end of the trap-bar to straight-bar 1RM ratios 1.00 (SRC-camara-2016#1), 1.06 (SRC-lake-2017#1) and 1.08 (SRC-swinton-2011#1). From Sumo Deadlift 0.9 and from Romanian Deadlift (Barbell) 1.2 have no registry measurement: they are cautious build heuristics at confidence low (a lifter is usually weaker in the style or lift they do not train, and strength is specific to the lift trained, SRC-haugen-2023#1), so the strength design adds its 15% related margin and week-one calibration. Erectors are credited as a secondary muscle although they mostly work isometrically, because they bear the largest back-extensor moment of any hinge and often end the set (candidate review F18). Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Proxy ratios. From Deadlift (Trap bar): 0.93 = 1 / 1.08, the conservative end of the trap-bar to straight-bar 1RM ratios 1.00 (SRC-camara-2016#1), 1.06 (SRC-lake-2017#1) and 1.08 (SRC-swinton-2011#1). Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). The related proxies from sumo_deadlift (0.9) and barbell_romanian_deadlift (1.2), both unsourced build heuristics, were removed, because registry 1.1.0 has no verified claim that measures deadlift loads against the sumo style or the RDL (SRC-haugen-2023#1, which the old note named, shows that strength is specific to the lift trained but measures no ratio). With only sumo or RDL history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known deadlift (STR 2.9 H3); trap-bar history still gives a related estimate, and a verified study comparing the other loads could restore their proxies. Hip 2 (was 1) by the hip rule the slice applies to its deadlifts, hinges and hip thrusts, which matches the knee slice's barbell and machine squats (hip 2, with a hip caution) against its goblet and dumbbell squats (hip 1): a heavy bar, Smith bar or machine that the hips lift from deep flexion (a pull from the floor, the bottom of a hinge), through a wide stance or to full extension against a bar or pad on the front of the hips rates hip 2 with a hip caution, and dumbbells, kettlebells, bands, cables or body weight in the same lifts rate hip 1. Each rep here starts from the floor with the hips deeply flexed under a heavy bar, so the entry gains the hip caution stance_and_start_without_pinch; Norton's almost pain-free conventional pulls through a hip injury (SRC-norton-2017-legion#3) show that tolerance varies, so the caution adjusts stance and start height before the lift is dropped. barbell_hip_thrust is added as a joint_friendlier swap after the hinge swaps (lower back 1 against 3, no region higher), so a safety swap can offer the lower-back caution's switch to a hip thrust, which Norton suggests with a good morning when deadlifts are out (SRC-norton-2017-legion#3). With a cable station the SWAP line is unchanged (dumbbell RDL, cable pull-through); without one or a back-extension bench, its joint-friendly option is now the hip thrust instead of the trap bar, which loads the knee more. Erectors are credited as a secondary muscle although they mostly work isometrically, because they bear the largest back-extensor moment of any hinge and often end the set (candidate review F18). Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
       }
     },
     {
@@ -3030,6 +3095,7 @@
       },
       "tags": [
         "hinge",
+        "axial_load",
         "grip_intensive"
       ],
       "cautions": [
@@ -3129,15 +3195,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "barbell_romanian_deadlift",
-          "kind": "related",
-          "ratio": 0.4,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Deadlift the dumbbells from the floor or lift them from the rack and stand tall with them in front of the thighs; feet hip-width, knees soft.",
         "cues": [
@@ -3195,7 +3253,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "Proxy ratio from Romanian Deadlift (Barbell): 0.4 per dumbbell has no registry measurement for the RDL; it is a cautious build heuristic at confidence low (the registry's per-dumbbell bench ratios of about 0.42 are a different lift and are not cited), so the strength design adds its 15% related margin and week-one calibration. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). No related proxy: the proxy from barbell_romanian_deadlift (0.4 per dumbbell, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures RDL loads between a bar and dumbbells (its per-dumbbell bench ratios measure another lift). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 1 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the same hinge with hand-held dumbbells. axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): dumbbells held in the hands are a load the trunk bears down the spine, as the knee slice tags its dumbbell lunges and step-ups, so a lower-back problem that axial loading aggravates now filters this entry too. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
       }
     },
     {
@@ -3423,7 +3481,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "bodyweightFraction is set to the schema minimum, 0.3, which overstates the share: a kneeling kickback moves only one leg, 14.16 + 4.33 + 1.37 = 19.86% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 14.78 + 4.81 + 1.29 = 20.88% in the female column and 16.1% in Clauser's cadaver table (SRC-clauser-1969#1). The schema allows 0.3 to 1.0. The engine reads the fraction of a reps_only entry only to turn another exercise's estimate into reps for this one, and no proxy here does. Open for the schema owner: the 0.3 floor does not fit one-leg isolation entries. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "bodyweightFraction is set to the schema minimum, 0.3, which overstates the share: a kneeling kickback moves only one leg, 14.16 + 4.33 + 1.37 = 19.86% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 14.78 + 4.81 + 1.29 = 20.88% in the female column and 16.1% in Clauser's cadaver table (SRC-clauser-1969#1). The schema allows 0.3 to 1.0. The engine reads the fraction of a reps_only entry in two directions. Turning another exercise's estimate into reps for this one, the larger body load gives fewer reps, which errs safe; this entry lists no proxy. Scoring this entry's sets as fraction x body weight for another entry that names it as a proxy, 0.3 would overstate that estimate by 44 to 86% and so raise the other entry's starting load; no entry names it as a proxy, and none should until the floor is lowered. Its own history is counted in reps, so the fraction does not change it. Open for the schema and design owners (review finding B2-F10): the 0.3 floor (exercise.schema.json, DESIGN.md 6a) does not fit one-leg isolation entries; once it is lowered, the derived 0.2 replaces 0.3. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
       }
     },
     {
@@ -3981,6 +4039,7 @@
       },
       "tags": [
         "hinge",
+        "axial_load",
         "grip_intensive"
       ],
       "cautions": [
@@ -4098,6 +4157,12 @@
           "Snap the hips forward",
           "Arms loose, stand tall"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-09 hip slice owner (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "Closing round of the whole-DB review (WDB-08, WDB-10; applied by the slice owner on 2026-11-25, not yet independently reviewed). Hip 1 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a kettlebell. axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): the bell hangs from both hands as a dumbbell does, so the trunk bears it down the spine, and a lower-back problem that axial loading aggravates now filters this entry as it does the deadlifts. No provenance was recorded for this entry before this round; reviewedAt holds the date of this change until an independent slice review replaces this record."
       }
     },
     {
@@ -5437,6 +5502,12 @@
           "Rise to a straight line",
           "Pause, lower slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-09 hip slice owner (build agent)",
+        "reviewedBy": "Pending: no independent review yet",
+        "reviewedAt": "2026-11-25",
+        "notes": "Closing round of the whole-DB review (WDB-08; applied by the slice owner on 2026-11-25, not yet independently reviewed). Hip 2 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a heavy machine load presses a pad or belt on the front of the hips and is driven to full extension, where the hip caution treats a pinch at the top. No provenance was recorded for this entry before this round; reviewedAt holds the date of this change until an independent slice review replaces this record."
       }
     },
     {
@@ -6692,7 +6763,8 @@
         "ankle": 1
       },
       "tags": [
-        "hinge"
+        "hinge",
+        "axial_load"
       ],
       "cautions": [
         {
@@ -6746,15 +6818,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "dumbbell_romanian_deadlift",
-          "kind": "related",
-          "ratio": 0.8,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Stand on one leg with a soft knee and hold a dumbbell in the opposite hand; a light touch on a wall or bench for balance is fine.",
         "cues": [
@@ -6812,7 +6876,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "Proxy ratio from Romanian Deadlift (Dumbbell): 0.8 (one dumbbell on one leg against one dumbbell of the two-leg pair) has no registry measurement; it is a cautious build heuristic at confidence low, so the strength design adds its 15% related margin and week-one calibration. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). No related proxy: the proxy from dumbbell_romanian_deadlift (0.8, one dumbbell on one leg against one dumbbell of the two-leg pair, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures one-leg against two-leg RDL loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known single-leg RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 1 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a dumbbell. axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): a dumbbell held in the hand is a load the trunk bears down the spine. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
       }
     },
     {
@@ -7001,15 +7065,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "barbell_hip_thrust",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Set a bench across the Smith machine and the stops just below your lowest point; sit with the upper back on the bench and the padded bar over the hip crease.",
         "cues": [
@@ -7067,7 +7123,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "Proxy ratio from Hip Thrust (Barbell): 1.0 has no registry measurement for the hip thrust; it is a cautious build heuristic at confidence low (a guided bar needs no balancing, so it is rarely the weaker lift), so the strength design adds its 15% related margin and week-one calibration. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). No related proxy: the proxy from barbell_hip_thrust (1.0, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures hip-thrust loads between a Smith machine and a free bar. The pair is not a variant either (STR 2.9: a ratio fixed by definition): a guided Smith bar changes the load a lifter can move, which is why the squat and bench entries cite measured ratios for their Smith pairs. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known Smith hip thrust (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a heavy bar on the front of the hips is driven to full extension, where the hip caution treats a pinch at the top; the heavy hinges now rate hip 2 too, so the hip thrusts no longer rate above the deadlift. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
       }
     },
     {
@@ -7287,7 +7343,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "bodyweightFraction is set to the schema minimum, 0.3, which overstates the share: a standing side leg raise moves only one leg, 14.16 + 4.33 + 1.37 = 19.86% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 14.78 + 4.81 + 1.29 = 20.88% in the female column and 16.1% in Clauser's cadaver table (SRC-clauser-1969#1). The schema allows 0.3 to 1.0. The engine reads the fraction of a reps_only entry only to turn another exercise's estimate into reps for this one, and no proxy here does. Open for the schema owner: the 0.3 floor does not fit one-leg isolation entries. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "bodyweightFraction is set to the schema minimum, 0.3, which overstates the share: a standing side leg raise moves only one leg, 14.16 + 4.33 + 1.37 = 19.86% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 14.78 + 4.81 + 1.29 = 20.88% in the female column and 16.1% in Clauser's cadaver table (SRC-clauser-1969#1). The schema allows 0.3 to 1.0. The engine reads the fraction of a reps_only entry in two directions. Turning another exercise's estimate into reps for this one, the larger body load gives fewer reps, which errs safe; this entry lists no proxy. Scoring this entry's sets as fraction x body weight for another entry that names it as a proxy, 0.3 would overstate that estimate by 44 to 86% and so raise the other entry's starting load; no entry names it as a proxy, and none should until the floor is lowered. Its own history is counted in reps, so the fraction does not change it. Open for the schema and design owners (review finding B2-F10): the 0.3 floor (exercise.schema.json, DESIGN.md 6a) does not fit one-leg isolation entries; once it is lowered, the derived 0.2 replaces 0.3. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
       }
     },
     {
@@ -7735,15 +7791,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "conventional_deadlift",
-          "kind": "related",
-          "ratio": 0.9,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Feet wide with the toes turned out and the shins near the bar; hinge to grip it inside the knees, arms straight, chest up, hips close to the bar.",
         "cues": [
@@ -7801,7 +7849,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "Proxy ratio from Deadlift (Barbell): 0.9 has no registry measurement; it is a cautious build heuristic at confidence low (a lifter is usually weaker in the style they do not train, and strength is specific to the lift trained, SRC-haugen-2023#1), so the strength design adds its 15% related margin and week-one calibration. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). No related proxy: the proxy from conventional_deadlift (0.9, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures sumo against conventional deadlift loads (SRC-haugen-2023#1, which the old note named, shows that strength is specific to the lift trained but measures no ratio). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known sumo deadlift (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a heavy bar pulled from the floor in a wide stance. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
       }
     },
     {
@@ -8165,7 +8213,7 @@
         "wrist": 1,
         "neck": 0,
         "lower_back": 2,
-        "hip": 1,
+        "hip": 2,
         "knee": 2,
         "ankle": 0
       },
@@ -8193,6 +8241,33 @@
             {
               "expert": "Layne Norton",
               "claim": "SRC-norton-2024-foundmyfitness#7"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "high_handles_without_pinch",
+          "region": "hip",
+          "complaint": "Hip pinching at the start of the pull",
+          "modify": "Pull from the high handles to raise the start, set the stance width and toe angle so the start feels free, and lighten the load while you build back.",
+          "avoid": "Forcing the hips down into a start position that pinches the front of the hip, and grinding heavy pulls through hip pain.",
+          "why": "A shorter range is a reasonable option when an injury prevents the full range, and Norton returns from pain with a variation that does not make it worse, changing depth or load a little each week; he advises fitting stance and set-up to your build.",
+          "noteText": "Stance and start without a pinch.",
+          "confidence": "low",
+          "sources": [
+            "SRC-wolf-2023#6",
+            "SRC-norton-2024-foundmyfitness#10",
+            "SRC-norton-2017-legion#4"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#10"
+            },
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#4"
             }
           ],
           "basis": "named_expert",
@@ -8310,7 +8385,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "Proxy ratio from Deadlift (Barbell): 1.0, the conservative end of the trap-bar to straight-bar 1RM ratios 1.00 (SRC-camara-2016#1), 1.06 (SRC-lake-2017#1) and 1.08 (SRC-swinton-2011#1). Hamstrings are secondary, as on the sumo pull: the abstracts of SRC-camara-2016 (greater biceps femoris EMG with the straight bar, greater vastus lateralis EMG with the hex bar) and SRC-swinton-2011 (lower peak hip and lumbar moments, higher knee moment with the hex bar), opened 2026-11-25, show the work shifting from the hip to the knee; the registry records only their 1RM ratios. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Proxy ratio from Deadlift (Barbell): 1.0, the conservative end of the trap-bar to straight-bar 1RM ratios 1.00 (SRC-camara-2016#1), 1.06 (SRC-lake-2017#1) and 1.08 (SRC-swinton-2011#1). Hamstrings are secondary, as on the sumo pull: the abstracts of SRC-camara-2016 (greater biceps femoris EMG with the straight bar, greater vastus lateralis EMG with the hex bar) and SRC-swinton-2011 (lower peak hip and lumbar moments, higher knee moment with the hex bar), opened 2026-11-25, show the work shifting from the hip to the knee; the registry records only their 1RM ratios. Closing round of the whole-DB review (WDB-08; applied by the slice owner on 2026-11-25, not yet independently reviewed). Hip 2 (was 1) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): from the low handles each rep starts near the floor with the hips flexed under a heavy bar; the shift of work toward the knee noted above lowers the hip's share, but the hips still lift a heavy bar from flexion, so the entry gains the hip caution high_handles_without_pinch, whose high handles raise the start. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
       }
     },
     {

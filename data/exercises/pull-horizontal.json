@@ -721,15 +721,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "one_arm_dumbbell_row",
-          "kind": "related",
-          "ratio": 2,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Lift the bar from the floor or from a rack set at knee height, hands just wider than the shoulders, then hinge to about 45 degrees with soft knees.",
         "cues": [
@@ -787,7 +779,7 @@
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxy: barbell row e1RM taken as 2.0 times the one-arm dumbbell row e1RM per side. No registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted), so the ratio is a build estimate with confidence low and no sources. The two directions (2.0 here, 0.45 on one_arm_dumbbell_row) are deliberately not reciprocal: each is rounded toward the lower target. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related one_arm_dumbbell_row proxy at ratio 2.0 (per side) is removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no dumbbell row), so its ratio had no source. With only one-arm dumbbell row history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -970,22 +962,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "smith_machine_shrug",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        },
-        {
-          "entryId": "dumbbell_shrug",
-          "kind": "related",
-          "ratio": 2,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Set the bar in a rack at mid-thigh height, grip it just outside the thighs, and stand up with it on straight arms, feet hip-width.",
         "cues": [
@@ -1043,7 +1020,7 @@
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxies: ratio 1 to the Smith machine shrug (the same movement on a guided bar; Smith bars vary in weight) and 2.0 times the dumbbell shrug per dumbbell (about the pair's total). No registry claim compares shrug variants, so both are build estimates with confidence low and no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related smith_machine_shrug proxy at ratio 1.0 and the related dumbbell_shrug proxy at ratio 2.0 (per dumbbell) are removed, because no registry claim compares shrug variants, so their ratios had no source. Neither pair is a variant (STR 2.9): Smith bars vary in weight and dumbbells are held at the sides, so neither ratio is fixed by definition. With only Smith machine or dumbbell shrug history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -1255,15 +1232,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "chest_supported_reverse_fly",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Hold a dumbbell in each hand, hinge forward until the torso is close to parallel with the floor, back flat, arms hanging with soft elbows.",
         "cues": [
@@ -1321,7 +1290,7 @@
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxy: ratio 1 to the chest-supported reverse fly, the same dumbbell movement with the chest supported. No registry claim compares the two, so the ratio is a build estimate with confidence low and no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related chest_supported_reverse_fly proxy at ratio 1.0 (the same dumbbell movement with the chest supported) is removed, because no registry claim compares the two loads, so its ratio had no source. Only the support differs, not the loading tool, so the pair is not a variant (STR 2.9). With only chest-supported reverse fly history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -1974,22 +1943,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "one_arm_dumbbell_row",
-          "kind": "related",
-          "ratio": 0.8,
-          "confidence": "low",
-          "sources": []
-        },
-        {
-          "entryId": "barbell_bent_over_row",
-          "kind": "related",
-          "ratio": 0.35,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Lie chest-down on a bench set to about 30 degrees, toes on the floor, and pick up a dumbbell in each hand from the floor beside it.",
         "cues": [
@@ -2047,7 +2001,7 @@
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxies: per dumbbell, 0.8 of the one-arm dumbbell row (supporting the chest and rowing both arms at once usually costs some load per side) and 0.35 of the barbell row e1RM. No registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted), so the ratio is a build estimate with confidence low and no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related one_arm_dumbbell_row proxy at ratio 0.8 and the related barbell_bent_over_row proxy at ratio 0.35 (both per dumbbell) are removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no dumbbell row), so their ratios had no source. With only one-arm dumbbell row or barbell row history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -2224,15 +2178,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "bent_over_dumbbell_reverse_fly",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Lie chest-down on a bench set to about 30 degrees, toes on the floor, and pick up a light dumbbell in each hand from the floor beside it.",
         "cues": [
@@ -2290,7 +2236,7 @@
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxy: ratio 1 to the bent-over dumbbell reverse fly, the same dumbbell movement without chest support. No registry claim compares the two, so the ratio is a build estimate with confidence low and no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related bent_over_dumbbell_reverse_fly proxy at ratio 1.0 (the same dumbbell movement without chest support) is removed, because no registry claim compares the two loads, so its ratio had no source. Only the support differs, not the loading tool, so the pair is not a variant (STR 2.9). With only bent-over dumbbell reverse fly history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -2937,15 +2883,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "barbell_shrug",
-          "kind": "related",
-          "ratio": 0.4,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Pick the dumbbells up from the floor with a flat back and stand tall, one at each side, palms facing in, feet hip-width.",
         "cues": [
@@ -3003,7 +2941,7 @@
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxy: per dumbbell, 0.4 of the barbell shrug (a pair about 0.8 of the bar). No registry claim compares shrug variants, so the ratio is a build estimate with confidence low and no sources; it is deliberately below the reciprocal of the barbell shrug's 2.0. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related barbell_shrug proxy at ratio 0.4 (per dumbbell) is removed, because no registry claim compares shrug variants, so its ratio had no source. The pair is not a variant (STR 2.9): dumbbells are held at the sides and a bar in front, so the ratio is not fixed by definition. With only barbell shrug history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -3728,15 +3666,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "one_arm_dumbbell_row",
-          "kind": "related",
-          "ratio": 0.9,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Place two kettlebells between the feet, take a wide stance, bend the knees and hinge forward with a flat back, a hand on each bell.",
         "cues": [
@@ -3794,7 +3724,7 @@
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxy: per bell, 0.9 of the one-arm dumbbell row per side (no bench support, so a little less). No registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted), so the ratio is a build estimate with confidence low and no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related one_arm_dumbbell_row proxy at ratio 0.9 (per bell) is removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no dumbbell or kettlebell row), so its ratio had no source. With only one-arm dumbbell row history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -4488,15 +4418,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "barbell_bent_over_row",
-          "kind": "related",
-          "ratio": 0.45,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Put one knee and the same-side hand on a flat bench, plant the other foot wide, and pick the dumbbell up from the floor with the free hand.",
         "cues": [
@@ -4554,7 +4476,7 @@
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxy: one-arm dumbbell row e1RM per side taken as 0.45 of the barbell row e1RM. No registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted), so the ratio is a build estimate with confidence low and no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related barbell_bent_over_row proxy at ratio 0.45 (per side) is removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no dumbbell row), so its ratio had no source. With only barbell row history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -4764,15 +4686,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "seated_cable_row_v_grip",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Attach a straight bar to the low pulley, sit with the feet on the platform and the knees slightly bent, and take the bar with an overhand grip.",
         "cues": [
@@ -4830,7 +4744,7 @@
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Mapped to Seated Cable Row - Bar Grip (F1D60854), the most common built-in seated cable row (priority 10 in Hevy's public web library, against 0 for the V-grip template the candidate named); the V grip is kept as seated_cable_row_v_grip. Related proxy to seated_cable_row_v_grip: the same station and pull with another handle, ratio 1. A handle change is not another loading tool, so it is not a variant (STR 2.9), and no study compares handles on the cable row, so the engine applies the related margin (15 %) and confidence low."
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Mapped to Seated Cable Row - Bar Grip (F1D60854), the most common built-in seated cable row (priority 10 in Hevy's public web library, against 0 for the V-grip template the candidate named); the V grip is kept as seated_cable_row_v_grip. No proxies (closing round 1, 2026-11-25, D-028): the related seated_cable_row_v_grip proxy at ratio 1.0 (the same station and pull with another handle) is removed, because no registry claim compares handles on the cable row, so its ratio had no source. A handle change is not another loading tool, so the pair is not a variant either (STR 2.9). With only V-grip history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -5033,15 +4947,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "seated_cable_row",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Attach a V handle to the low pulley, sit with the feet on the platform and the knees slightly bent, and hold the handle with the palms facing.",
         "cues": [
@@ -5099,7 +5005,7 @@
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Added: the candidate list mapped its seated cable row to this V-grip template, while seated_cable_row now holds the more common bar-grip template; this entry keeps V-grip history attributed and gives the straight-bar rows a neutral-grip, wrist-friendlier swap. Related proxy to seated_cable_row: the same station and pull with another handle, ratio 1. A handle change is not another loading tool, so it is not a variant (STR 2.9), and no study compares handles on the cable row, so the engine applies the related margin (15 %) and confidence low."
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Added: the candidate list mapped its seated cable row to this V-grip template, while seated_cable_row now holds the more common bar-grip template; this entry keeps V-grip history attributed and gives the straight-bar rows a neutral-grip, wrist-friendlier swap. No proxies (closing round 1, 2026-11-25, D-028): the related seated_cable_row proxy at ratio 1.0 (the same station and pull with another handle) is removed, because no registry claim compares handles on the cable row, so its ratio had no source. A handle change is not another loading tool, so the pair is not a variant either (STR 2.9). With only bar-grip history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -5278,15 +5184,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "barbell_shrug",
-          "kind": "related",
-          "ratio": 1,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Set the Smith bar at mid-thigh height, stand close facing it, grip just outside the thighs and unrack it with a turn of the wrists, arms straight.",
         "cues": [
@@ -5344,7 +5242,7 @@
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Added (candidate finding F01): scapular_elevation had exactly three options and one minimal-kit witness; this adds a fourth option and the Smith class. Proxy: ratio 1 to the barbell shrug, the same movement on a free bar; Smith bars vary in weight, and no registry claim compares the two, so confidence is low and there are no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy."
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Added (candidate finding F01): scapular_elevation had exactly three options and one minimal-kit witness; this adds a fourth option and the Smith class. No proxies (closing round 1, 2026-11-25, D-028): the related barbell_shrug proxy at ratio 1.0 (the same movement on a free bar) is removed, because no registry claim compares shrug variants, so its ratio had no source. The pair is not a variant (STR 2.9): Smith bars vary in weight, so the ratio is not fixed by definition. With only barbell shrug history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -5816,15 +5714,7 @@
           ]
         }
       ],
-      "proxies": [
-        {
-          "entryId": "seated_cable_row",
-          "kind": "related",
-          "ratio": 0.9,
-          "confidence": "low",
-          "sources": []
-        }
-      ],
+      "proxies": [],
       "coaching": {
         "setup": "Attach a long straight bar to the low pulley, sit with the feet on the platform and the knees slightly bent, and grip overhand well outside the shoulders.",
         "cues": [
@@ -5882,7 +5772,7 @@
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
         "reviewedBy": "Pending: no independent review yet",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Proxy: 0.9 of the bar-grip seated cable row on the same station, since a wide, flared-elbow pull usually moves less weight. No registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted), so the ratio is a build estimate with confidence low and no sources. The engine adds the related margin (15 %) to the calibration margin and caps the start at 110 % of the source's heaviest recent load times the ratio, so an error here starts the lifter light rather than heavy. Muscles (fix round 1): rear_delts are secondary, not primary, because no verified registry claim shows the posterior deltoid limiting a wide-grip row and compound rows count as indirect rear-delt work (SRC-nippard-2023-5levels#1), so the plan keeps direct rear-delt isolation; lats stay secondary because the elbows-out path trades shoulder extension for horizontal abduction, an authoring judgement with no registry claim."
+        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related seated_cable_row proxy at ratio 0.9 (the bar-grip row on the same station) is removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no cable row), so its ratio had no source. With only bar-grip seated cable row history this entry gets find-your-working-weight, unless the user reports a lift. Muscles (fix round 1): rear_delts are secondary, not primary, because no verified registry claim shows the posterior deltoid limiting a wide-grip row and compound rows count as indirect rear-delt work (SRC-nippard-2023-5levels#1), so the plan keeps direct rear-delt isolation; lats stay secondary because the elbows-out path trades shoulder extension for horizontal abduction, an authoring judgement with no registry claim."
       }
     }
   ]
