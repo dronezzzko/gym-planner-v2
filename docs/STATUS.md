@@ -17,8 +17,12 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   - [x] Rules file `data/rules.json` drafted in 5 groups and merged (147 keys: 67 evidence, 12 heuristic, 8 brief, 7 platform,
     53 engineering; passes schema, loader, source checks and V10). Reviews: 40 findings, 28 fixed; 15 left because they
     sit in design files the rules fixer did not own.
-  - [ ] Closing round 2 (wf_58b96e3c-be1): one owner of design files, schemas and rules fixes those 15 plus the 3 design
-    re-review leftovers (CLOSE-NEW-1..3), D-020 applied, F-1 key added; then propagation to loader, fixture, tests.
+  - [x] Closing round 2 (wf_58b96e3c-be1): all 18 findings and F-1 fixed (committed 4b67168); rules loader now 150 keys
+    (rules-load, time, json-schema tests 507/507). Re-reviews then found finer edge cases (6, 6, 8 open); stopped by
+    the bounded-loop rule. C2-NEW-6 resolved by the propagation; C2-NEW-5 routed to S3-02 (`.tmp/design-close-3/`).
+  - [ ] Final scoped round (wf_390e697e-9b9): C2-NEW-11 (safety) to C2-NEW-16, minimal fixes, diff-scoped re-review.
+  - [ ] Consolidate proposed decisions D-021 onward (`.tmp/design-close-3/proposed-decisions.json`) into DECISIONS.md.
+  - [ ] Design delta per engine package (`.tmp/design-close-3/affected-packages.json`): owners align code and tests.
 - [ ] Stage 3: exercise database. Exit: the §5 validation script exits 0 on the whole database.
 - [ ] Stage 4: engine. Exit: full test suite exits 0, including end-to-end dry runs asserting exact payloads.
 - [ ] Stage 5: skills and docs. Exit: valid frontmatter, each SKILL.md under 500 lines, only existing files referenced, engine-only logic.
@@ -33,7 +37,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
   built from the journal instead of a resume; linear workflows are resumed.
 - Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
-- `wf_58b96e3c-be1` stage2-close-2 (task woyn2nh1e): 18 findings, F-1, propagation.
+- Done: `wf_58b96e3c-be1` stage2-close-2. Running: `wf_390e697e-9b9` stage2-close-3 (task wuiea1ak2).
 - `wf_af74c343-117` stage3b-slices (resumed, task w8e2mlwwm): registry addendum, then 7 slices and the pilot fix.
 - `wf_4733d463-ef8` stage4b2-engine-continue (task wta702d20): finish interrupted post-review fixes of S4-06 (6) and
   S4-04 (7), re-check S4-12's 5 implementation findings, follow-up F-2 (key never in a header TypeError) on S4-03,
