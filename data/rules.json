@@ -850,7 +850,7 @@
       "value": 10000,
       "unit": "UTF-16 code units",
       "kind": "platform",
-      "rationale": "Hevy's web editor caps note input at 10,000 characters (client code, H-APP-5); no API limit is documented (H-LM-5), so none is assumed either way. A merged note above it skips the refresh and is reported, never cut, and gets no new STOP line (one there stays). Pending live check 5.1 item 7.",
+      "rationale": "Hevy's web editor caps notes at 10,000 characters (H-APP-5); no API limit is documented (H-LM-5) or assumed. A merged note above it is never cut or given a new STOP line (one there stays); a skipped refresh is reported, or holds the routine back if it hides a safety change. Pending live check 5.1.7.",
       "sources": [],
       "confidence": null,
       "brief": "§8 Hevy note format",

@@ -397,7 +397,7 @@ progression. The top set is the heaviest working set (ties: the first by index).
 
 ### 2.12 Track proposals: options, ranking, re-anchoring, ids and budgets
 
-| Proposal | Options (each checked by the validator; a blocked option stays listed with the reason) |
+| Proposal | Options (each checked by the validator, and an accepted one again with the run's other accepted options on the candidate as 2.16 step 10 builds it, re-fit included, 2.16 step 9; a blocked option stays listed with the reason) |
 | --- | --- |
 | `STALL` (`NO_PROGRESS`, `REPEATED_REDUCTIONS`, `LINEAR_EXHAUSTED`) | `CHANGE_REP_RANGE`, `SWAP_VARIATION`, `SET_COUNT` +1 or −1, `EASY_WEEK` (track or plan scope), `SWITCH_TO_DOUBLE` (linear only) |
 | `COARSE_STEP` | `SWAP_VARIATION` (a finer load step), `SET_COUNT` +1, `TAKE_THE_JUMP` (load up, target `lo`; the below-range rule then protects) |
@@ -462,7 +462,7 @@ The e1RM of an exposure here is the shared relation on its best evaluated set, w
 | 2 Hard constraint | `RESTRUCTURE_SHORTER` (supersets, fewer sets or fewer exercises; the generator builds the options) | `overCap ≥ 0.50` |
 | 3 Adherence | `RESTRUCTURE_FEWER_DAYS` | `adherence < 0.75` and `missed ≥ 2`; suggests `max(1, round(performed × 7 / windowDays))` days a week |
 | 4 Optimality | `RETURN_TO_LEVEL` (the returning lifter's beginner band and conservative reason end) | the profile's `experience.returning` is true; at least `reentry.ceilingMaxDays` (28) days have passed since the profile became returning (the plan's first apply, or the version whose check-in set the flag); `adherence ≥ signals.adherence.threshold` (0.75) in the window; no `broadDrop`, no pain, no active easy week and no track under a re-entry ceiling. Its options are 2.22 step 5's restructure under the profile with `experience.returning` false (`volume.returningBandLevel` and the `returning` reason no longer apply, so the confirmed level's band and positions do), recommended first; decline and defer are offered, since the current plan still passes. Accepting an option is that profile change (2.22 step 1, a `PROFILE_UPDATE` item) together with the option. The evidence covers a reduced first block of two to four weeks, not a lasting reset (`volume.returningBandLevel`'s record), so the band ends when the user agrees, never by itself |
-| 4 Optimality | `VOLUME_UP` | goals include mass; `adherence ≥ 0.90`; no `broadDrop` and at most 10 % of eligible tracks regressing; `progressShare ≥ 0.50`; check-in recovery "good" (a skipped answer is not "good"); no pain; no volume change in the last 21 days. One more weekly set for up to 2 focus muscles, each on that muscle's track with the lowest database fatigue cost (ties: lowest track id), only where weekly sets stay within the band and the session within the time cap |
+| 4 Optimality | `VOLUME_UP` | goals include mass; `adherence ≥ 0.90`; no `broadDrop` and at most 10 % of eligible tracks regressing; `progressShare ≥ 0.50`; check-in recovery "good" (a skipped answer is not "good"); no pain; no volume change in the last 21 days. One more weekly set for up to 2 focus muscles, each on that muscle's track with the lowest database fatigue cost (ties: lowest track id), only where weekly sets stay within the band and the session within the time cap, checked again with the run's other accepted options when accepted (2.16 step 9) |
 | 4 Recovery | `EASY_WEEK` (planned) | `plannedEasyDue` and no reactive easy week |
 
 `PAIN`, `REENTRY`, `SAFETY_SWAP` and `PROFILE_RESTRUCTURE` proposals are always shown (the last two list the
@@ -555,19 +555,23 @@ The `preview` core is pure and takes `runAt` as an input:
 
 1. The sync design's exactly-once repairs (its 2.3.9), which call `decide` again (2.20).
 2. Adopted edits pin their tracks: the sync design's `user-edit` decision (T17).
-3. This run's answers to `validator` and `injury-check` questions first (the sync design's 2.3.10, raised by an
-   earlier preview of the same run): "Put plan's back" restores the head's value or, for a value the user set in an
-   earlier run, gives the plan's (its rest snapped into its class's `rest.ranges` on `rest.grid` as the re-fit snaps
-   it, its pair split by 2.22 step 4's split rule), "Keep my change" records its decisions in the candidate's profile
-   (`profile'`, 2.22 step 1), and "Drop it", "Keep mine unmanaged", "Doesn't bother it" and "Not now" act as that
-   section says, so everything after them (2.22's safety swaps, trial and restructure, the proposals' guards, the
-   validator) sees the answered values. Then profile changes from the check-in and changed inputs (2.22 steps 1 to 3
-   and 5): the updated profile, the pool
-   recomputed for it and for the current database, rules file and catalog, the safety swaps for the head's slots that
-   no longer pass it (never for an exercise the user swapped in or added in the app in this run, which the validator
-   asks about, 2.22), and the restructure candidate for schedule, time, goal, experience, focus or conservative-reason
-   changes and for checks the re-fitted head would still fail. The body weight read by the sync refreshes
-   `bodyweight` on bodyweight-type tracks (a `BODYWEIGHT_UPDATE` item when it changes a rendered range).
+3. The updated profile, then this run's answers, then the rest of 2.22, in that order. First the updated profile (2.22
+   step 1: `profile'` is the head profile with this run's `profileChanges`). Then this run's answers to `validator`
+   and `injury-check` questions (the sync design's 2.3.10, raised by an earlier preview of the same run), applied to
+   `profile'` and the candidate's slots: "Put plan's back" restores the head's value or, for a value the user set in
+   an earlier run, gives the plan's (its rest snapped into its class's `rest.ranges` on `rest.grid` as the re-fit
+   snaps it, its pair split by 2.22 step 4's split rule), "Keep my change" records its decisions in `profile'`
+   (accepting `SUPERSET_DECLINED` also sets its `supersets` to `if_needed`, except when this run's `profileChanges`
+   set `supersets` to `no`: that decline is the user's word on the plan and the answer keeps only their own pair, so
+   `supersets` stays `no` in every re-run of the preview, whose answers file carries both; edge case 78), and "Drop
+   it", "Keep mine unmanaged", "Doesn't bother it" and "Not now" act as that section says, so
+   everything after them (2.22's pool, safety swaps, trial and restructure, the proposals' guards, the validator) sees
+   the answered values. Then the changed inputs and 2.22 steps 2, 3 and 5: the pool recomputed for `profile'` and for
+   the current database, rules file and catalog, the safety swaps for the head's slots that no longer pass it (never
+   for an exercise the user swapped in or added in the app in this run, which the validator asks about, 2.22), and the
+   restructure candidate for schedule, time, goal, experience, focus or conservative-reason changes and for checks the
+   re-fitted head would still fail. The body weight read by the sync refreshes `bodyweight` on bodyweight-type tracks
+   (a `BODYWEIGHT_UPDATE` item when it changes a rendered range).
 4. Re-entry (2.15).
 5. Check-in transitions first, for safety: pain (T14), "better" or "gone" (T15), the "too hard" effort flag; then the
    swaps the user asked for (2.22).
@@ -576,8 +580,19 @@ The `preview` core is pure and takes `runAt` as an input:
    or not.
 7. Overlay progress and expiry (2.14); an expired easy week is reversed here.
 8. Plan-level signals and proposals, budgets and suppression (2.13).
-9. Answers to proposals: accepted options (each checked by the validator), declines (snoozes), deferrals (same id,
-   still open); the answers to `validator` and `injury-check` questions were applied at step 3.
+9. Answers to proposals: accepted options, applied one at a time on the cumulative candidate in the order the run
+   ranks their proposals (§1): those 2.13 always shows first (`PAIN`, `REENTRY`, `SAFETY_SWAP`,
+   `PROFILE_RESTRUCTURE`), then the plan proposal (2.13's priority), then the other track proposals in 2.12's budget
+   order, ties by proposal id; each checked again there by its own guards (`VOLUME_UP`'s band and time cap, 2.13) and
+   by the validator on the candidate as step 10 will build it: with the options applied before it and, when step 10
+   re-fits (2.22 step 4), re-fitted as 2.22 step 5's trial re-fits the head. Two options that each pass alone can fail
+   together (two set increases in a session near its cap, C5; two extra sets for one muscle, C8's ceiling; edge case
+   80), and an option can pass before the re-fit and fail after it (rests snapped into a tuned `rest.ranges`, a plan
+   pair split; edge case 81); the re-fit is deterministic and idempotent, so the candidate the last applied option
+   passed is the one step 10 validates. An option that no longer passes is not applied: its proposal stays open
+   under the same id, listed again with that option's `validatorOk: false` and `blockedBy`, so the preview says so
+   and the user may choose again. Declines (snoozes), deferrals (same id, still open); the answers to `validator` and
+   `injury-check` questions were applied at step 3.
 10. Candidate: the re-fit (2.22 step 4: only when the profile or an input changed since the head was validated, and
     never of a value the user changed in the app in this run, of a rest the user set in an earlier one, `restSource`
     `user`, or of a pair the user formed, `supersetSource` `user`, apart from the load drop for added reserve and the
@@ -597,9 +612,15 @@ The `preview` core is pure and takes `runAt` as an input:
     listed with `validatorOk: false`, and profile changes, check-in changes, changed inputs and this run's answers
     (step 3) never reach this step unhandled for the head's own slots and values, because 2.22 has already applied a
     passing option for every one they affect, and the note step renders again every note line they leave unsafe or too
-    long; two failures fail the preview with `VALIDATION_FAILED`, which the skill explains: C26 when no managed note of
-    a routine can take the STOP line within `notes.hardCapChars`, and C20 when no option can pass (2.22 step 5); any
-    other failure is an engine bug.
+    long; three failures fail the preview with `VALIDATION_FAILED`, whose `details.findings` name the code and the
+    scope (`DESIGN.md` 5.1), and the skill explains them: C26 when no managed note of a routine can take the STOP line
+    within `notes.hardCapChars`; C14's `NOTE_OVER_BUDGET` when a translated phrase leaves a note over budget even at
+    level 3, which a shorter translation settles (`DESIGN.md` 10.2); and C20 when no option can pass (2.22 step 5).
+    C14's `NOTE_AT_CAP`, for a note whose refresh that cap skips while it would hide a safety change (its stored DO
+    line changes, or its stored HOW or SWAP line's recorded inputs are no longer safe, `DESIGN.md` 10.2), fails no
+    preview: it holds back that note's routine, which is not written this run (the sync design's 2.6 step 3 and 2.7)
+    and is named in the preview's warnings, every other routine is written, and the user shortens that note in the
+    app; any other failure is an engine bug.
 
 **Nothing new** is the sync design's definition (its 2.8), evaluated after the check-in: the sync always writes its run
 folder, so a check-in that reports pain, a profile change or a request after "nothing new" is a normal run on the same
@@ -681,7 +702,9 @@ Order: content, un-retire and reuse PUTs in session order, then POSTs, then reti
 never leaves the user without a routine to train from. Every PUT sends the complete routine through the request
 allow-list (H-RT-7: `rep_range` omitted on unranged sets, never null; ranged sets with `reps: null`, H-APP-7; the
 routine-level note re-sent from the plan file, H-RT-9, D-016). Exercise notes go through the §8 merge, so text the
-user added is never overwritten. Writes are paced under 20 PUTs per 5 minutes (H-ACC-2). On a free account (H-LM-4) a
+user added is never overwritten, and each is measured against `notes.hardCapChars` as the merge writes it
+(`DESIGN.md` 4.12 `written`, 10.2), at recalculation, at rollback and at a rebuild (2.21) alike: the preview reads the
+routines it updates. Writes are paced under 20 PUTs per 5 minutes (H-ACC-2). On a free account (H-LM-4) a
 retired routine still counts toward the 4-routine cap: reuse comes first, and the validator blocks a plan that would
 need a POST beyond the cap. Workouts later logged from a retired routine still match through the version that bound
 that routine id at their `start_time`, and the summary repeats the delete reminder.
@@ -742,10 +765,14 @@ This design guarantees what that needs: `decide` is pure and deterministic, reco
 ### 2.21 Rebuilding through build-plan
 
 When build-plan finds a plan with the same name and the user chooses to replace it by updating its routines in place
-(§7), the new build is a version with `source: rebuild` in the same history. Sessions map onto the existing routines by
-key (2.18); tracks that continue unchanged (same template, method and base range) keep their state; new tracks start
-at T1 or T2; a rollback across the rebuild works like any other. Versioning it under a new name or renaming it creates
-a new plan and folder, a permanent create that needs consent; build-plan's design owns that conversation.
+(§7), the new build is a version with `source: rebuild` in the same history. Sessions map onto the existing routines
+by key (2.18), and their exercise notes go through 2.18's merge with the user's text, so the build's preview
+(`plan-preview`) reads those routines and measures every managed note against `notes.hardCapChars` (`written`,
+`DESIGN.md` 4.12, 10.2): a user note near 10,000 characters is passed over for the STOP line, blocks the preview
+(C26) or holds back its routine (C14's `NOTE_AT_CAP`), as at recalculation; tracks that continue unchanged (same
+template, method and base range) keep their state; new tracks start at T1 or T2; a rollback across the rebuild works
+like any other. Versioning it under a new name or renaming it creates a new plan and folder, a permanent create that
+needs consent; build-plan's design owns that conversation.
 
 ### 2.22 Profile changes, changed inputs and requests
 
@@ -773,12 +800,19 @@ rule: when a pair splits, every member's rest served only the pair (the first me
 rest) and becomes the plan's straight-set rest, because the user never set a straight-set rest there to keep. The
 fields no app edit can set (a slot's caution set and extra reserve, a track's effort targets) are always the engine's:
 a swapped-in or added exercise gets them under `profile'` when its track is created (T1, T2). Steps 1 to 3 and 5 run
-at 2.16 step 3, after this run's answers to `validator` and `injury-check` questions (so a value an answer gave back
-to the plan is the plan's own here), and step 6 at 2.16 step 5, all before any progression decision; step 4 runs on the candidate after the decisions (2.16 step 10),
-so it adjusts the progressed loads and no decision can undo it:
+at 2.16 step 3, with this run's answers to `validator` and `injury-check` questions applied right after step 1 and
+before steps 2, 3 and 5 (so a value an answer gave back to the plan is the plan's own there, an answer's decision is in
+`profile'` for them, and no answer changes a field that `profileChanges` set, step 1), and step 6 at 2.16 step 5,
+all before any progression decision; step 4 runs on the candidate after the decisions (2.16 step 10), so it adjusts
+the progressed loads and no decision can undo it:
 
 1. **Updated profile.** `profile' = head profile + profileChanges`; the engine re-derives `conservative`,
-   `health.flag` and `health.clearance` (`DESIGN.md` 8.12) and records one `PROFILE_UPDATE` item (local only). The
+   `health.flag` and `health.clearance` (`DESIGN.md` 8.12) and records one `PROFILE_UPDATE` item (local only). This
+   run's answers to `validator` and `injury-check` questions are applied to `profile'` right after this step (2.16
+   step 3), and none changes a field that `profileChanges` set: "Keep my change" on `SUPERSET_DECLINED` sets
+   `supersets` to `if_needed` only when this run's check-in did not set it to `no`; when it did, the answer records the
+   decision for the user's pair alone and `supersets` stays `no`, so step 4 still splits the plan's own pairs and no
+   restructure forms new ones (R-07-072; edge case 78); and no answer touches a field the derivation reads. The
    candidate's `plan.json` carries `profile'`, so every later run, rollback (2.19) and validation uses it. A pain report
    becomes a profile injury only through `profileChanges.injuries`: for a `new` pain the skill asks the interview's
    injury follow-up (where, which movements aggravate it, any professional restriction) and writes the full injury
@@ -1123,10 +1157,13 @@ Question ids follow the proposal id rule with the prefix `q-`.
 `skipped`; `bodyWeightTrend` is `down`, `flat`, `up` or `skipped`. `profileChanges` is a partial profile: each present
 field (`schedule`, `sessionCapMin`, `exercisesPerSession`, `equipment`, `goals`, `experience`, `focus`, `planType`,
 `customSessions`, `injuries`, `health`, `population`, `lifestyle`, `supersets`, `warmupSets`, `preferences`) replaces
-that profile field whole (2.22). `action` is `accept`, `decline` or `defer`; decline and defer are not offered for a
-`SAFETY_SWAP`, nor for a `PROFILE_RESTRUCTURE` unless it lists `KEEP_CURRENT` (2.22 step 5), whose other option ids
-are the generator's options, `UNDO_CHANGE` and `KEEP_AS_IS`. Requests: `END_EASY_WEEK`, `REENTRY`, `APPLY_RULES`,
-`REFRESH_NOTES`, `RESTORE_ROUTINE_NOTE {session}` and `SWAP {slot, reason, entryId?}` (2.22).
+that profile field whole (2.22); this run's answers to `validator` questions are applied after it (2.16 step 3) and
+never change a field it sets, so with `supersets` `no` in `profileChanges`, "Keep my change" on `SUPERSET_DECLINED`
+keeps the user's pair and leaves `supersets` at `no` in every re-run of the preview. `action` is `accept`, `decline`
+or `defer`; decline and defer are not offered for a `SAFETY_SWAP`, nor for a `PROFILE_RESTRUCTURE` unless it lists
+`KEEP_CURRENT` (2.22 step 5), whose other option ids are the generator's options, `UNDO_CHANGE` and `KEEP_AS_IS`.
+Requests: `END_EASY_WEEK`, `REENTRY`, `APPLY_RULES`, `REFRESH_NOTES`, `RESTORE_ROUTINE_NOTE {session}` and `SWAP
+{slot, reason, entryId?}` (2.22).
 
 ### 4.6 Version header and changelog (fields this design adds to `plan.json`)
 
@@ -1257,8 +1294,10 @@ for the PROGRESS line (§8).
 | 75 | A rest the user set in the app inside its range (bench at 120 s while compound rests are `[120, 180]`), adopted with no question in an earlier run (`restSource` `user`); then a tuned rules file sets `[150, 210]` | The re-fit leaves 120 s (2.22 step 4 never changes a rest the user set) and the validator raises C16's `validator` question, "Keep my change" first: kept, `REST_OUTSIDE_RANGE` is recorded for the slot and the rest stays 120 s in this and every later run; "Put plan's back" gives the re-fit's 150 s as the plan's (`restSource` `plan`, a `REFIT` item with `auto: false`). Under `[90, 150]` instead, 120 s stays with no question. A rollback to a version holding the 120 s rest, under `[150, 210]` with no decision for the slot, keeps 120 s and records the decision, listed in its preview (2.19 step 4). No engine error (`DESIGN.md` C16, 16.4 #18). |
 | 76 | A pair the plan formed (`supersetSource` `plan`) of two compounds under `rest.ranges` compound `[120, 180]`: a row first with rest 0 and Chest Press (Machine) last with its round rest 90 s (the generator's 6.11, session A); the user swapped the row for another row in the app (rest 0, `restSource` `user`, adopted in an earlier run); then "no supersets" at the check-in | The re-fit splits the pair, and the split rule (2.22 step 4) gives each member its rest snapped into the compound range: the row 120 s and the chest press 120 s, both `restSource` `plan` and `supersetSource` `plan`, in the split's `REFIT` item, so no C16 question and no `REST_OUTSIDE_RANGE`. The same holds when the chest press is the member the user swapped in (its inherited 90 s, `restSource` `user`: 120 s) or whose timer the user set to 150 s while paired (150 s, now the plan's). A rollback that restores the pair while supersets are declined splits it by the same rule before it records any `REST_OUTSIDE_RANGE` (2.19 step 4). |
 | 77 | A returning lifter (beginner band, conservative reason `returning`) trains the plan for four weeks | 28 days after the first apply, with adherence of at least 0.75, no broad drop, no pain, no easy week and no re-entry ceiling, `RETURN_TO_LEVEL` is offered (2.13): its options are the restructure under the profile without `returning`, so an intermediate gets the 10-20 band and the conservative positions end; declining keeps the plan and snoozes the proposal. Nothing ends the flag without the user's answer. |
-| 78 | A pair the user formed in the app and adopted in an earlier run with no decision (`supersetSource` `user`): Lat Pulldown (Cable) first with its timer Off and Chest Press (Machine) last at 90 s; then a change that C17 rejects: a database release raises the chest press's `fatigue` to `high`, above `superset.maxFatigue`, or the check-in sets supersets to "no" | The re-fit leaves the pair (2.22 step 4), and the validator raises one `validator` question for it, listing every code it fails (`SUPERSET_HEAVY`, or `SUPERSET_DECLINED`; the sync design's 2.3.10), "Put plan's back" first: for the fatigue limit because it is a precaution about safety, for "no" because this run's check-in declined supersets. "Put plan's back" splits the pair by the split rule (both members 120 s, `restSource` and `supersetSource` `plan`, a `REFIT` item with `auto: false`); "Keep my change" records each listed code for the pair's `{session, slots}` (`SUPERSET_DECLINED` also sets `supersets` to `if_needed`), and later runs keep the pair. A pair the plan formed is split by the re-fit in the same runs with no question, and a rollback that restores the user's pair under the same change splits it, since it takes no answers (2.19 step 4). The answer is applied in the run's next preview at 2.16 step 3, before 2.22 step 5's trial, and "Put plan's back" is priced when offered (edge case 79). No engine error. |
+| 78 | A pair the user formed in the app and adopted in an earlier run with no decision (`supersetSource` `user`): Lat Pulldown (Cable) first with its timer Off and Chest Press (Machine) last at 90 s; then a change that C17 rejects: a database release raises the chest press's `fatigue` to `high`, above `superset.maxFatigue`, or the check-in sets supersets to "no" | The re-fit leaves the pair (2.22 step 4), and the validator raises one `validator` question for it, listing every code it fails (`SUPERSET_HEAVY`, or `SUPERSET_DECLINED`; the sync design's 2.3.10), "Put plan's back" first: for the fatigue limit because it is a precaution about safety, for "no" because this run's check-in declined supersets. "Put plan's back" splits the pair by the split rule (both members 120 s, `restSource` and `supersetSource` `plan`, a `REFIT` item with `auto: false`); "Keep my change" records each listed code for the pair's `{session, slots}`, and later runs keep the pair; under this run's "no" that is all it does: `supersets` stays `no` (the check-in's decline is the user's word on the plan, R-07-072; the answer, applied to `profile'` after 2.22 step 1, changes no field that `profileChanges` set), so the re-fit still splits the plan's own pairs and no restructure forms new ones, while a pair adopted under a "no" of an earlier run, the user's newer word, also sets `supersets` to `if_needed` when kept (2.16 step 3). A pair the plan formed that C17 rejects is split by the re-fit in the same runs with no question, and a rollback that restores the user's pair under the same change splits it, since it takes no answers (2.19 step 4). The answer is applied in the run's next preview at 2.16 step 3, right after 2.22 step 1 and before 2.22 steps 2, 3 and 5 (step 5's trial included), and "Put plan's back" is priced when offered (edge case 79). No engine error. |
 | 79 | The pair of edge case 78, both members 4 × 8-12 (45 s of work a set), in a session at its budget (the generator fills sessions to it: its 6.11 A takes 2,520 s under a 45-minute cap), and "Put plan's back" answered; or a rest the user set in an earlier run, 90 s on a four-set compound, that a tuned `rest.ranges` of `[150, 210]` rejects, answered the same way | Transitions aside, the pair takes 4 × (45 + 15) + 4 × 45 + 3 × 90 = 690 s and its members split at 120 s each take 2 × (4 × 45 + 3 × 120) = 1,080 s, 390 s more; the plan's 150 s rest adds 3 × 60 = 180 s (computed with `node`). Either takes the session past its budget. The question said so when it offered "Put plan's back" (priced by 2.22 step 5's trial), and the next preview applies the answer at 2.16 step 3, before that trial, so the split or the plan's rest is the plan's own value there and the trial's C5 breach is case (b): the candidate holds the recommended `PROFILE_RESTRUCTURE` option (the generator's priced options: fewer sets or exercises, supersets where the rules allow them, a longer cap; `KEEP_AS_IS` with `CAP_OVERRIDE` under its conditions), and every later step of the run sees the longer session. No engine error. |
+| 80 | Two accepted options that each pass alone but not together: a `STALL`'s `SET_COUNT` +1 and `VOLUME_UP`'s extra set on two compounds of 8-12 in one session at 2,300 s under a 2,520 s budget, where each added set costs 45 + 120 = 165 s (the generator's 2.8 time model) | 2.16 step 9 applies them one at a time in the run's order of their proposals, the plan proposal before the track proposal: `VOLUME_UP`'s set gives 2,465 s and is applied; with it the `STALL`'s `SET_COUNT` +1 gives 2,630 s and fails C5 (computed with `node`), so it is not applied, and the `STALL` proposal stays open under the same id, listed again with `validatorOk: false` and `blockedBy` C5; the preview says so, the candidate passes the validator, and the user may choose again (a decline, or another option). Two extra sets that together pass C8's ceiling for one muscle are handled the same way. No engine error. |
+| 81 | An accepted option that passes before the re-fit and not after it: a tuned rules file sets compound `rest.ranges` to `[150, 210]` (edge case 75) while a session holds three 3-set compounds of 8-12 at the plan's 120 s (`restSource` `plan`) and two isolation exercises, 2,250 s under a 45-minute cap (budget 2,520 s), and the user accepts a `STALL`'s `SET_COUNT` +1 on one of the compounds | 2.22 step 5's trial re-fits the head (the three rests to 150 s, 180 s more): 2,430 s, which fits, so there is no restructure. Before the re-fit the extra set would cost 45 + 120 s (2,415 s, which fits); 2.16 step 9 checks it on the re-fitted candidate instead, where it costs 45 + 150 s: 2,625 s, past the budget (computed with `node` from the engine's time model), so it is not applied, and the `STALL` proposal stays open under the same id, listed again with `validatorOk: false` and `blockedBy` C5. Step 10's re-fit gives the 2,430 s candidate, which passes the validator. No engine error. |
 
 ## 6. Worked examples (synthetic; each becomes a unit test)
 
@@ -1544,7 +1583,15 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
 - **Proposals:** every ranking row of 2.12; the re-anchor (E6); **no intermediate rounding**: a re-anchor whose new
   rep count plus buffer equals the logged count returns the same load (5500 → 5500; flooring the e1RM first gives
   5499, which drops a whole 5 kg stack step); ids are stable for the same trigger and change for a new episode (E6
-  literal); snoozes; budgets and suppression.
+  literal); snoozes; budgets and suppression; accepted options checked together (2.16 step 9, edge case 80): two
+  accepted set increases in a session at its cap apply the first in 2.16 step 9's order (the plan proposal before a
+  track proposal) and list the second again with `validatorOk: false` and `blockedBy` C5, its proposal open under the
+  same id, the same for two extra sets past C8's ceiling for one muscle, a `PAIN` option applied before any optimality
+  option, and the candidate passing the validator with nothing exiting 70; an accepted option checked after the re-fit
+  (edge case 81): under a tuned compound `rest.ranges` of `[150, 210]`, an accepted `SET_COUNT` +1 that fits before
+  the re-fit (2,415 s under a 2,520 s budget) and not after it (2,625 s) is listed again with `validatorOk: false` and
+  `blockedBy` C5, its proposal open under the same id, and the re-fitted candidate (2,430 s) passes the validator
+  with nothing exiting 70.
 - **Plan level:** adherence, `overCap` with the timer filter, `broadDrop` including the "one bad day" case (regressing
   tracks all in one workout → no proposal), `stalledShare`, `progressShare`, planned easy weeks, priority and the
   one-plan-proposal budget (E13); `RETURN_TO_LEVEL` for a returning profile 28 days after the first apply with
@@ -1582,7 +1629,12 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
   `DROP` updates `agreedCount`; "nothing new" followed by a pain report runs on the same run id. The re-fit (step 4):
   a moderate knee injury on a kept squat (stress 2) gives the caution, one more rep in reserve and a lower load, and
   passes C2; a new health flag on an intermediate plan gives RIR lower bounds of 2, no failure targets or sets, and a
-  `PROFILE_RESTRUCTURE` into the beginner band with no decline and no `KEEP_AS_IS`; a tightened `rest.ranges`, a tuned
+  `PROFILE_RESTRUCTURE` into the beginner band with no decline and no `KEEP_AS_IS`; the same health flag on a plan
+  whose routine A holds an exercise note with the user's text at the hard cap and the DO line "DO: 3 x 10-15, last set
+  to failure. Rest 1 min." holds back routine A (C14's `NOTE_AT_CAP`, labels DO, in the preview's warnings; A's
+  `pushed` unchanged and its tracks' exposures open), while routines B and C are written with no failure sets and RIR
+  lower bounds of 2, never exit 70, and once that note is shortened the next run writes A (`DESIGN.md` C14, 10.2); a
+  tightened `rest.ranges`, a tuned
   time model, a database entry with a raised stress and a cleared `failure.lowRisk`, and an archived template each give
   `REFIT` items, a safety swap or a restructure with `KEEP_AS_IS`, and a passing candidate; the same tuned time model in
   a run that also reports a shorter cap gives no `KEEP_AS_IS`; the re-fit is idempotent and every `REFIT` path is
@@ -1602,7 +1654,11 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
   chest press as the swapped-in member (edge case 76); a pair the user formed in the app in an earlier run is not split
   by the re-fit: a database release that puts a member above `superset.maxFatigue`, or "no supersets" at the
   check-in, raises one `validator` question for the pair with "Put plan's back" first, which splits it by the split
-  rule, while "Keep my change" records every listed code and keeps the pair in the next run too (edge case 78); in a
+  rule, while "Keep my change" records every listed code and keeps the pair in the next run too (edge case 78), also
+  when this run's check-in set supersets to "no": the re-run's `profile'` keeps `supersets` `no`, the accepted
+  `SUPERSET_DECLINED` covers the user's pair alone, the re-fit splits the plan's own pairs and none is formed (2.16
+  step 3, 2.22 step 1), while "Keep my change" on a pair adopted under an earlier run's "no" sets `supersets` to
+  `if_needed`; in a
   session at its budget, "Put plan's back" on that pair, and on a rest the user set in an earlier run whose plan rest
   is longer, is priced when offered (the question says the session would be reshaped to fit) and, once answered,
   applied before 2.22 step 5's trial, so the next preview's candidate holds a `PROFILE_RESTRUCTURE` that passes C5 and

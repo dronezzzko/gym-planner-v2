@@ -3230,7 +3230,7 @@
           }
         },
         "notes.hardCapChars": {
-          "description": "Unit: UTF-16 code units. Kind letter P: platform. Note: Hevy's web-editor cap (H-APP-5; the API documents no limit, H-LM-5); a merged note above it skips the refresh, and the STOP line is never written over it (DESIGN.md 10.2, C26).",
+          "description": "Unit: UTF-16 code units. Kind letter P: platform. Note: Hevy's web-editor cap (H-APP-5; the API documents no limit, H-LM-5); a merged note above it skips the refresh unless that would hide a safety change, which holds back that note's routine (validator C14, NOTE_AT_CAP), and the STOP line is never written over it (DESIGN.md 10.2, C14, C26).",
           "$ref": "#/$defs/recordP",
           "properties": {
             "value": {

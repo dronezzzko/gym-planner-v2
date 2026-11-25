@@ -560,16 +560,17 @@ check, and stamp a passing plan. It has the final say before any save (§7, §11
 
 | Export | Signature |
 | --- | --- |
-| `validatePlan` | `(plan: DraftPlan \| Prescription, ctx: {profile: Profile, db, rules, taxonomy, resolution, account?: {isPro: boolean}, phrasebook, retiredCount?: number, mode: "build" \| "recalc" \| "rollback", pushed?: Record<sessionKey, Pushed>, userOwned?: Record<sessionKey, Record<slotKey, ("HOW" \| "SWAP")[]>>, written?: Record<sessionKey, Record<slotKey, NoteWritten>>}) => ValidationResult` — `pushed` (recalc and rollback) is the head's `runtime.pushed`: C14 compares carried-over HOW and SWAP lines with their stored lines (`generatedLines`, 10.5) and checks their recorded inputs (10.6); `userOwned` (recalc and rollback) is the run's `userOwnedLabels` (4.18) of every managed generated note, the same sets the note step gets, so C14 measures each note as the note step writes it, a carried-over line the user edited or deleted not counted (10.2); `written` (recalc and rollback) is the merge's measure of every managed note as it will be sent, user-mode notes included (4.18 `NoteWritten`), so C26 places the STOP line with `placeStopLine` as the merge does, and C14 takes a note whose refresh the hard cap skips (`capped`) as it is sent, Hevy's text, checking none of its lines against a fresh render or the budget (C14, 10.2); the preview (`recalc-preview`, `rollback-preview`) computes `userOwned` and `written` from the routines it reads, after the run's decisions and re-fit and before it runs the validator, gives the same values to the note step [SYN 2.5 step 3] and records them in its run folder (`preview.json`, section 3), and `apply` re-validates with the recorded values, which hold for every routine it writes, since a routine changed since the preview is skipped as `changed-during-run` [SYN 2.6]; in build mode C14 checks the plan name (10.7) |
+| `validatePlan` | `(plan: DraftPlan \| Prescription, ctx: {profile: Profile, db, rules, taxonomy, resolution, account?: {isPro: boolean}, phrasebook, retiredCount?: number, mode: "build" \| "recalc" \| "rollback", pushed?: Record<sessionKey, Pushed>, userOwned?: Record<sessionKey, Record<slotKey, ("HOW" \| "SWAP")[]>>, written?: Record<sessionKey, Record<slotKey, NoteWritten>>}) => ValidationResult` — `pushed` (recalc, rollback, and build on a replace, 8.15) is the head's `runtime.pushed`: C14 compares carried-over HOW and SWAP lines with their stored lines (`generatedLines`, 10.5) and checks their recorded inputs (10.6), and checks a note whose refresh the hard cap skips against them (below); `userOwned` (recalc and rollback) is the run's `userOwnedLabels` (4.18) of every managed generated note, the same sets the note step gets, so C14 measures each note as the note step writes it, a carried-over line the user edited or deleted not counted (10.2); `written` (recalc, rollback, and build on a replace, whose routines' notes go through the merge [PRO 2.18]; absent only at a build that creates its routines, where no note holds user text) is the merge's measure of every managed note as it will be sent, user-mode notes included (4.18 `NoteWritten`), so C26 places the STOP line with `placeStopLine` as the merge does, and C14 takes a note whose refresh the hard cap skips (`capped`) as it is sent, Hevy's text, checking none of its lines against a fresh render or the budget, but reports `NOTE_AT_CAP` for it, which holds back that note's routine and not the plan (section 9), when that skipped refresh would hide a safety change: its stored DO line is missing or differs from this run's DO line, or its stored HOW or SWAP line's recorded inputs are no longer safe (C14, 10.2); the preview (`recalc-preview`, `rollback-preview`, and `plan-preview` on a replace, where nothing is carried over, so `userOwned` is empty) computes `userOwned` and `written` from the routines it reads, after the run's decisions and re-fit and before it runs the validator, gives the same values to the note step [SYN 2.5 step 3] and records them in its run folder (`preview.json`, section 3), and `apply` re-validates with the recorded values, which hold for every routine it writes (and hold back the routines the preview held back), since a routine changed since the preview is skipped as `changed-during-run` [SYN 2.6]; in build mode C14 checks the plan name (10.7) |
 | `inputsHash` | `(ctx) => string` — `contentHash` of `{profile, rulesHash, databaseHash, taxonomyVersion, resolution of the plan's templates (status and template id per slot), phrasebookHash, isPro}`; the resolution covers the plan's own slots, not the entries a SWAP line names, whose pool check is the note step's in every run that builds a candidate (10.6) |
 | `stampFor` | `(prescription: Prescription, ctx) => {planSha256, inputsSha256, validatorVersion, rulesVersion, databaseVersion}` |
 | `stampMatches` | `(plan: Plan, ctx) => boolean` — true only when the stamp matches both the prescription's bytes and `inputsHash(ctx)` of the current profile, rules, database, resolution and phrasebook |
 
 `ValidationResult` = `{passed: boolean, findings: Finding[], blocking: string[], stamp: Stamp?}`; `Finding` =
 `{code, severity: "block" | "decision" | "tradeoff" | "info", scope: {session?, slot?, muscle?, side?}, params,
-accepted: boolean}`; the scope holds exactly the keys the finding names (section 9). **Never:** use the generator's
-numbers; relax a `block` check; edit the plan. **Tests:** `test/unit/validator.test.mjs` (one passing and one failing
-fixture per check of section 9, accepted-decision relaxation of exactly one check and one scope for every multi-scope
+accepted: boolean}`; the scope holds exactly the keys the finding names (section 9). `passed` and `blocking` leave out
+C14's `NOTE_AT_CAP`, a `block` of its routine's write only: the preview holds that routine back and saves the rest of
+the plan (section 9). **Never:** use the generator's numbers; relax a `block` check; edit the plan. **Tests:**
+`test/unit/validator.test.mjs` (one passing and one failing fixture per check of section 9, accepted-decision relaxation of exactly one check and one scope for every multi-scope
 code, the stamp, a stamp invalidated by a changed profile, rules file, database or resolution; C16's range relaxed for
 exactly one slot by an accepted `REST_OUTSIDE_RANGE` while Hevy's grid and the 300 s cap still block; C14 accepting a
 carried-over HOW line while its recorded inputs stay safe and rejecting it once its caution set changed; C14 measuring a
@@ -581,8 +582,18 @@ Press (Machine), and an incline press that a pain swap request turns into Chest 
 C14 with bench's SWAP line unchanged, and the preview's `notesOutdated` counts bench); the plan name checked in build
 mode only; C26 placed by each step of 10.1's order, given `written` for every managed note: a capped note that carries
 our intact STOP line keeps it, a user-mode note at the cap is passed over, and C14 takes a capped note as it is sent;
-the re-validation of `apply`, given the `userOwned` and `written` recorded in `preview.json`, placing the STOP line as
-the preview did for a routine whose line the cap moved off a capped note).
+C14 reporting `NOTE_AT_CAP` for a capped note when its skipped refresh would hide a safety change: a health flag at
+check-in turns its DO line "DO: 3 x 10-15, last set to failure. Rest 1 min." (47 characters) into "DO: 3 x 10-15, stop
+2-3 reps before failure. Rest 1 min." (56) on a 9,995-character note whose merge then reaches 10,004 (labels DO), a
+new injury's caution is missing from its stored HOW (HOW), and its stored SWAP names a swap the injury now excludes
+(SWAP), each a finding with the session, the slot and those labels that `passed` and `blocking` leave out, so only
+that note's routine is held back, while a capped note whose only new line is PROGRESS gives none; C26 counting the
+STOP line on every exercise of the routine, an unmanaged one included; build mode on a replace, given `pushed` and
+`written`: a routine whose first note holds a user note at the cap gets the STOP line
+on its next managed note, and with every managed note at the cap C26 blocks, while at a build that creates its
+routines `written` is absent and every note qualifies; the re-validation of `apply`, given the `userOwned` and
+`written` recorded in `preview.json`, placing the STOP line as the preview did for a routine whose line the cap moved
+off a capped note).
 
 ### 4.13 Reconciliation and diff (`engine/sync/match.mjs`, `align.mjs`, `classify.mjs`, `reconcile.mjs`)
 
@@ -604,7 +615,8 @@ rebase on the user's answers. Pure: the command layer supplies the cache and the
 
 **Throws:** `PLAN_VERSION_MISSING` (a `history/` snapshot needed for matching is gone). **Never:** adopt silently a
 value change on an exercise that a workout since the baseline performed (I6); treat a 400 or an HTML 404 as "deleted";
-touch an unmanaged exercise; move, cut or rewrite a user's note line (I7); use the clock. **Tests:**
+touch an unmanaged exercise, apart from removing our intact STOP line from its note (10.5); move, cut or rewrite a
+user's note line (I7); use the clock. **Tests:**
 `test/unit/reconcile-canonical.test.mjs`, `reconcile-align.test.mjs`, `reconcile-classify.test.mjs`,
 `reconcile-match.test.mjs`, `reconcile-exactly-once.test.mjs`, `reconcile-property.test.mjs` ([SYN 7] items 1 to 17,
 the `routine-states` fixtures, examples E1 to E20).
@@ -626,7 +638,7 @@ Markdown twin and the local-only entry guide.
 | `readVersion`, `listVersions` | `(paths, planId, v: number) => Plan`; `(paths, planId) => VersionInfo[]` |
 | `prescriptionOf`, `contentHashOf` | `(plan: Plan) => Prescription`; `(p: Prescription) => string` |
 | `diffPrescriptions`, `applyDiff`, `uncoveredPaths` | `(a, b) => DiffOp[]`; `(a, ops) => Prescription`; `(ops, changelog) => string[]` |
-| `planWrites` | `(head: Plan?, candidate: Plan, deleted: string[], ctx: {isPro: boolean, mode: "hevy" \| "local-only"}) => WritePlanEntry[]` — build creates (custom templates, folder, routines) or [PRO 2.18] order |
+| `planWrites` | `(head: Plan?, candidate: Plan, deleted: string[], ctx: {isPro: boolean, mode: "hevy" \| "local-only", held?: string[]}) => WritePlanEntry[]` — build creates (custom templates, folder, routines) or [PRO 2.18] order; `held` holds the session keys whose routine C14's `NOTE_AT_CAP` holds back (section 9), which get no entry and commit as skipped routines [SYN 2.7] |
 | `applyRun` | `(ctx: {paths, planId, runId, token, confirm: boolean, discard?: boolean, client: HevyClient?, nowMs, rules}) => Promise<ApplyResult>` — without `confirm`: a dry run that writes `runs/<run>/writeplan.json` (every request `apply --confirm` would send: method, path, full body) and returns its digest; re-validates the staged plan (given the head's `pushed` and the `userOwned` and `written` values the preview recorded in the run folder, 4.12) and checks the stamp (`stampMatches`) before the journal is written; `discard` deletes an open journal only when none of its entries is `written` or `unknown` |
 | `recoverJournal` | `(client: HevyClient, journal: Journal) => Promise<RecoveryReport>` |
 | `buildRollbackCandidate` | `(head: Plan, target: Plan, opts: {scope: "all" \| "structure" \| "loads", trackId?: string}) => Candidate` |
@@ -640,10 +652,19 @@ preview while an earlier apply's journal is open: its details carry the run id, 
 entries and the resume command), `JOURNAL_NOT_DISCARDABLE`. **Never:** edit a `history/` file; roll back the ledger,
 exposures, decisions or Hevy bindings; write to Hevy without a journal entry written first; re-send a POST whose outcome
 is unknown; commit a candidate that fails validation or the no-silent-change check. **Tests:**
-`test/unit/store-versions.test.mjs`, `store-writeplan.test.mjs`, `store-rollback.test.mjs`, `store-markdown.test.mjs`,
-`test/e2e/apply.test.mjs` (among its cases a routine whose STOP line the hard cap moved off a capped note at the
-preview: `apply` re-validates with the `written` recorded in `preview.json`, places the line on the same note and
-sends the payloads the preview checked), `test/e2e/recovery.test.mjs`.
+`test/unit/store-versions.test.mjs`, `store-writeplan.test.mjs` (among its cases an unmanaged exercise copied from
+Hevy unchanged but for our intact STOP line, which leaves its note, 10.5), `store-rollback.test.mjs`,
+`store-markdown.test.mjs`, `test/e2e/apply.test.mjs` (among its cases a routine whose STOP line the hard cap moved off a
+capped note at the preview: `apply` re-validates with the `written` recorded in `preview.json`, places the line on the
+same note and sends the payloads the preview checked; and a rebuild, `--on-clash replace`, whose first routine note
+holds about 10,000 characters of the user's text: `plan-preview` measures it from the routine it reads and puts the
+STOP line on the next managed note, and with that note's DO line unchanged `apply` re-validates with the recorded
+`written` and sends the note as Hevy holds it, while a rebuild that changes that DO line holds that routine back with
+`NOTE_AT_CAP` and writes the other routines, the held one left as Hevy holds it with its `pushed` unchanged; and a
+recalculation whose check-in reports a health flag while routine A holds a note at the cap whose DO line reads "last
+set to failure": A is held back, named in the preview's warnings, its `pushed` unchanged and its tracks' exposures
+open, while routines B and C are written with their failure sets typed `normal` and their raised RIR lower bounds),
+`test/e2e/recovery.test.mjs`.
 
 ### 4.15 Progression (`engine/progress/`)
 
@@ -660,7 +681,7 @@ plan-level signals, overlays, re-entry, and the phase-4 run that produces the ca
 | `renderTrack` | `(track: Track, overlays: Overlay[], R) => RenderedRx` — base plus overlays, never mutating the base |
 | `planSignals` | `(plan: Plan, ctx: {runAt: string, exposures: Exposure[]}, R) => Signals` — [PRO 2.13] |
 | `proposalId` | `(kind: string, scope: object, trigger: object) => string` — `"pr-" + 12 hex` |
-| `recalculate` | `(x: {plan: Plan, rebased: Rebased, checkin: Checkin, profileChanges: Partial<Profile>, decisions: Record<string, ProposalAnswer>, answered: {question: Question, option: string}[], requests: Request[], bodyWeight: {date, weightKg}?, runAt: string, db, rules, resolution: Resolution, generator: GeneratorApi}) => Candidate` — [PRO 2.16] steps 1 to 10 and [PRO 2.22] (profile changes, changed inputs, the re-fit); `answered` holds this run's answered `validator` and `injury-check` questions (an earlier preview's questions from the run folder, with the options the answers file gives them), applied at [PRO 2.16] step 3 before 2.22's trial; `Candidate` = `{plan: Plan, changelog, proposals, questions, suggestions, kind: "prescription" \| "state" \| "none"}` |
+| `recalculate` | `(x: {plan: Plan, rebased: Rebased, checkin: Checkin, profileChanges: Partial<Profile>, decisions: Record<string, ProposalAnswer>, answered: {question: Question, option: string}[], requests: Request[], bodyWeight: {date, weightKg}?, runAt: string, db, rules, resolution: Resolution, generator: GeneratorApi}) => Candidate` — [PRO 2.16] steps 1 to 10 and [PRO 2.22] (profile changes, changed inputs, the re-fit); `answered` holds this run's answered `validator` and `injury-check` questions (an earlier preview's questions from the run folder, with the options the answers file gives them), applied at [PRO 2.16] step 3, to `profile'` right after 2.22 step 1 and before 2.22's pool, safety swaps and trial; `Candidate` = `{plan: Plan, changelog, proposals, questions, suggestions, kind: "prescription" \| "state" \| "none"}` |
 
 **Never:** read the clock; decide a track twice in one run; let an overlay change the base prescription; reverse a pain
 reduction without the user's report; apply a judgement change (swap, range, sets, method, easy week, restructure)
@@ -721,7 +742,7 @@ regenerated lines into Hevy's current note without touching the user's text [SYN
 | Export | Signature |
 | --- | --- |
 | `renderExerciseNote` | `(slot: Slot, ctx: {entry: Entry?, rx: RenderedRx, unit, swaps: string[], instruction: NoteInstruction?, cautionIds: string[], stressByRegion: Record<string, number>, safetyLine: boolean, carried: Partial<Record<"HOW" \| "SWAP", string>>, userOwned?: ("HOW" \| "SWAP")[], phrasebook, R}) => {lines: Record<Label, string>, text: string, length: number, level: 0 \| 1 \| 2 \| 3, overBudget: boolean, renderedAgain: Label[]}` — section 10.1 and 10.2; `swaps` are the pool-safe swap names of 10.1; `entry` null for a transient slot; `carried` holds the stored HOW and SWAP lines (`generatedLines`, 10.5) that no other trigger of 10.6 renders again (empty at build); `userOwned` is the slot's `userOwnedLabels` (absent or empty at build and in V8's trial render): a carried line it names is the user's, so it stays in `lines` (the merge then keeps the user's version where it is) but is left out of `text` and `length`; the note is measured as written (10.2), and a carried line that cannot stay is rendered again and listed in `renderedAgain`: one that used a dropped phrase or that the current character rules reject whether or not `userOwned` names it, one whose note no longer fits the budget only when it is counted (the budget never renders a carried line the user owns, 10.6) |
-| `placeStopLine` | `(session: SessionPrescription, rendered: Map<slotKey, {without: RenderedNote, with: RenderedNote}>, R, written?: Map<slotKey, NoteWritten>) => {slot: slotKey, mode: "fits" \| "overBudget" \| "appended"}?` — 10.1's order, `rendered` holding each managed generated note rendered without and with the STOP line, both as written (10.2: carried-over HOW and SWAP at their written length, a `userOwned` one not counted): the first managed slot with `noteMode: "generated"` whose note with the STOP line fits the budget; else the first managed `generated` slot, its note at level 3 with STOP outside the budget; else the first managed slot in the user's note mode, STOP appended after the user's text. At every step, the third included, a slot qualifies only when its note can carry the line within `notes.hardCapChars`: it already carries our intact STOP line (`hasStop`: the line stays where it is, at no cost, whether or not the note is `capped`), or its `withStop` is at most the cap. `written` is the merge's measure of every managed note of the session, generated and user mode alike, at recalculation and rollback (4.12; absent at build and in V8's trial render, where no note holds user text and every note qualifies): `NoteWritten` = `{capped: boolean, hasStop: boolean, withStop: number}`, where `capped` holds when the merge of Hevy's current note with this run's lines, our intact STOP line kept where it is and none added, passes the cap, so the refresh is skipped and the note is sent as Hevy holds it, our copy removed only when the line moves away [SYN 2.3.8]; `hasStop` when Hevy's current note carries our intact STOP line (equal to the stored one, 10.5); and `withStop` is the length of the note as it would be sent with the line on it: with `hasStop`, the note with our copy where it is (Hevy's text when `capped`); otherwise the merge with this run's lines and the line added, after the user's text in the user's mode, so a capped note without the line never qualifies. Null for a session without a managed exercise, which C6 already blocks, or at recalculation for one in which no managed note qualifies, which C26 then blocks (10.2) |
+| `placeStopLine` | `(session: SessionPrescription, rendered: Map<slotKey, {without: RenderedNote, with: RenderedNote}>, R, written?: Map<slotKey, NoteWritten>) => {slot: slotKey, mode: "fits" \| "overBudget" \| "appended"}?` — 10.1's order, `rendered` holding each managed generated note rendered without and with the STOP line, both as written (10.2: carried-over HOW and SWAP at their written length, a `userOwned` one not counted): the first managed slot with `noteMode: "generated"` whose note with the STOP line fits the budget; else the first managed `generated` slot, its note at level 3 with STOP outside the budget; else the first managed slot in the user's note mode, STOP appended after the user's text. At every step, the third included, a slot qualifies only when its note can carry the line within `notes.hardCapChars`: it already carries our intact STOP line (`hasStop`: the line stays where it is, at no cost, whether or not the note is `capped`), or its `withStop` is at most the cap. `written` is the merge's measure of every managed note of the session, generated and user mode alike, at recalculation, at rollback and at a build that replaces a plan in place (4.12, 8.15; absent at a build that creates its routines and in V8's trial render, where no note holds user text and every note qualifies): `NoteWritten` = `{capped: boolean, hasStop: boolean, withStop: number}`, where `capped` holds when the merge of Hevy's current note with this run's lines, our intact STOP line kept where it is and none added, passes the cap, so the refresh is skipped and the note is sent as Hevy holds it, our copy removed only when the line moves away [SYN 2.3.8], unless the skipped refresh would hide a safety change, which holds back that note's routine (C14's `NOTE_AT_CAP`, 10.2); `hasStop` when Hevy's current note carries our intact STOP line (equal to the stored one, 10.5); and `withStop` is the length of the note as it would be sent with the line on it: with `hasStop`, the note with our copy where it is (Hevy's text when `capped`); otherwise the merge with this run's lines and the line added, after the user's text in the user's mode, so a capped note without the line never qualifies. Null for a session without a managed exercise, which C6 already blocks, or, where `written` is given, for one in which no managed note qualifies, which C26 then blocks (10.2) |
 | `renderRoutineNote` | `(session: SessionPrescription, ctx: {planName, noteVersion, fullBodyPlan: boolean, warmupSets: boolean, phrasebook, R}) => {lines: string[], text: string, length: number, overBudget: boolean}` — rendered at payload time, never stored in the prescription (10.3); the first line names the plan, or reads `Plan v{noteVersion}.` when the name contains a personal marker of the current profile (10.7) or a character or marker the current rules file's `notes.forbiddenChars` or `notes.markupMarkers` forbids (10.3); the session's `userRoutineLines` follow the generated lines and are not counted |
 | `personalMarkers`, `findPersonal` | `(profile: Profile, taxonomy, phrasebook?) => Markers`; `(text: string, markers: Markers, as: {name: true} \| {phraseKey: string, concerns: string[]}) => string[]` — the D-012 check of 10.7: `Markers` = `{phrases: {region?, tokens: string[]}[], freeTokens: Set<string>, freeText: string[][]}`; a plan name is checked against every marker, a phrase against the region phrases its source does not concern and against copied runs of free text |
 | `phrasesNeeded` | `(draft: DraftPlan, db: Database, base: Phrasebook) => PhraseRequest[]` — `{key, en, placeholders: string[], maxLength}` |
@@ -760,7 +781,7 @@ unmanaged, user-mode and too-long notes, every note too long (the first generate
 budget), every managed note in the user's mode (STOP appended, the user's text byte-identical), a first note whose
 `withStop` passes `notes.hardCapChars` (passed over for the next note), a capped note without the STOP line (passed
 over), a capped note that carries our intact copy while its merge with the line passes the cap (a 9,950-character note
-whose DO line grows by 60 characters, 10,010 with the line kept: `hasStop`, so the line stays there, the note is sent
+whose PROGRESS line grows by 60 characters, 10,010 with the line kept: `hasStop`, so the line stays there, the note is sent
 as Hevy holds it and no other note takes the line), every generated note passed over and a first user-mode note of about 10,000 characters (passed over at the
 third step for the next user-mode note that can take the line; null when there is none), no managed note able to take
 the line within the cap (null), the routine note's `noteVersion` label and user lines),
@@ -770,7 +791,7 @@ asks `note-line:HOW` once and "Keep mine only" is neither asked again nor follow
 `generatedLines` stores the render in both, written or not (10.5); a merge over `notes.hardCapChars` that keeps Hevy's
 text, never adds the STOP line there (it goes to the note `placeStopLine` names), removes our intact copy only when
 the line moved away, and leaves the stored lines of its intact labels as they were (10.2, 10.5);
-`noteWritten` for a 9,950-character note whose DO line grows by 60 characters, with our intact STOP line (`capped`,
+`noteWritten` for a 9,950-character note whose PROGRESS line grows by 60 characters, with our intact STOP line (`capped`,
 `hasStop`, `withStop` 9,950, the note as Hevy holds it) and without it (`capped`, `withStop` 10,066), for a user-mode
 note of about 10,000 characters (`withStop` over the cap) and for a cleared note (computed with `node`);
 `userOwnedLabels` giving HOW for E11c, SWAP for
@@ -821,7 +842,7 @@ raw routines, user names or the key.
 | Exit | Meaning | Examples |
 | --- | --- | --- |
 | 0 | done (including dry runs, "nothing new" and plans that still need a decision) | `apply` without `--confirm` |
-| 1 | a check failed | `db-validate` errors; `plan-preview` on a plan that fails validation (`VALIDATION_FAILED`) |
+| 1 | a check failed | `db-validate` errors; a preview (`plan-preview`, `recalc-preview`, `rollback-preview`) whose plan fails validation (`VALIDATION_FAILED`, whose `details.findings` holds the blocking findings of 4.12 with their code, scope and params, so the skill can name the check: C14's `NOTE_OVER_BUDGET` with the slot and the phrases involved, C26's notes to shorten, C20's free-account cap; C14's `NOTE_AT_CAP` fails no preview, it holds back its routine, 5.3; section 9, 10.2) |
 | 2 | usage or input error | `USAGE`, `INPUT_NOT_FOUND`, `INPUT_INVALID_JSON`, `INPUT_SCHEMA` (with JSON paths), `INPUT_OUTSIDE_PLANS`, `PLAN_NOT_FOUND`, `RUN_NOT_FOUND`, `PLAN_NAME_PERSONAL` (10.7), `PLAN_NAME_MARKUP` (a character of `notes.forbiddenChars` or a marker of `notes.markupMarkers` in the plan name, 10.7), `PLAN_IN_HEVY` (8.15), `CUSTOM_SESSIONS_EXCEED_DAYS`, `CONSERVATIVE_MISMATCH` |
 | 3 | environment or data error | `NODE_TOO_OLD`, `RULES_INVALID`, `DB_INVALID`, `TAXONOMY_INVALID`, `PLAN_HASH_MISMATCH`, `CACHE_CORRUPT`, `PLAN_LOCKED`, `BASE_URL_REFUSED` |
 | 4 | Hevy access problem (nothing written) | the `HEVY_*` codes of section 7.6 |
@@ -850,7 +871,7 @@ may send. Every subcommand except `apply` is read-only towards Hevy.
 | `plan-evaluate --plan <id> --edits plans/_inbox/edits.json` | edits | `plans/<id>/draft/*` | none | allow | 5.3 "plan summary" for the edited draft |
 | `shortlist --plan <id> --slot <key> [--reason R]` | — | — | none | allow | `{slot, current, options: [{entryId, name, reasons, keyDiff}]}` (pool-safe) |
 | `phrases --plan <id> [--lang L]` | — | — | none | allow | `{lang, phrases: [{key, en, placeholders, maxLength}]}` |
-| `plan-preview --plan <id> [--local-only] [--folder-clash same-name]` | — | `plans/<id>/runs/<run>/` (none while a journal is open) | GET user info, folders (every page: the name-clash check, 8.15), routines (on a replace, and to count routines on a free account) | allow | 5.3 "preview"; re-runs `validatePlan` on the exact draft against the current profile, rules, database and resolution before it issues a token; with an open journal it returns `pendingApply` instead (4.14, 11.3); `--folder-clash same-name` is the "Use same name" answer to the `name-clash` question: the run records the clashing folder ids, so the token covers that choice, and a folder listed later asks again |
+| `plan-preview --plan <id> [--local-only] [--folder-clash same-name]` | — | `plans/<id>/runs/<run>/` (none while a journal is open) | GET user info, folders (every page: the name-clash check, 8.15), routines (on a replace: the write plan and each managed note's `written` measure, 4.12, 8.15; and to count routines on a free account) | allow | 5.3 "preview"; re-runs `validatePlan` on the exact draft against the current profile, rules, database and resolution before it issues a token; with an open journal it returns `pendingApply` instead (4.14, 11.3); `--folder-clash same-name` is the "Use same name" answer to the `name-clash` question: the run records the clashing folder ids, so the token covers that choice, and a folder listed later asks again |
 | `plans-list` | — | — | none | allow | `{plans: [{planId, name, version, mode, lastRunAt?, sessions, verification, pendingApply?}]}` |
 | `plan-show --plan <id> [--version N] [--handover]` | — | — | none | allow | sessions, prescriptions in the user's unit, open proposals, the verification status; `--handover` adds folder and routine titles and hand-over facts, including `rpe: {share, suggestTracking}` (`suggestTracking` false when `share` is at least `history.prefill.rpeLoggedShare`, R-07-180) |
 | `versions --plan <id> [--all]` | — | — | none | allow | `{versions: [{version, kind, source, createdAt, appliedAt?, summary}]}` (`prescription` versions unless `--all`) |
@@ -906,7 +927,11 @@ changes).
   kind: "create" | "replace" | "prescription" | "state" | "none", changes: [{slot, name, from, to, reason}] (per
   exercise, old to new, reason code from the changelog), notes: [{slot, label, before?, after}], proposals: [{id,
   kind, scope, reason, options: [{id, label, validatorOk, blockedBy?}], recommended}], questions: [...], writes:
-  [{op, kind, title, permanent: boolean}], retire: [titles], warnings: [...], validation: {passed, blocking},
+  [{op, kind, title, permanent: boolean}], retire: [titles], warnings: [{code, ...}] (among them
+  `NOTE_REFRESH_SKIPPED` `{code, session, slot, labels}`: a note whose refresh the hard cap skips, with the labels whose
+  new lines were not written, 10.2; and `NOTE_AT_CAP` `{code, session, slot, labels}`: a routine held back, which
+  `writes` leaves out and this run does not write, because that note's skipped refresh would hide a safety change, its
+  changes still listed in `changes`, section 9, 10.2), validation: {passed, blocking},
   pendingApply?: {runId, written, remaining, command}, command: "node engine/cli.mjs apply --plan <id> --run <run>
   --token <token> --confirm"}`, plus `notesOutdated` (`recalc-preview` only: the slots whose HOW or SWAP would read
   differently without a safety reason, 10.6). `token` and `command` are absent while questions are open (a
@@ -1765,6 +1790,26 @@ Changes from the design and rules fix, round 3 (2026-11-25; the finding ids are 
 | 103 | Every list that ends in "any other failure is an engine bug" names the handled outcomes: the C26 block when no managed note can take the STOP line within the cap and the C20 block with no passing option (`VALIDATION_FAILED`) in [SYN 2.5 step 2]; those two and a pair the user formed in an earlier run that C17 rejects in [PRO 2.16 step 10] | C2-NEW-9 |
 | 104 | This run's answers to `validator` and `injury-check` questions are applied at the start of [PRO 2.16] step 3, before 2.22's safety swaps, trial and restructure, instead of at step 9: a "Put plan's back" split or plan's rest that takes a session past its cap is then a C5 breach of the plan's own values and a case (b) restructure, and the proposals' guards and the validator see the answered values; the engine prices "Put plan's back" on a value the user set in an earlier run when it offers it, and `recalculate` takes the answered questions as `answered` (4.15, C16, C17, 8.17, section 9; [PRO 2.16, 2.22, edge cases 78 and 79, 7]; [SYN 2.3.10, 2.5 step 2, 5, 7 item 23]) | C2-NEW-10 |
 
+Changes from the design and rules fix, round 4 (2026-11-25; the finding ids are the design re-review's `C2-NEW-n`):
+
+| # | Change | Findings |
+| --- | --- | --- |
+| 105 | A note whose refresh the hard cap skips never hides a safety change: C14 blocks it (`NOTE_AT_CAP`, scope `{session, slot}`, params `{labels}`; the preview fails with `VALIDATION_FAILED` naming the session, the exercise and the lines, and the user shortens that note in the app) when its stored DO line is missing or differs from this run's DO line (DO alone carries the effort target: C2's extra reserve, C3's health minimum, C19's failure rule, an overlay's reserve; the stored line records no effort, so any change of DO counts), or when its stored HOW or SWAP line's recorded inputs are no longer safe (10.6: a changed caution set, a named swap that no longer passes the pool, a dropped phrase); any other skipped refresh is sent as Hevy holds it and listed as the preview warning `NOTE_REFRESH_SKIPPED` `{session, slot, labels}`. This narrows 102's exemption; 111 then narrows this block to the note's routine (4.12, 4.18, 5.1, 5.3, 10.2, 11.4 step 6, C14, section 9, 16.2; [SYN 2.3.8, 2.5 step 2, 3, 5, 7 item 7]; [PRO 2.16 step 10, 7]; `rules.schema.json` and `data/rules.json` `notes.hardCapChars`) | C2-NEW-11 |
+| 106 | A build that replaces a plan in place (8.15, a `rebuild` version) merges its exercise notes with Hevy's [PRO 2.18], so `plan-preview` on a replace computes `written` from the routines it reads, gives it with the head's `pushed` to `validatePlan` in build mode and to the note step, and records it for `apply`; `written` is absent only at a build that creates its routines, where no note holds user text, and C26's placement can fail at a rebuild as at recalculation (4.12, 4.14, 4.18, 5.2, 8.15, 10.2, 11.3 step 8, C26; [PRO 2.18, 2.21]) | C2-NEW-12 |
+| 107 | This run's answers to `validator` and `injury-check` questions are applied to `profile'` right after [PRO 2.22] step 1 and before its steps 2, 3 and 5, so an answer's profile change, the user's later word, wins over the same run's `profileChanges`: "Keep my change" on `SUPERSET_DECLINED` sets `supersets` to `if_needed` although this run's check-in set it to `no`, so that preview splits none of the plan's own pairs for the declined preference either. This refines 104's "at the start of step 3"; 113 replaces this `if_needed` outcome, the order stays (4.15, C17, section 9; [PRO 2.16 step 3, 2.22 intro and step 1, 4.5, edge case 78, 7]) | C2-NEW-13 |
+| 108 | The lists of handled preview failures name C14's `NOTE_OVER_BUDGET` (a translated phrase too long even at level 3, settled by a shorter translation) beside C26, C20 and 105's `NOTE_AT_CAP`, and `VALIDATION_FAILED` carries the blocking findings in `details.findings`, so the skill can name the check, the code and the scope; this completes 103 (5.1, 10.2, 11.4 step 6, section 9; [SYN 2.5 step 2]; [PRO 2.16 step 10]) | C2-NEW-14 |
+| 109 | Accepted proposal options are applied one at a time on the cumulative candidate, in the order the run ranks their proposals (§1: the proposals [PRO 2.13] always shows, `PAIN`, `REENTRY`, `SAFETY_SWAP` and `PROFILE_RESTRUCTURE`, first, then the plan proposal, then the other track proposals in [PRO 2.12]'s budget order, ties by proposal id), and each is checked again there by its own guards and the validator, so two options that each pass alone (two set increases in a session near its cap, C5; two extra sets for one muscle, C8's ceiling) never fail together at the validator: the later one is not applied, and its proposal stays open under the same id, listed again with that option's `validatorOk: false` and `blockedBy`; 112 adds the re-fit to that check (section 9; [SYN 2.5 step 2]; [PRO 2.12, 2.13, 2.16 step 9, edge case 80, 7]; `plan.schema.json` proposal `validatorOk`) | C2-NEW-15 |
+| 110 | Our intact STOP line is removed from the note of an exercise that is or becomes unmanaged (an exercise the user swaps in the app can bring our note along, and "Keep mine unmanaged" keeps it), the one exception to "copied unchanged", as when the line's place moves; C26 counts the STOP line on every exercise of the routine, unmanaged ones included, so the routine carries it exactly once, on the managed note `placeStopLine` names (4.12, 4.13, 4.14, 8.11, 10.1, 10.5, C26; [SYN 2.3.8, 2.3.10, 2.5 step 4, 5, 7 item 7]; `plan.schema.json` `slot.managed`) | C2-NEW-16 |
+
+Changes from the design fix, round 5 (2026-11-25; the finding ids are the design re-review's `C3-NEW-n`, and
+`C2-NEW-15`, which round 4 resolved in part):
+
+| # | Change | Findings |
+| --- | --- | --- |
+| 111 | C14's `NOTE_AT_CAP` blocks only the write of the routine that holds the note, never the plan: the preview holds that routine back (it is not written this run, as a routine skipped at apply is not: its baseline and `pushed` stay and its tracks keep their exposures open [SYN 2.6 step 3, 2.7]), names it in its warnings with the session, the slot and the labels, and writes every other routine with this run's changes, so a health flag's normal sets and raised RIR floors, a new injury's extra reserve or a pain reduction's lighter load reach every routine but that one; `passed` and `blocking` leave the finding out; the skill says which routine waits, which note to shorten in the app and which changes wait, the safety ones in plain words to follow in that session until the next run writes it. This narrows 105's whole-run block; C26 keeps its own (4.12, 4.14 `planWrites` `held`, 4.18, 5.1, 5.3, 10.2, 11.3 step 8, 11.4 steps 6 and 9, C14, section 9, 16.2; [SYN 2.3.8, 2.5 steps 2 and 5, 2.7, 3, 5, 7 items 7 and 19]; [PRO 2.16 step 10, 2.21, 7]; `rules.schema.json` and `data/rules.json` `notes.hardCapChars`) | C3-NEW-1 |
+| 112 | [PRO 2.16] step 9 checks each accepted option on the candidate as step 10 builds it: with the options applied before it and, when step 10 re-fits ([PRO 2.22] step 4), re-fitted as 2.22 step 5's trial re-fits the head. The re-fit is deterministic and idempotent, so the last check sees what step 10 validates, and a re-fit that lengthens a session (rests snapped into a tuned `rest.ranges`, a plan pair split) never lets an option that passed at step 9 fail C5 at step 10 (exit 70). This completes 109 (section 9; [SYN 2.5 step 2]; [PRO 2.12, 2.16 step 9, edge case 81, 7]; `plan.schema.json` proposal `validatorOk`) | C2-NEW-15 |
+| 113 | "Keep my change" on `SUPERSET_DECLINED` sets `supersets` to `if_needed` only when the decline it keeps the pair against is not this run's: when this run's check-in set supersets to "no", it records the decision for the user's pair alone and `supersets` stays "no", so the plan's own pairs are still split and no restructure forms new ones (R-07-072), and no answer changes a field that this run's `profileChanges` set. 107's order stands; this replaces its `if_needed` outcome (C17, section 9; [PRO 2.16 step 3, 2.22 intro and step 1, 4.5, edge case 78, 7]; [SYN 2.3.10, 7 item 23]) | C3-NEW-2 |
+
 ### 8.2 Fractional volume counting
 
 One counter for plans and history ([TAX T7, T8], 4.9): each working set credits each primary muscle
@@ -1934,9 +1979,10 @@ agreed exercise count are hard preferences the generator honours or reports.
   DO and PROGRESS from its prescription, HOW from the phrasebook's general line ("HOW: Set up as usual. Slow, full range
   you own. Stop if it hurts."), SWAP from pool-safe database entries of its override's pattern that share a primary
   muscle, ordered by the selection key.
-- An **unmanaged slot** (`managed: false`): the user's own exercise, copied unchanged into every write, never prescribed
-  and never given a note; it does not count toward `agreedCount` and is not one of the plan's exercises for §7's "every
-  exercise gets a note".
+- An **unmanaged slot** (`managed: false`): the user's own exercise, copied unchanged into every write (except that our
+  intact STOP line leaves its note, 10.5: an exercise the user swapped in the app can bring our note along), never
+  prescribed and never given a note; it does not count toward `agreedCount` and is not one of the plan's exercises for
+  §7's "every exercise gets a note".
 
 Neither kind has a joint profile, so while any injury is reported C2 requires every reported region in the slot's
 `clearedRegions`: the user confirmed the exercise does not bother that region (at build, in the interview; at
@@ -2029,9 +2075,11 @@ number); routine titles are `<key> - <kind label>` (`A - Full Body`, `B - Upper`
 routines have no order field (H-RT-1); a retired routine is `RETIRED - <title>` [PRO 2.18]. When `plan-new` finds a plan
 with the same name, the skill asks (§7): **replace** (a `rebuild` version of the existing plan: sessions map onto the
 existing routines by key, which are updated in place; extra sessions reuse retired routines before any POST
-[PRO 2.21]; `--on-clash replace`), **version** (`--on-clash version`: a new plan named `<name> (n)`, the first n from
-2 that no local plan uses, in a new folder: permanent creates, previewed), or **rename** (the skill asks for a new
-name, writes it to the profile and re-runs `plan-new`). In Hevy mode `plan-preview` also lists the account's routine
+[PRO 2.21]; their exercise notes go through the §8 merge [PRO 2.18], so `plan-preview` reads those routines and
+measures every managed note against `notes.hardCapChars` as at recalculation, `written`, 4.12, 10.2;
+`--on-clash replace`), **version** (`--on-clash version`: a new plan named `<name> (n)`, the first n from 2 that no
+local plan uses, in a new folder: permanent creates, previewed), or **rename** (the skill asks for a new name, writes it
+to the profile and re-runs `plan-new`). In Hevy mode `plan-preview` also lists the account's routine
 folders (every page) and compares their titles with the plan name (NFC, trimmed, case-insensitive): a folder that is not
 this plan's own (left by a deleted local plan, another computer or another tool) raises a `name-clash` question before
 any token is issued. Each of its options is a defined command sequence:
@@ -2113,10 +2161,11 @@ version (`PROFILE_UPDATE`), so later runs, rollbacks and validations use it (R-0
 ## 9. Plan validator
 
 `validatePlan` (4.12) recomputes every metric from the plan with the shared modules and ignores the generator's
-numbers. **Severities:** `block` can never be relaxed; `decision` blocks saving until the profile holds an accepted
-decision with the same code and an equal scope, which relaxes exactly that check and nothing else; `tradeoff` and
-`info` are shown and never block. Integer arithmetic: volume in half-sets (scaled by `D`), time in half-seconds, loads in
-C.
+numbers. **Severities:** `block` can never be relaxed (C14's `NOTE_AT_CAP` blocks only the write of the routine that
+holds its note: the preview holds that routine back and the rest of the plan is saved); `decision` blocks saving until
+the profile holds an accepted decision with the same code and an equal scope, which relaxes exactly that check and
+nothing else; `tradeoff` and `info` are shown and never block. Integer arithmetic: volume in half-sets (scaled by `D`),
+time in half-seconds, loads in C.
 
 **Finding scope.** Every finding's `scope` holds exactly the keys that identify it, and an accepted decision must
 carry an equal scope (canonical JSON, every key): `{muscle}` for `VOLUME_*`, `FREQUENCY_ONCE` and `MUSCLE_*`;
@@ -2142,10 +2191,10 @@ A's knee anchor (`profile.schema.json` `acceptedDecisions[].scope`).
 | C11 | **Push/pull and knee/hip balance is within tolerance** | [TAX T9] with `balance.slack` and `balance.ratios`; `waived` when the deficient side is injury-restricted; `n/a` when both sides are 0 | decision (`BALANCE_OUT_OF_TOLERANCE`); `waived` is a trade-off | `balance.*` |
 | C12 | **The full-body rule holds when selected** | for a full-body plan (every active session of kind FB, 8.8): every session has an exercise in each of the four slots (a slot whose patterns the injury handling all removed is waived: trade-off); every unordered pair of sessions trains every checked major (one session: that session trains them all); at least `fullBody.minExercises` exercises per session | decision (`PATTERN_WAIVED`, `COVERAGE_GAP`, `COUNT_TOO_SMALL`) | `fullBody.*` |
 | C13 | **No routine exceeds 150 sets** | all sets of a routine, warm-ups included, at most 150 (H-LM-3) | block | — |
-| C14 | **Notes are within budget**, in the §8 layout, plain and impersonal | every generated exercise note as written (the generated lines only, a carried-over HOW or SWAP at its written length and one the user edited or deleted, named in the run's `userOwned`, not at all, 10.2; user text is never counted) at most `notes.exerciseBudgetChars`, the STOP line not counted on a note where 10.1's second step put it; exactly the lines DO, HOW, PROGRESS and SWAP in that order, plus STOP last on the one note C26 names, or STOP alone on a user-mode note that carries it (10.1's third step; R-08-004); every generated routine note at most `notes.routineBudgetChars`; no character of `notes.forbiddenChars` and no marker of `notes.markupMarkers` in any generated line or title (R-08-005); every generated line equals its render (10.6): DO, PROGRESS and STOP a fresh render of the current prescription at the level 10.2 gives the note as written; HOW and SWAP a fresh render from the current inputs when rendered in this run, otherwise the stored line (`generatedLines`, 10.5), whose recorded inputs must still be safe; so only the prescription, database text and the validated phrasebook reach Hevy; in build mode the plan name passes the personal-text check of 10.7, and every phrasebook passed it when it was supplied (D-012); after a later report neither blocks: routine notes name the plan `Plan` when its name contains a new personal marker or a character or marker that the current rules file forbids (a tuned `notes.forbiddenChars` or `notes.markupMarkers`), and a stored phrase that names a newly reported region out of context is dropped (10.7). User lines (a pasted routine note, a user's exercise-note text) are the user's own and are exempt, and so is a note whose refresh the hard cap skips (`written.capped`, 4.18): it is sent as Hevy holds it, nothing of ours is added to it or changed in it (our intact STOP line is only removed when C26 names another note), and the preview reports the skipped refresh (10.2) | block | `notes.*` |
+| C14 | **Notes are within budget**, in the §8 layout, plain and impersonal | every generated exercise note as written (the generated lines only, a carried-over HOW or SWAP at its written length and one the user edited or deleted, named in the run's `userOwned`, not at all, 10.2; user text is never counted) at most `notes.exerciseBudgetChars`, the STOP line not counted on a note where 10.1's second step put it; exactly the lines DO, HOW, PROGRESS and SWAP in that order, plus STOP last on the one note C26 names, or STOP alone on a user-mode note that carries it (10.1's third step; R-08-004); every generated routine note at most `notes.routineBudgetChars`; no character of `notes.forbiddenChars` and no marker of `notes.markupMarkers` in any generated line or title (R-08-005); every generated line equals its render (10.6): DO, PROGRESS and STOP a fresh render of the current prescription at the level 10.2 gives the note as written; HOW and SWAP a fresh render from the current inputs when rendered in this run, otherwise the stored line (`generatedLines`, 10.5), whose recorded inputs must still be safe; so only the prescription, database text and the validated phrasebook reach Hevy; in build mode the plan name passes the personal-text check of 10.7, and every phrasebook passed it when it was supplied (D-012); after a later report neither blocks: routine notes name the plan `Plan` when its name contains a new personal marker or a character or marker that the current rules file forbids (a tuned `notes.forbiddenChars` or `notes.markupMarkers`), and a stored phrase that names a newly reported region out of context is dropped (10.7). User lines (a pasted routine note, a user's exercise-note text) are the user's own and are exempt, and so is a note whose refresh the hard cap skips (`written.capped`, 4.18): it is sent as Hevy holds it, nothing of ours is added to it or changed in it (our intact STOP line is only removed when C26 names another note), and the preview lists the skipped refresh (`NOTE_REFRESH_SKIPPED`, 5.3; 10.2). That exemption never covers a safety change the skipped refresh would carry: when the note's stored DO line (`generatedLines`, 10.5) is missing or differs from this run's DO line (10.2), since DO alone carries the effort target (C2's extra reserve, C3's health minimum, C19's failure rule, an overlay's reserve) and its stored line records no effort, or when its stored HOW or SWAP line's recorded inputs are no longer safe (the carried-over rule above: the caution set, the named swaps, the phrases), C14 reports `NOTE_AT_CAP` (scope `{session, slot}`, params `{labels}`), which blocks the write of that note's routine and not the plan: the preview holds the routine back (it is not written this run, as a routine skipped at apply is not: its baseline and `pushed` stay, [SYN 2.6 step 3, 2.7]) and names it in its warnings with the session, the exercise and the lines (5.3), every other routine is written, `passed` and `blocking` leave the finding out, the skill asks the user to shorten that note in the app and states that routine's changes that wait (11.4 step 6), and the next run writes the routine once the note has room (10.2) | block (`NOTE_AT_CAP`: its routine's write only) | `notes.*` |
 | C15 | **Loads are round numbers in the user's unit** | every non-null load is on its track's grid in the exercise's unit (`isOnGrid`); `kgToC(cToKg(c)) = c`; for pounds `hevyShows(weight_kg)` equals the grid value to 0.01 | block | `startingLoad.lbPerKg`, `startingLoad.defaultGrids` |
 | C16 | Rest timers | every `rest_seconds` on Hevy's grid, at most 300 (H-APP-8); straight-set rests inside `rest.ranges` for their class (6b: [GEN 2.7]'s category, carries in `isolation`; superset members follow C17), `REST_OUTSIDE_RANGE` per slot otherwise. The plan's own rests (`restSource` `plan`, 6c) meet the range by construction (the generator's modes stay inside it, the re-fit snaps into it, and the split rule snaps every member of a pair that splits into it, in the re-fit, the rebase and a rollback). A rest the user sets in the app is theirs (`restSource` `user`; R-09-029; §1 puts stated preferences above the default's optimality, and §6 gives rests as defaults): the re-fit never changes it, in the run that adopts it or any later one, apart from the split rule (6c: a pair that splits gives every member the plan's straight-set rest, since a member's rest, 0 s for the first and the round rest for the last, served only the pair, [PRO 2.22] step 4; an adopted app edit that ungroups a pair does the same for every member whose rest it did not change, [SYN 2.4]), so inside the range it needs nothing, and outside it (as set, or once a rules file narrows `rest.ranges`) it raises a `validator` question whose "Keep my change" records the decision, so the exercise stays managed with the user's rest, while "Put plan's back" restores the head's rest or, for a rest the user set in an earlier run, gives the re-fit's rest as the plan's, priced when offered and applied before [PRO 2.22] step 5's trial ([PRO 2.16] step 3), so a longer rest that takes its session past the cap brings a restructure, never a C5 failure. A rollback, which takes no answers, applies the split rule first and then records the decision for a restored `user` straight-set rest that the current range rejects and lists it in its preview ([PRO 2.19]; 8.17, 16.4 #18) | block (grid, the 300 s cap); decision (the range, `REST_OUTSIDE_RANGE`) | `rest.grid`, `rest.ranges` |
-| C17 | Supersets | `superset_id` numbered 0, 1, ... per routine in order of appearance; members adjacent; at least 2 members, sharing one `supersetSource` (6c), and `supersetSource` `plan` on every slot outside a pair; in a pair the plan formed (`supersetSource` `plan`): first member rest 0 and last member at least `superset.minRoundRestSec` (block). Members do not compete: no primary muscle of one is a primary or secondary muscle of the other, and no joint region is above `superset.maxSharedJointStress` in both (R-06-030); the safety conditions of [GEN 2.9]'s compatibility test hold: no member is a database-main entry of a class in `superset.excludedMainClasses`, none is above `superset.maxFatigue`, and a beginner's two compounds are what `superset.beginnerCompoundPairs` allows; with `profile.supersets` `no` there is no superset at all (R-07-072). The generator's and a restructure option's pairs meet these by construction, and a build's route-2 `pair` edit or `forcePair` pair (also `plan`) that fails one needs an accepted `SUPERSET_COMPETING`, `SUPERSET_HEAVY` (a safety condition) or `SUPERSET_DECLINED` decision scoped to its slots; when changed inputs or profile make C17 reject a pair the plan formed that no accepted decision covers, the re-fit splits it by the split rule ([PRO 2.22] step 4), so it never fails here. A pair the user formed in the app (`supersetSource` `user`) that fails one needs such a decision too, and the re-fit never splits it: in the run that adopts it, or under a later run's inputs or check-in, it becomes one `validator` question listing every code it fails (section 9, [SYN 2.3.10]): "Keep my change" first for competition and the declined preference, "Put plan's back" first for `SUPERSET_HEAVY`, a precaution about safety, and for `SUPERSET_DECLINED` when this run's check-in declined supersets; "Put plan's back" restores the head's pairing in the run that adopts the pair and otherwise splits it by the split rule, priced when offered and applied before [PRO 2.22] step 5's trial ([PRO 2.16] step 3), so a split that takes its session past the cap brings a restructure, never a C5 failure; accepting `SUPERSET_DECLINED` also changes `supersets` to `if_needed`. A rollback, which takes no answers, splits a restored pair that C17 rejects, the user's included ([PRO 2.19] step 4) | block (numbering, adjacency, sources, rests); decision (competition, the safety conditions, declined preference) | `superset.*` |
+| C17 | Supersets | `superset_id` numbered 0, 1, ... per routine in order of appearance; members adjacent; at least 2 members, sharing one `supersetSource` (6c), and `supersetSource` `plan` on every slot outside a pair; in a pair the plan formed (`supersetSource` `plan`): first member rest 0 and last member at least `superset.minRoundRestSec` (block). Members do not compete: no primary muscle of one is a primary or secondary muscle of the other, and no joint region is above `superset.maxSharedJointStress` in both (R-06-030); the safety conditions of [GEN 2.9]'s compatibility test hold: no member is a database-main entry of a class in `superset.excludedMainClasses`, none is above `superset.maxFatigue`, and a beginner's two compounds are what `superset.beginnerCompoundPairs` allows; with `profile.supersets` `no` there is no superset at all (R-07-072). The generator's and a restructure option's pairs meet these by construction, and a build's route-2 `pair` edit or `forcePair` pair (also `plan`) that fails one needs an accepted `SUPERSET_COMPETING`, `SUPERSET_HEAVY` (a safety condition) or `SUPERSET_DECLINED` decision scoped to its slots; when changed inputs or profile make C17 reject a pair the plan formed that no accepted decision covers, the re-fit splits it by the split rule ([PRO 2.22] step 4), so it never fails here. A pair the user formed in the app (`supersetSource` `user`) that fails one needs such a decision too, and the re-fit never splits it: in the run that adopts it, or under a later run's inputs or check-in, it becomes one `validator` question listing every code it fails (section 9, [SYN 2.3.10]): "Keep my change" first for competition and the declined preference, "Put plan's back" first for `SUPERSET_HEAVY`, a precaution about safety, and for `SUPERSET_DECLINED` when this run's check-in declined supersets; "Put plan's back" restores the head's pairing in the run that adopts the pair and otherwise splits it by the split rule, priced when offered and applied before [PRO 2.22] step 5's trial ([PRO 2.16] step 3), so a split that takes its session past the cap brings a restructure, never a C5 failure; accepting `SUPERSET_DECLINED` also changes `supersets` to `if_needed`, except when this run's check-in is what declined supersets: then it records only the pair's decision and `supersets` stays `no`, so the plan's own pairs are still split and none is formed (R-07-072; [PRO 2.16] step 3, 2.22 step 1). A rollback, which takes no answers, splits a restored pair that C17 rejects, the user's included ([PRO 2.19] step 4) | block (numbering, adjacency, sources, rests); decision (competition, the safety conditions, declined preference) | `superset.*` |
 | C18 | Rep schemes | each exercise has all sets ranged or none (warm-ups `{n, n}`); ranges are integers with `1 ≤ lo ≤ hi`; `hi` at most `loadReps.maxReps` (15) unless the entry's rep class is small isolation, where it is at most `loadReps.smallIsolationMaxReps` (30); this holds for every type, `reps_only` included (R-06-018, R-06-019); strength sets inside `loadReps.strengthReps`: the top and back-off sets of every `top_backoff` track and every set of a `linear` track at `rx.linear.repsStrength` (the methods [GEN 2.7] gives strength main lifts and `perfHeavy`; a `strengthMain` slot on a `double` track, an entry `top_backoff` does not take, follows the compound limits); duration types carry seconds and no reps; carries carry distance or seconds and no reps | block | `loadReps.*`, `rx.topBackoff`, `rx.linear` |
 | C19 | Effort targets and failure sets (§6 Effort) | `0 ≤ rirMin ≤ rirMax ≤ effort.rirCap`, overlays included ([PRO 2.14] caps both ends of an overlay's effort at `effort.rirCap`, since Hevy's RPE 6 means "4+"); a 0 lower bound only on failure-low-risk entries, for non-beginners, without a health flag or the reason `minor`; heavy compounds (strength main lifts, every `top_backoff` and `linear` slot, every `main` entry) at least `effort.heavyCompoundMinRir`; base hypertrophy targets (before conservative, injury and health additions) inside `effort.hypertrophyRir`; a set typed `failure` only under the same conditions as a 0 lower bound, so never on a heavy compound, an entry without `failure.lowRisk`, a beginner, a health flag or a minor (R-06-021, R-06-022); an adopted edit that breaks it becomes a safety-class `validator` question | block | `effort.*` |
 | C20 | Free account (H-LM-4) | with `isPro: false`: routines the plan would hold plus other routines already in the account at most 4 (the preview supplies the count) | block | — |
@@ -2154,7 +2203,7 @@ A's knee anchor (`profile.schema.json` `acceptedDecisions[].scope`).
 | C23 | Progression invariants [PRO 2.3] | double tracks: `rx.repRange = [lo, top(rx.load)]` (`[lo, hi]` with an empty load) and `lo ≤ target ≤ top`; since `top` is capped at C18's limit for the rep class, C18 and C23 never contradict each other; every active slot references a track that is not retired | block | — |
 | C24 | Order (§6 Order) | strength main lifts and the performance focus's heavy exposure come before other exercises of their session; the focus muscle's first exercise comes before other non-priority work | info | `order.classes` |
 | C25 | Training days (§1 hard constraint) | active sessions at most `schedule.days` (each session runs once a week); a custom layout has at most `schedule.days` sessions (R-01-023) | block | — |
-| C26 | The pain rule in an exercise note (D-016) | every active routine carries the STOP line exactly once, on the managed slot `placeStopLine` names (10.1): the first generated note it fits, else the first generated note with STOP outside its budget, else the first managed note in the user's mode, after the user's text, each only where our intact copy already is (it stays, at no cost) or adding the line keeps the note the merge writes within `notes.hardCapChars` (`written`, 4.18 `NoteWritten`, given for every managed note, the user's mode included, 4.12; 10.2). C6 keeps a managed exercise in every active session, and no reconciliation answer removes the last one [SYN 2.3.10], so the placement succeeds at build, where no note holds user text, and at recalculation fails only when no managed note of a routine can take the STOP line within that cap and none carries our intact copy (user text near 10,000 characters on each): C26 then blocks the preview (`VALIDATION_FAILED`, naming the session and the notes to shorten in the app), because whether the API accepts a longer note is unknown and a refused PUT saves none of the routine (H-LM-3, H-LM-5), so the line is never written over the cap and no routine is written without it; any other failure is an engine bug (R-08-022) | block | `notes.safetyLabels`, `notes.safetyLinePlacement`, `notes.hardCapChars` |
+| C26 | The pain rule in an exercise note (D-016) | every active routine carries the STOP line exactly once, counted on every exercise of the routine as its payload sends it, unmanaged ones included (their notes never keep our intact STOP line, 10.5), on the managed slot `placeStopLine` names (10.1): the first generated note it fits, else the first generated note with STOP outside its budget, else the first managed note in the user's mode, after the user's text, each only where our intact copy already is (it stays, at no cost) or adding the line keeps the note the merge writes within `notes.hardCapChars` (`written`, 4.18 `NoteWritten`, given for every managed note, the user's mode included, 4.12; 10.2). C6 keeps a managed exercise in every active session, and no reconciliation answer removes the last one [SYN 2.3.10], so the placement succeeds at a build that creates its routines, where no note holds user text, and otherwise (a build that replaces a plan in place, 8.15, a recalculation or a rollback, each given `written`) fails only when no managed note of a routine can take the STOP line within that cap and none carries our intact copy (user text near 10,000 characters on each): C26 then blocks the preview (`VALIDATION_FAILED`, naming the session and the notes to shorten in the app), because whether the API accepts a longer note is unknown and a refused PUT saves none of the routine (H-LM-3, H-LM-5), so the line is never written over the cap and no routine is written without it; any other failure is an engine bug (R-08-022) | block | `notes.safetyLabels`, `notes.safetyLinePlacement`, `notes.hardCapChars` |
 | C27 | Derived profile fields | the plan's `profile.conservative`, `health.flag` and `health.clearance` equal `deriveProfileFlags(profile)` (8.12), so a forgotten reason (a minor, an older beginner) cannot loosen C3, C8 or C19 | block | `volume.conservative` |
 
 **Stamp.** A passing plan gets `{planSha256: contentHash(prescription), inputsSha256, validatorVersion, rulesVersion,
@@ -2173,17 +2222,17 @@ disagreement.
 **At recalculation** the same checks run on the candidate [SYN 2.5 step 2], and every failure has a handled outcome:
 
 - caused by an adopted user edit, by a rest the user set in an earlier run (`restSource` `user`, 6c) that this run's
-  inputs reject (a narrower `rest.ranges`), or by a pair the user formed in the app in an earlier run (`supersetSource`
-  `user`, 6c) that C17 now rejects: a `validator` question, also when a check-in change or changed input of the
-  same run is what makes the value fail, because [PRO 2.22] steps 3 and 4 never swap, re-fit or snap what the user
-  changed in the app in this run, a rest the user set or a pair the user formed (apart from the re-fit's load drop for
-  added reserve, which starts from an adopted load, and the split rule for the rests of a pair that splits, 6c), so a
-  deliberate edit is asked about, never reverted (R-09-029). Each value gets one question listing every code it fails
-  (the findings one diff item causes, or those of one earlier value), whose options follow the strictest class among
-  them [SYN 2.3.10], so one value never gets two answers that contradict each other: a safety-class failure
-  (C2, C3, C19) offers "Put plan's back" and "Drop it" only, and an exercise outside the database without the needed
-  clearance raises one `injury-check` naming every region it is not cleared for (8.11); any other block offers "Put
-  plan's back" and "Keep mine unmanaged"; C17's `SUPERSET_HEAVY` (a database-main barbell lift, a member above
+  inputs reject (a narrower `rest.ranges`), or by a pair the user formed in the app in an earlier run
+  (`supersetSource` `user`, 6c) that C17 now rejects: a `validator` question, also when a check-in change or changed
+  input of the same run is what makes the value fail, because [PRO 2.22] steps 3 and 4 never swap, re-fit or snap what
+  the user changed in the app in this run, a rest the user set or a pair the user formed (apart from the re-fit's load
+  drop for added reserve, which starts from an adopted load, and the split rule for the rests of a pair that splits,
+  6c), so a deliberate edit is asked about, never reverted (R-09-029). Each value gets one question listing every code
+  it fails (the findings one diff item causes, or those of one earlier value), whose options follow the strictest
+  class among them [SYN 2.3.10], so one value never gets two answers that contradict each other: a safety-class
+  failure (C2, C3, C19) offers "Put plan's back" and "Drop it" only, and an exercise outside the database without the
+  needed clearance raises one `injury-check` naming every region it is not cleared for (8.11); any other block offers
+  "Put plan's back" and "Keep mine unmanaged"; C17's `SUPERSET_HEAVY` (a database-main barbell lift, a member above
   `superset.maxFatigue` or a beginner's unstable compound pair) offers "Put plan's back" first, then "Keep my change",
   because it is a precaution about safety the user may still take on; a question whose codes are all `decision`-class
   rules on how the user trains (C16's rest range, C17's competing or declined pair) offers "Keep my change" first
@@ -2191,18 +2240,23 @@ disagreement.
   back". "Keep my change" records an accepted decision for every listed code with its finding's scope in the
   candidate's profile, so the exercise stays managed and keeps progressing with the user's value; "Put plan's back"
   restores the head's value or, for a value the user set in an earlier run, gives the plan's: the re-fit's rest
-  (`restSource` `plan`), or the user's pair split by the split rule (6c). The answers are applied at the start of
-  [PRO 2.16] step 3, before [PRO 2.22]'s safety swaps, trial and restructure, so every later step sees the answered
-  values, and a split or a plan's rest that takes its session past the cap is a C5 breach of the plan's own values in
-  that trial: a restructure (case (b)) with its priced options, never a C5 failure here; the engine prices "Put plan's
-  back" on a value the user set in an earlier run when it offers it, by the same trial, so the question says when the
-  session would then be reshaped to fit [SYN 2.3.10]. When two questions touch one exercise (an
+  (`restSource` `plan`), or the user's pair split by the split rule (6c). The answers are applied in [PRO 2.16] step
+  3, to the updated profile right after [PRO 2.22] step 1 computes it and before its pool, safety swaps, trial and
+  restructure, so every later step sees the answered values, no answer changes a field that the same run's
+  `profileChanges` set (an accepted `SUPERSET_DECLINED` keeps only the user's pair when this run's check-in declined
+  supersets, C17), and a split or a plan's rest that takes its session past the cap is a C5 breach of the plan's own
+  values in that trial: a restructure (case (b)) with its priced options, never a C5 failure here; the engine prices
+  "Put plan's back" on a value the user set in an earlier run when it offers it, by the same trial, so the question
+  says when the session would then be reshaped to fit [SYN 2.3.10]. When two questions touch one exercise (an
   `injury-check` and a `validator` question on one slot, or two `validator` questions that share a diff item), the
-  more cautious answer applies to it [SYN 2.3.10]; the questions that
-  no diff item raised get ids from their findings' codes and scopes; no answer may leave an active session without a
-  managed exercise (C6, C26), so for the last
-  one "Keep mine unmanaged" and "Drop it" give way to "Not now" [SYN 2.3.10];
-- in a proposal option: the option is listed with `validatorOk: false` and its blocking code [PRO 2.12];
+  more cautious answer applies to it [SYN 2.3.10]; the questions that no diff item raised get ids from their findings'
+  codes and scopes; no answer may leave an active session without a managed exercise (C6, C26), so for the last one
+  "Keep mine unmanaged" and "Drop it" give way to "Not now" [SYN 2.3.10];
+- in a proposal option: the option is listed with `validatorOk: false` and its blocking code [PRO 2.12]; accepted
+  options are applied one at a time in the run's order of their proposals (§1), each checked on the candidate as
+  [PRO 2.16] step 10 builds it: holding those applied before it, and re-fitted as that step re-fits it ([PRO 2.22]
+  step 4) when it does; one that fails there, alone, with them or after the re-fit, is not applied and is listed the
+  same way, its proposal still open [PRO 2.16 step 9];
 - caused by check-in profile changes (a new injury or health answer, fewer days, a shorter cap, lost equipment), a pain
   report, inputs that changed since the head was validated (a tuned rules file, a database release, an archived
   template, a lapsed Pro subscription), or this run's answers to the questions of the first bullet (applied before
@@ -2219,15 +2273,24 @@ disagreement.
   `placeStopLine`, given the head's `pushed` and the run's `userOwned` and `written`, the merge's measure of every
   managed note as it will be sent, which the preview computes before the validator and records for `apply`, 4.12);
 - caused by the user's own note text: when no managed note of a routine can take the STOP line within
-  `notes.hardCapChars` and none carries our intact copy (10.2), C26 fails and the preview fails with `VALIDATION_FAILED` naming the session and the
-  notes to shorten in the app; the skill explains it, nothing is written, and the next run places the line once a note
-  has room;
+  `notes.hardCapChars` and none carries our intact copy (10.2), C26 fails and the preview fails with
+  `VALIDATION_FAILED` naming the session and the notes to shorten in the app (5.1); the skill explains it, nothing is
+  written, and the next run places the line once a note has room. When a note whose refresh that cap skips would hide
+  a safety change (its stored DO line is missing or differs from this run's DO line, or its stored HOW or SWAP line's
+  recorded inputs are no longer safe), C14 reports `NOTE_AT_CAP` (10.2), which fails no preview: that routine is held
+  back (not written this run, its baseline and `pushed` unchanged and its tracks' exposures open, [SYN 2.6 step 3,
+  2.7]) and named in the preview's warnings with the session, the exercise and the lines (5.3), every other routine
+  is written with this run's changes, the skill says which changes wait and asks the user to shorten that note in the
+  app (11.4 step 6), and the next run writes the routine once the note has room;
+- caused by a translated phrase: after the note step C14 fails only for a phrase too long even at level 3, and the
+  preview fails with `VALIDATION_FAILED` carrying `NOTE_OVER_BUDGET` with the slot and the phrases involved (5.1); the
+  skill settles it with a shorter translation (10.2);
 - anything else is an engine bug (exit 70): automatic progression cannot fail C18 or C23 (the capped `top(L)`) or C5
-  (time on base ranges) under the inputs the re-fit applied, 10.1's fallbacks always place the STOP line (C26) unless
-  no managed note of a routine can take it within `notes.hardCapChars` (the previous bullet), and
-  after the note step C14 fails only for a translated phrase too long even at level 3, which the skill gets as
-  `NOTE_OVER_BUDGET` for a shorter translation to settle (10.2); any other failure there is a defect, never a state the
-  user can be stuck in.
+  (time on base ranges) under the inputs the re-fit applied, an accepted option is checked on the re-fitted candidate
+  ([PRO 2.16] step 9), 10.1's fallbacks always place the STOP line (C26) unless no managed note of a routine can take
+  it within `notes.hardCapChars`, and after the note step C14 fails only for a translated phrase (the previous
+  bullet), its `NOTE_AT_CAP` holding back a routine instead (the bullet before); any other failure there is a defect,
+  never a state the user can be stuck in.
 
 ## 10. Notes
 
@@ -2245,7 +2308,7 @@ accepts it only there. English templates live in `data/notes/en.json`; `{…}` a
 | HOW | `HOW: {cautions}{setup}. {cue1}. {cue2}[. {cue3}].` | the cautions of the reported regions the entry loads (each `noteText`, general wording, D-012), then the entry's `note.setup` and its 2 or 3 `note.cues` (§8 "HOW: <setup>. <2-3 cues>.", R-08-011); a transient slot uses the phrasebook's general HOW line (8.11) |
 | PROGRESS | `PROGRESS: all sets at {top} -> add {step}, restart at {lo}.` | from the track: the real next step [PRO 4.8 `next`]; linear `PROGRESS: all sets at {reps} -> add {step} next time.`; top set `PROGRESS: top set at {hi} with {rir}+ left -> add {step}.`; assisted `-> use {step} less assistance`; duration `-> add 5 s`; carry `PROGRESS: all sets done -> add 5 m; at {cap} m -> add {step}, back to {base} m.`; at the top with no heavier load `-> ask for a harder variation`; week-one calibration (confidence below high, [STR K3]) `PROGRESS: week 1 = calibration: set 1 over {hi} -> add {step}; under {lo} -> drop {step}.` (short form `PROGRESS: week 1: set 1 over {hi} -> +{step}; under {lo} -> -{step}.`) |
 | SWAP | `SWAP: {option1} / {option2}` | two **available** swaps, each passing the pool for the current profile (catalog, equipment, must-exclude, ban, injury and health filters; R-08-033) and not already in the session: first the entry's first available swap, preferring `same_stimulus_other_equipment`; then its first available `joint_friendlier` swap other than the first (R-08-014). When fewer than two of its swaps are available, the slot's `alternatives` fill in; with one candidate the line names one; with none it reads `SWAP: none fits your setup; ask when you run recalculate-plan.` (an `info` finding, never a block). Names are the exact Hevy titles, or the phrasebook's name for the user's app language. These rules apply when the line is rendered; a line carried over from an earlier run keeps its names while each still passes the pool, also after one of them has entered the session (10.6) |
-| STOP | `STOP: sharp, rising or lingering pain -> stop and swap.` | the pain rule (§10), on exactly one note per routine, the managed slot `placeStopLine` names (`notes.safetyLinePlacement`), in this order: (1) the first managed slot with `noteMode: "generated"` whose note, with the STOP line, fits the budget at some compaction level, measured as written (10.2: a carried-over HOW or SWAP at its written length, one the user edited or deleted not counted, and a counted carried-over HOW that leaves no room rendered again), usually the first exercise; (2) else the first managed `generated` slot, its note at level 3 with the STOP line not counted toward the budget, so translated phrases that leave no room never block the pain rule; (3) else the first managed slot in the user's note mode, where the STOP line is appended after the user's text as that note's only generated line (the user's text is never changed, moved or counted: §1 puts the pain rule above the "never touched" rule of user-mode notes, 16.4). At every step, the third included, a note qualifies only when it already carries our intact STOP line, which then stays there at no cost, or can take the line within `notes.hardCapChars` as the merge writes it (4.18 `NoteWritten`, which the preview computes for every managed note, user-mode notes included; 10.2: a note whose refresh the cap skips is sent as Hevy holds it, so it keeps an intact STOP line already there and never takes a new one); with none in the routine, C26 blocks. A routine whose first exercises are unmanaged, in the user's note mode or too long carries it further down; a reorder, swap or note-mode change moves it, and the merge removes our old copy (10.5). C6 keeps a managed exercise in every active session, so C26 holds in every active routine but one whose every managed note the user filled to the cap with none carrying our intact copy, which C26 blocks rather than send without the pain rule (R-08-022) |
+| STOP | `STOP: sharp, rising or lingering pain -> stop and swap.` | the pain rule (§10), on exactly one note per routine, the managed slot `placeStopLine` names (`notes.safetyLinePlacement`), in this order: (1) the first managed slot with `noteMode: "generated"` whose note, with the STOP line, fits the budget at some compaction level, measured as written (10.2: a carried-over HOW or SWAP at its written length, one the user edited or deleted not counted, and a counted carried-over HOW that leaves no room rendered again), usually the first exercise; (2) else the first managed `generated` slot, its note at level 3 with the STOP line not counted toward the budget, so translated phrases that leave no room never block the pain rule; (3) else the first managed slot in the user's note mode, where the STOP line is appended after the user's text as that note's only generated line (the user's text is never changed, moved or counted: §1 puts the pain rule above the "never touched" rule of user-mode notes, 16.4). At every step, the third included, a note qualifies only when it already carries our intact STOP line, which then stays there at no cost, or can take the line within `notes.hardCapChars` as the merge writes it (4.18 `NoteWritten`, which the preview computes for every managed note, user-mode notes included; 10.2: a note whose refresh the cap skips is sent as Hevy holds it, so it keeps an intact STOP line already there and never takes a new one); with none in the routine, C26 blocks. A routine whose first exercises are unmanaged, in the user's note mode or too long carries it further down; a reorder, swap or note-mode change moves it, and so does an exercise that is or becomes unmanaged ("Keep mine unmanaged" on an exercise the user swapped in the app, whose note brought our copy along): our old copy is removed (10.5). C6 keeps a managed exercise in every active session, so C26 holds in every active routine but one whose every managed note the user filled to the cap with none carrying our intact copy, which C26 blocks rather than send without the pain rule (R-08-022) |
 
 Steps and loads are formatted in the exercise's unit ("add 2.5 kg", "add 5 lb", "per dumbbell" where it applies).
 Generated text never contains "@" (H-LM-5), an injury, a region tied to the user, or any profile free text (D-012).
@@ -2288,10 +2351,11 @@ the budget. The note step, `placeStopLine` and C14 all use these lengths and the
 below, the same `written`, 4.18), so a note whose fresh render fits never fails C14 because of a line it carried over.
 
 A note still over budget at level 3 is `overBudget`; the validator blocks (C14) and the skill gets `NOTE_OVER_BUDGET`
-with the slot and the phrases involved, so a translation can be shortened (the phrasebook's `maxLength` per phrase
-keeps that rare). `db-validate` V8 proves, for every entry, that its **worst-case English note without the STOP line**
-fits at level 3 in kg and in lb (its longest caution, the longer of the find-weight and calibration variants, the
-top-set DO line for a `main` `weight_reps` entry, which [GEN 2.7] gives every such lift under an intermediate or
+with the slot and the phrases involved (a blocking finding of the plan summary at build, and at a preview
+`VALIDATION_FAILED` carrying that finding, 5.1), so a translation can be shortened (the phrasebook's `maxLength` per
+phrase keeps that rare). `db-validate` V8 proves, for every entry, that its **worst-case English note without the STOP
+line** fits at level 3 in kg and in lb (its longest caution, the longer of the find-weight and calibration variants,
+the top-set DO line for a `main` `weight_reps` entry, which [GEN 2.7] gives every such lift under an intermediate or
 advanced strength goal whatever its equipment, 5 sets, its widest range, "per side" and "per dumbbell" where they
 apply, and the two longest titles among its swaps); the database limits of 6a (setup 38, cues 28, caution text 36)
 were chosen so that this holds with a 41-character Hevy title (the longest built-in) on each side of the SWAP line
@@ -2299,19 +2363,34 @@ were chosen so that this holds with a 41-character Hevy title (the longest built
 without the STOP line, for a straight-set note and for the top-set note of a one-implement main entry: barbell, Smith
 machine or machine). A main entry's top-set note can pass 400 at those limits when its load steps read "per dumbbell"
 (about 408) or its DO line reads "per side" twice (about 426; computed the same way with `data/notes/en.json`'s
-templates, a 3 min 15 s rest and a 1.25 kg step), so for those entries V8's own render is the proof, and one that fails
-it gets a shorter setup, cue or caution text before release. The STOP line goes on the first generated note it fits
-(10.1), so a full note never has to carry it; when none fits, the first generated note carries it outside its budget,
-so the pain rule never waits for a shorter translation; V8 warns about entries whose worst case leaves no room for it.
+templates, a 3 min 15 s rest and a 1.25 kg step), so for those entries V8's own render is the proof, and one that
+fails it gets a shorter setup, cue or caution text before release. The STOP line goes on the first generated note it
+fits (10.1), so a full note never has to carry it; when none fits, the first generated note carries it outside its
+budget, so the pain rule never waits for a shorter translation; V8 warns about entries whose worst case leaves no room
+for it.
 User text never counts toward the budget and is never cut. A merged note above `notes.hardCapChars` (10,000, the web
 editor's cap; whether the API accepts longer notes is unknown until live check 5.1 item 7, H-LM-5, H-APP-5) skips the
-refresh and is reported: it is sent as Hevy holds it, its intact labels keep their stored lines (10.5) [SYN 2.3.8], C14
-takes it as sent, and the STOP line is never added to it, because a refused PUT saves none of the routine (H-LM-3); our
-intact copy already there stays, at no cost. 10.1's order then puts the line on the next managed note that can take it
-within the cap, the user's mode included, and when no managed note of the routine can, C26 blocks the preview rather
-than write over the cap. The preview measures every managed note this way (4.18 `NoteWritten`) from the routines it
-reads, before the validator, and records the measure for `apply` (4.12), so the preview, the note step and `apply`'s
-re-validation place the line on the same note.
+refresh and is reported (the preview warning `NOTE_REFRESH_SKIPPED` with the session, the slot and the labels whose
+new lines were not written, 5.3): it is sent as Hevy holds it, its intact labels keep their stored lines (10.5)
+[SYN 2.3.8], C14 takes it as sent, and the STOP line is never added to it, because a refused PUT saves none of the routine
+(H-LM-3); our intact copy already there stays, at no cost. 10.1's order then puts the line on the next managed note
+that can take it within the cap, the user's mode included, and when no managed note of the routine can, C26 blocks the
+preview rather than write over the cap. A skipped refresh never hides a safety change: when the note's stored DO line
+is missing or differs from this run's DO line, or its stored HOW or SWAP line's recorded inputs are no longer safe
+(10.6: a changed caution set, a named swap that no longer passes the pool, a dropped phrase), C14 reports
+`NOTE_AT_CAP` with the session, the slot and those labels, which holds back that note's routine (section 9): it is not
+written this run, so its sets never reach Hevy beside a note that contradicts them on effort, cautions or swaps, while
+every other routine is written with this run's changes; the skill says which changes wait, the safety ones in plain
+words, and asks the user to shorten that note in the app (11.4 step 6), and the next run writes the routine once the
+note has room. DO counts whatever changed in it: it is the only carrier of the effort target, which Hevy's routines do
+not hold (C22: no `rpe` or `rir` key), and its stored line records no effort. So a health flag at check-in that turns
+"DO: 3 x 10-15, last set to failure. Rest 1 min." (47 characters) into
+"DO: 3 x 10-15, stop 2-3 reps before failure. Rest 1 min." (56), which takes a 9,995-character note to 10,004, holds
+back that note's routine, and so does any other change of that line, while the plan's other routines get their normal
+sets and raised RIR floors. Every preview that writes over routines already in Hevy (`recalc-preview`,
+`rollback-preview`, and `plan-preview` on a replace, 8.15) measures every managed note this way (4.18 `NoteWritten`)
+from the routines it reads, before the validator, and records the measure for `apply` (4.12), so the preview, the note
+step and `apply`'s re-validation place the line on the same note.
 
 ### 10.3 The routine-level note and the pain rule (D-016)
 
@@ -2402,7 +2481,11 @@ again, which is never re-added; a `note-line` answered "Keep mine only"), the st
 the next run finds the label the user's again (for HOW and SWAP it is in `userOwned`, and no trigger fires for it until
 one of 10.6's inputs changes anew), inserts nothing for it and asks about it only when the plan has a new version of
 that line: a deleted line is never re-added, and an answered `note-line` is not asked again for the same line. Unmanaged
-exercises are never touched; an exercise with `noteMode: "user"` receives only the STOP line, after its text, when
+exercises are never touched, with one exception: our intact STOP line (a line equal to the stored one) is removed from
+the note of an exercise that is or becomes unmanaged, as when the line's place moves, because it is our generated
+line and C26 wants it once, on the managed note `placeStopLine` names (an exercise the user swaps in the app can bring
+our note along, and "Keep mine unmanaged" then keeps that exercise unmanaged); an exercise with `noteMode: "user"`
+receives only the STOP line, after its text, when
 10.1's third step puts it there. A pasted routine note runs the same merge against
 `runtime.pushed[<session>].routineNoteLines` (10.3).
 
@@ -2602,7 +2685,10 @@ Both SKILL.md files open with the same standing rules (about 600 tokens), becaus
    be deleted through the API, and the free-account check. A `name-clash` question (a Hevy folder with the plan's name,
    8.15) is answered before a token is issued: "Rename plan" and "Version it" write the new name to the profile, run
    `plan-new --profile plans/_inbox/profile.json --plan <id>` and preview the new plan id; "Use same name" re-runs
-   `plan-preview --plan <id> --folder-clash same-name`. The preview re-validates the plan against the current inputs.
+   `plan-preview --plan <id> --folder-clash same-name`. The preview re-validates the plan against the current inputs;
+   on a replace it also reads the plan's routines and measures their notes against the hard cap (8.15), and a
+   `VALIDATION_FAILED` for a note to shorten in the app (C26) and a routine held back by `NOTE_AT_CAP` are explained as
+   in 11.4 step 6.
 9. **Confirm** with AskUserQuestion: "Save to Hevy", "Change something", "Save locally only".
 10. **Save.** `apply --plan <id> --run <run> --token <token> --confirm` (the ask rule also prompts). Exit 6: explain
     and re-run the same command when told, even on a later day (an open journal never goes stale); exit 5: re-run the
@@ -2637,7 +2723,13 @@ Both SKILL.md files open with the same standing rules (about 600 tokens), becaus
    goal includes lean and the report's `bodyWeight.trendCovered` is false (R-09-045).
 6. **Preview:** write `plans/_inbox/answers.json`; `recalc-preview --plan <id> --run <run> --answers
    plans/_inbox/answers.json`. New questions or proposals: ask (recommended option first), record the decisions in the
-   answers file and run `recalc-preview` again until it prints a token.
+   answers file and run `recalc-preview` again until it prints a token. A `VALIDATION_FAILED` is explained from its
+   findings (5.1, section 9): a note to shorten in the app (C26), a shorter translation (`NOTE_OVER_BUDGET`), or the
+   free-account cap (C20). A routine the preview holds back (`NOTE_AT_CAP` in its warnings, 5.3) is explained before
+   the confirmation: it is not updated this run, which exercise's note to shorten in the app, and which changes wait
+   for the room (its effort and sets, a caution or a swap: the preview's `changes` for that session), its safety
+   changes stated in plain words (for example no set to failure, more reps in reserve, a lighter load) so the user
+   can follow them in that session until a later run writes it.
 7. **Show** the compact diff: per exercise old to new with the reason, note changes, adopted edits ("your change,
    kept"), corrections ("safer"), safety swaps and re-fits from a check-in change or from updated rules or exercise
    data (with their alternatives), the swaps the user asked for with their reason, or why none was possible
@@ -2647,7 +2739,8 @@ Both SKILL.md files open with the same standing rules (about 600 tokens), becaus
    ("Refresh notes" / "Keep them"); a yes adds the `REFRESH_NOTES` request to the answers file and re-runs
    `recalc-preview` (10.6).
 8. **Confirm and apply:** AskUserQuestion "Apply changes" / "Change something" / "Not now"; then `apply ... --confirm`.
-9. **Summarise:** what changed, retired routines to delete in the app, the next good time to run it.
+9. **Summarise:** what changed, retired routines to delete in the app, a routine held back with its note to shorten
+   (step 6), the next good time to run it.
 10. **Undo** on request: `versions --plan <id>`, `rollback-preview --plan <id> --to <v> [--scope ...]`, then steps 7
     and 8.
 
@@ -3223,7 +3316,7 @@ The acceptance audit (Stage 7) maps each row of `docs/REQUIREMENTS.md` (R-05 to 
 | 5.1.4 Routine content round trip (H-RT-5, H-RT-9, H-APP-2, H-APP-7, H-APP-8, H-APP-9, H-LM-2) | routine note unreadable: the local copy is authoritative; server-filled `reps` tolerated; supersets compared by partners; null rest equals 0; weights within 0.01 kg; pounds stored as `lb / 2.20462` |
 | 5.1.5 Display in the app | DO line first; empty weight with a find-your-working-weight instruction; superset members adjacent |
 | 5.1.6 PUT replacement (H-RT-7) | always the complete routine; `rep_range` omitted when unranged; no resend after any 400, whatever Hevy's message says (R-11-044, R-04-015); a PUT refused over `folder_id` is reported, and the live check settles whether a workaround is ever needed |
-| 5.1.7 Note and title lengths (H-LM-5, H-APP-5) | `notes.exerciseBudgetChars` 400 (tunable), no "@", titles at most 100 characters; nothing of ours makes a note longer than `notes.hardCapChars` (10,000, the web editor's cap): such a note is sent as Hevy holds it, the STOP line goes on another note unless our intact copy is already there, and C26 blocks the preview when no note can take it (10.2) |
+| 5.1.7 Note and title lengths (H-LM-5, H-APP-5) | `notes.exerciseBudgetChars` 400 (tunable), no "@", titles at most 100 characters; nothing of ours makes a note longer than `notes.hardCapChars` (10,000, the web editor's cap): such a note is sent as Hevy holds it, the STOP line goes on another note unless our intact copy is already there, C26 blocks the preview when no note can take it, and C14 holds back that note's routine, writing the plan's other routines, when the skipped refresh would hide a safety change (a changed DO line, or a HOW or SWAP line whose recorded inputs are no longer safe: `NOTE_AT_CAP`) (10.2) |
 | 5.1.8 App edits to notes (PLATFORM-FACTS 4.4) | a vanished or changed note is the user's edit and is asked about; the hand-over warns against saving plan routines from hevy.com's editor |
 | 5.1.9 Automatic update and "Update Routine" (H-APP-1, H-APP-2, H-APP-3, H-APP-7, H-APP-9) | ranged treated as fixed; `SKEW_MS` 5 minutes; structure signature `[template, set types]` |
 | 5.1.10 Shared links and profiles (H-APP-10) | nothing personal in any title or note (D-012); README and hand-over warn |

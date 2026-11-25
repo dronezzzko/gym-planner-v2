@@ -659,7 +659,7 @@
         "templateId": { "description": "Hevy template id.", "type": "string", "minLength": 1 },
         "templateType": { "description": "Read-side type of the template.", "$ref": "#/$defs/readSideType" },
         "trackId": { "description": "The one track this slot references.", "$ref": "#/$defs/trackId" },
-        "managed": { "description": "false for an exercise the engine never touches (its notes included).", "type": "boolean" },
+        "managed": { "description": "false for an exercise the engine never touches (its notes included), except that our intact STOP line is removed from its note, so the routine carries the line once, on a managed note (DESIGN.md 10.5, C26).", "type": "boolean" },
         "noteMode": {
           "description": "generated: the engine writes and merges the note; user: the note is the user's and never touched, except that the STOP line is appended after the user's text when no generated note of the routine can carry it and the note can take it within notes.hardCapChars (DESIGN.md 10.1, 4.18 NoteWritten).",
           "enum": ["generated", "user"]
@@ -1295,7 +1295,7 @@
                 "type": "object",
                 "additionalProperties": true
               },
-              "validatorOk": { "description": "Whether the plan validator accepts it.", "type": "boolean" },
+              "validatorOk": { "description": "Whether the plan validator accepts it: alone when offered, and once accepted also with the options accepted before it in the same run, in the order of [PRO 2.16] step 9, on the candidate as step 10 builds it (re-fit included); an accepted option that fails there is not applied, and its proposal stays open.", "type": "boolean" },
               "blockedBy": { "description": "Blocking validator code when validatorOk is false.", "$ref": "#/$defs/code" }
             }
           }
