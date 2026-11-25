@@ -25,18 +25,15 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 
 ## Running
 
-- `wf_af74c343-117` stage3b-slices (task ww61sj54t): registry addendum 1.1.0 (bodyweight fractions, lift ratios),
-  7 slice authors with the pilot's lessons, batch reviews, fix rounds; pilot slice closes its findings.
-
-- Sessions ended twice (2026-11-23, 2026-11-24); every workflow was resumed from its run id (cached agents replay).
-- `wf_61583db5-8d2` stage2-close (resumed as task wopc4dfqe): design closing rounds done (3 fix + 3 recheck);
-  rules drafting 1 of 5 groups done; then merge, 5 group reviews, fix rounds.
-- Done: `wf_1fa0829c-b0d` stage34a-foundation: 9 packages converged after review (lead re-run: 2,070 of 2,071 pass,
-  1 environment-conditional skip; committed 39b8b1f); pilot slice 20 entries, 4 requirement findings left (unsourced
-  bodyweight fractions, missing bench proxies), now being closed in stage3b-slices. Foundation packages verified by the lead: `node --test "test/unit/**/*.test.mjs"` 1482/1482
-  pass; `test/db` (all but shipped.test.mjs) 390/390 pass; committed 684b009.
-- `wf_57cc47b3-a4b` stage4b-engine (task wm1wnmsyq; the first launch, wf_df03bb30-0f1, crashed at start on a scheduler recursion bug in the lead's script, fixed and dry-run before relaunch): waves 5-8 (S4-03 client, S4-06 history/strength, S4-12 notes,
-  S4-04 sync, S4-05 catalog, S4-14 progression, S4-10 generator with S4-11 validator, S4-13 reconcile, S4-15 store).
+- Sessions ended again (2026-11-24, 2026-11-25). Resume is positional: a workflow whose agents run in dependency
+  order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
+  built from the journal instead of a resume; linear workflows are resumed.
+- `wf_61583db5-8d2` stage2-close (resumed, task wn1hmz6oh): 22 of 23 agents done; the rules file's third re-check.
+- `wf_af74c343-117` stage3b-slices (resumed, task w8e2mlwwm): registry addendum, then 7 slices and the pilot fix.
+- `wf_4733d463-ef8` stage4b2-engine-continue (task wta702d20): finish interrupted post-review fixes of S4-06 (6) and
+  S4-04 (7), re-check S4-12's 5 implementation findings, follow-up F-2 (key never in a header TypeError) on S4-03,
+  then S4-14, S4-13, S4-10 with S4-11, S4-15. Lead check before launch: S4-03 269/269, S4-05 146/146,
+  S4-12 208/208, S4-06 224/224, S4-04 152/152 tests pass.
 
 ## Next
 
