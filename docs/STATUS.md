@@ -24,6 +24,10 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   - [ ] Consolidate proposed decisions D-021 onward (`.tmp/design-close-3/proposed-decisions.json`) into DECISIONS.md.
   - [ ] Design delta per engine package (`.tmp/design-close-3/affected-packages.json`): owners align code and tests.
 - [ ] Stage 3: exercise database. Exit: the §5 validation script exits 0 on the whole database.
+  - [x] Candidate list (182), pilot slice, registry addendum 1.1.0 (48 sources, 65 claims: 62 verified), 8 slices with
+    193 entries (committed 8244407). Lead check: `runDbValidate` all 12 checks: V1-V11 pass, V12 (release bookkeeping)
+    fails as expected before the manifest is finalised. Slice reviews: 199 findings, 29 left after 3 rounds each.
+  - [ ] Close (wf_0817b67f-962): 29 slice findings, C2-NEW-5 and F-6 (S3-02/S3-03), whole-DB review, S3-12 release.
 - [ ] Stage 4: engine. Exit: full test suite exits 0, including end-to-end dry runs asserting exact payloads.
 - [ ] Stage 5: skills and docs. Exit: valid frontmatter, each SKILL.md under 500 lines, only existing files referenced, engine-only logic.
 - [ ] Stage 6: persona validation. Exit: §12 item 4.
@@ -38,7 +42,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   built from the journal instead of a resume; linear workflows are resumed.
 - Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
 - Done: `wf_58b96e3c-be1` stage2-close-2. Running: `wf_390e697e-9b9` stage2-close-3 (task wuiea1ak2).
-- `wf_af74c343-117` stage3b-slices (resumed, task w8e2mlwwm): registry addendum, then 7 slices and the pilot fix.
+- Done: `wf_af74c343-117` stage3b-slices. Running: `wf_0817b67f-962` stage3c-db-close (task wofia0uhz).
 - `wf_4733d463-ef8` stage4b2-engine-continue (task wta702d20): finish interrupted post-review fixes of S4-06 (6) and
   S4-04 (7), re-check S4-12's 5 implementation findings, follow-up F-2 (key never in a header TypeError) on S4-03,
   then S4-14, S4-13, S4-10 with S4-11, S4-15. Lead check before launch: S4-03 269/269, S4-05 146/146,
