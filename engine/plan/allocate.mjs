@@ -1,0 +1,505 @@
+import { addSlot, chooseMuscle, finding, makeSlot, muscleCandidates, prescribeSlot, sessionHalf, weightOf } from './structure.mjs';
+import { assignWarmups, orderedSlots, pairTime, pairsFor, sessionTime, singleTime } from './layout.mjs';
+import { compareKeys, listOf } from './select.mjs';
+
+/**
+ * Exercise count G4 and allocation G6 of the plan generator (docs/design/generator.md 2.6, 2.9): the agreed or
+ * engine-chosen count per session, then for each time mode (straight sets; supersets; supersets and the low end of
+ * every rest range) on a fresh copy of the structure: focus room, the fit-the-minimum ladder (fewer main sets, fewer
+ * exercises, never a zeroed major muscle), water-filling L0 (floors), LB (balance repair), L1 (focus targets) and L2
+ * (every target) with the sets, ceiling, per-session, time and balance guards and the admission test for every
+ * exercise added after the structure, the agreed-count top-up, the score, and the relax pass on the chosen plan.
+ * Pure.
+ */
+
+const DROPPABLE = new Set(['rotation', 'focus', 'volume', 'count']);
+const DROP_RANK = { volume: 0, count: 0, focus: 1, frequency: 2, coverage: 3, neglected: 4 };
+const CAUSE_ORDER = ['time', 'balance', 'ceiling', 'session_cap', 'sets'];
+const SIDES = ['push', 'pull', 'knee', 'hip'];
+const CHECKS = { pushPull: ['push', 'pull', 'pushOverPull', 'pullOverPush'], kneeHip: ['knee', 'hip', 'kneeOverHip', 'hipOverKnee'] };
+
+/**
+ * The exercise count of generator.md 2.6. "You decide": every session may hold up to `max(generator.countAutoMax
+ * [band level], smallest count)` (`AUTO_COUNT_RAISED` when the structure needs more). An agreed count N below the
+ * structure is `COUNT_TOO_SMALL` (built at the smallest count, or trimmed to N by the drop order when the user keeps
+ * N, never zeroing a checked major muscle); must-includes alone pushing a session above N are
+ * `MUST_INCLUDE_OVER_COUNT` for that session; otherwise every session gets exactly `max(N, smallest count)`.
+ * @param {object} G
+ * @param {object} structure `buildStructure` result (trimmed in place when N is kept)
+ * @returns {{mode: 'auto' | 'agreed', caps: number[], exact: boolean, smallest: number, requested: number | null,
+ *   findings: object[]}}
+ */
+export function countCaps(G, structure) {
+  const sessions = structure.sessions;
+  const smallest = structure.kStruct;
+  const findings = [];
+  const N = G.agreedCount;
+  if (N === null) {
+    const autoMax = G.R.get('generator.countAutoMax')[G.bandLevel];
+    if (smallest > autoMax) findings.push(finding('AUTO_COUNT_RAISED', 'info', {}, { autoMax, smallestCount: smallest }));
+    return { mode: 'auto', caps: sessions.map(() => Math.max(autoMax, smallest)), exact: false, smallest, requested: null, findings };
+  }
+  if (N >= smallest) return { mode: 'agreed', caps: sessions.map(() => N), exact: true, smallest, requested: N, findings };
+  const base = sessions.map((s) => s.slots.filter((x) => x.type !== 'pinned').length);
+  if (N >= Math.max(...base)) {
+    const caps = sessions.map((s) => {
+      if (s.slots.length > N) findings.push(finding('MUST_INCLUDE_OVER_COUNT', 'decision', { session: s.key }, { count: s.slots.length, agreed: N }));
+      return Math.max(N, s.slots.length);
+    });
+    return { mode: 'agreed', caps, exact: true, smallest, requested: N, findings };
+  }
+  const params = { requested: N, smallestCount: smallest };
+  if (G.fullBody) params.minimumForPatterns = G.R.get('fullBody.minExercises');
+  findings.push(finding('COUNT_TOO_SMALL', 'decision', {}, params));
+  if (!G.keepCount) return { mode: 'agreed', caps: sessions.map(() => smallest), exact: true, smallest, requested: N, findings };
+  const zeroGuard = new Set();
+  for (const session of sessions) {
+    while (session.slots.length > N) {
+      const options = session.slots.filter((x) => DROPPABLE.has(x.type) && !x.pinned && !wouldZero(G, sessions, x));
+      if (options.length === 0) {
+        for (const x of session.slots.filter((y) => DROPPABLE.has(y.type) && !y.pinned)) for (const m of zeroedBy(G, sessions, x)) zeroGuard.add(m);
+        break;
+      }
+      options.sort((a, b) => (DROP_RANK[a.reason] ?? 0) - (DROP_RANK[b.reason] ?? 0) || singleTime(b, G.P) - singleTime(a, G.P) || b.uid - a.uid);
+      session.slots.splice(session.slots.indexOf(options[0]), 1);
+    }
+  }
+  return { mode: 'agreed', caps: sessions.map((s) => Math.max(N, s.slots.length)), exact: true, smallest, requested: N, findings, kept: true, zeroGuard: [...zeroGuard].sort() };
+}
+
+function zeroedBy(G, sessions, slot) {
+  const out = [];
+  for (const m of G.checkedMajors) {
+    const w = weightOf(slot.entry, m);
+    if (w === 0) continue;
+    let half = 0;
+    for (const s of sessions) half += sessionHalf(s, m);
+    if (half > 0 && half - slot.sets * w <= 0) out.push(m);
+  }
+  return out;
+}
+
+/**
+ * Allocation G6: every time mode the profile allows (`supersets` no: straight sets then low rest; if_needed: straight,
+ * supersets, then supersets with low rest; preferred: supersets, then with low rest), each on a fresh copy of the
+ * structure, scored by `[infeasible, decisions, half-sets below floors, half-sets below targets]`; the first mode with
+ * no decision and no floor shortfall wins at once, else the lowest score (ties to the earlier mode). The chosen plan
+ * is relaxed: pairs the cap does not need are unpaired (smallest saving first), then default rests restored (largest
+ * restoration first) while each session still fits.
+ * @param {object} G
+ * @param {object} structure
+ * @param {object} count `countCaps` result
+ * @param {(st: object) => {decisions: number, floor: number, target: number}} judge the score of a mode's plan
+ * @returns {object} the chosen mode's state: sessions with slots and pairs, mode, findings, causes, score
+ */
+export function allocate(G, structure, count, judge) {
+  const modes = G.supersets === 'no' ? [0, 2] : G.supersets === 'preferred' ? [1, 2] : [0, 1, 2];
+  let best = null;
+  for (const mode of modes) {
+    const st = runMode(G, structure, count, mode);
+    st.pairs = st.sessions.map((s) => pairsFor(G, s, st.supersets, G.P));
+    const j = judge(st);
+    st.score = [st.ok ? 0 : 1, j.decisions, j.floor, j.target];
+    if (best === null || compareKeys(st.score, best.score) < 0) best = st;
+    if (st.score[0] === 0 && st.score[1] === 0 && st.score[2] === 0) {
+      best = st;
+      break;
+    }
+  }
+  relax(G, best);
+  return best;
+}
+
+function runMode(G, structure, count, mode) {
+  const st = cloneState(structure);
+  st.mode = mode;
+  st.supersets = mode >= 1 && G.supersets !== 'no';
+  st.lowRest = mode === 2;
+  st.caps = count.caps;
+  st.exact = count.exact;
+  st.findings = [];
+  st.causes = new Map();
+  for (const s of st.sessions) {
+    for (const slot of s.slots) slot.rest = st.lowRest ? slot.rx.restLow : slot.rx.restDefault;
+    assignWarmups(G, s);
+  }
+  focusRoom(G, st);
+  st.ok = fitMinimum(G, st);
+  if (st.ok) {
+    fill(G, st, true);
+    if (st.exact) {
+      topUp(G, st);
+      fill(G, st, false);
+    }
+  }
+  return st;
+}
+
+function cloneState(structure) {
+  const sessions = structure.sessions.map((s) => ({
+    ...s,
+    slots: s.slots.map((x) => ({ ...x, modifications: [...x.modifications], alternatives: [...x.alternatives], warmups: x.warmups.map((w) => [...w]) })),
+  }));
+  const usage = new Map([...structure.usage].map(([family, byEntry]) => [family, new Map([...byEntry].map(([id, set]) => [id, new Set(set)]))]));
+  return { sessions, usage, uid: { uid: structure.uid } };
+}
+
+function estimate(G, st, session) {
+  return sessionTime(session, pairsFor(G, session, st.supersets, G.P), G.P);
+}
+
+function fits(G, st, session) {
+  return estimate(G, st, session) <= G.budgetSec;
+}
+
+function weeklyHalf(st, m) {
+  let half = 0;
+  for (const s of st.sessions) half += sessionHalf(s, m);
+  return half;
+}
+
+function directSets(session, m) {
+  let n = 0;
+  for (const x of session.slots) if (listOf(x.entry.muscles?.primary).includes(m)) n += x.sets;
+  return n;
+}
+
+function wouldZero(G, sessions, slot) {
+  return zeroedBy(G, sessions, slot).length > 0;
+}
+
+function bandedOf(G, entry) {
+  const out = [];
+  for (const m of [...listOf(entry.muscles?.primary), ...listOf(entry.muscles?.secondary)]) {
+    const band = G.bands.get(m);
+    if (band && band.ceiling !== null && !out.includes(m)) out.push(m);
+  }
+  return out;
+}
+
+function sides(G, st) {
+  const out = { push: 0, pull: 0, knee: 0, hip: 0 };
+  for (const s of st.sessions) {
+    for (const x of s.slots) {
+      const side = G.ix.patterns.get(x.entry.movementPattern)?.side;
+      if (SIDES.includes(side)) out[side] += x.sets;
+    }
+  }
+  return out;
+}
+
+function excess(x, y, [n, d], slack) {
+  return d * x - Math.max(d * (y + slack), n * y);
+}
+
+function balanceState(G, sideSets, check) {
+  const [a, b, aOverB, bOverA] = CHECKS[check];
+  const ratios = G.R.get('balance.ratios');
+  const slack = G.R.get('balance.slack');
+  const x = sideSets[a];
+  const y = sideSets[b];
+  if (x === 0 && y === 0) return { fails: false, deficient: null };
+  const fails = excess(x, y, ratios[aOverB], slack) > 0 || excess(y, x, ratios[bOverA], slack) > 0;
+  return { fails, deficient: x < y ? a : b };
+}
+
+function steerable(G, side) {
+  return side !== null && !G.restrictedSides.has(side) && !G.emptySides.has(side);
+}
+
+function balanceWorse(G, st, entry) {
+  const side = G.ix.patterns.get(entry.movementPattern)?.side;
+  if (!SIDES.includes(side)) return false;
+  const s = sides(G, st);
+  const ratios = G.R.get('balance.ratios');
+  const slack = G.R.get('balance.slack');
+  for (const [a, b, aOverB, bOverA] of Object.values(CHECKS)) {
+    if (side !== a && side !== b) continue;
+    const other = side === a ? b : a;
+    if (!steerable(G, other)) continue;
+    const ratio = side === a ? ratios[aOverB] : ratios[bOverA];
+    if (excess(s[side] + 1, s[other], ratio, slack) > 0) return true;
+  }
+  return false;
+}
+
+function refusal(G, st, slot, balanceGuard) {
+  if (slot.fixed || slot.sets >= G.setsMax) return 'sets';
+  const entry = slot.entry;
+  for (const m of bandedOf(G, entry)) if (weeklyHalf(st, m) + weightOf(entry, m) > G.bands.get(m).ceiling) return 'ceiling';
+  const session = st.sessions[slot.session];
+  for (const p of listOf(entry.muscles?.primary)) if (directSets(session, p) + 1 > G.sessionDirectCap) return 'session_cap';
+  slot.sets += 1;
+  const t = estimate(G, st, session);
+  slot.sets -= 1;
+  if (t > G.budgetSec) return 'time';
+  if (balanceGuard && balanceWorse(G, st, entry)) return 'balance';
+  return null;
+}
+
+function admission(G, st, session, entry, kind) {
+  const slot = makeSlot(G, session, entry, prescribeSlot(G, entry, { lock: null }), { type: kind, reason: kind, muscle: null, anchor: null, pinned: false, lock: null }, [], 'only', st.uid.uid);
+  const n = slot.sets;
+  for (const m of bandedOf(G, entry)) if (weeklyHalf(st, m) + n * weightOf(entry, m) > G.bands.get(m).ceiling) return 'ceiling';
+  for (const p of listOf(entry.muscles?.primary)) if (directSets(session, p) + n > G.sessionDirectCap) return 'session_cap';
+  slot.rest = st.lowRest ? slot.rx.restLow : slot.rx.restDefault;
+  session.slots.push(slot);
+  assignWarmups(G, session);
+  const t = estimate(G, st, session);
+  session.slots.pop();
+  assignWarmups(G, session);
+  return t > G.budgetSec ? 'time' : null;
+}
+
+function addAdmitted(G, st, session, m, kind, reasons) {
+  let tried = false;
+  const choice = chooseMuscle(G, G.pool, session, m, st.usage, (entry) => {
+    if (tried) return false;
+    tried = true;
+    const r = admission(G, st, session, entry, kind);
+    if (r !== null) reasons?.add(r);
+    return r === null;
+  });
+  if (choice === null) return null;
+  const slot = addSlot(G, session, choice, { type: kind, muscle: m, reason: kind }, st.usage, st.uid);
+  slot.rest = st.lowRest ? slot.rx.restLow : slot.rx.restDefault;
+  assignWarmups(G, session);
+  return slot;
+}
+
+function positions(G, session) {
+  return new Map(orderedSlots(G, session).map((x, i) => [x, i]));
+}
+
+function hasFreeSlot(st, session) {
+  return session.slots.length < st.caps[session.index];
+}
+
+function focusRoom(G, st) {
+  for (const m of G.focusMuscles) {
+    for (const session of st.sessions) {
+      if (!hasFreeSlot(st, session)) continue;
+      if (muscleCandidates(G, G.pool, session, m).length === 0) continue;
+      if (session.slots.some((x) => listOf(x.entry.muscles?.primary).includes(m) && !x.fixed)) continue;
+      addAdmitted(G, st, session, m, 'focus', null);
+    }
+  }
+}
+
+function fitMinimum(G, st) {
+  let ok = true;
+  for (const session of st.sessions) {
+    if (fits(G, st, session)) continue;
+    const saved = session.slots.map((x) => ({ slot: x, sets: x.sets }));
+    let dropped = 0;
+    let feasible = true;
+    while (!fits(G, st, session)) {
+      const before = estimate(G, st, session);
+      const mains = session.slots.filter((x) => x.fixed && x.rx.mainSets !== null && x.sets > G.setsMin);
+      if (mains.length > 0) {
+        const saving = (x) => {
+          x.sets -= 1;
+          const t = estimate(G, st, session);
+          x.sets += 1;
+          return before - t;
+        };
+        mains.sort((a, b) => saving(b) - saving(a) || a.uid - b.uid);
+        mains[0].sets -= 1;
+        continue;
+      }
+      const options = session.slots.filter((x) => DROPPABLE.has(x.type) && !x.pinned && !wouldZero(G, st.sessions, x));
+      if (options.length > 0) {
+        const saving = (x) => {
+          const i = session.slots.indexOf(x);
+          session.slots.splice(i, 1);
+          assignWarmups(G, session);
+          const t = estimate(G, st, session);
+          session.slots.splice(i, 0, x);
+          assignWarmups(G, session);
+          return before - t;
+        };
+        const ranked = options.map((x) => ({ x, s: saving(x) }));
+        ranked.sort((a, b) => (DROP_RANK[a.x.reason] ?? 0) - (DROP_RANK[b.x.reason] ?? 0) || b.s - a.s || b.x.uid - a.x.uid);
+        session.slots.splice(session.slots.indexOf(ranked[0].x), 1);
+        assignWarmups(G, session);
+        dropped += 1;
+        continue;
+      }
+      feasible = false;
+      break;
+    }
+    if (!feasible) {
+      session.slots = saved.map(({ slot, sets }) => {
+        slot.sets = sets;
+        return slot;
+      });
+      assignWarmups(G, session);
+      st.findings.push(finding('CAP_TOO_SHORT', 'decision', { session: session.key }, { estimatedSec: estimate(G, st, session), budgetSec: G.budgetSec }));
+      ok = false;
+    } else if (dropped > 0) {
+      st.findings.push(finding('COUNT_REDUCED', 'decision', { session: session.key }, { count: session.slots.length, cause: 'time' }));
+    }
+  }
+  return ok;
+}
+
+function fill(G, st, open) {
+  water(G, st, 'L0', open);
+  balanceRepair(G, st);
+  water(G, st, 'L1', open);
+  water(G, st, 'L2', open);
+}
+
+function water(G, st, level, open) {
+  const muscles = level === 'L1' ? G.fillOrder.filter((m) => G.focusMuscles.includes(m)) : G.fillOrder;
+  const goalOf = (m) => (level === 'L0' ? G.bands.get(m).floor : G.bands.get(m).target);
+  const guard = level !== 'L0';
+  for (;;) {
+    let progress = false;
+    for (const m of muscles) {
+      if (weeklyHalf(st, m) >= goalOf(m)) continue;
+      if (act(G, st, m, guard, open)) progress = true;
+    }
+    if (!progress) break;
+  }
+}
+
+function act(G, st, m, guard, open) {
+  const candidates = [];
+  for (const s of st.sessions) {
+    const half = sessionHalf(s, m);
+    const position = positions(G, s);
+    for (const x of s.slots) {
+      const w = weightOf(x.entry, m);
+      if (w > 0) candidates.push({ x, key: [w === 2 ? 0 : 1, half, x.sets, s.index, position.get(x)] });
+    }
+  }
+  candidates.sort((a, b) => compareKeys(a.key, b.key));
+  const reasons = new Set();
+  for (const { x } of candidates) {
+    const r = refusal(G, st, x, guard);
+    if (r === null) {
+      x.sets += 1;
+      st.causes.delete(m);
+      return true;
+    }
+    reasons.add(r);
+  }
+  if (open && !reasons.has('ceiling') && !reasons.has('balance')) {
+    const order = st.sessions
+      .filter((s) => hasFreeSlot(st, s) && muscleCandidates(G, G.pool, s, m).length > 0)
+      .sort((a, b) => sessionHalf(a, m) - sessionHalf(b, m) || a.slots.length - b.slots.length || a.index - b.index);
+    for (const session of order) {
+      if (addAdmitted(G, st, session, m, 'volume', reasons)) {
+        st.causes.delete(m);
+        return true;
+      }
+    }
+  }
+  if (capHeld(G, st, m)) reasons.add('session_cap');
+  const cause = candidates.length === 0 && reasons.size === 0 ? 'no_exercise' : (CAUSE_ORDER.find((c) => reasons.has(c)) ?? 'no_exercise');
+  st.causes.set(m, cause);
+  return false;
+}
+
+// generator.md 2.9 step 3: `session_cap` is the cause of a muscle whose sessions are all at `sessionDirectCap` and that
+// no other session can open for, so more training days would raise it: every session whose kind may train it already
+// holds the cap in direct sets of it, even where its exercises are also at their maximum sets.
+function capHeld(G, st, m) {
+  const may = st.sessions.filter((s) => s.allowed === null || s.allowed.has(m));
+  return may.length > 0 && may.every((s) => directSets(s, m) >= G.sessionDirectCap);
+}
+
+function balanceRepair(G, st) {
+  const stuck = new Set();
+  for (;;) {
+    let progress = false;
+    for (const check of Object.keys(CHECKS)) {
+      if (stuck.has(check)) continue;
+      const b = balanceState(G, sides(G, st), check);
+      if (!b.fails || !steerable(G, b.deficient)) continue;
+      const candidates = [];
+      const position = new Map();
+      for (const s of st.sessions) {
+        for (const [x, i] of positions(G, s)) position.set(x, i);
+        for (const x of s.slots) if (G.ix.patterns.get(x.entry.movementPattern)?.side === b.deficient) candidates.push(x);
+      }
+      candidates.sort((a, c) => a.sets - c.sets || a.session - c.session || position.get(a) - position.get(c));
+      const grown = candidates.find((x) => refusal(G, st, x, false) === null);
+      if (grown) {
+        grown.sets += 1;
+        progress = true;
+      } else {
+        stuck.add(check);
+      }
+    }
+    if (!progress) break;
+  }
+}
+
+function topUp(G, st) {
+  for (const session of st.sessions) {
+    while (session.slots.length < st.caps[session.index]) {
+      const ranked = G.checked
+        .filter((m) => muscleCandidates(G, G.pool, session, m).length > 0)
+        .map((m) => {
+          const band = G.bands.get(m);
+          const half = weeklyHalf(st, m);
+          const deficit = band.target - half;
+          const rel = band.target > 0 ? deficit / band.target : 0;
+          const direct = session.slots.some((x) => listOf(x.entry.muscles?.primary).includes(m));
+          return { m, key: [deficit > 0 ? 0 : 1, direct ? 1 : 0, -rel, G.priorityIndex(m)] };
+        })
+        .sort((a, b) => compareKeys(a.key, b.key));
+      let added = false;
+      for (const { m } of ranked) {
+        if (addAdmitted(G, st, session, m, 'count', null)) {
+          added = true;
+          break;
+        }
+      }
+      if (!added) {
+        st.findings.push(finding('COUNT_REDUCED', 'decision', { session: session.key }, { count: session.slots.length, agreed: st.caps[session.index], cause: ranked.length > 0 ? 'limits' : 'no_exercise' }));
+        break;
+      }
+    }
+  }
+}
+
+function relax(G, st) {
+  st.sessions.forEach((session, i) => {
+    const pairs = st.pairs[i];
+    const time = () => sessionTime(session, pairs, G.P);
+    if (time() > G.budgetSec) return;
+    const forced = (p) => G.forcedPairs.some(([a, b]) => (p[0].entry.id === a && p[1].entry.id === b) || (p[0].entry.id === b && p[1].entry.id === a));
+    const saving = (p) => singleTime(p[0], G.P) + singleTime(p[1], G.P) - pairTime(p[0], p[1], G.P).sec;
+    const order = pairs.filter((p) => !forced(p)).map((p) => ({ p, s: saving(p) })).sort((a, b) => a.s - b.s);
+    for (const { p } of order) {
+      const at = pairs.indexOf(p);
+      pairs.splice(at, 1);
+      if (time() > G.budgetSec) {
+        pairs.splice(at, 0, p);
+        break;
+      }
+    }
+    const shortened = session.slots
+      .filter((x) => x.rest < x.rx.restDefault)
+      .map((x) => ({ x, r: (x.rx.restDefault - x.rest) * Math.max(0, x.sets - 1) }))
+      .sort((a, b) => b.r - a.r || a.x.uid - b.x.uid);
+    for (const { x } of shortened) {
+      const before = x.rest;
+      x.rest = x.rx.restDefault;
+      if (time() > G.budgetSec) x.rest = before;
+    }
+  });
+}
+
+/**
+ * Half-sets of a muscle over the week in an allocation state.
+ * @param {object} st
+ * @param {string} m
+ * @returns {number}
+ */
+export function stateHalf(st, m) {
+  return weeklyHalf(st, m);
+}

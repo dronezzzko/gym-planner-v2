@@ -1,0 +1,725 @@
+import { createRequire } from 'node:module';
+import { aboveG, belowG } from '../load/grid.mjs';
+import { contextMarkers, findPersonal, phraseKey } from './phrasebook.mjs';
+
+/**
+ * Rendering of DESIGN.md section 10: the exercise note (10.1, 10.2, 10.6), the place of the STOP line (10.1) and the
+ * routine-level note (10.3), in the user's language through the phrasebook (10.4).
+ *
+ * @typedef {import('../rules/load.mjs').Rules} Rules
+ * @typedef {import('./phrasebook.mjs').Phrasebook} Phrasebook
+ * @typedef {import('./phrasebook.mjs').Markers} Markers
+ * @typedef {'DO' | 'HOW' | 'PROGRESS' | 'SWAP' | 'STOP'} Label
+ * @typedef {object} RenderedRx the rendered prescription ([PRO 4.1] rx through `renderTrack`) plus the fields the note
+ *   reads: `load` (C or null), `sets`, `repRange` [lo, hi], `target`, `effort` {rirMin, rirMax} or null, `topSet`
+ *   {repRange, target} and `backoff` {sets, repRange} for a top set, `durationSec`, `distanceM`, `base` (a carry's
+ *   base prescription, {distanceM} or {durationSec}), `next` ([PRO 4.8] {allSetsAt, load, restartAt}, loads in C;
+ *   null when no heavier load exists), `grid` (the track's grid), `restSeconds` (used when the slot has none), and
+ *   `lighter: true` or a non-empty `overlays` list under an overlay
+ * @typedef {{kind: 'find_working_weight', reps: number | null, rir: number | null}
+ *   | {kind: 'calibrate', upIfRepsAbove: number | null, downIfRepsBelow: number | null, rir: number | null,
+ *   step: number}} NoteInstruction [STR K3]; `step` in the display unit
+ * @typedef {{lines: Partial<Record<Label, string>>, text: string, length: number, level: 0 | 1 | 2 | 3,
+ *   overBudget: boolean, renderedAgain: ('HOW' | 'SWAP')[]}} RenderedNote `text` holds the counted lines joined by
+ *   LF and `length` its UTF-16 length; a carried line the user owns stays in `lines` but is not counted
+ */
+
+const require = createRequire(import.meta.url);
+const EN = deepFreeze(require('../../data/notes/en.json'));
+
+const SAFETY_LABEL = 'STOP';
+const CARRIED_LABELS = ['HOW', 'SWAP'];
+const LEVELS = [0, 1, 2, 3];
+const DEEPEST_LEVEL = 3;
+const TWO_CUES_FROM_LEVEL = 1;
+const SHORT_FORMS_FROM_LEVEL = 2;
+const ONE_CAUTION_FROM_LEVEL = 3;
+const FULL_CUES = 3;
+const COMPACT_CUES = 2;
+const MAX_SWAPS = 2;
+const SWAP_SEPARATOR = ' / ';
+const SECONDS_PER_MINUTE = 60;
+const C_PER_UNIT = 100;
+const IMPLEMENT_PAIR = 2;
+const SAFETY_PLACEMENT = 'first_fitting_generated';
+const REGION_ORDER = ['shoulder', 'elbow', 'wrist', 'neck', 'lower_back', 'hip', 'knee', 'ankle'];
+const UNITS = new Set(['kg', 'lb']);
+const SCHEMES = new Set(['linear', 'double', 'top_backoff', 'duration', 'carry']);
+const CARRY_TYPES = new Set(['short_distance_weight', 'weight_duration']);
+const LOAD_KIND = new Map([
+  ['weight_reps', 'external'],
+  ['short_distance_weight', 'external'],
+  ['weight_duration', 'external'],
+  ['bodyweight_weighted', 'added'],
+  ['bodyweight_reps', 'added'],
+  ['bodyweight_assisted', 'assistance'],
+  ['bodyweight_assisted_reps', 'assistance'],
+]);
+const PLACEHOLDER = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
+const LINE_BREAK = /[\r\n\p{Zl}\p{Zp}]/u;
+const SENTENCE_END = /\p{Sentence_Terminal}$/u;
+
+/**
+ * Renders one exercise note (DESIGN.md 10.1, 10.2): DO, HOW, PROGRESS and SWAP, plus STOP last when `safetyLine` is
+ * set, compacted in levels until the note fits `notes.exerciseBudgetChars` (level 1: two cues; level 2: the short
+ * effort, find-your-working-weight and calibration forms; level 3: one caution, the region of highest stress, ties by
+ * region order), never dropping the rest, a swap name or a cue below two. The note is measured as written: carried
+ * HOW and SWAP lines (`carried`) at their written length, one the user owns (`userOwned`) not at all. A carried line
+ * that cannot stay is rendered again and listed in `renderedAgain`: whether or not the user owns it, when a phrase it
+ * used was dropped (`phrasebook.dropped`), when the current character rules (or the current label) reject it; when it
+ * is counted, when the note does not fit at level 3 with it (HOW first, SWAP only when level 3 is still over with it),
+ * after which the note takes the lowest level that fits.
+ * @param {object} slot the Slot (6c): `entryId`, `templateType`, `scheme`, `restSeconds`, `alternatives`
+ * @param {object} ctx
+ * @param {object | null} ctx.entry the database entry, null for a transient slot (8.11)
+ * @param {RenderedRx} ctx.rx
+ * @param {'kg' | 'lb'} ctx.unit the exercise's unit
+ * @param {(string | {entryId: string, title: string})[]} ctx.swaps the pool-safe swaps of 10.1, as names (used as
+ *   given) or as {entryId, title} (the phrasebook's display name `name.<entryId>` when it has one); the first two
+ *   that hold no forbidden character or marker are named
+ * @param {NoteInstruction | null} ctx.instruction
+ * @param {string[]} ctx.cautionIds the slot's caution set, in HOW order
+ * @param {Record<string, number>} ctx.stressByRegion the entry's stress at each reported region (level 3's choice)
+ * @param {boolean} ctx.safetyLine whether the STOP line goes on this note
+ * @param {boolean} [ctx.stopOutsideBudget] with `safetyLine`: the note of 10.1's second step, rendered at level 3
+ *   with the STOP line written but not counted (left out of `text` and `length`)
+ * @param {Partial<Record<'HOW' | 'SWAP', string>>} ctx.carried stored lines no other trigger of 10.6 renders again
+ * @param {('HOW' | 'SWAP')[]} [ctx.userOwned] the slot's `userOwnedLabels`
+ * @param {Phrasebook} ctx.phrasebook `data/notes/en.json`, or it merged with the plan's translations; a phrase it
+ *   lacks, or whose text the current character rules reject (a character of `notes.forbiddenChars`, a marker of
+ *   `notes.markupMarkers` or a line break), is the English one
+ * @param {Rules} ctx.R
+ * @returns {RenderedNote}
+ * @throws {TypeError | RangeError} for input that cannot be rendered: no rx or rules, a rest, set count or range that
+ *   is not a whole number, an entry without note text, a caution id the entry lacks, a calibrate instruction without
+ *   its step, or a load step without a unit of kg or lb
+ */
+export function renderExerciseNote(slot, ctx) {
+  const input = noteInput(slot, ctx);
+  const rules = textRules(ctx.R);
+  const P = phraseSource(ctx.phrasebook, rules);
+  const budget = positiveInteger(ctx.R.get('notes.exerciseBudgetChars'), 'notes.exerciseBudgetChars');
+  const render = renderer(input, P, rules);
+  const { keep, mustRender } = carriedLines(input, P, rules);
+  const owned = new Set(listOf(ctx.userOwned).filter((label) => CARRIED_LABELS.includes(label) && keep[label] !== undefined));
+  const stopOutside = input.safetyLine && ctx.stopOutsideBudget === true;
+  const levels = stopOutside ? [DEEPEST_LEVEL] : LEVELS;
+
+  const build = (level, again) => {
+    const lines = {
+      DO: render.DO(level),
+      HOW: keep.HOW !== undefined && !again.has('HOW') ? keep.HOW : render.HOW(level),
+      PROGRESS: render.PROGRESS(level),
+      SWAP: keep.SWAP !== undefined && !again.has('SWAP') ? keep.SWAP : render.SWAP(),
+    };
+    if (input.safetyLine) lines[SAFETY_LABEL] = render.STOP();
+    const counted = Object.keys(lines).filter((label) => {
+      if (label === SAFETY_LABEL) return !stopOutside;
+      return !(owned.has(label) && !again.has(label));
+    });
+    const text = counted.map((label) => lines[label]).join('\n');
+    return { lines, text, length: text.length };
+  };
+
+  const attempts = [new Set()];
+  const counts = (label) => keep[label] !== undefined && !owned.has(label);
+  if (counts('HOW')) attempts.push(new Set(['HOW']));
+  if (counts('SWAP')) attempts.push(new Set([...attempts.at(-1), 'SWAP']));
+  let note = null;
+  let again = attempts[0];
+  for (const attempt of attempts) {
+    again = attempt;
+    for (const level of levels) {
+      note = build(level, attempt);
+      if (note.length <= budget) return result(note, level, false, mustRender, attempt);
+    }
+  }
+  return result(note, DEEPEST_LEVEL, true, mustRender, again);
+}
+
+/**
+ * The managed slot that carries the STOP line (DESIGN.md 10.1, `notes.safetyLinePlacement`), in session order: the
+ * first slot with `noteMode: "generated"` whose note rendered with the STOP line fits the budget (measured as
+ * written); else the first generated slot, its note at level 3 with STOP outside the budget; else the first managed
+ * slot in the user's note mode, STOP appended after the user's text.
+ * @param {object} session the SessionPrescription (`slots` in routine order)
+ * @param {Map<string, {without: RenderedNote, with: RenderedNote}> | Record<string, {without: RenderedNote,
+ *   with: RenderedNote}>} rendered each managed generated note by slot key, rendered without and with the STOP line
+ * @param {Rules} R
+ * @returns {{slot: string, mode: 'fits' | 'overBudget' | 'appended'} | null} null only for a session without a managed
+ *   exercise
+ * @throws {TypeError} without a session or rules
+ * @throws {RangeError} for a `notes.safetyLinePlacement` other than "first_fitting_generated"
+ */
+export function placeStopLine(session, rendered, R) {
+  if (!isObject(session) || !Array.isArray(session.slots)) throw new TypeError('placeStopLine needs the session with its slots.');
+  if (!isObject(R) || typeof R.get !== 'function') throw new TypeError('placeStopLine needs the Rules object.');
+  const placement = R.get('notes.safetyLinePlacement');
+  if (placement !== SAFETY_PLACEMENT) {
+    throw new RangeError(`notes.safetyLinePlacement ${JSON.stringify(placement)} is not supported; this engine places the STOP line by "${SAFETY_PLACEMENT}".`);
+  }
+  const budget = positiveInteger(R.get('notes.exerciseBudgetChars'), 'notes.exerciseBudgetChars');
+  const renderedFor = (key) => (rendered instanceof Map ? rendered.get(key) : isObject(rendered) ? rendered[key] : undefined);
+  const managed = session.slots.filter((slot) => isObject(slot) && slot.managed === true);
+  const generated = managed.filter((slot) => slot.noteMode === 'generated');
+  for (const slot of generated) {
+    const withStop = renderedFor(slot.key)?.with;
+    if (isObject(withStop) && withStop.overBudget !== true && measured(withStop) <= budget) return { slot: slot.key, mode: 'fits' };
+  }
+  if (generated.length > 0) return { slot: generated[0].key, mode: 'overBudget' };
+  const userMode = managed.find((slot) => slot.noteMode === 'user');
+  return userMode === undefined ? null : { slot: userMode.key, mode: 'appended' };
+}
+
+/**
+ * The routine-level note (DESIGN.md 10.3), rendered at payload time: the plan name and version, the warm-up, the
+ * missed-day rule, the pain rule and the disclaimer, one sentence per line, then the session's `userRoutineLines`,
+ * which are not counted. The first line reads `Plan` for the name when the name contains a personal marker of the
+ * current profile (10.7, D-012) or something the current character rules reject (a character of
+ * `notes.forbiddenChars`, a marker of `notes.markupMarkers`, a line break), as the folder title keeps a name that
+ * cannot be changed (H-RT-8).
+ * @param {object} session the SessionPrescription (`userRoutineLines`)
+ * @param {object} ctx
+ * @param {string} ctx.planName
+ * @param {number} ctx.noteVersion `header.noteVersion`
+ * @param {boolean} ctx.fullBodyPlan
+ * @param {boolean} ctx.warmupSets whether ramp sets are written into the routine
+ * @param {Phrasebook} ctx.phrasebook its `region.<id>` labels join the markers
+ * @param {Rules} ctx.R
+ * @param {Markers} [ctx.markers] the current profile's markers (`personalMarkers`); 4.18 lists no field for them, yet
+ *   the name check cannot run without them, so the call is refused without them or `ctx.profile` and `ctx.taxonomy`
+ * @param {object} [ctx.profile] with `ctx.taxonomy`, the current profile the markers are built from when
+ *   `ctx.markers` is absent
+ * @param {object} [ctx.taxonomy]
+ * @returns {{lines: string[], text: string, length: number, overBudget: boolean}} `lines` and `length` cover the
+ *   generated lines only; `overBudget` compares them with `notes.routineBudgetChars`
+ * @throws {TypeError} without a session, rules, plan name, a whole note version of 1 or more, or the current
+ *   profile's markers (or its profile and taxonomy)
+ */
+export function renderRoutineNote(session, ctx) {
+  if (!isObject(session)) throw new TypeError('renderRoutineNote needs the session.');
+  if (!isObject(ctx) || !isObject(ctx.R) || typeof ctx.R.get !== 'function') throw new TypeError('renderRoutineNote needs ctx.R, the Rules object.');
+  const planName = typeof ctx.planName === 'string' ? oneLine(ctx.planName) : '';
+  if (planName === '') throw new TypeError('renderRoutineNote needs the plan name.');
+  if (!Number.isInteger(ctx.noteVersion) || ctx.noteVersion < 1) throw new TypeError('renderRoutineNote needs noteVersion, a whole number of 1 or more.');
+  const markers = contextMarkers(ctx, isObject(ctx.phrasebook) ? ctx.phrasebook : null);
+  if (markers === null) {
+    throw new TypeError('renderRoutineNote needs the current profile for the plan-name check of 10.7: ctx.markers (personalMarkers), or ctx.profile and ctx.taxonomy.');
+  }
+  const rules = textRules(ctx.R);
+  const P = phraseSource(ctx.phrasebook, rules);
+  const writable = !LINE_BREAK.test(planName) && breaks(planName, rules).length === 0;
+  const personal = findPersonal(planName, markers, { name: true }).length > 0;
+  const lines = [
+    fill(P.template('routine.title'), { name: writable && !personal ? planName : P.template('routine.plan'), version: ctx.noteVersion }),
+    P.template(ctx.warmupSets === true ? 'routine.warmupSets' : 'routine.warmup'),
+    P.template(ctx.fullBodyPlan === true ? 'routine.missedFullBody' : 'routine.missedSplit'),
+    P.template('routine.pain'),
+    P.template('routine.disclaimer'),
+  ].map(oneLine);
+  const generated = lines.join('\n');
+  const own = listOf(session.userRoutineLines).filter((line) => typeof line === 'string');
+  const budget = positiveInteger(ctx.R.get('notes.routineBudgetChars'), 'notes.routineBudgetChars');
+  return {
+    lines,
+    text: own.length > 0 ? `${generated}\n${own.join('\n')}` : generated,
+    length: generated.length,
+    overBudget: generated.length > budget,
+  };
+}
+
+function noteInput(slot, ctx) {
+  if (!isObject(slot)) throw new TypeError('renderExerciseNote needs the slot.');
+  if (!isObject(ctx) || !isObject(ctx.rx)) throw new TypeError('renderExerciseNote needs ctx.rx, the rendered prescription.');
+  if (!isObject(ctx.R) || typeof ctx.R.get !== 'function') throw new TypeError('renderExerciseNote needs ctx.R, the Rules object.');
+  const entry = isObject(ctx.entry) ? ctx.entry : null;
+  const type = typeof slot.templateType === 'string' ? slot.templateType : typeof entry?.hevy?.type === 'string' ? entry.hevy.type : null;
+  const scheme = SCHEMES.has(slot.scheme) ? slot.scheme : schemeForType(type);
+  const restSeconds = Number.isInteger(slot.restSeconds) ? slot.restSeconds : ctx.rx.restSeconds;
+  if (!Number.isInteger(restSeconds) || restSeconds < 0) throw new TypeError('renderExerciseNote needs the rest in whole seconds (slot.restSeconds).');
+  const rx = ctx.rx;
+  return {
+    slot,
+    entry,
+    rx,
+    type,
+    scheme,
+    restSeconds,
+    loadKind: LOAD_KIND.get(type) ?? null,
+    unit: UNITS.has(ctx.unit) ? ctx.unit : UNITS.has(rx.grid?.unit) ? rx.grid.unit : null,
+    unilateral: entry?.unilateral === true,
+    perImplement: entry !== null && entry.implements === IMPLEMENT_PAIR ? (entry.equipment?.class === 'dumbbell' ? 'load.perDumbbell' : 'load.perHand') : null,
+    lighter: rx.lighter === true || listOf(rx.overlays).length > 0,
+    instruction: isObject(ctx.instruction) ? ctx.instruction : null,
+    cautionIds: listOf(Array.isArray(ctx.cautionIds) ? ctx.cautionIds : slot.cautionIds).filter((id) => typeof id === 'string'),
+    stressByRegion: isObject(ctx.stressByRegion) ? ctx.stressByRegion : {},
+    swaps: listOf(ctx.swaps),
+    safetyLine: ctx.safetyLine === true,
+    carried: isObject(ctx.carried) ? ctx.carried : {},
+    R: ctx.R,
+  };
+}
+
+function schemeForType(type) {
+  if (type === 'duration') return 'duration';
+  if (CARRY_TYPES.has(type)) return 'carry';
+  return 'double';
+}
+
+function renderer(input, P, rules) {
+  const cache = new Map();
+  const memo = (key, make) => {
+    if (!cache.has(key)) cache.set(key, make());
+    return cache.get(key);
+  };
+  return {
+    DO: (level) => memo(`DO${level >= SHORT_FORMS_FROM_LEVEL}`, () => labelled(P, 'DO', [doBody(input, P, level >= SHORT_FORMS_FROM_LEVEL), ...doExtras(input, P, level >= SHORT_FORMS_FROM_LEVEL)].join(' '))),
+    HOW: (level) => memo(`HOW${Math.min(level, DEEPEST_LEVEL)}`, () => labelled(P, 'HOW', howBody(input, P, level))),
+    PROGRESS: (level) => memo(`PROGRESS${level >= SHORT_FORMS_FROM_LEVEL}`, () => labelled(P, 'PROGRESS', progressBody(input, P, level >= SHORT_FORMS_FROM_LEVEL))),
+    SWAP: () => memo('SWAP', () => labelled(P, 'SWAP', swapBody(input, P, rules))),
+    STOP: () => memo('STOP', () => labelled(P, SAFETY_LABEL, P.template('stop.line'))),
+  };
+}
+
+function result(note, level, overBudget, mustRender, again) {
+  const renderedAgain = CARRIED_LABELS.filter((label) => mustRender.has(label) || again.has(label));
+  return { lines: note.lines, text: note.text, length: note.length, level, overBudget, renderedAgain };
+}
+
+// Carried lines (10.6) that cannot stay whoever owns them: a dropped phrase, the character rules, a changed label.
+function carriedLines(input, P, rules) {
+  const keep = {};
+  const mustRender = new Set();
+  for (const label of CARRIED_LABELS) {
+    const raw = input.carried[label];
+    if (typeof raw !== 'string') continue;
+    const line = raw.normalize('NFC').trim();
+    if (line === '') continue;
+    const stays =
+      !LINE_BREAK.test(line) &&
+      breaks(line, rules).length === 0 &&
+      line.startsWith(`${P.template(phraseKey.label(label))} `) &&
+      !usesDropped(line, label === 'HOW' ? howKeys(input) : swapKeys(input), P);
+    if (stays) keep[label] = line;
+    else mustRender.add(label);
+  }
+  return { keep, mustRender };
+}
+
+function usesDropped(line, keys, P) {
+  for (const key of keys) {
+    if (!P.dropped.has(key)) continue;
+    const text = P.dropped.get(key);
+    if (text === null || line.includes(text)) return true;
+  }
+  return false;
+}
+
+function howKeys(input) {
+  const keys = [phraseKey.label('HOW')];
+  const { entry } = input;
+  if (entry === null) return [...keys, 'how.general'];
+  keys.push(phraseKey.setup(entry.id));
+  listOf(entry.note?.cues).forEach((_, i) => keys.push(phraseKey.cue(entry.id, i)));
+  for (const id of input.cautionIds) keys.push(phraseKey.caution(entry.id, id));
+  return keys;
+}
+
+function swapKeys(input) {
+  const ids = new Set([
+    ...listOf(input.entry?.swaps).map((swap) => swap?.entryId),
+    ...listOf(input.slot.alternatives),
+    ...input.swaps.map((swap) => (isObject(swap) ? swap.entryId ?? swap.id : null)),
+  ]);
+  return [phraseKey.label('SWAP'), 'swap.none', ...[...ids].filter((id) => typeof id === 'string').map((id) => phraseKey.name(id))];
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// DO
+
+function doBody(input, P, short) {
+  const { rx } = input;
+  const perSide = input.unilateral ? ` ${P.template('do.perSide')}` : '';
+  const rest = restText(input.restSeconds, P);
+  const sets = wholeNumber(rx.sets, 'rx.sets', 1);
+  if (input.scheme === 'duration' || input.scheme === 'carry') {
+    if (byDistance(input)) return fill(P.template('do.meters'), { sets, meters: wholeNumber(rx.distanceM, 'rx.distanceM', 1), perSide, rest });
+    return fill(P.template('do.seconds'), { sets, seconds: wholeNumber(rx.durationSec, 'rx.durationSec', 1), perSide, rest });
+  }
+  const effort = effortText(rx.effort, P, short);
+  if (input.scheme === 'top_backoff' && isObject(rx.topSet) && isObject(rx.backoff) && effort !== null) {
+    return fill(P.template('do.topBackoff'), {
+      topReps: repsText(rx.topSet.repRange ?? rx.repRange, rx.topSet.target),
+      backoffSets: wholeNumber(rx.backoff.sets, 'rx.backoff.sets', 1),
+      backoffReps: repsText(rx.backoff.repRange, null),
+      perSide,
+      effort,
+      rest,
+    });
+  }
+  const reps = repsText(rx.repRange, rx.target);
+  if (effort === null) return fill(P.template('do.setsNoEffort'), { sets, reps, perSide, rest });
+  return fill(P.template('do.sets'), { sets, reps, perSide, effort, rest });
+}
+
+function doExtras(input, P, short) {
+  const extras = [];
+  if (input.lighter) extras.push(P.template('extra.lighter'));
+  const findWeight = findWeightText(input, P, short);
+  if (findWeight !== null) extras.push(findWeight);
+  return extras;
+}
+
+// R-08-010: an empty weight always comes with the find-your-working-weight instruction.
+function findWeightText(input, P, short) {
+  const { instruction, rx } = input;
+  const suffix = short ? '.short' : '';
+  let reps = null;
+  let rir = null;
+  if (instruction?.kind === 'find_working_weight') {
+    reps = instruction.reps;
+    rir = instruction.rir;
+  } else if (input.loadKind === 'external' && !Number.isFinite(rx.load)) {
+    if (isRange(rx.repRange)) reps = Math.floor((rx.repRange[0] + rx.repRange[1]) / 2);
+    rir = Number.isInteger(rx.effort?.rirMax) ? rx.effort.rirMax : null;
+  } else {
+    return null;
+  }
+  if (Number.isInteger(reps) && Number.isInteger(rir)) return fill(P.template(`extra.findWeight${suffix}`), { mid: reps, rir });
+  return P.template(`extra.findWeightAny${suffix}`);
+}
+
+function effortText(effort, P, short) {
+  if (!isObject(effort) || !Number.isInteger(effort.rirMin) || !Number.isInteger(effort.rirMax)) return null;
+  const lo = Math.min(effort.rirMin, effort.rirMax);
+  const hi = Math.max(effort.rirMin, effort.rirMax);
+  if (lo <= 0) return P.template('effort.failure');
+  const suffix = short ? '.short' : '';
+  if (lo === 1 && hi === 1) return P.template(`effort.stopOne${suffix}`);
+  return fill(P.template(`effort.stop${suffix}`), { rir: lo === hi ? `${lo}` : `${lo}-${hi}` });
+}
+
+function restText(seconds, P) {
+  if (seconds < SECONDS_PER_MINUTE) return fill(P.template('rest.seconds'), { sec: seconds });
+  const min = Math.floor(seconds / SECONDS_PER_MINUTE);
+  const sec = seconds % SECONDS_PER_MINUTE;
+  return sec === 0 ? fill(P.template('rest.minutes'), { min }) : fill(P.template('rest.minutesSeconds'), { min, sec });
+}
+
+function repsText(range, target) {
+  if (isRange(range)) return range[0] === range[1] ? `${range[0]}` : `${range[0]}-${range[1]}`;
+  if (Number.isInteger(target) && target > 0) return `${target}`;
+  throw new TypeError('the rendered prescription needs its rep range [lo, hi] of whole numbers.');
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// HOW
+
+function howBody(input, P, level) {
+  const { entry } = input;
+  if (entry === null) return P.template('how.general');
+  const note = entry.note;
+  if (!isObject(note) || typeof note.setup !== 'string' || !Array.isArray(note.cues) || note.cues.some((cue) => typeof cue !== 'string')) {
+    throw new TypeError(`The entry ${entry.id} has no note text (note.setup and note.cues).`);
+  }
+  const cautions = cautionsFor(input, level >= ONE_CAUTION_FROM_LEVEL).map((caution) => P.text(phraseKey.caution(entry.id, caution.id), caution.noteText));
+  const setup = P.text(phraseKey.setup(entry.id), note.setup);
+  const cues = note.cues
+    .slice(0, level >= TWO_CUES_FROM_LEVEL ? COMPACT_CUES : FULL_CUES)
+    .map((cue, i) => P.text(phraseKey.cue(entry.id, i), cue));
+  return [...cautions, setup, ...cues].map(sentence).join(' ');
+}
+
+function cautionsFor(input, one) {
+  const { entry } = input;
+  const cautions = input.cautionIds.map((id) => {
+    const caution = listOf(entry.cautions).find((c) => c?.id === id);
+    if (!isObject(caution) || typeof caution.noteText !== 'string') throw new RangeError(`The entry ${entry.id} has no caution ${id} with a noteText.`);
+    return caution;
+  });
+  if (!one || cautions.length <= 1) return cautions;
+  const stress = (caution) => {
+    const given = input.stressByRegion[caution.region];
+    if (Number.isFinite(given)) return given;
+    const own = entry.joints?.[caution.region];
+    return Number.isFinite(own) ? own : 0;
+  };
+  const order = (region) => {
+    const i = REGION_ORDER.indexOf(region);
+    return i === -1 ? REGION_ORDER.length : i;
+  };
+  let best = cautions[0];
+  for (const caution of cautions.slice(1)) {
+    if (stress(caution) > stress(best) || (stress(caution) === stress(best) && order(caution.region) < order(best.region))) best = caution;
+  }
+  return [best];
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// PROGRESS
+
+function progressBody(input, P, short) {
+  if (input.instruction?.kind === 'calibrate') return calibrateBody(input, P, short);
+  switch (input.scheme) {
+    case 'duration':
+      return durationBody(input, P);
+    case 'carry':
+      return carryBody(input, P);
+    case 'top_backoff':
+      return topSetBody(input, P);
+    case 'linear':
+      return linearBody(input, P);
+    default:
+      return doubleBody(input, P);
+  }
+}
+
+function doubleBody(input, P) {
+  const { rx } = input;
+  const next = isObject(rx.next) ? rx.next : null;
+  const top = wholeNumber(next?.allSetsAt ?? rx.repRange?.[1], 'the top of the rep range', 1);
+  const change = loadChange(input, P);
+  if (change.kind === 'harder') return fill(P.template('progress.allSetsAt'), { top, change: change.text });
+  return fill(P.template('progress.double'), { top, change: change.text, lo: wholeNumber(next?.restartAt ?? rx.repRange?.[0], 'the bottom of the rep range', 1) });
+}
+
+function linearBody(input, P) {
+  const { rx } = input;
+  const reps = wholeNumber((isObject(rx.next) ? rx.next.allSetsAt : null) ?? rx.repRange?.[0] ?? rx.target, 'the linear rep target', 1);
+  const change = loadChange(input, P);
+  if (change.kind === 'harder') return fill(P.template('progress.allSetsAt'), { top: reps, change: change.text });
+  return fill(P.template('progress.linear'), { reps, change: change.text });
+}
+
+function topSetBody(input, P) {
+  const { rx } = input;
+  const hi = wholeNumber((isObject(rx.next) ? rx.next.allSetsAt : null) ?? rx.topSet?.repRange?.[1] ?? rx.repRange?.[1], 'the top of the top-set range', 1);
+  const rir = rx.effort?.rirMin;
+  const change = loadChange(input, P);
+  if (Number.isInteger(rir) && rir > 0) return fill(P.template('progress.topSet'), { hi, rir, change: change.text });
+  return fill(P.template('progress.topSetAny'), { hi, change: change.text });
+}
+
+function durationBody(input, P) {
+  const seconds = wholeNumber(input.rx.durationSec, 'rx.durationSec', 1);
+  const cap = input.entry?.durationCapSec;
+  const step = wholeNumber(input.R.get('progression.durationStepSec'), 'progression.durationStepSec', 1);
+  if (Number.isFinite(cap) && seconds >= cap) return fill(P.template('progress.seconds'), { seconds, change: P.template('change.harder') });
+  const add = Number.isFinite(cap) ? Math.min(step, cap - seconds) : step;
+  return fill(P.template('progress.seconds'), { seconds, change: fill(P.template('change.add'), { step: fill(P.template('rest.seconds'), { sec: add }) }) });
+}
+
+function carryBody(input, P) {
+  const { rx, entry } = input;
+  const distance = byDistance(input);
+  const amount = wholeNumber(distance ? rx.distanceM : rx.durationSec, distance ? 'rx.distanceM' : 'rx.durationSec', 1);
+  const carry = input.R.get('progression.carry');
+  const step = wholeNumber(distance ? carry?.distanceStepM : carry?.durationStepSec, 'progression.carry', 1);
+  const cap = distance ? entry?.distanceCapM : entry?.durationCapSec;
+  const base = isObject(rx.base) ? (distance ? rx.base.distanceM : rx.base.durationSec) : null;
+  const measure = (value) => (distance ? `${value} m` : fill(P.template('rest.seconds'), { sec: value }));
+  if (!Number.isFinite(cap)) return fill(P.template('progress.carryOpen'), { amount: measure(step) });
+  const change = loadChange(input, P);
+  const withBase = Number.isFinite(base) && change.kind !== 'harder';
+  if (amount >= cap) {
+    return withBase
+      ? fill(P.template('progress.carryAtCap'), { change: change.text, base: measure(base) })
+      : fill(P.template('progress.carryAtCapNoBase'), { change: change.text });
+  }
+  const values = { amount: measure(Math.min(step, cap - amount)), cap: measure(cap), change: change.text };
+  return withBase ? fill(P.template('progress.carry'), { ...values, base: measure(base) }) : fill(P.template('progress.carryNoBase'), values);
+}
+
+function calibrateBody(input, P, short) {
+  const { instruction } = input;
+  if (!Number.isFinite(instruction.step) || instruction.step <= 0) throw new TypeError('A calibrate instruction needs its step in the display unit [STR K3].');
+  const suffix = short ? '.short' : '';
+  const assisted = input.loadKind === 'assistance';
+  const step = loadText(input, P, instruction.step);
+  const up = fill(P.template(`${assisted ? 'change.less' : 'change.add'}${suffix}`), { step });
+  const down = fill(P.template(`${assisted ? 'change.more' : 'change.drop'}${suffix}`), { step });
+  if (Number.isInteger(instruction.upIfRepsAbove) && Number.isInteger(instruction.downIfRepsBelow)) {
+    return fill(P.template(`progress.calibrate${suffix}`), { hi: instruction.upIfRepsAbove, lo: instruction.downIfRepsBelow, up, down });
+  }
+  return fill(P.template(`progress.calibrateAny${suffix}`), { up, down });
+}
+
+// The real next step [PRO 4.8]: one grid step of load (less assistance for assisted work), the smallest step when the
+// load is still empty and no grid tells it, or a harder variation when no heavier load exists.
+function loadChange(input, P) {
+  const kind = input.loadKind;
+  const harder = { kind: 'harder', text: P.template('change.harder') };
+  if (kind === null) return harder;
+  const { rx } = input;
+  const next = isObject(rx.next) ? rx.next : null;
+  if (next !== null && Number.isFinite(next.load)) {
+    const stepC = nextStepC(input, next.load);
+    if (stepC !== null) return { kind: 'step', text: fill(P.template(kind === 'assistance' ? 'change.less' : 'change.add'), { step: loadText(input, P, stepC / C_PER_UNIT) }) };
+  } else if (next !== null || Number.isFinite(rx.load) || kind === 'added') {
+    return harder;
+  }
+  return { kind: 'smallest', text: P.template(kind === 'assistance' ? 'change.lessSmallest' : 'change.smallest') };
+}
+
+function nextStepC(input, nextLoad) {
+  const { rx, loadKind } = input;
+  let step = null;
+  if (Number.isFinite(rx.load)) {
+    step = loadKind === 'assistance' ? rx.load - nextLoad : nextLoad - rx.load;
+  } else if (isObject(rx.grid)) {
+    if (loadKind === 'assistance') {
+      const upper = aboveG(rx.grid, nextLoad);
+      step = upper === null ? null : upper - nextLoad;
+    } else {
+      const lower = belowG(rx.grid, nextLoad);
+      step = lower === null ? (loadKind === 'added' ? nextLoad : null) : nextLoad - lower;
+    }
+  } else if (loadKind === 'added') {
+    step = nextLoad;
+  }
+  return step !== null && step > 0 ? step : null;
+}
+
+function loadText(input, P, value) {
+  if (input.unit === null) throw new TypeError('A load step needs the exercise\'s unit, kg or lb.');
+  const amount = Math.round(value * C_PER_UNIT) / C_PER_UNIT;
+  const perImplement = input.perImplement === null ? '' : ` ${P.template(input.perImplement)}`;
+  return `${Object.is(amount, -0) ? 0 : amount} ${input.unit}${perImplement}`;
+}
+
+function byDistance(input) {
+  if (input.type === 'short_distance_weight') return true;
+  if (input.type === 'weight_duration' || input.scheme === 'duration') return false;
+  return Number.isFinite(input.rx.distanceM);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// SWAP
+
+function swapBody(input, P, rules) {
+  const names = [];
+  for (const swap of input.swaps) {
+    let name = null;
+    if (typeof swap === 'string') {
+      name = oneLine(swap);
+    } else if (isObject(swap) && typeof swap.title === 'string') {
+      const id = swap.entryId ?? swap.id;
+      name = typeof id === 'string' ? P.text(phraseKey.name(id), swap.title) : oneLine(swap.title);
+    }
+    if (name === null || name === '' || LINE_BREAK.test(name) || breaks(name, rules).length > 0 || names.includes(name)) continue;
+    names.push(name);
+    if (names.length === MAX_SWAPS) break;
+  }
+  return names.length === 0 ? P.template('swap.none') : names.join(SWAP_SEPARATOR);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Phrases and text
+
+// A stored translation is used only while the current character rules accept it (10.6: they may have tightened since
+// it was validated); otherwise the English text stands in, as for a dropped phrase.
+function phraseSource(phrasebook, rules) {
+  const own = isObject(phrasebook?.phrases) ? phrasebook.phrases : {};
+  const dropped = droppedPhrases(phrasebook);
+  const ownText = (key) => {
+    if (dropped.has(key) || !Object.hasOwn(own, key) || typeof own[key] !== 'string') return null;
+    const text = oneLine(own[key]);
+    return text === '' || LINE_BREAK.test(text) || breaks(text, rules).length > 0 ? null : text;
+  };
+  return {
+    dropped,
+    template(key) {
+      const english = EN.phrases[key];
+      if (typeof english !== 'string') throw new Error(`data/notes/en.json has no phrase ${key}.`);
+      const text = ownText(key);
+      return text !== null && samePlaceholders(text, english) ? text : english;
+    },
+    text(key, english) {
+      const text = ownText(key);
+      if (text !== null) return text;
+      if (typeof english !== 'string' || oneLine(english) === '') throw new TypeError(`No text for the phrase ${key}.`);
+      return oneLine(english);
+    },
+  };
+}
+
+function droppedPhrases(phrasebook) {
+  const dropped = new Map();
+  const given = phrasebook?.dropped;
+  if (Array.isArray(given)) {
+    for (const key of given) if (typeof key === 'string') dropped.set(key, null);
+  } else if (isObject(given)) {
+    for (const [key, text] of Object.entries(given)) dropped.set(key, typeof text === 'string' && oneLine(text) !== '' ? oneLine(text) : null);
+  }
+  return dropped;
+}
+
+function samePlaceholders(text, english) {
+  const names = (s) => [...new Set([...s.matchAll(PLACEHOLDER)].map((m) => m[1]))].sort().join('\u0000');
+  return names(text) === names(english);
+}
+
+function fill(template, values) {
+  return template.replace(PLACEHOLDER, (match, name) => {
+    if (!Object.hasOwn(values, name) || values[name] === null || values[name] === undefined) {
+      throw new Error(`The phrase "${template}" has the placeholder {${name}}, which the renderer does not fill.`);
+    }
+    return String(values[name]);
+  });
+}
+
+function labelled(P, label, body) {
+  return oneLine(`${P.template(phraseKey.label(label))} ${body}`);
+}
+
+function sentence(text) {
+  const trimmed = oneLine(text);
+  return SENTENCE_END.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+function oneLine(text) {
+  return String(text).normalize('NFC').trim();
+}
+
+function textRules(R) {
+  const strings = (key) => listOf(R.get(key)).filter((value) => typeof value === 'string' && value !== '');
+  return { forbidden: strings('notes.forbiddenChars'), markers: strings('notes.markupMarkers') };
+}
+
+function breaks(text, rules) {
+  return [...rules.forbidden, ...rules.markers].filter((banned) => text.includes(banned));
+}
+
+function measured(note) {
+  if (Number.isFinite(note.length)) return note.length;
+  return typeof note.text === 'string' ? note.text.length : Infinity;
+}
+
+function wholeNumber(value, what, min) {
+  if (!Number.isInteger(value) || value < min) throw new TypeError(`${what} must be a whole number of ${min} or more, not ${JSON.stringify(value)}.`);
+  return value;
+}
+
+function positiveInteger(value, key) {
+  return wholeNumber(value, `The rules value ${key}`, 1);
+}
+
+function isRange(range) {
+  return Array.isArray(range) && range.length === 2 && Number.isInteger(range[0]) && Number.isInteger(range[1]) && range[0] >= 1 && range[0] <= range[1];
+}
+
+function listOf(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function deepFreeze(value) {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const item of Object.values(value)) deepFreeze(item);
+    Object.freeze(value);
+  }
+  return value;
+}

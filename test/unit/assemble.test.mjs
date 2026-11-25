@@ -1,0 +1,731 @@
+// assembleDraft (DESIGN.md 4.11, 8.4, 8.5, 8.16; 6c Slot, Track and prescription; section 10 notes; progression-and-
+// versions.md 2.1, 2.2 top(L), 2.3 T1 and T2, 4.1; strength-and-starting-load.md 4.2 and K3 for the StartingLoadResult
+// shape). The baselines come from generatePlan on the Appendix A fixture; starting-load results are written here in the
+// 4.2 shape, keyed by slot. Expected values are hand calculations: top(L) as
+//   need = ceil((E(harder(L)) x (30 + lo + r) - E(L) x (30 + r)) / E(L)), r = rirMin; top = max(hi, need), at most cap;
+// note lines from 10.1's templates; ramp loads from 8.5 step 2 on the rules' default grids (barbell kg: 20 kg bar,
+// 2.5 kg steps; barbell lb: 45 lb bar, 5 lb steps; machine kg 5 kg, lb 10 lb steps).
+// Readings of shapes the design leaves open: `grids` is a map from load class to the Grid of engine/load/grid.mjs's
+// gridFor in the profile's unit; `phrasebook` is data/notes/en.json when it exists, else null; the stamp, when the
+// draft passes, is found wherever the draft keeps `planSha256`; the rendered notes, the STOP placement, the routine
+// notes and the ramp loads of 8.16 step 4 are read from `draft.notes[session][slot]`, `draft.stop[session]`,
+// `draft.routineNotes[session]` and `draft.warmupLoads[slot]` (assembleDraft's documented draft section; 4.11 names only
+// draft.loads and draft.findings); the validator's context for an English plan has `phrasebook: null` (6c: the plan's
+// phrasebook is null in English); a pound load arrives as the 4.2 display value in lb with `weightKg` its kg equivalent.
+// Readings where the design texts differ: 8.16 step 1 shares a track on template, scheme and base range, but a slot
+// has no set count of its own (6c) and generator.md 2.7 creates tracks from the prescriptions unchanged, so slots
+// share a track only when sets and effort match too (6c, PRO 2.1: "prescribe one template the same way"); 8.16 step
+// 2's empty load is a loaded type's, so a reps_only track (load none) is PROGRESSING at [lo, cap] (PRO 2.10, 2.2).
+// The SWAP rule of 10.1 leaves open what fills the second name when the entry has another available swap that is not
+// joint-friendlier ("then its first available joint_friendlier swap ... When fewer than two of its swaps are available,
+// the slot's alternatives fill in"); those slots are left out of the SWAP check.
+
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { contentHash } from '../../engine/util/canonical.mjs';
+import { validateJson } from '../../engine/util/json-schema.mjs';
+import { loadSchema } from '../../engine/db/load.mjs';
+import { gridFor } from '../../engine/load/grid.mjs';
+import { stampMatches, validatePlan } from '../../engine/plan/validate.mjs';
+import {
+  AS_OF,
+  GRIDS_KG,
+  PHRASEBOOK,
+  RULES,
+  TAXONOMY,
+  accepted,
+  canonical,
+  compareIds,
+  deepValues,
+  entryOf,
+  fn,
+  generate,
+  gridsIn,
+  makeProfile,
+  loadResult,
+  poolReasons,
+  rangeOf,
+  scopeOf,
+  sessionOf,
+  workingSetsOf,
+} from './generator-harness.test.mjs';
+
+const PLAN_SCHEMA = loadSchema('plan');
+const validDef = (def, value) => validateJson({ $defs: PLAN_SCHEMA.$defs, $ref: `#/$defs/${def}` }, value, { rootPath: def });
+const LB_PER_KG = RULES.get('startingLoad.lbPerKg');
+
+const P1 = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 };
+const P1_OK = { ...P1, acceptedDecisions: [accepted('VOLUME_BELOW_FLOOR', { muscle: 'biceps' }), accepted('VOLUME_BELOW_FLOOR', { muscle: 'triceps' })] };
+const P2 = {
+  level: 'intermediate',
+  goals: ['mass', 'strength'],
+  focus: { kind: 'performance', entryId: 'bench_bb' },
+  injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }],
+  days: 4,
+  planType: 'balanced',
+  cap: 75,
+  warmupSets: true,
+};
+const P3 = { level: 'advanced', goals: ['lean'], days: 5, planType: 'balanced', cap: 60, injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] };
+
+/**
+ * A [STR 4.2] result for one exercise: `spec` is a kg number, or {value, unit, confidence, instruction} for a load in
+ * the display unit (weightKg its kg equivalent), another confidence or a K3 note instruction; null leaves it empty.
+ */
+function resultFor(x, spec) {
+  if (spec === null || spec === undefined) return loadResult(x);
+  if (typeof spec === 'number') return loadResult(x, spec);
+  const kg = spec.unit === 'lb' ? spec.value / LB_PER_KG : spec.value;
+  const r = loadResult(x, kg);
+  r.start.display = { value: spec.value, unit: spec.unit ?? 'kg', field: 'load', routineValue: spec.value };
+  if (spec.confidence) r.start.confidence = spec.confidence;
+  if (spec.instruction) r.start.noteInstruction = spec.instruction;
+  return r;
+}
+
+/** Persona 1 on a kg account whose history logs the chest press in lb (profile units.perEntry, DESIGN.md 8.4). */
+function makeMixedProfile() {
+  return makeProfile({ ...P1, raw: (p) => { p.units.perEntry = { chest_press_m: 'lb' }; } });
+}
+
+function assemble(out, loadsByEntry = {}, { grids = GRIDS_KG } = {}) {
+  const loads = out.plan.sessions.flatMap((s) => s.exercises.map((x) => resultFor(x, loadsByEntry[x.entryId] ?? null)));
+  return fn('assembleDraft')({
+    baseline: out.plan,
+    loads,
+    profile: out.profile,
+    db: out.db,
+    rules: out.rules,
+    taxonomy: TAXONOMY,
+    grids,
+    phrasebook: PHRASEBOOK,
+    asOf: AS_OF,
+    resolution: out.resolution,
+  });
+}
+
+const slotsOf = (draft) => draft.prescription.sessions.flatMap((s) => s.slots.map((slot) => ({ ...slot, session: s.key })));
+const trackOf = (draft, slot) => draft.prescription.tracks[slot.trackId];
+const trackFor = (draft, entryId) => trackOf(draft, slotsOf(draft).find((s) => s.entryId === entryId));
+
+/** A baseline exercise's base prescription: what one track holds once for all its slots (PRO 4.1 `base`). */
+const baseOf = (x) => ({
+  sets: workingSetsOf(x),
+  range: x.templateType === 'duration' ? rangeOf(x.durationSec) : rangeOf(x.repRange),
+  rir: rangeOf(x.rir),
+});
+/** Slot-key groups as a comparable list: each group sorted, groups by their first key. */
+const partition = (groups) => groups.map((keys) => [...keys].sort(compareIds)).sort((a, b) => compareIds(a[0], b[0]));
+
+/** top(L) of a reps_only track [PRO 2.2]: the entry's repsCap within C18's limit for its rep class ([TAX] volume tier). */
+function repsOnlyCap(e) {
+  const smallIsolation =
+    ['isolation', 'trunk'].includes(TAXONOMY.pattern(e.movementPattern).kind) && e.muscles.primary.every((m) => TAXONOMY.muscle(m).volumeTier === 'small');
+  return Math.min(e.repsCap, RULES.get(smallIsolation ? 'loadReps.smallIsolationMaxReps' : 'loadReps.maxReps'));
+}
+
+describe('8.16 step 1: slots from the baseline', () => {
+  test('one session per baseline session, slots in order, every field of the 6c Slot, rests the plan\'s own', () => {
+    const out = generate(P1);
+    const draft = assemble(out);
+    assert.deepEqual(draft.prescription.sessions.map((s) => [s.key, s.title, s.kind, s.status]), out.plan.sessions.map((s) => [s.key, s.title, s.kind, 'active']));
+    for (const [i, s] of draft.prescription.sessions.entries()) {
+      assert.deepEqual(validDef('session', s), [], `session ${s.key}`);
+      assert.deepEqual(s.userRoutineLines, []);
+      const base = out.plan.sessions[i].exercises;
+      assert.deepEqual(s.slots.map((x) => x.key), base.map((x) => x.key));
+      for (const [k, slot] of s.slots.entries()) {
+        const x = base[k];
+        assert.deepEqual(validDef('slot', slot), [], `slot ${slot.key}`);
+        assert.equal(slot.entryId, x.entryId);
+        assert.equal(slot.templateId, x.templateId);
+        assert.equal(slot.templateType, x.templateType);
+        assert.equal(slot.scheme, x.scheme);
+        assert.equal(slot.restSeconds, x.restSeconds);
+        assert.equal(slot.restSource, 'plan');
+        assert.equal(slot.supersetGroup, x.supersetGroup);
+        assert.equal(slot.managed, true);
+        assert.equal(slot.noteMode, 'generated');
+        assert.equal(slot.extraRir, x.extraRir);
+        assert.deepEqual(slot.cautionIds, x.modifications);
+        assert.deepEqual(slot.alternatives, x.alternatives);
+        assert.equal(slot.because, x.because);
+        assert.deepEqual(slot.clearedRegions, []);
+        assert.equal(slot.origin.slotType, x.slot.type);
+      }
+    }
+  });
+
+  test('every session\'s agreedCount is the engine-chosen count for "you decide" (6 in persona 1)', () => {
+    const draft = assemble(generate(P1));
+    assert.deepEqual(draft.prescription.sessions.map((s) => s.agreedCount), [6, 6, 6]);
+  });
+
+  test('an agreed count is carried as agreedCount', () => {
+    const out = generate({ ...P1, count: 6 });
+    assert.deepEqual(assemble(out).prescription.sessions.map((s) => s.agreedCount), [6, 6, 6]);
+  });
+});
+
+describe('8.16 step 1: tracks shared by the slots that prescribe one template the same way (6c, PRO 2.1)', () => {
+  test('persona 1 has 15 tracks for 18 slots: the barbell RDL, hack squat and row each serve A and C; the chest press is A 4 sets and C 3, two tracks', () => {
+    const draft = assemble(generate(P1));
+    const tracks = Object.values(draft.prescription.tracks);
+    assert.equal(slotsOf(draft).length, 18);
+    assert.equal(tracks.length, 15);
+    for (const id of ['rdl_bb', 'hack_squat', 'cs_row_db']) {
+      const t = trackFor(draft, id);
+      assert.deepEqual([...t.slots].sort(), slotsOf(draft).filter((s) => s.entryId === id).map((s) => s.key).sort(), id);
+      assert.equal(t.slots.length, 2, id);
+    }
+    const chest = slotsOf(draft).filter((s) => s.entryId === 'chest_press_m');
+    assert.deepEqual(
+      chest.map((s) => [s.session, trackOf(draft, s).slots, trackOf(draft, s).base.sets]),
+      [['A', [chest[0].key], 4], ['C', [chest[1].key], 3]],
+      'a slot has no set count of its own (6c), so one track for both would give C 4 sets: 2,611 s against its 2,520 s budget',
+    );
+  });
+
+  test('every track holds each of its slots\' baseline prescription unchanged (generator.md 2.7), and slots prescribed alike share one', () => {
+    for (const o of [P1, P2]) {
+      const out = generate(o);
+      const draft = assemble(out);
+      const byKey = new Map(out.plan.sessions.flatMap((s) => s.exercises.map((x) => [x.key, x])));
+      const alike = new Map();
+      for (const x of byKey.values()) {
+        const way = canonical([x.templateId, x.scheme, baseOf(x)]);
+        alike.set(way, [...(alike.get(way) ?? []), x.key]);
+      }
+      const tracks = Object.values(draft.prescription.tracks);
+      assert.deepEqual(partition(tracks.map((t) => t.slots)), partition([...alike.values()]), o.planType);
+      for (const t of tracks) {
+        for (const key of t.slots) {
+          const x = byKey.get(key);
+          const { sets, range, rir } = baseOf(x);
+          assert.equal(t.base.sets, sets, `${t.trackId} ${key} sets`);
+          if (x.templateType !== 'duration') assert.deepEqual(t.base.repRange, range, `${t.trackId} ${key} range`);
+          if (rir !== null) assert.deepEqual([t.base.effort.rirMin, t.base.effort.rirMax], rir, `${t.trackId} ${key} effort`);
+        }
+      }
+    }
+  });
+
+  test('track ids are tr-<templateId>-<n>; every slot references a track that lists it', () => {
+    const draft = assemble(generate(P1));
+    for (const [id, t] of Object.entries(draft.prescription.tracks)) {
+      assert.equal(t.trackId, id);
+      assert.match(id, new RegExp(`^tr-${t.templateId}-[1-9][0-9]*$`));
+      assert.deepEqual(validDef('track', t), [], id);
+    }
+    for (const slot of slotsOf(draft)) {
+      const t = trackOf(draft, slot);
+      assert.ok(t, `${slot.key} references ${slot.trackId}`);
+      assert.ok(t.slots.includes(slot.key), `${slot.trackId} lists ${slot.key}`);
+      assert.equal(t.templateId, slot.templateId);
+      assert.equal(t.method, slot.scheme);
+    }
+  });
+
+  test('a heavy and a light day are two tracks: persona 2\'s heavy bench (top set) and volume bench (double)', () => {
+    const draft = assemble(generate(P2));
+    const bench = slotsOf(draft).filter((s) => s.entryId === 'bench_bb');
+    assert.equal(bench.length, 2);
+    assert.notEqual(bench[0].trackId, bench[1].trackId);
+    assert.deepEqual(bench.map((s) => s.trackId).sort(), ['tr-79D0BB3A-1', 'tr-79D0BB3A-2']);
+    assert.deepEqual(bench.map((s) => trackOf(draft, s).method).sort(), ['double', 'top_backoff']);
+  });
+});
+
+describe('8.16 step 2: track creation (progression T1, T2; top(L) for double tracks only)', () => {
+  test('without a load every loaded track is CALIBRATING with an empty load and its base range [lo, hi]; reps_only has none to find: [lo, cap]', () => {
+    const out = generate(P1);
+    const draft = assemble(out);
+    const tracks = Object.values(draft.prescription.tracks);
+    const repsOnly = (t) => entryOf(t.entryId).hevy.type === 'reps_only';
+    assert.deepEqual(tracks.filter(repsOnly).map((t) => t.entryId), ['dead_bug']);
+    for (const t of tracks) {
+      assert.equal(t.rx.load, null, t.trackId);
+      if (repsOnly(t)) {
+        assert.equal(t.state, 'PROGRESSING', `${t.trackId}: CALIBRATING is "find your working weight" (PRO 2.3); reps_only carries no load (PRO 2.10)`);
+        assert.deepEqual(t.rx.repRange, [t.base.repRange[0], repsOnlyCap(entryOf(t.entryId))], `${t.trackId}: reps_only shows [lo, cap] (PRO 2.10, 2.2)`);
+      } else {
+        assert.equal(t.state, 'CALIBRATING', t.trackId);
+        assert.deepEqual(t.rx.repRange, t.base.repRange, `${t.trackId}: shown range is the base range while the load is empty`);
+      }
+    }
+    // Dead bug 3 x 10-15: trunk work whose one primary (abs) is a small muscle, so small isolation; repsCap 30 -> 10-30.
+    assert.deepEqual(trackFor(draft, 'dead_bug').rx.repRange, [10, 30]);
+    const chest = trackFor(draft, 'chest_press_m');
+    assert.deepEqual(chest.base, { sets: 4, repRange: [8, 12], effort: { rirMin: 2, rirMax: 3 } }, 'the first slot\'s prescription (A: 4 sets)');
+    assert.deepEqual(trackFor(draft, 'rdl_bb').base.repRange, [8, 8]);
+    assert.equal(trackFor(draft, 'rdl_bb').method, 'linear');
+  });
+
+  test('track fields come from the entry and the profile: role, unilateral, unit, repsCap within the rep class', () => {
+    const draft = assemble(generate(P1));
+    for (const t of Object.values(draft.prescription.tracks)) {
+      const e = entryOf(t.entryId);
+      assert.equal(t.role, e.role, t.trackId);
+      assert.equal(t.unilateral, e.unilateral, t.trackId);
+      assert.equal(t.unit, 'kg', t.trackId);
+      assert.equal(t.templateType, e.hevy.type, t.trackId);
+      const kind = TAXONOMY.pattern(e.movementPattern).kind;
+      assert.ok(t.repsCap <= (kind === 'compound' ? 15 : 30) && t.repsCap <= e.repsCap, `${t.trackId}: repsCap ${t.repsCap}`);
+    }
+  });
+
+  test('with a load the track is PROGRESSING and the double range is [lo, top(L)]: chest press 50 kg gives 8-12', () => {
+    const draft = assemble(generate(P1), { chest_press_m: 50 });
+    const t = trackFor(draft, 'chest_press_m');
+    assert.equal(t.state, 'PROGRESSING');
+    assert.equal(t.rx.load, 5000, 'C: hundredths of a kilogram');
+    // need = ceil((55 x 40 - 50 x 32) / 50) = ceil(12) = 12; top = max(12, 12) = 12.
+    assert.deepEqual(t.rx.repRange, [8, 12]);
+  });
+
+  test('a light machine load widens the range, capped at C18\'s limit for the rep class: chest press 20 kg gives 8-15', () => {
+    // need = ceil((25 x 40 - 20 x 32) / 20) = ceil(18) = 18 > cap 15 (compound) -> 15.
+    assert.deepEqual(trackFor(assemble(generate(P1), { chest_press_m: 20 }), 'chest_press_m').rx.repRange, [8, 15]);
+  });
+
+  test('small isolation may widen to 30: the cable lateral raise at 10 kg gives 12-30', () => {
+    // need = ceil((15 x 44 - 10 x 32) / 10) = ceil(34) = 34 > cap 30 (small isolation) -> 30.
+    assert.deepEqual(trackFor(assemble(generate(P1), { lat_raise_cable: 10 }), 'lat_raise_cable').rx.repRange, [12, 30]);
+  });
+
+  test('linear tracks keep [R, R] whatever the load: the barbell RDL at 60 kg stays 8-8', () => {
+    const t = trackFor(assemble(generate(P1), { rdl_bb: 60 }), 'rdl_bb');
+    assert.equal(t.state, 'PROGRESSING');
+    assert.equal(t.rx.load, 6000);
+    assert.deepEqual(t.rx.repRange, [8, 8]);
+  });
+
+  test('a top-set track keeps its own ranges: persona 2\'s heavy bench is top 3-5 with back-off 5-6', () => {
+    const draft = assemble(generate(P2), { bench_bb: 80 });
+    const heavy = Object.values(draft.prescription.tracks).find((t) => t.entryId === 'bench_bb' && t.method === 'top_backoff');
+    assert.deepEqual(heavy.rx.topSet.repRange, [3, 5]);
+    assert.deepEqual(heavy.rx.backoff.repRange, [5, 6]);
+    assert.equal(heavy.rx.load, 8000);
+  });
+
+  test('the grid is the load class\'s grid in the profile\'s unit, and every non-empty load lies on it', () => {
+    const draft = assemble(generate(P1), { chest_press_m: 50, rdl_bb: 60, lat_raise_cable: 10 });
+    assert.deepEqual(trackFor(draft, 'chest_press_m').grid, GRIDS_KG.machine);
+    assert.deepEqual(trackFor(draft, 'rdl_bb').grid, GRIDS_KG.barbell);
+    assert.equal(trackFor(draft, 'dead_bug').grid, null, 'reps_only has load class none');
+  });
+});
+
+describe('8.16 steps 3 and 4: the rendered draft', () => {
+  test('warm-up ramps are carried per slot: persona 2\'s heavy bench has 8, 5 and 3 reps at 50, 70 and 85 %', () => {
+    const out = generate(P2);
+    const draft = assemble(out);
+    const a0 = draft.prescription.sessions[0].slots[0];
+    assert.equal(a0.entryId, 'bench_bb');
+    assert.deepEqual(a0.warmups, [{ reps: 8, loadPct: 50 }, { reps: 5, loadPct: 70 }, { reps: 3, loadPct: 85 }]);
+    assert.deepEqual(a0.cautionIds, ['moderate_grip_controlled_lowering']);
+    assert.equal(a0.extraRir, 1);
+    assert.equal(workingSetsOf(out.plan.sessions[0].exercises[0]), trackOf(draft, a0).base.sets);
+  });
+
+  test('draft.loads lists every slot once with its track\'s load, unit and state and the starting-load status; draft.findings holds every baseline finding', () => {
+    const out = generate(P1);
+    const draft = assemble(out, { chest_press_m: 50 });
+    const loads = draft.draft.loads;
+    assert.ok(Array.isArray(loads), 'draft.loads is a list');
+    assert.deepEqual(loads.map((l) => l.slot).sort(compareIds), slotsOf(draft).map((s) => s.key).sort(compareIds));
+    for (const l of loads) {
+      const slot = slotsOf(draft).find((s) => s.key === l.slot);
+      const track = trackOf(draft, slot);
+      assert.equal(l.trackId, slot.trackId, l.slot);
+      assert.equal(l.load, track.rx.load, l.slot);
+      assert.equal(l.unit, track.unit, l.slot);
+      assert.equal(l.state, track.state, l.slot);
+      assert.equal(l.status, slot.entryId === 'chest_press_m' ? 'ok' : 'no_history', l.slot);
+    }
+    assert.deepEqual(loads.filter((l) => l.load !== null).map((l) => [slotsOf(draft).find((s) => s.key === l.slot).entryId, l.load]), [['chest_press_m', 5000], ['chest_press_m', 5000]]);
+    const key = (f) => `${f.code}|${canonical(scopeOf(f))}`;
+    const inDraft = new Set(draft.draft.findings.map(key));
+    for (const f of out.plan.findings) assert.ok(inDraft.has(key(f)), `${key(f)} carried into draft.findings`);
+  });
+
+  test('a draft that passes the validator carries a stamp bound to its prescription (section 9: planSha256 = contentHash(prescription))', () => {
+    const draft = assemble(generate(P1_OK));
+    const stamps = deepValues(draft, 'planSha256');
+    assert.equal(stamps.length, 1, 'one stamp');
+    assert.equal(stamps[0], contentHash(draft.prescription));
+  });
+
+  test('a draft with an open decision gets no stamp (only a passing draft is stamped, section 9)', () => {
+    const draft = assemble(generate(P1));
+    assert.deepEqual(deepValues(draft, 'planSha256'), []);
+  });
+
+  test('assembling does not change the baseline it is given', () => {
+    const out = generate(P1);
+    const before = JSON.stringify(out.plan);
+    assemble(out, { chest_press_m: 50 });
+    assert.equal(JSON.stringify(out.plan), before);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// 8.16 step 4: exercise notes, the STOP line and routine notes (DESIGN.md 10.1 to 10.3)
+
+const LABELS = ['DO', 'HOW', 'PROGRESS', 'SWAP'];
+const STOP_LINE = 'STOP: sharp, rising or lingering pain -> stop and swap.';
+const SWAP_NONE = 'SWAP: none fits your setup; ask when you run recalculate-plan.';
+const noteOf = (draft, session, slot) => {
+  const note = draft.draft.notes?.[session]?.[slot];
+  if (!note) assert.fail(`draft.notes has no note for ${session} ${slot}`);
+  return note;
+};
+const linesOf = (note) => note.text.split('\n');
+const lineOf = (note, label) => linesOf(note).find((l) => l.startsWith(`${label}:`));
+const labelsOf = (note) => linesOf(note).map((l) => l.slice(0, l.indexOf(':')));
+
+/**
+ * 10.1's SWAP line for one baseline exercise: the entry's first available swap (same_stimulus_other_equipment first),
+ * then its first available joint_friendlier swap, the slot's alternatives filling in when fewer than two are found;
+ * "available" = passing the pool's catalog, equipment, must-exclude, ban, injury and health tests for the profile and
+ * not already in the session. Null where the rule leaves the second name open (the header).
+ */
+function expectedSwap(out, session, x) {
+  const inSession = new Set(session.exercises.map((y) => y.entryId));
+  const available = (id) => !inSession.has(id) && poolReasons(entryOf(id, out.db), out.profile, out.resolution).filter((r) => r !== 'beginner_skill').length === 0;
+  const swaps = entryOf(x.entryId, out.db).swaps.filter((w) => available(w.entryId));
+  const first = swaps.find((w) => w.reasons.includes('same_stimulus_other_equipment')) ?? swaps[0];
+  const second = swaps.find((w) => w !== first && w.reasons.includes('joint_friendlier'));
+  if (first !== undefined && second === undefined && swaps.some((w) => w !== first)) return null;
+  const names = [first, second].filter(Boolean).map((w) => w.entryId);
+  const filled = [];
+  for (const id of x.alternatives) {
+    if (names.length >= 2) break;
+    if (!names.includes(id) && available(id)) {
+      names.push(id);
+      filled.push(id);
+    }
+  }
+  const line = names.length === 0 ? SWAP_NONE : `SWAP: ${names.map((id) => entryOf(id, out.db).hevy.title).join(' / ')}`;
+  const skipped = entryOf(x.entryId, out.db).swaps.some((w) => inSession.has(w.entryId));
+  return { line, names, filled, skipped };
+}
+
+describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
+  const personas = [P1, P2, P3];
+
+  test('every note holds exactly DO, HOW, PROGRESS and SWAP in that order, STOP last on one note per routine, within the 400-character budget', () => {
+    const budget = RULES.get('notes.exerciseBudgetChars');
+    for (const o of personas) {
+      const out = generate(o);
+      const draft = assemble(out);
+      for (const s of out.plan.sessions) {
+        const placed = draft.draft.stop?.[s.key]?.slot;
+        assert.ok(s.exercises.some((x) => x.key === placed), `${s.key}: draft.stop names one of its slots`);
+        for (const x of s.exercises) {
+          const note = noteOf(draft, s.key, x.key);
+          const where = `${o.planType} ${s.key} ${x.key} ${x.entryId}`;
+          assert.deepEqual(labelsOf(note), x.key === placed ? [...LABELS, 'STOP'] : LABELS, where);
+          assert.equal(note.length, note.text.length, where);
+          assert.ok(note.text.length <= budget && note.overBudget === false, `${where}: ${note.text.length} characters`);
+          assert.ok(!note.text.includes('@') && !note.text.includes('synthetic test injury'), `${where}: no "@" and no profile text (H-LM-5, D-012)`);
+        }
+      }
+    }
+  });
+
+  test('the STOP line sits on each routine\'s first exercise, whose note has room for it (10.1 step 1), and nowhere else', () => {
+    for (const o of personas) {
+      const out = generate(o);
+      const draft = assemble(out);
+      for (const s of out.plan.sessions) {
+        const first = s.exercises[0].key;
+        assert.equal(draft.draft.stop[s.key].slot, first, `${o.planType} ${s.key}`);
+        assert.equal(linesOf(noteOf(draft, s.key, first)).at(-1), STOP_LINE, `${o.planType} ${s.key}`);
+        for (const x of s.exercises.slice(1)) assert.ok(!noteOf(draft, s.key, x.key).text.includes('STOP:'), `${s.key} ${x.key}`);
+      }
+    }
+  });
+
+  test('DO: sets x reps, the effort phrase, the rest always stated, and with an empty load the find-your-weight extra of the starting-load instruction', () => {
+    const out = generate(P1);
+    const draft = assemble(out, { chest_press_m: 50 });
+    // A0: the barbell RDL, linear 2 x 8, RIR 2-3, rest 120; no load: instruction reps floor((8 + 8) / 2) = 8, RIR 3.
+    assert.equal(lineOf(noteOf(draft, 'A', 'A0'), 'DO'), 'DO: 2 x 8, stop 2-3 reps before failure. Rest 2 min. Start light: find a weight for about 8 reps with 3 left.');
+    // A1: the hack squat, 2 x 8-12, rest 120; instruction reps floor(20 / 2) = 10.
+    assert.equal(lineOf(noteOf(draft, 'A', 'A1'), 'DO'), 'DO: 2 x 8-12, stop 2-3 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 3 left.');
+    // The chest press with its 50 kg load: no extra; its rest is the pair's round rest of 90 s.
+    const press = sessionOf(out.plan, 'A').exercises.find((x) => x.entryId === 'chest_press_m');
+    assert.equal(lineOf(noteOf(draft, 'A', press.key), 'DO'), `DO: ${workingSetsOf(press)} x 8-12, stop 2-3 reps before failure. Rest 1 min 30 s.`);
+    assert.equal(press.restSeconds, 90);
+  });
+
+  test('DO for a top set with back-off sets and for a duration: 10.1\'s top-set and seconds forms', () => {
+    const draft = assemble(generate(P2), { bench_bb: 80 });
+    const heavy = draft.prescription.sessions[0].slots[0];
+    const line = lineOf(noteOf(draft, 'A', heavy.key), 'DO');
+    assert.ok(line.startsWith('DO: 1 x 3-5 top set, then 3 x 5-6 lighter, stop '), line);
+    assert.ok(line.endsWith(' Rest 3 min.'), line);
+    // The plank (duration, no load): no starting-load result, so no find-your-weight extra (STR K3 gives one only for
+    // an empty weight). 10.1 prints the trunk range "30-45 s" while PRO 2.10 makes a duration track's time per set
+    // fixed (the low end, +5 s per success): either form is accepted here (a design conflict, reported).
+    const out = generate({ level: 'intermediate', goals: ['mass'], days: 1, planType: 'full_body', cap: 120, supersets: 'no', mustInclude: ['plank'] });
+    const plank = out.plan.sessions[0].exercises.find((x) => x.entryId === 'plank');
+    const loads = out.plan.sessions.flatMap((s) => s.exercises.filter((x) => x.entryId !== 'plank').map((x) => resultFor(x, null)));
+    const plankDraft = fn('assembleDraft')({ baseline: out.plan, loads, profile: out.profile, db: out.db, rules: out.rules, taxonomy: TAXONOMY, grids: GRIDS_KG, phrasebook: PHRASEBOOK, asOf: AS_OF, resolution: out.resolution });
+    const doLine = lineOf(noteOf(plankDraft, 'A', plank.key), 'DO');
+    assert.match(doLine, new RegExp(`^DO: ${workingSetsOf(plank)} x (30-45|30) s\\. Rest 1 min\\.$`));
+  });
+
+  test('HOW: the entry\'s setup and cues; at a reported region the entry\'s caution comes first (P2\'s barbell bench at shoulder stress 2)', () => {
+    const p1 = assemble(generate(P1));
+    const rdl = entryOf('rdl_bb');
+    assert.equal(lineOf(noteOf(p1, 'A', 'A0'), 'HOW'), `HOW: ${rdl.note.setup}. ${rdl.note.cues.join('. ')}.`);
+    const p2 = assemble(generate(P2));
+    const bench = entryOf('bench_bb');
+    const how = lineOf(noteOf(p2, 'A', p2.prescription.sessions[0].slots[0].key), 'HOW');
+    const caution = bench.cautions.find((c) => c.region === 'shoulder').noteText;
+    assert.ok(how.startsWith(`HOW: ${caution}`), how);
+    assert.ok(how.endsWith(`${bench.note.setup}. ${bench.note.cues.join('. ')}.`), how);
+  });
+
+  test('PROGRESS: the track\'s real next step in the exercise\'s unit (double, linear, week-one calibration)', () => {
+    const out = generate(P1);
+    const press = sessionOf(out.plan, 'A').exercises.find((x) => x.entryId === 'chest_press_m').key;
+    // 50 kg on the machine grid (5 kg steps): top(50) = 12 (the track test above); high confidence: the double line.
+    const high = assemble(out, { chest_press_m: 50, rdl_bb: 60 });
+    assert.equal(lineOf(noteOf(high, 'A', press), 'PROGRESS'), 'PROGRESS: all sets at 12 -> add 5 kg, restart at 8.');
+    // The barbell RDL at 60 kg, linear (one 2.5 kg step).
+    assert.equal(lineOf(noteOf(high, 'A', 'A0'), 'PROGRESS'), 'PROGRESS: all sets at 8 -> add 2.5 kg next time.');
+    // Medium confidence with the K3 calibrate instruction: the week-one calibration line.
+    const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 3, step: 5 };
+    const medium = assemble(out, { chest_press_m: { value: 50, unit: 'kg', confidence: 'medium', instruction } });
+    assert.equal(lineOf(noteOf(medium, 'A', press), 'PROGRESS'), 'PROGRESS: week 1 = calibration: set 1 over 12 -> add 5 kg; under 8 -> drop 5 kg.');
+    assert.deepEqual(medium.draft.loads.find((l) => l.slot === press).instruction, instruction, 'draft.loads carries the instruction');
+  });
+
+  test('SWAP: two available swaps by 10.1\'s rule, a swap already in the session skipped, the alternatives filling in, one name or none', () => {
+    const seen = { skipped: 0, filled: 0, one: 0, none: 0, checked: 0 };
+    for (const o of personas) {
+      const out = generate(o);
+      const draft = assemble(out);
+      for (const s of out.plan.sessions) {
+        for (const x of s.exercises) {
+          const want = expectedSwap(out, s, x);
+          if (want === null) continue;
+          seen.checked += 1;
+          if (want.skipped) seen.skipped += 1;
+          if (want.filled.length > 0) seen.filled += 1;
+          if (want.names.length === 1) seen.one += 1;
+          if (want.names.length === 0) {
+            seen.none += 1;
+            const info = draft.draft.findings.filter((f) => f.severity === 'info' && scopeOf(f).slot === x.key);
+            assert.ok(info.length > 0, `${s.key} ${x.key}: "none fits" is an info finding`);
+          }
+          assert.equal(lineOf(noteOf(draft, s.key, x.key), 'SWAP'), want.line, `${o.planType} ${s.key} ${x.key} ${x.entryId}`);
+        }
+      }
+    }
+    for (const [kind, n] of Object.entries(seen)) assert.ok(n > 0, `the personas exercise the case "${kind}" (${JSON.stringify(seen)})`);
+  });
+});
+
+describe('8.16 step 4: the routine notes (DESIGN.md 10.3)', () => {
+  const tail = ['Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.', 'General guidance, not medical advice.'];
+
+  test('a full-body plan without warm-up sets: the plan name and version, the warm-up line, "Just do the next session."', () => {
+    const draft = assemble(generate(P1));
+    for (const key of ['A', 'B', 'C']) {
+      const note = draft.draft.routineNotes[key];
+      assert.deepEqual(note.lines, ['Test Plan v1.', 'Warm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.', 'Missed a day? Just do the next session.', ...tail], key);
+      assert.equal(note.text, note.lines.join('\n'));
+      assert.ok(note.text.length <= RULES.get('notes.routineBudgetChars') && note.overBudget === false);
+    }
+  });
+
+  test('a split with warm-up sets in the routine: "ramp sets are in the routine" and "Do the next session in order."', () => {
+    // A plan name sharing no word with the profile's own text (10.7), so the first line is the name.
+    const draft = assemble(generate({ ...P2, planName: 'Bench Block' }));
+    for (const key of ['A', 'B', 'C', 'D']) {
+      assert.deepEqual(draft.draft.routineNotes[key].lines, ['Bench Block v1.', 'Warm-up: 5 min easy; ramp sets are in the routine.', 'Missed a day? Do the next session in order.', ...tail], key);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// 8.16 step 4 and 8.5: warm-up loads; 8.4: units
+
+const benchSlots = (draft) => {
+  const slots = draft.prescription.sessions.flatMap((s) => s.slots).filter((x) => x.entryId === 'bench_bb');
+  return { heavy: slots.find((x) => x.scheme === 'top_backoff'), volume: slots.find((x) => x.scheme === 'double') };
+};
+const rampsOf = (draft, slot) => {
+  const ramps = draft.draft.warmupLoads?.[slot.key];
+  if (!Array.isArray(ramps)) assert.fail(`draft.warmupLoads has no ramp list for ${slot.key}`);
+  return ramps.map((w) => [w.reps, w.loadPct, w.load]);
+};
+
+describe('warm-up loads (DESIGN.md 8.5)', () => {
+  test('ramp loads are floorG(grid, pct x working load): the heavy bench at 80 kg ramps 40, 55 and 67.5 kg; the volume bench 40 and 55 kg', () => {
+    // 50 % of 80 = 40 -> 40; 70 % = 56 -> 55 (20 + 2.5 x 14); 85 % = 68 -> 67.5 (20 + 2.5 x 19). Loads in C.
+    const draft = assemble(generate(P2), { bench_bb: 80 });
+    const { heavy, volume } = benchSlots(draft);
+    assert.deepEqual(rampsOf(draft, heavy), [[8, 50, 4000], [5, 70, 5500], [3, 85, 6750]]);
+    assert.deepEqual(rampsOf(draft, volume), [[8, 50, 4000], [5, 70, 5500]]);
+  });
+
+  test('below the grid minimum a ramp takes the minimum (the empty bar), and ramps that round to one load merge into the first', () => {
+    // 25 kg: 12.5 -> 20 (the bar), 17.5 -> 20 (merged), 21.25 -> 20 (merged); 20 < 25, so the one ramp stays.
+    const { heavy } = benchSlots(assemble(generate(P2), { bench_bb: 25 }));
+    assert.deepEqual(rampsOf(assemble(generate(P2), { bench_bb: 25 }), heavy), [[8, 50, 2000]]);
+  });
+
+  test('a ramp load equal to the working load is dropped: a 20 kg bench (the bar) has no ramp left', () => {
+    const draft = assemble(generate(P2), { bench_bb: 20 });
+    assert.deepEqual(rampsOf(draft, benchSlots(draft).heavy), []);
+  });
+
+  test('a calibrating track (no working load) keeps its ramp sets with an empty load', () => {
+    const out = generate(P2);
+    const draft = assemble(out);
+    let seen = 0;
+    for (const slot of draft.prescription.sessions.flatMap((s) => s.slots)) {
+      if (slot.warmups.length === 0) continue;
+      seen += 1;
+      assert.deepEqual(rampsOf(draft, slot), slot.warmups.map((w) => [w.reps, w.loadPct, null]), slot.key);
+    }
+    assert.ok(seen >= 2, 'persona 2 has warm-up sets');
+  });
+
+  test('every ramp load lies on the track\'s grid and below its working load', () => {
+    const draft = assemble(generate(P2), { bench_bb: 82.5, squat_bb: 100, deadlift_bb: 140, rdl_bb: 90 });
+    for (const slot of draft.prescription.sessions.flatMap((s) => s.slots)) {
+      if (slot.warmups.length === 0) continue;
+      const track = trackOf(draft, slot);
+      for (const [, , load] of rampsOf(draft, slot)) {
+        if (load === null) continue;
+        assert.ok(load < track.rx.load, `${slot.key}: ${load} below ${track.rx.load}`);
+        assert.equal((load - track.grid.base) % track.grid.step, 0, `${slot.key}: ${load} on the grid`);
+      }
+    }
+  });
+});
+
+describe('units (DESIGN.md 8.4): a pound plan and a mixed-unit plan', () => {
+  test('a pound profile: tracks in lb on the pound grids; the heavy bench at 185 lb ramps 90, 125 and 155 lb', () => {
+    // 50 % of 185 = 92.5 -> 90 (45 + 5 x 9); 70 % = 129.5 -> 125; 85 % = 157.25 -> 155. C = hundredths of a pound.
+    const out = generate({ ...P2, unit: 'lb' });
+    const draft = assemble(out, { bench_bb: { value: 185, unit: 'lb' } }, { grids: gridsIn('lb') });
+    const { heavy } = benchSlots(draft);
+    const track = trackOf(draft, heavy);
+    assert.equal(track.unit, 'lb');
+    assert.deepEqual(track.grid, gridFor('barbell', 'lb', null, RULES));
+    assert.equal(track.rx.load, 18500);
+    assert.deepEqual(rampsOf(draft, heavy), [[8, 50, 9000], [5, 70, 12500], [3, 85, 15500]]);
+    for (const t of Object.values(draft.prescription.tracks)) assert.equal(t.unit, 'lb', t.trackId);
+  });
+
+  test('a pound profile: the chest press at 110 lb (10 lb steps) shows 8-12 and progresses by 10 lb', () => {
+    // top(110) = max(12, ceil((120 x 40 - 110 x 32) / 110)) = max(12, ceil(11.6)) = 12.
+    const out = generate({ ...P1, unit: 'lb' });
+    const draft = assemble(out, { chest_press_m: { value: 110, unit: 'lb' } }, { grids: gridsIn('lb') });
+    const press = sessionOf(out.plan, 'A').exercises.find((x) => x.entryId === 'chest_press_m').key;
+    const track = trackFor(draft, 'chest_press_m');
+    assert.deepEqual([track.unit, track.rx.load, track.rx.repRange], ['lb', 11000, [8, 12]]);
+    assert.equal(lineOf(noteOf(draft, 'A', press), 'PROGRESS'), 'PROGRESS: all sets at 12 -> add 10 lb, restart at 8.');
+    assert.equal(draft.draft.loads.find((l) => l.slot === press).unit, 'lb');
+  });
+
+  test('a kg account with one exercise logged in lb: that exercise\'s tracks are in lb on the pound grid, every other in kg', () => {
+    const profile = makeMixedProfile();
+    const out = generate({ profile });
+    const draft = assemble(out, { chest_press_m: { value: 110, unit: 'lb' }, rdl_bb: 60 });
+    for (const t of Object.values(draft.prescription.tracks)) assert.equal(t.unit, t.entryId === 'chest_press_m' ? 'lb' : 'kg', t.trackId);
+    const press = trackFor(draft, 'chest_press_m');
+    assert.deepEqual(press.grid, gridFor('machine', 'lb', null, RULES));
+    assert.equal(press.rx.load, 11000);
+    const rdl = trackFor(draft, 'rdl_bb');
+    assert.deepEqual([rdl.unit, rdl.rx.load], ['kg', 6000]);
+    const a = sessionOf(out.plan, 'A');
+    const pressKey = a.exercises.find((x) => x.entryId === 'chest_press_m').key;
+    assert.equal(lineOf(noteOf(draft, 'A', pressKey), 'PROGRESS'), 'PROGRESS: all sets at 12 -> add 10 lb, restart at 8.');
+    assert.equal(lineOf(noteOf(draft, 'A', 'A0'), 'PROGRESS'), 'PROGRESS: all sets at 8 -> add 2.5 kg next time.');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// 8.16 step 4: the validator, the stamp and the self-check (generator.md 2.14, test list item 39; DESIGN.md 4.11, 9)
+
+const validatorCtx = (out) => ({ profile: out.profile, db: out.db, rules: out.rules, taxonomy: TAXONOMY, resolution: out.resolution, phrasebook: null, mode: 'build' });
+
+describe('the validator and the stamp (DESIGN.md 8.16 step 4, section 9)', () => {
+  for (const [name, o] of [['persona 1 with both arm floors accepted', P1_OK], ['persona 3', P3]]) {
+    test(`${name}: the stamped draft passes validatePlan again, with the same stamp; stampMatches holds and fails once the plan or the profile changes`, () => {
+      const out = generate(o);
+      assert.equal(out.plan.status, 'ok');
+      const draft = assemble(out);
+      const ctx = validatorCtx(out);
+      const result = validatePlan(draft.prescription, ctx);
+      assert.deepEqual(result.blocking, []);
+      assert.equal(result.passed, true);
+      assert.equal(result.stamp.planSha256, draft.validation.planSha256);
+      assert.equal(result.stamp.inputsSha256, draft.validation.inputsSha256);
+      const plan = { prescription: draft.prescription, validation: draft.validation };
+      assert.equal(stampMatches(plan, ctx), true);
+      const edited = structuredClone(plan);
+      edited.prescription.sessions[0].slots[0].restSeconds += 15;
+      assert.equal(stampMatches(edited, ctx), false, 'an edited prescription');
+      assert.equal(stampMatches(plan, { ...ctx, profile: { ...ctx.profile, sessionCapMin: ctx.profile.sessionCapMin + 5 } }), false, 'a changed profile');
+    });
+
+    test(`${name}: every routine note of the stamped draft opens with the plan name the validator accepted`, () => {
+      // C14 checks the plan name in build mode (10.7), so a stamped draft's name holds no personal marker of the
+      // profile, and 10.3 prints "Plan v{n}." only for a name that does.
+      const out = generate(o);
+      const draft = assemble(out);
+      assert.equal(draft.draft.validation.passed, true);
+      for (const s of draft.prescription.sessions) assert.equal(draft.draft.routineNotes[s.key].lines[0], `${out.profile.planName} v1.`, s.key);
+    });
+  }
+});
+
+describe('GENERATOR_SELF_CHECK on a deliberately corrupted ok plan (generator.md 2.14, test list item 39; DESIGN.md 4.11 Throws)', () => {
+  const expectSelfCheck = (run, label) =>
+    assert.throws(run, (error) => {
+      assert.equal(error?.code, 'GENERATOR_SELF_CHECK', `${label}: ${error?.code} ${error?.message}`);
+      return true;
+    }, label);
+
+  test('an ok baseline whose hamstring exercises were removed (the validator finds hamstrings at zero, C7)', () => {
+    const out = generate(P1_OK);
+    assert.equal(out.plan.status, 'ok');
+    const plan = structuredClone(out.plan);
+    for (const s of plan.sessions) s.exercises = s.exercises.filter((x) => !entryOf(x.entryId).muscles.primary.includes('hamstrings'));
+    plan.exerciseCount.perSession = Object.fromEntries(plan.sessions.map((s) => [s.key, s.exercises.length]));
+    expectSelfCheck(() => assemble({ ...out, plan }), 'hamstrings removed');
+  });
+
+  test('an ok baseline whose session A is pushed past its budget by a longer rest inside its range (the validator\'s C5)', () => {
+    // A is at its 2,520 s budget exactly (6.11 as recomputed); the RDL's rest 120 -> 150 (its default, inside the
+    // compound range 120-180) adds 30 s: 2,550 s. The plan still claims ok and 2,520 s.
+    const out = generate(P1_OK);
+    const plan = structuredClone(out.plan);
+    const a = sessionOf(plan, 'A');
+    assert.equal(a.estimatedSec, 2520);
+    assert.deepEqual([a.exercises[0].entryId, a.exercises[0].restSeconds, a.exercises[0].supersetGroup], ['rdl_bb', 120, null]);
+    a.exercises[0].restSeconds = 150;
+    expectSelfCheck(() => assemble({ ...out, plan }), 'session A over its cap');
+  });
+
+  test('the uncorrupted ok baseline assembles without it, and a plan that is not ok is never self-checked', () => {
+    assert.doesNotThrow(() => assemble(generate(P1_OK)));
+    const out = generate(P1);
+    const plan = structuredClone(out.plan);
+    for (const s of plan.sessions) s.exercises = s.exercises.filter((x) => !entryOf(x.entryId).muscles.primary.includes('hamstrings'));
+    plan.exerciseCount.perSession = Object.fromEntries(plan.sessions.map((s) => [s.key, s.exercises.length]));
+    const draft = assemble({ ...out, plan });
+    assert.equal(draft.draft.validation.passed, false, 'the validator still blocks it');
+    assert.ok(draft.draft.findings.some((f) => f.code === 'MUSCLE_ZERO' && scopeOf(f).muscle === 'hamstrings'), 'MUSCLE_ZERO hamstrings');
+  });
+});

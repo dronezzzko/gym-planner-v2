@@ -1,0 +1,1815 @@
+import { createRequire } from 'node:module';
+import { canonicalJson, contentHash } from '../util/canonical.mjs';
+import { EngineError, fail } from '../util/errors.mjs';
+import { indexTaxonomy, isAvailable, loadClassFor, normType, repClassOf } from '../db/load.mjs';
+import { cToKg, hevyShows, isOnGrid, kgToC } from '../load/grid.mjs';
+import { topOfRange } from '../progress/decide.mjs';
+import { renderTrack } from '../progress/overlays.mjs';
+import { placeStopLine, renderExerciseNote, renderRoutineNote } from '../notes/render.mjs';
+import { findPersonal, personalMarkers, phrasesNeeded } from '../notes/phrasebook.mjs';
+import { budgetSec, sessionSec, snapRest } from './time.mjs';
+import { checkedMuscles, countWeek, fullBodyCheck } from './volume.mjs';
+import { LEVEL, analysePool, compareKeys, deriveProfileFlags, injuryModification, isMedical, selectionKey, stressAt } from './select.mjs';
+import { KIND_LABELS } from './structure.mjs';
+import { competing, sharedJointStress } from './layout.mjs';
+
+/**
+ * The plan validator (DESIGN.md 4.12 and section 9; BRIEF §11 "Plan validator"): every metric is recomputed from the
+ * plan itself with the shared modules (grids 4.7, volume 4.9, time 4.10, the pool of [GEN 2.2], the note renderer of
+ * 4.18), never taken from the generator; every check C1 to C27 is applied, each failure is a finding with its exact
+ * scope and a plain-language line in `blocking`, and a passing plan is stamped. Pure: no clock, no I/O; the inputs
+ * are never changed.
+ *
+ * @typedef {import('../rules/load.mjs').Rules} Rules
+ * @typedef {{code: string, severity: 'block' | 'decision' | 'tradeoff' | 'info', scope: Record<string, any>,
+ *   params: Record<string, any>, accepted: boolean}} Finding
+ * @typedef {{planSha256: string, inputsSha256: string, validatorVersion: string, rulesVersion: string | null,
+ *   databaseVersion: string | null}} StampFields
+ * @typedef {StampFields & {passed: true, at: string | null}} Stamp
+ * @typedef {{passed: boolean, findings: Finding[], blocking: string[], stamp: Stamp | null}} ValidationResult
+ */
+
+export const VALIDATOR_VERSION = '1.0.0';
+
+const require = createRequire(import.meta.url);
+const EN = require('../../data/notes/en.json');
+
+const MODES = new Set(['build', 'recalc', 'rollback']);
+const AVAILABLE = new Set(['available', 'available_unverified']);
+const SEVERITY_RANK = { block: 0, decision: 1, tradeoff: 2, info: 3 };
+const SCOPE_ORDER = ['session', 'slot', 'slots', 'pair', 'muscle', 'group', 'anchor', 'check', 'entryId', 'trackId', 'phrase'];
+// H-LM-4: a free account holds at most 4 routines; H-LM-3: a routine holds at most 150 sets, warm-ups included.
+const FREE_ROUTINE_LIMIT = 4;
+const ROUTINE_SET_LIMIT = 150;
+const TITLE_MAX_CHARS = 100;
+const ANCHOR_OF_SLOT = { knee_dominant: 'knee', hip_dominant: 'hip', upper_push: 'push', upper_pull: 'pull' };
+const REP_TYPES = new Set(['weight_reps', 'reps_only', 'bodyweight_weighted', 'bodyweight_assisted']);
+const CARRY_TYPES = new Set(['short_distance_weight', 'weight_duration']);
+const REP_METHODS = new Set(['linear', 'top_backoff', 'double']);
+const HYPERTROPHY_METHODS = new Set(['double', 'duration']);
+const STABLE_CLASSES = new Set(['machine', 'smith', 'cable']);
+const UNITS = new Set(['kg', 'lb']);
+const NOTE_LABELS = ['DO', 'HOW', 'PROGRESS', 'SWAP'];
+const STOP_LABEL = 'STOP';
+const CARRIED = ['HOW', 'SWAP'];
+const SAME_STIMULUS = 'same_stimulus_other_equipment';
+const JOINT_FRIENDLIER = 'joint_friendlier';
+const LINE_BREAK = /[\r\n\p{Zl}\p{Zp}]/u;
+const TOLERANCE = 1e-9;
+const C_PER_UNIT = 100;
+
+/**
+ * Validates a plan (DESIGN.md 4.12, section 9). `decision` findings are relaxed only by an accepted decision with the
+ * same code and an equal scope (canonical JSON), C5's cap only through an accepted `CAP_OVERRIDE` value; `block`
+ * findings are never relaxed. In recalc and rollback mode the notes are measured as the note step writes them: a
+ * stored HOW or SWAP line (`pushed[session].generatedLines`) is carried while no trigger of 10.6 renders it again
+ * (the exercise changed, the recorded caution ids differ from the slot's, a recorded swap no longer passes the pool,
+ * or `ctx.refreshNotes`), and a line named in `userOwned` is not counted (10.2).
+ * @param {object} plan a Prescription `{sessions, tracks, overlays, planState}`, or a DraftPlan or Plan holding one in
+ *   `prescription` (a DraftPlan's `draft.loads[].instruction` gives the week-one note instructions; a Plan's
+ *   `header.noteVersion` the routine-note version)
+ * @param {object} ctx
+ * @param {object} ctx.profile the Profile (6c) the plan is checked against
+ * @param {object} ctx.db the Database (`entries` a Map, or an array)
+ * @param {Rules} ctx.rules
+ * @param {object} ctx.taxonomy the taxonomy (loaded or raw)
+ * @param {object} ctx.resolution the catalog resolution [TAX 4.4] (`entries`, `templateToEntry`)
+ * @param {{isPro: boolean}} [ctx.account] absent in local-only mode (C20 then does not apply)
+ * @param {object | null} ctx.phrasebook the plan's translated phrasebook, null for English
+ * @param {number} [ctx.retiredCount] the other routines already in the account (C20; the preview supplies it)
+ * @param {'build' | 'recalc' | 'rollback'} ctx.mode
+ * @param {Record<string, object>} [ctx.pushed] the head's `runtime.pushed` (recalc and rollback)
+ * @param {Record<string, Record<string, ('HOW' | 'SWAP')[]>>} [ctx.userOwned] the run's `userOwnedLabels` per slot
+ * @param {boolean} [ctx.refreshNotes] the run renders every HOW and SWAP again (`REFRESH_NOTES`, a new language)
+ * @param {number} [ctx.noteVersion] the routine-note version label (default: the plan header's, else 1)
+ * @param {{templates: object[]}} [ctx.catalog] the synced catalog, needed for a slot outside the database (C1)
+ * @param {{overrides?: object, entries?: object, aliases?: object}} [ctx.links] the user's links (anatomy overrides)
+ * @param {string} [ctx.runAt] the instant written as the stamp's `at` (else `asOf` at midnight UTC, else null)
+ * @param {string} [ctx.asOf]
+ * @returns {ValidationResult}
+ * @throws {EngineError} INPUT_INVALID: a context without a known mode, profile, rules, database, taxonomy or
+ *   resolution; a plan without its sessions and tracks; a profile whose experience, schedule, cap or exercise count
+ *   cannot be read; an unknown equipment item, injury region, muscle or neglected group in the profile.
+ *   RULES_INVALID: a rules file whose `rest.grid` holds no usable value. NON_FINITE_NUMBER: a passing prescription
+ *   holding a non-finite number, which has no content hash for the stamp. Problems in the plan itself are findings.
+ */
+export function validatePlan(plan, ctx) {
+  const V = contextOf(plan, ctx);
+  const sink = findingSink();
+  checkDerivedFields(V, sink);
+  checkTrainingDays(V, sink);
+  checkFreeAccount(V, sink);
+  checkPlanName(V, sink);
+  checkSlotKeys(V, sink);
+  for (const s of V.active) {
+    checkRoutineTitle(V, s, sink);
+    for (const x of s.items) checkSlot(V, s, x, sink);
+    checkSupersets(V, s, sink);
+    checkSessionTime(V, s, sink);
+    checkSetTotal(V, s, sink);
+    checkExerciseCount(V, s, sink);
+    checkOrder(V, s, sink);
+  }
+  for (const t of V.checkedTracks) checkTrack(V, t, sink);
+  checkVolume(V, sink);
+  checkMustIncludes(V, sink);
+  checkNotes(V, sink);
+  checkPhrasebook(V, sink);
+  return resultOf(V, ctx, sink);
+}
+
+/**
+ * The inputs hash of the stamp (DESIGN.md 4.12, section 9 "Stamp"): `contentHash` of the profile, the rules and
+ * database hashes, the taxonomy version, the phrasebook hash and `isPro`. The resolution of the plan's own templates
+ * is not part of the hash, because this signature receives no plan; `stampMatches` checks it slot by slot against the
+ * current resolution (and, for a slot outside the database, the synced catalog) instead, so a re-synced catalog
+ * invalidates a stamp only through a template of the plan, never through one a SWAP line names.
+ * @param {object} ctx the validator's context (missing parts hash as null)
+ * @returns {string} `sha256:<hex>`
+ */
+export function inputsHash(ctx) {
+  const c = isObject(ctx) ? ctx : {};
+  return contentHash({
+    profile: isObject(c.profile) ? c.profile : null,
+    rulesHash: typeof c.rules?.hash === 'string' ? c.rules.hash : null,
+    databaseHash: typeof c.db?.hash === 'string' ? c.db.hash : null,
+    taxonomyVersion: typeof c.taxonomy?.taxonomyVersion === 'string' ? c.taxonomy.taxonomyVersion : null,
+    phrasebookHash: phrasebookHash(c.phrasebook),
+    isPro: typeof c.account?.isPro === 'boolean' ? c.account.isPro : null,
+  });
+}
+
+/**
+ * The stamp's checked fields for a prescription (DESIGN.md 4.12): its content hash, `inputsHash(ctx)` and the
+ * validator, rules and database versions. A passing `validatePlan` adds `passed: true` and `at`.
+ * @param {object} prescription the Prescription (a DraftPlan or Plan is read through its `prescription`)
+ * @param {object} ctx the validator's context
+ * @returns {StampFields}
+ */
+export function stampFor(prescription, ctx) {
+  const p = isObject(prescription) && isObject(prescription.prescription) ? prescription.prescription : prescription;
+  return {
+    planSha256: contentHash(p),
+    inputsSha256: inputsHash(ctx),
+    validatorVersion: VALIDATOR_VERSION,
+    rulesVersion: typeof ctx?.rules?.version === 'string' ? ctx.rules.version : null,
+    databaseVersion: typeof ctx?.db?.version === 'string' ? ctx.db.version : null,
+  };
+}
+
+/**
+ * Whether a plan's stamp still holds (DESIGN.md 4.12, section 9): a passing stamp whose `planSha256` is the hash of
+ * the plan's prescription and whose `inputsSha256` is `inputsHash(ctx)` of the current profile, rules, database,
+ * taxonomy, phrasebook and account, while every slot of an active session still resolves, in the current resolution,
+ * to the template it holds (status available, or available_unverified in local-only mode), and every slot outside the
+ * database still has its template, with the slot's type, in the synced catalog (C1).
+ * @param {object} plan the Plan (6c): `prescription` and `validation`
+ * @param {object} ctx the validator's context with the current inputs (`catalog` for a slot outside the database)
+ * @returns {boolean} false for a plan without a stamp, or any mismatch
+ */
+export function stampMatches(plan, ctx) {
+  if (!isObject(plan) || !isObject(plan.validation) || plan.validation.passed !== true) return false;
+  const prescription = plan.prescription;
+  if (!isObject(prescription) || !Array.isArray(prescription.sessions)) return false;
+  let planHash;
+  let inputs;
+  try {
+    planHash = contentHash(prescription);
+    inputs = inputsHash(ctx);
+  } catch (error) {
+    if (error instanceof EngineError) return false;
+    throw error;
+  }
+  if (plan.validation.planSha256 !== planHash || plan.validation.inputsSha256 !== inputs) return false;
+  const entries = isObject(ctx?.resolution?.entries) ? ctx.resolution.entries : null;
+  const catalog = new Map(listOf(ctx?.catalog?.templates).filter((t) => isObject(t) && typeof t.id === 'string').map((t) => [t.id, t]));
+  let ix = null;
+  for (const session of prescription.sessions) {
+    if (!isObject(session) || session.status === 'retired') continue;
+    for (const slot of listOf(session.slots)) {
+      if (!isObject(slot)) continue;
+      if (slot.entryId !== null && slot.entryId !== undefined) {
+        const res = entries === null || typeof slot.entryId !== 'string' ? null : entries[slot.entryId];
+        if (!isObject(res) || !AVAILABLE.has(res.status) || res.templateId !== slot.templateId) return false;
+        continue;
+      }
+      const template = catalog.get(slot.templateId);
+      ix ??= indexTaxonomy(ctx?.taxonomy);
+      if (template === undefined || normType(template.type, ix) !== normType(slot.templateType, ix)) return false;
+    }
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Context
+
+function contextOf(plan, ctx) {
+  if (!isObject(ctx)) invalid('validatePlan needs its context: {profile, db, rules, taxonomy, resolution, phrasebook, mode, ...}.');
+  if (!MODES.has(ctx.mode)) invalid(`The validator runs in mode "build", "recalc" or "rollback", not ${describe(ctx.mode)}.`);
+  const prescription = isObject(plan) && isObject(plan.prescription) ? plan.prescription : plan;
+  if (!isObject(prescription) || !Array.isArray(prescription.sessions) || !isObject(prescription.tracks)) {
+    invalid('The plan to validate needs its prescription: a list of sessions and the tracks record.');
+  }
+  const { profile, rules: R, taxonomy, resolution } = ctx;
+  if (!isObject(profile)) invalid('The validator needs the profile the plan is checked against.');
+  if (!isObject(R) || typeof R.get !== 'function') invalid('The validator needs the Rules object of the rules file.');
+  if (!isObject(taxonomy)) invalid('The validator needs the taxonomy.');
+  if (!isObject(resolution) || !isObject(resolution.entries)) invalid('The validator needs the catalog resolution of the database entries.');
+  const db = databaseOf(ctx.db);
+  const ix = indexTaxonomy(taxonomy);
+  const experience = profile.experience?.confirmed;
+  const bands = R.get('volume.bands');
+  if (typeof experience !== 'string' || !isObject(bands) || !Array.isArray(bands[experience])) {
+    invalid(`The profile's confirmed experience ${describe(experience)} has no volume band in the rules file.`);
+  }
+  if (!Number.isInteger(profile.schedule?.days) || profile.schedule.days < 1) invalid('The profile needs its training days, a whole number of 1 or more.');
+  if (!isFiniteNumber(profile.sessionCapMin) || profile.sessionCapMin <= 0) invalid('The profile needs its session cap in minutes.');
+  const N = profile.exercisesPerSession;
+  if (!(N === 'auto' || (Number.isInteger(N) && N >= 1))) invalid('The profile\'s exercise count must be "auto" or a whole number of 1 or more.');
+
+  const pool = analysePool({ profile, db, rules: R, taxonomy, resolution });
+  const flags = pool.flags ?? deriveProfileFlags(profile);
+  const reasons = flags.conservative.reasons;
+  const medical = isMedical(reasons);
+  const returning = profile.experience?.returning === true;
+  let bandLevel = returning ? R.get('volume.returningBandLevel') : experience;
+  if (medical) bandLevel = R.get('volume.conservative').medicalBandLevel;
+
+  const decisions = listOf(profile.acceptedDecisions).filter(isObject);
+  const isAccepted = (code, scope) => decisions.some((d) => d.code === code && canonicalJson(d.scope ?? {}) === canonicalJson(scope));
+  const override = decisions.find((d) => d.code === 'CAP_OVERRIDE' && canonicalJson(d.scope ?? {}) === '{}' && isFiniteNumber(d.value) && d.value > 0);
+  const capMin = override ? override.value : profile.sessionCapMin;
+
+  const sessions = prescription.sessions.map((session, index) => sessionOf(session, index, prescription, db));
+  const active = sessions.filter((s) => s.session.status !== 'retired');
+  const overlays = isObject(prescription.overlays) ? Object.values(prescription.overlays) : [];
+  const phrasebook = isObject(ctx.phrasebook) ? ctx.phrasebook : null;
+  const bodyweightKg = isFiniteNumber(profile.bodyweight?.kg) && profile.bodyweight.kg > 0 ? profile.bodyweight.kg : null;
+
+  const V = {
+    mode: ctx.mode,
+    plan,
+    prescription,
+    profile,
+    R,
+    db,
+    taxonomy,
+    ix,
+    resolution,
+    pool,
+    flags,
+    level: experience,
+    beginner: experience === 'beginner',
+    conservative: flags.conservative.value === true,
+    medical,
+    healthLimited: flags.health.flag === true || reasons.includes('minor'),
+    bandLevel,
+    isAccepted,
+    capMin,
+    sessions,
+    active,
+    overlays,
+    phrasebook,
+    bodyweightKg,
+    isPro: typeof ctx.account?.isPro === 'boolean' ? ctx.account.isPro : null,
+    retiredCount: Number.isInteger(ctx.retiredCount) && ctx.retiredCount >= 0 ? ctx.retiredCount : 0,
+    pushed: isObject(ctx.pushed) ? ctx.pushed : {},
+    userOwned: isObject(ctx.userOwned) ? ctx.userOwned : {},
+    refreshNotes: ctx.refreshNotes === true,
+    catalog: isObject(ctx.catalog) ? ctx.catalog : null,
+    links: isObject(ctx.links) ? ctx.links : null,
+    noteVersion: noteVersionOf(plan, ctx),
+    instructions: instructionsOf(plan),
+    text: textRules(R),
+    fullBodyPlan: active.length > 0 && active.every((s) => s.session.kind === 'FB'),
+    nonTraining: new Set(listOf(taxonomy.hevy?.nonTrainingTemplates)),
+    markersCache: null,
+    notePhrasebook: phrasebook,
+    tracks: new Map(),
+    checkedTracks: [],
+  };
+  V.notePhrasebook = phrasebookForNotes(V);
+  indexTracks(V);
+  return V;
+}
+
+// 10.7: after a later report a stored phrase that names a reported region its source does not concern is dropped,
+// so the notes that used it are rendered again in English (in build mode the phrasebook was checked when supplied,
+// and C14 checks it again below).
+function phrasebookForNotes(V) {
+  const pb = V.phrasebook;
+  if (V.mode === 'build' || !isObject(pb?.phrases)) return pb;
+  const markers = personalMarkers(V.profile, V.taxonomy, pb, V.db);
+  const regions = { phrases: markers.phrases.filter((ph) => typeof ph?.region === 'string'), freeTokens: new Set(), freeText: [] };
+  if (regions.phrases.length === 0) return pb;
+  const requests = new Map(phrasesNeeded({ prescription: V.prescription, profile: V.profile }, V.db, null).map((r) => [r.key, r]));
+  const dropped = {};
+  if (Array.isArray(pb.dropped)) for (const key of pb.dropped) if (typeof key === 'string') dropped[key] = null;
+  if (isObject(pb.dropped)) Object.assign(dropped, pb.dropped);
+  let added = false;
+  for (const key of Object.keys(pb.phrases).sort(byCodeUnits)) {
+    const text = pb.phrases[key];
+    if (key.startsWith('region.') || typeof text !== 'string' || Object.hasOwn(dropped, key)) continue;
+    const concerns = listOf(requests.get(key)?.concerns);
+    if (findPersonal(text, regions, { phraseKey: key, concerns }).length > 0) {
+      dropped[key] = text;
+      added = true;
+    }
+  }
+  return added ? { ...pb, dropped } : pb;
+}
+
+function databaseOf(db) {
+  if (!isObject(db)) invalid('The validator needs the exercise database.');
+  if (db.entries instanceof Map) return db;
+  if (Array.isArray(db.entries)) {
+    const entries = new Map(db.entries.filter((e) => isObject(e) && typeof e.id === 'string').map((e) => [e.id, e]));
+    return { ...db, entries };
+  }
+  return invalid('The exercise database needs its entries (a Map or a list).');
+}
+
+function sessionOf(session, index, prescription, db) {
+  if (!isObject(session) || typeof session.key !== 'string' || !Array.isArray(session.slots)) {
+    invalid(`Session ${index + 1} of the plan needs a key and its list of slots.`);
+  }
+  const items = session.slots.map((slot, i) => {
+    if (!isObject(slot)) invalid(`Slot ${i + 1} of session ${session.key} is not an object.`);
+    const entry = typeof slot.entryId === 'string' ? (db.entries.get(slot.entryId) ?? null) : null;
+    const track = typeof slot.trackId === 'string' && Object.hasOwn(prescription.tracks, slot.trackId) ? prescription.tracks[slot.trackId] : null;
+    return { slot, key: slot.key, index: i, entry, track, managed: slot.managed !== false };
+  });
+  return { session, key: session.key, index, kind: session.kind, items };
+}
+
+function indexTracks(V) {
+  for (const s of V.active) {
+    for (const x of s.items) {
+      const id = x.slot.trackId;
+      if (!usableTrack(x.track) || V.tracks.has(id)) continue;
+      const anatomy = anatomyOf(V, x.entry, x.slot.templateId);
+      V.tracks.set(id, { trackId: id, track: x.track, entry: x.entry, anatomy, rendered: renderedOf(V, x.track, x.entry), slots: [], managed: false });
+    }
+  }
+  for (const s of V.active) {
+    for (const x of s.items) {
+      const t = V.tracks.get(x.slot.trackId);
+      if (t === undefined || !usableTrack(x.track)) continue;
+      t.slots.push({ session: s, item: x });
+      if (x.managed) t.managed = true;
+    }
+  }
+  V.checkedTracks = [...V.tracks.values()].filter((t) => t.managed).sort((a, b) => byCodeUnits(a.trackId, b.trackId));
+}
+
+function usableTrack(track) {
+  return isObject(track) && isObject(track.rx) && isObject(track.base);
+}
+
+// 8.11: a slot outside the database takes its movement pattern and primary muscles from the user's confirmed anatomy
+// override, which sets its rep class (C18, C23) and rest class (C16); null when it has none.
+function anatomyOf(V, entry, templateId) {
+  if (entry !== null && entry !== undefined) return entry;
+  const override = typeof templateId === 'string' ? V.links?.overrides?.[templateId] : undefined;
+  if (!isObject(override) || typeof override.pattern !== 'string') return null;
+  return { movementPattern: override.pattern, muscles: { primary: listOf(override.primary) } };
+}
+
+function renderedOf(V, track, entry) {
+  try {
+    return { rx: renderTrack(track, V.overlays, V.R, { entry, bodyweightC: bodyweightC(V, track.unit) }), error: null };
+  } catch (error) {
+    if (error instanceof EngineError || error instanceof TypeError || error instanceof RangeError) return { rx: null, error: messageOf(error) };
+    throw error;
+  }
+}
+
+function bodyweightC(V, unit) {
+  if (V.bodyweightKg === null || !UNITS.has(unit)) return null;
+  return kgToC(V.bodyweightKg, unit, V.R);
+}
+
+function noteVersionOf(plan, ctx) {
+  if (Number.isInteger(ctx.noteVersion) && ctx.noteVersion >= 1) return ctx.noteVersion;
+  const header = isObject(plan) ? plan.header : null;
+  return Number.isInteger(header?.noteVersion) && header.noteVersion >= 1 ? header.noteVersion : 1;
+}
+
+function instructionsOf(plan) {
+  const out = new Map();
+  const loads = isObject(plan) && isObject(plan.draft) ? listOf(plan.draft.loads) : [];
+  for (const load of loads) {
+    if (isObject(load) && typeof load.slot === 'string' && isObject(load.instruction)) out.set(load.slot, load.instruction);
+  }
+  return out;
+}
+
+function markersOf(V) {
+  if (V.markersCache === null) V.markersCache = personalMarkers(V.profile, V.taxonomy, V.phrasebook, V.db);
+  return V.markersCache;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Findings
+
+function findingSink() {
+  const list = [];
+  const messages = new Map();
+  const fixed = new Set();
+  return {
+    list,
+    messages,
+    fixed,
+    add(code, severity, scope, params, message, opts = {}) {
+      const id = `${code}|${canonicalJson(scope)}`;
+      if (messages.has(id)) return;
+      list.push({ code, severity, scope, params: jsonSafe(params), accepted: false });
+      messages.set(id, message);
+      if (opts.relaxable === false) fixed.add(id);
+    },
+  };
+}
+
+function resultOf(V, ctx, sink) {
+  const findings = sink.list.sort(compareFindings);
+  for (const f of findings) {
+    const id = `${f.code}|${canonicalJson(f.scope)}`;
+    f.accepted = f.severity === 'decision' && !sink.fixed.has(id) && V.isAccepted(f.code, f.scope);
+  }
+  const blocking = findings
+    .filter((f) => f.severity === 'block' || (f.severity === 'decision' && !f.accepted))
+    .map((f) => `${blockingKey(f)}: ${sink.messages.get(`${f.code}|${canonicalJson(f.scope)}`)}`);
+  const passed = blocking.length === 0;
+  const stamp = passed ? { ...stampFor(V.prescription, ctx), passed: true, at: stampTime(ctx) } : null;
+  return { passed, findings, blocking, stamp };
+}
+
+function stampTime(ctx) {
+  if (typeof ctx.runAt === 'string' && ctx.runAt !== '') return ctx.runAt;
+  if (typeof ctx.asOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ctx.asOf)) return `${ctx.asOf}T00:00:00Z`;
+  return null;
+}
+
+function blockingKey(f) {
+  const parts = SCOPE_ORDER.filter((k) => f.scope[k] !== undefined).map((k) => (Array.isArray(f.scope[k]) ? f.scope[k].join('+') : String(f.scope[k])));
+  return parts.length > 0 ? `${f.code}:${parts.join(':')}` : f.code;
+}
+
+function compareFindings(a, b) {
+  return (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9) || byCodeUnits(a.code, b.code) || byCodeUnits(canonicalJson(a.scope), canonicalJson(b.scope));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// C27 derived profile fields, C25 training days, C20 free account
+
+function checkDerivedFields(V, sink) {
+  const derived = deriveProfileFlags(V.profile);
+  const stored = isObject(V.profile.conservative) ? V.profile.conservative : {};
+  const fields = [];
+  const sameReasons = canonicalJson([...listOf(stored.reasons)].sort()) === canonicalJson([...derived.conservative.reasons].sort());
+  if (stored.value !== derived.conservative.value || !sameReasons) fields.push('conservative');
+  if (V.profile.health?.flag !== derived.health.flag) fields.push('health.flag');
+  if (V.profile.health?.clearance !== derived.health.clearance) fields.push('health.clearance');
+  if (fields.length > 0) {
+    sink.add('CONSERVATIVE_MISMATCH', 'block', {}, { fields, derived }, `the profile's stored ${fields.join(', ')} differ from what its answers give (${derivedText(derived)}); derived fields are set by the engine, so the plan is checked against the answers.`);
+  }
+}
+
+function derivedText(derived) {
+  const reasons = derived.conservative.reasons.length > 0 ? derived.conservative.reasons.join(', ') : 'none';
+  return `conservative reasons ${reasons}, health flag ${derived.health.flag}, clearance ${derived.health.clearance}`;
+}
+
+function checkTrainingDays(V, sink) {
+  const days = V.profile.schedule.days;
+  if (V.active.length > days) {
+    sink.add('SESSIONS_EXCEED_DAYS', 'block', {}, { sessions: V.active.length, days }, `the plan has ${V.active.length} active sessions but the schedule has ${days} training days; each session runs once a week.`);
+  }
+  if (V.profile.planType === 'custom') {
+    const custom = listOf(V.profile.customSessions).length;
+    if (custom > days) {
+      sink.add('CUSTOM_SESSIONS_EXCEED_DAYS', 'block', {}, { sessions: custom, days }, `the custom layout has ${custom} sessions but the schedule has ${days} training days.`);
+    }
+  }
+}
+
+function checkFreeAccount(V, sink) {
+  if (V.isPro !== false) return;
+  const routines = V.active.length + V.retiredCount;
+  if (routines > FREE_ROUTINE_LIMIT) {
+    sink.add('FREE_ACCOUNT_LIMIT', 'block', {}, { routines, planRoutines: V.active.length, otherRoutines: V.retiredCount, limit: FREE_ROUTINE_LIMIT }, `a free Hevy account holds at most ${FREE_ROUTINE_LIMIT} routines; this plan's ${V.active.length} plus the ${V.retiredCount} already in the account make ${routines}.`);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// C14 and C22: the plan name, folder and routine titles
+
+function checkPlanName(V, sink) {
+  if (V.mode !== 'build') return;
+  const name = V.profile.planName;
+  if (typeof name !== 'string' || name.trim() === '') {
+    sink.add('FOLDER_TITLE', 'block', {}, { length: 0, max: TITLE_MAX_CHARS }, 'the plan has no name, which the routine folder needs as its title.');
+    return;
+  }
+  if (name.length > TITLE_MAX_CHARS) {
+    sink.add('FOLDER_TITLE', 'block', {}, { length: name.length, max: TITLE_MAX_CHARS }, `the plan name, the folder title, has ${name.length} characters; titles hold at most ${TITLE_MAX_CHARS}.`);
+  }
+  const found = breaksOf(name, V.text);
+  if (found.length > 0 || LINE_BREAK.test(name)) {
+    const what = LINE_BREAK.test(name) ? [...found, 'a line break'] : found;
+    sink.add('PLAN_NAME_MARKUP', 'block', {}, { found: what }, `the plan name contains ${what.map((w) => JSON.stringify(w)).join(', ')}, which titles and notes never contain; choose a plain name.`);
+  }
+  const words = findPersonal(name, markersOf(V), { name: true });
+  if (words.length > 0) {
+    sink.add('PLAN_NAME_PERSONAL', 'block', {}, { words }, `the plan name repeats something personal from the profile (${words.join(', ')}); Hevy shows it to anyone the routines are shared with, so choose a neutral name.`);
+  }
+}
+
+function checkRoutineTitle(V, s, sink) {
+  const title = s.session.title;
+  const expected = `${s.key} - ${KIND_LABELS[s.kind] ?? s.kind}`;
+  const usersOwn = V.mode !== 'build' && typeof title === 'string' && title === V.pushed[s.key]?.baseline?.title;
+  if (typeof title !== 'string' || (!usersOwn && title !== expected)) {
+    sink.add('ROUTINE_TITLE', 'block', { session: s.key }, { title: typeof title === 'string' ? title : null, expected }, `routine ${s.key} must be titled "${expected}" (at most ${TITLE_MAX_CHARS} characters), not ${describe(title)}.`);
+  }
+  if (typeof title === 'string' && !usersOwn) {
+    const found = breaksOf(title, V.text);
+    if (found.length > 0 || LINE_BREAK.test(title)) {
+      sink.add('TITLE_MARKUP', 'block', { session: s.key }, { found }, `the title of routine ${s.key} contains ${found.length > 0 ? found.map((w) => JSON.stringify(w)).join(', ') : 'a line break'}, which titles never contain.`);
+    }
+  }
+}
+
+function checkSlotKeys(V, sink) {
+  const seen = new Map();
+  const sessionKeys = new Set();
+  for (const s of V.sessions) {
+    if (sessionKeys.has(s.key)) sink.add('PAYLOAD_SHAPE', 'block', { session: s.key }, { problem: 'session_key_twice' }, `the session key ${s.key} is used twice; every routine needs its own key.`);
+    sessionKeys.add(s.key);
+  }
+  for (const s of V.active) {
+    for (const x of s.items) {
+      if (typeof x.key !== 'string' || x.key === '') {
+        sink.add('PAYLOAD_SHAPE', 'block', { session: s.key }, { problem: 'slot_key' }, `an exercise of routine ${s.key} has no slot key.`);
+        continue;
+      }
+      if (seen.has(x.key)) {
+        sink.add('PAYLOAD_SHAPE', 'block', { session: s.key, slot: x.key }, { problem: 'slot_key_twice', other: seen.get(x.key) }, `the slot key ${x.key} is used twice; every exercise needs its own key.`);
+      } else {
+        seen.set(x.key, s.key);
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Per slot: C1 resolution, C2 injuries, C3 health, C4 exclusions, C16 rests, C22 whole numbers, C23 tracks
+
+function checkSlot(V, s, x, sink) {
+  const scope = { session: s.key, slot: x.key };
+  const name = exerciseName(V, x);
+  checkResolution(V, s, x, scope, name, sink);
+  checkExclusions(V, x, scope, name, sink);
+  checkInjuries(V, x, scope, name, sink);
+  checkHealthEntry(V, x, scope, name, sink);
+  checkRest(V, x, scope, name, sink);
+  if (!x.managed) return;
+  checkSlotTrack(V, x, scope, name, sink);
+  checkCautions(V, x, scope, name, sink);
+}
+
+function checkResolution(V, s, x, scope, name, sink) {
+  const { slot, entry } = x;
+  const add = (reason, params, message) => sink.add('EXERCISE_UNRESOLVED', 'block', scope, { entryId: slot.entryId ?? null, templateId: slot.templateId ?? null, reason, ...params }, message);
+  if (typeof slot.templateId !== 'string' || slot.templateId === '') {
+    add('no_template', {}, `${name} in routine ${s.key} has no Hevy template id.`);
+    return;
+  }
+  if (V.ix.archivedBuiltins.has(slot.templateId)) {
+    add('archived_template', {}, `${name} in routine ${s.key} uses the Hevy template ${slot.templateId}, a built-in exercise Hevy has archived.`);
+  }
+  if (slot.entryId === null || slot.entryId === undefined) {
+    checkOutsideDatabase(V, s, x, add, name);
+    return;
+  }
+  if (entry === null) {
+    add('not_in_database', {}, `routine ${s.key} names the exercise ${describe(slot.entryId)}, which is not in the exercise database.`);
+    return;
+  }
+  const res = V.resolution.entries[entry.id];
+  if (!isObject(res) || !AVAILABLE.has(res.status)) {
+    add('template_unavailable', { status: isObject(res) ? (res.status ?? null) : null, cause: isObject(res) ? (res.reason ?? null) : null }, `${name} in routine ${s.key} does not resolve to a template in your Hevy catalog (${isObject(res) ? (res.reason ?? res.status ?? 'unknown') : 'not resolved'}).`);
+    return;
+  }
+  if (res.templateId !== slot.templateId) {
+    add('template_mismatch', { resolvedTemplateId: res.templateId ?? null }, `${name} in routine ${s.key} holds template ${slot.templateId}, but the entry resolves to ${describe(res.templateId)} in your catalog.`);
+  }
+  if (x.track !== null && isObject(x.track) && typeof x.track.templateId === 'string' && x.track.templateId !== slot.templateId) {
+    add('track_template_mismatch', { trackId: slot.trackId, trackTemplateId: x.track.templateId }, `${name} in routine ${s.key} and its track ${slot.trackId} name different templates.`);
+  }
+  const type = normType(entry.hevy?.type, V.ix);
+  if (!V.ix.plannableTypes.has(type)) {
+    add('type_unsupported', { type: type ?? null }, `${name} has the Hevy type ${describe(type)}, which plans never use.`);
+  }
+  const slotType = normType(slot.templateType, V.ix);
+  if (slotType !== type) {
+    add('type_mismatch', { type: type ?? null, slotType: slotType ?? null }, `${name} in routine ${s.key} is typed ${describe(slotType)}, but its template's type is ${describe(type)}.`);
+  }
+  if (isObject(x.track) && x.track.templateType !== undefined && normType(x.track.templateType, V.ix) !== type) {
+    add('track_type_mismatch', { trackId: slot.trackId, type: type ?? null, trackType: x.track.templateType ?? null }, `the track of ${name} in routine ${s.key} is typed ${describe(x.track.templateType)}, but its template's type is ${describe(type)}.`);
+  }
+}
+
+function checkOutsideDatabase(V, s, x, add, name) {
+  const { slot } = x;
+  const template = listOf(V.catalog?.templates).find((t) => isObject(t) && t.id === slot.templateId) ?? null;
+  if (template === null) {
+    add('catalog_unknown', {}, `${name} in routine ${s.key} is outside the exercise database, and its template ${slot.templateId} cannot be confirmed in your synced Hevy catalog.`);
+    return;
+  }
+  const type = normType(template.type, V.ix);
+  if (!V.ix.plannableTypes.has(type)) add('type_unsupported', { type: type ?? null }, `${name} has the Hevy type ${describe(type)}, which plans never use.`);
+  if (normType(slot.templateType, V.ix) !== type) {
+    add('type_mismatch', { type: type ?? null, slotType: slot.templateType ?? null }, `${name} in routine ${s.key} is typed ${describe(slot.templateType)}, but the catalog types its template ${describe(type)}.`);
+  }
+  if (x.managed && !isObject(V.links?.overrides?.[slot.templateId])) {
+    add('no_anatomy_override', {}, `${name} in routine ${s.key} is outside the exercise database and has no confirmed muscles and movement pattern, which a planned exercise needs.`);
+  }
+}
+
+function checkExclusions(V, x, scope, name, sink) {
+  const { slot, entry } = x;
+  const mustExclude = new Set(listOf(V.profile.preferences?.mustExclude));
+  const banned = new Set(listOf(V.profile.overrides?.ban));
+  const id = entry !== null ? entry.id : slot.templateId;
+  if (typeof id !== 'string') return;
+  if (mustExclude.has(id)) {
+    sink.add('EXERCISE_EXCLUDED', 'block', scope, { entryId: slot.entryId ?? null, templateId: slot.templateId ?? null, reason: 'must_exclude' }, `${name} in routine ${scope.session} is on your must-exclude list.`);
+  } else if (banned.has(id)) {
+    sink.add('EXERCISE_EXCLUDED', 'block', scope, { entryId: slot.entryId ?? null, templateId: slot.templateId ?? null, reason: 'banned' }, `${name} in routine ${scope.session} is banned in the profile's overrides.`);
+  }
+  if (entry !== null && x.managed && !isAvailable(entry, V.pool.inventory)) {
+    const missing = listOf(entry.equipment?.requires).filter((clause) => !(Array.isArray(clause) && clause.some((item) => V.pool.inventory.has(item))));
+    sink.add('EQUIPMENT_UNAVAILABLE', 'block', scope, { entryId: entry.id, missing }, `${name} in routine ${scope.session} needs equipment your profile does not list (${missing.map((c) => listOf(c).join(' or ')).join('; ')}).`);
+  }
+}
+
+function checkInjuries(V, x, scope, name, sink) {
+  const injuries = V.pool.injuries;
+  if (injuries.length === 0) return;
+  const { slot, entry } = x;
+  if (entry === null) {
+    const cleared = new Set(listOf(slot.clearedRegions));
+    const regions = [...new Set(injuries.map((i) => i.region))].filter((r) => !cleared.has(r));
+    if (regions.length > 0) {
+      sink.add('INJURY_NOT_CLEARED', 'block', scope, { templateId: slot.templateId ?? null, regions }, `${name} in routine ${scope.session} is outside the exercise database, so it needs your confirmation that it does not bother each reported problem area.`);
+    }
+    return;
+  }
+  const maxStress = V.R.get('injury.maxStress');
+  const tags = new Set(listOf(entry.tags));
+  for (const injury of injuries) {
+    const hit = [...injury.tags].filter((t) => tags.has(t));
+    if (hit.length > 0) {
+      sink.add('INJURY_EXCLUDED', 'block', scope, { entryId: entry.id, reason: 'injury_pattern', tags: hit.sort(byCodeUnits) }, `${name} in routine ${scope.session} uses a movement your injury answers rule out.`);
+      return;
+    }
+  }
+  for (const injury of injuries) {
+    const stress = stressAt(entry, injury.region);
+    if (stress > maxStress[injury.severity]) {
+      sink.add('INJURY_EXCLUDED', 'block', scope, { entryId: entry.id, reason: 'injury_stress', stress, limit: maxStress[injury.severity] }, `${name} in routine ${scope.session} loads a reported problem area more than its severity allows.`);
+      return;
+    }
+  }
+}
+
+function checkCautions(V, x, scope, name, sink) {
+  const { slot, entry } = x;
+  if (entry === null) return;
+  const own = new Set(listOf(entry.cautions).filter(isObject).map((c) => c.id));
+  const carried = listOf(slot.cautionIds);
+  const unknown = carried.filter((id) => !own.has(id));
+  if (unknown.length > 0) {
+    sink.add('CAUTION_UNKNOWN', 'block', scope, { entryId: entry.id, cautionIds: unknown }, `${name} in routine ${scope.session} carries cautions its database entry does not have (${unknown.join(', ')}).`);
+  }
+  const injuries = V.pool.injuries;
+  if (injuries.length === 0) return;
+  const mod = injuryModification(entry, injuries, V.R, V.ix);
+  const missing = mod.modifications.filter((id) => !carried.includes(id));
+  const extra = V.R.get('effort.injuryExtraRir');
+  const lacking = [...new Set(injuries.map((i) => i.region))].filter((r) => stressAt(entry, r) >= extra.atStress && !listOf(entry.cautions).some((c) => c?.region === r));
+  if (missing.length > 0 || lacking.length > 0) {
+    sink.add('INJURY_CAUTION_MISSING', 'block', scope, { entryId: entry.id, required: mod.modifications, cautionIds: [...carried], noCautionInDatabase: lacking.length }, `${name} in routine ${scope.session} loads a reported problem area and must carry its caution in the note${lacking.length > 0 ? ', which the database entry lacks' : ''}.`);
+  }
+  if (mod.extraRir <= 0 || !usableTrack(x.track)) return;
+  const effort = x.track.rx.effort;
+  const conservativeAdd = V.conservative ? V.R.get('effort.conservativeRirAdd') : 0;
+  const minimum = Math.min(V.R.get('effort.rirCap'), baseRirLow(V, x.track, entry) + conservativeAdd + extra.add);
+  const extraRir = Number.isInteger(slot.extraRir) ? slot.extraRir : 0;
+  if (extraRir < extra.add || !isObject(effort) || !Number.isInteger(effort.rirMin) || effort.rirMin < minimum) {
+    sink.add('INJURY_RESERVE_MISSING', 'block', scope, { entryId: entry.id, extraRir, required: extra.add, rirMin: isObject(effort) ? (effort.rirMin ?? null) : null, minimum }, `${name} in routine ${scope.session} loads a reported problem area at stress ${extra.atStress} or more, so its effort target keeps ${extra.add} more rep in reserve (at least ${minimum}).`);
+  }
+}
+
+// The lowest RIR lower bound G5 gives the track's method and category for this lifter before the conservative,
+// injury and health additions ([GEN 2.7]; an entry's per-goal default only narrows it). A double or duration track
+// may also be a strength main lift or a performance exposure, which takes the compound row, so the lower of the two
+// rows is the bound.
+function baseRirLow(V, track, entry) {
+  const R = V.R;
+  if (track.method === 'linear') return R.get('rx.linear').rir[0];
+  if (track.method === 'top_backoff') return R.get('rx.topBackoff').topRir[0];
+  const comp = R.get('rx.doubleCompound');
+  const compound = (V.beginner ? comp.rirBeginner : comp.rirOther)[0];
+  if (track.method === 'carry') return compound;
+  const kind = V.ix.patterns.get(entry.movementPattern)?.kind;
+  if (kind === 'trunk') {
+    const trunk = R.get('rx.trunk');
+    return Math.min(compound, (V.beginner ? trunk.rirBeginner : trunk.rirOther)[0]);
+  }
+  if (kind === 'isolation') {
+    const iso = R.get('rx.doubleIsolation');
+    const rir = V.beginner ? iso.rirBeginner : zeroAllowed(V, entry) ? iso.rirFailureLowRisk : iso.rirOther;
+    return Math.min(compound, rir[0]);
+  }
+  return compound;
+}
+
+function checkHealthEntry(V, x, scope, name, sink) {
+  if (!V.healthLimited || x.entry === null) return;
+  const rule = V.R.get('health.exclude');
+  const { entry } = x;
+  if (entry.skill === rule.skill || entry.fatigue === rule.fatigue) {
+    sink.add('HEALTH_EXCLUDED', 'block', scope, { entryId: entry.id, skill: entry.skill ?? null, fatigue: entry.fatigue ?? null }, `${name} in routine ${scope.session} is a ${entry.skill === rule.skill ? 'high-skill' : 'high-fatigue'} exercise, which the health answers rule out until a professional clears you.`);
+  }
+}
+
+function checkRest(V, x, scope, name, sink) {
+  const { slot } = x;
+  const rest = slot.restSeconds;
+  if (!isFiniteNumber(rest)) {
+    sink.add('PAYLOAD_SHAPE', 'block', scope, { entryId: slot.entryId ?? null, problem: 'rest_missing', restSeconds: rest ?? null }, `${name} in routine ${scope.session} has no rest timer in seconds.`);
+    return;
+  }
+  if (!Number.isInteger(rest)) {
+    sink.add('PAYLOAD_SHAPE', 'block', scope, { entryId: slot.entryId ?? null, problem: 'rest_not_whole', restSeconds: rest }, `${name} in routine ${scope.session} rests ${rest} s; Hevy takes rest timers in whole seconds.`);
+  }
+  const max = V.R.get('rest.grid').max;
+  if (rest < 0 || rest > max || snapRest(rest, V.R) !== rest) {
+    sink.add('REST_OFF_GRID', 'block', scope, { entryId: slot.entryId ?? null, restSeconds: rest, max }, `${name} in routine ${scope.session} rests ${rest} s, which is not a value Hevy's rest timer offers (its picker steps, at most ${max} s).`);
+    return;
+  }
+  if (!x.managed || slot.supersetGroup !== null && slot.supersetGroup !== undefined || !usableTrack(x.track)) return;
+  const cls = restClass(V, x.track, anatomyOf(V, x.entry, slot.templateId));
+  const range = V.R.get('rest.ranges')[cls];
+  if (!Array.isArray(range)) return;
+  if (rest < range[0] || rest > range[1]) {
+    sink.add('REST_OUTSIDE_RANGE', 'decision', scope, { entryId: slot.entryId ?? null, restSeconds: rest, range: [...range], restClass: cls, restSource: slot.restSource ?? null }, `${name} in routine ${scope.session} rests ${rest} s, outside the ${range[0]} to ${range[1]} s range for ${restClassText(cls)}.`);
+  }
+}
+
+function restClass(V, track, anatomy) {
+  if (isStrengthMain(V, track)) return 'heavyStrength';
+  if (track.method === 'carry') return 'isolation';
+  const kind = anatomy === null ? null : V.ix.patterns.get(anatomy.movementPattern)?.kind;
+  if (kind === 'isolation' || kind === 'trunk' || kind === 'carry') return 'isolation';
+  if (track.method === 'duration') return 'isolation';
+  return 'compound';
+}
+
+function restClassText(cls) {
+  if (cls === 'heavyStrength') return 'heavy strength sets';
+  if (cls === 'isolation') return 'isolation, trunk and carry work';
+  return 'compound lifts';
+}
+
+function isStrengthMain(V, track) {
+  if (track.method === 'top_backoff') return true;
+  if (track.method !== 'linear') return false;
+  const base = intRange(track.base?.repRange);
+  return base !== null && base[0] === base[1] && base[0] === V.R.get('rx.linear').repsStrength;
+}
+
+function checkSlotTrack(V, x, scope, name, sink) {
+  const { slot, track } = x;
+  if (track === null) {
+    sink.add('TRACK_MISSING', 'block', scope, { entryId: slot.entryId ?? null, trackId: slot.trackId ?? null }, `${name} in routine ${scope.session} references the track ${describe(slot.trackId)}, which the plan does not hold.`);
+    return;
+  }
+  if (!usableTrack(track)) {
+    sink.add('TRACK_MISSING', 'block', scope, { entryId: slot.entryId ?? null, trackId: slot.trackId, problem: 'malformed' }, `the track of ${name} in routine ${scope.session} has no prescription.`);
+    return;
+  }
+  if (track.state === 'RETIRED') {
+    sink.add('TRACK_RETIRED', 'block', scope, { entryId: slot.entryId ?? null, trackId: slot.trackId }, `${name} in routine ${scope.session} references the retired track ${slot.trackId}; an active exercise needs an active track.`);
+  }
+  if (slot.scheme !== track.method) {
+    sink.add('SCHEME_MISMATCH', 'block', scope, { entryId: slot.entryId ?? null, trackId: slot.trackId, scheme: slot.scheme ?? null, method: track.method ?? null }, `${name} in routine ${scope.session} is prescribed as ${describe(slot.scheme)}, but its track progresses by ${describe(track.method)}.`);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// C17 supersets
+
+function checkSupersets(V, s, sink) {
+  const groups = new Map();
+  const order = [];
+  s.items.forEach((x, i) => {
+    const g = x.slot.supersetGroup;
+    if (g === null || g === undefined) return;
+    if (!groups.has(g)) {
+      groups.set(g, []);
+      order.push(g);
+    }
+    groups.get(g).push(i);
+  });
+  if (order.length === 0) return;
+  const numbered = order.every((g, i) => g === i);
+  if (!numbered) {
+    sink.add('SUPERSET_NUMBERING', 'block', { session: s.key }, { groups: order.map((g) => (typeof g === 'number' && Number.isFinite(g) ? g : String(g))) }, `the supersets of routine ${s.key} must be numbered 0, 1, 2 ... in order of appearance.`);
+  }
+  for (const g of order) {
+    const idx = groups.get(g);
+    const members = idx.map((i) => s.items[i]);
+    const slots = members.map((x) => x.key);
+    const scope = { session: s.key, slots };
+    if (idx.length < 2) {
+      sink.add('SUPERSET_SINGLE', 'block', scope, { group: g }, `superset ${describe(g)} of routine ${s.key} has one exercise; a superset needs at least two.`);
+      continue;
+    }
+    if (idx.some((i, k) => k > 0 && i !== idx[k - 1] + 1)) {
+      sink.add('SUPERSET_NOT_ADJACENT', 'block', scope, { group: g }, `the exercises of superset ${describe(g)} in routine ${s.key} must stand next to each other.`);
+    }
+    const engineMade = members.every((x) => x.slot.restSource !== 'user');
+    const minRound = V.R.get('superset.minRoundRestSec');
+    const last = members[members.length - 1];
+    if (engineMade && (members.slice(0, -1).some((x) => x.slot.restSeconds !== 0) || !(isFiniteNumber(last.slot.restSeconds) && last.slot.restSeconds >= minRound))) {
+      sink.add('SUPERSET_RESTS', 'block', scope, { group: g, minRoundRestSec: minRound }, `in superset ${describe(g)} of routine ${s.key} every exercise but the last rests 0 s and the last at least ${minRound} s.`);
+    }
+    supersetDecisions(V, s, members, scope, sink);
+  }
+}
+
+function supersetDecisions(V, s, members, scope, sink) {
+  const entries = members.map((x) => x.entry);
+  const names = members.map((x) => exerciseName(V, x)).join(' and ');
+  let compete = false;
+  let unknown = false;
+  const heavy = new Set();
+  for (let i = 0; i < entries.length; i += 1) {
+    for (let j = i + 1; j < entries.length; j += 1) {
+      const a = entries[i];
+      const b = entries[j];
+      if (a === null || b === null) {
+        unknown = true;
+        continue;
+      }
+      if (competing(a, b) || sharedJointStress(a, b, V.R.get('superset.maxSharedJointStress'))) compete = true;
+      const reason = heavyReason(V, a, b);
+      if (reason !== null) heavy.add(reason);
+    }
+  }
+  if (compete || unknown) {
+    sink.add('SUPERSET_COMPETING', 'decision', scope, { reason: unknown && !compete ? 'unknown_anatomy' : 'competing' }, `${names} in routine ${s.key} compete for the same muscles or joints, which a superset avoids.`);
+  }
+  if (heavy.size > 0) {
+    sink.add('SUPERSET_HEAVY', 'decision', scope, { reasons: [...heavy].sort(byCodeUnits) }, `${names} in routine ${s.key} make a superset the safety rules advise against (${[...heavy].sort(byCodeUnits).join(', ')}).`);
+  }
+  if (V.profile.supersets === 'no') {
+    sink.add('SUPERSET_DECLINED', 'decision', scope, {}, `${names} in routine ${s.key} are a superset, and the profile says no supersets.`);
+  }
+}
+
+function heavyReason(V, a, b) {
+  const excludedMain = listOf(optionalRule(V.R, 'superset.excludedMainClasses'));
+  if (excludedMain.length > 0 && [a, b].some((e) => e.role === 'main' && excludedMain.includes(e.equipment?.class))) return 'main_class';
+  const maxFatigue = LEVEL[V.R.get('superset.maxFatigue')] ?? LEVEL.medium;
+  if ((LEVEL[a.fatigue] ?? LEVEL.high) > maxFatigue || (LEVEL[b.fatigue] ?? LEVEL.high) > maxFatigue) return 'fatigue';
+  if (V.beginner) {
+    const pa = V.ix.patterns.get(a.movementPattern);
+    const pb = V.ix.patterns.get(b.movementPattern);
+    if (pa?.kind === 'compound' && pb?.kind === 'compound') {
+      const sides = new Set([pa.side, pb.side]);
+      if (!(sides.has('push') && sides.has('pull'))) return 'beginner_compounds';
+      if (V.R.get('superset.beginnerCompoundPairs') === 'push_pull_stable_only' && !(stable(a) && stable(b))) return 'beginner_compounds';
+    }
+  }
+  return null;
+}
+
+function stable(entry) {
+  return STABLE_CLASSES.has(entry.equipment?.class) || entry.stability === 'high';
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// C5 session time, C13 sets per routine, C6 exercise count, C24 order
+
+function timedItems(V, s) {
+  const out = [];
+  for (const x of s.items) {
+    const t = V.tracks.get(x.slot.trackId);
+    if (t === undefined || t.track !== x.track) continue;
+    out.push({ x, t });
+  }
+  return out;
+}
+
+// 8.3: sets are timed on the slot's base prescription, never on what progression has added since (C5 agrees with the
+// generator, so automatic progression cannot push a session over the cap): the base rep range; for a duration slot
+// G5's seconds range (`rx.trunk.seconds`, [GEN 2.7]), which the track does not keep and progression never moves; for a
+// carry its base distance or duration (half the entry's cap on the step, [PRO 2.23]), the one its load step returns
+// to. Without a base the current prescription is timed.
+function timedExercise(V, x, t) {
+  const { track } = t;
+  const rx = track.rx;
+  const type = track.templateType;
+  const out = {
+    setup: x.entry?.setup ?? 'high',
+    unilateral: x.entry !== null ? x.entry.unilateral === true : track.unilateral === true,
+    workingSets: rx.sets,
+    warmupSets: listOf(x.slot.warmups).length,
+    restSeconds: x.slot.restSeconds,
+    supersetGroup: x.slot.supersetGroup ?? null,
+  };
+  if (track.method === 'duration' || type === 'duration') {
+    out.durationSec = intRange(V.R.get('rx.trunk')?.seconds) ?? rx.durationSec;
+  } else if (track.method === 'carry' || CARRY_TYPES.has(type)) {
+    const carryBase = t.rendered.rx?.base;
+    if (type === 'short_distance_weight') out.distanceM = carryBase?.distanceM ?? rx.distanceM;
+    else out.durationSec = carryBase?.durationSec ?? rx.durationSec;
+  } else {
+    out.repRange = track.base.repRange;
+    if (track.method === 'top_backoff' && isObject(rx.backoff) && rx.backoff.repRange != null) out.backoff = { repRange: rx.backoff.repRange };
+  }
+  return out;
+}
+
+function checkSessionTime(V, s, sink) {
+  const items = timedItems(V, s);
+  let sec;
+  try {
+    sec = sessionSec({ key: s.key, exercises: items.map(({ x, t }) => timedExercise(V, x, t)) }, V.R);
+  } catch (error) {
+    if (!(error instanceof EngineError)) throw error;
+    sink.add('SESSION_TIME_UNKNOWN', 'block', { session: s.key }, { reason: messageOf(error) }, `the length of routine ${s.key} cannot be estimated: ${messageOf(error)}`);
+    return;
+  }
+  const budget = budgetSec(V.capMin, V.R);
+  if (sec > budget) {
+    sink.add('CAP_TOO_SHORT', 'decision', { session: s.key }, { estimatedSec: sec, budgetSec: budget, capMin: V.capMin }, `routine ${s.key} is estimated at ${minutesText(sec)}, over the ${minutesText(budget)} that a ${V.capMin}-minute cap leaves after its margin; only a longer accepted cap (CAP_OVERRIDE) or a shorter session resolves it.`, { relaxable: false });
+  }
+}
+
+function checkSetTotal(V, s, sink) {
+  let sets = 0;
+  for (const { x, t } of timedItems(V, s)) {
+    const working = Math.max(wholeOr(t.track.rx.sets, 0), wholeOr(t.rendered.rx?.sets, 0));
+    sets += working + listOf(x.slot.warmups).length;
+  }
+  if (sets > ROUTINE_SET_LIMIT) {
+    sink.add('ROUTINE_OVER_150_SETS', 'block', { session: s.key }, { sets, limit: ROUTINE_SET_LIMIT }, `routine ${s.key} holds ${sets} sets, warm-ups included; Hevy holds at most ${ROUTINE_SET_LIMIT} per routine.`);
+  }
+}
+
+function checkExerciseCount(V, s, sink) {
+  const managed = s.items.filter((x) => x.managed && !V.nonTraining.has(x.slot.templateId));
+  const agreed = s.session.agreedCount;
+  if (managed.length === 0) {
+    sink.add('NO_MANAGED_EXERCISE', 'block', { session: s.key }, {}, `routine ${s.key} has no exercise the plan manages; every active routine needs at least one.`);
+  }
+  if (!Number.isInteger(agreed) || agreed < 1) {
+    sink.add('COUNT_MISMATCH', 'block', { session: s.key }, { count: managed.length, agreed: agreed ?? null }, `routine ${s.key} has no agreed exercise count.`);
+    return;
+  }
+  if (managed.length !== agreed) {
+    sink.add('COUNT_MISMATCH', 'block', { session: s.key }, { count: managed.length, agreed }, `routine ${s.key} holds ${managed.length} planned exercises, but ${agreed} were agreed.`);
+  }
+  if (V.mode !== 'build') return;
+  const N = V.profile.exercisesPerSession;
+  const smallest = structuralCount(V);
+  if (N === 'auto') {
+    const limit = Math.max(V.R.get('generator.countAutoMax')[V.bandLevel], smallest);
+    if (agreed > limit) {
+      sink.add('COUNT_REDUCED', 'decision', { session: s.key }, { agreed, limit }, `routine ${s.key} holds ${agreed} exercises; for "you decide" a ${V.bandLevel} plan holds at most ${limit}.`);
+    }
+    return;
+  }
+  if (agreed < N) {
+    sink.add('COUNT_REDUCED', 'decision', { session: s.key }, { agreed, requested: N }, `routine ${s.key} holds ${agreed} exercises instead of the agreed ${N}.`);
+  } else if (agreed > N) {
+    const mustInclude = new Set(listOf(V.profile.preferences?.mustInclude));
+    if (s.items.some((x) => mustInclude.has(x.slot.entryId))) {
+      sink.add('MUST_INCLUDE_OVER_COUNT', 'decision', { session: s.key }, { agreed, requested: N }, `routine ${s.key} holds ${agreed} exercises, more than the agreed ${N}, to fit your must-include exercises.`);
+    } else if (N < smallest) {
+      sink.add('COUNT_TOO_SMALL', 'decision', {}, { requested: N, smallestCount: smallest }, `${N} exercises a session cannot hold the plan's structure; the smallest count that does is ${smallest}.`);
+    } else {
+      sink.add('COUNT_REDUCED', 'decision', { session: s.key }, { agreed, requested: N }, `routine ${s.key} holds ${agreed} exercises instead of the agreed ${N}.`);
+    }
+  }
+}
+
+function structuralCount(V) {
+  let max = 0;
+  for (const s of V.active) {
+    const n = s.items.filter((x) => x.managed && ['anchor', 'rotation', 'pinned'].includes(x.slot.origin?.slotType)).length;
+    max = Math.max(max, n);
+  }
+  return max;
+}
+
+function checkOrder(V, s, sink) {
+  const items = s.items.filter((x) => x.managed && usableTrack(x.track));
+  const strength = items.map((x) => isStrengthMain(V, x.track) || isPerfHeavy(V, x));
+  const firstOther = strength.indexOf(false);
+  if (firstOther >= 0) {
+    for (let i = firstOther + 1; i < items.length; i += 1) {
+      if (strength[i]) sink.add('ORDER_STRENGTH_LATE', 'info', { session: s.key, slot: items[i].key }, { entryId: items[i].slot.entryId ?? null }, `${exerciseName(V, items[i])} in routine ${s.key} is a strength main lift placed after other exercises.`);
+    }
+  }
+  if (V.profile.focus?.kind !== 'muscle') return;
+  const focus = new Set(listOf(V.profile.focus.muscles));
+  const first = items.findIndex((x) => listOf(x.entry?.muscles?.primary).some((m) => focus.has(m)));
+  if (first <= 0) return;
+  if (items.slice(0, first).some((x, i) => !strength[i])) {
+    sink.add('ORDER_FOCUS_LATE', 'info', { session: s.key, slot: items[first].key }, { entryId: items[first].slot.entryId ?? null }, `the first exercise for your focus in routine ${s.key} comes after other work; the focus gets the freshest slot.`);
+  }
+}
+
+function isPerfHeavy(V, x) {
+  const focus = V.profile.focus;
+  return focus?.kind === 'performance' && x.slot.entryId === focus.entryId && (x.track.method === 'top_backoff' || x.track.method === 'linear');
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Per track: C18 rep schemes, C19 effort, C3 health effort, C15 loads, C23 invariants, C22 set counts
+
+function checkTrack(V, t, sink) {
+  const scope = { trackId: t.trackId };
+  const base = { entryId: t.entry?.id ?? t.track.entryId ?? null, slots: t.slots.map((s) => s.item.key) };
+  const name = t.entry !== null ? entryTitle(V, t.entry) : (t.track.templateId ?? t.trackId);
+  if (t.rendered.error !== null) {
+    sink.add('RX_RENDER_FAILED', 'block', scope, { ...base, reason: t.rendered.error }, `the prescription of ${name} cannot be rendered: ${t.rendered.error}`);
+  }
+  checkSetCounts(V, t, scope, base, name, sink);
+  checkRepScheme(V, t, scope, base, name, sink);
+  checkEffort(V, t, scope, base, name, sink);
+  checkLoads(V, t, scope, base, name, sink);
+  checkInvariants(V, t, scope, base, name, sink);
+}
+
+function checkSetCounts(V, t, scope, base, name, sink) {
+  const { track } = t;
+  const bad = [];
+  if (!positiveInt(track.rx.sets)) bad.push('rx.sets');
+  if (!positiveInt(track.base.sets)) bad.push('base.sets');
+  if (track.method === 'top_backoff' && isObject(track.rx.backoff) && !positiveInt(track.rx.backoff.sets)) bad.push('rx.backoff.sets');
+  if (bad.length > 0) {
+    sink.add('PAYLOAD_SHAPE', 'block', scope, { ...base, problem: 'sets_not_whole', fields: bad }, `${name} needs whole numbers of sets (${bad.join(', ')}).`);
+  }
+}
+
+function checkRepScheme(V, t, scope, base, name, sink) {
+  const { track, entry } = t;
+  const R = V.R;
+  const rx = track.rx;
+  const type = normType(track.templateType ?? entry?.hevy?.type, V.ix);
+  const method = track.method;
+  const problems = [];
+  const warmups = t.slots.some((s) => listOf(s.item.slot.warmups).length > 0);
+  const limit = repClassOf(t.anatomy, V.ix) === 'smallIsolation' ? R.get('loadReps.smallIsolationMaxReps') : R.get('loadReps.maxReps');
+  const strengthReps = R.get('loadReps.strengthReps');
+  if (method === 'duration' || type === 'duration') {
+    if (method !== 'duration' || type !== 'duration') problems.push('method_type');
+    if (!positiveInt(rx.durationSec)) problems.push('no_seconds');
+    if (rx.repRange != null || track.base.repRange != null) problems.push('reps_on_duration');
+    if (warmups) problems.push('mixed_sets');
+  } else if (method === 'carry' || CARRY_TYPES.has(type)) {
+    if (method !== 'carry' || !CARRY_TYPES.has(type)) problems.push('method_type');
+    const amount = type === 'short_distance_weight' ? rx.distanceM : rx.durationSec;
+    if (!positiveInt(amount)) problems.push(type === 'short_distance_weight' ? 'no_distance' : 'no_seconds');
+    if (rx.repRange != null || track.base.repRange != null) problems.push('reps_on_carry');
+    if (warmups) problems.push('mixed_sets');
+  } else {
+    if (!REP_TYPES.has(type)) problems.push('type_unsupported');
+    if (!REP_METHODS.has(method)) problems.push('method_unknown');
+    const ranges = [['base', track.base.repRange], ['shown', rx.repRange]];
+    if (method === 'top_backoff') {
+      if (!isObject(rx.topSet)) problems.push('no_top_set');
+      else ranges.push(['topSet', rx.topSet.repRange]);
+      if (isObject(rx.backoff)) ranges.push(['backoff', rx.backoff.repRange]);
+    }
+    for (const [what, range] of ranges) {
+      const r = intRange(range);
+      if (r === null) {
+        problems.push(`${what}_invalid`);
+        continue;
+      }
+      if (what !== 'base' && r[1] > limit) problems.push(`${what}_above_${limit}`);
+    }
+    const strength = (range) => {
+      const r = intRange(range);
+      return r === null || (r[0] >= strengthReps[0] && r[1] <= strengthReps[1]);
+    };
+    if (method === 'top_backoff') {
+      if (isObject(rx.topSet) && !strength(rx.topSet.repRange)) problems.push('top_set_not_strength');
+      if (isObject(rx.backoff) && !strength(rx.backoff.repRange)) problems.push('backoff_not_strength');
+    }
+    if (method === 'linear' && isStrengthMain(V, track) && !strength(rx.repRange)) problems.push('linear_not_strength');
+    for (const s of t.slots) {
+      if (listOf(s.item.slot.warmups).some((w) => !isObject(w) || !positiveInt(w.reps))) problems.push('warmup_reps');
+    }
+  }
+  if (problems.length > 0) {
+    const unique = [...new Set(problems)];
+    const why = [...new Set(unique.map((p) => repSchemeText(p, limit, strengthReps)))].join('; ');
+    sink.add('REP_SCHEME', 'block', scope, { ...base, problems: unique, repRange: rx.repRange ?? null, limit }, `${name} has a rep scheme the rules do not allow: ${why}.`);
+  }
+}
+
+function checkEffort(V, t, scope, base, name, sink) {
+  const { track, entry } = t;
+  if (track.method === 'carry') return;
+  const R = V.R;
+  const cap = R.get('effort.rirCap');
+  const sources = [['base', track.base.effort], ['rx', track.rx.effort], ['rendered', t.rendered.rx?.effort ?? null]];
+  const problems = [];
+  let lowest = null;
+  for (const [what, effort] of sources) {
+    if (effort === null && what === 'rendered') continue;
+    if (!isObject(effort) || !Number.isInteger(effort.rirMin) || !Number.isInteger(effort.rirMax)) {
+      problems.push(`${what}_missing`);
+      continue;
+    }
+    if (!(effort.rirMin >= 0 && effort.rirMin <= effort.rirMax && effort.rirMax <= cap)) problems.push(`${what}_outside_0_${cap}`);
+    lowest = lowest === null ? effort.rirMin : Math.min(lowest, effort.rirMin);
+  }
+  const heavy = heavyTrack(track, entry);
+  if (lowest !== null && lowest <= 0 && (!zeroAllowed(V, entry) || heavy)) problems.push('failure_not_allowed');
+  const heavyMin = R.get('effort.heavyCompoundMinRir');
+  if (lowest !== null && heavy && lowest < heavyMin) problems.push('heavy_compound');
+  if (HYPERTROPHY_METHODS.has(track.method)) {
+    const [hLo, hHi] = R.get('effort.hypertrophyRir');
+    const adds = (V.conservative ? R.get('effort.conservativeRirAdd') : 0) + Math.max(0, ...t.slots.map((s) => wholeOr(s.item.slot.extraRir, 0)));
+    const floor = V.healthLimited ? R.get('effort.healthMinRir') : 0;
+    const low = Math.min(cap, Math.max(floor, hLo + adds));
+    const high = Math.min(cap, Math.max(floor, hHi + adds));
+    for (const [what, effort] of sources.slice(0, 2)) {
+      if (!isObject(effort) || !Number.isInteger(effort.rirMin) || !Number.isInteger(effort.rirMax)) continue;
+      if (effort.rirMin < low || effort.rirMax > high) problems.push(`${what}_outside_hypertrophy`);
+    }
+  }
+  if (problems.length > 0) {
+    const shown = isObject(track.rx.effort) ? `${track.rx.effort.rirMin}-${track.rx.effort.rirMax}` : 'none';
+    const unique = [...new Set(problems)];
+    const why = [...new Set(unique.map((p) => effortText(p, cap, heavyMin, R.get('effort.hypertrophyRir'))))].join('; ');
+    sink.add('EFFORT', 'block', scope, { ...base, problems: unique, effort: isObject(track.rx.effort) ? { ...track.rx.effort } : null, rendered: t.rendered.rx?.effort ?? null }, `${name} has an effort target of ${shown} reps in reserve that the rules do not allow: ${why}.`);
+  }
+  if (V.healthLimited && lowest !== null) {
+    const minimum = R.get('effort.healthMinRir');
+    if (lowest < minimum) {
+      sink.add('HEALTH_EFFORT', 'block', scope, { ...base, rirMin: lowest, minimum }, `${name} targets ${lowest} reps in reserve; with the health answers every set keeps at least ${minimum} in reserve and none goes to failure.`);
+    }
+  }
+}
+
+function effortText(problem, cap, heavyMin, [hLo, hHi]) {
+  if (problem.endsWith('_missing')) return 'every set needs an effort target';
+  if (problem.includes('_outside_0_')) return `reps in reserve run from 0 to at most ${cap}, the low end first`;
+  if (problem === 'failure_not_allowed') return 'only a failure-safe isolation or machine exercise goes to failure, never for a beginner, a heavy compound or with health limits';
+  if (problem === 'heavy_compound') return `heavy compound lifts stay at least ${heavyMin} rep${heavyMin === 1 ? '' : 's'} short of failure`;
+  if (problem.endsWith('_outside_hypertrophy')) return `hypertrophy sets end ${hLo} to ${hHi} reps from failure before the conservative, injury and health additions`;
+  return problem;
+}
+
+function repSchemeText(problem, limit, [sLo, sHi]) {
+  if (problem === 'method_type') return 'the progression method does not fit the exercise type';
+  if (problem === 'no_seconds') return 'timed work needs whole seconds per set';
+  if (problem === 'no_distance') return 'a carry by distance needs whole metres per set';
+  if (problem === 'reps_on_duration' || problem === 'reps_on_carry') return 'timed work and carries carry no reps';
+  if (problem === 'mixed_sets') return 'ramp sets with reps cannot precede timed sets';
+  if (problem === 'type_unsupported') return 'the exercise type is not one plans use';
+  if (problem === 'method_unknown') return 'the progression method is unknown';
+  if (problem === 'no_top_set') return 'a top-set scheme needs its top set';
+  if (problem.endsWith('_invalid')) return 'rep ranges are whole numbers from 1, the low end first';
+  if (problem.includes('_above_')) return `the range ends above ${limit} reps, the limit for this kind of exercise`;
+  if (problem.endsWith('_not_strength')) return `strength sets stay within ${sLo} to ${sHi} reps`;
+  if (problem === 'warmup_reps') return 'ramp sets need whole reps';
+  return problem;
+}
+
+function heavyTrack(track, entry) {
+  return track.method === 'top_backoff' || track.method === 'linear' || entry?.role === 'main' || track.role === 'main';
+}
+
+function zeroAllowed(V, entry) {
+  return entry !== null && entry !== undefined && entry.failure?.lowRisk === true && !V.beginner && !V.healthLimited;
+}
+
+function checkLoads(V, t, scope, base, name, sink) {
+  const { track, entry } = t;
+  const R = V.R;
+  const unit = unitFor(V, entry);
+  const loads = [
+    ['load', track.rx.load],
+    ['backoff', track.rx.backoff?.load],
+    ['rendered', t.rendered.rx?.load],
+    ['renderedBackoff', t.rendered.rx?.backoff?.load],
+  ];
+  for (const [field, c] of loads) {
+    if (c === null || c === undefined) continue;
+    const problems = [];
+    const grid = isObject(track.grid) ? track.grid : null;
+    if (!UNITS.has(track.unit)) problems.push('unit_invalid');
+    else if (unit !== null && track.unit !== unit) problems.push('not_user_unit');
+    if (grid === null) {
+      problems.push('no_grid');
+    } else {
+      if (grid.unit !== undefined && grid.unit !== track.unit) problems.push('grid_unit');
+      if (!Number.isInteger(c)) {
+        problems.push('not_whole');
+      } else {
+        let onGrid = false;
+        try {
+          onGrid = isOnGrid(grid, c);
+        } catch (error) {
+          if (!(error instanceof EngineError)) throw error;
+          problems.push('grid_invalid');
+        }
+        if (!onGrid && !problems.includes('grid_invalid')) problems.push('off_grid');
+      }
+    }
+    if (UNITS.has(track.unit) && Number.isInteger(c)) {
+      const kg = cToKg(c, track.unit, R);
+      if (!isFiniteNumber(kg)) problems.push('weight_not_finite');
+      else {
+        if (kgToC(kg, track.unit, R) !== c) problems.push('round_trip');
+        if (track.unit === 'lb' && Math.round(hevyShows(kg, 'lb', R) * C_PER_UNIT) !== c) problems.push('display');
+      }
+    }
+    if (problems.length > 0) {
+      sink.add('LOAD_NOT_ROUND', 'block', scope, { ...base, field, load: c, unit: track.unit ?? null, userUnit: unit, problems }, `${name} is prescribed ${loadText(c, track.unit)}, which is not a load on its equipment steps in your unit (${unit ?? 'unknown'}): ${problems.join(', ')}.`);
+    }
+  }
+}
+
+function unitFor(V, entry) {
+  const p = V.profile;
+  if (entry !== null && entry !== undefined) {
+    const loadClass = loadClassFor(entry, V.ix);
+    const answer = loadClass === null ? null : p.equipment?.grids?.[loadClass];
+    if (isObject(answer) && UNITS.has(answer.unit)) return answer.unit;
+    const per = unitName(p.units?.perEntry?.[entry.id]);
+    if (per !== null) return per;
+  }
+  return unitName(p.units?.weight) ?? 'kg';
+}
+
+function unitName(u) {
+  if (u === 'kg') return 'kg';
+  if (u === 'lb' || u === 'lbs') return 'lb';
+  return null;
+}
+
+function checkInvariants(V, t, scope, base, name, sink) {
+  const { track } = t;
+  const rx = track.rx;
+  if (!REP_METHODS.has(track.method)) return;
+  const problems = [];
+  const params = { ...base, repRange: rx.repRange ?? null, target: rx.target ?? null };
+  const shown = intRange(rx.repRange);
+  if (track.method === 'double') {
+    const b = intRange(track.base.repRange);
+    if (b !== null) {
+      const { top, error } = rangeTop(V, t);
+      if (error !== null) {
+        problems.push('top_unknown');
+        params.reason = error;
+      } else {
+        params.expected = [b[0], top];
+        if (shown === null || shown[0] !== b[0] || shown[1] !== top) problems.push('range_not_top');
+      }
+    }
+  }
+  const target = track.method === 'top_backoff' && isObject(rx.topSet) && rx.topSet.target !== undefined ? rx.topSet.target : rx.target;
+  if (shown !== null && !(Number.isInteger(target) && target >= shown[0] && target <= shown[1])) problems.push('target_outside');
+  if (problems.length > 0) {
+    const expected = Array.isArray(params.expected) ? ` (here ${params.expected[0]}-${params.expected[1]})` : '';
+    const unknown = params.reason !== undefined ? ` The top of its range cannot be computed: ${params.reason}` : '';
+    sink.add('PROGRESSION_INVARIANT', 'block', scope, { ...params, problems }, `${name} breaks a progression invariant (${problems.join(', ')}): a double-progression range runs from its low end to the top its load gives${expected}, and the rep target lies inside the range.${unknown}`);
+  }
+}
+
+// [PRO 2.2] top(L), capped at C18's limit for the same rep class C18 uses (the compound limit when none is known, as
+// G5 assumes), so the two checks never contradict each other; a grid or load the shared modules cannot read is the
+// plan's problem, reported rather than thrown.
+function rangeTop(V, t) {
+  const { track } = t;
+  const bw = isFiniteNumber(track.bodyweight) && track.bodyweight > 0 ? track.bodyweight : bodyweightC(V, track.unit);
+  const repClass = repClassOf(t.anatomy, V.ix) ?? 'compound';
+  try {
+    return { top: topOfRange(track, track.rx.load ?? null, { repClass, bodyweightC: bw }, V.R).top, error: null };
+  } catch (error) {
+    if (error instanceof EngineError || error instanceof TypeError || error instanceof RangeError) return { top: null, error: messageOf(error) };
+    throw error;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// C7 to C12 volume, frequency, neglected areas, balance and the full-body rule
+
+function checkVolume(V, sink) {
+  const R = V.R;
+  const sessions = V.active.map((s) => ({
+    id: s.key,
+    exercises: timedItems(V, s).map(({ x, t }) => ({
+      entryId: x.entry !== null ? x.entry.id : null,
+      templateId: typeof x.slot.templateId === 'string' ? x.slot.templateId : '',
+      sets: [...listOf(x.slot.warmups).map(() => ({ type: 'warmup' })), ...Array.from({ length: wholeOr(t.track.rx.sets, 0) }, () => ({ type: 'normal' }))],
+    })),
+  }));
+  const ctx = { db: V.db, taxonomy: V.taxonomy, rules: R, restrictedSides: V.pool.restrictedSides };
+  if (isObject(V.resolution.templateToEntry)) ctx.resolution = V.resolution;
+  if (V.links !== null) ctx.links = V.links;
+  if (V.catalog !== null) ctx.catalog = V.catalog;
+  let report;
+  try {
+    report = countWeek(sessions, 'plan', ctx);
+  } catch (error) {
+    if (!(error instanceof EngineError)) throw error;
+    sink.add('VOLUME_UNKNOWN', 'block', {}, { reason: messageOf(error) }, `the weekly sets per muscle cannot be counted: ${messageOf(error)}`);
+    return;
+  }
+  const D = report.D;
+  const checked = checkedMuscles(V.profile, V.pool, V.taxonomy);
+  const [lo, hi] = R.get('volume.bands')[V.bandLevel];
+  const multiplier = R.get('volume.bandFloorMultiplier');
+  const factor = V.medical ? R.get('volume.conservative').medicalFloorFactor : 1;
+  for (const m of checked) {
+    const row = report.muscles[m];
+    const half = 2 * row.scaled;
+    const tier = V.ix.muscles.get(m)?.volumeTier ?? 'large';
+    const floor = Math.round(2 * lo * (multiplier[tier] ?? 1) * factor);
+    const ceiling = Math.round(2 * hi);
+    const sets = row.scaled / D;
+    if (row.scaled <= TOLERANCE) {
+      sink.add('MUSCLE_ZERO', 'block', { muscle: m }, { sets: 0 }, `${muscleText(m)} get no working sets in the week; a major muscle is trained unless you exclude it.`);
+    }
+    if (half < floor * D - TOLERANCE) {
+      sink.add('VOLUME_BELOW_FLOOR', 'decision', { muscle: m }, { sets, floor: floor / 2 }, `${muscleText(m)} get ${setsText(sets)} a week, below the floor of ${setsText(floor / 2)} for this profile.`);
+    }
+    if (half > ceiling * D + TOLERANCE) {
+      sink.add('VOLUME_ABOVE_CEILING', 'decision', { muscle: m }, { sets, ceiling: ceiling / 2 }, `${muscleText(m)} get ${setsText(sets)} a week, above the ceiling of ${setsText(ceiling / 2)} for this profile.`);
+    }
+  }
+  excusedFindings(V, sink);
+  checkFrequency(V, report, checked, sink);
+  checkNeglected(V, report, checked, sink);
+  checkBalance(V, report, sink);
+  if (V.fullBodyPlan) checkFullBody(V, report, checked, sink);
+}
+
+function excusedFindings(V, sink) {
+  const excluded = new Set(listOf(V.profile.excludedMuscles));
+  const optedOut = new Set(listOf(V.profile.optOuts));
+  for (const g of listOf(V.taxonomy.neglectedGroups)) if (optedOut.has(g?.id)) for (const m of listOf(g.muscles)) excluded.add(m);
+  for (const m of V.pool.excused) {
+    if (!excluded.has(m)) sink.add('MUSCLE_EXCUSED', 'tradeoff', { muscle: m }, {}, `${muscleText(m)} have no safe direct exercise with your equipment and injury answers, so they are trained only through other exercises.`);
+  }
+}
+
+function checkFrequency(V, report, checked, sink) {
+  if (V.profile.schedule.days < 2) return;
+  const minSessions = V.R.get('frequency.minSessions');
+  for (const m of checked) {
+    const trained = report.muscles[m].sessionsTrained;
+    if (trained >= minSessions * report.D - TOLERANCE) continue;
+    const may = maySessions(V, m);
+    const severity = may < minSessions ? 'tradeoff' : 'decision';
+    sink.add('FREQUENCY_ONCE', severity, { muscle: m }, { sessions: trained / report.D, maySessions: may, minSessions }, `${muscleText(m)} are trained in ${trained / report.D} session${trained / report.D === 1 ? '' : 's'} a week; the aim is at least ${minSessions}${severity === 'tradeoff' ? ', which this split cannot give' : ''}.`);
+  }
+}
+
+function maySessions(V, m) {
+  let n = 0;
+  for (const s of V.active) {
+    const allowed = allowedMuscles(V, s);
+    if (allowed !== null && !allowed.has(m)) continue;
+    const fits = V.pool.pool.some((e) => {
+      const primary = listOf(e.muscles?.primary);
+      return primary.includes(m) && (allowed === null || primary.every((p) => allowed.has(p)));
+    });
+    if (fits) n += 1;
+  }
+  return n;
+}
+
+function allowedMuscles(V, s) {
+  if (s.kind === 'CUSTOM') {
+    const spec = listOf(V.profile.customSessions)[s.index];
+    return isObject(spec) && Array.isArray(spec.muscles) ? new Set(spec.muscles) : null;
+  }
+  const kinds = optionalRule(V.R, 'split.kinds');
+  const rule = isObject(kinds) ? kinds[s.kind] : undefined;
+  if (!isObject(rule) || rule.muscles === 'all' || !Array.isArray(rule.muscles)) return null;
+  return new Set(rule.muscles);
+}
+
+function checkNeglected(V, report, checked, sink) {
+  const ids = new Set(listOf(V.R.get('volume.neglectedGroups')));
+  const optedOut = new Set(listOf(V.profile.optOuts));
+  const min = V.R.get('volume.neglectedDirectMin');
+  for (const g of listOf(V.taxonomy.neglectedGroups)) {
+    if (!isObject(g) || !ids.has(g.id) || optedOut.has(g.id)) continue;
+    if (!listOf(g.muscles).some((m) => checked.includes(m))) continue;
+    const direct = report.directByGroup[g.id] ?? 0;
+    if (direct < min * report.D - TOLERANCE) {
+      sink.add('NEGLECTED_MISSING', 'decision', { group: g.id }, { direct: direct / report.D, min }, `the commonly neglected area ${muscleText(g.id)} gets ${setsText(direct / report.D)} of direct work a week, below ${setsText(min)}.`);
+    }
+  }
+}
+
+function checkBalance(V, report, sink) {
+  const pairs = { pushPull: ['push', 'pull'], kneeHip: ['knee', 'hip'] };
+  for (const check of ['pushPull', 'kneeHip']) {
+    const verdict = report.balance[check];
+    const [a, b] = pairs[check];
+    const sides = { [a]: report.sides[a] / report.D, [b]: report.sides[b] / report.D };
+    const deficient = report.sides[a] < report.sides[b] ? a : b;
+    if (verdict === 'fail') {
+      sink.add('BALANCE_OUT_OF_TOLERANCE', 'decision', { check }, { sides, deficient }, `${a} and ${b} work are out of balance (${setsText(sides[a])} ${a} against ${setsText(sides[b])} ${b} a week).`);
+    } else if (verdict === 'waived') {
+      sink.add('BALANCE_WAIVED', 'tradeoff', { check }, { sides, deficient, reason: 'injury' }, `${a} and ${b} work are out of balance because the injury handling limits the ${deficient} side; the healthy side is not cut to match.`);
+    }
+  }
+}
+
+function checkFullBody(V, report, checked, sink) {
+  const check = fullBodyCheck(report, null, { rules: V.R, taxonomy: V.taxonomy, checked, db: V.db, pool: V.pool });
+  for (const s of V.active) {
+    const waived = new Set(listOf(check.slotsWaived[s.key]));
+    for (const slot of listOf(check.slotsMissing[s.key])) {
+      const anchor = ANCHOR_OF_SLOT[slot] ?? slot;
+      if (waived.has(slot)) {
+        sink.add('PATTERN_WAIVED', 'tradeoff', { session: s.key, anchor }, { reason: 'injury' }, `routine ${s.key} has no ${anchor} exercise because the injury handling removed every one; safety comes before the full-body rule.`);
+      } else {
+        sink.add('PATTERN_WAIVED', 'decision', { session: s.key, anchor }, { reason: 'no_exercise' }, `routine ${s.key} has no ${anchor} exercise, which every full-body session needs.`);
+      }
+    }
+  }
+  for (const failure of check.pairFailures) {
+    for (const m of failure.missing) {
+      sink.add('COVERAGE_GAP', 'decision', { muscle: m, pair: [...failure.pair] }, {}, `${failure.pair.length > 1 ? `sessions ${failure.pair.join(' and ')} together leave` : `session ${failure.pair[0]} leaves`} ${muscleText(m)} untrained, so a missed day would skip them.`);
+    }
+  }
+  if (check.countBelowFour) {
+    const minimum = V.R.get('fullBody.minExercises');
+    sink.add('COUNT_TOO_SMALL', 'decision', {}, { minimumForPatterns: minimum }, `a full-body session needs at least ${minimum} exercises to cover the knee, hip, push and pull patterns.`);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// C21 must-includes
+
+function checkMustIncludes(V, sink) {
+  const present = new Set(V.active.flatMap((s) => s.items.map((x) => x.slot.entryId)));
+  const removed = new Map(V.pool.removed.map((r) => [r.entryId, r.reason]));
+  for (const id of [...new Set(listOf(V.profile.preferences?.mustInclude))].sort(byCodeUnits)) {
+    if (present.has(id)) continue;
+    const entry = V.db.entries.get(id) ?? null;
+    if (entry === null || !V.pool.byId.has(id)) {
+      const reason = entry === null ? 'not_in_database' : (removed.get(id) ?? 'not_in_pool');
+      sink.add('MUST_INCLUDE_UNAVAILABLE', 'decision', { entryId: id }, { reason }, `your must-include ${entry === null ? id : entryTitle(V, entry)} cannot be planned (${reason}).`);
+    } else {
+      sink.add('MUST_INCLUDE_NO_SLOT', 'decision', { entryId: id }, {}, `your must-include ${entryTitle(V, entry)} is not in the plan.`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// C14 notes and C26 the pain rule
+
+function checkNotes(V, sink) {
+  for (const s of V.active) {
+    const rendered = new Map();
+    const contexts = new Map();
+    for (const x of s.items) {
+      if (!x.managed || x.slot.noteMode !== 'generated') continue;
+      const t = V.tracks.get(x.slot.trackId);
+      if (t === undefined || t.track !== x.track || t.rendered.rx === null) continue;
+      const scope = { session: s.key, slot: x.key };
+      try {
+        const nctx = noteContextOf(V, s, x, t);
+        rendered.set(x.key, { without: renderExerciseNote(x.slot, nctx), with: renderExerciseNote(x.slot, { ...nctx, safetyLine: true }) });
+        contexts.set(x.key, nctx);
+      } catch (error) {
+        if (!(error instanceof EngineError || error instanceof TypeError || error instanceof RangeError)) throw error;
+        sink.add('NOTE_RENDER_FAILED', 'block', scope, { entryId: x.slot.entryId ?? null, reason: messageOf(error) }, `the note of ${exerciseName(V, x)} in routine ${s.key} cannot be written: ${messageOf(error)}`);
+      }
+    }
+    let placed = null;
+    try {
+      placed = placeStopLine(s.session, rendered, V.R);
+    } catch (error) {
+      if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
+      sink.add('STOP_LINE_MISSING', 'block', { session: s.key }, { reason: messageOf(error) }, `the pain rule cannot be placed in routine ${s.key}: ${messageOf(error)}`);
+    }
+    if (placed === null) {
+      sink.add('STOP_LINE_MISSING', 'block', { session: s.key }, {}, `routine ${s.key} has no planned exercise whose note can carry the pain rule (STOP line).`);
+    }
+    for (const [key, pair] of rendered) {
+      const x = s.items.find((item) => item.key === key);
+      const nctx = contexts.get(key);
+      const here = placed !== null && placed.slot === key;
+      let note = here ? pair.with : pair.without;
+      if (here && placed.mode === 'overBudget') note = renderExerciseNote(x.slot, { ...nctx, safetyLine: true, stopOutsideBudget: true });
+      checkNote(V, s, x, note, nctx, here, sink);
+    }
+    checkRoutineNote(V, s, sink);
+  }
+}
+
+function noteContextOf(V, s, x, t) {
+  const { slot, entry } = x;
+  return {
+    entry,
+    rx: t.rendered.rx,
+    unit: t.track.unit,
+    swaps: swapsOf(V, s, x),
+    instruction: V.instructions.get(x.key) ?? null,
+    cautionIds: listOf(slot.cautionIds).filter((id) => typeof id === 'string'),
+    stressByRegion: entry === null ? {} : (V.pool.mods.get(entry.id)?.stressByRegion ?? injuryModification(entry, V.pool.injuries, V.R, V.ix).stressByRegion),
+    safetyLine: false,
+    carried: carriedOf(V, s, x),
+    userOwned: listOf(V.userOwned[s.key]?.[x.key]).filter((label) => CARRIED.includes(label)),
+    phrasebook: V.notePhrasebook,
+    R: V.R,
+  };
+}
+
+// 10.6: a stored HOW or SWAP stays unless the exercise changed, the slot's caution set differs from the one HOW was
+// rendered from, or a swap SWAP names no longer passes the pool; the renderer applies the remaining triggers.
+function carriedOf(V, s, x) {
+  if (V.mode === 'build' || V.refreshNotes) return {};
+  const pushed = V.pushed[s.key];
+  const stored = pushed?.generatedLines?.[x.key];
+  const inputs = pushed?.generatedInputs?.[x.key];
+  if (!isObject(stored) || !isObject(inputs)) return {};
+  const head = listOf(pushed?.baseline?.exercises).find((e) => isObject(e) && e.trackKey === x.key);
+  if (!isObject(head) || head.templateId !== x.slot.templateId) return {};
+  const carried = {};
+  const recorded = listOf(inputs.cautionIds);
+  const current = listOf(x.slot.cautionIds);
+  const sameCautions = recorded.length === current.length && recorded.every((id) => current.includes(id));
+  if (typeof stored.HOW === 'string' && sameCautions) carried.HOW = stored.HOW;
+  if (typeof stored.SWAP === 'string' && Array.isArray(inputs.swapIds) && inputs.swapIds.every((id) => V.pool.byId.has(id))) carried.SWAP = stored.SWAP;
+  return carried;
+}
+
+// 10.1: the entry's first available swap, preferring same stimulus on other equipment, then its first available
+// joint-friendlier one (any other available swap when it has none), the slot's alternatives filling in; available
+// means passing the pool and not already in the session.
+function swapsOf(V, s, x) {
+  const inSession = new Set(s.items.map((item) => item.slot.entryId).filter((id) => typeof id === 'string'));
+  const usable = (id) => typeof id === 'string' && id !== x.slot.entryId && V.pool.byId.has(id) && !inSession.has(id);
+  const chosen = [];
+  const entry = x.entry;
+  if (entry !== null) {
+    const swaps = listOf(entry.swaps).filter((w) => isObject(w) && usable(w.entryId));
+    const first = swaps.find((w) => listOf(w.reasons).includes(SAME_STIMULUS)) ?? swaps[0];
+    if (first) chosen.push(first.entryId);
+    const second = swaps.find((w) => w !== first && w.entryId !== first?.entryId && listOf(w.reasons).includes(JOINT_FRIENDLIER))
+      ?? swaps.find((w) => w !== first && w.entryId !== first?.entryId);
+    if (second) chosen.push(second.entryId);
+  }
+  const fill = [...listOf(x.slot.alternatives), ...(entry === null ? transientCandidates(V, x) : [])];
+  for (const id of fill) {
+    if (chosen.length >= 2) break;
+    if (usable(id) && !chosen.includes(id)) chosen.push(id);
+  }
+  return chosen.map((id) => ({ entryId: id, title: entryTitle(V, V.db.entries.get(id)) }));
+}
+
+function transientCandidates(V, x) {
+  const override = V.links?.overrides?.[x.slot.templateId];
+  if (!isObject(override) || typeof override.pattern !== 'string') return [];
+  const primary = new Set(listOf(override.primary));
+  const candidates = V.pool.pool.filter((e) => e.movementPattern === override.pattern && listOf(e.muscles?.primary).some((m) => primary.has(m)));
+  const keyCtx = {
+    rules: V.R,
+    ix: V.ix,
+    injuries: V.pool.injuries,
+    loved: new Set(listOf(V.profile.preferences?.loved)),
+    disliked: new Set(listOf(V.profile.preferences?.disliked)),
+    fit: V.beginner || V.conservative,
+    conservative: V.conservative,
+    history: new Map(),
+    usage: new Map(),
+    beginner: V.beginner,
+  };
+  const spec = { family: override.pattern, groups: [override.pattern] };
+  return candidates
+    .map((e) => ({ id: e.id, key: selectionKey(e, spec, keyCtx) }))
+    .sort((a, b) => compareKeys(a.key, b.key))
+    .map((c) => c.id);
+}
+
+function checkNote(V, s, x, note, nctx, carriesStop, sink) {
+  const scope = { session: s.key, slot: x.key };
+  const name = exerciseName(V, x);
+  const budget = V.R.get('notes.exerciseBudgetChars');
+  if (note.overBudget) {
+    sink.add('NOTE_OVER_BUDGET', 'block', scope, { entryId: x.slot.entryId ?? null, length: note.length, budget, level: note.level }, `the note of ${name} in routine ${s.key} is ${note.length} characters even at its shortest; notes hold at most ${budget}.`);
+  }
+  const expected = carriesStop ? [...NOTE_LABELS, STOP_LABEL] : NOTE_LABELS;
+  const labels = Object.keys(note.lines);
+  const wrong = labels.length !== expected.length || expected.some((label, i) => labels[i] !== label)
+    || expected.some((label) => typeof note.lines[label] !== 'string' || LINE_BREAK.test(note.lines[label]) || !note.lines[label].startsWith(`${labelText(V, label)} `));
+  if (wrong) {
+    sink.add('NOTE_LAYOUT', 'block', scope, { entryId: x.slot.entryId ?? null, labels, expected }, `the note of ${name} in routine ${s.key} must hold exactly ${expected.join(', ')}, one line each, in that order.`);
+  }
+  const owned = new Set(nctx.userOwned.filter((label) => nctx.carried[label] !== undefined && !listOf(note.renderedAgain).includes(label)));
+  const found = new Set();
+  for (const label of labels) {
+    if (owned.has(label) || typeof note.lines[label] !== 'string') continue;
+    for (const banned of breaksOf(note.lines[label], V.text)) found.add(banned);
+  }
+  if (found.size > 0) {
+    sink.add('NOTE_MARKUP', 'block', scope, { entryId: x.slot.entryId ?? null, found: [...found].sort(byCodeUnits) }, `the note of ${name} in routine ${s.key} would contain ${[...found].map((c) => JSON.stringify(c)).join(', ')}, which notes never contain.`);
+  }
+  if (nctx.carried.SWAP === undefined && nctx.swaps.length === 0) {
+    sink.add('SWAP_NONE', 'info', scope, { entryId: x.slot.entryId ?? null }, `no swap for ${name} fits your setup.`);
+  }
+}
+
+function checkRoutineNote(V, s, sink) {
+  const scope = { session: s.key };
+  let note;
+  try {
+    note = renderRoutineNote(s.session, {
+      planName: V.profile.planName,
+      noteVersion: V.noteVersion,
+      fullBodyPlan: V.fullBodyPlan,
+      warmupSets: V.profile.warmupSets === true,
+      phrasebook: V.notePhrasebook,
+      R: V.R,
+      markers: markersOf(V),
+      profile: V.profile,
+      taxonomy: V.taxonomy,
+    });
+  } catch (error) {
+    if (!(error instanceof TypeError || error instanceof RangeError || error instanceof EngineError)) throw error;
+    sink.add('ROUTINE_NOTE_RENDER_FAILED', 'block', scope, { reason: messageOf(error) }, `the routine note of ${s.key} cannot be written: ${messageOf(error)}`);
+    return;
+  }
+  const budget = V.R.get('notes.routineBudgetChars');
+  if (note.overBudget) {
+    sink.add('ROUTINE_NOTE_OVER_BUDGET', 'block', scope, { length: note.length, budget }, `the routine note of ${s.key} is ${note.length} characters; it holds at most ${budget}.`);
+  }
+  const found = new Set();
+  for (const line of note.lines) for (const banned of breaksOf(line, V.text)) found.add(banned);
+  if (found.size > 0) {
+    sink.add('ROUTINE_NOTE_MARKUP', 'block', scope, { found: [...found].sort(byCodeUnits) }, `the routine note of ${s.key} would contain ${[...found].map((c) => JSON.stringify(c)).join(', ')}, which notes never contain.`);
+  }
+}
+
+// In build mode every translated phrase this plan uses must pass the personal-text check of 10.7 (D-012).
+function checkPhrasebook(V, sink) {
+  if (V.mode !== 'build' || !isObject(V.phrasebook?.phrases)) return;
+  const requests = new Map(phrasesNeeded({ prescription: V.prescription, profile: V.profile }, V.db, null).map((r) => [r.key, r]));
+  const markers = markersOf(V);
+  for (const key of Object.keys(V.phrasebook.phrases).sort(byCodeUnits)) {
+    const text = V.phrasebook.phrases[key];
+    const request = requests.get(key);
+    if (typeof text !== 'string' || request === undefined) continue;
+    const words = findPersonal(text, markers, { phraseKey: key, concerns: listOf(request.concerns) });
+    if (words.length > 0) {
+      sink.add('PHRASE_PERSONAL', 'block', { phrase: key }, { words }, `the translated phrase ${key} repeats something personal from the profile (${words.join(', ')}); reword it in general terms.`);
+    }
+  }
+}
+
+function labelText(V, label) {
+  const key = `label.${label}`;
+  const english = EN.phrases[key];
+  const own = V.notePhrasebook?.phrases?.[key];
+  const dropped = V.notePhrasebook?.dropped;
+  const isDropped = Array.isArray(dropped) ? dropped.includes(key) : isObject(dropped) && Object.hasOwn(dropped, key);
+  if (typeof own !== 'string' || isDropped) return english;
+  const text = own.normalize('NFC').trim();
+  return text === '' || LINE_BREAK.test(text) || breaksOf(text, V.text).length > 0 ? english : text;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Small helpers
+
+function textRules(R) {
+  const strings = (key) => listOf(R.get(key)).filter((v) => typeof v === 'string' && v !== '');
+  return { forbidden: strings('notes.forbiddenChars'), markers: strings('notes.markupMarkers') };
+}
+
+function breaksOf(text, rules) {
+  return [...rules.forbidden, ...rules.markers].filter((banned) => text.includes(banned));
+}
+
+function phrasebookHash(pb) {
+  if (!isObject(pb)) return null;
+  if (typeof pb.hash === 'string' && pb.hash !== '') return pb.hash;
+  return contentHash(pb);
+}
+
+function entryTitle(V, entry) {
+  if (!isObject(entry)) return 'an exercise';
+  const live = V.resolution.entries[entry.id]?.titleDrift?.live;
+  if (typeof live === 'string' && live !== '') return live;
+  if (entry.hevy?.status === 'resolved' && typeof entry.hevy.title === 'string') return entry.hevy.title;
+  if (typeof entry.hevy?.customTitle === 'string') return entry.hevy.customTitle;
+  return typeof entry.name === 'string' ? entry.name : entry.id;
+}
+
+function exerciseName(V, x) {
+  if (x.entry !== null) return entryTitle(V, x.entry);
+  return typeof x.slot.templateId === 'string' ? `the exercise with template ${x.slot.templateId}` : `exercise ${x.key}`;
+}
+
+function muscleText(id) {
+  return String(id).replaceAll('_', ' ');
+}
+
+function setsText(n) {
+  const rounded = Math.round(n * 10) / 10;
+  return `${rounded} set${rounded === 1 ? '' : 's'}`;
+}
+
+function minutesText(sec) {
+  return `${Math.round((sec / 60) * 10) / 10} min`;
+}
+
+function loadText(c, unit) {
+  return Number.isFinite(c) ? `${c / C_PER_UNIT} ${UNITS.has(unit) ? unit : ''}`.trim() : String(c);
+}
+
+function optionalRule(R, key) {
+  try {
+    return R.get(key);
+  } catch {
+    return undefined;
+  }
+}
+
+function intRange(range) {
+  if (!Array.isArray(range) || range.length !== 2) return null;
+  const [lo, hi] = range;
+  return Number.isInteger(lo) && Number.isInteger(hi) && lo >= 1 && lo <= hi ? [lo, hi] : null;
+}
+
+function positiveInt(v) {
+  return Number.isInteger(v) && v >= 1;
+}
+
+function wholeOr(v, fallback) {
+  return Number.isInteger(v) && v >= 0 ? v : fallback;
+}
+
+function isFiniteNumber(v) {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+// Finding params may quote plan values; a non-finite number among them becomes null, so findings stay JSON.
+function jsonSafe(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (Array.isArray(value)) return value.map(jsonSafe);
+  if (isObject(value)) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, jsonSafe(v)]));
+  return value;
+}
+
+function isObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+function listOf(v) {
+  return Array.isArray(v) ? v : [];
+}
+
+function byCodeUnits(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
+function describe(value) {
+  if (value === undefined) return 'nothing';
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
+}
+
+function messageOf(error) {
+  return typeof error?.message === 'string' ? error.message : String(error);
+}
+
+function invalid(message) {
+  return fail('INPUT_INVALID', message);
+}

@@ -1,0 +1,678 @@
+// Golden tests of generatePlan (DESIGN.md 4.11) on the generator.md Appendix A fixture: the worked examples 6.11
+// (persona 1), 6.12 (agreed count 3 and "keep 4"), 6.13 (supersets declined), 6.14 (persona 2), 6.15 (persona 3),
+// and test list items 19 to 22 (persona 4 and 5 shapes, the structure above a ceiling, the personas under the interim
+// small-muscle floor multiplier). Every expected value is the design's own (generator.md section 6) or a hand
+// calculation with its formulas; the plan shape is generator.md 4.2. Section 6 marks 6.11 to 6.16 for recomputation
+// after the rule changes of DESIGN.md 8.1 changes 78 and 79; where a figure moved, the value here is S4-10T's
+// recomputation (the fill traced with an independent reference of section 2 that reproduces every earlier figure under
+// the earlier rules, and the session times and weekly sets checked by hand with 2.8 and T7).
+
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  MAJORS,
+  accepted,
+  canonical,
+  decisionsOf,
+  findingsOf,
+  findingsWith,
+  generate,
+  makeProfile,
+  minutes,
+  oracleSessionSec,
+  oracleWeekly,
+  paramOf,
+  rangeOf,
+  rulesWith,
+  scopeOf,
+  scopedMuscles,
+  sessionOf,
+  summary,
+  unacceptedDecisions,
+  weeklyOf,
+  workingSetsOf,
+  warmupCountOf,
+} from './generator-harness.test.mjs';
+
+// Persona 1 (generator.md 6.11): beginner, no history, mass, 3 reliable days, 45 min, full body, "you decide",
+// supersets acceptable, no warm-up sets.
+const P1 = { level: 'beginner', goals: ['mass'], days: 3, reliable: true, cap: 45, planType: 'full_body', count: 'auto', supersets: 'if_needed' };
+
+// [entryId, working sets, [lo, hi], rest (s), superset group]; generator.md 6.11's table, recomputed: a beginner may no
+// longer pair ohp_db (stability medium) with lat_pulldown (8.1 change 78), so B pairs the press with the calf raise and
+// the pulldown with the dead bug, and B's lost time leaves rdl_db at 2 sets. A and C keep 6.11's figures.
+const P1_SESSIONS = {
+  A: [
+    ['rdl_bb', 2, [8, 8], 120, null],
+    ['hack_squat', 2, [8, 12], 120, null],
+    ['cs_row_db', 3, [8, 12], 0, 0],
+    ['chest_press_m', 4, [8, 12], 90, 0],
+    ['face_pull', 4, [12, 20], 0, 1],
+    ['cable_crunch', 4, [10, 15], 60, 1],
+  ],
+  B: [
+    ['rdl_db', 2, [8, 12], 120, null],
+    ['leg_press', 3, [8, 12], 120, null],
+    ['calf_machine', 3, [12, 20], 0, 0],
+    ['ohp_db', 4, [8, 12], 60, 0],
+    ['dead_bug', 3, [10, 15], 0, 1],
+    ['lat_pulldown', 4, [8, 12], 60, 1],
+  ],
+  C: [
+    ['rdl_bb', 2, [8, 8], 120, null],
+    ['hack_squat', 2, [8, 12], 0, 0],
+    ['calf_db', 3, [12, 20], 60, 0],
+    ['chest_press_m', 3, [8, 12], 0, 1],
+    ['cs_row_db', 3, [8, 12], 60, 1],
+    ['lat_raise_cable', 4, [12, 20], 60, null],
+  ],
+};
+// generator.md 6.11 "Weekly fractional sets (direct / indirect sets)" and the sessions where each muscle is trained,
+// counted by hand over P1_SESSIONS (hamstrings, glutes and calves follow B's recomputed sets).
+const P1_WEEKLY = {
+  quads: [7, 7, 0, ['A', 'B', 'C']],
+  hamstrings: [6, 6, 0, ['A', 'B', 'C']],
+  glutes: [6.5, 0, 13, ['A', 'B', 'C']],
+  chest: [7, 7, 0, ['A', 'C']],
+  upper_back: [10, 6, 8, ['A', 'B', 'C']],
+  lats: [7, 4, 6, ['A', 'B', 'C']],
+  rear_delts: [7, 4, 6, ['A', 'C']],
+  calves: [6, 6, 0, ['B', 'C']],
+  abs: [7, 7, 0, ['A', 'B']],
+  side_delts: [6, 4, 4, ['B', 'C']],
+  triceps: [5.5, 0, 11, ['A', 'B', 'C']],
+  biceps: [5, 0, 10, ['A', 'B', 'C']],
+};
+
+const p1 = () => generate(P1).plan;
+const optionWith = (plan, change) => (plan.options ?? []).find((o) => canonical(o.change) === canonical(change));
+
+describe('generator.md 6.11: persona 1 end to end', () => {
+  test('status needsDecision, a full-body split with alternation, the smallest count 6 and the 45-minute budget in time mode 2', () => {
+    const plan = p1();
+    assert.equal(plan.status, 'needsDecision');
+    assert.deepEqual(plan.split.kinds, ['FB', 'FB', 'FB']);
+    assert.equal(plan.split.planType, 'full_body');
+    assert.deepEqual(plan.split.alternation, { push: true, pull: true });
+    assert.equal(plan.exerciseCount.smallestCount, 6);
+    assert.deepEqual(plan.exerciseCount.perSession, { A: 6, B: 6, C: 6 });
+    assert.equal(plan.budget.capMin, 45);
+    assert.equal(plan.budget.marginMin, 3);
+    assert.equal(plan.budget.budgetSec, 2520);
+    assert.equal(plan.budget.timeMode, 2);
+  });
+
+  test('sessions A, B and C hold the exercises, sets, ranges, rests and superset groups of 6.11 in order', () => {
+    const plan = p1();
+    assert.deepEqual(plan.sessions.map((s) => s.key), ['A', 'B', 'C']);
+    assert.deepEqual(plan.sessions.map((s) => s.title), ['A - Full Body', 'B - Full Body', 'C - Full Body']);
+    for (const key of ['A', 'B', 'C']) assert.deepEqual(summary(sessionOf(plan, key)), P1_SESSIONS[key], `session ${key}`);
+  });
+
+  test('estimated seconds are 2,520, 2,491.5 and 2,506 (6.11\'s hand check of A and C; B by hand: 300 + 270 + 465 + 744 + 712.5), and equal the time model of 2.8', () => {
+    const plan = p1();
+    assert.deepEqual(plan.sessions.map((s) => s.estimatedSec), [2520, 2491.5, 2506]);
+    for (const s of plan.sessions) assert.equal(s.estimatedSec, oracleSessionSec(s), `session ${s.key}`);
+  });
+
+  test('every exercise targets RIR 2-3; the barbell RDL is linear at 8 fixed reps, every other exercise double progression', () => {
+    for (const s of p1().sessions) {
+      for (const x of s.exercises) {
+        assert.deepEqual(rangeOf(x.rir), [2, 3], `${s.key} ${x.entryId} RIR`);
+        assert.equal(x.scheme, x.entryId === 'rdl_bb' ? 'linear' : 'double', `${s.key} ${x.entryId} scheme`);
+        assert.equal(warmupCountOf(x), 0, `${s.key} ${x.entryId}: no warm-up sets were wanted`);
+      }
+    }
+  });
+
+  test('exercise keys are the session key plus the build position (A0, A1, ...)', () => {
+    for (const s of p1().sessions) assert.deepEqual(s.exercises.map((x) => x.key), s.exercises.map((_, i) => `${s.key}${i}`));
+  });
+
+  test('A0 is the 4.2 example: the barbell RDL hip anchor, linear 2 x 8, rest 120 of a 150 default, alternatives and because "tier"', () => {
+    const a0 = sessionOf(p1(), 'A').exercises[0];
+    assert.equal(a0.key, 'A0');
+    assert.equal(a0.entryId, 'rdl_bb');
+    assert.equal(a0.templateId, '2B4B7310');
+    assert.equal(a0.templateType, 'weight_reps');
+    assert.equal(a0.role, 'main');
+    assert.equal(a0.slot.type, 'anchor');
+    assert.equal(a0.slot.anchor, 'hip');
+    assert.equal(a0.restSeconds, 120);
+    assert.equal(a0.restDefault, 150);
+    assert.equal(a0.extraRir, 0);
+    assert.deepEqual(a0.modifications, []);
+    assert.deepEqual(a0.alternatives, ['rdl_db', 'hip_thrust_bb', 'glute_bridge']);
+    assert.equal(a0.because, 'tier');
+    assert.deepEqual(rangeOf(a0.repRange), [8, 8]);
+    for (const set of a0.sets) {
+      assert.equal(set.type, 'normal');
+      assert.deepEqual(rangeOf(set.repRange), [8, 8]);
+    }
+  });
+
+  test('the knee anchor of A is the hack squat, ranked over the leg press by id alone (6.4), with the next three as alternatives', () => {
+    const a1 = sessionOf(p1(), 'A').exercises[1];
+    assert.equal(a1.entryId, 'hack_squat');
+    assert.deepEqual(a1.alternatives, ['leg_press', 'goblet_squat', 'squat_bb']);
+    assert.equal(a1.because, 'id');
+  });
+
+  test('weekly fractional sets per muscle, with band 6 / 8 / 10, class normal and the sessions trained (6.11 table)', () => {
+    const plan = p1();
+    for (const [m, [sets, direct, indirect, trainedIn]] of Object.entries(P1_WEEKLY)) {
+      const w = weeklyOf(plan, m);
+      assert.ok(w, `weekly ${m}`);
+      assert.equal(w.sets, sets, `${m} sets`);
+      assert.equal(w.direct, direct, `${m} direct sets`);
+      assert.equal(w.indirect, indirect, `${m} indirect sets`);
+      assert.deepEqual([...w.trainedIn].sort(), trainedIn, `${m} trained in`);
+      assert.deepEqual([w.floor, w.target, w.ceiling, w.class], [6, 8, 10, 'normal'], `${m} band`);
+    }
+    assert.equal(weeklyOf(plan, 'front_delts').sets, 7.5);
+    assert.equal(weeklyOf(plan, 'adductors').sets, 4.5);
+    assert.equal(weeklyOf(plan, 'erectors').sets, 3);
+  });
+
+  test('the weekly report agrees with fractional counting over the printed sessions (direct 1, indirect 0.5)', () => {
+    const plan = p1();
+    const counted = oracleWeekly(plan);
+    for (const m of MAJORS) assert.equal(weeklyOf(plan, m).sets, counted.muscles[m].sets, m);
+    assert.deepEqual(plan.weekly.sides, counted.sides);
+  });
+
+  test('balance sides push 11, pull 14, knee 7, hip 6; both T9 checks pass; no coverage gap and no missing neglected work', () => {
+    const plan = p1();
+    assert.deepEqual(plan.weekly.sides, { push: 11, pull: 14, knee: 7, hip: 6 });
+    assert.deepEqual(plan.weekly.balance, { pushPull: 'pass', kneeHip: 'pass' });
+    assert.deepEqual(plan.weekly.coverageGaps, []);
+    assert.deepEqual(plan.weekly.neglectedMissing, []);
+  });
+
+  test('findings: below floor for triceps 5.5 (time) and biceps 5 (ceiling) as decisions; below target for nine muscles', () => {
+    const plan = p1();
+    const below = findingsOf(plan, 'VOLUME_BELOW_FLOOR');
+    assert.deepEqual(below.map((f) => scopeOf(f).muscle).sort(), ['biceps', 'triceps']);
+    for (const f of below) {
+      assert.equal(f.severity, 'decision');
+      assert.equal(f.accepted, false);
+      assert.deepEqual(scopeOf(f), { muscle: scopeOf(f).muscle }, 'VOLUME_* scope is {muscle} (DESIGN.md section 9)');
+    }
+    const triceps = findingsWith(plan, 'VOLUME_BELOW_FLOOR', { muscle: 'triceps' })[0];
+    const biceps = findingsWith(plan, 'VOLUME_BELOW_FLOOR', { muscle: 'biceps' })[0];
+    assert.deepEqual([paramOf(triceps, 'sets'), paramOf(triceps, 'floor'), paramOf(triceps, 'cause')], [5.5, 6, 'time']);
+    assert.deepEqual([paramOf(biceps, 'sets'), paramOf(biceps, 'floor'), paramOf(biceps, 'cause')], [5, 6, 'ceiling']);
+    const causes = Object.fromEntries(findingsOf(plan, 'VOLUME_BELOW_TARGET').map((f) => [scopeOf(f).muscle, paramOf(f, 'cause')]));
+    assert.deepEqual(causes, {
+      quads: 'time',
+      hamstrings: 'time',
+      glutes: 'time',
+      chest: 'time',
+      calves: 'time',
+      abs: 'time',
+      lats: 'ceiling',
+      rear_delts: 'ceiling',
+      side_delts: 'sets',
+    });
+    for (const f of findingsOf(plan, 'VOLUME_BELOW_TARGET')) assert.equal(f.severity, 'tradeoff');
+  });
+
+  test('supersets and shortened rests are reported as trade-offs, in every session where findings are per session', () => {
+    const plan = p1();
+    for (const code of ['SUPERSETS_USED', 'REST_SHORTENED']) {
+      const found = findingsOf(plan, code);
+      assert.ok(found.length > 0, `${code} reported`);
+      for (const f of found) assert.equal(f.severity, 'tradeoff', code);
+      const sessions = found.map((f) => scopeOf(f).session).filter((s) => s !== undefined);
+      if (sessions.length > 0) assert.deepEqual([...new Set(sessions)].sort(), ['A', 'B', 'C'], code);
+    }
+  });
+
+  test('the only decisions are the two arm floors; nothing is removed but the deadlift (beginner skill)', () => {
+    const plan = p1();
+    assert.deepEqual(decisionsOf(plan).map((f) => `${f.code}:${scopeOf(f).muscle}`).sort(), ['VOLUME_BELOW_FLOOR:biceps', 'VOLUME_BELOW_FLOOR:triceps']);
+    assert.deepEqual(plan.removed, [{ entryId: 'deadlift_bb', reason: 'beginner_skill' }]);
+    assert.equal(plan.validation.passed, false);
+    assert.deepEqual([...plan.validation.blocking].sort(), ['VOLUME_BELOW_FLOOR:biceps', 'VOLUME_BELOW_FLOOR:triceps']);
+  });
+
+  test('options: 7 exercises and 55 min is ok and recommended, at 50.3 / 51.1 / 51.9 min (2.12)', () => {
+    const plan = p1();
+    const best = optionWith(plan, { exercisesPerSession: 7, sessionCapMin: 55 });
+    assert.ok(best, `option {7 exercises, 55 min}; options were ${JSON.stringify((plan.options ?? []).map((o) => o.change))}`);
+    assert.equal(best.status, 'ok');
+    assert.deepEqual(best.decisions, []);
+    assert.deepEqual(best.minutes, [50.3, 51.1, 51.9]);
+    assert.equal(best.recommended, true);
+    assert.equal(plan.options.filter((o) => o.recommended === true).length, 1, 'exactly one recommended option');
+  });
+
+  test('options: 7 exercises alone or with 50 min, and a longer cap alone, do not clear the decisions', () => {
+    const plan = p1();
+    const seven = optionWith(plan, { exercisesPerSession: 7 });
+    assert.ok(seven, 'option {7 exercises}');
+    assert.notEqual(seven.status, 'ok');
+    assert.match(JSON.stringify(seven.decisions), /COUNT_REDUCED/);
+    const sevenFifty = optionWith(plan, { exercisesPerSession: 7, sessionCapMin: 50 });
+    assert.ok(sevenFifty, 'option {7 exercises, 50 min}');
+    assert.notEqual(sevenFifty.status, 'ok');
+    for (const cap of [50, 55, 60]) {
+      const capOnly = optionWith(plan, { sessionCapMin: cap });
+      assert.ok(capOnly, `option {cap ${cap}}`);
+      assert.notEqual(capOnly.status, 'ok', `cap ${cap} alone leaves biceps at 5`);
+      assert.match(JSON.stringify(capOnly.decisions), /biceps/);
+    }
+  });
+
+  test('re-running with the recommended option gives the option it priced (7 exercises, 55 min: ok, 50.3 / 51.1 / 51.9)', () => {
+    const { plan } = generate({ ...P1, count: 7, cap: 55 });
+    assert.equal(plan.status, 'ok');
+    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [50.3, 51.1, 51.9]);
+    assert.deepEqual(plan.exerciseCount.perSession, { A: 7, B: 7, C: 7 });
+  });
+
+  test('a longer cap alone leaves biceps at 5 sets (the six-exercise structure has no slot for direct arm work)', () => {
+    for (const cap of [50, 55, 60]) {
+      const { plan } = generate({ ...P1, cap });
+      assert.equal(weeklyOf(plan, 'biceps').sets, 5, `cap ${cap}`);
+      assert.notEqual(plan.status, 'ok', `cap ${cap}`);
+    }
+  });
+
+  test('accepting both arm floors makes the same plan ok; accepting only triceps leaves needsDecision', () => {
+    const both = generate({
+      ...P1,
+      acceptedDecisions: [accepted('VOLUME_BELOW_FLOOR', { muscle: 'biceps' }), accepted('VOLUME_BELOW_FLOOR', { muscle: 'triceps' })],
+    }).plan;
+    assert.equal(both.status, 'ok');
+    for (const key of ['A', 'B', 'C']) assert.deepEqual(summary(sessionOf(both, key)), P1_SESSIONS[key], `session ${key}`);
+    for (const f of findingsOf(both, 'VOLUME_BELOW_FLOOR')) assert.equal(f.accepted, true);
+    assert.deepEqual(unacceptedDecisions(both), []);
+
+    const one = generate({ ...P1, acceptedDecisions: [accepted('VOLUME_BELOW_FLOOR', { muscle: 'triceps' })] }).plan;
+    assert.equal(one.status, 'needsDecision');
+    assert.equal(findingsWith(one, 'VOLUME_BELOW_FLOOR', { muscle: 'triceps' })[0].accepted, true);
+    assert.equal(findingsWith(one, 'VOLUME_BELOW_FLOOR', { muscle: 'biceps' })[0].accepted, false);
+  });
+});
+
+describe('generator.md 6.12: persona 1 with an agreed count of 3', () => {
+  const run = () => generate({ ...P1, count: 3 }).plan;
+
+  test('COUNT_TOO_SMALL {requested 3, smallestCount 6, minimumForPatterns 4} with scope {}, and the plan is built at six as 6.11', () => {
+    const plan = run();
+    const f = findingsOf(plan, 'COUNT_TOO_SMALL');
+    assert.equal(f.length, 1);
+    assert.equal(f[0].severity, 'decision');
+    assert.deepEqual(scopeOf(f[0]), {});
+    assert.equal(paramOf(f[0], 'requested'), 3);
+    assert.equal(paramOf(f[0], 'smallestCount'), 6);
+    assert.equal(paramOf(f[0], 'minimumForPatterns'), 4);
+    assert.equal(plan.status, 'needsDecision');
+    for (const key of ['A', 'B', 'C']) assert.deepEqual(summary(sessionOf(plan, key)), P1_SESSIONS[key], `session ${key}`);
+  });
+
+  test('the option "6 exercises" leaves only the arm floors to decide', () => {
+    const plan = run();
+    const six = optionWith(plan, { exercisesPerSession: 6 });
+    assert.ok(six, `option {6 exercises}; options were ${JSON.stringify((plan.options ?? []).map((o) => o.change))}`);
+    const text = JSON.stringify(six.decisions);
+    assert.match(text, /biceps/);
+    assert.match(text, /triceps/);
+    assert.doesNotMatch(text, /COUNT_TOO_SMALL/);
+  });
+
+  test('"keep 4" with calves and abs excluded: 4 exercises each, side delts 2, rear delts 4, the frequency, coverage and neglected findings, 36.7 / 39.0 / 36.7 min', () => {
+    const plan = generate({
+      ...P1,
+      count: 4,
+      excludedMuscles: ['abs', 'calves'],
+      acceptedDecisions: [accepted('COUNT_TOO_SMALL', {}, 'keep')],
+    }).plan;
+    assert.deepEqual(plan.exerciseCount.perSession, { A: 4, B: 4, C: 4 });
+    for (const s of plan.sessions) assert.equal(s.exercises.length, 4, `session ${s.key}`);
+    assert.equal(weeklyOf(plan, 'side_delts').sets, 2);
+    assert.equal(weeklyOf(plan, 'rear_delts').sets, 4);
+    assert.equal(findingsWith(plan, 'FREQUENCY_ONCE', { muscle: 'side_delts' }).length, 1);
+    assert.equal(findingsWith(plan, 'FREQUENCY_ONCE', { muscle: 'side_delts' })[0].severity, 'decision');
+    assert.ok(findingsWith(plan, 'COVERAGE_GAP', { muscle: 'side_delts' }).length >= 1, 'COVERAGE_GAP for side delts');
+    assert.equal(findingsWith(plan, 'NEGLECTED_MISSING', { group: 'rear_delts' }).length, 1);
+    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [36.7, 39.0, 36.7]);
+    for (const f of findingsOf(plan, 'COUNT_TOO_SMALL')) assert.equal(f.accepted, true);
+    for (const m of ['abs', 'calves']) assert.equal(weeklyOf(plan, m).class, 'excluded', m);
+  });
+});
+
+describe('generator.md 6.13: persona 1 with supersets declined', () => {
+  const run = () => generate({ ...P1, supersets: 'no' }).plan;
+
+  test('time mode 2, no superset anywhere, sessions 41.9 / 42.0 / 42.0 min', () => {
+    const plan = run();
+    assert.equal(plan.budget.timeMode, 2);
+    for (const s of plan.sessions) for (const x of s.exercises) assert.equal(x.supersetGroup, null, `${s.key} ${x.entryId}`);
+    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [41.9, 42.0, 42.0]);
+    for (const s of plan.sessions) assert.ok(s.estimatedSec <= 2520, `session ${s.key} within the budget`);
+    assert.equal(findingsOf(plan, 'SUPERSETS_USED').length, 0);
+  });
+
+  test('below floor: chest 5, lats 5.5, abs 5, side delts 4.5, triceps 4, biceps 4', () => {
+    const plan = run();
+    const expected = { chest: 5, lats: 5.5, abs: 5, side_delts: 4.5, triceps: 4, biceps: 4 };
+    assert.deepEqual(scopedMuscles(plan, 'VOLUME_BELOW_FLOOR'), Object.keys(expected).sort());
+    for (const [m, sets] of Object.entries(expected)) assert.equal(weeklyOf(plan, m).sets, sets, m);
+  });
+
+  test('options include allowing supersets and the cap steps; allowing supersets gives the 6.11 plan', () => {
+    const plan = run();
+    const allow = (plan.options ?? []).find((o) => o.change?.supersets !== undefined && o.change.supersets !== 'no');
+    assert.ok(allow, `an "allow supersets" option; options were ${JSON.stringify((plan.options ?? []).map((o) => o.change))}`);
+    assert.match(JSON.stringify(allow.decisions), /biceps/);
+    for (const cap of [50, 55, 60]) assert.ok(optionWith(plan, { sessionCapMin: cap }), `option cap ${cap}`);
+  });
+
+  test('cap 50: side delts 5.5, triceps 5, biceps 4.5 below floor; cap 55 or 60: biceps 5 only', () => {
+    const fifty = generate({ ...P1, supersets: 'no', cap: 50 }).plan;
+    assert.deepEqual(scopedMuscles(fifty, 'VOLUME_BELOW_FLOOR'), ['biceps', 'side_delts', 'triceps']);
+    assert.deepEqual(['side_delts', 'triceps', 'biceps'].map((m) => weeklyOf(fifty, m).sets), [5.5, 5, 4.5]);
+    for (const cap of [55, 60]) {
+      const plan = generate({ ...P1, supersets: 'no', cap }).plan;
+      assert.deepEqual(scopedMuscles(plan, 'VOLUME_BELOW_FLOOR'), ['biceps'], `cap ${cap}`);
+      assert.equal(weeklyOf(plan, 'biceps').sets, 5, `cap ${cap}`);
+    }
+  });
+});
+
+// Persona 2 (generator.md 6.14): intermediate, mass + strength, performance focus bench_bb, moderate shoulder
+// aggravated by overhead pressing, 4 days (balanced: U L U L), 75 minutes, "you decide", warm-up sets wanted.
+const P2 = {
+  level: 'intermediate',
+  goals: ['mass', 'strength'],
+  focus: { kind: 'performance', entryId: 'bench_bb' },
+  injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }],
+  days: 4,
+  reliable: true,
+  planType: 'balanced',
+  cap: 75,
+  count: 'auto',
+  warmupSets: true,
+};
+const p2 = () => generate(P2).plan;
+
+describe('generator.md 6.14: persona 2 shape', () => {
+  test('balanced 4 days gives U L U L; the injury removes both overhead presses (injury_pattern) and nothing else', () => {
+    const plan = p2();
+    assert.deepEqual(plan.split.kinds, ['U', 'L', 'U', 'L']);
+    assert.deepEqual(plan.sessions.map((s) => s.title), ['A - Upper', 'B - Lower', 'C - Upper', 'D - Lower']);
+    assert.deepEqual([...plan.removed].sort((a, b) => (a.entryId < b.entryId ? -1 : 1)), [
+      { entryId: 'ohp_bb', reason: 'injury_pattern' },
+      { entryId: 'ohp_db', reason: 'injury_pattern' },
+    ]);
+    const presses = plan.sessions.flatMap((s) => s.exercises).filter((x) => ['ohp_bb', 'ohp_db'].includes(x.entryId));
+    assert.deepEqual(presses, []);
+  });
+
+  test('A opens with the heavy bench: top set 3-5 at RIR 2-3, three back-off sets 5-6 at RIR 3-4, three ramp sets, the shoulder caution', () => {
+    const bench = sessionOf(p2(), 'A').exercises[0];
+    assert.equal(bench.entryId, 'bench_bb');
+    assert.equal(bench.scheme, 'top_backoff');
+    assert.equal(workingSetsOf(bench), 4);
+    assert.deepEqual(rangeOf(bench.repRange), [3, 5]);
+    assert.deepEqual(rangeOf(bench.rir), [2, 3]);
+    assert.deepEqual(rangeOf(bench.backoff.repRange ?? bench.backoff), [5, 6]);
+    assert.deepEqual(rangeOf(bench.backoff.rir), [3, 4]);
+    assert.equal(bench.extraRir, 1);
+    assert.ok(bench.modifications.includes('moderate_grip_controlled_lowering'), JSON.stringify(bench.modifications));
+    const warm = bench.sets.filter((s) => s.type === 'warmup');
+    assert.deepEqual(warm.map((s) => [rangeOf(s.repRange), s.loadPct]), [[[8, 8], 50], [[5, 5], 70], [[3, 3], 85]]);
+    assert.deepEqual(bench.sets.slice(0, 3).map((s) => s.type), ['warmup', 'warmup', 'warmup'], 'warm-up sets come first');
+    const working = bench.sets.filter((s) => s.type !== 'warmup').map((s) => rangeOf(s.repRange));
+    assert.deepEqual(working, [[3, 5], [5, 6], [5, 6], [5, 6]]);
+  });
+
+  test('C opens with the volume bench: double progression 5 x 6-10 at RIR 2-3 with two ramp sets', () => {
+    const bench = sessionOf(p2(), 'C').exercises[0];
+    assert.equal(bench.entryId, 'bench_bb');
+    assert.equal(bench.scheme, 'double');
+    assert.equal(workingSetsOf(bench), 5);
+    assert.deepEqual(rangeOf(bench.repRange), [6, 10]);
+    assert.deepEqual(rangeOf(bench.rir), [2, 3]);
+    assert.deepEqual(bench.sets.filter((s) => s.type === 'warmup').map((s) => [rangeOf(s.repRange), s.loadPct]), [[[8, 8], 50], [[5, 5], 70]]);
+  });
+
+  test('B holds the deadlift and the squat as strength main lifts (top set and back-off), the deadlift first with the ramp', () => {
+    const b = sessionOf(p2(), 'B').exercises;
+    assert.deepEqual(b.slice(0, 2).map((x) => x.entryId), ['deadlift_bb', 'squat_bb']);
+    for (const x of b.slice(0, 2)) {
+      assert.equal(x.scheme, 'top_backoff', x.entryId);
+      assert.equal(workingSetsOf(x), 4, x.entryId);
+      assert.equal(x.restSeconds, 180, x.entryId);
+      assert.equal(x.supersetGroup, null, x.entryId);
+    }
+    assert.deepEqual([warmupCountOf(b[0]), warmupCountOf(b[1])], [3, 0]);
+  });
+
+  // 6.14 recomputed with the intermediate sessionDirectCap of 10 (8.1 change 79): chest grows to 16, which moves the
+  // fill in every session.
+  test('D: squat, RDL (top set and back-off, 5 sets), hip thrust 4 with dumbbell calf raise 5 (round rest 70), plank 4 with leg extension 5 (60)', () => {
+    const d = sessionOf(p2(), 'D');
+    assert.deepEqual(summary(d), [
+      ['squat_bb', 4, [3, 5], 180, null],
+      ['rdl_bb', 5, [3, 5], 180, null],
+      ['hip_thrust_bb', 4, [6, 10], 0, 0],
+      ['calf_db', 5, [12, 20], 70, 0],
+      ['plank', 4, [30, 45], 0, 1],
+      ['leg_ext', 5, [10, 15], 60, 1],
+    ]);
+    assert.deepEqual(d.exercises.map((x) => x.scheme), ['top_backoff', 'top_backoff', 'double', 'double', 'duration', 'double']);
+    assert.deepEqual(d.exercises.map((x) => warmupCountOf(x)), [3, 0, 0, 0, 0, 0]);
+  });
+
+  test('sessions 70.7 / 70.9 / 70.9 / 71.0 min (4,243, 4,251, 4,255.5 and 4,258 s), each equal to the time model', () => {
+    const plan = p2();
+    assert.deepEqual(plan.sessions.map((s) => s.estimatedSec), [4243, 4251, 4255.5, 4258]);
+    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [70.7, 70.9, 70.9, 71.0]);
+    for (const s of plan.sessions) assert.equal(s.estimatedSec, oracleSessionSec(s), `session ${s.key}`);
+    assert.equal(plan.budget.budgetSec, 4260);
+  });
+
+  test('weekly: chest 16 of a focus target 17.5, triceps 11.5 of an assist target 15, side delts 9 under a floor of 10, and the rest of 6.14', () => {
+    const plan = p2();
+    const chest = weeklyOf(plan, 'chest');
+    assert.deepEqual([chest.sets, chest.target, chest.class], [16, 17.5, 'focus']);
+    const triceps = weeklyOf(plan, 'triceps');
+    assert.deepEqual([triceps.sets, triceps.target, triceps.class], [11.5, 15, 'assist']);
+    const side = weeklyOf(plan, 'side_delts');
+    assert.deepEqual([side.sets, side.floor], [9, 10]);
+    const expected = { rear_delts: 10.5, calves: 10, abs: 14, glutes: 16.5, hamstrings: 17 };
+    for (const [m, sets] of Object.entries(expected)) assert.equal(weeklyOf(plan, m).sets, sets, m);
+    assert.equal(weeklyOf(plan, 'abs').target, 15);
+    assert.equal(paramOf(findingsWith(plan, 'VOLUME_BELOW_TARGET', { muscle: 'chest' })[0], 'cause'), 'time');
+    assert.equal(paramOf(findingsWith(plan, 'VOLUME_BELOW_TARGET', { muscle: 'abs' })[0], 'cause'), 'time');
+  });
+
+  test('sides push 16, pull 24, knee 13, hip 20 and both checks pass; side delts below floor is the only decision', () => {
+    const plan = p2();
+    assert.deepEqual(plan.weekly.sides, { push: 16, pull: 24, knee: 13, hip: 20 });
+    assert.deepEqual(plan.weekly.balance, { pushPull: 'pass', kneeHip: 'pass' });
+    assert.deepEqual(decisionsOf(plan).map((f) => `${f.code}:${scopeOf(f).muscle}`), ['VOLUME_BELOW_FLOOR:side_delts']);
+    assert.equal(plan.status, 'needsDecision');
+  });
+
+  test('the recommended option is cap 80 min: ok at 75.2 / 68.6 / 75.8 / 73.0', () => {
+    const plan = p2();
+    const rec = (plan.options ?? []).filter((o) => o.recommended === true);
+    assert.equal(rec.length, 1);
+    assert.deepEqual(rec[0].change, { sessionCapMin: 80 });
+    assert.equal(rec[0].status, 'ok');
+    assert.deepEqual(rec[0].minutes, [75.2, 68.6, 75.8, 73.0]);
+  });
+
+  test('the bench is never paired in a superset (performance-focus lifts are never paired, 2.9)', () => {
+    for (const s of p2().sessions) for (const x of s.exercises) if (x.entryId === 'bench_bb') assert.equal(x.supersetGroup, null, s.key);
+  });
+});
+
+// Persona 3 (generator.md 6.15): advanced, lean, 5 days (balanced: U L PUSH PULL LEGS), 60 minutes, moderate knee
+// aggravated by deep knee flexion.
+const P3 = {
+  level: 'advanced',
+  goals: ['lean'],
+  days: 5,
+  reliable: true,
+  planType: 'balanced',
+  cap: 60,
+  injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }],
+};
+
+describe('generator.md 6.15: persona 3 shape', () => {
+  test('U L PUSH PULL LEGS; the knee injury removes the five deep-knee-flexion entries and the knee anchors use the reverse lunge', () => {
+    const plan = generate(P3).plan;
+    assert.deepEqual(plan.split.kinds, ['U', 'L', 'PUSH', 'PULL', 'LEGS']);
+    assert.deepEqual(
+      [...plan.removed].map((r) => `${r.entryId}:${r.reason}`).sort(),
+      ['bss_db:injury_pattern', 'goblet_squat:injury_pattern', 'hack_squat:injury_pattern', 'leg_press:injury_pattern', 'squat_bb:injury_pattern'],
+    );
+    const kneeAnchors = plan.sessions.flatMap((s) => s.exercises).filter((x) => x.slot?.anchor === 'knee');
+    assert.ok(kneeAnchors.length >= 2, 'a knee anchor in each lower session');
+    for (const x of kneeAnchors) assert.equal(x.entryId, 'reverse_lunge_db');
+  });
+
+  test('time mode 1 with supersets in A and B only; sessions 56.2 / 52.8 / 56.0 / 54.1 / 54.7 min', () => {
+    const plan = generate(P3).plan;
+    assert.equal(plan.budget.timeMode, 1);
+    const withPairs = plan.sessions.filter((s) => s.exercises.some((x) => x.supersetGroup !== null)).map((s) => s.key);
+    assert.deepEqual(withPairs, ['A', 'B']);
+    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [56.2, 52.8, 56.0, 54.1, 54.7]);
+    for (const s of plan.sessions) assert.equal(s.estimatedSec, oracleSessionSec(s), `session ${s.key}`);
+  });
+
+  test('every major at or above its floor with lean targets 12.5; calves and side delts at 10, below target for sets', () => {
+    const plan = generate(P3).plan;
+    for (const m of MAJORS) {
+      const w = weeklyOf(plan, m);
+      assert.ok(w.sets >= w.floor, `${m}: ${w.sets} >= ${w.floor}`);
+      assert.equal(w.target, 12.5, `${m} target`);
+    }
+    for (const m of ['calves', 'side_delts']) {
+      assert.equal(weeklyOf(plan, m).sets, 10, m);
+      assert.equal(paramOf(findingsWith(plan, 'VOLUME_BELOW_TARGET', { muscle: m })[0], 'cause'), 'sets', m);
+    }
+    assert.equal(findingsOf(plan, 'VOLUME_BELOW_FLOOR').length, 0);
+  });
+
+  test('sides push 14, pull 22, knee 13, hip 13, both checks pass, status ok', () => {
+    const plan = generate(P3).plan;
+    assert.deepEqual(plan.weekly.sides, { push: 14, pull: 22, knee: 13, hip: 13 });
+    assert.deepEqual(plan.weekly.balance, { pushPull: 'pass', kneeHip: 'pass' });
+    assert.equal(plan.status, 'ok');
+    assert.deepEqual(unacceptedDecisions(plan), []);
+    assert.equal(plan.validation.passed, true);
+  });
+});
+
+// Persona 4 (test list item 19): intermediate, a home gym of dumbbells and a bench, 30 minutes. The design states no
+// days, plan type or goal for it; read here as 3 days, balanced, mass (the default goal of section 6's setup).
+const P4 = {
+  level: 'intermediate',
+  goals: ['mass'],
+  days: 3,
+  planType: 'balanced',
+  cap: 30,
+  unit: 'lb',
+  equipment: { location: 'home_gym', items: ['dumbbells', 'flat_bench'] },
+};
+// Persona 5 (test list item 20): returning after a layoff, 2 days, 60 minutes, no supersets; read as a returning
+// intermediate on the balanced split (FB FB), goal mass.
+const P5 = { level: 'intermediate', returning: true, goals: ['mass'], days: 2, planType: 'balanced', cap: 60, supersets: 'no' };
+
+describe('test list items 19 and 20: persona 4 and 5 shapes', () => {
+  test('persona 4: needsDecision with floors short for time only, and no cap option up to +15 min is ok', () => {
+    const plan = generate(P4).plan;
+    assert.equal(plan.status, 'needsDecision');
+    assert.ok(findingsOf(plan, 'VOLUME_BELOW_FLOOR').length > 0, 'floors are short');
+    for (const f of findingsOf(plan, 'VOLUME_BELOW_FLOOR')) assert.equal(paramOf(f, 'cause'), 'time', scopeOf(f).muscle);
+    for (const s of plan.sessions) assert.ok(s.estimatedSec <= plan.budget.budgetSec, `session ${s.key} within the cap`);
+    for (const cap of [35, 40, 45]) {
+      const option = optionWith(plan, { sessionCapMin: cap });
+      assert.ok(option, `option cap ${cap}`);
+      assert.notEqual(option.status, 'ok', `cap ${cap}`);
+    }
+  });
+
+  test('persona 5: smallest count 8 raised above the beginner maximum (AUTO_COUNT_RAISED), conservative targets 6, arm floors short', () => {
+    const plan = generate(P5).plan;
+    assert.deepEqual(plan.split.kinds, ['FB', 'FB']);
+    assert.equal(plan.exerciseCount.smallestCount, 8);
+    for (const s of plan.sessions) {
+      assert.ok(s.exercises.length <= 8, `session ${s.key}: at most max(countAutoMax beginner 6, smallest count 8)`);
+      assert.equal(plan.exerciseCount.perSession[s.key], s.exercises.length, `session ${s.key}: perSession is the count used`);
+    }
+    assert.equal(findingsOf(plan, 'AUTO_COUNT_RAISED').length, 1);
+    assert.equal(findingsOf(plan, 'AUTO_COUNT_RAISED')[0].severity, 'info');
+    for (const m of MAJORS) {
+      const w = weeklyOf(plan, m);
+      assert.deepEqual([w.floor, w.target, w.ceiling], [6, 6, 10], `${m}: beginner band, anchor 0 (returning)`);
+    }
+    for (const m of ['biceps', 'triceps']) assert.equal(findingsWith(plan, 'VOLUME_BELOW_FLOOR', { muscle: m }).length, 1, m);
+    for (const s of plan.sessions) for (const x of s.exercises) assert.equal(x.supersetGroup, null);
+  });
+
+  test('persona 5: the arm floors stay short at every longer cap tried', () => {
+    for (const cap of [65, 70, 75]) {
+      const plan = generate({ ...P5, cap }).plan;
+      const short = scopedMuscles(plan, 'VOLUME_BELOW_FLOOR');
+      assert.ok(short.includes('biceps') && short.includes('triceps'), `cap ${cap}: ${short}`);
+    }
+  });
+});
+
+describe('test list item 21: a structure above the ceiling', () => {
+  test('beginner, full body, 7 days, 45 min, supersets declined: VOLUME_ABOVE_CEILING (structure) for seven muscles, needsDecision', () => {
+    const plan = generate({ level: 'beginner', goals: ['mass'], days: 7, planType: 'full_body', cap: 45, supersets: 'no' }).plan;
+    assert.equal(plan.sessions.length, 7);
+    const expected = { quads: 14, hamstrings: 14, glutes: 14, chest: 12, upper_back: 15, calves: 12, abs: 12 };
+    assert.deepEqual(scopedMuscles(plan, 'VOLUME_ABOVE_CEILING'), Object.keys(expected).sort());
+    for (const f of findingsOf(plan, 'VOLUME_ABOVE_CEILING')) {
+      assert.equal(f.severity, 'decision');
+      assert.equal(paramOf(f, 'cause'), 'structure');
+    }
+    for (const [m, sets] of Object.entries(expected)) assert.equal(weeklyOf(plan, m).sets, sets, m);
+    assert.equal(plan.status, 'needsDecision');
+  });
+});
+
+describe('test list item 22 and 6.16: the personas under bandFloorMultiplier small 1/2', () => {
+  const half = () => rulesWith({ 'volume.bandFloorMultiplier': { large: 1, small: 0.5 } });
+
+  test('persona 1 is ok at 41.4 / 41.1 / 40.7 min', () => {
+    const { plan } = generate(P1, { rules: half() });
+    assert.equal(plan.status, 'ok');
+    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [41.4, 41.1, 40.7]);
+    assert.equal(weeklyOf(plan, 'biceps').floor, 3);
+    assert.equal(weeklyOf(plan, 'chest').floor, 6);
+  });
+
+  test('persona 2 is ok at 70.8 / 70.3 / 70.8 / 69.6 min (recomputed with the intermediate session cap of 10)', () => {
+    const { plan } = generate(P2, { rules: half() });
+    assert.equal(plan.status, 'ok');
+    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [70.8, 70.3, 70.8, 69.6]);
+  });
+
+  test('persona 5 is ok and persona 3 stays ok', () => {
+    assert.equal(generate(P5, { rules: half() }).plan.status, 'ok');
+    assert.equal(generate(P3, { rules: half() }).plan.status, 'ok');
+  });
+
+  test('persona 4 stays short on floors, every one for time (the cap still wins)', () => {
+    const { plan } = generate(P4, { rules: half() });
+    const short = findingsOf(plan, 'VOLUME_BELOW_FLOOR');
+    assert.ok(short.length > 0);
+    for (const f of short) assert.equal(paramOf(f, 'cause'), 'time');
+    assert.notEqual(plan.status, 'ok');
+  });
+
+  test('the profile shapes used here are valid profile/1 documents', () => {
+    for (const o of [P1, P2, P3, P4, P5]) assert.doesNotThrow(() => makeProfile(o));
+  });
+});

@@ -1,0 +1,444 @@
+// Allocation G4 to G6 (generator.md 2.6, 2.9, 6.9, 6.16 and test list items 11, 27, 32 and 46; DESIGN.md 8.3, 8.6):
+// water-filling under the time cap (the 6.9 trace step by step), the balance guard and the admission test (item 11),
+// session_cap as a stuck cause (item 46), the exercise count (agreed, "you decide", COUNT_TOO_SMALL and COUNT_REDUCED),
+// the fit-the-minimum ladder down to CAP_TOO_SHORT with its cap probe, and the time modes with the relax pass.
+//
+// 6.9 is reproduced through generatePlan with its own test inputs: a taxonomy whose only majors are quads, hamstrings,
+// chest and upper back, a six-entry database, the beginner band 4-8, two custom sessions that allow exactly the
+// primary muscles of 6.9's sessions A and B (2.3: an entry is eligible only where all its primaries are allowed, and
+// the cable row's are upper back and lats), an agreed count of 3 ("no opening") and supersets declined (so mode 0 is
+// tried first and wins with every floor met). The other neglected groups are opted out so they raise no decision.
+// generatePlan exposes no trace, so "trace equality" is read through the plan: each step of 6.9's table is the end
+// state of a run whose band stops the fill right after it (floors 3, then floors 4 with targets at the floor by the
+// strength goal's anchor 0, then a target of 5, then 6.9's own target of 6), each state checked against the table.
+//
+// The balance-guard, admission and session_cap scenarios are toy plans in the same style (a toy taxonomy of one to
+// three majors, a few fixture entries, one or two sessions, the band chosen by rulesWith); each expected value is the
+// hand-run of 2.9 written next to it. Reading of a shape the design leaves open: an exercise's `slot.type` (generator.md
+// 4.2 shows `slot: {type, anchor}`) names its origin, `anchor`, `rotation` or `pinned`, and for an exercise added after
+// the structure its 2.9 reason, `focus` (focus room), `volume` (open) or `count` (agreed-count top-up).
+
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  FIXTURE_ENTRIES,
+  MAJORS,
+  RULES,
+  deepValues,
+  exercisesOf,
+  findingsOf,
+  findingsWith,
+  generate,
+  makeDb,
+  minutes,
+  oracleSessionSec,
+  oracleWeekly,
+  paramOf,
+  rulesWith,
+  scopeOf,
+  sessionOf,
+  taxonomyWithMajors,
+  toyEntry,
+  weeklyOf,
+  workingSetsOf,
+} from './generator-harness.test.mjs';
+
+const SESSION_A = ['leg_press', 'bench_db', 'cs_row_db'];
+const SESSION_B = ['leg_curl_seated', 'incline_db', 'cable_row'];
+const SIX = [...SESSION_A, ...SESSION_B];
+const primariesOf = (ids) => [...new Set(ids.flatMap((id) => FIXTURE_ENTRIES.find((e) => e.id === id).muscles.primary))];
+const beginnerBand = (band) => rulesWith({ 'volume.bands': { beginner: band, intermediate: [10, 20], advanced: [10, 20] } });
+const sixCtx = (band = [4, 8]) => ({
+  db: makeDb(FIXTURE_ENTRIES.filter((e) => SIX.includes(e.id))),
+  rules: beginnerBand(band),
+  taxonomy: taxonomyWithMajors(['quads', 'hamstrings', 'chest', 'upper_back']),
+});
+const sixProfile = (cap, goals = ['mass']) => ({
+  level: 'beginner',
+  goals,
+  days: 2,
+  planType: 'custom',
+  customSessions: [{ muscles: primariesOf(SESSION_A) }, { muscles: primariesOf(SESSION_B) }],
+  cap,
+  count: 3,
+  supersets: 'no',
+  optOuts: ['rear_delts', 'calves', 'trunk'],
+});
+/** {entryId: working sets} of one session. */
+const setsBy = (session) => Object.fromEntries(session.exercises.map((x) => [x.entryId, workingSetsOf(x)]));
+const pressIn = (session) => session.exercises.find((x) => x.entryId === 'bench_db' || x.entryId === 'incline_db');
+
+describe('generator.md 6.9: water-filling with the time guard', () => {
+  test('cap 35 min (budget 1,920 s): quads 4, hamstrings 4, chest 6, upper back 5; A 1,815 s, B 1,890 s', () => {
+    const { plan } = generate(sixProfile(35), sixCtx());
+    assert.equal(plan.budget.budgetSec, 1920);
+    const a = sessionOf(plan, 'A');
+    const b = sessionOf(plan, 'B');
+    assert.equal(setsBy(a).leg_press, 4);
+    assert.equal(setsBy(a).cs_row_db, 2);
+    assert.equal(workingSetsOf(pressIn(a)), 3);
+    assert.equal(setsBy(b).leg_curl_seated, 4);
+    assert.equal(setsBy(b).cable_row, 3);
+    assert.equal(workingSetsOf(pressIn(b)), 3);
+    assert.deepEqual([a.estimatedSec, b.estimatedSec], [1815, 1890]);
+    for (const s of [a, b]) assert.equal(s.estimatedSec, oracleSessionSec(s), `session ${s.key}`);
+    assert.deepEqual(['quads', 'hamstrings', 'chest', 'upper_back'].map((m) => weeklyOf(plan, m).sets), [4, 4, 6, 5]);
+  });
+
+  test('cap 35: below target quads and hamstrings (sets: the beginner maximum of 4) and upper back (time); every floor met', () => {
+    const { plan } = generate(sixProfile(35), sixCtx());
+    const causes = Object.fromEntries(findingsOf(plan, 'VOLUME_BELOW_TARGET').map((f) => [scopeOf(f).muscle, paramOf(f, 'cause')]));
+    assert.deepEqual(causes, { quads: 'sets', hamstrings: 'sets', upper_back: 'time' });
+    assert.equal(findingsOf(plan, 'VOLUME_BELOW_FLOOR').length, 0);
+    assert.equal(plan.budget.timeMode, 0, 'mode 0 meets every floor without a decision and wins at once');
+  });
+
+  test('cap 30 min (budget 1,620 s): the same four L0 steps, then chest and upper back stuck on time; A 1,620 s, B 1,500 s', () => {
+    const { plan } = generate(sixProfile(30), sixCtx());
+    const a = sessionOf(plan, 'A');
+    const b = sessionOf(plan, 'B');
+    assert.deepEqual([a.estimatedSec, b.estimatedSec], [1620, 1500]);
+    assert.equal(setsBy(a).leg_press, 4);
+    assert.equal(setsBy(b).leg_curl_seated, 4);
+    assert.deepEqual(['quads', 'hamstrings', 'chest', 'upper_back'].map((m) => weeklyOf(plan, m).sets), [4, 4, 4, 4]);
+    const causes = Object.fromEntries(findingsOf(plan, 'VOLUME_BELOW_TARGET').map((f) => [scopeOf(f).muscle, paramOf(f, 'cause')]));
+    assert.deepEqual(causes, { quads: 'sets', hamstrings: 'sets', chest: 'time', upper_back: 'time' });
+  });
+
+  test('step by step (test list item 11, trace equality): each of 6.9\'s seven actions, cut off by the band right after it', () => {
+    // Start A 1,230 s, B 1,215 s, every exercise at 2 sets. One compound set adds 45 + 150 = 195 s, a leg-curl set
+    // 52.5 + 90 = 142.5 s. The press of each session is read whichever chest press the structure put there (6.9 does
+    // not choose them; pressIn). Each row: band, goals, cap -> per-session sets and seconds after the last step shown.
+    const state = (plan) => {
+      const [a, b] = ['A', 'B'].map((k) => sessionOf(plan, k));
+      return {
+        A: { leg_press: setsBy(a).leg_press, press: workingSetsOf(pressIn(a)), cs_row_db: setsBy(a).cs_row_db, sec: a.estimatedSec },
+        B: { leg_curl_seated: setsBy(b).leg_curl_seated, press: workingSetsOf(pressIn(b)), cable_row: setsBy(b).cable_row, sec: b.estimatedSec },
+      };
+    };
+    const rows = [
+      // Steps 1-2: L0 quads + leg press (A 1,425), L0 hamstrings + leg curl (B 1,357.5); floors of 3 met.
+      [[3, 8], ['strength'], 35, { A: { leg_press: 3, press: 2, cs_row_db: 2, sec: 1425 }, B: { leg_curl_seated: 3, press: 2, cable_row: 2, sec: 1357.5 } }],
+      // Steps 3-4: the second L0 pass, leg press 4 (A 1,620) and leg curl 4 (B 1,500); floors of 4 met.
+      [[4, 8], ['strength'], 35, { A: { leg_press: 4, press: 2, cs_row_db: 2, sec: 1620 }, B: { leg_curl_seated: 4, press: 2, cable_row: 2, sec: 1500 } }],
+      // Steps 5-6 (target 5): L2 chest + A's press (4 half-sets in each session, A has the lower index; A 1,815); L2 upper
+      // back: A's row would make 2,010 > 1,920, so + cable row in B (1,695).
+      [[4, 6], ['mass'], 35, { A: { leg_press: 4, press: 3, cs_row_db: 2, sec: 1815 }, B: { leg_curl_seated: 4, press: 2, cable_row: 3, sec: 1695 } }],
+      // Step 7 (6.9's target 6): L2 chest + B's press (B holds less chest; 1,890); then upper back stuck on time.
+      [[4, 8], ['mass'], 35, { A: { leg_press: 4, press: 3, cs_row_db: 2, sec: 1815 }, B: { leg_curl_seated: 4, press: 3, cable_row: 3, sec: 1890 } }],
+      // Cap 30 (budget 1,620 s): the same L0 steps, which end with A exactly at its budget.
+      [[3, 8], ['strength'], 30, { A: { leg_press: 3, press: 2, cs_row_db: 2, sec: 1425 }, B: { leg_curl_seated: 3, press: 2, cable_row: 2, sec: 1357.5 } }],
+      [[4, 8], ['strength'], 30, { A: { leg_press: 4, press: 2, cs_row_db: 2, sec: 1620 }, B: { leg_curl_seated: 4, press: 2, cable_row: 2, sec: 1500 } }],
+    ];
+    for (const [band, goals, cap, want] of rows) {
+      const ctx = sixCtx(band);
+      const { plan } = generate(sixProfile(cap, goals), ctx);
+      assert.deepEqual(state(plan), want, `band ${band}, ${goals}, cap ${cap}`);
+      for (const s of plan.sessions) assert.equal(s.estimatedSec, oracleSessionSec(s, ctx.rules, ctx.db), `band ${band} ${s.key}`);
+    }
+  });
+});
+
+describe('the balance guard (generator.md 2.9 step 3, LB; test list item 11)', () => {
+  // One upper session (custom kind U), chest the only major, the intermediate band 4-12 (floor 4, target 8, ceiling 12
+  // sets), supersets declined, a 90-minute cap (no time refusal). The push anchor is the incline press (tier top
+  // over the dumbbell bench) and the pull anchor the chest-supported row, both at 2 sets. L0 grows the press to the
+  // floor: push 4, pull 2, and pushPull passes on the slack (4 x 4 = 16 <= max(4 x (2 + 2), 5 x 2) = 16). In L2 a fifth
+  // press set would make it fail (20 > 16: the excess grows from 0 to 4), the row is not grown (upper back is not a
+  // major) and LB ran before L1, so the set is refused for balance and, with a balance refusal, nothing is opened.
+  const chestOnly = taxonomyWithMajors(['chest']);
+  const band412 = () => rulesWith({ 'volume.bands': { beginner: [6, 10], intermediate: [4, 12], advanced: [10, 20] } });
+  const upper = { level: 'intermediate', goals: ['mass'], days: 1, planType: 'custom', customSessions: [{ kind: 'U' }], cap: 90, supersets: 'no', optOuts: ['rear_delts', 'hamstrings', 'calves', 'trunk'] };
+  const dbOf = (ids, extra = []) => makeDb([...FIXTURE_ENTRIES.filter((e) => ids.includes(e.id)), ...extra]);
+
+  test('a steerable check: the set that would make pushPull fail is refused; chest stops at 4 sets, below target with cause balance', () => {
+    const { plan } = generate(upper, { db: dbOf(['bench_db', 'incline_db', 'cs_row_db']), rules: band412(), taxonomy: chestOnly });
+    assert.deepEqual(sessionOf(plan, 'A').exercises.map((x) => [x.entryId, workingSetsOf(x)]), [['incline_db', 4], ['cs_row_db', 2]]);
+    assert.deepEqual(plan.weekly.sides, { push: 4, pull: 2, knee: 0, hip: 0 });
+    assert.equal(plan.weekly.balance.pushPull, 'pass');
+    assert.equal(weeklyOf(plan, 'chest').sets, 4);
+    const f = findingsWith(plan, 'VOLUME_BELOW_TARGET', { muscle: 'chest' });
+    assert.equal(f.length, 1);
+    assert.equal(paramOf(f[0], 'cause'), 'balance');
+    assert.equal(findingsOf(plan, 'BALANCE_OUT_OF_TOLERANCE').length, 0);
+  });
+
+  test('a side with no pool entry is not steerable: the guard ignores it, chest reaches its target 8 and pushPull is out of tolerance (no_exercise)', () => {
+    // No pull entry: the pull anchor is waived (a trade-off, not a full-body plan), push 2 vs pull 0 already fails and
+    // is not steerable. L0: press 2 -> 4; L2: press 5 (the maximum), then a dumbbell bench is opened at 2 sets and grown
+    // to 3: chest 8 = target.
+    const { plan } = generate(upper, { db: dbOf(['bench_db', 'incline_db']), rules: band412(), taxonomy: chestOnly });
+    assert.equal(weeklyOf(plan, 'chest').sets, 8);
+    assert.equal(findingsWith(plan, 'VOLUME_BELOW_TARGET', { muscle: 'chest' }).length, 0);
+    const f = findingsWith(plan, 'BALANCE_OUT_OF_TOLERANCE', { check: 'pushPull' });
+    assert.equal(f.length, 1);
+    assert.equal(f[0].severity, 'decision');
+    assert.equal(paramOf(f[0], 'cause'), 'no_exercise');
+    assert.equal(findingsWith(plan, 'PATTERN_WAIVED', { session: 'A', anchor: 'pull' })[0].severity, 'tradeoff');
+  });
+
+  test('a side the injury restricts is waived: the healthy push side is not cut to match, chest reaches 8, BALANCE_WAIVED', () => {
+    // A toy row with the movement tag grip_intensive (the fixture's rows carry no tag) and a moderate wrist injury
+    // aggravated by it: the row leaves the pool for injury_pattern, so pull is in restrictedSides (2.2).
+    const row = toyEntry('cs_row_db', { id: 'toy_grip_row', templateId: 'F0000004', title: 'Toy Grip Row' }, (e) => {
+      e.tags = ['grip_intensive'];
+    });
+    const { plan, db } = generate({ ...upper, injuries: [{ region: 'wrist', severity: 'moderate', tags: ['grip_intensive'] }] }, { db: dbOf(['bench_db', 'incline_db'], [row]), rules: band412(), taxonomy: chestOnly });
+    assert.equal(plan.removed.find((r) => r.entryId === 'toy_grip_row')?.reason, 'injury_pattern');
+    assert.ok(db.entries.has('toy_grip_row'));
+    assert.equal(weeklyOf(plan, 'chest').sets, 8);
+    assert.equal(plan.weekly.balance.pushPull, 'waived');
+    const f = findingsWith(plan, 'BALANCE_WAIVED', { check: 'pushPull' });
+    assert.equal(f.length, 1);
+    assert.equal(f[0].severity, 'tradeoff');
+    assert.equal(findingsOf(plan, 'BALANCE_OUT_OF_TOLERANCE').length, 0);
+  });
+});
+
+describe('the admission test for focus room, open and top-up (generator.md 2.9 steps 1, 3 and 4; test list item 11)', () => {
+  // "A lats exercise when upper back is at its ceiling." Toy majors upper back, lats and rear delts; one upper session
+  // (custom kind U) whose pull anchor is the chest-supported row (upper back / lats, rear delts, biceps) and whose
+  // neglected rear-delt slot takes the face pull (rear delts / upper back); no push entry. Beginner band 1-3: floor 1
+  // set, ceiling 3 sets (6 half-sets). At 2 sets each: upper back 4 + 2 = 6 half-sets (its ceiling), rear delts 4 + 2 =
+  // 6, lats 2 (one indirect set). The lat pulldown (lats / upper back, biceps) at 2 sets adds 4 half-sets of lats and 2
+  // of upper back, so it would put upper back at 8 > 6; with the band 1-4 (ceiling 8) it fits exactly.
+  const backs = taxonomyWithMajors(['upper_back', 'lats', 'rear_delts']);
+  const upper = { level: 'beginner', goals: ['mass'], days: 1, planType: 'custom', customSessions: [{ kind: 'U' }], cap: 60, supersets: 'no', optOuts: ['hamstrings', 'calves', 'trunk'] };
+  const three = () => makeDb(FIXTURE_ENTRIES.filter((e) => ['cs_row_db', 'face_pull', 'lat_pulldown'].includes(e.id)));
+  const entries = (plan) => sessionOf(plan, 'A').exercises.map((x) => [x.entryId, x.slot.type]);
+  const lats = { kind: 'muscle', muscles: ['lats'], preferEmphasis: [] };
+
+  test('focus room: a lats focus gets no lat pulldown while upper back is at its ceiling (band 1-3), and gets one when it fits (band 1-4)', () => {
+    const capped = generate({ ...upper, focus: lats }, { db: three(), rules: beginnerBand([1, 3]), taxonomy: backs }).plan;
+    assert.deepEqual(entries(capped), [['cs_row_db', 'anchor'], ['face_pull', 'rotation']]);
+    assert.equal(weeklyOf(capped, 'upper_back').sets, 3, 'upper back stays at its ceiling');
+    assert.equal(paramOf(findingsWith(capped, 'VOLUME_BELOW_TARGET', { muscle: 'lats' })[0], 'cause'), 'ceiling', 'lats (focus target 3 sets) can only grow through rows, which pass the upper-back ceiling');
+    const room = generate({ ...upper, focus: lats }, { db: three(), rules: beginnerBand([1, 4]), taxonomy: backs }).plan;
+    assert.deepEqual(entries(room).find(([id]) => id === 'lat_pulldown'), ['lat_pulldown', 'focus']);
+    assert.ok(weeklyOf(room, 'upper_back').sets <= weeklyOf(room, 'upper_back').ceiling);
+  });
+
+  test('open: with the row fixed at 2 sets (overrides.setsDelta), lats get no lat pulldown while upper back is at its ceiling, and get one when it fits', () => {
+    // Band 1-3: lats target 2 sets (4 half-sets). The row is refused for sets (fixed), so lats open a new exercise,
+    // and the only candidate, the lat pulldown, would pass the upper-back ceiling. Band 1-4: target 2.5 sets; the
+    // pulldown is admitted (upper back 8 = its ceiling, lats 6 half-sets).
+    const fixed = { ...upper, overrides: { setsDelta: [{ session: 'A', entryId: 'cs_row_db', sets: 2 }] } };
+    const capped = generate(fixed, { db: three(), rules: beginnerBand([1, 3]), taxonomy: backs }).plan;
+    assert.deepEqual(entries(capped), [['cs_row_db', 'anchor'], ['face_pull', 'rotation']]);
+    assert.equal(weeklyOf(capped, 'upper_back').sets, 3);
+    assert.equal(weeklyOf(capped, 'lats').sets, 1);
+    assert.equal(paramOf(findingsWith(capped, 'VOLUME_BELOW_TARGET', { muscle: 'lats' })[0], 'cause'), 'ceiling', 'the open is refused by the upper-back ceiling');
+    const room = generate(fixed, { db: three(), rules: beginnerBand([1, 4]), taxonomy: backs }).plan;
+    assert.deepEqual(entries(room).find(([id]) => id === 'lat_pulldown'), ['lat_pulldown', 'volume']);
+    assert.equal(weeklyOf(room, 'upper_back').sets, 4, 'upper back exactly at its ceiling of 4 sets');
+    assert.equal(findingsWith(room, 'VOLUME_BELOW_TARGET', { muscle: 'lats' }).length, 0);
+  });
+
+  test('top-up: an agreed count of 3 cannot take the lat pulldown past the upper-back ceiling (COUNT_REDUCED, cause limits); a lats exercise that spares upper back is added', () => {
+    const capped = generate({ ...upper, count: 3 }, { db: three(), rules: beginnerBand([1, 3]), taxonomy: backs }).plan;
+    assert.deepEqual(entries(capped), [['cs_row_db', 'anchor'], ['face_pull', 'rotation']]);
+    const reduced = findingsWith(capped, 'COUNT_REDUCED', { session: 'A' });
+    assert.equal(reduced.length, 1);
+    assert.equal(reduced[0].severity, 'decision');
+    assert.equal(paramOf(reduced[0], 'cause'), 'limits');
+    assert.ok(weeklyOf(capped, 'upper_back').sets <= weeklyOf(capped, 'upper_back').ceiling);
+    // A toy straight-arm pulldown (shoulder_extension, lats only) in place of the lat pulldown: admitted at the top-up.
+    const straightArm = toyEntry('face_pull', { id: 'toy_straight_arm_pulldown', templateId: 'F0000003', title: 'Toy Straight Arm Pulldown' }, (e) => {
+      e.movementPattern = 'shoulder_extension';
+      e.muscles = { primary: ['lats'], secondary: [], emphasis: [] };
+      e.tags = [];
+    });
+    const db = makeDb([...FIXTURE_ENTRIES.filter((e) => ['cs_row_db', 'face_pull'].includes(e.id)), straightArm]);
+    const room = generate({ ...upper, count: 3 }, { db, rules: beginnerBand([1, 3]), taxonomy: backs }).plan;
+    assert.deepEqual(entries(room).find(([id]) => id === 'toy_straight_arm_pulldown'), ['toy_straight_arm_pulldown', 'count']);
+    assert.equal(findingsOf(room, 'COUNT_REDUCED').length, 0);
+    assert.equal(weeklyOf(room, 'upper_back').sets, 3, 'upper back unchanged at its ceiling');
+  });
+});
+
+describe('session_cap as a stuck cause (generator.md 2.9 step 3, section 5; test list item 46)', () => {
+  // Chest the only major; a 2-day upper/lower split (U L), so chest is trained in U only; entries: both dumbbell presses,
+  // both chest flies and the leg press (L's knee anchor). Pull and hip anchors are waived (trade-offs) and both balance
+  // checks are not steerable, so no balance refusal; a 90-minute cap, so no time refusal.
+  const chestOnly = taxonomyWithMajors(['chest']);
+  const split = { goals: ['mass'], days: 2, planType: 'upper_lower', cap: 90, supersets: 'no', optOuts: ['rear_delts', 'upper_back', 'hamstrings', 'calves', 'trunk'] };
+  const db = () => makeDb(FIXTURE_ENTRIES.filter((e) => ['bench_db', 'incline_db', 'chest_fly_m', 'cable_fly', 'leg_press'].includes(e.id)));
+  const chestIn = (plan, key) => sessionOf(plan, key).exercises.filter((x) => x.entryId !== 'leg_press').map((x) => [x.entryId, workingSetsOf(x)]);
+
+  test('a beginner trained once a week stops at 6 direct sets (sessionDirectCap 6) with VOLUME_BELOW_TARGET cause session_cap', () => {
+    // Band 6-10: floor 6, target 8. L0: the incline press 2 -> 4 (the beginner maximum), then a fly is opened at 2 sets
+    // (the machine fly: stability high ranks first for a beginner): 6 = the floor and the cap. L2: every set would pass
+    // the cap of 6, and so would any exercise opened (admission), so chest is stuck on session_cap.
+    const { plan } = generate({ ...split, level: 'beginner' }, { db: db(), taxonomy: chestOnly });
+    assert.deepEqual(chestIn(plan, 'A'), [['incline_db', 4], ['chest_fly_m', 2]]);
+    assert.equal(weeklyOf(plan, 'chest').direct, 6);
+    const f = findingsWith(plan, 'VOLUME_BELOW_TARGET', { muscle: 'chest' });
+    assert.equal(f.length, 1);
+    assert.equal(paramOf(f[0], 'cause'), 'session_cap');
+    assert.equal(findingsWith(plan, 'VOLUME_BELOW_FLOOR', { muscle: 'chest' }).length, 0);
+  });
+
+  test('an intermediate on a 2-day upper/lower split reaches 10 in its one session and is reported likewise for its target of 15', () => {
+    // Band 10-20: floor 10, target 15, cap 10. L0: the incline press 2 -> 5 (the maximum), a fly opened (the cable fly:
+    // setup low ranks first once the beginner components are off) and grown 2 -> 5: chest 10 = floor = cap.
+    const { plan } = generate({ ...split, level: 'intermediate' }, { db: db(), taxonomy: chestOnly });
+    assert.deepEqual(chestIn(plan, 'A'), [['incline_db', 5], ['cable_fly', 5]]);
+    assert.equal(weeklyOf(plan, 'chest').direct, 10);
+    const f = findingsWith(plan, 'VOLUME_BELOW_TARGET', { muscle: 'chest' });
+    assert.equal(f.length, 1);
+    assert.equal(paramOf(f[0], 'cause'), 'session_cap');
+  });
+
+  test('on the Appendix A database: an intermediate\'s 2-day upper/lower plan reports every major held at the cap in its one session with cause session_cap', () => {
+    // Section 5's own case ("an intermediate's 15 on a 2-day upper/lower split"). A muscle every session of whose kind
+    // holds sessionDirectCap direct sets of it is stuck on session_cap (2.9: "the cause of a muscle whose sessions are
+    // all at sessionDirectCap and that no other session can open for"), unless time, balance or ceiling (earlier in the
+    // cause order) refused it. Each is found from the plan with the T7/T8 count, never named in advance.
+    const out = generate({ level: 'intermediate', goals: ['mass'], days: 2, planType: 'upper_lower', cap: 90 });
+    const { plan } = out;
+    const counted = oracleWeekly(plan);
+    const kinds = RULES.get('split.kinds');
+    const capped = [];
+    for (const f of [...findingsOf(plan, 'VOLUME_BELOW_TARGET'), ...findingsOf(plan, 'VOLUME_BELOW_FLOOR')]) {
+      const m = scopeOf(f).muscle;
+      const allowed = plan.sessions.filter((s) => kinds[s.kind].muscles === 'all' || kinds[s.kind].muscles.includes(m)).map((s) => s.key);
+      const atCap = allowed.length > 0 && allowed.every((k) => (counted.muscles[m]?.directPerSession[k] ?? 0) === RULES.get('volume.sessionDirectCap').intermediate);
+      if (!atCap || ['time', 'balance', 'ceiling'].includes(paramOf(f, 'cause'))) continue;
+      capped.push(m);
+      assert.equal(paramOf(f, 'cause'), 'session_cap', `${m}: ${counted.muscles[m].directPerSession[allowed[0]]} direct sets in ${allowed}, its only session(s)`);
+    }
+    assert.ok(capped.includes('chest'), `chest (target 15) is held at 10 in U: ${capped}`);
+  });
+});
+
+const P1 = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 };
+
+describe('the exercise count (generator.md 2.6; test list item 27)', () => {
+  test('an agreed count equal to the smallest count is honoured exactly in every session', () => {
+    const { plan } = generate({ ...P1, count: 6 });
+    for (const s of plan.sessions) assert.equal(s.exercises.length, 6, s.key);
+    assert.deepEqual(plan.exerciseCount.perSession, { A: 6, B: 6, C: 6 });
+    assert.equal(findingsOf(plan, 'COUNT_REDUCED').length, 0);
+  });
+
+  test('an agreed count of 7 at 45 min does not fit in A and C: COUNT_REDUCED {session} there, B gets its 7 (6.11 options)', () => {
+    const { plan } = generate({ ...P1, count: 7 });
+    assert.deepEqual(findingsOf(plan, 'COUNT_REDUCED').map((f) => scopeOf(f).session).sort(), ['A', 'C']);
+    for (const f of findingsOf(plan, 'COUNT_REDUCED')) assert.equal(f.severity, 'decision');
+    assert.equal(sessionOf(plan, 'B').exercises.length, 7);
+    for (const key of ['A', 'C']) assert.ok(sessionOf(plan, key).exercises.length < 7, key);
+    for (const s of plan.sessions) assert.ok(s.estimatedSec <= 2520, `${s.key} fits the cap`);
+  });
+
+  test('an agreed count above the structure is met in every session, or the shortfall is a COUNT_REDUCED decision', () => {
+    const { plan } = generate({ level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 90, count: 8 });
+    for (const s of plan.sessions) {
+      if (s.exercises.length !== 8) assert.equal(findingsWith(plan, 'COUNT_REDUCED', { session: s.key }).length, 1, `${s.key} has ${s.exercises.length}`);
+    }
+    assert.deepEqual(plan.exerciseCount.perSession, Object.fromEntries(plan.sessions.map((s) => [s.key, s.exercises.length])));
+  });
+
+  test('"you decide" gives a beginner fewer exercises than an intermediate with the same profile (R-06-063)', () => {
+    const total = (level) => exercisesOf(generate({ level, goals: ['mass'], days: 3, planType: 'full_body', cap: 90 }).plan).length;
+    assert.ok(total('beginner') < total('intermediate'), `beginner ${total('beginner')} < intermediate ${total('intermediate')}`);
+  });
+
+  test('"you decide" never exceeds max(countAutoMax for the level, smallest count) per session', () => {
+    for (const [level, max] of [['beginner', 6], ['intermediate', 8], ['advanced', 9]]) {
+      const { plan } = generate({ level, goals: ['mass'], days: 3, planType: 'full_body', cap: 120 });
+      for (const s of plan.sessions) assert.ok(s.exercises.length <= Math.max(max, plan.exerciseCount.smallestCount), `${level} ${s.key}`);
+    }
+  });
+
+  test('an agreed count below the four-slot minimum gives COUNT_TOO_SMALL with minimumForPatterns 4 and is built at the smallest count', () => {
+    const { plan } = generate({ ...P1, count: 3 });
+    const f = findingsOf(plan, 'COUNT_TOO_SMALL')[0];
+    assert.equal(paramOf(f, 'minimumForPatterns'), 4);
+    for (const s of plan.sessions) assert.equal(s.exercises.length, 6);
+  });
+});
+
+describe('fit the minimum and CAP_TOO_SHORT (generator.md 2.9 step 2, 6.16)', () => {
+  const tight = { ...P1, cap: 30, supersets: 'no' };
+
+  test('beginner, full body, 3 days, 30 min, supersets declined: infeasible with CAP_TOO_SHORT; B does not fit', () => {
+    const { plan } = generate(tight);
+    assert.equal(plan.status, 'infeasible');
+    const f = findingsOf(plan, 'CAP_TOO_SHORT');
+    assert.ok(f.length >= 1);
+    for (const x of f) assert.equal(x.severity, 'decision');
+    assert.ok(sessionOf(plan, 'B').estimatedSec > 1620, 'session B is over the 1,620 s budget even at its minimum');
+  });
+
+  test('the cap probe reports minimumCapMin 35', () => {
+    const { plan } = generate(tight);
+    assert.ok(deepValues(plan, 'minimumCapMin').includes(35), JSON.stringify(deepValues(plan, 'minimumCapMin')));
+  });
+
+  test('at 35 min the plan is feasible: needsDecision at 31.9 / 32.0 / 31.9 min', () => {
+    const { plan } = generate({ ...tight, cap: 35 });
+    assert.equal(plan.status, 'needsDecision');
+    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [31.9, 32.0, 31.9]);
+  });
+
+  test('a drop never leaves a major muscle at zero (COUNT_REDUCED instead of a zeroed muscle)', () => {
+    for (const cap of [30, 35]) {
+      const { plan } = generate({ ...tight, cap });
+      for (const m of MAJORS) assert.ok(weeklyOf(plan, m).sets > 0, `cap ${cap}: ${m}`);
+    }
+  });
+
+  test('fewer main-lift sets come first: MAIN_SETS_REDUCED appears exactly when a strength main lift is below sets.main', () => {
+    const { plan } = generate({ level: 'intermediate', goals: ['strength'], days: 3, planType: 'full_body', cap: 30, supersets: 'no' });
+    const mains = exercisesOf(plan).filter((x) => x.scheme === 'top_backoff' && ['squat_bb', 'deadlift_bb', 'bench_bb', 'ohp_bb'].includes(x.entryId));
+    const reduced = mains.some((x) => workingSetsOf(x) < 4);
+    assert.equal(findingsOf(plan, 'MAIN_SETS_REDUCED').length > 0, reduced);
+    for (const x of mains) assert.ok(workingSetsOf(x) >= 2, `${x.entryId}: never below 2`);
+  });
+});
+
+describe('time modes and the relax pass (generator.md 2.9; test list item 32)', () => {
+  test('supersets declined: no superset group anywhere, at any cap', () => {
+    for (const cap of [30, 45, 60]) {
+      for (const x of exercisesOf(generate({ ...P1, cap, supersets: 'no' }).plan)) assert.equal(x.supersetGroup, null, `cap ${cap} ${x.entryId}`);
+    }
+  });
+
+  test('a cap with room to spare keeps straight sets at default rest: relax removes every pair and restores every rest', () => {
+    for (const supersets of ['if_needed', 'preferred']) {
+      const { plan } = generate({ ...P1, cap: 120, supersets });
+      for (const x of exercisesOf(plan)) {
+        assert.equal(x.supersetGroup, null, `${supersets} ${x.entryId}`);
+        assert.equal(x.restSeconds, x.restDefault, `${supersets} ${x.entryId} rest`);
+      }
+      assert.equal(findingsOf(plan, 'SUPERSETS_USED').length, 0, supersets);
+      assert.equal(findingsOf(plan, 'REST_SHORTENED').length, 0, supersets);
+    }
+  });
+
+  test('supersets preferred tries mode 1 first: with equal scores it keeps mode 1, where if_needed keeps mode 0', () => {
+    assert.equal(generate({ ...P1, cap: 120, supersets: 'preferred' }).plan.budget.timeMode, 1);
+    assert.equal(generate({ ...P1, cap: 120, supersets: 'if_needed' }).plan.budget.timeMode, 0);
+  });
+
+  test('persona 1 needs mode 2 at 45 min: the shortened rests sit at the low end of each range (6.11)', () => {
+    const { plan } = generate({ ...P1, supersets: 'if_needed' });
+    assert.equal(plan.budget.timeMode, 2);
+    const rdl = sessionOf(plan, 'A').exercises[0];
+    assert.deepEqual([rdl.restSeconds, rdl.restDefault], [120, 150]);
+  });
+
+  test('the cap wins: no session over its budget unless the plan is infeasible', () => {
+    for (const o of [
+      { ...P1 },
+      { ...P1, cap: 30 },
+      { level: 'intermediate', goals: ['mass', 'strength'], days: 4, planType: 'upper_lower', cap: 45 },
+      { level: 'advanced', goals: ['mass'], days: 6, planType: 'push_pull_legs', cap: 40, supersets: 'no' },
+    ]) {
+      const { plan } = generate(o);
+      if (plan.status === 'infeasible') continue;
+      for (const s of plan.sessions) assert.ok(s.estimatedSec <= plan.budget.budgetSec, `${JSON.stringify(o)} ${s.key}: ${s.estimatedSec}`);
+    }
+  });
+});

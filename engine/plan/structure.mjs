@@ -1,0 +1,731 @@
+import { fail } from '../util/errors.mjs';
+import { repClassOf } from '../db/load.mjs';
+import { methodFor } from '../progress/decide.mjs';
+import { TIER, becauseOf, compareKeys, groupHolds, rankCandidates, isObject, listOf, byCodeUnits } from './select.mjs';
+
+/**
+ * The split G2, the structure G3 and the slot prescription G5 of the plan generator (docs/design/generator.md 2.3,
+ * 2.4, 2.7; DESIGN.md 8.7, 8.8, 8.15): session kinds from the rules table, full-body anchors with their alternation,
+ * the performance-focus and strength-main locks, must-includes and pins, the rotation slots that the exact solver
+ * places, and the method, ranges, effort, rest and sets of every slot. Pure.
+ *
+ * @typedef {import('../rules/load.mjs').Rules} Rules
+ */
+
+export const KIND_LABELS = Object.freeze({ FB: 'Full Body', U: 'Upper', L: 'Lower', PUSH: 'Push', PULL: 'Pull', LEGS: 'Legs', CUSTOM: 'Custom' });
+const SESSION_KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const ANCHOR_ORDER = ['knee', 'hip', 'push', 'pull'];
+const SPLIT_TYPES = new Set(['upper_lower', 'push_pull_legs']);
+const LOCK_FIXED = new Set(['strengthMain', 'perfHeavy']);
+const SMALL_PRIMARIES = new Set(['side_delts', 'rear_delts', 'calves']);
+const PAIRED_PATTERNS = { push: ['push_horizontal', 'push_vertical'], pull: ['pull_horizontal', 'pull_vertical'] };
+// generator.md 2.4 step 3 and DESIGN.md 6b list `strength.mainLiftsPerWeek` in this order, lower body first, so the
+// deadlift avoids a session the squat already loads; a rules value's key order is not part of the rules hash, so it
+// never decides (generator.md 2.0). Other families follow by id.
+const MAIN_LIFT_ORDER = ['squat', 'deadlift', 'bench_press', 'overhead_press'];
+
+/**
+ * The split of generator.md 2.3: the rules file's `split.table` for the plan type, the schedule's reliability and
+ * the training days, or the user's custom sessions. `DAYS_CAPPED` (info) when the table holds fewer sessions than
+ * days; `SPLIT_DOES_NOT_FIT` (decision) when an upper/lower or push/pull/legs plan falls back to full-body sessions
+ * (the nearest fit is the split returned). Sessions are keyed A, B, C ... and titled "<key> - <kind label>".
+ * @param {object} G the generator context (generate.mjs)
+ * @returns {{planType: string, kinds: string[], fullBody: boolean, sessions: object[], findings: object[]}}
+ * @throws {import('../util/errors.mjs').EngineError} CUSTOM_SESSIONS_EXCEED_DAYS; INPUT_INVALID for an unknown kind,
+ *   muscle or plan type
+ */
+export function chooseSplit(G) {
+  const R = G.R;
+  const profile = G.profile;
+  const planType = profile.planType;
+  const days = profile.schedule.days;
+  const kindsRule = R.get('split.kinds');
+  const findings = [];
+  let specs;
+  if (planType === 'custom') {
+    const custom = listOf(profile.customSessions);
+    if (custom.length === 0) fail('INPUT_INVALID', 'A custom plan needs its list of sessions (customSessions).', { field: 'customSessions' });
+    if (custom.length > days) {
+      fail('CUSTOM_SESSIONS_EXCEED_DAYS', `The custom layout has ${custom.length} sessions but the schedule has ${days} training days; sessions never outnumber the days.`, { sessions: custom.length, days });
+    }
+    specs = custom.map((s, i) => {
+      if (isObject(s) && typeof s.kind === 'string') {
+        if (!Object.hasOwn(kindsRule, s.kind)) fail('INPUT_INVALID', `Custom session ${i + 1} has the kind ${JSON.stringify(s.kind)}, which is not a session kind.`, { field: 'customSessions', index: i });
+        return { kind: s.kind, muscles: null };
+      }
+      const muscles = listOf(s?.muscles);
+      if (muscles.length === 0) fail('INPUT_INVALID', `Custom session ${i + 1} names neither a kind nor any muscles.`, { field: 'customSessions', index: i });
+      for (const m of muscles) {
+        if (!G.ix.muscles.has(m)) fail('INPUT_INVALID', `Custom session ${i + 1} names the muscle ${JSON.stringify(m)}, which is not a muscle of the taxonomy.`, { field: 'customSessions', index: i, muscle: m });
+      }
+      return { kind: 'CUSTOM', muscles: [...new Set(muscles)] };
+    });
+  } else {
+    const table = R.get('split.table');
+    const byType = table[planType];
+    if (!isObject(byType)) fail('INPUT_INVALID', `The plan type ${JSON.stringify(planType)} has no row in the rules file's split table.`, { field: 'planType' });
+    const row = byType[profile.schedule.reliable === false ? 'unreliable' : 'reliable'] ?? byType.reliable;
+    const kinds = listOf(row?.[String(days)]);
+    if (kinds.length === 0) fail('INPUT_INVALID', `The split table has no sessions for ${planType} on ${days} days.`, { field: 'schedule.days' });
+    specs = kinds.map((kind) => ({ kind, muscles: null }));
+    if (kinds.length < days) {
+      findings.push(finding('DAYS_CAPPED', 'info', {}, { days, sessions: kinds.length }));
+    }
+    if (SPLIT_TYPES.has(planType) && kinds.every((k) => k === 'FB')) {
+      findings.push(finding('SPLIT_DOES_NOT_FIT', 'decision', {}, { planType, days, nearest: [...kinds] }));
+    }
+  }
+  const sessions = specs.map((spec, index) => {
+    const key = SESSION_KEYS[index];
+    const rule = spec.kind === 'CUSTOM' ? null : kindsRule[spec.kind];
+    const allowed = spec.kind === 'CUSTOM' ? new Set(spec.muscles) : rule.muscles === 'all' ? null : new Set(listOf(rule.muscles));
+    const anchors = spec.kind === 'CUSTOM' ? [] : ANCHOR_ORDER.filter((a) => listOf(rule.anchors).includes(a));
+    return { key, index, kind: spec.kind, title: `${key} - ${KIND_LABELS[spec.kind] ?? spec.kind}`, allowed, anchors };
+  });
+  const kinds = sessions.map((s) => s.kind);
+  return { planType, kinds, fullBody: kinds.length > 0 && kinds.every((k) => k === 'FB'), sessions, findings };
+}
+
+/**
+ * The exact rotation solver of generator.md 2.4 step 7: for K = the largest current session count, K + 1, ..., a
+ * depth-first search gives each demand its number of distinct allowed sessions, trying the combinations of each
+ * demand sorted by (largest session count after, sum of squared counts after, the session index list) and pruning any
+ * session above K. The first complete assignment is the result and its K the smallest count. Demands are taken in the
+ * order given; a demand asking for more sessions than it allows gets every allowed one.
+ * @param {{muscle: string, slots: number, allowed: string[]}[]} demands
+ * @param {Record<string, number>} loads the current exercise count of every session, by session key
+ * @returns {{K: number, assignment: string[][]}} the sessions of each demand, in key order
+ */
+export function solveRotation(demands, loads) {
+  const keys = Object.keys(loads).sort(byCodeUnits);
+  const index = new Map(keys.map((k, i) => [k, i]));
+  const base = keys.map((k) => loads[k]);
+  const ds = listOf(demands).map((d) => {
+    const allowed = [...new Set(listOf(d.allowed))].filter((k) => index.has(k)).map((k) => index.get(k)).sort((a, b) => a - b);
+    return { allowed, slots: Math.max(0, Math.min(Number.isInteger(d.slots) ? d.slots : 0, allowed.length)) };
+  });
+  const start = base.length > 0 ? Math.max(...base) : 0;
+  const total = ds.reduce((t, d) => t + d.slots, 0);
+  for (let K = start; K <= start + total; K += 1) {
+    const found = search(ds, 0, base, K);
+    if (found !== null) return { K, assignment: found.map((combo) => combo.map((i) => keys[i])) };
+  }
+  return { K: start + total, assignment: ds.map(() => []) };
+}
+
+function search(ds, i, loads, K) {
+  if (i === ds.length) return [];
+  const d = ds[i];
+  const options = [];
+  for (const combo of combinations(d.allowed, d.slots)) {
+    const after = loads.slice();
+    let ok = true;
+    for (const s of combo) {
+      after[s] += 1;
+      if (after[s] > K) ok = false;
+    }
+    if (!ok) continue;
+    options.push({ combo, after, max: Math.max(...after), sq: after.reduce((t, v) => t + v * v, 0) });
+  }
+  options.sort((a, b) => a.max - b.max || a.sq - b.sq || compareLists(a.combo, b.combo));
+  for (const o of options) {
+    const rest = search(ds, i + 1, o.after, K);
+    if (rest !== null) return [o.combo, ...rest];
+  }
+  return null;
+}
+
+function combinations(list, k) {
+  const out = [];
+  const pick = (start, acc) => {
+    if (acc.length === k) {
+      out.push(acc.slice());
+      return;
+    }
+    for (let i = start; i < list.length; i += 1) {
+      acc.push(list[i]);
+      pick(i + 1, acc);
+      acc.pop();
+    }
+  };
+  pick(0, []);
+  return out;
+}
+
+function compareLists(a, b) {
+  for (let i = 0; i < Math.min(a.length, b.length); i += 1) if (a[i] !== b[i]) return a[i] - b[i];
+  return a.length - b.length;
+}
+
+/**
+ * The structure G3 of generator.md 2.4 for one choice of push and pull alternation: anchors per session kind with
+ * their accepted pattern groups, the performance-focus locks (heavy, volume, then variant exposures) and the strength
+ * main-lift locks, must-includes and pins, anchor selection in priority-major order, then the rotation slots of the
+ * coverage, frequency and neglected-area demands placed by `solveRotation`. Every slot is prescribed (G5) at its
+ * initial sets.
+ * @param {object} G the generator context
+ * @param {object} pool `analysePool` result
+ * @param {object} split `chooseSplit` result
+ * @param {{push: boolean, pull: boolean}} alternation
+ * @returns {{sessions: object[], findings: object[], counts: number[], kStruct: number, key: number[],
+ *   alternation: {push: boolean, pull: boolean}, exposures: number, uid: number}}
+ * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID for a pin naming an unknown session or an entry
+ *   outside the pool (refused with its safety reason)
+ */
+export function buildStructure(G, pool, split, alternation) {
+  const state = { uid: 0 };
+  const findings = [];
+  const usage = new Map();
+  const kindIndex = new Map();
+  const sessions = split.sessions.map((s) => {
+    const n = kindIndex.get(s.kind) ?? 0;
+    kindIndex.set(s.kind, n + 1);
+    return { key: s.key, index: s.index, kind: s.kind, title: s.title, allowed: s.allowed, kindIndex: n, slots: [] };
+  });
+  const anchorSpecs = [];
+  for (const session of sessions) {
+    for (const anchor of split.sessions[session.index].anchors) {
+      const spec = { session, anchor, groups: acceptedGroups(G, anchor, session.kindIndex, alternation), lock: null, pinned: null, uid: state.uid++ };
+      anchorSpecs.push(spec);
+    }
+  }
+
+  const exposures = lockPerformance(G, pool, anchorSpecs, sessions, findings);
+  lockStrength(G, pool, anchorSpecs);
+
+  for (const entryId of [...new Set(listOf(G.profile.preferences?.mustInclude))].sort(byCodeUnits)) {
+    const entry = pool.byId.get(entryId);
+    if (entry === undefined) {
+      const r = G.removedById.get(entryId);
+      const dbEntry = G.db.entries.get(entryId);
+      const alternatives = dbEntry ? listOf(dbEntry.swaps).map((s) => s.entryId).filter((id) => pool.byId.has(id)).slice(0, 3) : [];
+      findings.push(finding('MUST_INCLUDE_UNAVAILABLE', 'decision', { entryId }, { reason: r ?? 'not_in_database', alternatives }));
+      continue;
+    }
+    if (anchorSpecs.some((a) => a.lock !== null && a.lock.kind !== 'perfVariant' && a.lock.entryId === entry.id)) continue;
+    if (!placePinned(G, entry, anchorSpecs, sessions, null, state)) {
+      findings.push(finding('MUST_INCLUDE_NO_SLOT', 'decision', { entryId }, {}));
+    }
+  }
+  const pins = listOf(G.profile.overrides?.pin).slice().sort((a, b) => byCodeUnits(a?.session, b?.session) || byCodeUnits(a?.entryId, b?.entryId));
+  for (const pin of pins) {
+    const session = sessions.find((s) => s.key === pin?.session);
+    if (session === undefined) fail('INPUT_INVALID', `The pin of ${pin?.entryId} names the session ${JSON.stringify(pin?.session)}, which the plan does not have.`, { pin });
+    const entry = pool.byId.get(pin.entryId);
+    if (entry === undefined) {
+      const reason = G.removedById.get(pin.entryId) ?? 'not_in_database';
+      fail('INPUT_INVALID', `The pin of ${pin.entryId} in session ${pin.session} is refused: the candidate pool removed it (${reason}), and nothing may re-admit it.`, { entryId: pin.entryId, session: pin.session, reason });
+    }
+    if (inSession(session, entry.id) || anchorSpecs.some((a) => a.session === session && a.pinned?.id === entry.id)) continue;
+    if (!placePinned(G, entry, anchorSpecs, [session], session, state)) {
+      fail('INPUT_INVALID', `The pin of ${entry.id} in session ${pin.session} is refused: that session does not train its primary muscles.`, { entryId: entry.id, session: pin.session });
+    }
+  }
+
+  for (const anchor of ANCHOR_ORDER) {
+    for (const spec of anchorSpecs.filter((a) => a.anchor === anchor)) fillAnchor(G, pool, spec, usage, split, findings);
+  }
+  for (const session of sessions) session.slots.sort((a, b) => a.uid - b.uid);
+
+  const demands = rotationDemands(G, pool, sessions, split, findings);
+  const loads = Object.fromEntries(sessions.map((s) => [s.key, s.slots.length]));
+  const solved = solveRotation(demands, loads);
+  demands.forEach((d, i) => {
+    for (const key of solved.assignment[i]) {
+      const session = sessions.find((s) => s.key === key);
+      const choice = chooseMuscle(G, pool, session, d.muscle, usage);
+      if (choice === null) continue;
+      addSlot(G, session, choice, { type: 'rotation', muscle: d.muscle, reason: d.reason }, usage, state);
+    }
+  });
+
+  const counts = sessions.map((s) => s.slots.length);
+  const kStruct = counts.length > 0 ? Math.max(...counts) : 0;
+  const total = counts.reduce((t, c) => t + c, 0);
+  return { sessions, findings, counts, kStruct, key: [kStruct, total], alternation: { ...alternation }, exposures, uid: state.uid, usage };
+}
+
+/**
+ * Accepted pattern groups of an anchor (rules `fullBody.anchorAccepts`): push and pull alternate horizontal and
+ * vertical by the session's index among sessions of its kind (the first horizontal) when alternating; a performance
+ * focus fixes them to its lift's pattern.
+ * @param {object} G
+ * @param {string} anchor
+ * @param {number} kindIndex
+ * @param {{push: boolean, pull: boolean}} alternation
+ * @returns {string[][]}
+ */
+export function acceptedGroups(G, anchor, kindIndex, alternation) {
+  const accepts = G.R.get('fullBody.anchorAccepts')[anchor];
+  if (Array.isArray(accepts)) return accepts.map((g) => (Array.isArray(g) ? [...g] : [g]));
+  const pair = PAIRED_PATTERNS[anchor];
+  if (!pair) return [];
+  const perf = G.perf?.pattern;
+  if (perf && pair.includes(perf)) return [[perf], pair.filter((p) => p !== perf)];
+  const flip = alternation[anchor] === true && kindIndex % 2 === 1;
+  return flip ? [[pair[1]], [pair[0]]] : [[pair[0]], [pair[1]]];
+}
+
+/**
+ * Performance-focus locks (generator.md 2.4 step 3): every anchor that accepts the lift's pattern in any of its groups
+ * and allows the lift, in session order, becomes the heavy, the volume, then a variant exposure, with that group moved
+ * first so the lock is honoured (a hip thrust is a bridge, the hip anchor's second group). Fewer exposures than
+ * `focus.performanceExposuresPerWeek` is `FOCUS_LIMITED`: a trade-off, or a decision when the split holds no anchor for
+ * the lift at all, since the stated focus would then be dropped (BRIEF §6 Focus, §1 stated preferences).
+ */
+function lockPerformance(G, pool, anchorSpecs, sessions, findings) {
+  if (!G.perf) return 0;
+  const L = G.perf.entry;
+  if (!pool.byId.has(L.id)) return 0;
+  const holds = (g) => groupHolds(g, L.movementPattern, G.ix);
+  const eligible = anchorSpecs.filter((a) => allows(a.session, L) && a.groups.some(holds)).sort((a, b) => a.session.index - b.session.index);
+  eligible.forEach((a, i) => {
+    const at = a.groups.findIndex(holds);
+    a.groups = [a.groups[at], ...a.groups.filter((_, j) => j !== at)];
+    a.lock = { kind: i === 0 ? 'perfHeavy' : i === 1 ? 'perfVolume' : 'perfVariant', entryId: L.id, family: L.liftFamily ?? null };
+  });
+  const needed = G.R.get('focus.performanceExposuresPerWeek');
+  if (eligible.length < needed) findings.push(finding('FOCUS_LIMITED', eligible.length === 0 ? 'decision' : 'tradeoff', { entryId: L.id }, { exposures: eligible.length, wanted: needed }));
+  return eligible.length;
+}
+
+function lockStrength(G, pool, anchorSpecs) {
+  if (!G.strengthGoal) return;
+  const perWeek = G.R.get('strength.mainLiftsPerWeek');
+  const families = [...MAIN_LIFT_ORDER.filter((f) => Object.hasOwn(perWeek, f)), ...Object.keys(perWeek).filter((f) => !MAIN_LIFT_ORDER.includes(f)).sort(byCodeUnits)];
+  for (const family of families) {
+    const mains = pool.pool
+      .filter((e) => e.liftFamily === family && e.role === 'main')
+      .sort((a, b) => (TIER[a.tiers?.strength?.tier] ?? 9) - (TIER[b.tiers?.strength?.tier] ?? 9) || byCodeUnits(a.id, b.id));
+    if (mains.length === 0) continue;
+    const L = mains[0];
+    for (let n = 0; n < perWeek[family]; n += 1) {
+      const free = anchorSpecs.filter((a) => a.lock === null && a.pinned === null && a.groups.length > 0 && groupHolds(a.groups[0], L.movementPattern, G.ix) && allows(a.session, L));
+      if (free.length === 0) break;
+      const heavy = (s) => anchorSpecs.filter((a) => a.session === s && a.lock !== null && LOCK_FIXED.has(a.lock.kind)).length;
+      free.sort((a, b) => heavy(a.session) - heavy(b.session) || a.session.index - b.session.index);
+      free[0].lock = { kind: 'strengthMain', entryId: L.id, family };
+    }
+  }
+}
+
+function placePinned(G, entry, anchorSpecs, sessions, only, state) {
+  for (const session of sessions) {
+    if (!allows(session, entry)) continue;
+    if (inSession(session, entry.id)) return true;
+    const anchor = anchorSpecs.find((a) => a.session === session && a.lock === null && a.pinned === null && a.groups.some((g) => groupHolds(g, entry.movementPattern, G.ix)));
+    if (anchor) {
+      anchor.pinned = entry;
+      return true;
+    }
+  }
+  const target = only ?? sessions.find((s) => allows(s, entry));
+  if (!target || !allows(target, entry)) return false;
+  const rx = prescribeSlot(G, entry, { lock: null });
+  target.slots.push(makeSlot(G, target, entry, rx, { type: 'pinned', anchor: null, muscle: null, reason: 'pinned', pinned: true, lock: null }, [], 'pinned', state.uid++));
+  return true;
+}
+
+function fillAnchor(G, pool, spec, usage, split, findings) {
+  const session = spec.session;
+  const family = spec.anchor;
+  const slotSpec = { family, groups: spec.groups, lock: spec.lock, strengthTier: spec.lock !== null && LOCK_FIXED.has(spec.lock.kind), sessionIndex: session.index };
+  const keyCtx = G.keyContext(usage);
+  const all = pool.pool.filter((e) => allows(session, e) && !inSession(session, e.id) && spec.groups.some((g) => groupHolds(g, e.movementPattern, G.ix)));
+  const ranked = rankCandidates(all, slotSpec, keyCtx);
+  let chosen;
+  let because;
+  if (spec.pinned) {
+    chosen = spec.pinned;
+    because = 'pinned';
+  } else {
+    const first = spec.groups.find((g) => all.some((e) => groupHolds(g, e.movementPattern, G.ix)));
+    if (first === undefined) {
+      const patterns = spec.groups.flat();
+      const injury = patterns.length > 0 && patterns.every((p) => pool.restrictedPatterns.has(p) && !pool.pool.some((e) => e.movementPattern === p));
+      const severity = injury || !split.fullBody ? 'tradeoff' : 'decision';
+      findings.push(finding('PATTERN_WAIVED', severity, { session: session.key, anchor: spec.anchor }, { reason: injury ? 'injury' : 'no_exercise' }));
+      return;
+    }
+    const inGroup = ranked.filter((r) => groupHolds(first, r.entry.movementPattern, G.ix));
+    chosen = inGroup[0].entry;
+    const runner = ranked.find((r) => r.entry.id !== chosen.id);
+    // A runner-up ranked above the choice comes from a later group: the choice won by the slot's group order alone.
+    because = ranked[0].entry.id !== chosen.id ? 'pattern' : becauseOf(inGroup[0].key, runner ? runner.key : null);
+  }
+  const alternatives = ranked.filter((r) => r.entry.id !== chosen.id).slice(0, 3).map((r) => r.entry.id);
+  const rx = prescribeSlot(G, chosen, { lock: spec.lock });
+  const slot = makeSlot(G, session, chosen, rx, { type: 'anchor', anchor: spec.anchor, muscle: null, reason: 'anchor', pinned: spec.pinned !== null, lock: spec.lock }, alternatives, because, spec.uid);
+  session.slots.push(slot);
+  noteUsage(usage, family, chosen.id, session.index);
+}
+
+function rotationDemands(G, pool, sessions, split, findings) {
+  const S = sessions.length;
+  const theta = 2 * G.R.get('volume.trainedMin');
+  const minSessions = G.R.get('frequency.minSessions');
+  const demands = [];
+  for (const m of G.checked) {
+    const half = sessions.map((s) => sessionHalf(s, m));
+    const T = sessions.filter((s, i) => half[i] >= theta);
+    const D = sessions.filter((s) => s.slots.some((x) => listOf(x.entry.muscles?.primary).includes(m)));
+    const E = sessions.filter((s) => muscleCandidates(G, pool, s, m).length > 0);
+    if (E.length === 0) {
+      if (T.length === 0) findings.push(finding('MUSCLE_NOT_SCHEDULED', 'decision', { muscle: m }, {}));
+      continue;
+    }
+    let need = split.fullBody ? (S === 1 ? 1 : S - 1) : 1;
+    if (S >= 2) need = Math.max(need, Math.min(minSessions, E.length));
+    need = Math.min(need, E.length);
+    if (T.length < need) {
+      const allowed = E.filter((s) => !T.includes(s)).map((s) => s.key);
+      const slots = Math.min(need - T.length, allowed.length);
+      if (slots > 0) demands.push({ muscle: m, slots, allowed, reason: split.fullBody ? 'coverage' : 'frequency' });
+    } else if (G.neglectedMuscles.has(m) && D.length === 0) {
+      demands.push({ muscle: m, slots: 1, allowed: E.map((s) => s.key), reason: 'neglected' });
+    }
+  }
+  const rank = (d) => [G.focusMuscles.includes(d.muscle) ? 0 : 1, G.neglectedMuscles.has(d.muscle) ? 0 : 1, d.allowed.length, G.priorityIndex(d.muscle)];
+  return demands.sort((a, b) => compareKeys(rank(a), rank(b)));
+}
+
+/**
+ * Candidates for a muscle slot (generator.md 2.5): pool entries with the muscle among their primaries whose pattern
+ * is in the muscle's preference list (`generator.musclePreference`; for a minor muscle a focus promotes, isolation
+ * then the compound patterns that allow it as a primary), eligible in the session, not already in it, and within the
+ * pattern caps (one isolation or trunk entry per primary muscle, two entries of one compound pattern).
+ * @param {object} G
+ * @param {object} pool
+ * @param {object} session
+ * @param {string} m
+ * @returns {object[]}
+ */
+export function muscleCandidates(G, pool, session, m) {
+  const groups = G.preferenceFor(m);
+  const caps = G.R.get('generator.patternCaps');
+  return pool.pool.filter((e) => {
+    if (!listOf(e.muscles?.primary).includes(m)) return false;
+    if (!groups.some((g) => groupHolds(g, e.movementPattern, G.ix))) return false;
+    if (!allows(session, e) || inSession(session, e.id)) return false;
+    return withinCaps(G, session, e, caps);
+  });
+}
+
+function withinCaps(G, session, e, caps) {
+  const kind = G.ix.patterns.get(e.movementPattern)?.kind;
+  if (kind === 'isolation' || kind === 'trunk') {
+    for (const p of listOf(e.muscles?.primary)) {
+      const n = session.slots.filter((x) => {
+        const k = G.ix.patterns.get(x.entry.movementPattern)?.kind;
+        return (k === 'isolation' || k === 'trunk') && listOf(x.entry.muscles?.primary).includes(p);
+      }).length;
+      if (n >= caps.isolationPerPrimary) return false;
+    }
+    return true;
+  }
+  const same = session.slots.filter((x) => x.entry.movementPattern === e.movementPattern).length;
+  return same < caps.perCompoundPattern;
+}
+
+/**
+ * Chooses the entry of a muscle slot by the selection key, with up to three runners-up and the deciding component.
+ * @param {object} G
+ * @param {object} pool
+ * @param {object} session
+ * @param {string} m
+ * @param {Map} usage
+ * @param {(e: object) => boolean} [accept] an extra test the chosen entry must pass (the admission test)
+ * @returns {{entry: object, alternatives: string[], because: string, ranked: object[]} | null}
+ */
+export function chooseMuscle(G, pool, session, m, usage, accept = null) {
+  const candidates = muscleCandidates(G, pool, session, m);
+  if (candidates.length === 0) return null;
+  const slotSpec = { family: m, groups: G.preferenceFor(m), lock: null, strengthTier: false, sessionIndex: session.index };
+  const ranked = rankCandidates(candidates, slotSpec, G.keyContext(usage));
+  const pickIndex = accept === null ? 0 : ranked.findIndex((r) => accept(r.entry));
+  if (pickIndex < 0) return null;
+  const chosen = ranked[pickIndex];
+  const rest = ranked.filter((r) => r !== chosen);
+  return {
+    entry: chosen.entry,
+    alternatives: rest.slice(0, 3).map((r) => r.entry.id),
+    because: becauseOf(chosen.key, rest.length > 0 ? rest[0].key : null),
+    ranked,
+  };
+}
+
+/**
+ * Adds a prescribed slot for a chosen entry to a session.
+ * @param {object} G
+ * @param {object} session
+ * @param {{entry: object, alternatives: string[], because: string}} choice
+ * @param {{type: string, muscle: string | null, reason: string}} kind
+ * @param {Map} usage
+ * @param {{uid: number}} state
+ * @returns {object} the slot
+ */
+export function addSlot(G, session, choice, kind, usage, state) {
+  const rx = prescribeSlot(G, choice.entry, { lock: null });
+  const slot = makeSlot(G, session, choice.entry, rx, { type: kind.type, anchor: null, muscle: kind.muscle, reason: kind.reason, pinned: false, lock: null }, choice.alternatives, choice.because, state.uid++);
+  session.slots.push(slot);
+  if (kind.muscle) noteUsage(usage, kind.muscle, choice.entry.id, session.index);
+  return slot;
+}
+
+/**
+ * A slot of the structure for a chosen entry with its prescription, injury modifications and initial sets.
+ * @param {object} G
+ * @param {object} session
+ * @param {object} entry
+ * @param {object} rx `prescribeSlot` result
+ * @param {{type: string, anchor?: string | null, muscle?: string | null, reason: string, pinned?: boolean, lock?:
+ *   object | null}} kind
+ * @param {string[]} alternatives
+ * @param {string} because
+ * @param {number} uid creation order
+ * @returns {object}
+ */
+export function makeSlot(G, session, entry, rx, kind, alternatives, because, uid) {
+  const mod = G.pool.mods.get(entry.id) ?? { modifications: [], extraRir: 0, stressByRegion: {} };
+  const override = listOf(G.profile.overrides?.setsDelta).find((o) => o?.session === session.key && o?.entryId === entry.id && Number.isInteger(o?.sets));
+  return {
+    uid,
+    session: session.index,
+    entry,
+    type: kind.type,
+    anchor: kind.anchor ?? null,
+    muscle: kind.muscle ?? null,
+    reason: kind.reason,
+    pinned: kind.pinned === true,
+    lock: kind.lock ?? null,
+    rx,
+    sets: override ? Math.min(Math.max(override.sets, 1), G.setsMax) : rx.initialSets,
+    fixed: rx.fixed || override !== undefined,
+    rest: rx.restDefault,
+    modifications: [...mod.modifications],
+    extraRir: mod.extraRir,
+    alternatives,
+    because,
+    warmups: [],
+  };
+}
+
+/**
+ * Records that a session uses an entry in a slot family (variety, generator.md 2.5 component 4).
+ * @param {Map} usage
+ * @param {string} family
+ * @param {string} entryId
+ * @param {number} sessionIndex
+ */
+export function noteUsage(usage, family, entryId, sessionIndex) {
+  if (!usage.has(family)) usage.set(family, new Map());
+  const byEntry = usage.get(family);
+  if (!byEntry.has(entryId)) byEntry.set(entryId, new Set());
+  byEntry.get(entryId).add(sessionIndex);
+}
+
+/**
+ * The prescription G5 of one slot (generator.md 2.7): the method of the progression design's table (`methodFor`), the
+ * category, the rep range (fixed reps as [R, R]), the back-off of a top set, the effort with its conservative, injury
+ * and health adjustments capped at `effort.rirCap` (a carry: distance or seconds, no reps and no RIR, so `rir` is
+ * null; its track's stored effort is `carryTrackEffort`), the default and low rest snapped to Hevy's grid, and the
+ * initial sets (strength main lifts and the heavy focus exposure fixed at `sets.main`, the volume exposure at
+ * `sets.perfVolumeStart`, everything else at `sets.min`). A database entry's per-goal defaults may narrow a range or
+ * tighten an effort target, never leave the rules limits.
+ * @param {object} G
+ * @param {object} entry
+ * @param {{lock: object | null}} spec
+ * @returns {object}
+ */
+export function prescribeSlot(G, entry, spec) {
+  const R = G.R;
+  const lock = spec.lock ?? null;
+  const lockKind = lock?.kind ?? null;
+  const perf = lockKind === 'perfHeavy' ? 'heavy' : lockKind === 'perfVolume' ? 'volume' : null;
+  const strengthLock = lockKind === 'strengthMain';
+  const type = entry.hevy?.type;
+  const scheme = methodFor({ level: G.level, goals: G.goals, entry, perf, strengthMain: strengthLock || lockKind === 'perfHeavy', templateType: type }, R);
+  const kind = G.ix.patterns.get(entry.movementPattern)?.kind ?? 'compound';
+  const repClass = repClassOf(entry, G.ix) ?? 'compound';
+  const linear = R.get('rx.linear');
+  const linearReps = G.strengthGoal || strengthLock || lockKind === 'perfHeavy' ? linear.repsStrength : linear.repsOther;
+  const strengthMain = strengthLock || lockKind === 'perfHeavy' || scheme === 'top_backoff' || (scheme === 'linear' && linearReps === linear.repsStrength);
+  let category;
+  if (strengthMain) category = 'strengthMain';
+  else if (kind === 'trunk') category = 'trunk';
+  else if (repClass === 'smallIsolation' && listOf(entry.muscles?.primary).some((m) => SMALL_PRIMARIES.has(m))) category = 'small';
+  else if (kind === 'isolation') category = 'isolation';
+  else category = 'compound';
+
+  const beginner = G.level === 'beginner';
+  const comp = R.get('rx.doubleCompound');
+  const iso = R.get('rx.doubleIsolation');
+  const small = R.get('rx.doubleSmall');
+  const trunk = R.get('rx.trunk');
+  const tb = R.get('rx.topBackoff');
+  const isoRir = () => (beginner ? iso.rirBeginner : entry.failure?.lowRisk === true && !G.healthLimited ? iso.rirFailureLowRisk : iso.rirOther);
+  let repRange = null;
+  let durationSec = null;
+  let distanceM = null;
+  let rir;
+  let rest;
+  let backoff = null;
+  if (scheme === 'linear') {
+    repRange = [linearReps, linearReps];
+    rir = [...linear.rir];
+    rest = linearReps === linear.repsStrength ? linear.restSec.reps5 : linear.restSec.other;
+  } else if (scheme === 'top_backoff') {
+    repRange = [...tb.top];
+    rir = [...tb.topRir];
+    backoff = { repRange: [...tb.backoff], rir: [...tb.backoffRir] };
+    rest = tb.restSec;
+  } else if (scheme === 'carry') {
+    const step = R.get('progression.carry');
+    if (type === 'short_distance_weight') {
+      const v = halfCap(entry.distanceCapM, step.distanceStepM);
+      distanceM = [v, v];
+    } else {
+      const v = halfCap(entry.durationCapSec, step.durationStepSec);
+      durationSec = [v, v];
+    }
+    rir = null;
+    rest = iso.restSec;
+  } else {
+    const tableRest = { compound: comp.restSec, isolation: iso.restSec, small: small.restSec, trunk: trunk.restSec, strengthMain: comp.strengthMainRestSec };
+    rest = tableRest[category];
+    if (category === 'trunk') rir = beginner ? [...trunk.rirBeginner] : [...trunk.rirOther];
+    else if (category === 'isolation' || category === 'small') rir = [...isoRir()];
+    else rir = beginner ? [...comp.rirBeginner] : [...comp.rirOther];
+    if (scheme === 'duration') durationSec = [...trunk.seconds];
+    else if (category === 'trunk') repRange = [...trunk.reps];
+    else if (category === 'isolation') repRange = [...iso.reps];
+    else if (category === 'small') repRange = [...small.reps];
+    else repRange = beginner ? [...comp.beginner] : [...comp.other];
+  }
+
+  const defaults = entry.coaching?.defaults?.[category === 'strengthMain' ? 'strength' : 'hypertrophy'];
+  if (isObject(defaults)) {
+    if (repRange !== null && scheme !== 'linear') repRange = narrowed(repRange, defaults.repRange);
+    if (backoff !== null) backoff.repRange = narrowed(backoff.repRange, defaults.repRange);
+    if (rir !== null) rir = narrowed(rir, defaults.rir);
+  }
+  const cap = R.get('loadReps.maxReps');
+  const limit = repClass === 'smallIsolation' ? R.get('loadReps.smallIsolationMaxReps') : cap;
+  if (repRange !== null) repRange = [Math.min(repRange[0], limit), Math.min(repRange[1], limit)];
+
+  const mod = G.pool.mods.get(entry.id) ?? { extraRir: 0 };
+  const heavy = category === 'strengthMain' || scheme === 'linear' || scheme === 'top_backoff' || entry.role === 'main';
+  if (rir !== null) rir = adjustRir(G, rir, mod.extraRir, heavy);
+  if (backoff !== null) backoff.rir = adjustRir(G, backoff.rir, mod.extraRir, heavy);
+
+  const restDefault = G.snap(rest[0]);
+  const restLow = G.snap(rest[1]);
+  const fixed = strengthLock || lockKind === 'perfHeavy';
+  const initialSets = fixed ? G.setsMain : lockKind === 'perfVolume' ? G.R.get('sets.perfVolumeStart') : G.setsMin;
+  return { scheme, category, repClass, kind, repRange, durationSec, distanceM, backoff, rir, restDefault, restLow, fixed, initialSets, mainSets: fixed ? G.setsMain : null };
+}
+
+/**
+ * The effort a carry's track stores. A carry prescribes no reps and no RIR (generator.md 2.7, progression-and-
+ * versions.md 2.23), so its baseline exercise has none and no note shows one, yet every track holds an effort
+ * (plan.schema.json `rx.effort`) and the validator's C2 reads a carry's reserve at a reported region from the
+ * compound row of the lifter's level (DESIGN.md section 9): that row with 2.7's conservative, injury and health
+ * adjustments, capped at `effort.rirCap`.
+ * @param {{R: object, beginner: boolean, conservative: boolean, healthLimited: boolean}} c
+ * @param {object} entry
+ * @param {number} extraRir the slot's injury reserve (`injuryModification`)
+ * @returns {[number, number]}
+ */
+export function carryTrackEffort(c, entry, extraRir) {
+  const comp = c.R.get('rx.doubleCompound');
+  return adjustRir(c, c.beginner ? comp.rirBeginner : comp.rirOther, Number.isInteger(extraRir) ? extraRir : 0, entry?.role === 'main');
+}
+
+function adjustRir(G, rir, extraRir, heavy) {
+  const R = G.R;
+  let [lo, hi] = rir;
+  if (G.conservative) {
+    lo += R.get('effort.conservativeRirAdd');
+    hi += R.get('effort.conservativeRirAdd');
+  }
+  lo += extraRir;
+  hi += extraRir;
+  if (G.healthLimited) {
+    lo = Math.max(lo, R.get('effort.healthMinRir'));
+    hi = Math.max(hi, R.get('effort.healthMinRir'));
+  }
+  if (heavy) lo = Math.max(lo, R.get('effort.heavyCompoundMinRir'));
+  const capRir = R.get('effort.rirCap');
+  lo = Math.min(lo, capRir);
+  hi = Math.min(Math.max(hi, lo), capRir);
+  return [lo, hi];
+}
+
+function narrowed(range, limits) {
+  if (!Array.isArray(limits) || limits.length !== 2) return range;
+  const lo = Math.max(range[0], limits[0]);
+  const hi = Math.min(range[1], limits[1]);
+  return lo <= hi ? [lo, hi] : range;
+}
+
+function halfCap(cap, step) {
+  if (!Number.isInteger(cap) || cap <= 0) return step;
+  return Math.max(step, Math.floor(cap / 2 / step) * step);
+}
+
+/**
+ * Whether an entry is eligible in a session: every primary muscle is allowed there.
+ * @param {object} session
+ * @param {object} entry
+ * @returns {boolean}
+ */
+export function allows(session, entry) {
+  if (session.allowed === null) return true;
+  return listOf(entry.muscles?.primary).every((m) => session.allowed.has(m));
+}
+
+/**
+ * Whether a session already holds an entry.
+ * @param {object} session
+ * @param {string} entryId
+ * @returns {boolean}
+ */
+export function inSession(session, entryId) {
+  return session.slots.some((x) => x.entry.id === entryId);
+}
+
+/**
+ * Half-sets of a muscle in one session at the slots' current sets (a direct set 2, an indirect set 1).
+ * @param {object} session
+ * @param {string} m
+ * @returns {number}
+ */
+export function sessionHalf(session, m) {
+  let half = 0;
+  for (const x of session.slots) half += x.sets * weightOf(x.entry, m);
+  return half;
+}
+
+/**
+ * w(e, m) of generator.md 2.0: 2 for a primary muscle, 1 for a secondary one, else 0.
+ * @param {object} entry
+ * @param {string} m
+ * @returns {number}
+ */
+export function weightOf(entry, m) {
+  if (listOf(entry.muscles?.primary).includes(m)) return 2;
+  return listOf(entry.muscles?.secondary).includes(m) ? 1 : 0;
+}
+
+/**
+ * A finding with exactly its scope keys (DESIGN.md section 9).
+ * @param {string} code
+ * @param {'block' | 'decision' | 'tradeoff' | 'info'} severity
+ * @param {object} scope
+ * @param {object} params
+ * @returns {{code: string, severity: string, scope: object, params: object, accepted: boolean}}
+ */
+export function finding(code, severity, scope, params) {
+  return { code, severity, scope, params, accepted: false };
+}
+

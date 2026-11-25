@@ -1,0 +1,213 @@
+// The stall ranking and the track-proposal budgets through recalculate() ([PRO 2.12] "Stall ranking" and "Budgets",
+// [PRO 2.13] the reactive easy week; E6; [PRO 7] "every ranking row of 2.12", "budgets and suppression").
+//   The first matching rule gives the recommended option:
+//   1. fatigue signs (REPEATED_REDUCTIONS, at least 2 harder-than-target exposures in the streak, or recovery "poor"):
+//      SET_COUNT -1 (at least 2 sets remain); with at least 40 % of active tracks stalled, the plan-level EASY_WEEK
+//      instead;
+//   2. LINEAR_EXHAUSTED: SWITCH_TO_DOUBLE;
+//   3. the range top within 2 reps of the cap, or the track at least 12 weeks old: SWAP_VARIATION;
+//   4. the primary muscle's weekly fractional sets below 0.5 of its band (the midpoint), recovery not "poor": SET_COUNT +1;
+//   5. otherwise CHANGE_REP_RANGE.
+//   An option kind accepted in the track's previous stall is not recommended again, though it stays listed.
+//   Budgets: every PAIN is shown; at most 3 other track proposals per run, ordered REPEATED_REDUCTIONS, STALL, then
+//   COARSE_STEP, PROGRESS_BEYOND, AT_MINIMUM_LOAD, then SKIP, then track id; the rest wait with the same ids. While a
+//   plan-level EASY_WEEK proposal is open in a run, new STALL proposals wait.
+//
+// The plan: sessions A, B, C, each Lat Pulldown (Cable) 3 sets (X0, the E6 track), Dumbbell Row 2 sets (X1), bench (X2)
+// and squat (X3). Lats (intermediate band 10-20) get 3 x 3 direct sets from the pulldown and 2 x 3 from the row: 15, the
+// band's midpoint, so not "low"; without the row 9, below it. One stalled track of four is a share of 0.25. Weekly
+// volume needs the taxonomy's muscles (DESIGN.md 4.9), which DESIGN.md 4.15's recalculate input does not list; it is
+// passed as the package reads it (`taxonomy`).
+
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  GRID, TAXONOMY, api, at, ledgerEntry, makeDatabase, makeExposure, makePlan, makeSession, makeSlot, makeTrack, rpeAt,
+  runRecalc, toyEntry,
+} from './progress-harness.test.mjs';
+
+const LAT = 'tr-6A6C31A5-1';
+const ROW = 'tr-F1E57334-1';
+const DB = makeDatabase({
+  lat_pulldown_cable: { coaching: { ...toyEntry('lat_pulldown_cable').coaching, rangeAlternatives: [[10, 15]] } },
+});
+const RUN_AT = '2026-11-17T09:00:00Z';
+
+function latPlan(spec = {}) {
+  const withRow = spec.withRow ?? true;
+  const last = '2026-10-29T17:00:00Z';
+  const tracks = [
+    makeTrack({
+      templateId: '6A6C31A5', entryId: 'lat_pulldown_cable', grid: GRID.STACK, range: [8, 12], effort: [1, 2], load: 5500, target: 10,
+      blockBest: { load: 5500, sum: 27 }, slots: ['A0', 'B0', 'C0'], role: 'accessory', lastExposureAt: last, ...(spec.lat ?? {}),
+    }),
+    makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', load: 8000, target: 10, slots: ['A2', 'B2', 'C2'], lastExposureAt: last }),
+    makeTrack({ templateId: 'D04AC939', entryId: 'squat_barbell', range: [6, 10], load: 10000, target: 7, slots: ['A3', 'B3', 'C3'], lastExposureAt: last }),
+  ];
+  if (withRow) {
+    tracks.push(makeTrack({
+      templateId: 'F1E57334', entryId: 'dumbbell_row', grid: GRID.DB, range: [8, 12], effort: [1, 2], load: 2400, target: 10, sets: 2,
+      blockBest: { load: 2400, sum: 18 }, slots: ['A1', 'B1', 'C1'], role: 'accessory', lastExposureAt: last, ...(spec.row ?? {}),
+    }));
+  }
+  const sessions = ['A', 'B', 'C'].map((k) => makeSession(k, [
+    makeSlot({ key: `${k}0`, entryId: 'lat_pulldown_cable', templateId: '6A6C31A5' }),
+    ...(withRow ? [makeSlot({ key: `${k}1`, entryId: 'dumbbell_row', templateId: 'F1E57334' })] : []),
+    makeSlot({ key: `${k}2`, entryId: 'bench_press_barbell', templateId: '79D0BB3A' }),
+    makeSlot({ key: `${k}3`, entryId: 'squat_barbell', templateId: 'D04AC939' }),
+  ]));
+  // Resistance bands are a "varies" item in a commercial gym ([TAX T5]); this lifter confirmed them, so the pulldown's
+  // database swap (Lat Pulldown (Band)) is in the pool.
+  const equipment = {
+    location: 'commercial_gym', items: [], confirmed: ['resistance_bands'], exclude: [], grids: {}, dumbbellConvention: 'per_dumbbell', gymChanged: false,
+  };
+  return makePlan({
+    tracks, sessions, db: DB, profile: { equipment }, planState: { lastEasyWeekEnd: spec.lastEasyWeekEnd ?? '2026-10-01T09:00:00Z' },
+    runtime: { activeFrom: spec.activeFrom ?? '2026-10-01T10:00:00Z', ...(spec.runtime ?? {}) },
+    header: { createdAt: '2026-11-01T09:00:00Z' },
+  });
+}
+
+const DATES = ['2026-11-02', '2026-11-09', '2026-11-16'];
+const ids = ['p1', 'p2', 'p3'];
+/** E6's three non-improving exposures of the pulldown (55 x 10, 9, 8), or the given sets. */
+const latStreak = (sets = () => at(55, 10, 9, 8)) => DATES.map((d, i) => makeExposure({ id: ids[i], slot: 'A0', trackId: LAT, at: `${d}T17:00:00Z`, sets: sets(i) }));
+const stallOf = (candidate, trackId = LAT) => candidate.proposals.find((p) => p.kind === 'STALL' && p.scope?.trackId === trackId);
+function stall(spec, exposures = latStreak(), extra = {}) {
+  const candidate = runRecalc({ plan: latPlan(spec), db: DB, runAt: RUN_AT, exposures, taxonomy: TAXONOMY, ...extra });
+  const p = stallOf(candidate);
+  assert.ok(p, `a STALL proposal is shown (proposals: ${candidate.proposals.map((x) => x.kind).join(', ') || 'none'})`);
+  return { candidate, p };
+}
+
+describe('stall ranking rows ([PRO 2.12])', () => {
+  test('E6: no fatigue, not linear, top 12 three below the cap, a young track, lats at the midpoint: CHANGE_REP_RANGE 8-12 -> 10-15', () => {
+    const { p } = stall({});
+    assert.equal(p.proposalId, 'pr-cf7d4ebce70d');
+    assert.equal(p.recommended, 'CHANGE_REP_RANGE');
+    const option = p.options.find((o) => o.id === 'CHANGE_REP_RANGE');
+    assert.deepEqual(option.effect.repRange, [10, 15]);
+    assert.equal(option.effect.load, 5000);
+  });
+
+  test('near the cap: range 10-14 (top(55) = 14, one below the cap 15): SWAP_VARIATION', () => {
+    // lo 10, rirMin 1: need = ceil((6000 x 41 - 5500 x 31) / 5500) = ceil(13.73) = 14. 55 x 11, 10, 10 (total 31) does
+    // not beat the block best (55 kg, 31).
+    const { p } = stall({ lat: { range: [10, 14], target: 11, blockBest: { load: 5500, sum: 31 } } }, latStreak(() => at(55, 11, 10, 10)));
+    assert.equal(p.recommended, 'SWAP_VARIATION');
+  });
+
+  test('a track at least 12 weeks old (trained since 2026-07-06, plan applied 2026-06-01): SWAP_VARIATION', () => {
+    const old = makeExposure({ id: 'w-0706', slot: 'A0', trackId: LAT, at: '2026-07-06T17:00:00Z', sets: at(50, 10, 10, 10) });
+    const runtime = {
+      ledger: { 'w-0706': ledgerEntry('2026-07-06T17:00:00Z', 'A', ['w-0706@A0']) },
+      exposures: { 'w-0706@A0': { ...old, decisionId: `run-0002/${LAT}` } },
+    };
+    const { p } = stall({ activeFrom: '2026-06-01T10:00:00Z', runtime, lat: { stateSince: 1 } });
+    assert.equal(p.recommended, 'SWAP_VARIATION');
+  });
+
+  test('low volume (no row: lats at 9 weekly sets, below the midpoint 15) and recovery not poor: SET_COUNT +1', () => {
+    const { p } = stall({ withRow: false });
+    assert.equal(p.recommended, 'SET_COUNT');
+    assert.equal(p.options.find((o) => o.id === 'SET_COUNT').effect.sets, 4);
+  });
+
+  test('fatigue: two harder-than-target exposures (RPE 10 on the last set, RIR 0 < rirMin 1): SET_COUNT -1 (3 -> 2 sets)', () => {
+    const hard = (i) => (i < 2 ? rpeAt(55, [10, 7], [9, 8], [8, 10]) : at(55, 10, 9, 8));
+    const { p } = stall({}, latStreak(hard));
+    assert.equal(p.recommended, 'SET_COUNT');
+    assert.equal(p.options.find((o) => o.id === 'SET_COUNT').effect.sets, 2);
+  });
+
+  test('fatigue: check-in recovery "poor" (an easy week ended 5 days ago, so no plan easy week): SET_COUNT -1', () => {
+    const { p } = stall({ lastEasyWeekEnd: '2026-11-12T09:00:00Z' }, latStreak(), { checkin: { recovery: 'poor' } });
+    assert.equal(p.recommended, 'SET_COUNT');
+    assert.equal(p.options.find((o) => o.id === 'SET_COUNT').effect.sets, 2);
+  });
+
+  test('an option accepted in the previous stall is not recommended again but stays listed (remediesTried)', () => {
+    const { p } = stall({ lat: { remediesTried: ['CHANGE_REP_RANGE'] } });
+    assert.notEqual(p.recommended, 'CHANGE_REP_RANGE');
+    assert.ok(p.options.some((o) => o.id === 'CHANGE_REP_RANGE'), 'CHANGE_REP_RANGE stays listed');
+  });
+
+  test('fatigue with 2 of 4 tracks stalled (0.5 >= 0.4): the plan-level EASY_WEEK is offered instead and the new STALLs wait', () => {
+    const hard = (i) => (i < 2 ? rpeAt(55, [10, 7], [9, 8], [8, 10]) : at(55, 10, 9, 8));
+    // The row, 2 x 8-12 at 24 kg with the block best (24 kg, 19): 10, 9 each time (total 19), RPE 10 on the last set twice.
+    const rowHard = (i) => (i < 2 ? rpeAt(24, [10, 8], [9, 10]) : at(24, 10, 9));
+    const rows = DATES.map((d, i) => makeExposure({ id: ids[i], slot: 'A1', trackId: ROW, at: `${d}T17:00:00Z`, sets: rowHard(i) }));
+    const candidate = runRecalc({
+      plan: latPlan({ row: { blockBest: { load: 2400, sum: 19 }, target: 10 } }), db: DB, runAt: RUN_AT,
+      exposures: [...latStreak(hard), ...rows], taxonomy: TAXONOMY,
+    });
+    const easy = candidate.proposals.filter((p) => p.kind === 'EASY_WEEK');
+    assert.equal(easy.length, 1, `a plan-level EASY_WEEK (proposals: ${candidate.proposals.map((x) => x.kind).join(', ')})`);
+    assert.equal(candidate.proposals.filter((p) => p.kind === 'STALL').length, 0, 'the new STALLs wait');
+  });
+});
+
+describe('track-proposal budgets ([PRO 2.12] "Budgets", edge case 45)', () => {
+  // Six tracks already wait on open proposals from earlier runs; this run brings a squat workout. An easy week ended 5
+  // days ago, so four stalled tracks of eight raise no plan easy week.
+  const T = {
+    bench: ['79D0BB3A', 'bench_press_barbell'], incline: ['07B38369', 'incline_press_dumbbell'], chest: ['7EB3F7C3', 'chest_press_machine'],
+    lateral: ['422B08F1', 'lateral_raise_dumbbell'], lat: ['6A6C31A5', 'lat_pulldown_cable'], curl: ['37FCC2BB', 'bicep_curl_dumbbell'],
+    row: ['F1E57334', 'dumbbell_row'], squat: ['D04AC939', 'squat_barbell'],
+  };
+  const tid = (name) => `tr-${T[name][0]}-1`;
+  const open = (kind, name, trigger, code) => {
+    const scope = { trackId: tid(name) };
+    return {
+      proposalId: api('proposalId')(kind, scope, trigger), kind, scope, trigger, status: 'open', openedIn: 6, reason: { code, params: {} },
+      options: [{ id: 'SWAP_VARIATION', effect: {}, validatorOk: true }], recommended: 'SWAP_VARIATION',
+    };
+  };
+  const waiting = {
+    bench: open('STALL', 'bench', { since: 'w-1' }, 'NO_PROGRESS'),
+    incline: open('STALL', 'incline', { since: 'w-2' }, 'NO_PROGRESS'),
+    chest: open('STALL', 'chest', { since: 'w-3' }, 'REPEATED_REDUCTIONS'),
+    lateral: open('COARSE_STEP', 'lateral', { load: 800 }, 'COARSE_STEP'),
+    lat: open('SKIP', 'lat', { since: 'w-4' }, 'SKIPPED'),
+    curl: open('PAIN', 'curl', { checkinVersion: 6 }, 'PAIN_REPORTED'),
+  };
+  const STATE = { bench: 'STALLED', incline: 'STALLED', chest: 'STALLED', lateral: 'STALLED', lat: 'SKIP_REVIEW', curl: 'PAIN_HOLD', row: 'PROGRESSING', squat: 'PROGRESSING' };
+
+  function budgetPlan() {
+    const names = Object.keys(T);
+    const tracks = names.map((name, i) => makeTrack({
+      templateId: T[name][0], entryId: T[name][1], grid: name === 'lateral' || name === 'curl' || name === 'row' || name === 'incline' ? GRID.DB : GRID.BAR,
+      range: [8, 12], load: name === 'lateral' ? 800 : 2000, target: 10, slots: [`A${i}`], state: STATE[name], pending: waiting[name]?.proposalId ?? null,
+      lastExposureAt: '2026-11-10T17:00:00Z', role: name === 'squat' || name === 'bench' ? 'main' : 'accessory', repsCap: name === 'lateral' ? 30 : 15,
+      shownTop: name === 'lateral' ? 21 : undefined,
+    }));
+    const sessions = [makeSession('A', names.map((name, i) => makeSlot({ key: `A${i}`, entryId: T[name][1], templateId: T[name][0] })))];
+    const overlays = {
+      'ov-0004': {
+        id: 'ov-0004', kind: 'PAIN_REDUCTION', scope: { tracks: [tid('curl')] }, effects: { setsBp: 10000, loadBp: 8000, rirAdd: 2 },
+        expires: null, progress: { sessions: 0 }, appliedIn: 6, appliedAt: '2026-11-05T09:02:00Z', reason: { code: 'PAIN_REPORTED', params: { checkinVersion: 6 } },
+      },
+    };
+    return makePlan({
+      tracks, sessions, overlays, profile: { schedule: { days: 1, reliable: true }, sessionCapMin: 120 },
+      planState: { lastEasyWeekEnd: '2026-11-12T09:00:00Z' },
+      runtime: { activeFrom: '2026-09-01T10:00:00Z', proposals: Object.fromEntries(Object.values(waiting).map((p) => [p.proposalId, p])) },
+      header: { createdAt: '2026-11-12T09:00:00Z' },
+    });
+  }
+
+  test('every PAIN is shown; then at most 3: REPEATED_REDUCTIONS first, then the STALLs by track id; COARSE_STEP and SKIP wait with their ids', () => {
+    const squatIndex = Object.keys(T).indexOf('squat');
+    const exposure = makeExposure({ id: 'w-1116', slot: `A${squatIndex}`, trackId: tid('squat'), at: '2026-11-16T17:00:00Z', sets: at(20, 10, 10, 10) });
+    const candidate = runRecalc({ plan: budgetPlan(), exposures: [exposure], runAt: RUN_AT });
+    const shown = candidate.proposals.map((p) => p.proposalId);
+    assert.ok(shown.includes(waiting.curl.proposalId), 'PAIN is always shown');
+    const track = candidate.proposals.filter((p) => ['STALL', 'COARSE_STEP', 'PROGRESS_BEYOND', 'AT_MINIMUM_LOAD', 'SKIP'].includes(p.kind));
+    assert.deepEqual(track.map((p) => p.proposalId), [waiting.chest.proposalId, waiting.incline.proposalId, waiting.bench.proposalId]);
+    for (const name of ['lateral', 'lat']) {
+      assert.equal(candidate.plan.runtime.proposals[waiting[name].proposalId]?.status, 'open', `${name}: waits, still open with its id`);
+      assert.ok(!shown.includes(waiting[name].proposalId), `${name}: not shown this run`);
+    }
+  });
+});

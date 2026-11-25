@@ -1,0 +1,414 @@
+// Prescription G5 and layout G7 (generator.md 2.7, 2.8, 2.10, 6.6, 6.8, test list items 10, 13, 14, 33 and 48;
+// DESIGN.md 8.3, 8.5, 8.6, section 9 C16 to C19): methods, ranges, effort and rest by category; strength main lifts off
+// the barbell (a toy Smith machine bench); carries by distance and by duration (toy entries: the fixture has none);
+// order; superset numbering, adjacency and rests; warm-up sets. Entries the structure would not choose are placed with
+// must-includes, which keep every prescription rule of 2.7 (only the slot is pinned). A long cap keeps every exercise in
+// place. Reading of a shape the design leaves open: a carry's distance and duration per set are read from the
+// exercise's `distanceM` and `durationSec` ranges (generator.md 4.2 names `durationSec`; `distanceM` mirrors
+// progression-and-versions.md 2.23's `rx.distanceM`), on the exercise or on each working set.
+
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  FIXTURE_ENTRIES,
+  GYM_ITEMS,
+  RULES,
+  TAXONOMY,
+  draftOf,
+  entryOf,
+  exercisesOf,
+  findingsOf,
+  generate,
+  makeDb,
+  oracleSessionSec,
+  rangeOf,
+  scopeOf,
+  sessionOf,
+  toyEntry,
+  warmupCountOf,
+  weeklyOf,
+  workingSetsOf,
+} from './generator-harness.test.mjs';
+
+const find = (plan, id) => {
+  const x = exercisesOf(plan).find((y) => y.entryId === id);
+  if (!x) assert.fail(`${id} is not in the plan`);
+  return x;
+};
+const rx = (x) => ({ scheme: x.scheme, reps: rangeOf(x.repRange), rir: rangeOf(x.rir), rest: x.restDefault });
+const INTER = { level: 'intermediate', goals: ['mass'], days: 1, planType: 'full_body', cap: 120 };
+
+describe('generator.md 6.8: prescriptions', () => {
+  test('beginner, the barbell RDL (database main) as an anchor: linear 8 fixed, RIR 2-3, rest 150 (low 120)', () => {
+    const plan = generate({ level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 }).plan;
+    assert.deepEqual(rx(sessionOf(plan, 'A').exercises[0]), { scheme: 'linear', reps: [8, 8], rir: [2, 3], rest: 150 });
+  });
+
+  test('beginner, the leg press (accessory) as an anchor: double 8-12, RIR 2-3', () => {
+    const plan = generate({ level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 }).plan;
+    const lp = find(plan, 'leg_press');
+    assert.deepEqual([lp.scheme, rangeOf(lp.repRange), rangeOf(lp.rir), lp.restDefault], ['double', [8, 12], [2, 3], 150]);
+  });
+
+  test('intermediate, mass + strength, the squat locked: top set 3-5 at RIR 1-2, back-off 5-6 at RIR 2-3, rest 180', () => {
+    const plan = generate({ ...INTER, days: 3, goals: ['mass', 'strength'] }).plan;
+    const sq = find(plan, 'squat_bb');
+    assert.equal(sq.scheme, 'top_backoff');
+    assert.deepEqual(rangeOf(sq.repRange), [3, 5]);
+    assert.deepEqual(rangeOf(sq.rir), [1, 2]);
+    assert.deepEqual(rangeOf(sq.backoff.repRange ?? sq.backoff), [5, 6]);
+    assert.deepEqual(rangeOf(sq.backoff.rir), [2, 3]);
+    assert.equal(sq.restDefault, 180);
+    const working = sq.sets.filter((s) => s.type !== 'warmup').map((s) => rangeOf(s.repRange));
+    assert.deepEqual(working[0], [3, 5], 'the first working set is the top set');
+    for (const r of working.slice(1)) assert.deepEqual(r, [5, 6]);
+  });
+
+  test('intermediate, the barbell RDL as an unlocked anchor: top set and back-off with strength in the goals, double 6-10 (rest 150) for mass only', () => {
+    const blend = generate({ ...INTER, days: 3, goals: ['mass', 'strength'] }).plan;
+    const unlocked = exercisesOf(blend).filter((x) => x.entryId === 'rdl_bb');
+    assert.ok(unlocked.length > 0, 'the barbell RDL is an anchor somewhere');
+    for (const x of unlocked) {
+      assert.equal(x.scheme, 'top_backoff');
+      assert.equal(x.restDefault, 180);
+    }
+    const mass = find(generate(INTER).plan, 'rdl_bb');
+    assert.deepEqual(rx(mass), { scheme: 'double', reps: [6, 10], rir: [1, 2], rest: 150 });
+  });
+
+  test('intermediate, strength: the close-grip bench (accessory) and the pull-up (reps_only) are double 6-10', () => {
+    const plan = generate({ ...INTER, goals: ['strength'], mustInclude: ['close_grip_bench', 'pull_up'] }).plan;
+    for (const id of ['close_grip_bench', 'pull_up']) {
+      const x = find(plan, id);
+      assert.equal(x.scheme, 'double', id);
+      assert.deepEqual(rangeOf(x.repRange), [6, 10], id);
+    }
+  });
+
+  test('intermediate: the incline dumbbell press is double 6-10, RIR 1-2, rest 150 (low 120)', () => {
+    const plan = generate({ ...INTER, mustInclude: ['incline_db'] }).plan;
+    assert.deepEqual(rx(find(plan, 'incline_db')), { scheme: 'double', reps: [6, 10], rir: [1, 2], rest: 150 });
+  });
+
+  test('intermediate: the dumbbell curl (failure-low-risk) 10-15 at RIR 0-2, the skullcrusher (not) at RIR 1-2, rest 90', () => {
+    const plan = generate({ ...INTER, mustInclude: ['curl_db', 'skull_db'] }).plan;
+    assert.deepEqual(rx(find(plan, 'curl_db')), { scheme: 'double', reps: [10, 15], rir: [0, 2], rest: 90 });
+    assert.deepEqual(rx(find(plan, 'skull_db')), { scheme: 'double', reps: [10, 15], rir: [1, 2], rest: 90 });
+  });
+
+  test('intermediate: the dumbbell lateral raise is small isolation, 12-20 at RIR 0-2, rest 75', () => {
+    const plan = generate({ ...INTER, mustInclude: ['lat_raise_db'] }).plan;
+    assert.deepEqual(rx(find(plan, 'lat_raise_db')), { scheme: 'double', reps: [12, 20], rir: [0, 2], rest: 75 });
+  });
+
+  test('intermediate: the plank is a duration of 30-45 s with rest 60, and carries no reps', () => {
+    const plan = generate({ ...INTER, mustInclude: ['plank'] }).plan;
+    const plank = find(plan, 'plank');
+    assert.equal(plank.scheme, 'duration');
+    assert.deepEqual(rangeOf(plank.durationSec), [30, 45]);
+    assert.equal(plank.restDefault, 60);
+    for (const s of plank.sets.filter((y) => y.type !== 'warmup')) {
+      assert.ok(s.repRange === undefined || s.repRange === null, 'duration sets carry seconds and no reps (C18)');
+    }
+  });
+
+  test('returning intermediate: the incline press gains one rep in reserve (conservative), 6-10 at RIR 2-3', () => {
+    const plan = generate({ ...INTER, returning: true, mustInclude: ['incline_db'] }).plan;
+    const x = find(plan, 'incline_db');
+    assert.deepEqual([rangeOf(x.repRange), rangeOf(x.rir)], [[6, 10], [2, 3]]);
+  });
+
+  test('a health flag: the dumbbell curl at 10-15 and RIR 2-3 (no failure target; at least 2)', () => {
+    const plan = generate({ ...INTER, screen: { advisedToLimit: true }, mustInclude: ['curl_db'] }).plan;
+    const x = find(plan, 'curl_db');
+    assert.deepEqual([rangeOf(x.repRange), rangeOf(x.rir)], [[10, 15], [2, 3]]);
+    for (const s of x.sets) assert.notEqual(s.type, 'failure');
+  });
+
+  test('a minor gets no failure target either: every RIR lower bound is at least 2', () => {
+    const plan = generate({ ...INTER, ageRange: 'under_18', mustInclude: ['curl_db', 'lat_raise_db'] }).plan;
+    for (const x of exercisesOf(plan)) {
+      if (x.rir === undefined || x.rir === null) continue;
+      assert.ok(rangeOf(x.rir)[0] >= 2, `${x.entryId} ${JSON.stringify(x.rir)}`);
+    }
+  });
+
+  test('a beginner never gets a 0 lower bound, even on failure-low-risk isolation', () => {
+    const plan = generate({ ...INTER, level: 'beginner', mustInclude: ['curl_db', 'lat_raise_db', 'leg_ext'] }).plan;
+    for (const id of ['curl_db', 'lat_raise_db', 'leg_ext']) assert.deepEqual(rangeOf(find(plan, id).rir), [2, 3], id);
+  });
+});
+
+/** Rest grid of PLATFORM-FACTS 4.4 (rules rest.grid): 0, 5 to 120 by 5, 135 to 300 by 15. */
+const onGrid = (s) => s === 0 || (s >= 5 && s <= 120 && s % 5 === 0) || (s >= 135 && s <= 300 && (s - 135) % 15 === 0);
+const isSmall = (entry) => {
+  const kind = TAXONOMY.pattern(entry.movementPattern).kind;
+  return (kind === 'isolation' || kind === 'trunk') && entry.muscles.primary.every((m) => TAXONOMY.muscle(m).volumeTier === 'small');
+};
+const SAMPLE = [
+  { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 },
+  { level: 'beginner', goals: ['strength'], days: 2, planType: 'full_body', cap: 60, warmupSets: true },
+  { level: 'intermediate', goals: ['mass', 'strength'], days: 4, planType: 'upper_lower', cap: 75, warmupSets: true },
+  { level: 'intermediate', goals: ['lean'], days: 3, planType: 'push_pull_legs', cap: 60, supersets: 'preferred' },
+  { level: 'advanced', goals: ['mass'], days: 5, planType: 'balanced', cap: 60, focus: { kind: 'muscle', muscles: ['biceps', 'triceps'], preferEmphasis: [] } },
+  { level: 'advanced', goals: ['strength', 'mass'], days: 6, planType: 'balanced', cap: 90, warmupSets: true, focus: { kind: 'performance', entryId: 'squat_bb' } },
+];
+
+describe('rep schemes, effort, rest and failure sets on every exercise (section 9 C16, C18, C19)', () => {
+  for (const o of SAMPLE) {
+    test(JSON.stringify(o), () => {
+      const { plan, profile } = generate(o);
+      const health = profile.health.flag || profile.conservative.reasons.includes('minor');
+      for (const x of exercisesOf(plan)) {
+        const e = entryOf(x.entryId);
+        const where = `${x.session} ${x.entryId}`;
+        assert.ok(onGrid(x.restSeconds), `${where}: rest ${x.restSeconds} on Hevy's grid`);
+        const n = workingSetsOf(x);
+        assert.ok(n >= 2 && n <= (o.level === 'beginner' ? 4 : 5), `${where}: ${n} working sets`);
+        if (x.templateType === 'duration') continue;
+        const [lo, hi] = rangeOf(x.repRange);
+        assert.ok(Number.isInteger(lo) && Number.isInteger(hi) && lo >= 1 && lo <= hi, `${where}: range ${lo}-${hi}`);
+        assert.ok(hi <= (isSmall(e) ? 30 : 15), `${where}: ${hi} within C18's limit for the rep class`);
+        for (const s of x.sets) assert.ok(rangeOf(s.repRange) !== null, `${where}: every set is ranged (warm-ups {n, n})`);
+        const [rirMin, rirMax] = rangeOf(x.rir);
+        assert.ok(rirMin >= 0 && rirMin <= rirMax && rirMax <= 4, `${where}: RIR ${rirMin}-${rirMax}`);
+        if (rirMin === 0) assert.ok(e.failure.lowRisk && o.level !== 'beginner' && !health, `${where}: a 0 lower bound needs a failure-low-risk entry`);
+        const heavy = x.scheme === 'top_backoff' || x.scheme === 'linear' || e.role === 'main';
+        if (heavy) assert.ok(rirMin >= 1, `${where}: heavy compounds stay at least 1 short`);
+        if (x.scheme === 'top_backoff') assert.ok(hi <= 6 && rangeOf(x.backoff.repRange ?? x.backoff)[1] <= 6, `${where}: strength ranges within 1-6`);
+        for (const s of x.sets) {
+          if (s.type === 'failure') assert.ok(e.failure.lowRisk && o.level !== 'beginner' && !health && !heavy, `${where}: a failure set`);
+        }
+      }
+    });
+  }
+});
+
+describe('order (generator.md 2.10 step 1; test list item 13)', () => {
+  test('a muscle focus gets the freshest slot: the first biceps exercise opens every session that has one', () => {
+    const plan = generate({ level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 90, supersets: 'no', focus: { kind: 'muscle', muscles: ['biceps'], preferEmphasis: [] } }).plan;
+    for (const s of plan.sessions) {
+      const i = s.exercises.findIndex((x) => entryOf(x.entryId).muscles.primary.includes('biceps'));
+      if (i >= 0) assert.equal(i, 0, `session ${s.key}`);
+    }
+    assert.ok(plan.sessions.every((s) => s.exercises.some((x) => entryOf(x.entryId).muscles.primary.includes('biceps'))), 'focus room in every session');
+  });
+
+  test('with strength in the goals the focus exercise follows the strength main lifts of its session', () => {
+    const plan = generate({ level: 'intermediate', goals: ['mass', 'strength'], days: 3, planType: 'full_body', cap: 90, supersets: 'no', focus: { kind: 'muscle', muscles: ['biceps'], preferEmphasis: [] } }).plan;
+    for (const s of plan.sessions) {
+      const i = s.exercises.findIndex((x) => entryOf(x.entryId).muscles.primary.includes('biceps'));
+      const mains = s.exercises.map((x, k) => (x.scheme === 'top_backoff' && ['squat_bb', 'deadlift_bb', 'bench_bb', 'ohp_bb'].includes(x.entryId) ? k : -1)).filter((k) => k >= 0);
+      if (i < 0 || mains.length === 0) continue;
+      assert.ok(Math.max(...mains) < i, `session ${s.key}: mains ${mains} before the focus exercise ${i}`);
+      assert.equal(i, mains.length, `session ${s.key}: the focus exercise comes right after the strength main lifts`);
+    }
+  });
+
+  test('strength main lifts and the heavy exposure come before every other exercise of their session (C24)', () => {
+    const MAIN_FAMILIES = ['squat_bb', 'deadlift_bb', 'bench_bb', 'ohp_bb'];
+    for (const o of [
+      { level: 'intermediate', goals: ['strength'], days: 3, planType: 'full_body', cap: 90, supersets: 'no' },
+      { level: 'intermediate', goals: ['mass', 'strength'], days: 4, planType: 'balanced', cap: 75, focus: { kind: 'performance', entryId: 'bench_bb' }, injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }], warmupSets: true },
+    ]) {
+      const { plan } = generate(o);
+      for (const s of plan.sessions) {
+        const heavy = s.exercises.flatMap((x, i) => (x.scheme === 'top_backoff' && MAIN_FAMILIES.includes(x.entryId) ? [i] : []));
+        assert.deepEqual(heavy, heavy.map((_, i) => i), `session ${s.key}: ${s.exercises.map((x) => x.entryId)}`);
+      }
+    }
+  });
+
+  test('trunk work comes last in straight-set sessions (class 5)', () => {
+    const plan = generate({ level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 60, supersets: 'no' }).plan;
+    for (const s of plan.sessions) {
+      const trunk = s.exercises.map((x) => TAXONOMY.pattern(entryOf(x.entryId).movementPattern).kind === 'trunk');
+      const first = trunk.indexOf(true);
+      if (first >= 0) assert.ok(trunk.slice(first).every(Boolean), `session ${s.key}: ${s.exercises.map((x) => x.entryId)}`);
+    }
+  });
+});
+
+describe('superset layout (generator.md 2.10 step 2; DESIGN.md 8.6; test list item 14)', () => {
+  for (const o of [
+    { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 },
+    { level: 'advanced', goals: ['lean'], days: 5, planType: 'balanced', cap: 60, injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] },
+    { level: 'intermediate', goals: ['mass'], days: 4, planType: 'upper_lower', cap: 50, supersets: 'preferred' },
+    { level: 'intermediate', goals: ['mass', 'strength'], days: 4, planType: 'balanced', cap: 75, focus: { kind: 'performance', entryId: 'bench_bb' }, injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }], warmupSets: true },
+  ]) {
+    test(`groups numbered from 0 in order of appearance, members adjacent, the fewer-sets member first at rest 0: ${JSON.stringify(o)}`, () => {
+      const { plan } = generate(o);
+      for (const s of plan.sessions) {
+        const groups = s.exercises.map((x) => x.supersetGroup);
+        const seen = [...new Set(groups.filter((g) => g !== null))];
+        assert.deepEqual(seen, seen.map((_, i) => i), `session ${s.key}: numbering ${groups}`);
+        for (const g of seen) {
+          const idx = groups.flatMap((v, i) => (v === g ? [i] : []));
+          assert.equal(idx.length, 2, `session ${s.key} group ${g}: a pair`);
+          assert.equal(idx[1], idx[0] + 1, `session ${s.key} group ${g}: adjacent`);
+          const [a, b] = idx.map((i) => s.exercises[i]);
+          assert.equal(a.restSeconds, 0, `session ${s.key} group ${g}: the first member rests 0`);
+          assert.ok(b.restSeconds >= RULES.get('superset.minRoundRestSec') && onGrid(b.restSeconds), `round rest ${b.restSeconds}`);
+          assert.ok(workingSetsOf(a) <= workingSetsOf(b), `session ${s.key} group ${g}: the member with fewer sets goes first`);
+        }
+      }
+    });
+  }
+});
+
+describe('warm-up sets (DESIGN.md 8.5; generator.md 2.10 step 3; test list item 33)', () => {
+  const side = (x) => TAXONOMY.pattern(entryOf(x.entryId).movementPattern).side;
+  const compound = (x) => TAXONOMY.pattern(entryOf(x.entryId).movementPattern).kind === 'compound';
+  const region = (x) => (['push', 'pull'].includes(side(x)) ? 'upper' : ['knee', 'hip'].includes(side(x)) ? 'lower' : null);
+
+  test('without the preference no session holds a warm-up set', () => {
+    for (const x of exercisesOf(generate({ level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 60 }).plan)) {
+      assert.equal(warmupCountOf(x), 0, x.entryId);
+    }
+  });
+
+  test('with it: ramp sets only before the first compound of each region, 8 and 5 reps at 50 and 70 %, typed warmup', () => {
+    // Straight sets, so the final layout is the order key's order, on which warm-ups are assigned (2.10 step 3).
+    const plan = generate({ level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 60, supersets: 'no', warmupSets: true }).plan;
+    for (const s of plan.sessions) {
+      const done = new Set();
+      for (const x of s.exercises) {
+        const r = compound(x) ? region(x) : null;
+        const first = r !== null && !done.has(r) && ['weight_reps', 'bodyweight_weighted'].includes(x.templateType);
+        if (r !== null) done.add(r);
+        const warm = (x.sets ?? []).filter((y) => y.type === 'warmup');
+        if (!first) {
+          assert.equal(warm.length, 0, `${s.key} ${x.entryId}`);
+          continue;
+        }
+        assert.deepEqual(warm.map((y) => [rangeOf(y.repRange), y.loadPct]), [[[8, 8], 50], [[5, 5], 70]], `${s.key} ${x.entryId}`);
+        assert.equal(warmupCountOf(x), 2);
+      }
+    }
+  });
+
+  test('before a strength main lift the ramp has three sets: 8, 5 and 3 reps at 50, 70 and 85 %', () => {
+    const plan = generate({ level: 'intermediate', goals: ['strength'], days: 3, planType: 'full_body', cap: 90, warmupSets: true }).plan;
+    for (const s of plan.sessions) {
+      const first = s.exercises[0];
+      assert.equal(first.scheme, 'top_backoff', `session ${s.key} opens with a strength main lift`);
+      assert.deepEqual(first.sets.filter((y) => y.type === 'warmup').map((y) => [rangeOf(y.repRange), y.loadPct]), [[[8, 8], 50], [[5, 5], 70], [[3, 3], 85]]);
+    }
+  });
+
+  test('warm-up sets cost time but never count as volume: with room to spare the working sets and weekly sets are unchanged', () => {
+    const base = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 120 };
+    const off = generate(base).plan;
+    const on = generate({ ...base, warmupSets: true }).plan;
+    for (const m of Object.keys(off.weekly.muscles ?? {})) assert.equal(weeklyOf(on, m).sets, weeklyOf(off, m).sets, m);
+    const total = (plan) => plan.sessions.reduce((t, s) => t + s.estimatedSec, 0);
+    const ramps = exercisesOf(on).reduce((t, x) => t + warmupCountOf(x), 0);
+    assert.ok(ramps > 0);
+    assert.equal(total(on) - total(off), 90 * ramps, 'each ramp set costs time.warmupSetSec (90 s)');
+  });
+});
+
+describe('a strength main lift off the barbell (generator.md 2.7, 6.8; test list item 48)', () => {
+  // A toy database-main Smith machine bench (a copy of the barbell bench: weight_reps, lift family bench_press, strength
+  // tier top, its shoulder caution) of equipment class smith, and a commercial gym without a barbell: the Smith bench is
+  // the best strength-tier main entry of the bench family, so it takes strength.mainLiftsPerWeek's 2 bench locks.
+  const smith = toyEntry('bench_bb', { id: 'toy_bench_smith', templateId: 'F0000007', title: 'Toy Bench Press (Smith Machine)' }, (e) => {
+    e.equipment = { class: 'smith', requires: [['smith_machine'], ['flat_bench']], loadClass: null };
+  });
+  const noBarbell = { location: 'commercial_gym', items: [...GYM_ITEMS], confirmed: ['hack_squat_machine'], exclude: ['barbell'] };
+  const profile = { level: 'intermediate', goals: ['mass', 'strength'], days: 3, planType: 'full_body', cap: 90, equipment: noBarbell };
+  const run = () => generate(profile, { db: makeDb([...FIXTURE_ENTRIES, smith]) });
+
+  test('the Smith machine bench, locked as a strength main lift, gets top_backoff: top set 3-5 at RIR 1-2, back-off 5-6 at RIR 2-3, rest 180', () => {
+    const { plan, db } = run();
+    assert.equal(exercisesOf(plan).some((x) => entryOf(x.entryId, db).equipment.class === 'barbell'), false, 'no barbell entry without a barbell');
+    const benches = exercisesOf(plan).filter((x) => x.entryId === 'toy_bench_smith');
+    assert.equal(benches.length, 2, 'strength.mainLiftsPerWeek: bench 2, one per lock');
+    for (const x of benches) {
+      const at = `${x.session} ${x.key}`;
+      assert.equal(x.scheme, 'top_backoff', at);
+      assert.deepEqual([rangeOf(x.repRange), rangeOf(x.rir)], [[3, 5], [1, 2]], `${at}: top set`);
+      assert.deepEqual([rangeOf(x.backoff.repRange), rangeOf(x.backoff.rir)], [[5, 6], [2, 3]], `${at}: back-off sets`);
+      assert.equal(x.restDefault, 180, at);
+      assert.equal(workingSetsOf(x), 4, `${at}: sets.main for an intermediate`);
+      const working = x.sets.filter((y) => y.type !== 'warmup').map((y) => rangeOf(y.repRange));
+      assert.deepEqual(working, [[3, 5], [5, 6], [5, 6], [5, 6]], `${at}: the top set first, then the back-off sets`);
+    }
+  });
+
+  test('the shared validator\'s C18 passes on it: no REP_SCHEME finding, and no GENERATOR_SELF_CHECK at generation or assembly', () => {
+    const out = run();
+    const benches = exercisesOf(out.plan).filter((x) => x.entryId === 'toy_bench_smith').map((x) => x.key);
+    const draft = draftOf(out);
+    const repScheme = draft.draft.findings.filter((f) => f.code === 'REP_SCHEME');
+    assert.deepEqual(repScheme.map((f) => scopeOf(f)), [], 'C18 holds on every slot');
+    assert.ok(!draft.draft.validation.blocking.some((b) => String(b).startsWith('REP_SCHEME')), JSON.stringify(draft.draft.validation.blocking));
+    for (const key of benches) {
+      const slot = draft.prescription.sessions.flatMap((s) => s.slots).find((y) => y.key === key);
+      const track = draft.prescription.tracks[slot.trackId];
+      assert.equal(track.method, 'top_backoff', key);
+      assert.deepEqual([track.rx.topSet.repRange, track.rx.backoff.repRange], [[3, 5], [5, 6]], key);
+    }
+  });
+});
+
+describe('carries (generator.md 2.7 carry row, 2.8, 6.6; DESIGN.md 8.3, C18)', () => {
+  // Toy carries, copies of the dumbbell calf raise (setup low, portable) on the carry pattern with forearms and traps as
+  // primaries: one by distance (short_distance_weight, database cap 85 m) and one by duration (weight_duration, cap
+  // 75 s). Each is must-included in a one-day custom session; the database holds only it, so no other exercise joins.
+  // 2.7: the distance or duration per set starts at half the database cap rounded down to progression.carry's step
+  // (5 m, 5 s): 42.5 m -> 40 m, 37.5 s -> 35 s; no reps and no RIR; rest 90 / 60 (rest class isolation).
+  const carry = (id, templateId, type, caps) =>
+    toyEntry('calf_db', { id, templateId, title: `Toy ${id}`, type }, (e) => {
+      Object.assign(e, { movementPattern: 'carry', tags: [], swaps: [], ...caps });
+      e.muscles = { primary: ['forearms', 'traps'], secondary: ['abs'], emphasis: [] };
+    });
+  const byDistance = carry('toy_walk_distance', 'F0000008', 'short_distance_weight', { distanceCapM: 85, durationCapSec: null });
+  const byDuration = carry('toy_walk_duration', 'F0000009', 'weight_duration', { distanceCapM: null, durationCapSec: 75 });
+  const plan = (entry, extra = {}) => {
+    const o = { level: 'intermediate', goals: ['mass'], days: 1, planType: 'custom', customSessions: [{ muscles: ['forearms', 'traps', 'abs'] }], cap: 60, mustInclude: [entry.id], ...extra };
+    const db = makeDb([entry]);
+    return { ...generate(o, { db }), db };
+  };
+
+  test('a carry by distance: 40 m per set (half of 85 m on the 5 m step), no reps, rest 90 (low 60)', () => {
+    const { plan: p } = plan(byDistance);
+    const x = sessionOf(p, 'A').exercises[0];
+    assert.equal(x.entryId, 'toy_walk_distance');
+    assert.equal(x.scheme, 'carry');
+    assert.deepEqual(rangeOf(x.distanceM), [40, 40]);
+    assert.deepEqual([x.restDefault, x.restLow ?? 60], [90, 60]);
+    for (const set of x.sets.filter((y) => y.type !== 'warmup')) {
+      assert.ok(set.repRange === undefined || set.repRange === null, 'a carry set carries no reps (C18)');
+      assert.deepEqual(rangeOf(set.distanceM ?? x.distanceM), [40, 40]);
+    }
+  });
+
+  test('6.6\'s farmer\'s walk row: 3 x 40 m at rest 90 works 405 s (60 + 3 x (40 x 1 + 15) + 2 x 90), a 705 s session', () => {
+    const { plan: p, db } = plan(byDistance, { overrides: { setsDelta: [{ session: 'A', entryId: 'toy_walk_distance', sets: 3 }] } });
+    const s = sessionOf(p, 'A');
+    assert.equal(workingSetsOf(s.exercises[0]), 3);
+    assert.equal(s.estimatedSec, 705);
+    assert.equal(s.estimatedSec, oracleSessionSec(s, RULES, db));
+  });
+
+  test('a carry by duration: 35 s per set (half of 75 s on the 5 s step), no reps; 2 x 35 s at rest 90 works 250 s', () => {
+    const { plan: p, db } = plan(byDuration);
+    const s = sessionOf(p, 'A');
+    const x = s.exercises[0];
+    assert.equal(x.scheme, 'carry');
+    assert.deepEqual(rangeOf(x.durationSec), [35, 35]);
+    for (const set of x.sets.filter((y) => y.type !== 'warmup')) assert.ok(set.repRange === undefined || set.repRange === null, 'no reps (C18)');
+    assert.equal(s.estimatedSec, 300 + 60 + 2 * (35 + 15) + 90);
+    assert.equal(s.estimatedSec, oracleSessionSec(s, RULES, db));
+    assert.equal(findingsOf(p, 'REP_SCHEME').length, 0);
+  });
+
+  test('a carry has no effort target (2.7: "no reps and no RIR"; progression-and-versions.md 2.23, R-04-082)', () => {
+    for (const entry of [byDistance, byDuration]) {
+      const x = sessionOf(plan(entry).plan, 'A').exercises[0];
+      assert.equal(x.rir ?? null, null, `${entry.id}: ${JSON.stringify(x.rir)}`);
+    }
+  });
+});

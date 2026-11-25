@@ -1,0 +1,366 @@
+// Tests for the apply's fault paths, resume, discard and phase-0 recovery against the local fake (package S4-15;
+// DESIGN.md 4.14 applyRun and recoverJournal, 4.17 (the open-journal exemption), 5.1 exits 5 and 6, 7.3 write budget,
+// 7.5 steps 4 and 5, 12.1 faults, 13.3 build-resume and build-resume-stale; [SYN] 2.1, 2.6, 2.7, E17; REQUIREMENTS
+// R-07-152, R-11-044). The world and its readings are in store-fake-harness.test.mjs.
+//
+// Readings of points the design leaves open (listed in the package's test report):
+// - [SYN] 2.6: after a timeout or 5xx the outcome is read with a GET; `written` lets the apply go on, `not-written` and
+//   `unknown` stop it (PARTIAL_APPLY, exit 6, the journal open) and the same command resumes it (7.5 step 4). A write
+//   whose outcome is known to be `not-written` may be sent again; one whose outcome is unknown never is.
+// - A PUT whose timeout GET showed the desired routine with a later `updated_at` passed 7.5 step 6's read-back: it is
+//   `verified`.
+// - "Finish update" re-runs phase 5 for the remaining entries, each after a fresh pre-write check ([SYN] 2.1 step 3):
+//   an `unknown` PUT whose routine the user changed meanwhile fails that check, so it is skipped as
+//   `changed-during-run`, never sent again.
+// - A crash between the commit's replace of plan.json and the journal's deletion ([SYN] 2.7's order) is simulated by
+//   making the journal's deletion fail once. The same command then only finishes the commit: no new version (2.1 step 2:
+//   "nothing is recomputed, so progression cannot be applied twice") and no write.
+// - `--discard` takes the run's token like `--confirm` (5.2 gives both the same command).
+// - The phase-0 report is read as in store-apply.test.mjs (`outcomeOf`).
+
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { engineError, errorText, outcomeOf, store } from './store-harness.test.mjs';
+import {
+  HOUR_MS,
+  PLAN_ID,
+  buildVersion,
+  calibrated,
+  committedBuild,
+  journalHolds,
+  postsTitled,
+  stageNext,
+  world,
+} from './store-fake-harness.test.mjs';
+
+const SESSIONS = buildVersion().prescription.sessions;
+const TITLE = Object.fromEntries(SESSIONS.map((s) => [s.key, s.title]));
+
+/** The request a fault holds open: a routine POST by its title, or a PUT to a routine id. */
+const postOf = (title) => (r) => r.method === 'POST' && r.path === '/v1/routines' && r.body?.routine?.title === title;
+const putOf = (id) => (r) => r.method === 'PUT' && r.path === `/v1/routines/${id}`;
+
+const command = (runId, token) => `node engine/cli.mjs apply --plan ${PLAN_ID} --run ${runId} --token ${token} --confirm`;
+const folderPosts = (w) => w.fake.requests.filter((r) => r.method === 'POST' && r.path === '/v1/routine_folders');
+const putsTo = (w, id) => w.fake.requests.filter((r) => r.method === 'PUT' && r.path === `/v1/routines/${id}`);
+const titles = (w) => w.fake.control.snapshot().routines.map((r) => r.title).sort();
+
+/** The PARTIAL_APPLY of 5.1 (exit 6): the counts of written and remaining entries and the same command. */
+function partial(written, remaining, runId, token) {
+  return (error) => {
+    engineError('PARTIAL_APPLY', 6)(error);
+    assert.equal(error.details?.written, written, `written: ${JSON.stringify(error.details)}`);
+    assert.equal(error.details?.remaining, remaining, `remaining: ${JSON.stringify(error.details)}`);
+    assert.ok(errorText(error).includes(command(runId, token)), 'it prints the command that resumes it (7.5 step 4)');
+    return true;
+  };
+}
+
+/** Version 1 applied and version 2 (a calibration) staged as run-0002; every routine gets a PUT. */
+async function staged2(t, label) {
+  const w = await world(t, label);
+  const { head } = await committedBuild(w);
+  const next = calibrated(head);
+  const staged = await stageNext(w, head, next, 'run-0002');
+  const ids = Object.fromEntries(SESSIONS.map((s) => [s.key, head.hevy.bindings[s.key].routineId]));
+  w.fake.requests.length = 0;
+  return { w, head, next, token: staged.token, ids, apply: (over = {}) => w.apply({ runId: 'run-0002', token: staged.token, ...over }) };
+}
+
+describe('POSTs whose answer is lost are never sent again (DESIGN.md 7.5 step 5; [SYN] 2.6; H-RT-2, H-RT-3)', () => {
+  test('a folder POST answered without an id: the folder is found by its exact title and its id used; one folder', async (t) => {
+    const w = await world(t, 'fault-folder-empty');
+    const { token } = w.stageBuild('run-0001');
+    w.fake.control.inject({ method: 'POST', path: '/v1/routine_folders', outcome: 'applyThenEmpty' });
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true, JSON.stringify(result));
+    assert.equal(folderPosts(w).length, 1, 'the folder POST is never sent again');
+    const folders = w.fake.control.snapshot().folders;
+    assert.equal(folders.length, 1);
+    assert.equal(w.head().hevy.folderId, folders[0].id, 'the id found is recorded');
+    for (const s of SESSIONS) assert.equal(postsTitled(w, s.title)[0]?.body.routine.folder_id, folders[0].id, `${s.key} goes into it`);
+    assert.deepEqual(titles(w), SESSIONS.map((s) => s.title).sort());
+  });
+
+  test('a routine POST answered without an id: found by folder, exact title and created_at; never sent again', async (t) => {
+    const w = await world(t, 'fault-routine-empty');
+    const { token } = w.stageBuild('run-0001');
+    w.fake.control.inject({ method: 'POST', path: '/v1/routines', after: 1, outcome: 'applyThenEmpty' });
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true, JSON.stringify(result));
+    assert.equal(postsTitled(w, TITLE.B).length, 1, 'B is sent once');
+    assert.deepEqual(titles(w), SESSIONS.map((s) => s.title).sort(), 'no duplicate');
+    const b = w.fake.control.snapshot().routines.find((r) => r.title === TITLE.B);
+    assert.equal(w.head().hevy.bindings.B.routineId, b.id, 'the routine found is bound');
+  });
+
+  test('a routine POST whose answer was lost after Hevy applied it: GET first finds it written, the apply goes on, no duplicate', async (t) => {
+    const w = await world(t, 'fault-routine-lost');
+    const { token } = w.stageBuild('run-0001');
+    w.hold = postOf(TITLE.B);
+    w.fake.control.inject({ method: 'POST', path: '/v1/routines', after: 1, outcome: 'applyThenTimeout' });
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true, 'written: the apply continues ([SYN] 2.6)');
+    assert.equal(postsTitled(w, TITLE.B).length, 1, 'never re-sent');
+    assert.deepEqual(titles(w), SESSIONS.map((s) => s.title).sort());
+    const b = w.fake.control.snapshot().routines.find((r) => r.title === TITLE.B);
+    assert.equal(w.head().hevy.bindings.B.routineId, b.id);
+  });
+
+  test('a routine POST that timed out with nothing written stops the apply (PARTIAL_APPLY, exit 6); the same command finishes it, no duplicate', async (t) => {
+    const w = await world(t, 'fault-routine-timeout');
+    const { token } = w.stageBuild('run-0001');
+    w.hold = postOf(TITLE.B);
+    w.fake.control.inject({ method: 'POST', path: '/v1/routines', after: 1, outcome: 'timeout' });
+    await assert.rejects(() => w.apply({ token }), partial(2, 2, 'run-0001', token));
+    assert.ok(w.journal() !== null, 'the journal stays open');
+    assert.equal(w.head(), null, 'nothing is committed');
+    assert.deepEqual(postsTitled(w, TITLE.C), [], 'nothing after the stop is sent');
+    w.fake.control.clearFaults();
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true);
+    assert.equal(folderPosts(w).length, 1, 'the folder is not sent again');
+    assert.equal(postsTitled(w, TITLE.A).length, 1, 'nor routine A (7.5 step 4)');
+    assert.deepEqual(titles(w), SESSIONS.map((s) => s.title).sort(), 'one routine per session');
+    assert.equal(w.journal(), null);
+    assert.equal(w.head().header.version, 1);
+  });
+});
+
+describe('PUTs whose outcome is open are decided by a GET (DESIGN.md 7.5 step 5; [SYN] 2.1, 2.6)', () => {
+  test('a PUT whose answer was lost after Hevy applied it is written and verified, and never sent twice', async (t) => {
+    const { w, ids, apply } = await staged2(t, 'fault-put-lost');
+    w.hold = putOf(ids.B);
+    w.fake.control.inject({ method: 'PUT', path: `/v1/routines/${ids.B}`, outcome: 'applyThenTimeout' });
+    const result = await apply();
+    assert.equal(result.applied, true, JSON.stringify(result));
+    assert.equal(putsTo(w, ids.B).length, 1);
+    assert.equal(result.writes.find((x) => x.title === TITLE.B).status, 'verified');
+    assert.equal(w.head().runtime.pushed.B.runId, 'run-0002');
+  });
+
+  test('a PUT refused with a 5xx and not written stops the apply (exit 6); the same command resumes after a fresh GET, nothing written twice', async (t) => {
+    const { w, ids, token, apply } = await staged2(t, 'fault-put-5xx');
+    w.fake.control.inject({ method: 'PUT', path: `/v1/routines/${ids.B}`, outcome: { status: 500, body: { error: 'Internal Server Error' } } });
+    await assert.rejects(() => apply(), partial(1, 2, 'run-0002', token));
+    assert.deepEqual(putsTo(w, ids.C), [], 'C is not sent after the stop');
+    assert.equal(w.head().header.version, 1, 'not committed');
+    const mark = w.fake.requests.length;
+    const result = await apply();
+    assert.equal(result.applied, true);
+    const resumed = w.fake.requests.slice(mark).filter((r) => r.path === `/v1/routines/${ids.B}`);
+    assert.equal(resumed[0]?.method, 'GET', 'a fresh pre-write check comes first ([SYN] 2.1 step 3)');
+    assert.equal(putsTo(w, ids.A).length, 1, 'A is not written again');
+    assert.equal(putsTo(w, ids.B).length, 2, 'B, not written the first time, is sent again');
+    assert.equal(putsTo(w, ids.C).length, 1);
+    assert.equal(w.head().header.version, 2);
+    assert.equal(result.verification, 'verified');
+  });
+
+  test('a PUT whose outcome is unknown (the user changed the routine meanwhile) stops the apply; the resume never resends it', async (t) => {
+    const { w, ids, token, head, apply } = await staged2(t, 'fault-put-unknown');
+    w.hold = putOf(ids.B);
+    w.fake.control.inject({ method: 'PUT', path: `/v1/routines/${ids.B}`, outcome: 'applyThenTimeout' });
+    w.onWriteError = ({ method, path: where }) => {
+      if (method === 'PUT' && where === `/v1/routines/${ids.B}`) w.fake.control.appEdit(ids.B, [{ op: 'rename', title: `${TITLE.B} (mine)` }]);
+    };
+    await assert.rejects(() => apply(), partial(1, 2, 'run-0002', token));
+    w.onWriteError = null;
+    w.fake.control.clearFaults();
+    const result = await apply();
+    assert.equal(putsTo(w, ids.B).length, 1, 'an unknown outcome is never resolved by sending again');
+    assert.equal(result.applied, true);
+    assert.equal(result.partial, true);
+    assert.equal(result.writes.find((x) => x.title === TITLE.B).status, 'changed-during-run');
+    assert.equal(putsTo(w, ids.C).length, 1, 'the remaining entry is finished');
+    assert.deepEqual(w.head().runtime.pushed.B, head.runtime.pushed.B, 'B is reconciled at the next run, its record unchanged');
+  });
+});
+
+describe('the write budget (DESIGN.md 7.3, 5.1 exit 6)', () => {
+  test('more routine POSTs than the window allows: WRITE_BUDGET_WAIT (exit 6) with the journal open and the command; later it finishes, nothing resent', async (t) => {
+    const w = await world(t, 'fault-budget');
+    const { token } = w.stageBuild('run-0001');
+    for (let i = 0; i < 40; i += 1) {
+      assert.equal(w.budget.admit('post_routine').ok, true, 'test setup: 40 routine POSTs in the last minutes');
+      w.advance(250);
+    }
+    await assert.rejects(() => w.apply({ token }), (error) => {
+      engineError('WRITE_BUDGET_WAIT', 6)(error);
+      assert.ok(errorText(error).includes(command('run-0001', token)), 'the same apply command, to run later');
+      return true;
+    });
+    assert.deepEqual(w.fake.requests.filter((r) => r.method === 'POST' && r.path === '/v1/routines'), [], 'no routine POST is sent over the limit');
+    const folderId = w.fake.control.snapshot().folders[0]?.id;
+    assert.ok(journalHolds(w.journal(), folderId), 'the journal is open and holds the folder id');
+    w.advance(5 * 60_000);
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true);
+    assert.equal(folderPosts(w).length, 1, 'the folder is not sent again');
+    assert.deepEqual(titles(w), SESSIONS.map((s) => s.title).sort());
+    assert.equal(w.head().hevy.folderId, folderId);
+  });
+});
+
+describe('resume after the 24-hour limit (DESIGN.md 4.17; R-07-152; 13.3 build-resume-stale)', () => {
+  test('an interrupted build resumed 30 hours after its preview is not RUN_STALE and finishes without a duplicate', async (t) => {
+    const w = await world(t, 'fault-resume-stale');
+    const { token } = w.stageBuild('run-0001');
+    w.hold = postOf(TITLE.B);
+    w.fake.control.inject({ method: 'POST', path: '/v1/routines', after: 1, outcome: 'timeout' });
+    await assert.rejects(() => w.apply({ token }), engineError('PARTIAL_APPLY', 6));
+    w.fake.control.clearFaults();
+    w.advance(30 * HOUR_MS);
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true, JSON.stringify(result));
+    assert.equal(folderPosts(w).length, 1);
+    assert.equal(postsTitled(w, TITLE.A).length, 1);
+    assert.deepEqual(titles(w), SESSIONS.map((s) => s.title).sort());
+  });
+
+  test('without an open journal the same 30 hours make the run stale (RUN_STALE, exit 5)', async (t) => {
+    const w = await world(t, 'fault-fresh-stale');
+    const { token } = w.stageBuild('run-0001');
+    w.advance(30 * HOUR_MS);
+    await assert.rejects(() => w.apply({ token }), engineError('RUN_STALE', 5));
+    assert.deepEqual(w.writes(), []);
+  });
+});
+
+describe('--discard (DESIGN.md 4.14: only when no entry is written or unknown)', () => {
+  test('an open journal with nothing written is deleted: {discarded: true}, the plan unchanged, nothing sent, a new preview possible', async (t) => {
+    const { w, head, ids, token, apply } = await staged2(t, 'discard-ok');
+    const headBytes = fs.readFileSync(w.ts.planFile(PLAN_ID));
+    w.fake.control.inject({ method: 'PUT', path: `/v1/routines/${ids.A}`, outcome: { status: 500, body: { error: 'Internal Server Error' } } });
+    await assert.rejects(() => apply(), partial(0, 3, 'run-0002', token));
+    const writes = w.writes().length;
+    const result = await apply({ confirm: false, discard: true });
+    assert.equal(result.discarded, true);
+    assert.equal(w.journal(), null, 'the journal is deleted');
+    assert.equal(w.writes().length, writes, 'a discard sends nothing');
+    assert.deepEqual(fs.readFileSync(w.ts.planFile(PLAN_ID)), headBytes, 'plan.json as it was');
+    const again = await stageNext(w, head, calibrated(head), 'run-0003');
+    assert.match(again.token ?? '', /^[0-9a-f]{16}$/, 'a new preview is staged with a token');
+  });
+
+  test('a journal with a written entry is not discarded: JOURNAL_NOT_DISCARDABLE (exit 5), the journal kept', async (t) => {
+    const w = await world(t, 'discard-written');
+    const { token } = w.stageBuild('run-0001');
+    for (let i = 0; i < 40; i += 1) {
+      w.budget.admit('post_routine');
+      w.advance(250);
+    }
+    await assert.rejects(() => w.apply({ token }), engineError('WRITE_BUDGET_WAIT', 6));
+    const writes = w.writes().length;
+    await assert.rejects(() => w.apply({ token, confirm: false, discard: true }), engineError('JOURNAL_NOT_DISCARDABLE', 5));
+    assert.ok(w.journal() !== null, 'the journal is kept: the folder is in Hevy');
+    assert.equal(w.writes().length, writes, 'nothing sent');
+  });
+
+  test('a journal with an unknown entry is not discarded: JOURNAL_NOT_DISCARDABLE (exit 5)', async (t) => {
+    const { w, ids, token, apply } = await staged2(t, 'discard-unknown');
+    w.hold = putOf(ids.A);
+    w.fake.control.inject({ method: 'PUT', path: `/v1/routines/${ids.A}`, outcome: 'applyThenTimeout' });
+    w.onWriteError = ({ method, path: where }) => {
+      if (method === 'PUT' && where === `/v1/routines/${ids.A}`) w.fake.control.appEdit(ids.A, [{ op: 'rename', title: `${TITLE.A} (mine)` }]);
+    };
+    await assert.rejects(() => apply(), engineError('PARTIAL_APPLY', 6));
+    w.onWriteError = null;
+    w.fake.control.clearFaults();
+    await assert.rejects(() => apply({ confirm: false, discard: true }), engineError('JOURNAL_NOT_DISCARDABLE', 5));
+    assert.ok(w.journal() !== null);
+    assert.equal(putsTo(w, ids.A).length, 1);
+  });
+});
+
+describe('a crash after the commit replaced plan.json ([SYN] 2.7 order, 2.1 step 2)', () => {
+  test('the same command finishes the commit: no second version, no write, the journal deleted', async (t) => {
+    const { w, apply } = await staged2(t, 'fault-crash-commit');
+    const realUnlink = fs.unlinkSync;
+    const realRm = fs.rmSync;
+    let crashed = false;
+    const crashOnce = (file) => {
+      if (!crashed && path.basename(String(file)) === 'journal.json') {
+        crashed = true;
+        throw new Error('simulated crash: the process died before deleting the journal');
+      }
+    };
+    fs.unlinkSync = function patchedUnlink(file, ...rest) {
+      crashOnce(file);
+      return realUnlink.call(this, file, ...rest);
+    };
+    fs.rmSync = function patchedRm(file, ...rest) {
+      crashOnce(file);
+      return realRm.call(this, file, ...rest);
+    };
+    try {
+      await assert.rejects(() => apply(), /simulated crash/);
+    } finally {
+      fs.unlinkSync = realUnlink;
+      fs.rmSync = realRm;
+    }
+    assert.equal(w.head().header.version, 2, 'test setup: plan.json was replaced');
+    assert.ok(w.journal() !== null, 'test setup: the journal is still there');
+    const writes = w.writes().length;
+    const result = await apply();
+    assert.equal(result.applied, true);
+    assert.equal(result.version, 2);
+    assert.equal(w.head().header.version, 2, 'no second version');
+    assert.ok(!fs.existsSync(path.join(w.ts.planDir(PLAN_ID), 'history', 'v0002.json')), 'nothing more in history/');
+    assert.equal(w.writes().length, writes, 'nothing sent');
+    assert.equal(w.journal(), null, 'the journal is deleted');
+  });
+});
+
+describe('recoverJournal on interrupted journals: [SYN] E17 with the routines Hevy holds', () => {
+  /** Interrupts run-0002 on A's PUT with `outcome`, the GETs that would decide it failing, so A's outcome stays open. */
+  async function interrupted(t, label, outcome) {
+    const s = await staged2(t, label);
+    s.w.hold = putOf(s.ids.A);
+    s.w.fake.control.inject({ method: 'PUT', path: `/v1/routines/${s.ids.A}`, outcome });
+    s.w.fake.control.inject({ method: 'GET', path: `/v1/routines/${s.ids.A}`, after: 1, times: Infinity, outcome: { status: 500, body: { error: 'Internal Server Error' } } });
+    await assert.rejects(() => s.apply(), engineError('PARTIAL_APPLY', 6));
+    s.w.fake.control.clearFaults();
+    const journal = s.w.journal();
+    assert.ok(journal !== null, 'test setup: the journal is open');
+    return { ...s, journal };
+  }
+
+  async function recovered(s) {
+    const writes = s.w.writes().length;
+    const report = await store('recoverJournal')(s.w.reader(), s.journal);
+    assert.equal(s.w.writes().length, writes, 'recovery only reads');
+    return report;
+  }
+
+  test('E17 written: Hevy holds the new content with a later updated_at; the untouched routines are not-written', async (t) => {
+    const s = await interrupted(t, 'recover-written', 'applyThenTimeout');
+    const report = await recovered(s);
+    assert.equal(outcomeOf(report, 'A', s.ids.A), 'written', JSON.stringify(report));
+    assert.equal(outcomeOf(report, 'B', s.ids.B), 'not-written');
+    assert.equal(outcomeOf(report, 'C', s.ids.C), 'not-written');
+  });
+
+  test('E17 not-written: the pre-write content with the same updated_at (the preview\'s preHash)', async (t) => {
+    const s = await interrupted(t, 'recover-not-written', 'timeout');
+    const report = await recovered(s);
+    assert.equal(outcomeOf(report, 'A', s.ids.A), 'not-written', JSON.stringify(report));
+  });
+
+  test('E17 unknown: a changed title, never resolved silently', async (t) => {
+    const s = await interrupted(t, 'recover-unknown', 'applyThenTimeout');
+    s.w.fake.control.appEdit(s.ids.A, [{ op: 'rename', title: `${TITLE.A} (mine)` }]);
+    const report = await recovered(s);
+    assert.equal(outcomeOf(report, 'A', s.ids.A), 'unknown', JSON.stringify(report));
+  });
+
+  test('E17 deleted: the routine was deleted in the app (a JSON 404)', async (t) => {
+    const s = await interrupted(t, 'recover-deleted', 'applyThenTimeout');
+    s.w.fake.control.deleteRoutine(s.ids.A);
+    const report = await recovered(s);
+    assert.equal(outcomeOf(report, 'A', s.ids.A), 'deleted', JSON.stringify(report));
+  });
+});

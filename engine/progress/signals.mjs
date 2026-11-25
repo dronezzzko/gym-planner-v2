@@ -1,0 +1,306 @@
+import { loggedMinutes } from '../plan/time.mjs';
+import { tolG } from '../load/grid.mjs';
+import { parseInstant } from '../util/time.mjs';
+import { compareExposures, evaluateExposure, exposureKey, harderLoad } from './decide.mjs';
+import { coversTrack } from './overlays.mjs';
+
+/**
+ * Plan-level signals of [PRO 2.13] (E13): adherence and missed sessions over the window, sessions over the time cap,
+ * a broad performance drop, the stalled and progressing shares, and whether a planned easy week is due. Pure: `runAt`
+ * is the only clock.
+ *
+ * @typedef {import('../rules/load.mjs').Rules} Rules
+ * @typedef {object} Signals
+ * @property {{start: string, end: string, days: number}} window the 28 days before `runAt`, starting no earlier than
+ *   the plan's first apply
+ * @property {number | null} performed plan sessions performed in the window
+ * @property {number | null} expected `floor(daysPerWeek × windowDays / 7)`
+ * @property {number | null} adherence performed ÷ expected; null when the window is shorter than `minAgeDays`
+ * @property {number | null} missed expected − performed (at least 0)
+ * @property {number | null} overCap the share of the last plan sessions that ran over the cap by `overBp`; null with
+ *   fewer than `minSessions` timed sessions or no durations
+ * @property {{holds: boolean, eligible: number, regressing: number, workouts: number, tracks: string[]}} broadDrop
+ *   `tracks` are the regressing tracks' ids, sorted
+ * @property {number | null} regressingShare regressing ÷ eligible tracks
+ * @property {number | null} stalledShare stalled active tracks ÷ active tracks
+ * @property {number | null} progressShare tracks with an improved exposure in the window ÷ tracks with a usable one
+ * @property {boolean} plannedEasyDue intermediate or advanced, and `plannedEveryWeeks` since the last easy week ended
+ *   (or the first apply)
+ */
+
+const MS_PER_DAY = 86_400_000;
+const DAYS_PER_WEEK = 7;
+const BP_ONE = 10_000;
+const TRAINED_LEVELS = new Set(['intermediate', 'advanced']);
+
+/**
+ * The plan-level signals [PRO 2.13]. The history is the plan's processed workouts (`runtime.ledger`,
+ * `runtime.exposures`) together with `ctx.exposures` (the same exposures, or this run's); a workout counts as a plan
+ * session when its routine belongs to the plan, an exposure of it was aligned with a session's routine, or its
+ * templates overlap a session's by at least `signals.planSessionOverlap` (Jaccard). Session lengths for `overCap` come
+ * from `ctx.workouts` (`{id or workoutId, startTime, endTime, routineId}`); without them `overCap` is null.
+ * @param {object} plan
+ * @param {{runAt: string, exposures?: object[], workouts?: object[]}} ctx
+ * @param {Rules} R
+ * @returns {Signals}
+ */
+export function planSignals(plan, ctx, R) {
+  const runAtMs = parseInstant(ctx?.runAt);
+  if (!Number.isFinite(runAtMs)) throw new TypeError('planSignals needs runAt, the run\'s instant');
+  const win = R.get('signals.window');
+  const activeFromMs = parseInstant(plan?.runtime?.activeFrom);
+  const startMs = Math.max(runAtMs - win.days * MS_PER_DAY, Number.isFinite(activeFromMs) ? activeFromMs : -Infinity);
+  const windowDays = (runAtMs - startMs) / MS_PER_DAY;
+  const hasWindow = windowDays >= win.minAgeDays;
+  const sessions = activeSessions(plan);
+  const exposures = allExposures(plan, ctx?.exposures);
+  const workouts = workoutsOf(plan, exposures, sessions, R);
+  const days = plan?.profile?.schedule?.days;
+
+  let performed = null;
+  let expected = null;
+  let adherence = null;
+  let missed = null;
+  if (hasWindow && Number.isInteger(days) && days > 0) {
+    performed = [...workouts.values()].filter((w) => w.planSession && w.ms >= startMs && w.ms <= runAtMs).length;
+    expected = Math.floor((days * windowDays) / DAYS_PER_WEEK);
+    adherence = expected > 0 ? performed / expected : null;
+    missed = Math.max(0, expected - performed);
+  }
+
+  const tracks = activeTracks(plan, sessions);
+  const evaluations = evaluateTracks(plan, tracks, exposures, R);
+  const drop = broadDrop(evaluations, runAtMs, R);
+  const stalled = tracks.filter((t) => t.state === 'STALLED').length;
+  return {
+    window: { start: new Date(startMs).toISOString(), end: new Date(runAtMs).toISOString(), days: windowDays },
+    performed,
+    expected,
+    adherence,
+    missed,
+    overCap: overCap(plan, workouts, ctx?.workouts, R),
+    broadDrop: drop,
+    regressingShare: drop.eligible > 0 ? drop.regressing / drop.eligible : null,
+    stalledShare: tracks.length > 0 ? stalled / tracks.length : null,
+    progressShare: progressShare(evaluations, startMs, runAtMs),
+    plannedEasyDue: plannedEasyDue(plan, runAtMs, R),
+  };
+}
+
+/**
+ * The plan sessions among workouts [PRO 2.13] `adherence`: every workout known to the plan or in `exposures`, with its
+ * start and whether it counts as a plan session.
+ * @param {object} plan
+ * @param {object[]} exposures
+ * @param {Rules} R
+ * @returns {Map<string, {workoutId: string, ms: number, startTime: string, routineId: string | null,
+ *   planSession: boolean}>}
+ */
+export function planWorkouts(plan, exposures, R) {
+  return workoutsOf(plan, allExposures(plan, exposures), activeSessions(plan), R);
+}
+
+function workoutsOf(plan, exposures, sessions, R) {
+  const routines = planRoutineIds(plan);
+  const slotTemplate = new Map();
+  for (const s of plan?.prescription?.sessions ?? []) for (const slot of s.slots ?? []) slotTemplate.set(slot.key, slot.templateId);
+  const out = new Map();
+  const add = (id, startTime, routineId) => {
+    const ms = parseInstant(startTime);
+    if (!Number.isFinite(ms)) return null;
+    if (!out.has(id)) out.set(id, { workoutId: id, ms, startTime, routineId: routineId ?? null, byRoutine: false, templates: new Set(), planSession: false });
+    const w = out.get(id);
+    if (w.routineId === null && typeof routineId === 'string') w.routineId = routineId;
+    return w;
+  };
+  for (const [id, entry] of Object.entries(plan?.runtime?.ledger ?? {})) {
+    if (entry?.status !== 'matched') continue;
+    add(id, entry.startTime, entry.routineId);
+  }
+  for (const x of exposures) {
+    const w = add(x.workoutId, x.startTime, null);
+    if (w === null) continue;
+    if (x.matchedBy === 'routine') w.byRoutine = true;
+    const t = slotTemplate.get(x.slotKey);
+    if (t) w.templates.add(t);
+  }
+  const overlap = R.get('signals.planSessionOverlap');
+  for (const w of out.values()) {
+    if ((w.routineId !== null && routines.has(w.routineId)) || w.byRoutine) {
+      w.planSession = true;
+      continue;
+    }
+    w.planSession = sessions.some((s) => jaccard(w.templates, new Set(s.slots.map((slot) => slot.templateId))) >= overlap);
+  }
+  return out;
+}
+
+function overCap(plan, workouts, timed, R) {
+  if (!Array.isArray(timed) || timed.length === 0) return null;
+  const cap = sessionCap(plan);
+  if (!Number.isFinite(cap) || cap <= 0) return null;
+  const rules = R.get('signals.timeCap');
+  const routines = planRoutineIds(plan);
+  const list = timed
+    .map((w) => ({ id: w?.workoutId ?? w?.id, startTime: w?.startTime, endTime: w?.endTime, routineId: w?.routineId ?? null }))
+    .filter((w) => typeof w.id === 'string' && Number.isFinite(parseInstant(w.startTime)))
+    .filter((w) => (w.routineId !== null && routines.has(w.routineId)) || workouts.get(w.id)?.planSession === true)
+    .sort((a, b) => parseInstant(b.startTime) - parseInstant(a.startTime) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .slice(0, rules.lastSessions)
+    .map((w) => loggedMinutes(w))
+    .filter((m) => m !== null && m <= cap * rules.ignoreOverFactor);
+  if (list.length < rules.minSessions) return null;
+  const over = list.filter((m) => m * BP_ONE > cap * rules.overBp).length;
+  return over / list.length;
+}
+
+// [PRO 2.13] broadDrop: eligible tracks have a usable exposure in the last `minAgeDays` days and at least 3 earlier
+// usable exposures outside overlays; a track regresses when its latest exposure is BELOW or its e1RM is below
+// `e1rmBp` of the median of its previous 3; one bad day (a single workout) is not a trend.
+function broadDrop(evaluations, runAtMs, R) {
+  const rules = R.get('signals.broadDrop');
+  const recent = R.get('signals.window').minAgeDays;
+  let eligible = 0;
+  const regressing = [];
+  const tracks = [];
+  for (const { track, usable } of evaluations) {
+    const outside = usable.filter((e) => !e.overlay);
+    if (outside.length < 4) continue;
+    const latest = outside.at(-1);
+    if (runAtMs - latest.ms > recent * MS_PER_DAY || latest.ms > runAtMs) continue;
+    eligible += 1;
+    const previous = outside.slice(-4, -1).map((e) => e.e1rm).filter((v) => v !== null);
+    const median = previous.length === 3 ? [...previous].sort((a, b) => a - b)[1] : null;
+    const below = latest.cls === 'BELOW';
+    const fell = median !== null && latest.e1rm !== null && latest.e1rm * BP_ONE < rules.e1rmBp * median;
+    if (below || fell) {
+      regressing.push(latest.workoutId);
+      tracks.push(track.trackId);
+    }
+  }
+  const workouts = new Set(regressing).size;
+  const holds = eligible >= rules.minEligible && regressing.length * BP_ONE >= rules.regressingShareBp * eligible
+    && workouts >= rules.minWorkouts;
+  return { holds, eligible, regressing: regressing.length, workouts, tracks: tracks.sort() };
+}
+
+function progressShare(evaluations, startMs, endMs) {
+  let withExposure = 0;
+  let improved = 0;
+  for (const { track, usable } of evaluations) {
+    const inWindow = usable.filter((e) => e.ms >= startMs && e.ms <= endMs);
+    if (inWindow.length === 0) continue;
+    withExposure += 1;
+    const tol = track.grid ? tolG(track.grid) : 0;
+    let best = null;
+    let any = false;
+    for (const e of usable) {
+      if (e.partial || e.cls === 'BELOW') continue;
+      const better = best === null || harderLoad(track, e.anchor, best.load, tol)
+        || (sameLoad(e.anchor, best.load, tol) && e.total > best.sum);
+      if (better) {
+        best = { load: e.anchor, sum: e.total };
+        if (e.ms >= startMs && e.ms <= endMs) any = true;
+      }
+    }
+    if (any) improved += 1;
+  }
+  return withExposure > 0 ? improved / withExposure : null;
+}
+
+function plannedEasyDue(plan, runAtMs, R) {
+  if (!TRAINED_LEVELS.has(plan?.profile?.experience?.confirmed)) return false;
+  const since = parseInstant(plan?.prescription?.planState?.lastEasyWeekEnd ?? plan?.runtime?.activeFrom);
+  if (!Number.isFinite(since)) return false;
+  return (runAtMs - since) / MS_PER_DAY >= R.get('easyWeek.plannedEveryWeeks') * DAYS_PER_WEEK;
+}
+
+function evaluateTracks(plan, tracks, exposures, R) {
+  const active = Object.values(plan?.prescription?.overlays ?? {});
+  const ended = plan?.prescription?.planState?.overlayHistory ?? [];
+  return tracks.map((track) => {
+    const own = exposures.filter((x) => x.trackId === track.trackId).sort(compareExposures);
+    const usable = [];
+    for (const x of own) {
+      const e = evaluateExposure(track, x, {}, R);
+      if (e.incomplete) continue;
+      const ms = parseInstant(x.startTime);
+      const overlay = evidenceAtDecision(plan, x) ?? underOverlay(active, ended, track.trackId, ms);
+      usable.push({ ...e, ms, workoutId: x.workoutId, overlay });
+    }
+    return { track, usable };
+  });
+}
+
+// Whether the decision that consumed an exposure took it as evidence only [PRO 2.4] step 5 (an overlay in force at its
+// start, a prescription in force that differed from the head's, a pain hold or an adopted edit): the record a decision
+// keeps, so an overlay that has since ended still marks exactly the exposures it covered. Null when no decision of the
+// plan consumed it yet.
+function evidenceAtDecision(plan, x) {
+  const d = typeof x.decisionId === 'string' ? plan?.runtime?.decisions?.[x.decisionId] : undefined;
+  if (d === null || typeof d !== 'object') return null;
+  if (d.source === 'user-edit' || d.context?.pinned === true) return true;
+  const state = d.stateBefore?.state;
+  if (state === 'PAIN_HOLD' || state === 'RETIRED') return true;
+  const marks = new Set(Array.isArray(d.context?.evidenceOnly) ? d.context.evidenceOnly : []);
+  return marks.has(exposureKey(x)) || marks.has(x.workoutId);
+}
+
+// An exposure no decision has consumed yet: under an overlay in force now from its `appliedAt`, or under an ended easy
+// week within its days. An ended pain reduction has no recorded end, so it covers only what its decisions marked.
+function underOverlay(active, ended, trackId, ms) {
+  const from = (o) => parseInstant(o.appliedAt);
+  if (active.some((o) => coversTrack(o, trackId) && Number.isFinite(from(o)) && ms >= from(o))) return true;
+  return ended.some((o) => coversTrack(o, trackId) && o.kind === 'EASY_WEEK' && o.expires && Number.isFinite(from(o))
+    && ms >= from(o) && ms <= from(o) + o.expires.days * MS_PER_DAY);
+}
+
+function allExposures(plan, given) {
+  const byKey = new Map();
+  for (const x of Object.values(plan?.runtime?.exposures ?? {})) if (isExposure(x)) byKey.set(exposureKey(x), x);
+  for (const x of Array.isArray(given) ? given : []) if (isExposure(x)) byKey.set(exposureKey(x), x);
+  return [...byKey.values()].sort(compareExposures);
+}
+
+function activeSessions(plan) {
+  return (plan?.prescription?.sessions ?? []).filter((s) => s?.status === 'active');
+}
+
+function activeTracks(plan, sessions) {
+  const referenced = new Set();
+  for (const s of sessions) for (const slot of s.slots ?? []) if (slot.trackId) referenced.add(slot.trackId);
+  return Object.values(plan?.prescription?.tracks ?? {})
+    .filter((t) => t?.state !== 'RETIRED' && referenced.has(t.trackId))
+    .sort((a, b) => (a.trackId < b.trackId ? -1 : a.trackId > b.trackId ? 1 : 0));
+}
+
+function planRoutineIds(plan) {
+  const ids = new Set();
+  for (const b of Object.values(plan?.hevy?.bindings ?? {})) {
+    if (typeof b?.routineId === 'string') ids.add(b.routineId);
+    for (const old of b?.routineIdHistory ?? []) ids.add(old);
+  }
+  for (const id of Object.keys(plan?.hevy?.retired ?? {})) ids.add(id);
+  return ids;
+}
+
+function sessionCap(plan) {
+  const override = (plan?.profile?.acceptedDecisions ?? []).find((d) => d?.code === 'CAP_OVERRIDE' && Number.isFinite(d.value));
+  return override ? override.value : plan?.profile?.sessionCapMin;
+}
+
+function jaccard(a, b) {
+  if (a.size === 0 && b.size === 0) return 0;
+  let shared = 0;
+  for (const v of a) if (b.has(v)) shared += 1;
+  return shared / (a.size + b.size - shared);
+}
+
+function sameLoad(a, b, tol) {
+  if (a === null || a === undefined || b === null || b === undefined) return (a ?? null) === (b ?? null);
+  return Math.abs(a - b) <= tol;
+}
+
+function isExposure(x) {
+  return x !== null && typeof x === 'object' && typeof x.workoutId === 'string' && typeof x.slotKey === 'string';
+}

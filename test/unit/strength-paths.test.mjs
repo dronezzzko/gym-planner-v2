@@ -1,0 +1,964 @@
+// Unit tests for the type paths, properties, fixtures and input builder of S4-06 (DESIGN.md 4.6;
+// strength-and-starting-load.md 2.3, 2.9, 2.13, 4.1, 6.3 and test list items 11, 15, 17 and 18; REQUIREMENTS R-07-067,
+// R-07-117 to R-07-126). Every expected value comes from the design's worked examples or from hand calculation with its
+// formulas over synthetic data and the synthetic fixtures in test/fixtures/hevy/ (node used as a calculator), never
+// from running the implementation.
+//
+// Readings of points the design leaves open (each is listed in the package's design gaps):
+// - DESIGN.md 4.6 names four modules but not which one exports each function, so each export is looked up across all
+//   four; startingLoads takes the StartingLoadInput of [STR 4.1] as written (Hevy workouts in snake_case).
+// - A hold writes `start.durationSeconds`; strength.kind and its value field follow 4.2 (`repCapacity`,
+//   `holdSeconds`, `carryKg`, `value`).
+// - buildStrengthInput's LoadPrescription is a prescription of [STR 4.1] plus the entry id; its ctx gets `rules` too,
+//   which isOlderAdult needs; ctx.bodyWeights is the body-weight cache's entries (an array that also answers
+//   `.entries`); the composition buildStrengthInput then startingLoads is checked against the worked examples.
+
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(HERE, '..', '..');
+const readFixture = (...parts) => JSON.parse(readFileSync(path.join(REPO, 'test', 'fixtures', ...parts), 'utf8'));
+
+const MODULE_FILES = ['engine/history/summary.mjs', 'engine/load/history.mjs', 'engine/load/estimate.mjs', 'engine/load/start.mjs'];
+const LOADED = await Promise.allSettled(MODULE_FILES.map((file) => import(pathToFileURL(path.join(REPO, file)).href)));
+
+function exported(name) {
+  for (const result of LOADED) {
+    if (result.status === 'fulfilled' && typeof result.value[name] === 'function') return result.value[name];
+  }
+  const failures = MODULE_FILES.flatMap((file, i) => (LOADED[i].status === 'rejected' ? [`${file}: ${LOADED[i].reason?.message}`] : []));
+  throw new Error(`no S4-06 module exports ${name}${failures.length > 0 ? ` (not loaded: ${failures.join('; ')})` : ''}`);
+}
+
+const startingLoads = (input, rules = R) => exported('startingLoads')(input, rules);
+const buildStrengthInput = (ctx) => exported('buildStrengthInput')(ctx);
+
+const RULE_PARAMETERS = readFixture('engine', 'rules-defaults.json').parameters;
+
+function makeRules(overrides = {}) {
+  const values = new Map(Object.entries(RULE_PARAMETERS).map(([key, record]) => [key, record.value]));
+  for (const [key, value] of Object.entries(overrides)) {
+    if (!values.has(key)) throw new Error(`test override names an unknown rules key: ${key}`);
+    values.set(key, value);
+  }
+  return Object.freeze({
+    version: 'test-defaults',
+    hash: 'sha256:test-defaults',
+    get(key) {
+      if (!values.has(key)) throw new Error(`rules key not defined: ${key}`);
+      return structuredClone(values.get(key));
+    },
+    meta(key) {
+      if (!values.has(key)) throw new Error(`rules key not defined: ${key}`);
+      const { value: _value, ...record } = RULE_PARAMETERS[key];
+      return structuredClone(record);
+    },
+  });
+}
+
+const R = makeRules();
+const ROWS = readFixture('engine', 'strength-templates.json').rows;
+const TOY = readFixture('engine', 'strength-toy-db.json');
+const AS_OF = '2026-11-21';
+const LB_PER_KG = 2.20462;
+const DAY_MS = 86_400_000;
+const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+
+// ---------------------------------------------------------------------------------------------------------------
+// Input builders ([STR 4.1]). A set is written "80x8", "80x8@8" (RPE), "w40x10" (warm-up), "f55x9" (failure),
+// "d40x8" (drop set), "-x6" (no weight); holds and carries use hold(), carry() and carryFor().
+
+const SET_TYPES = { w: 'warmup', f: 'failure', d: 'dropset' };
+
+function parseSet(spec) {
+  const m = /^([wfd]?)(-|[0-9.]+)x(n|[0-9]+)(?:@([0-9.]+))?$/.exec(spec);
+  if (m === null) throw new Error(`bad set spec ${spec}`);
+  return {
+    type: SET_TYPES[m[1]] ?? 'normal',
+    weight_kg: m[2] === '-' ? null : Number(m[2]),
+    reps: m[3] === 'n' ? null : Number(m[3]),
+    rpe: m[4] === undefined ? null : Number(m[4]),
+    duration_seconds: null,
+    distance_meters: null,
+  };
+}
+
+const blank = { type: 'normal', weight_kg: null, reps: null, rpe: null, duration_seconds: null, distance_meters: null };
+const hold = (seconds) => ({ ...blank, duration_seconds: seconds });
+const carry = (kg, metres) => ({ ...blank, weight_kg: kg, distance_meters: metres });
+const carryFor = (kg, seconds) => ({ ...blank, weight_kg: kg, duration_seconds: seconds });
+const sets = (...specs) => specs.map((spec, index) => ({ index, ...(typeof spec === 'string' ? parseSet(spec) : spec) }));
+
+function workout(id, date, exercises, time = '18:00:00+00:00') {
+  return {
+    id,
+    start_time: `${date}T${time}`,
+    end_time: `${date}T${time.replace(/^18/, '19')}`,
+    exercises: exercises.map(([name, setList], index) => ({
+      index,
+      exercise_template_id: ROWS[name]?.templateId ?? name,
+      superset_id: null,
+      sets: setList,
+    })),
+  };
+}
+
+function input({
+  asOf = AS_OF, weightUnit = 'kg', profile = {}, bodyMeasurements = [], orderKnown = true, workouts = [], rows,
+  knownLifts = [], overrides = {}, prescriptions,
+}) {
+  const templates = {};
+  const database = {};
+  for (const name of rows) {
+    templates[ROWS[name].templateId] = structuredClone(ROWS[name].template);
+    database[ROWS[name].templateId] = structuredClone(ROWS[name].database);
+  }
+  return {
+    asOf,
+    account: { weightUnit },
+    profile: {
+      experienceStated: 'intermediate', experienceApparent: 'intermediate', olderAdult: false, bodyweightNowKg: null,
+      dumbbellConvention: 'per_dumbbell', gymChanged: false, equipment: {}, ...profile,
+    },
+    bodyMeasurements,
+    orderKnown,
+    workouts,
+    templates,
+    database,
+    knownLifts,
+    overrides: { excludeWorkoutIds: [], excludeSets: [], keepSets: [], ...overrides },
+    prescriptions,
+  };
+}
+
+function rx(key, name, start, end, rir = [1, 2], extra = {}) {
+  return {
+    key, templateId: ROWS[name].templateId, sets: 3, repRange: start === null ? null : { start, end },
+    rir: rir === null ? null : { min: rir[0], max: rir[1] }, durationSeconds: null, distanceMeters: null, ...extra,
+  };
+}
+
+function only(inputValue, rules = R) {
+  const out = startingLoads(inputValue, rules);
+  assert.ok(Array.isArray(out), 'startingLoads returns an array');
+  assert.equal(out.length, inputValue.prescriptions.length, 'one result per prescription');
+  return out.find((r) => r.key === inputValue.prescriptions[0].key);
+}
+
+const D4 = 5.1e-5;
+const D2 = 5.1e-3;
+const near = (actual, expected, tolerance, what) =>
+  assert.ok(typeof actual === 'number' && Math.abs(actual - expected) <= tolerance, `${what}: expected ${expected} ± ${tolerance}, got ${actual}`);
+const flagsOf = (r) => new Set([...(r.flags ?? []), ...(r.strength?.flags ?? []), ...(r.start?.flags ?? [])]);
+const pick = (value, keys) => Object.fromEntries(keys.map((k) => [k, value?.[k]]));
+const display = (r) => pick(r.start.display, ['value', 'unit', 'field', 'routineValue']);
+const weightOf = (r) => r.start?.weightKg ?? null;
+
+function deepFreeze(value) {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value)) deepFreeze(child);
+  }
+  return value;
+}
+
+// [STR 6] histories.
+const E1 = () => [
+  workout('w-001', '2026-11-19', [['bench', sets('40x10', '60x5', '80x8', '80x7', '80x6')]]),
+  workout('w-002', '2026-11-15', [['bench', sets('77.5x8', '77.5x8', '77.5x7')]]),
+  workout('w-003', '2026-11-12', [['bench', sets('77.5x8', '77.5x7', '77.5x6')]]),
+  workout('w-004', '2026-07-01', [['bench', sets('90x8', '90x8', '90x8')]]),
+];
+const e1Input = (extra = {}) => input({ workouts: E1(), rows: ['bench'], prescriptions: [rx('A1', 'bench', 8, 12)], ...extra });
+
+const E5 = () => [
+  workout('pw-1', '2026-11-05', [['pullUpWeighted', sets('10x6', '10x6', '10x5')]]),
+  workout('pw-2', '2026-11-12', [['pullUpWeighted', sets('12.5x6', '12.5x5', '12.5x5')]]),
+];
+const E5_MEASUREMENTS = [{ date: '2026-09-30', weightKg: 80.0 }, { date: '2026-11-15', weightKg: 81.0 }];
+const e5Input = (start, end, extra = {}) =>
+  input({ workouts: E5(), rows: ['pullUpWeighted'], bodyMeasurements: E5_MEASUREMENTS, profile: { bodyweightNowKg: 81 }, prescriptions: [rx('W1', 'pullUpWeighted', start, end)], ...extra });
+
+const E6 = () => [
+  workout('pa-1', '2026-11-10', [['pullUpAssisted', sets('25x8', '25x7', '25x7')]]),
+  workout('pa-2', '2026-11-17', [['pullUpAssisted', sets('20x8', '20x7', '20x6')]]),
+];
+const e6Input = (extra = {}) => input({ workouts: E6(), rows: ['pullUpAssisted'], profile: { bodyweightNowKg: 70 }, prescriptions: [rx('S1', 'pullUpAssisted', 6, 10)], ...extra });
+
+const E12 = () => [
+  workout('pu-1', '2026-11-19', [['pushUp', sets('-x20', '-x18', '-x15')]]),
+  workout('pu-2', '2026-11-16', [['pushUp', sets('-x22', '-x18', '-x16')]]),
+  workout('pu-3', '2026-11-12', [['pushUp', sets('-x19', '-x19', '-x17')]]),
+];
+
+const E20 = () => [
+  workout('pl-1', '2026-11-18', [['pullUp', sets('-x6', '-x5', '-x4')]]),
+  workout('pl-2', '2026-11-14', [['pullUp', sets('-x6', '-x5', '-x5')]]),
+  workout('pl-3', '2026-11-11', [['pullUp', sets('-x5', '-x5', '-x4')]]),
+];
+const e20Input = (extra = {}) =>
+  input({ workouts: E20(), rows: ['pullUpAssisted', 'pullUp'], profile: { bodyweightNowKg: 80 }, prescriptions: [rx('V1', 'pullUpAssisted', 8, 12)], ...extra });
+
+const E16 = () => [
+  workout('l-1', '2026-11-19', [['latPulldown', sets('w30x12', '55x12', '55x11', '55x10', 'd40x8')]]),
+  workout('l-2', '2026-11-15', [['latPulldown', sets('55x12', '55x10', 'f55x9')]]),
+  workout('l-3', '2026-11-12', [['latPulldown', sets('50x12', '50x12', '50x11')]]),
+];
+
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('bodyweight_weighted: added load on a system-load scale [STR 2.3, J1; R-07-119, R-07-124]', () => {
+  test('E5a: BW(day) is 80.0 for both sessions, so S = 90 and 92.5; 111.0; +6.25 kg; expected 6', () => {
+    const r = only(e5Input(4, 6));
+    near(r.strength.e1rmKg, 111, D4, 'e1rmKg');
+    assert.deepEqual(pick(r.strength.basisSet, ['workoutId', 'reps', 'rirSource']), { workoutId: 'pw-2', reps: 6, rirSource: 'reps_fell' });
+    assert.equal(r.strength.gapDays, 9);
+    near(r.start.rawDisplay, 92.5, D4, 'rawDisplay (system scale)');
+    near(r.start.targetDisplay, 87.875, D4, 'targetDisplay (system scale)');
+    assert.deepEqual(display(r), { value: 6.25, unit: 'kg', field: 'added', routineValue: 6.25 });
+    assert.equal(r.start.weightKg, 6.25);
+    assert.equal(r.start.expectedReps, 6);
+    near(r.start.lossPct, 0.71, D2, 'lossPct on the system scale');
+    assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 7.5, expectedReps: 5 });
+    assert.equal(r.start.confidence, 'high');
+  });
+
+  test('without a confirmed body weight the latest measurement on or before asOf is used', () => {
+    const r = only(e5Input(4, 6, { profile: { bodyweightNowKg: null } }));
+    assert.equal(r.start.weightKg, 6.25);
+  });
+
+  test('E5b: a target below body weight gives 0 added with bodyweight_exceeds_target; expected 9 at body weight', () => {
+    const r = only(e5Input(8, 12));
+    near(r.start.rawDisplay, 83.25, D4, 'rawDisplay');
+    near(r.start.targetDisplay, 79.0875, D4, 'targetDisplay');
+    assert.equal(r.start.weightKg, 0);
+    assert.equal(r.start.display.value, 0);
+    assert.ok(flagsOf(r).has('bodyweight_exceeds_target'));
+    assert.equal(r.start.expectedReps, 9);
+    assert.equal(r.start.fit, 'in_range');
+  });
+
+  test('E5c: no measurement and no confirmed body weight: needs_input with bodyweight, fallback find_working_weight', () => {
+    const r = only(e5Input(4, 6, { bodyMeasurements: [], profile: { bodyweightNowKg: null } }));
+    assert.equal(r.status, 'needs_input');
+    assert.ok([r.needs].flat().includes('bodyweight'), `needs ${JSON.stringify(r.needs)}`);
+    assert.deepEqual(pick(r.fallback, ['kind', 'reps', 'rir']), { kind: 'find_working_weight', reps: 5, rir: 2 });
+    assert.equal(weightOf(r), null);
+  });
+
+  test('a null or 0 added weight is body weight only; a negative one is unusable', () => {
+    const at = (spec) => {
+      const workouts = ['2026-11-18', '2026-11-15', '2026-11-12'].map((d, i) => workout(`z-${i}`, d, [['pullUpWeighted', sets(...spec)]]));
+      return only(input({ workouts, rows: ['pullUpWeighted'], profile: { bodyweightNowKg: 80 }, prescriptions: [rx('W1', 'pullUpWeighted', 4, 6)] }));
+    };
+    near(at(['0x8', '0x8', '0x7']).strength.e1rmKg, 104, D4, 'weight 0 (80 x 39 / 30)');
+    near(at(['-x8', '-x8', '-x7']).strength.e1rmKg, 104, D4, 'weight null');
+    const negative = { ...blank, weight_kg: -5, reps: 8 };
+    const r = at([negative, negative]);
+    assert.equal(r.status, 'no_history');
+    assert.ok(flagsOf(r).has('no_usable_weights'));
+  });
+
+  test('the create-side name bodyweight_reps reads as bodyweight_weighted (D-015, R-07-123)', () => {
+    const inp = e5Input(4, 6);
+    inp.templates['729237D1'].type = 'bodyweight_reps';
+    assert.equal(only(inp).start.weightKg, 6.25);
+  });
+
+  test('without a body-weight fraction there is no load model', () => {
+    const inp = e5Input(4, 6);
+    inp.database['729237D1'].bodyweightFraction = null;
+    assert.equal(only(inp).status, 'no_load_model');
+  });
+
+  test('load maths follow the type, never the title (R-07-123)', () => {
+    const inp = e1Input();
+    inp.templates['79D0BB3A'] = { type: 'weight_reps', title: 'Pull Up (Weighted)', equipment: 'machine', is_custom: false };
+    const r = only(inp);
+    assert.equal(r.start.weightKg, 70);
+    assert.equal(r.start.display.field, 'load');
+  });
+});
+
+describe('bodyweight_assisted: assistance rounds up [STR 2.3, J1, J4; R-07-118, R-07-125]', () => {
+  test('E6: S = 45 and 50; lower of two 57.0; assistance 70 - 42.75 = 27.25 rounds up to 30 kg; expected 10', () => {
+    const r = only(e6Input());
+    near(r.strength.e1rmKg, 57, D4, 'e1rmKg');
+    near(r.start.rawDisplay, 45, D4, 'rawDisplay');
+    near(r.start.targetDisplay, 42.75, D4, 'targetDisplay');
+    assert.deepEqual(display(r), { value: 30, unit: 'kg', field: 'assistance', routineValue: 30 });
+    assert.equal(r.start.weightKg, 30);
+    assert.equal(r.start.expectedReps, 10);
+    assert.equal(r.start.fit, 'in_range');
+    assert.equal(r.start.confidence, 'high');
+    assert.equal(r.start.nextUp ?? null, null, 'nextUp is for loads and added loads');
+  });
+
+  test('less assistance reads as more strength (R-07-125)', () => {
+    const r = only(e6Input());
+    const [newer, older] = r.strength.sessionScores;
+    near(newer, 63.3333, D4, '11-17 at 20 kg assistance');
+    near(older, 57, D4, '11-10 at 25 kg assistance');
+  });
+
+  test('a missing assistance never reads as unassisted: null-assistance sets are unusable', () => {
+    const workouts = E6();
+    workouts[1].exercises[0].sets.push({ index: 3, ...parseSet('-x12') });
+    const mixed = only(e6Input({ workouts }));
+    near(mixed.strength.sessionScores[0], 63.3333, D4, 'read as unassisted, 70 x 12 would score 98');
+    near(mixed.strength.heaviestRecentKg, 50, 1e-9, 'heaviestRecentKg');
+    assert.equal(mixed.start.weightKg, 30);
+    const none = [workout('pa-9', '2026-11-17', [['pullUpAssisted', sets('-x8', '-x8')]])];
+    const r = only(e6Input({ workouts: none }));
+    assert.equal(r.status, 'no_history');
+    assert.ok(flagsOf(r).has('no_usable_weights'));
+  });
+
+  test('assistance not needed: a target at or above body weight gives 0 with assistance_not_needed', () => {
+    const workouts = [
+      workout('pa-3', '2026-11-10', [['pullUpAssisted', sets('0x12', '0x12')]]),
+      workout('pa-4', '2026-11-17', [['pullUpAssisted', sets('0x12', '0x11')]]),
+    ];
+    const r = only(e6Input({ workouts }));
+    near(r.strength.e1rmKg, 98, D4, 'e1rmKg');
+    near(r.start.targetDisplay, 73.5, D4, 'targetDisplay');
+    assert.equal(r.start.weightKg, 0);
+    assert.ok(flagsOf(r).has('assistance_not_needed'));
+    assert.equal(r.start.expectedReps, 10);
+  });
+
+  test("more assistance than the machine offers: empty, assistance_exceeds_equipment", () => {
+    const r = only(e6Input({ profile: { bodyweightNowKg: 70, equipment: { assistance: { unit: 'kg', step: 5, max: 25 } } } }));
+    assert.equal(r.start.weightKg, null);
+    assert.ok(flagsOf(r).has('assistance_exceeds_equipment'));
+    assert.deepEqual(pick(r.start.noteInstruction, ['kind', 'reps', 'rir']), { kind: 'find_working_weight', reps: 8, rir: 2 });
+  });
+
+  test('the create-side name bodyweight_assisted_reps reads as bodyweight_assisted (D-015)', () => {
+    const inp = e6Input();
+    inp.templates['2C37EC5E'].type = 'bodyweight_assisted_reps';
+    assert.equal(only(inp).start.weightKg, 30);
+  });
+
+  test('E20, a variant: plain pull-ups scored at S = 80 give 96.0; 15 kg assistance; medium (variant cap)', () => {
+    const r = only(e20Input());
+    assert.equal(r.strength.source, 'variant');
+    assert.equal(r.strength.from, '1B2B1E7C');
+    near(r.strength.e1rmKg, 96, D4, 'e1rmKg');
+    near(r.start.rawDisplay, 72, D4, 'rawDisplay');
+    near(r.start.targetDisplay, 68.4, D4, 'targetDisplay');
+    assert.ok(!r.start.margins.some((m) => m.kind === 'related' || m.kind === 'reported'));
+    assert.ok(r.start.margins.every((m) => m.kind !== 'variant' || m.pct === 0));
+    assert.deepEqual(display(r), { value: 15, unit: 'kg', field: 'assistance', routineValue: 15 });
+    assert.equal(r.start.weightKg, 15);
+    assert.equal(r.start.expectedReps, 12);
+    assert.equal(r.start.fit, 'in_range');
+    assert.equal(r.start.confidence, 'medium');
+    assert.equal(r.start.noteInstruction.kind, 'calibrate');
+  });
+});
+
+describe('the other paths [STR 2.3, 2.13; test list item 15]', () => {
+  test('E12, reps_only capacity: 20, week one 17.5, expected 15 above 8-12; no weight (R-07-117, R-07-126)', () => {
+    const r = only(input({ workouts: E12(), rows: ['pushUp'], prescriptions: [rx('U1', 'pushUp', 8, 12)] }));
+    assert.equal(r.status, 'ok');
+    assert.equal(r.strength.kind, 'capacity');
+    near(r.strength.repCapacity, 20, D4, 'repCapacity');
+    assert.equal(r.strength.basisSet.workoutId, 'pu-1', 'the tie goes to the newer 11-19');
+    assert.equal(r.start.weightKg, null);
+    assert.equal(r.start.expectedReps, 15);
+    assert.equal(r.start.fit, 'above_range');
+    assert.equal(r.start.confidence, 'high');
+  });
+
+  test('reps_only below the range: capacity 8 gives week one 6.1, expected 4', () => {
+    const workouts = [
+      workout('c-1', '2026-11-19', [['pushUp', sets('-x8', '-x7')]]),
+      workout('c-2', '2026-11-16', [['pushUp', sets('-x8', '-x7')]]),
+      workout('c-3', '2026-11-12', [['pushUp', sets('-x7', '-x7')]]),
+    ];
+    const r = only(input({ workouts, rows: ['pushUp'], prescriptions: [rx('U1', 'pushUp', 8, 12)] }));
+    near(r.strength.repCapacity, 8, D4, 'repCapacity');
+    assert.equal(r.start.expectedReps, 4);
+    assert.equal(r.start.fit, 'below_range');
+  });
+
+  test('reps_only sets count up to 100 reps', () => {
+    const capacity = (first) => only(input({ workouts: [workout('c-9', '2026-11-19', [['pushUp', sets(first, '-x60')]])], rows: ['pushUp'], prescriptions: [rx('U1', 'pushUp', 8, 12)] })).strength.repCapacity;
+    near(capacity('-x100'), 100, D4, '100 reps count');
+    near(capacity('-x101'), 60, D4, '101 reps are left out');
+  });
+
+  test('reps_only without a body-weight fraction has no load model', () => {
+    const inp = input({ workouts: E12(), rows: ['pushUp'], prescriptions: [rx('U1', 'pushUp', 8, 12)] });
+    inp.database['392887AA'].bodyweightFraction = null;
+    assert.equal(only(inp).status, 'no_load_model');
+  });
+
+  test('E13, a hold: longest holds 60, 75, 70 s give 70 s; 0.75 x 70 = 52.5, floor to 5 s of min(60, 52.5) = 50 s', () => {
+    const workouts = [
+      workout('h-1', '2026-11-19', [['plank', sets(hold(60), hold(45))]]),
+      workout('h-2', '2026-11-16', [['plank', sets(hold(75), hold(60))]]),
+      workout('h-3', '2026-11-12', [['plank', sets(hold(70), hold(50))]]),
+    ];
+    const r = only(input({ workouts, rows: ['plank'], prescriptions: [rx('K1', 'plank', null, null, null, { durationSeconds: 60 })] }));
+    assert.equal(r.status, 'ok');
+    assert.equal(r.strength.kind, 'hold');
+    near(r.strength.holdSeconds, 70, D4, 'holdSeconds');
+    assert.equal(r.start.durationSeconds, 50);
+    assert.equal(r.start.weightKg ?? null, null);
+    assert.equal(r.start.confidence, 'medium');
+  });
+
+  test('holds count from 1 to 900 seconds', () => {
+    const at = (seconds) => only(input({
+      workouts: ['2026-11-19', '2026-11-16', '2026-11-12'].map((d, i) => workout(`hb-${i}`, d, [['plank', sets(hold(seconds))]])),
+      rows: ['plank'], prescriptions: [rx('K1', 'plank', null, null, null, { durationSeconds: 60 })],
+    }));
+    const kept = at(900);
+    assert.equal(kept.status, 'ok');
+    near(kept.strength.holdSeconds, 900, D4, 'holdSeconds');
+    assert.equal(kept.start.durationSeconds, 60, 'min(60, 0.75 x 900)');
+    assert.equal(at(901).status, 'no_history');
+  });
+
+  test('E14, a carry by distance: 32.5 x 30 m does not prove 40 m; 30, 30, 27.5 give 30; x 0.95 = 28.5 -> 27.5 kg', () => {
+    const workouts = [
+      workout('f-1', '2026-11-16', [['farmersWalk', sets(carry(30, 40), carry(30, 40), carry(32.5, 30))]]),
+      workout('f-2', '2026-11-09', [['farmersWalk', sets(carry(30, 40), carry(30, 40))]]),
+      workout('f-3', '2026-11-02', [['farmersWalk', sets(carry(27.5, 40), carry(27.5, 40))]]),
+    ];
+    const r = only(input({ workouts, rows: ['farmersWalk'], prescriptions: [rx('F1', 'farmersWalk', null, null, null, { distanceMeters: 40 })] }));
+    assert.equal(r.status, 'ok');
+    assert.equal(r.strength.kind, 'carry');
+    near(r.strength.carryKg, 30, D4, 'carryKg');
+    assert.equal(r.start.weightKg, 27.5);
+    assert.equal(r.start.confidence, 'medium');
+    assert.equal(r.start.noteInstruction.kind, 'calibrate');
+  });
+
+  test('a carry by duration (weight_duration): sets held at least 0.9 x 60 s prove the load', () => {
+    const workouts = [
+      workout('g-1', '2026-11-16', [['carryByTime', sets(carryFor(30, 60), carryFor(30, 60), carryFor(32.5, 40))]]),
+      workout('g-2', '2026-11-09', [['carryByTime', sets(carryFor(30, 60), carryFor(30, 55))]]),
+      workout('g-3', '2026-11-02', [['carryByTime', sets(carryFor(27.5, 60), carryFor(27.5, 60))]]),
+    ];
+    const r = only(input({ workouts, rows: ['carryByTime'], prescriptions: [rx('F2', 'carryByTime', null, null, null, { durationSeconds: 60 })] }));
+    assert.equal(r.strength.kind, 'carry');
+    near(r.strength.carryKg, 30, D4, 'carryKg');
+    assert.equal(r.start.weightKg, 27.5);
+  });
+
+  test('a carry without a proving set: find_working_weight', () => {
+    const workouts = [workout('f-9', '2026-11-16', [['farmersWalk', sets(carry(32.5, 20), carry(32.5, 20))]])];
+    const r = only(input({ workouts, rows: ['farmersWalk'], prescriptions: [rx('F1', 'farmersWalk', null, null, null, { distanceMeters: 40 })] }));
+    assert.equal(weightOf(r), null);
+    assert.equal(r.start.noteInstruction.kind, 'find_working_weight');
+  });
+
+  test('nominal loads: the newest session\'s easiest value (most assistance) is carried forward when trained within 21 days', () => {
+    const workouts = [
+      workout('n-1', '2026-11-19', [['bandPullUp', sets('30x6', '40x6', '35x5')]]),
+      workout('n-2', '2026-11-12', [['bandPullUp', sets('50x6', '50x6')]]),
+    ];
+    const r = only(input({ workouts, rows: ['bandPullUp'], profile: { bodyweightNowKg: 80 }, prescriptions: [rx('N1', 'bandPullUp', 6, 10)] }));
+    assert.equal(r.status, 'ok');
+    assert.equal(r.strength.kind, 'nominal');
+    assert.equal(r.strength.value, 40);
+    assert.equal(r.start.weightKg, 40);
+    assert.ok(['medium', 'low'].includes(r.start.confidence));
+    assert.equal(r.start.noteInstruction.kind, 'calibrate');
+  });
+
+  test('nominal loads after a longer gap: find_working_weight with the old value as the hint', () => {
+    const workouts = [workout('n-1', '2026-11-19', [['bandPullUp', sets('30x6', '40x6', '35x5')]])];
+    const r = only(input({ asOf: '2026-12-20', workouts, rows: ['bandPullUp'], profile: { bodyweightNowKg: 80 }, prescriptions: [rx('N1', 'bandPullUp', 6, 10)] }));
+    assert.equal(r.start.weightKg, null);
+    assert.equal(r.start.noteInstruction.kind, 'find_working_weight');
+    assert.ok(JSON.stringify(r.start.hint ?? null).includes('40'), `hint ${JSON.stringify(r.start.hint)}`);
+  });
+
+  test('cardio durations and distance work are not_applicable; floors and steps are excluded_type', () => {
+    const status = (name, extra = {}) => only(input({ workouts: [workout('x-1', '2026-11-19', [[name, sets(hold(600))]])], rows: [name], prescriptions: [rx('X1', name, null, null, null, { durationSeconds: 600, ...extra })] })).status;
+    assert.equal(status('climbing'), 'not_applicable');
+    assert.equal(status('running', { distanceMeters: 5000 }), 'not_applicable');
+    assert.equal(status('stairFloors'), 'excluded_type');
+    assert.equal(status('stairSteps'), 'excluded_type');
+  });
+
+  test('an unknown type string is unsupported and never throws', () => {
+    const inp = e1Input();
+    inp.templates['79D0BB3A'].type = 'mystery_type';
+    let r;
+    assert.doesNotThrow(() => {
+      r = only(inp);
+    });
+    assert.equal(r.status, 'unsupported');
+    assert.equal(weightOf(r), null);
+  });
+});
+
+describe('properties [STR 6.3; test list item 17]', () => {
+  test('order independence: workouts and sets reversed (indexes kept) give byte-identical output', () => {
+    for (const make of [e1Input, () => input({ workouts: E16(), rows: ['latPulldown'], prescriptions: [rx('L1', 'latPulldown', 10, 15)] })]) {
+      const forward = make();
+      const reversed = make();
+      reversed.workouts.reverse();
+      for (const w of reversed.workouts) for (const x of w.exercises) x.sets.reverse();
+      assert.equal(JSON.stringify(startingLoads(reversed, R)), JSON.stringify(startingLoads(forward, R)));
+    }
+  });
+
+  test('identity round trip: 80 x 8 at RPE 8, anchored at 8 reps and RIR 2 with margins off, gives raw 80', () => {
+    const rules = makeRules({ 'startingLoad.margins': { calibration: 0, calibrationCautious: 0, related: 0, reported: 0, variant: 0 } });
+    const r = only(input({ workouts: [workout('id-1', '2026-11-19', [['bench', sets('80x8@8')]])], rows: ['bench'], prescriptions: [rx('A1', 'bench', 8, 12, [2, 2])] }), rules);
+    near(r.start.rawDisplay, 80, 1e-9, 'rawDisplay');
+    assert.equal(r.start.weightKg, 80);
+    assert.equal(r.start.expectedReps, 8);
+  });
+
+  test('no clock: without asOf the engine refuses to run (ASOF_MISSING)', () => {
+    const inp = e1Input();
+    delete inp.asOf;
+    assert.throws(() => startingLoads(inp, R), { name: 'EngineError', code: 'ASOF_MISSING', exit: 2 });
+  });
+
+  test('identical input gives byte-identical output, and the input is never changed (pure)', () => {
+    const plain = e1Input();
+    const frozen = deepFreeze(e1Input());
+    const first = JSON.stringify(startingLoads(plain, R));
+    assert.equal(JSON.stringify(startingLoads(plain, R)), first);
+    assert.deepEqual(plain, e1Input());
+    assert.equal(JSON.stringify(startingLoads(frozen, R)), first);
+  });
+
+  test('a later asOf never gives a heavier load (E1, E3-style pounds, E16) or less assistance (E6)', () => {
+    const offsets = [0, 15, 30, 45, 60, 100, 182, 250, 365, 500, 729, 731, 900];
+    const cases = [e1Input, (extra = {}) => input({ workouts: E16(), rows: ['latPulldown'], prescriptions: [rx('L1', 'latPulldown', 10, 15)], ...extra })];
+    for (const make of cases) {
+      let previous = Infinity;
+      for (const offset of offsets) {
+        const w = weightOf(only(make({ asOf: addDays(AS_OF, offset) })));
+        const value = w === null ? -Infinity : w;
+        assert.ok(value <= previous, `asOf + ${offset}: ${w} after ${previous}`);
+        previous = value;
+      }
+    }
+    let previousAssistance = -Infinity;
+    for (const offset of [0, 30, 100, 300]) {
+      const r = only(e6Input({ asOf: addDays(AS_OF, offset) }));
+      if (r.start.weightKg === null) continue;
+      assert.ok(r.start.weightKg >= previousAssistance, `asOf + ${offset}: assistance ${r.start.weightKg}`);
+      previousAssistance = r.start.weightKg;
+    }
+  });
+
+  test('assistance is at or above its target; loads are on the grid, at or below T and the jump cap', () => {
+    for (const [r, bodyweight] of [[only(e6Input()), 70], [only(e20Input()), 80]]) {
+      assert.ok(r.start.weightKg >= bodyweight - r.start.targetDisplay - 1e-6, `assistance ${r.start.weightKg} for T ${r.start.targetDisplay}`);
+    }
+    const r = only(e1Input());
+    assert.ok(r.start.weightKg <= r.start.targetDisplay + 1e-4);
+    assert.ok(r.start.weightKg <= 1.1 * r.strength.heaviestRecentKg + 1e-9);
+  });
+});
+
+// mulberry32, the canonical generator: a fixed seed gives the same cases on every run and platform.
+function mulberry32(seed) {
+  let state = seed | 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+describe('properties over 150 seeded random barbell histories [STR 6.3, 2.12; test list item 17]', () => {
+  const rand = mulberry32(20261124);
+  const choose = (list) => list[Math.floor(rand() * list.length)];
+  const RANGES = [[3, 5], [5, 8], [6, 10], [8, 12], [10, 15], [12, 15]];
+  const RIRS = [[0, 0], [0, 1], [1, 2], [2, 3]];
+  const RPES = [null, null, null, null, 6, 7, 7.5, 8, 8.5, 9, 9.5, 10];
+  const TYPES = ['normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'failure', 'warmup', 'dropset'];
+  const LEVELS = ['beginner', 'intermediate', 'advanced', null];
+  const cases = Array.from({ length: 150 }, (_, n) => {
+    const offsets = new Set();
+    const count = 1 + Math.floor(rand() * 5);
+    while (offsets.size < count) offsets.add(Math.floor(rand() * 300));
+    const workouts = [...offsets].map((offset, i) => {
+      const setList = Array.from({ length: 1 + Math.floor(rand() * 5) }, (__, j) => ({
+        index: j, type: choose(TYPES), weight_kg: 20 + 2.5 * Math.floor(rand() * 49), reps: 1 + Math.floor(rand() * 15),
+        rpe: choose(RPES), duration_seconds: null, distance_meters: null,
+      }));
+      return workout(`r${n}-${i}`, addDays(AS_OF, -offset), [['bench', setList]]);
+    });
+    const [start, end] = choose(RANGES);
+    return { n, workouts, start, end, rir: choose(RIRS), stated: choose(LEVELS), apparent: choose(LEVELS) };
+  });
+  const run = (c, asOf = AS_OF) =>
+    only(input({ asOf, workouts: structuredClone(c.workouts), rows: ['bench'], profile: { experienceStated: c.stated, experienceApparent: c.apparent }, prescriptions: [rx('A1', 'bench', c.start, c.end, c.rir)] }));
+
+  test('every result keeps the invariants of steps I to K', () => {
+    for (const c of cases) {
+      const r = run(c);
+      const where = `case ${c.n}`;
+      assert.ok(['ok', 'no_history'].includes(r.status), `${where}: status ${r.status}`);
+      const w = weightOf(r);
+      if (r.status === 'no_history' || w === null) {
+        assert.equal((r.start?.noteInstruction ?? r.noteInstruction).kind, 'find_working_weight', where);
+        continue;
+      }
+      const flags = flagsOf(r);
+      const steps = (w - 20) / 2.5;
+      assert.ok(w >= 20 && Math.abs(steps - Math.round(steps)) < 1e-9, `${where}: ${w} kg is not on the 20 + 2.5 kg grid`);
+      if (flags.has('rounded_up_to_minimum')) {
+        assert.equal(w, 20, where);
+        assert.ok(20 <= r.start.rawDisplay + 1e-4, `${where}: the minimum exceeds raw ${r.start.rawDisplay}`);
+      } else {
+        assert.ok(w <= r.start.targetDisplay + 1e-4, `${where}: ${w} kg above T ${r.start.targetDisplay}`);
+      }
+      assert.ok(w <= 1.1 * r.strength.heaviestRecentKg + 1e-6, `${where}: ${w} kg above 1.10 x ${r.strength.heaviestRecentKg}`);
+      assert.equal(r.start.target.rir, Math.max(1, c.rir[1]), where);
+      assert.ok(r.start.expectedReps >= c.start, `${where}: expected ${r.start.expectedReps} below the anchor ${c.start}`);
+      const fit = r.start.expectedReps < c.start ? 'below_range' : r.start.expectedReps > c.end + 2 ? 'above_range' : 'in_range';
+      assert.equal(r.start.fit, fit, where);
+      assert.ok(['high', 'medium', 'low'].includes(r.start.confidence), where);
+      const quiet = r.start.confidence === 'high' && fit === 'in_range' && !flags.has('rounded_up_to_minimum') && !flags.has('jump_cap');
+      assert.equal(r.start.noteInstruction === null, quiet, `${where}: note instruction ${JSON.stringify(r.start.noteInstruction)}`);
+    }
+  });
+
+  test('determinism and monotonic loads: the same case twice is identical, a later asOf is never heavier', () => {
+    for (const c of cases) {
+      const now = run(c);
+      assert.equal(JSON.stringify(run(c)), JSON.stringify(now), `case ${c.n}`);
+      let previous = weightOf(now) ?? -Infinity;
+      for (const offset of [45, 400, 800]) {
+        const w = weightOf(run(c, addDays(AS_OF, offset))) ?? -Infinity;
+        assert.ok(w <= previous, `case ${c.n}, asOf + ${offset}: ${w} after ${previous}`);
+        previous = w;
+      }
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The synthetic Hevy fixtures (test list item 18): offset timestamps, null and missing fields, both pound factors.
+
+const hevy = (user, file) => readFixture('hevy', user, file).response.body;
+
+function userKgWorkouts() {
+  const pulled = [1, 2, 3].flatMap((n) => hevy('user-kg', `workouts-page-${n}.json`).workouts);
+  const events = [1, 2].flatMap((n) => hevy('user-kg', `workout-events-page-${n}.json`).events);
+  const live = new Map(pulled.map((w) => [w.id, w]));
+  for (const event of events) {
+    if (event.type === 'updated') live.set(event.workout.id, event.workout);
+    else if (event.type === 'deleted') live.delete(event.id);
+  }
+  return [...live.values()];
+}
+
+// The workouts of the given templates, each reduced to those exercises.
+function workoutsOf(all, templateIds) {
+  return all
+    .map((w) => ({ ...w, exercises: w.exercises.filter((x) => templateIds.includes(x.exercise_template_id)) }))
+    .filter((w) => w.exercises.length > 0);
+}
+
+const measurements = (user) => hevy(user, 'body-measurements-page-1.json').body_measurements.map((m) => ({ date: m.date, weightKg: m.weight_kg ?? null }));
+
+describe('engine input from the user-kg fixture [STR 4.1, test list item 18]', () => {
+  const squat = (workouts, orderKnown) =>
+    only(input({ asOf: '2026-11-20', workouts, orderKnown, rows: ['squat'], bodyMeasurements: measurements('user-kg'), prescriptions: [rx('Q1', 'squat', 5, 8, [2, 3])] }));
+
+  test('Squat from the workouts: RPE from October on; 11-09 is the median at 89.4167; 65 kg, expected 8', () => {
+    const r = squat(workoutsOf(userKgWorkouts(), ['D04AC939']), true);
+    nearList(r.strength.sessionScores, [92.5, 89.4167, 86.3333]);
+    near(r.strength.e1rmKg, 89.4167, D4, 'e1rmKg');
+    assert.deepEqual(pick(r.strength.basisSet, ['date', 'weightKg', 'reps', 'rpe', 'rir', 'rirSource']), { date: '2026-11-09', weightKg: 72.5, reps: 5, rpe: 8, rir: 2, rirSource: 'rpe' });
+    assert.equal(r.strength.lastTrained, '2026-11-16');
+    assert.equal(r.strength.gapDays, 4);
+    assert.equal(r.start.weightKg, 65);
+    assert.equal(r.start.expectedReps, 8);
+    assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 67.5, expectedReps: 6 });
+    assert.equal(r.start.confidence, 'high');
+  });
+
+  test('Squat from GET /v1/exercise_history (order unknown, set index from array position) gives the same 65 kg', () => {
+    for (const file of ['exercise-history-D04AC939.json', 'exercise-history-D04AC939-since-2026-10-01.json']) {
+      const entries = hevy('user-kg', file).exercise_history;
+      const byWorkout = new Map();
+      for (const e of entries) {
+        if (!byWorkout.has(e.workout_id)) byWorkout.set(e.workout_id, { id: e.workout_id, start_time: e.workout_start_time, end_time: e.workout_end_time, sets: [] });
+        byWorkout.get(e.workout_id).sets.push(e);
+      }
+      const workouts = [...byWorkout.values()].map((w) => ({
+        id: w.id, start_time: w.start_time, end_time: w.end_time,
+        exercises: [{
+          index: 0, exercise_template_id: 'D04AC939', superset_id: null,
+          sets: w.sets.map((e, index) => ({ index, type: e.set_type, weight_kg: e.weight_kg, reps: e.reps, rpe: e.rpe, duration_seconds: e.duration_seconds, distance_meters: e.distance_meters })),
+        }],
+      }));
+      const r = squat(workouts, false);
+      near(r.strength.e1rmKg, 89.4167, D4, `${file}: e1rmKg`);
+      assert.equal(r.start.weightKg, 65, file);
+      assert.equal(r.start.confidence, 'high', `${file}: RPE is effort evidence without order`);
+    }
+  });
+
+  test('Pull Up (Weighted): body weight per day from measurements, one with no weight field; +1.25 kg, medium', () => {
+    const workouts = workoutsOf(userKgWorkouts(), ['729237D1']);
+    const r = only(input({ asOf: '2026-11-20', workouts, rows: ['pullUpWeighted'], bodyMeasurements: measurements('user-kg'), prescriptions: [rx('W1', 'pullUpWeighted', 5, 8)] }));
+    // 11-13 at +5 kg with BW(11-13) = 82.1 (11-01): S = 87.1, 87.1 x (1 + 7/30) = 107.4233; BWnow = 81.4 (11-15).
+    near(r.strength.e1rmKg, 107.4233, D4, 'e1rmKg');
+    assert.equal(r.strength.sessionsUsed, 1);
+    near(r.start.targetDisplay, 82.745, D4, 'targetDisplay');
+    assert.deepEqual(display(r), { value: 1.25, unit: 'kg', field: 'added', routineValue: 1.25 });
+    assert.equal(r.start.weightKg, 1.25);
+    assert.equal(r.start.expectedReps, 6);
+    assert.equal(r.start.confidence, 'medium');
+  });
+});
+
+describe('engine input from the user-lbs fixture [STR 4.1, J2, J6; test list item 18]', () => {
+  const lbsWorkouts = () => hevy('user-lbs', 'workouts-page-1.json').workouts;
+
+  test('Bench Press (Barbell) in pounds, both pound factors, no RPE: 175 lb, stored unrounded (R-07-104 to R-07-107)', () => {
+    const r = only(input({ asOf: '2026-11-20', weightUnit: 'lbs', workouts: workoutsOf(lbsWorkouts(), ['79D0BB3A']), rows: ['bench'], prescriptions: [rx('A1', 'bench', 8, 12)] }));
+    assert.equal(r.strength.display.unit, 'lb');
+    near(r.strength.display.e1rm, 247, 1e-3, 'e1rm in lb (195 x 38 / 30)');
+    assert.deepEqual(display(r), { value: 175, unit: 'lb', field: 'load', routineValue: 175 });
+    assert.equal(r.start.weightKg, 175 / LB_PER_KG);
+    assert.equal(Math.round(r.start.weightKg * LB_PER_KG * 100) / 100, 175);
+    assert.equal(r.start.expectedReps, 10);
+    assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 180, expectedReps: 9 });
+    assert.equal(r.start.confidence, 'high');
+  });
+
+  test('Kettlebell Swing logged in whole kilograms on a pounds account: rounded in kg on the bell list', () => {
+    const r = only(input({ asOf: '2026-11-20', weightUnit: 'lbs', workouts: workoutsOf(lbsWorkouts(), ['F8A0FCCA']), rows: ['kbSwing'], prescriptions: [rx('K1', 'kbSwing', 10, 15)] }));
+    near(r.strength.e1rmKg, 40.8, D4, 'e1rmKg');
+    assert.deepEqual(display(r), { value: 24, unit: 'kg', field: 'load', routineValue: 24 });
+    assert.equal(r.start.weightKg, 24);
+    assert.ok(flagsOf(r).has('unit_differs_from_account'));
+    assert.equal(r.start.expectedReps, 19);
+    assert.equal(r.start.fit, 'above_range');
+    assert.equal(r.start.confidence, 'low', 'a 20-rep basis and no effort evidence');
+  });
+});
+
+describe('timestamps with offsets are read as UTC days [STR 2.0]', () => {
+  test('+05:00 on the next local day is still the UTC day 11-19; -02:00 late on 11-19 is UTC 11-20', () => {
+    const east = E1();
+    east[0].start_time = '2026-11-20T02:00:00+05:00';
+    east[0].end_time = '2026-11-20T03:00:00+05:00';
+    const a = only(e1Input({ workouts: east }));
+    assert.equal(a.strength.lastTrained, '2026-11-19');
+    assert.equal(a.strength.gapDays, 2);
+    const west = E1();
+    west[0].start_time = '2026-11-19T23:30:00-02:00';
+    west[0].end_time = '2026-11-20T00:30:00-02:00';
+    const b = only(e1Input({ workouts: west }));
+    assert.equal(b.strength.lastTrained, '2026-11-20');
+    assert.equal(b.strength.gapDays, 1);
+    assert.equal(b.start.weightKg, 70);
+  });
+});
+
+function nearList(actual, expected) {
+  assert.ok(Array.isArray(actual), 'sessionScores is an array');
+  assert.equal(actual.length, expected.length, 'sessionScores length');
+  expected.forEach((v, i) => near(actual[i], v, D4, `sessionScores[${i}]`));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// buildStrengthInput: from the cache, profile, catalog and database to [STR 4.1], checked through startingLoads.
+
+function databaseOf(entries) {
+  const sorted = [...entries].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return {
+    version: TOY.version, hash: 'sha256:toy', taxonomyVersion: TOY.taxonomyVersion,
+    entries: new Map(sorted.map((entry) => [entry.id, entry])),
+    byTemplate: new Map(sorted.map((entry) => [entry.hevy.templateId, entry.id])),
+    slices: [],
+  };
+}
+
+function resolutionFor(db) {
+  const entries = {};
+  const templateToEntry = {};
+  for (const entry of db.entries.values()) {
+    entries[entry.id] = { status: 'available', via: 'id', templateId: entry.hevy.templateId, reason: null, titleDrift: null, candidates: [], keptBy: null };
+    templateToEntry[entry.hevy.templateId] = entry.id;
+  }
+  for (const entry of db.entries.values()) {
+    for (const alias of entry.hevy.aliases ?? []) if (!Object.hasOwn(templateToEntry, alias)) templateToEntry[alias] = entry.id;
+  }
+  return { taxonomyVersion: '1.0.0', dbVersion: db.version, catalogFetchedAt: '2026-11-20T08:00:00.000Z', entries, templateToEntry };
+}
+
+const TOY_DB = databaseOf(TOY.entries);
+const CATALOG = {
+  schema: 'catalog/1',
+  fetchedAt: '2026-11-20T08:00:00.000Z',
+  templates: [
+    ...[1, 2].flatMap((n) => hevy('user-kg', `exercise-templates-page-${n}.json`).exercise_templates),
+    { id: '50DFDFAB', title: 'Incline Bench Press (Barbell)', type: 'weight_reps', primary_muscle_group: 'chest', secondary_muscle_groups: ['triceps', 'shoulders'], equipment: 'barbell', is_custom: false, thumbnail_url: null },
+    { id: 'D57C2EC7', title: 'Hip Thrust (Barbell)', type: 'weight_reps', primary_muscle_group: 'glutes', secondary_muscle_groups: ['hamstrings'], equipment: 'barbell', is_custom: false, thumbnail_url: null },
+    { id: '0AB12C3D', title: 'Overhead Press (Barbell, archived)', type: 'weight_reps', primary_muscle_group: 'shoulders', secondary_muscle_groups: ['triceps'], equipment: 'barbell', is_custom: false, thumbnail_url: null },
+  ],
+};
+
+// [SYN 2.3.1]: the cache keeps NWorkouts.
+function canonWorkout(w) {
+  return {
+    id: w.id, routineId: null,
+    startTime: new Date(Date.parse(w.start_time)).toISOString(),
+    endTime: new Date(Date.parse(w.end_time)).toISOString(),
+    createdAt: new Date(Date.parse(w.end_time)).toISOString(),
+    updatedAt: new Date(Date.parse(w.end_time)).toISOString(),
+    exercises: w.exercises.map((x) => ({
+      index: x.index, templateId: x.exercise_template_id, title: x.exercise_template_id, supersetId: null,
+      sets: x.sets.map((s) => ({ index: s.index, type: s.type, weightKg: s.weight_kg, reps: s.reps, durationSeconds: s.duration_seconds, distanceMeters: s.distance_meters, rpe: s.rpe, customMetric: null })),
+    })),
+  };
+}
+
+function cacheOf(workouts) {
+  const entries = {};
+  for (const w of workouts) entries[w.id] = { fingerprint: `fp-${w.id}`, deleted: null, body: canonWorkout(w), previous: [] };
+  return { schema: 'workout-cache/1', since: null, lastFullPullAt: null, knownIds: Object.keys(entries).sort(), workouts: entries };
+}
+
+function profile6c({ stated = 'intermediate', population = { ageRange: '18_39', ageYears: null }, bodyweightKg = null, convention = 'per_dumbbell', knownLifts = [] } = {}) {
+  return {
+    schema: 'profile/1', planName: 'Test Plan', language: 'en', confirmedAt: '2026-11-20',
+    experience: { stated, confirmed: stated, returning: false },
+    goals: ['mass'], schedule: { days: 3, reliable: true }, sessionCapMin: 60, exercisesPerSession: 'auto', focus: null, injuries: [],
+    health: { screen: { heartCondition: false, chestPainOrDizziness: false, advisedToLimit: false, pregnancy: false, recentSurgery: false }, flag: false, clearance: 'not_needed' },
+    population, conservative: { value: false, reasons: [] }, planType: 'full_body', customSessions: null,
+    equipment: { location: 'commercial_gym', items: [], confirmed: [], exclude: [], grids: {}, dumbbellConvention: convention, gymChanged: false },
+    units: { weight: 'kg', perEntry: {} },
+    bodyweight: { kg: bodyweightKg, source: bodyweightKg === null ? null : 'interview', date: bodyweightKg === null ? null : '2026-11-20' },
+    preferences: { loved: [], disliked: [], mustInclude: [], mustExclude: [], notes: '' },
+    warmupSets: false, supersets: 'if_needed', optOuts: [], excludedMuscles: [], knownLifts,
+    lifestyle: { sleepStress: null, physicalJob: null, cardio: null }, anythingElse: '', acceptedDecisions: [],
+    overrides: { ban: [], pin: [], setsDelta: [], forcePair: [], forbidPair: [] }, consents: { customExercises: [] },
+  };
+}
+
+function bodyWeightList(entries) {
+  const list = entries.map((entry) => ({ ...entry }));
+  Object.defineProperty(list, 'entries', { value: list, enumerable: false });
+  return list;
+}
+
+function loadRx(key, entryId, start, end, rir = [1, 2]) {
+  const entry = TOY.entries.find((e) => e.id === entryId);
+  return { key, entryId, templateId: entry.hevy.templateId, sets: 3, repRange: { start, end }, rir: { min: rir[0], max: rir[1] }, durationSeconds: null, distanceMeters: null };
+}
+
+function ctxFor({ workouts, prescriptions, profile = profile6c(), bodyWeights = [], asOf = AS_OF }) {
+  return {
+    asOf, account: { weightUnit: 'kg' }, profile, cache: cacheOf(workouts), bodyWeights: bodyWeightList(bodyWeights),
+    catalog: CATALOG, resolution: resolutionFor(TOY_DB), db: TOY_DB, prescriptions, rules: R,
+  };
+}
+
+const viaBuilder = (ctx) => {
+  const built = buildStrengthInput(ctx);
+  const out = startingLoads(built, R);
+  assert.equal(out.length, ctx.prescriptions.length);
+  return { built, result: out.find((r) => r.key === ctx.prescriptions[0].key) };
+};
+
+describe('buildStrengthInput then startingLoads [DESIGN 4.6; STR 4.1]', () => {
+  const unrelated = workout('other-1', '2026-11-20', [['squat', sets('100x5', '100x5')]]);
+
+  test('E1 from the cache: the prescribed workouts, order known, asOf kept; 70 kg', () => {
+    const { built, result } = viaBuilder(ctxFor({ workouts: [...E1(), unrelated], prescriptions: [loadRx('A1', 'bench_press_barbell', 8, 12)] }));
+    assert.equal(built.asOf, AS_OF);
+    assert.equal(built.orderKnown, true);
+    const ids = built.workouts.map((w) => w.id).sort();
+    assert.deepEqual(ids, ['w-001', 'w-002', 'w-003', 'w-004']);
+    assert.equal(result.status, 'ok');
+    assert.equal(result.start.weightKg, 70);
+    assert.equal(result.start.confidence, 'high');
+  });
+
+  test("E7 through the database proxy (an entry id) to the bench's template: 47.5 kg, related, low", () => {
+    const { built, result } = viaBuilder(ctxFor({ workouts: E1(), prescriptions: [loadRx('A2', 'incline_bench_press_barbell', 8, 10)] }));
+    assert.ok(built.workouts.some((w) => w.id === 'w-001'), 'the proxy history is part of the input');
+    assert.equal(result.strength.source, 'related');
+    assert.equal(result.start.weightKg, 47.5);
+    assert.equal(result.start.confidence, 'low');
+  });
+
+  test("history under the entry's alias counts: three sessions, 50.6667", () => {
+    const workouts = [
+      workout('a-1', '2026-11-18', [['ohp', sets('40x8', '40x8', '40x7')]]),
+      workout('a-2', '2026-11-15', [['0AB12C3D', sets('40x8', '40x7', '40x7')]]),
+      workout('a-3', '2026-11-12', [['0AB12C3D', sets('37.5x8', '37.5x8', '37.5x8')]]),
+    ];
+    const { result } = viaBuilder(ctxFor({ workouts, prescriptions: [loadRx('D1', 'overhead_press_barbell', 6, 10)] }));
+    assert.equal(result.strength.sessionsUsed, 3);
+    near(result.strength.e1rmKg, 50.6667, D4, 'e1rmKg');
+    assert.equal(result.start.weightKg, 37.5);
+  });
+
+  test('E20 through the variant proxy, body weight from the profile: 15 kg assistance, medium', () => {
+    const { result } = viaBuilder(ctxFor({ workouts: E20(), profile: profile6c({ bodyweightKg: 80 }), prescriptions: [loadRx('V1', 'pull_up_assisted', 8, 12)] }));
+    assert.equal(result.strength.source, 'variant');
+    assert.equal(result.start.weightKg, 15);
+    assert.equal(result.start.confidence, 'medium');
+  });
+
+  test('E5 with the body-weight measurements of the cache: +6.25 kg (R-07-067)', () => {
+    const { result } = viaBuilder(ctxFor({ workouts: E5(), bodyWeights: E5_MEASUREMENTS, profile: profile6c({ bodyweightKg: 81 }), prescriptions: [loadRx('W1', 'pull_up_weighted', 4, 6)] }));
+    assert.equal(result.start.weightKg, 6.25);
+    assert.equal(result.start.display.field, 'added');
+  });
+
+  test("E15 with the profile's pair-total convention: routine value 45", () => {
+    const workouts = [
+      workout('i-1', '2026-11-18', [['inclineDb', sets('50x10', '50x9', '50x8')]]),
+      workout('i-2', '2026-11-14', [['inclineDb', sets('50x10', '50x10', '50x9')]]),
+      workout('i-3', '2026-11-11', [['inclineDb', sets('45x10', '45x10', '45x10')]]),
+    ];
+    const { result } = viaBuilder(ctxFor({ workouts, profile: profile6c({ convention: 'pair_total' }), prescriptions: [loadRx('I1', 'incline_bench_press_dumbbell', 8, 12)] }));
+    assert.equal(result.start.weightKg, 45);
+    assert.equal(result.start.display.value, 22.5);
+  });
+
+  test("E18 from the profile's known lifts (entry ids): 82.5 kg, reported, low", () => {
+    const knownLifts = [{ entryId: 'hip_thrust_barbell', weightKg: 100, reps: 10, rpe: null, date: '2026-10-22' }];
+    const { result } = viaBuilder(ctxFor({ workouts: [], profile: profile6c({ knownLifts }), prescriptions: [loadRx('H1', 'hip_thrust_barbell', 8, 12)] }));
+    assert.equal(result.strength.source, 'reported');
+    assert.equal(result.start.weightKg, 82.5);
+    assert.equal(result.start.confidence, 'low');
+  });
+
+  test('E4 with the age range 65_plus and no years: the older-adult factor applies (0.2024, 65 kg)', () => {
+    const workouts = [
+      workout('k-1', '2026-08-13', [['squat', sets('100x5', '100x5', '100x4')]]),
+      workout('k-2', '2026-08-10', [['squat', sets('97.5x5', '97.5x5', '97.5x5')]]),
+      workout('k-3', '2026-08-06', [['squat', sets('95x5', '95x5', '95x5')]]),
+    ];
+    const profile = profile6c({ stated: 'beginner', population: { ageRange: '65_plus', ageYears: null } });
+    const { result } = viaBuilder(ctxFor({ workouts, profile, prescriptions: [loadRx('A0', 'squat_barbell', 5, 8, [2, 3])] }));
+    near(result.strength.gapDiscount, 0.2024, D4, 'gapDiscount');
+    assert.equal(result.start.weightKg, 65);
+  });
+
+  test('a missing asOf is refused (ASOF_MISSING)', () => {
+    const ctx = ctxFor({ workouts: E1(), prescriptions: [loadRx('A1', 'bench_press_barbell', 8, 12)] });
+    delete ctx.asOf;
+    assert.throws(() => startingLoads(buildStrengthInput(ctx), R), { name: 'EngineError', code: 'ASOF_MISSING', exit: 2 });
+  });
+});

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gym-planner:schema:phrasebook",
+  "title": "Note phrasebook (plans/_inbox/phrasebook.json, plans/<plan-id>/phrasebook.json, data/notes/en.json)",
+  "description": "The phrases the engine renders notes from (DESIGN.md 10.4). data/notes/en.json holds the English templates and stop words; for another language the skill translates the phrases that the phrases command lists for a plan and writes them here, keyed exactly as listed, and plan-generate or recalc-preview with --phrasebook validates them in code (engine/notes/phrasebook.mjs validatePhrasebook): each key is a requested phrase, keeps exactly the placeholders of its English text, holds no character of notes.forbiddenChars and no marker of notes.markupMarkers, fits its maxLength, every label (label.*) ends in its only \":\" and differs from the others, and nothing repeats a personal detail of the profile (10.7). A phrase left out falls back to English.",
+  "type": "object",
+  "required": ["schema", "lang", "phrases"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "Version of this file format.",
+      "const": "phrasebook/1"
+    },
+    "lang": {
+      "description": "BCP 47 tag of the language the phrases are written in.",
+      "$ref": "#/$defs/languageTag"
+    },
+    "phrases": {
+      "description": "Phrase text by key. Template keys are those of data/notes/en.json (label.DO to label.STOP, do.*, effort.*, rest.*, extra.*, how.general, progress.*, change.*, load.*, swap.none, stop.line, routine.*); entry text is entry.<entryId>.setup and entry.<entryId>.cue.<n> (n from 1), caution text caution.<entryId>.<cautionId>, a swap target's display name name.<entryId>, and a reported region's label region.<regionId>, which only the personal-text check reads. {name} marks a placeholder the engine fills.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/phraseKey" },
+      "additionalProperties": { "$ref": "#/$defs/phrase" }
+    },
+    "stopWords": {
+      "description": "Common English words that never mark free text as personal (10.7). Only the English base data/notes/en.json carries them; for another language the words of the plan's validated phrasebook serve instead.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "description": "One stop word, lower case.",
+        "type": "string",
+        "pattern": "^[a-z]+$"
+      }
+    }
+  },
+  "if": {
+    "required": ["lang"],
+    "properties": { "lang": { "const": "en" } }
+  },
+  "then": {},
+  "else": {
+    "properties": { "stopWords": false }
+  },
+  "$defs": {
+    "languageTag": {
+      "description": "BCP 47 language tag.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+    },
+    "phraseKey": {
+      "description": "A phrase key: dot-separated parts, the first a lower-case word.",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 160,
+      "pattern": "^[a-z][A-Za-z0-9]*(\\.[A-Za-z0-9_]+)+$"
+    },
+    "phrase": {
+      "description": "One phrase on one line (notes are line-based, DESIGN.md 10.5).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "^[^\\r\\n]+$"
+    }
+  }
+}

@@ -1,0 +1,204 @@
+// Superset compatibility (generator.md 2.9 "Compatible pair", 6.7, test list items 9 and 45; DESIGN.md 8.6, 8.1 change
+// 78; R-06-030), read through generatePlan. Each 6.7 row is a one-day plan holding exactly the row's two entries: a
+// two-entry database, one custom session listing their primary muscles, both entries must-included (pinned, so the
+// fit-the-minimum ladder cannot drop them), at a cap whose budget holds the two as a superset but not as straight sets
+// even at the low end of their rests. A compatible pair is then laid out as a superset (mode 1, or mode 2 when only the
+// low rests fit); an incompatible one leaves the plan infeasible (CAP_TOO_SHORT) at a cap that would hold it as a pair,
+// and the plan keeps mode 0 (every mode infeasible: ties go to the earlier mode). The two bench rows ("as a push
+// anchor", "as a strength main lift") use one upper session (custom kind U) whose push and pull anchors are the bench
+// and the row.
+//
+// Time model (generator.md 2.8, rules fixture), both members at sets.min = 2. work = 15 + 3 x mid(reps): an
+// intermediate's double compound 6-10 gives 39 s, a beginner's 8-12 45 s, isolation 10-15 52.5 s, small isolation 12-20
+// 63 s. Transition low 60, medium 90, high 120. Rest default / low: compound 150 / 120, isolation 90 / 60, small 75 / 60.
+// straight = 300 + sum(T + 2 work + rest); pair = 300 + T(a) + T(b) + 2 (work(a) + 15) + 2 work(b) + R with
+// R = snap(max(60, rest(a) - (work(b) + 15), rest(b) - (work(a) + 15))). Budget = (cap - 3) x 60: 15 min 720 s, 16 min
+// 780 s. The relax pass then restores a default rest only while the session still fits (each case below: none does,
+// or the restored rest leaves R and the time unchanged).
+//
+// | row | level | pair | cap | straight default / low | pair default (R) / low (R) | 6.7 |
+// | 1 | intermediate | bench_db + cs_row_db | 15 | 876 / 816 | 701 (95) / 671 (65) | yes: 701, R 95 |
+// | 2 | beginner | bench_db + cs_row_db | 15 | 900 / 840 | 720 (90) / 690 (60) | no: 900 |
+// | 3 | beginner | chest_press_m + cs_row_db | 15 | 930 / 870 | 750 (90) / 720 (60) | yes: 720, R 60 |
+// | 4 | intermediate | ohp_db + lat_pulldown | 15 | 906 / 846 | 731 (95) / 701 (65) | yes: 701, R 65 |
+// | 5 | beginner | ohp_db + lat_pulldown | 15 | 930 / 870 | 750 (90) / 720 (60) | no: 930 |
+// | 6 | intermediate, mass | bench_bb (push anchor) + cs_row_db | 16 | 936 / 876 | 761 (95) / 731 (65) | no: 936 |
+// | 7 | intermediate | hip_thrust_bb + calf_db | 16 | 909 / 864 | 784 (70) / 774 (60) | yes: 774, R 60 |
+// | 8 | intermediate | bench_db + pushdown_rope | 15 | 843 / 783 | 713 (80) / 693 (60) | no: 843 |
+// | 9 | intermediate | squat_bb + lat_pulldown | 16 | 966 / 906 | 791 (95) / 761 (65) | no: 966 |
+// | 10 | intermediate | lat_raise_db + face_pull | 16 | 822 / 792 | 762 (60) / 762 (60) | yes: 762, R 60 |
+// | 11 | intermediate | leg_ext + leg_curl_seated | 16 | 870 / 810 | 780 (60) / 780 (60) | no: 870 |
+// | 12 | intermediate | oh_ext_cable + skull_db | 15 | 810 / 750 | 720 (60) / 720 (60) | no: 810 |
+// | 13 | intermediate | incline_db + leg_press | 15 | 906 / 846 | 731 (95) / 701 (65) | yes: 701, R 65 |
+// | 14 | beginner | incline_db + leg_press | 15 | 930 / 870 | 750 (90) / 720 (60) | no: 930 |
+// | 15 | intermediate | curl_db + pushdown_rope | 15 | 810 / 750 | 720 (60) / 720 (60) | yes: 720, R 60 |
+// Inside a pair the member with fewer sets goes first; with equal sets the 2.10 order key decides: class (compound 3
+// before isolation 4), then demand 2 x fatigue + skill (higher first), then creation order (must-includes in id order).
+
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  FIXTURE_ENTRIES,
+  entryOf,
+  findingsOf,
+  generate,
+  makeDb,
+  rulesWith,
+  workingSetsOf,
+} from './generator-harness.test.mjs';
+
+const dbOf = (ids) => makeDb(FIXTURE_ENTRIES.filter((e) => ids.includes(e.id)));
+const primaries = (ids) => [...new Set(ids.flatMap((id) => FIXTURE_ENTRIES.find((e) => e.id === id).muscles.primary))];
+
+/** One custom session holding the two must-included entries, at `cap`. */
+function pairPlan(level, ids, cap, ctx = {}, extra = {}) {
+  const o = { level, goals: ['mass'], days: 1, planType: 'custom', customSessions: [{ muscles: primaries(ids) }], cap, mustInclude: ids, ...extra };
+  return generate(o, { db: dbOf(ids), ...ctx }).plan;
+}
+/** One upper session (push and pull anchors) over the barbell bench and the chest-supported row. */
+function benchPlan(goals, cap, ctx = {}) {
+  const o = { level: 'intermediate', goals, days: 1, planType: 'custom', customSessions: [{ kind: 'U' }], cap };
+  return generate(o, { db: dbOf(['bench_bb', 'cs_row_db']), ...ctx }).plan;
+}
+
+function assertPaired(plan, [first, second], { sec, roundRest }, label) {
+  assert.notEqual(plan.status, 'infeasible', `${label}: the pair fits the cap`);
+  const s = plan.sessions[0];
+  assert.deepEqual(s.exercises.map((x) => x.entryId), [first, second], `${label}: the pair's order (2.10 step 2)`);
+  assert.deepEqual(s.exercises.map((x) => x.supersetGroup), [0, 0], `${label}: one superset, group 0`);
+  assert.deepEqual(s.exercises.map((x) => x.restSeconds), [0, roundRest], `${label}: first member rest 0, the last the round rest R`);
+  assert.deepEqual(s.exercises.map(workingSetsOf), [2, 2], `${label}: both at sets.min (no time for a third set)`);
+  assert.equal(s.estimatedSec, sec, `${label}: the 2.8 pair time`);
+  assert.equal(findingsOf(plan, 'CAP_TOO_SHORT').length, 0, label);
+}
+
+function assertRefused(plan, straightSec, label) {
+  const s = plan.sessions[0];
+  assert.equal(plan.status, 'infeasible', `${label}: incompatible, and the straight sets do not fit`);
+  assert.ok(findingsOf(plan, 'CAP_TOO_SHORT').length > 0, `${label}: CAP_TOO_SHORT`);
+  assert.deepEqual(s.exercises.map((x) => x.supersetGroup), [null, null], `${label}: never paired`);
+  assert.equal(s.estimatedSec, straightSec, `${label}: mode 0, straight sets at default rest`);
+}
+
+describe('generator.md 6.7: superset compatibility, row by row (test list item 9; R-06-030)', () => {
+  test('bench_db + cs_row_db: an intermediate pairs them (antagonists, both portable), 701 s at R 95', () => {
+    assertPaired(pairPlan('intermediate', ['bench_db', 'cs_row_db'], 15), ['bench_db', 'cs_row_db'], { sec: 701, roundRest: 95 }, 'row 1');
+  });
+
+  test('bench_db + cs_row_db: a beginner does not (the dumbbell press has stability medium, not a stable member)', () => {
+    assertRefused(pairPlan('beginner', ['bench_db', 'cs_row_db'], 15), 900, 'row 2');
+  });
+
+  test('chest_press_m + cs_row_db: a beginner pairs a machine press with a stability-high row, 720 s at R 60 (low rests)', () => {
+    assertPaired(pairPlan('beginner', ['chest_press_m', 'cs_row_db'], 15), ['chest_press_m', 'cs_row_db'], { sec: 720, roundRest: 60 }, 'row 3');
+  });
+
+  test('ohp_db + lat_pulldown: an intermediate pairs them, 701 s at R 65 (low rests)', () => {
+    assertPaired(pairPlan('intermediate', ['ohp_db', 'lat_pulldown'], 15), ['ohp_db', 'lat_pulldown'], { sec: 701, roundRest: 65 }, 'row 4');
+  });
+
+  test('ohp_db + lat_pulldown: a beginner does not (the seated dumbbell press is not stable)', () => {
+    assertRefused(pairPlan('beginner', ['ohp_db', 'lat_pulldown'], 15), 930, 'row 5');
+  });
+
+  test('bench_bb as an intermediate\'s mass-only push anchor (double) + cs_row_db: never (a database-main barbell lift)', () => {
+    const plan = benchPlan(['mass'], 16);
+    assert.deepEqual(plan.sessions[0].exercises.map((x) => [x.entryId, x.scheme]), [['bench_bb', 'double'], ['cs_row_db', 'double']], 'the anchors');
+    assertRefused(plan, 936, 'row 6');
+  });
+
+  test('hip_thrust_bb + calf_db: a barbell accessory pairs (only database-main barbell lifts are excluded), 774 s at R 60', () => {
+    assertPaired(pairPlan('intermediate', ['hip_thrust_bb', 'calf_db'], 16), ['hip_thrust_bb', 'calf_db'], { sec: 774, roundRest: 60 }, 'row 7');
+  });
+
+  test('bench_db + pushdown_rope: never (triceps is the press\'s secondary: competing)', () => {
+    assertRefused(pairPlan('intermediate', ['bench_db', 'pushdown_rope'], 15), 843, 'row 8');
+  });
+
+  test('squat_bb + lat_pulldown: never (squat fatigue high, above superset.maxFatigue, and a database-main barbell lift)', () => {
+    assertRefused(pairPlan('intermediate', ['squat_bb', 'lat_pulldown'], 16), 966, 'row 9');
+  });
+
+  test('lat_raise_db + face_pull: side and rear delts are separate muscles, 762 s at R 60', () => {
+    assertPaired(pairPlan('intermediate', ['lat_raise_db', 'face_pull'], 16), ['face_pull', 'lat_raise_db'], { sec: 762, roundRest: 60 }, 'row 10');
+  });
+
+  test('leg_ext + leg_curl_seated: never (two stations, neither portable)', () => {
+    assertRefused(pairPlan('intermediate', ['leg_ext', 'leg_curl_seated'], 16), 870, 'row 11');
+  });
+
+  test('oh_ext_cable + skull_db: never (the same primary; elbow stress 2 in both)', () => {
+    assertRefused(pairPlan('intermediate', ['oh_ext_cable', 'skull_db'], 15), 810, 'row 12');
+  });
+
+  test('incline_db + leg_press: an intermediate pairs them, 701 s at R 65 (low rests)', () => {
+    assertPaired(pairPlan('intermediate', ['incline_db', 'leg_press'], 15), ['incline_db', 'leg_press'], { sec: 701, roundRest: 65 }, 'row 13');
+  });
+
+  test('incline_db + leg_press: a beginner does not (two compounds that are not a push and a pull)', () => {
+    assertRefused(pairPlan('beginner', ['incline_db', 'leg_press'], 15), 930, 'row 14');
+  });
+
+  test('curl_db + pushdown_rope: non-competing, one portable, 720 s at R 60', () => {
+    assertPaired(pairPlan('intermediate', ['curl_db', 'pushdown_rope'], 15), ['curl_db', 'pushdown_rope'], { sec: 720, roundRest: 60 }, 'row 15');
+  });
+
+  test('bench_bb as a strength main lift + cs_row_db: never paired; the bench loses sets instead (MAIN_SETS_REDUCED)', () => {
+    // Goals mass + strength: the bench is the U session's strength main lift, top_backoff at sets.main 4 (work 27 for
+    // the 3-5 top set, 31.5 for each 5-6 back-off set, rest 180 / 180). Cap 21 (1,080 s): as a pair (row first, R =
+    // snap(max(60, 150 - 46.5, 180 - 54)) = 120) the four sets would fit (300 + 60 + 120 + 2 x 54 + 121.5 + 3 x 120 =
+    // 1,069.5). Unpaired the session needs 2 bench sets (300 + 120 + 58.5 + 180 + 258 = 916.5 at the row's low rest), and
+    // mode 2's fill adds a third row set (+ 39 + 120): 1,075.5 s; restoring the row's default rest (+ 60) does not fit.
+    for (const ctx of [{}, { rules: rulesWith({ 'superset.excludedMainClasses': [] }) }]) {
+      const plan = benchPlan(['mass', 'strength'], 21, ctx);
+      const s = plan.sessions[0];
+      const label = ctx.rules ? 'excludedMainClasses empty' : 'default rules';
+      assert.deepEqual(s.exercises.map((x) => [x.entryId, x.scheme, workingSetsOf(x), x.restSeconds, x.supersetGroup]), [['bench_bb', 'top_backoff', 2, 180, null], ['cs_row_db', 'double', 3, 120, null]], label);
+      assert.equal(s.estimatedSec, 1075.5, label);
+      assert.equal(findingsOf(plan, 'MAIN_SETS_REDUCED').length > 0, true, `${label}: MAIN_SETS_REDUCED`);
+    }
+  });
+});
+
+describe('superset rules read the rules file (test list item 45; DESIGN.md 6b superset.*)', () => {
+  test('superset.maxFatigue tuned to low: a pair with a medium-fatigue member is refused, a low-fatigue pair still pairs', () => {
+    const low = { rules: rulesWith({ 'superset.maxFatigue': 'low' }) };
+    assertRefused(pairPlan('intermediate', ['bench_db', 'cs_row_db'], 15, low), 876, 'bench_db (fatigue medium) + cs_row_db');
+    assertPaired(pairPlan('intermediate', ['lat_raise_db', 'face_pull'], 16, low), ['face_pull', 'lat_raise_db'], { sec: 762, roundRest: 60 }, 'lat_raise_db + face_pull (both low)');
+  });
+
+  test('superset.excludedMainClasses empty: 6.7\'s mass-only bench_bb row pairs, 761 s at R 95', () => {
+    const plan = benchPlan(['mass'], 16, { rules: rulesWith({ 'superset.excludedMainClasses': [] }) });
+    assertPaired(plan, ['bench_bb', 'cs_row_db'], { sec: 761, roundRest: 95 }, 'bench_bb + cs_row_db');
+  });
+
+  test('superset.beginnerCompoundPairs push_pull_only drops the stability condition: a beginner pairs bench_db + cs_row_db (720 s, R 90), still not incline_db + leg_press', () => {
+    const pushPull = { rules: rulesWith({ 'superset.beginnerCompoundPairs': 'push_pull_only' }) };
+    assertPaired(pairPlan('beginner', ['bench_db', 'cs_row_db'], 15, pushPull), ['bench_db', 'cs_row_db'], { sec: 720, roundRest: 90 }, 'bench_db + cs_row_db');
+    assertRefused(pairPlan('beginner', ['incline_db', 'leg_press'], 15, pushPull), 930, 'incline_db + leg_press');
+  });
+
+  test('no output pairs a database-main barbell entry, whatever the mode; with superset.excludedMainClasses empty the same plans do', () => {
+    const open = rulesWith({ 'superset.excludedMainClasses': [] });
+    const barbellMains = (plan) =>
+      plan.sessions.flatMap((s) => s.exercises.filter((x) => x.supersetGroup !== null && entryOf(x.entryId).role === 'main' && entryOf(x.entryId).equipment.class === 'barbell').map((x) => `${s.key}:${x.entryId}`));
+    let pairedWhenOpen = 0;
+    for (const supersets of ['if_needed', 'preferred']) {
+      for (const cap of [30, 45, 60]) {
+        const o = { level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap, supersets, loved: ['bench_bb', 'ohp_bb'] };
+        const plan = generate(o).plan;
+        assert.ok(plan.sessions.some((s) => s.exercises.some((x) => x.supersetGroup !== null)), `${supersets} ${cap}: the plan uses supersets`);
+        assert.deepEqual(barbellMains(plan), [], `${supersets} cap ${cap}`);
+        pairedWhenOpen += barbellMains(generate(o, { rules: open }).plan).length;
+      }
+    }
+    for (const o of [
+      { level: 'intermediate', goals: ['mass', 'strength'], focus: { kind: 'performance', entryId: 'bench_bb' }, days: 4, planType: 'balanced', cap: 45, supersets: 'preferred' },
+      { level: 'advanced', goals: ['mass'], days: 6, planType: 'push_pull_legs', cap: 40, supersets: 'preferred', mustInclude: ['ohp_bb', 'rdl_bb'] },
+    ]) {
+      assert.deepEqual(barbellMains(generate(o).plan), [], JSON.stringify(o));
+    }
+    assert.ok(pairedWhenOpen > 0, 'the rule is what keeps them apart: without it the loved bench and overhead press are paired');
+  });
+});

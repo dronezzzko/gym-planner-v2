@@ -1,0 +1,355 @@
+// The candidate pool G1 (generator.md 2.2, 6.2, test list items 2, 31 and 38; DESIGN.md 4.11 buildPool, 8.10, 8.11):
+// first failing reason per entry, cautions and extra reserve on kept entries, excused muscles, restricted and empty
+// balance sides, must-include and must-exclude. Mostly read through generatePlan's `removed` list and its exercises
+// (generator.md 4.2); buildPool is also called directly with the validator's context (its `ctx` is not specified:
+// read as {profile, db, rules, taxonomy, resolution}, what validatePlan holds, since the validator recomputes the pool).
+//
+// DESIGN.md 8.12 makes a severe injury raise the health flag, which the generator.md 6.2 row "shoulder, severe" predates:
+// that row is checked for its injury reasons, and the health removals 8.12 adds are named explicitly.
+
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  DB,
+  FIXTURE_ENTRIES,
+  RULES,
+  TAXONOMY,
+  compareIds,
+  entriesWith,
+  exercisesOf,
+  findingsOf,
+  findingsWith,
+  fn,
+  generate,
+  makeDb,
+  makeProfile,
+  makeResolution,
+  paramOf,
+  poolReasons,
+  rangeOf,
+  scopeOf,
+  weeklyOf,
+} from './generator-harness.test.mjs';
+
+const ALL_IDS = FIXTURE_ENTRIES.map((e) => e.id).sort(compareIds);
+const removedMap = (plan) => Object.fromEntries(plan.removed.map((r) => [r.entryId, r.reason]));
+const usedIds = (plan) => new Set(exercisesOf(plan).map((x) => x.entryId));
+const INTERMEDIATE = { level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 60 };
+
+describe('generator.md 6.2: the pool, read through generatePlan', () => {
+  test('moderate shoulder aggravated by overhead pressing: both overhead presses go (injury_pattern), the barbell bench stays', () => {
+    const { plan } = generate({ ...INTERMEDIATE, injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }] });
+    assert.deepEqual(removedMap(plan), { ohp_bb: 'injury_pattern', ohp_db: 'injury_pattern' });
+  });
+
+  test('the same shoulder, severe: the bench and the pull-up also go (injury_stress 2 > 1); 8.12 health removals are the fatigue-3 and skill-3 lifts', () => {
+    const { plan } = generate({ ...INTERMEDIATE, injuries: [{ region: 'shoulder', severity: 'severe', tags: ['overhead_press'] }] });
+    assert.deepEqual(removedMap(plan), {
+      ohp_bb: 'injury_pattern',
+      ohp_db: 'injury_pattern',
+      bench_bb: 'injury_stress',
+      pull_up: 'injury_stress',
+      deadlift_bb: 'health',
+      rdl_bb: 'health',
+      squat_bb: 'health',
+    });
+  });
+
+  test('moderate knee aggravated by deep knee flexion: five entries go; the reverse lunge, leg extension and both leg curls stay', () => {
+    const { plan } = generate({ ...INTERMEDIATE, injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] });
+    assert.deepEqual(removedMap(plan), {
+      bss_db: 'injury_pattern',
+      goblet_squat: 'injury_pattern',
+      hack_squat: 'injury_pattern',
+      leg_press: 'injury_pattern',
+      squat_bb: 'injury_pattern',
+    });
+  });
+
+  test('mild knee with no tags removes nothing (mild allows stress 3)', () => {
+    const { plan } = generate({ ...INTERMEDIATE, injuries: [{ region: 'knee', severity: 'mild' }] });
+    assert.deepEqual(plan.removed, []);
+  });
+
+  test('a beginner loses the deadlift (beginner_skill); a must-include keeps it with HIGH_SKILL_KEPT', () => {
+    const plain = generate({ level: 'beginner', days: 3, cap: 60 }).plan;
+    assert.deepEqual(removedMap(plain), { deadlift_bb: 'beginner_skill' });
+    const kept = generate({ level: 'beginner', days: 3, cap: 60, mustInclude: ['deadlift_bb'] }).plan;
+    assert.deepEqual(kept.removed, []);
+    assert.ok(usedIds(kept).has('deadlift_bb'), 'the must-include is placed');
+    const info = findingsOf(kept, 'HIGH_SKILL_KEPT');
+    assert.equal(info.length, 1);
+    assert.equal(info[0].severity, 'info');
+  });
+
+  test('a health flag removes the deadlift, barbell RDL and squat (fatigue 3)', () => {
+    const { plan } = generate({ ...INTERMEDIATE, screen: { heartCondition: true } });
+    assert.deepEqual(removedMap(plan), { deadlift_bb: 'health', rdl_bb: 'health', squat_bb: 'health' });
+  });
+
+  test('a minor loses the same high-fatigue and high-skill lifts (the conservative reason minor)', () => {
+    const { plan } = generate({ ...INTERMEDIATE, ageRange: 'under_18' });
+    assert.deepEqual(removedMap(plan), { deadlift_bb: 'health', rdl_bb: 'health', squat_bb: 'health' });
+  });
+
+  test('a home gym of dumbbells and a bench leaves exactly the 19 entries of 6.2; the rest go for equipment', () => {
+    const { plan } = generate({ ...INTERMEDIATE, equipment: { location: 'home_gym', items: ['dumbbells', 'flat_bench'] } });
+    const pool = [
+      'bench_db', 'bss_db', 'calf_db', 'cs_row_db', 'curl_db', 'db_row', 'dead_bug', 'glute_bridge', 'goblet_squat', 'hammer_curl',
+      'incline_db', 'lat_raise_db', 'ohp_db', 'plank', 'push_up', 'rdl_db', 'rear_fly_db', 'reverse_lunge_db', 'skull_db',
+    ];
+    const removed = removedMap(plan);
+    assert.deepEqual(Object.keys(removed).sort(compareIds), ALL_IDS.filter((id) => !pool.includes(id)));
+    for (const reason of Object.values(removed)) assert.equal(reason, 'equipment');
+    for (const id of usedIds(plan)) assert.ok(pool.includes(id), `${id} is in the home pool`);
+  });
+
+  test('a catalog without D04AC939 removes the barbell squat (template_unavailable)', () => {
+    const { plan } = generate(INTERMEDIATE, { unavailable: { squat_bb: 'not_found' } });
+    assert.deepEqual(removedMap(plan), { squat_bb: 'template_unavailable' });
+  });
+
+  test('a must-include the injury removes is MUST_INCLUDE_UNAVAILABLE {entryId}, with its reason and pool-safe database swaps', () => {
+    const { plan } = generate({ ...INTERMEDIATE, injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }], mustInclude: ['ohp_bb'] });
+    const f = findingsOf(plan, 'MUST_INCLUDE_UNAVAILABLE');
+    assert.equal(f.length, 1);
+    assert.equal(f[0].severity, 'decision');
+    assert.deepEqual(scopeOf(f[0]), { entryId: 'ohp_bb' });
+    assert.equal(paramOf(f[0], 'reason'), 'injury_pattern');
+    // ohp_bb's swaps in database order are ohp_db (removed), lat_raise_cable, lat_raise_db.
+    assert.deepEqual(paramOf(f[0], 'alternatives'), ['lat_raise_cable', 'lat_raise_db']);
+    assert.equal(usedIds(plan).has('ohp_bb'), false);
+    assert.equal(plan.status, 'needsDecision');
+  });
+});
+
+describe('generator.md 2.2: the first failing test is the reason', () => {
+  test('must-exclude (test 3) comes before equipment (test 4)', () => {
+    const { plan } = generate({ ...INTERMEDIATE, equipment: { location: 'home_gym', items: ['dumbbells', 'flat_bench'] }, mustExclude: ['cable_row', 'bench_db'] });
+    const removed = removedMap(plan);
+    assert.equal(removed.cable_row, 'must_exclude');
+    assert.equal(removed.bench_db, 'must_exclude');
+  });
+
+  test('template_unavailable (test 2) comes before must-exclude (test 3)', () => {
+    const { plan } = generate({ ...INTERMEDIATE, mustExclude: ['squat_bb'] }, { unavailable: { squat_bb: 'not_found' } });
+    assert.equal(removedMap(plan).squat_bb, 'template_unavailable');
+  });
+
+  test('an unsupported template type (test 1) comes first and never crashes the generator (D-015)', () => {
+    const db = makeDb(entriesWith((entries, byId) => { byId('plank').hevy.type = 'steps_duration'; }));
+    const { plan } = generate(INTERMEDIATE, { db, resolution: makeResolution(db, { unavailable: { plank: 'not_found' } }) });
+    assert.equal(removedMap(plan).plank, 'type_unsupported');
+  });
+
+  test('injury_pattern (test 5) comes before injury_stress (test 6): the barbell press at shoulder 3', () => {
+    const { plan } = generate({ ...INTERMEDIATE, injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }] });
+    assert.equal(removedMap(plan).ohp_bb, 'injury_pattern');
+  });
+
+  test('a professional restriction tag removes like an aggravating tag', () => {
+    const { plan } = generate({ ...INTERMEDIATE, injuries: [{ region: 'lower_back', severity: 'mild', restrictionTags: ['hinge'] }] });
+    const removed = removedMap(plan);
+    for (const id of ['rdl_bb', 'rdl_db', 'deadlift_bb']) assert.equal(removed[id], 'injury_pattern', id);
+  });
+
+  test('an excluded area (recent surgery) removes every entry that loads it at all (maxStress 0)', () => {
+    const { plan } = generate({ ...INTERMEDIATE, injuries: [{ region: 'ankle', severity: 'excluded' }] });
+    const removed = removedMap(plan);
+    for (const id of ['calf_machine', 'calf_db']) assert.equal(removed[id], 'injury_stress', id);
+    assert.equal(usedIds(plan).has('calf_db') || usedIds(plan).has('calf_machine'), false);
+  });
+
+  test('banned entries (overrides.ban) leave the pool as must_exclude and never appear', () => {
+    const { plan } = generate({ ...INTERMEDIATE, overrides: { ban: ['hack_squat', 'leg_press'] } });
+    assert.equal(removedMap(plan).hack_squat, 'must_exclude');
+    assert.equal(removedMap(plan).leg_press, 'must_exclude');
+    assert.equal(usedIds(plan).has('hack_squat') || usedIds(plan).has('leg_press'), false);
+  });
+});
+
+describe('kept entries at a reported region carry its caution and extra reserve (2.2, 8.10 step 4)', () => {
+  test('the barbell bench at shoulder stress 2 carries moderate_grip_controlled_lowering and one more rep in reserve', () => {
+    const { plan } = generate({ ...INTERMEDIATE, days: 1, mustInclude: ['bench_bb'], injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }] });
+    const bench = exercisesOf(plan).find((x) => x.entryId === 'bench_bb');
+    assert.ok(bench, 'the must-included bench is placed');
+    assert.deepEqual(bench.modifications, ['moderate_grip_controlled_lowering']);
+    assert.equal(bench.extraRir, 1);
+    assert.deepEqual(rangeOf(bench.rir), [2, 3], 'compound 1-2 for an intermediate, +1 at stress 2 (6.8)');
+  });
+
+  test('an entry at stress 1 carries its caution when it has one, without extra reserve', () => {
+    const db = makeDb(
+      entriesWith((entries, byId) => {
+        const press = byId('chest_press_m');
+        press.cautions = [{ ...structuredClone(byId('bench_bb').cautions[0]), id: 'seat_height_handles_mid_chest', noteText: 'Handles at mid-chest height.' }];
+      }),
+    );
+    const { plan } = generate(
+      { ...INTERMEDIATE, days: 1, mustInclude: ['chest_press_m'], injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }] },
+      { db },
+    );
+    const press = exercisesOf(plan).find((x) => x.entryId === 'chest_press_m');
+    assert.ok(press, 'the must-included chest press is placed');
+    assert.deepEqual(press.modifications, ['seat_height_handles_mid_chest']);
+    assert.equal(press.extraRir, 0);
+  });
+
+  test('no injury, no modification and no extra reserve anywhere', () => {
+    for (const x of exercisesOf(generate(INTERMEDIATE).plan)) {
+      assert.deepEqual(x.modifications, [], x.entryId);
+      assert.equal(x.extraRir, 0, x.entryId);
+    }
+  });
+
+  test('every kept exercise that loads a reported region at 2 or more carries that region\'s first caution and +1 RIR', () => {
+    const profile = { ...INTERMEDIATE, injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] };
+    const { plan } = generate(profile);
+    for (const x of exercisesOf(plan)) {
+      const e = DB.entries.get(x.entryId);
+      if (e.joints.knee >= 2) {
+        assert.ok(x.modifications.includes(e.cautions.find((c) => c.region === 'knee').id), `${x.entryId} carries the knee caution`);
+        assert.equal(x.extraRir, 1, x.entryId);
+      } else {
+        assert.equal(x.extraRir, 0, x.entryId);
+      }
+    }
+  });
+});
+
+describe('excused muscles (2.2): a major with no pool entry listing it as primary', () => {
+  test('a triceps focus with dumbbells only excuses triceps, lats and upper back, and the focus is FOCUS_UNAVAILABLE (6.16)', () => {
+    const { plan } = generate({
+      ...INTERMEDIATE,
+      equipment: { location: 'home_gym', items: ['dumbbells'] },
+      focus: { kind: 'muscle', muscles: ['triceps'], preferEmphasis: [] },
+    });
+    const excused = findingsOf(plan, 'MUSCLE_EXCUSED').map((f) => scopeOf(f).muscle).sort();
+    assert.deepEqual(excused, ['lats', 'triceps', 'upper_back']);
+    for (const f of findingsOf(plan, 'MUSCLE_EXCUSED')) assert.equal(f.severity, 'tradeoff');
+    const focus = findingsOf(plan, 'FOCUS_UNAVAILABLE');
+    assert.equal(focus.length, 1);
+    assert.match(JSON.stringify(focus[0]), /triceps/);
+    for (const m of excused) {
+      assert.equal(findingsWith(plan, 'VOLUME_BELOW_FLOOR', { muscle: m }).length, 0, `${m}: an excused muscle has no floor`);
+      assert.equal(findingsWith(plan, 'COVERAGE_GAP', { muscle: m }).length, 0, `${m}: and no coverage demand`);
+    }
+  });
+
+  test('an excused muscle is still counted from indirect work', () => {
+    const { plan } = generate({ ...INTERMEDIATE, equipment: { location: 'home_gym', items: ['dumbbells'] } });
+    const w = weeklyOf(plan, 'triceps');
+    assert.equal(w.direct, 0);
+    assert.ok(w.indirect > 0, 'push-ups train triceps indirectly');
+  });
+});
+
+describe('must-include and must-exclude (generator.md 2.4 step 4; test list item 31)', () => {
+  test('a pool must-include is present; an excluded one never appears', () => {
+    const { plan } = generate({ level: 'beginner', days: 3, cap: 60, mustInclude: ['curl_db'], mustExclude: ['hack_squat'] });
+    assert.ok(usedIds(plan).has('curl_db'));
+    assert.equal(usedIds(plan).has('hack_squat'), false);
+    assert.equal(removedMap(plan).hack_squat, 'must_exclude');
+  });
+
+  test('two unavailable must-includes give two findings, each scoped to its own entry', () => {
+    const { plan } = generate({ ...INTERMEDIATE, injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }], mustInclude: ['ohp_bb', 'ohp_db'] });
+    assert.deepEqual(findingsOf(plan, 'MUST_INCLUDE_UNAVAILABLE').map((f) => scopeOf(f).entryId).sort(), ['ohp_bb', 'ohp_db']);
+  });
+
+  test('a must-include no session allows is MUST_INCLUDE_NO_SLOT {entryId}', () => {
+    const { plan } = generate({
+      level: 'intermediate',
+      days: 2,
+      cap: 60,
+      planType: 'custom',
+      customSessions: [{ kind: 'U' }, { kind: 'U' }],
+      mustInclude: ['calf_db'],
+    });
+    const f = findingsOf(plan, 'MUST_INCLUDE_NO_SLOT');
+    assert.equal(f.length, 1);
+    assert.deepEqual(scopeOf(f[0]), { entryId: 'calf_db' });
+    assert.equal(f[0].severity, 'decision');
+  });
+
+  test('a pin naming an entry outside the pool never re-admits it (route 1 is refused with the safety reason)', () => {
+    const injuries = [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }];
+    let plan;
+    try {
+      plan = generate({ ...INTERMEDIATE, injuries, overrides: { pin: [{ session: 'B', entryId: 'ohp_db' }] } }).plan;
+    } catch (error) {
+      assert.equal(error?.name, 'EngineError', `a refusal is an EngineError, got ${error}`);
+      assert.match(`${error.message} ${JSON.stringify(error.details ?? {})}`, /injury_pattern|overhead_press|pool/);
+      return;
+    }
+    assert.equal(usedIds(plan).has('ohp_db'), false);
+  });
+});
+
+describe('the safety invariant (test list item 38): every exercise passed G1 for its profile', () => {
+  const profiles = [
+    { level: 'beginner', days: 3, cap: 45 },
+    { level: 'beginner', days: 3, cap: 45, injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] },
+    { ...INTERMEDIATE, injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }] },
+    { ...INTERMEDIATE, injuries: [{ region: 'elbow', severity: 'moderate' }] },
+    { ...INTERMEDIATE, screen: { advisedToLimit: true } },
+    { ...INTERMEDIATE, equipment: { location: 'home_gym', items: ['dumbbells', 'flat_bench', 'pull_up_bar'] } },
+    { level: 'advanced', goals: ['strength'], days: 4, planType: 'upper_lower', cap: 75, injuries: [{ region: 'lower_back', severity: 'mild', tags: ['axial_load'] }] },
+    { level: 'intermediate', days: 5, planType: 'push_pull_legs', cap: 60, mustExclude: ['bench_bb', 'squat_bb'] },
+  ];
+  for (const o of profiles) {
+    test(JSON.stringify(o), () => {
+      const { plan, profile, resolution } = generate(o);
+      for (const x of exercisesOf(plan)) {
+        assert.deepEqual(poolReasons(DB.entries.get(x.entryId), profile, resolution), [], `${x.session} ${x.entryId}`);
+      }
+      for (const r of plan.removed) {
+        assert.ok(poolReasons(DB.entries.get(r.entryId), profile, resolution).includes(r.reason), `${r.entryId}: ${r.reason}`);
+      }
+    });
+  }
+});
+
+describe('buildPool called directly (DESIGN.md 4.11: {pool, removed, restrictedSides, emptySides, excused})', () => {
+  const pool = (o) => {
+    const profile = makeProfile({ ...INTERMEDIATE, ...o });
+    return fn('buildPool')({ profile, db: DB, rules: RULES, taxonomy: TAXONOMY, resolution: makeResolution(DB) });
+  };
+  const ids = (out) => out.pool.map((e) => (typeof e === 'string' ? e : e.id)).sort(compareIds);
+
+  test('no injury: the whole fixture, nothing removed, no restricted or empty side', () => {
+    const out = pool({});
+    assert.deepEqual(ids(out), ALL_IDS);
+    assert.deepEqual(out.removed, []);
+    assert.deepEqual([...out.restrictedSides], []);
+    assert.deepEqual([...out.emptySides], []);
+    assert.deepEqual([...out.excused], []);
+  });
+
+  test('restrictedSides: moderate shoulder {push}; severe shoulder {push, pull}; moderate knee {knee} (test list item 2)', () => {
+    assert.deepEqual([...pool({ injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }] }).restrictedSides].sort(), ['push']);
+    assert.deepEqual([...pool({ injuries: [{ region: 'shoulder', severity: 'severe', tags: ['overhead_press'] }] }).restrictedSides].sort(), ['pull', 'push']);
+    assert.deepEqual([...pool({ injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] }).restrictedSides].sort(), ['knee']);
+  });
+
+  test('equipment empties sides without restricting them: bodyweight only empties pull and knee', () => {
+    const out = pool({ equipment: { location: 'home_gym', items: [] } });
+    assert.deepEqual([...out.emptySides].sort(), ['knee', 'pull']);
+    assert.deepEqual([...out.restrictedSides], []);
+    assert.deepEqual(ids(out), ['dead_bug', 'glute_bridge', 'plank', 'push_up']);
+  });
+
+  test('the removed list carries the first failing reason, as generatePlan reports it', () => {
+    const out = pool({ injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] });
+    assert.deepEqual(
+      Object.fromEntries(out.removed.map((r) => [r.entryId, r.reason])),
+      { bss_db: 'injury_pattern', goblet_squat: 'injury_pattern', hack_squat: 'injury_pattern', leg_press: 'injury_pattern', squat_bb: 'injury_pattern' },
+    );
+  });
+
+  test('excused: dumbbells only excuses lats, triceps and upper back', () => {
+    const out = pool({ equipment: { location: 'home_gym', items: ['dumbbells'] } });
+    assert.deepEqual([...out.excused].map((x) => (typeof x === 'string' ? x : x.muscle)).sort(), ['lats', 'triceps', 'upper_back']);
+  });
+});

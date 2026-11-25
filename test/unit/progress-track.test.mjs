@@ -1,0 +1,373 @@
+// methodFor and createTrack (DESIGN.md 4.15; [PRO 2.3] methods and transitions T1, T2; [GEN 2.7] and [GEN 6.8]
+// prescriptions; [PRO 2.2] and [PRO 4.1] for the track shape; DESIGN.md 8.16 step 2).
+//
+// methodFor, first rule that applies: duration types -> duration; loaded carries (short_distance_weight,
+// weight_duration) -> carry; unloaded reps_only -> double; the performance focus's second exposure (perf "volume") ->
+// double; a beginner's loaded database-main lift -> linear; an intermediate or advanced lifter's database-main
+// weight_reps lift, whatever its equipment class (barbell, Smith machine, machine or free weight: §6 ties top sets to
+// strength goals, not to barbells; DESIGN.md 8.1 change 80), when the goals include strength or the slot is the
+// performance focus's heavy exposure -> top_backoff; everything else, a main lift of another loaded type included ->
+// double. Entries below are toy entries with the fields of DESIGN.md 6a that the rule reads; their
+// coaching.progression default is "double" on purpose, so a method that merely echoes it fails the beginner rows.
+//
+// createTrack: T1 (a load from the strength module, any confidence) -> PROGRESSING with the load; T2 (no load) ->
+// CALIBRATING with an empty load and the range [lo, hi]. A double track shows [lo, top(load)], always within C18's
+// limit; linear tracks keep [R, R] and top sets their own range; the back-off load follows the top load by the e1RM
+// relation, on the grid in the easier direction and never above the top load ([PRO 2.9]; DESIGN.md 8.1 change 81).
+
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { GRID, R, ZERO_COUNTERS, api, assertSchema, clone, deepFreeze } from './progress-harness.test.mjs';
+
+function entry(id, opts = {}) {
+  const type = opts.type ?? 'weight_reps';
+  const cls = opts.cls ?? 'barbell';
+  return {
+    id,
+    name: opts.name ?? id,
+    status: 'active',
+    hevy: {
+      status: 'resolved', templateId: opts.templateId ?? 'AAAA0001', title: opts.name ?? id, type,
+      verifiedAt: '2026-11-20', snapshot: { equipment: cls, primary: 'chest', secondary: [] }, aliases: [], reviewOk: [],
+    },
+    muscles: { primary: opts.primary ?? ['chest'], secondary: [], emphasis: [] },
+    movementPattern: opts.pattern ?? 'push_horizontal',
+    unilateral: opts.unilateral ?? false,
+    liftFamily: null,
+    role: opts.role ?? 'accessory',
+    equipment: { class: cls, requires: [[cls]], loadClass: null },
+    implements: opts.implements ?? 1,
+    bodyweightFraction: opts.bodyweightFraction ?? null,
+    loadModel: 'standard',
+    durationKind: type === 'duration' ? 'hold' : null,
+    setup: 'medium', skill: 'low', stability: 'high', fatigue: 'medium',
+    failure: { lowRisk: opts.failureLowRisk ?? false, note: 'toy' },
+    repsCap: opts.repsCap ?? 15,
+    durationCapSec: opts.durationCapSec ?? null,
+    distanceCapM: opts.distanceCapM ?? null,
+    coaching: { progression: 'double', rangeAlternatives: [] },
+  };
+}
+
+const SQUAT_BB = entry('squat_barbell', { role: 'main', cls: 'barbell', templateId: 'D04AC939', pattern: 'squat' });
+const BENCH_BB = entry('bench_press_barbell', { role: 'main', cls: 'barbell', templateId: '79D0BB3A' });
+const RDL_BB = entry('romanian_deadlift_barbell', { role: 'main', cls: 'barbell', templateId: '2B4B7310', pattern: 'hinge' });
+const CLOSE_GRIP = entry('close_grip_bench_press', { role: 'accessory', cls: 'barbell', templateId: '35B51B87' });
+const LEG_PRESS = entry('leg_press_machine', { role: 'accessory', cls: 'machine', templateId: 'C7973E0E', pattern: 'squat' });
+const INCLINE_DB = entry('incline_bench_press_dumbbell', { role: 'main', cls: 'dumbbell', templateId: '07B38369' });
+const SMITH_SQUAT = entry('squat_smith_machine', { role: 'main', cls: 'smith', templateId: 'AAAA0004', pattern: 'squat' });
+const CHEST_PRESS_MACHINE = entry('chest_press_machine', { role: 'main', cls: 'machine', templateId: '7EB3F7C3' });
+const LAT_PULLDOWN_CABLE = entry('lat_pulldown_cable', { role: 'main', cls: 'cable', templateId: '6A6C31A5', pattern: 'pull_vertical', primary: ['lats'] });
+const MAIN_WEIGHT_REPS_NOT_BARBELL = [SMITH_SQUAT, CHEST_PRESS_MACHINE, LAT_PULLDOWN_CABLE, INCLINE_DB];
+const WEIGHTED_PULL_UP = entry('pull_up_weighted', {
+  role: 'main', cls: 'bodyweight', type: 'bodyweight_weighted', templateId: '729237D1', pattern: 'pull_vertical', primary: ['lats'], bodyweightFraction: 0.95,
+});
+const ASSISTED_PULL_UP = entry('pull_up_assisted', {
+  role: 'main', cls: 'machine', type: 'bodyweight_assisted', templateId: '2C37EC5E', pattern: 'pull_vertical', primary: ['lats'], bodyweightFraction: 0.95,
+});
+const PULL_UP =entry('pull_up', { role: 'main', cls: 'bodyweight', type: 'reps_only', templateId: '1B2B1E7C', pattern: 'pull_vertical', bodyweightFraction: 0.95 });
+const CURL_DB = entry('bicep_curl_dumbbell', { cls: 'dumbbell', templateId: '37FCC2BB', pattern: 'elbow_flexion', primary: ['biceps'], failureLowRisk: true, repsCap: 20 });
+const LATERAL_DB = entry('lateral_raise_dumbbell', { cls: 'dumbbell', templateId: '422B08F1', pattern: 'shoulder_abduction', primary: ['side_delts'], repsCap: 30 });
+const PLANK = entry('plank', { cls: 'bodyweight', type: 'duration', templateId: 'C6C9B8A0', pattern: 'trunk_bracing', durationCapSec: 90 });
+const FARMER_WALK = entry('farmers_walk_dumbbell', { cls: 'dumbbell', type: 'short_distance_weight', templateId: 'AAAA0002', pattern: 'carry', distanceCapM: 60, implements: 2 });
+const SUITCASE_HOLD = entry('suitcase_hold_kettlebell', { cls: 'kettlebell', type: 'weight_duration', templateId: 'AAAA0003', pattern: 'carry', durationCapSec: 90 });
+
+function method(level, goals, e, opts = {}) {
+  const x = {
+    level, goals, entry: e, perf: opts.perf ?? null, strengthMain: opts.strengthMain ?? false,
+    templateType: e.hevy.type,
+  };
+  return api('methodFor')(deepFreeze(clone(x)), R);
+}
+
+describe('methodFor: the [GEN 6.8] prescriptions ([PRO 2.3], [GEN 2.7])', () => {
+  test('beginner, a database-main barbell lift as an anchor: linear', () => {
+    assert.equal(method('beginner', ['mass'], RDL_BB), 'linear');
+  });
+
+  test('beginner, bench in an added slot: linear, with or without a strength goal', () => {
+    assert.equal(method('beginner', ['mass'], BENCH_BB), 'linear');
+    assert.equal(method('beginner', ['strength'], BENCH_BB, { strengthMain: true }), 'linear');
+  });
+
+  test('beginner, strength goal, squat locked: linear', () => {
+    assert.equal(method('beginner', ['strength'], SQUAT_BB, { strengthMain: true }), 'linear');
+  });
+
+  test('beginner, an accessory as an anchor (leg press): double', () => {
+    assert.equal(method('beginner', ['mass'], LEG_PRESS), 'double');
+  });
+
+  test('intermediate, mass and strength, squat locked: top_backoff', () => {
+    assert.equal(method('intermediate', ['mass', 'strength'], SQUAT_BB, { strengthMain: true }), 'top_backoff');
+  });
+
+  test('intermediate, the RDL as an unlocked anchor: top_backoff with a strength goal, double for mass only', () => {
+    assert.equal(method('intermediate', ['mass', 'strength'], RDL_BB), 'top_backoff');
+    assert.equal(method('intermediate', ['mass'], RDL_BB), 'double');
+  });
+
+  test('intermediate, mass, performance focus on bench: perfHeavy top_backoff, perfVolume double', () => {
+    assert.equal(method('intermediate', ['mass'], BENCH_BB, { perf: 'heavy' }), 'top_backoff');
+    assert.equal(method('intermediate', ['mass'], BENCH_BB, { perf: 'volume' }), 'double');
+  });
+
+  test('intermediate, strength: a barbell accessory (close-grip bench) and reps_only pull-ups are double', () => {
+    assert.equal(method('intermediate', ['strength'], CLOSE_GRIP), 'double');
+    assert.equal(method('intermediate', ['strength'], PULL_UP), 'double');
+  });
+
+  test('intermediate, strength, a database-main dumbbell lift is top_backoff: top sets follow the strength goal, not the barbell', () => {
+    assert.equal(method('intermediate', ['strength'], INCLINE_DB), 'top_backoff');
+  });
+
+  test('every database-main weight_reps lift under a strength goal is top_backoff, whatever its class (Smith machine, machine, cable, dumbbell)', () => {
+    for (const level of ['intermediate', 'advanced']) {
+      for (const e of MAIN_WEIGHT_REPS_NOT_BARBELL) {
+        assert.equal(method(level, ['strength'], e), 'top_backoff', `${level} ${e.id}`);
+        assert.equal(method(level, ['mass', 'strength'], e, { strengthMain: true }), 'top_backoff', `${level} ${e.id}, locked`);
+      }
+    }
+  });
+
+  test('those lifts are linear for a beginner, double without a strength goal, top_backoff as perfHeavy and double as perfVolume', () => {
+    for (const e of MAIN_WEIGHT_REPS_NOT_BARBELL) {
+      assert.equal(method('beginner', ['strength'], e, { strengthMain: true }), 'linear', `${e.id}, beginner`);
+      assert.equal(method('intermediate', ['mass'], e), 'double', `${e.id}, intermediate mass`);
+      assert.equal(method('advanced', ['lean'], e), 'double', `${e.id}, advanced lean`);
+      assert.equal(method('intermediate', ['mass'], e, { perf: 'heavy' }), 'top_backoff', `${e.id}, perfHeavy`);
+      assert.equal(method('advanced', ['strength'], e, { perf: 'volume' }), 'double', `${e.id}, perfVolume`);
+    }
+  });
+
+  test('a database-main lift of another loaded type stays double, under a strength goal or as perfHeavy (weighted, assisted pull-up)', () => {
+    for (const level of ['intermediate', 'advanced']) {
+      for (const e of [WEIGHTED_PULL_UP, ASSISTED_PULL_UP]) {
+        assert.equal(method(level, ['strength'], e, { strengthMain: true }), 'double', `${level} ${e.id}`);
+        assert.equal(method(level, ['mass'], e, { perf: 'heavy' }), 'double', `${level} ${e.id}, perfHeavy`);
+      }
+    }
+  });
+
+  test('a weight_reps accessory stays double under a strength goal or as perfHeavy, whatever its class (leg press machine)', () => {
+    for (const level of ['intermediate', 'advanced']) {
+      assert.equal(method(level, ['strength'], LEG_PRESS), 'double', `${level} leg press`);
+      assert.equal(method(level, ['mass'], LEG_PRESS, { perf: 'heavy' }), 'double', `${level} leg press, perfHeavy`);
+    }
+  });
+
+  test('isolation work is double for every level (curl, lateral raise)', () => {
+    for (const level of ['beginner', 'intermediate', 'advanced']) {
+      assert.equal(method(level, ['mass'], CURL_DB), 'double', `${level} curl`);
+      assert.equal(method(level, ['mass', 'strength'], LATERAL_DB), 'double', `${level} lateral raise`);
+    }
+  });
+
+  test('advanced: strength among the goals gives top_backoff on a main barbell lift; lean alone gives double', () => {
+    assert.equal(method('advanced', ['lean', 'strength'], SQUAT_BB, { strengthMain: true }), 'top_backoff');
+    assert.equal(method('advanced', ['lean'], SQUAT_BB), 'double');
+  });
+
+  test('a beginner main lift that is unloaded (reps_only) is double, not linear', () => {
+    assert.equal(method('beginner', ['strength'], PULL_UP), 'double');
+  });
+
+  test('the performance focus second exposure is double even for a beginner', () => {
+    assert.equal(method('beginner', ['mass'], BENCH_BB, { perf: 'volume' }), 'double');
+  });
+
+  test('duration types: duration for every level', () => {
+    for (const level of ['beginner', 'intermediate', 'advanced']) assert.equal(method(level, ['mass'], PLANK), 'duration');
+  });
+
+  test('loaded carries (short_distance_weight, weight_duration): carry', () => {
+    assert.equal(method('beginner', ['mass'], FARMER_WALK), 'carry');
+    assert.equal(method('intermediate', ['strength'], FARMER_WALK), 'carry');
+    assert.equal(method('advanced', ['lean'], SUITCASE_HOLD), 'carry');
+  });
+
+  test('the answer is one of the five methods and does not depend on the order of the goals', () => {
+    assert.equal(method('intermediate', ['strength', 'mass'], SQUAT_BB), method('intermediate', ['mass', 'strength'], SQUAT_BB));
+    for (const e of [SQUAT_BB, BENCH_BB, LEG_PRESS, INCLINE_DB, PULL_UP, CURL_DB, PLANK, FARMER_WALK]) {
+      assert.ok(['linear', 'top_backoff', 'double', 'duration', 'carry'].includes(method('intermediate', ['mass'], e)));
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// createTrack
+
+function startResult({ key = 'A0', templateId, weightKg, value, unit = 'kg', field = 'load', confidence = 'high' }) {
+  if (weightKg === null) {
+    return { key, templateId, status: 'no_history', strength: null, start: null };
+  }
+  return {
+    key, templateId, status: 'ok',
+    strength: { kind: 'load', source: 'own_history', flags: [] },
+    start: {
+      weightKg,
+      display: { value, unit, field, routineValue: value },
+      target: { anchorReps: 8, rir: 2 }, expectedReps: 10, fit: 'in_range', confidence, confidenceReasons: [], flags: [],
+      noteInstruction: null, hint: null,
+    },
+  };
+}
+
+function rxOf({ sets = 3, range, effort = [1, 2], topSet = null, backoff = null }) {
+  return {
+    load: null, sets, repRange: range, target: range[0], effort: { rirMin: effort[0], rirMax: effort[1] }, topSet, backoff,
+  };
+}
+
+function create({ trackId, slots = ['A0'], rx, start, grid, e, unit = 'kg', methodName }) {
+  const x = { trackId, slots, rx, start, grid, entry: e, unit, method: methodName };
+  const track = api('createTrack')(deepFreeze(clone(x)), R);
+  assertSchema('track', track, `createTrack(${trackId})`);
+  return track;
+}
+
+describe('createTrack: T1, a load from the strength module ([PRO 2.3] T1, 4.1)', () => {
+  test('a bench press at 70 kg: PROGRESSING, load 7000, shown 8-12, target 8, fresh counters', () => {
+    const track = create({
+      trackId: 'tr-79D0BB3A-1', slots: ['A1', 'C2'], rx: rxOf({ range: [8, 12] }), grid: GRID.BAR, e: BENCH_BB,
+      start: startResult({ key: 'A1', templateId: '79D0BB3A', weightKg: 70, value: 70 }), methodName: 'double',
+    });
+    assert.equal(track.trackId, 'tr-79D0BB3A-1');
+    assert.deepEqual(track.slots, ['A1', 'C2']);
+    assert.equal(track.templateId, '79D0BB3A');
+    assert.equal(track.templateType, 'weight_reps');
+    assert.equal(track.entryId, 'bench_press_barbell');
+    assert.equal(track.unit, 'kg');
+    assert.equal(track.method, 'double');
+    assert.equal(track.role, 'main');
+    assert.equal(track.state, 'PROGRESSING');
+    assert.equal(track.confidence, 'high');
+    assert.deepEqual(track.grid, GRID.BAR);
+    assert.equal(track.repsCap, 15);
+    assert.equal(track.rx.load, 7000);
+    assert.equal(track.rx.sets, 3);
+    assert.deepEqual(track.rx.repRange, [8, 12]);
+    assert.equal(track.rx.target, 8);
+    assert.deepEqual(track.rx.effort, { rirMin: 1, rirMax: 2 });
+    assert.deepEqual(track.base, { sets: 3, repRange: [8, 12], effort: { rirMin: 1, rirMax: 2 } });
+    assert.deepEqual(track.counters, ZERO_COUNTERS);
+    assert.equal(track.ceiling, null);
+    assert.equal(track.reentryAt, null);
+    assert.equal(track.blockBest, null);
+    assert.deepEqual(track.e1rmRecent, []);
+    assert.equal(track.pending, null);
+    assert.deepEqual(track.remediesTried, []);
+  });
+
+  test('a low-confidence estimate is still a load, not calibration ([PRO 8.1] fix 3)', () => {
+    const track = create({
+      trackId: 'tr-79D0BB3A-1', rx: rxOf({ range: [8, 12] }), grid: GRID.BAR, e: BENCH_BB,
+      start: startResult({ templateId: '79D0BB3A', weightKg: 40, value: 40, confidence: 'low' }), methodName: 'double',
+    });
+    assert.equal(track.state, 'PROGRESSING');
+    assert.equal(track.rx.load, 4000);
+    assert.equal(track.confidence, 'low');
+  });
+
+  test('E4: an 8 kg lateral raise shows 10-21 from the first session', () => {
+    const track = create({
+      trackId: 'tr-422B08F1-1', rx: rxOf({ range: [10, 15] }), grid: GRID.DB, e: LATERAL_DB,
+      start: startResult({ templateId: '422B08F1', weightKg: 8, value: 8, field: 'per_dumbbell' }), methodName: 'double',
+    });
+    assert.equal(track.rx.load, 800);
+    assert.deepEqual(track.rx.repRange, [10, 21]);
+    assert.equal(track.rx.target, 10);
+    assert.deepEqual(track.base.repRange, [10, 15]);
+    assert.equal(track.repsCap, 30);
+  });
+
+  test('E4: a 6 kg incline dumbbell press shows 8-15, inside C18 (coarse step), never 8-21', () => {
+    const track = create({
+      trackId: 'tr-07B38369-1', rx: rxOf({ range: [8, 12] }), grid: GRID.DB, e: INCLINE_DB,
+      start: startResult({ templateId: '07B38369', weightKg: 6, value: 6, field: 'per_dumbbell' }), methodName: 'double',
+    });
+    assert.deepEqual(track.rx.repRange, [8, 15]);
+  });
+
+  test('E14: a pound user at 55 lb per dumbbell gets load 5500 in the pound grid', () => {
+    const track = create({
+      trackId: 'tr-07B38369-1', rx: rxOf({ range: [8, 12] }), grid: GRID.LBDB, e: INCLINE_DB, unit: 'lb',
+      start: startResult({ templateId: '07B38369', weightKg: 24.947610018960187, value: 55, unit: 'lb', field: 'per_dumbbell' }),
+      methodName: 'double',
+    });
+    assert.equal(track.unit, 'lb');
+    assert.equal(track.rx.load, 5500);
+    assert.deepEqual(track.rx.repRange, [8, 12]);
+  });
+
+  test('a linear track keeps [R, R]: squat 3 x 5 at 60 kg', () => {
+    const track = create({
+      trackId: 'tr-D04AC939-1', rx: rxOf({ range: [5, 5], effort: [2, 3] }), grid: GRID.BAR, e: SQUAT_BB,
+      start: startResult({ templateId: 'D04AC939', weightKg: 60, value: 60 }), methodName: 'linear',
+    });
+    assert.equal(track.method, 'linear');
+    assert.equal(track.rx.load, 6000);
+    assert.deepEqual(track.rx.repRange, [5, 5]);
+    assert.equal(track.rx.target, 5);
+  });
+
+  // [PRO 2.9]: the back-off load follows the top load by the shared relation, floor(L x (60 + 2T + rirMin + rirMax) /
+  // (60 + bLo + bHi + bRirMin + bRirMax)), on the grid in the easier direction; the rules' back-off is 5-6 at RIR 2-3.
+  test('a top set keeps its own range and the back-off load follows it by the e1RM relation, floored to the grid', () => {
+    const track = create({
+      trackId: 'tr-C6272009-1',
+      rx: {
+        ...rxOf({ sets: 1, range: [3, 5], topSet: { repRange: [3, 5], target: 4 }, backoff: { sets: 3, repRange: [5, 6], load: null } }),
+        target: 4,
+      },
+      grid: GRID.BAR, e: entry('deadlift_barbell', { role: 'main', templateId: 'C6272009', pattern: 'hinge' }),
+      start: startResult({ templateId: 'C6272009', weightKg: 180, value: 180 }), methodName: 'top_backoff',
+    });
+    assert.equal(track.method, 'top_backoff');
+    assert.equal(track.rx.load, 18000);
+    assert.deepEqual(track.rx.repRange, [3, 5]);
+    assert.deepEqual(track.rx.topSet.repRange, [3, 5]);
+    // T 4 at RIR 1-2: floor(18000 x 71 / 76) = 16815, floored to the 2.5 kg bar grid: 167.5 kg.
+    assert.equal(track.rx.backoff.load, 16750);
+    assert.equal(track.rx.backoff.sets, 3);
+    assert.deepEqual(track.rx.backoff.repRange, [5, 6]);
+    assert.ok(!Object.hasOwn(track.rx.backoff, 'bp'), 'rx.backoff.bp is retired');
+  });
+});
+
+describe('createTrack: T2, no load ([PRO 2.3] T2)', () => {
+  test('no history: CALIBRATING with an empty load and the range [lo, hi]', () => {
+    const track = create({
+      trackId: 'tr-422B08F1-1', rx: rxOf({ range: [10, 15] }), grid: GRID.DB, e: LATERAL_DB,
+      start: startResult({ templateId: '422B08F1', weightKg: null }), methodName: 'double',
+    });
+    assert.equal(track.state, 'CALIBRATING');
+    assert.equal(track.rx.load, null);
+    assert.deepEqual(track.rx.repRange, [10, 15]);
+    assert.equal(track.rx.target, 10);
+    assert.equal(track.confidence, null);
+    assert.deepEqual(track.counters, ZERO_COUNTERS);
+  });
+
+  test('every created track satisfies the invariants of [PRO 2.3]: lo <= target <= top and a grid load', () => {
+    const cases = [
+      { e: BENCH_BB, grid: GRID.BAR, range: [8, 12], kg: 62.5, id: '79D0BB3A' },
+      { e: LATERAL_DB, grid: GRID.DB, range: [10, 15], kg: 12, id: '422B08F1' },
+      { e: INCLINE_DB, grid: GRID.DB, range: [8, 12], kg: 20, id: '07B38369' },
+      { e: LEG_PRESS, grid: GRID.STACK, range: [8, 12], kg: 100, id: 'C7973E0E' },
+    ];
+    for (const c of cases) {
+      const track = create({
+        trackId: `tr-${c.id}-1`, rx: rxOf({ range: c.range }), grid: c.grid, e: c.e,
+        start: startResult({ templateId: c.id, weightKg: c.kg, value: c.kg }), methodName: 'double',
+      });
+      const [lo, top] = track.rx.repRange;
+      assert.equal(lo, c.range[0]);
+      assert.ok(top >= c.range[1] && top <= track.repsCap, `${c.id}: top ${top}`);
+      assert.ok(lo <= track.rx.target && track.rx.target <= top, `${c.id}: target`);
+      if (c.grid.kind === 'list') assert.ok(c.grid.loads.includes(track.rx.load), `${c.id}: list grid load`);
+      else assert.equal((track.rx.load - c.grid.base) % c.grid.step, 0, `${c.id}: linear grid load`);
+    }
+  });
+});

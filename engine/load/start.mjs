@@ -1,0 +1,1358 @@
+import { fail } from '../util/errors.mjs';
+import { day as dayOfIso, isoDay } from '../util/time.mjs';
+import { aboveG, belowG, ceilG, cToKg, floorG, fromC, gridFor, hevyShows } from './grid.mjs';
+import { estimateStrength, gapDiscount, isOlderAdult, refKey } from './estimate.mjs';
+import {
+  accountUnit,
+  bodyweightLookup,
+  bodyweightNow,
+  isWorkingSet,
+  loadClassOfHevyEquipment,
+  loggedWeights,
+  readMeasurements,
+  readSideType,
+  readWorkouts,
+  rirFromRpe,
+  scoreSessions,
+  setRef,
+  voteDumbbellConvention,
+  voteList,
+  voteUnit,
+} from './history.mjs';
+
+/**
+ * Steps H to K of strength-and-starting-load.md and its other paths (capacity, holds, carries, nominal loads): the
+ * source of the estimate, the target load, the field, unit, rounding and storage, the expected reps, the fit and the
+ * week-one note instruction, one result per prescription. Pure: `asOf` is the only clock.
+ */
+
+/** @typedef {import('../rules/load.mjs').Rules} Rules */
+
+const RANK = ['beginner', 'returning', 'intermediate', 'advanced'];
+const CAUTIOUS_LEVELS = new Set(['beginner', 'returning', 'unknown']);
+const TIER_NAMES = ['low', 'medium', 'high'];
+const LOW = 0;
+const MEDIUM = 1;
+const HIGH = 2;
+const LOAD_KIND = Object.freeze({ weight_reps: 'external', bodyweight_weighted: 'added', bodyweight_assisted: 'assistance' });
+const MACHINE_CLASSES = new Set(['machine', 'plate_loaded', 'smith']);
+const BAR_CLASSES = new Set(['barbell', 'ez_bar']);
+const DUMBBELL_CLASS = 'dumbbell';
+const NO_LOAD_CLASS = 'none';
+const SOURCE_ORDER = { variant: 0, related: 1, reported: 2 };
+// [STR J4] and [STR K1] compare against x ± 1e-9 in the display unit.
+const EPSILON = 1e-9;
+const RPE_TOP = 10;
+const KG = 'kg';
+const LB = 'lb';
+const SECONDS = 's';
+
+/**
+ * Experience for loading [STR 2.14]: the most conservative of the stated level, the history's apparent level and
+ * `returning` when the latest workout of any kind lies more than `startingLoad.returningAfterDays` before the date,
+ * ranked beginner < returning < intermediate < advanced; none present is `unknown` (treated as cautious). When the
+ * stated and apparent levels differ, the note names both and the one used (§7).
+ * @param {{stated?: string | null, apparent?: string | null, daysSinceLastWorkout?: number | null}} x
+ * @param {Rules} R
+ * @returns {{level: 'beginner' | 'returning' | 'intermediate' | 'advanced' | 'unknown', note: string | null}}
+ */
+export function experienceForLoading(x, R) {
+  const stated = RANK.includes(x?.stated) ? x.stated : null;
+  const apparent = RANK.includes(x?.apparent) ? x.apparent : null;
+  const days = x?.daysSinceLastWorkout;
+  const byGap = typeof days === 'number' && Number.isFinite(days) && days > R.get('startingLoad.returningAfterDays') ? 'returning' : null;
+  const present = [stated, apparent, byGap].filter((level) => level !== null);
+  if (present.length === 0) return { level: 'unknown', note: null };
+  const level = present.reduce((a, b) => (RANK.indexOf(b) < RANK.indexOf(a) ? b : a));
+  if (stated === null || apparent === null || stated === apparent) return { level, note: null };
+  const why = level !== stated && level !== apparent ? ` (no workout for ${days} days)` : '';
+  return {
+    level,
+    note: `Stated experience is ${stated} and the history reads ${apparent}; starting loads use the more conservative: ${level}${why}.`,
+  };
+}
+
+/**
+ * Starting loads [STR 2.9 to 2.13, 4.2]: one result per prescription, in input order, each with its `key`.
+ *
+ * A result is `{key, templateId, status, strength, start}`, plus `needs` (`bodyweight` or `dumbbell_convention`) and
+ * `fallback` (the `find_working_weight` instruction for an unanswered question) when the status is `needs_input`.
+ * `status` is `ok`, `no_history`, `needs_input`, `no_load_model`, `not_applicable`, `excluded_type` or `unsupported`;
+ * the last three have `strength` and `start` null. `strength` describes the estimate and its basis (`kind` `load`,
+ * `capacity`, `hold`, `carry` or `nominal`; `source` `own_history`, `variant`, `related`, `reported` or null when
+ * there is none); its `flags` are the history's (`future_session`, `possible_typo`, `no_usable_weights`,
+ * `stale_history`, `all_sets_set_aside`, `logged_below_bar`). For a variant or related source, `basisSet` and
+ * `sessionScores` are the source's. `setAside` (sets the typo guard set aside) and `possibleTypos` (two sessions in
+ * dispute: the sets each would lose if the other were real; the user answers with `keepSets` naming a set of the real
+ * session, or `excludeSets` naming every listed set of the wrong one) list the exercise's own sets, also when nothing
+ * could be estimated, then a variant or related source's. `needs_input` is returned when the exercise's own sets, or
+ * failing any other estimate a source or reported lift, lack body weight or the dumbbell convention; own sets that lack
+ * one are asked about before any source is used. `start` is the week-one prescription: `weightKg` (what goes into
+ * the routine set's `weight_kg`, null when empty), `display` (`{value, unit, field, routineValue}` in the exercise's
+ * unit), `target`, `rawDisplay`, `targetDisplay`, `lossPct` (percent), `margins`, `expectedReps`, `fit`, `nextUp`,
+ * `experienceUsed`, `experienceNote`, `confidence` (null when there is no estimate), `confidenceReasons`, `flags`
+ * (`jump_cap`, `bodyweight_exceeds_target`, `assistance_not_needed`, `assistance_exceeds_equipment`,
+ * `rounded_up_to_minimum`, `below_equipment_minimum`, `large_rounding_loss`, `unit_differs_from_account`,
+ * `unit_differs_from_history`), `noteInstruction` and `hint`; holds add `durationSeconds`, carries `distanceMeters`
+ * and `durationSeconds`, capacity `repCapacityWeekOne`.
+ * @param {object} input the StartingLoadInput of [STR 4.1] (`buildStrengthInput`); workouts may be in Hevy's shape or
+ *   the cache's NWorkout shape; only `orderKnown: true` enables the RIR rules that need set order (a missing flag
+ *   reads as false, the cautious reading); `profile.olderAdult` may be null, and is then derived from `profile.population`;
+ *   `profile.unitByTemplate` holds units the user confirmed per template; the optional `wholeHistory`
+ *   (`{lastWorkoutDate, patternLastTrained}`) adds the latest workout of any kind and the movement patterns trained
+ *   recently when `workouts` holds only the relevant templates' workouts
+ * @param {Rules} R
+ * @returns {object[]}
+ * @throws {import('../util/errors.mjs').EngineError} ASOF_MISSING (no hidden clock); INVALID_PRESCRIPTION (a
+ *   prescription without a template, a rep range whose start is above its end or below 1, or a loaded or rep-based
+ *   prescription without a rep range); GRID_INVALID (a malformed equipment answer)
+ */
+export function startingLoads(input, R) {
+  const ctx = contextOf(input, R);
+  const jobs = ctx.prescriptions.map((rx) => ({ rx, kind: kindOf(rx.templateId, ctx) }));
+  for (const { rx, kind } of jobs) {
+    if ((kind.path === 'load' || kind.path === 'capacity' || kind.path === 'nominal') && rx.range === null) {
+      fail('INVALID_PRESCRIPTION', `Prescription ${labelOf(rx)} (template ${rx.templateId}) needs a rep range for its starting load.`, {
+        key: rx.key,
+      });
+    }
+  }
+  return jobs.map(({ rx, kind }) => resultFor(rx, kind, ctx, R));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The input
+
+function contextOf(input, R) {
+  const asOf = isObject(input) ? input.asOf : undefined;
+  const asOfDay = typeof asOf === 'string' ? dayOfIso(asOf) : NaN;
+  if (!Number.isFinite(asOfDay)) {
+    fail('ASOF_MISSING', 'Starting loads need asOf, the date they are for (YYYY-MM-DD); there is no hidden clock.');
+  }
+  const prescriptions = checkedPrescriptions(input.prescriptions);
+  const profile = isObject(input.profile) ? input.profile : {};
+  const overrides = isObject(input.overrides) ? input.overrides : {};
+  const database = isObject(input.database) ? input.database : {};
+  const aliasOf = new Map();
+  for (const t of Object.keys(database).sort()) {
+    for (const alias of strings(database[t]?.aliases)) {
+      if (!Object.hasOwn(database, alias) && !aliasOf.has(alias)) aliasOf.set(alias, t);
+    }
+  }
+  const measurements = readMeasurements(input.bodyMeasurements);
+  const bwNow = bodyweightNow(measurements, asOfDay, profile.bodyweightNowKg);
+  const ctx = {
+    asOf,
+    asOfDay,
+    prescriptions,
+    templates: isObject(input.templates) ? input.templates : {},
+    database,
+    aliasOf,
+    workouts: readWorkouts(input.workouts),
+    excludeWorkouts: new Set(strings(overrides.excludeWorkoutIds)),
+    excludeSets: new Set(refsOf(overrides.excludeSets).map(refKey)),
+    keepSets: new Set(refsOf(overrides.keepSets).map(refKey)),
+    orderKnown: input.orderKnown === true,
+    accountUnit: accountUnit(input.account?.weightUnit),
+    equipment: isObject(profile.equipment) ? profile.equipment : {},
+    gymChanged: profile.gymChanged === true,
+    unitByTemplate: isObject(profile.unitByTemplate) ? profile.unitByTemplate : {},
+    olderAdult: typeof profile.olderAdult === 'boolean'
+      ? profile.olderAdult
+      : isOlderAdult(isObject(profile.population) ? profile.population : null, R),
+    bwNow,
+    bwOn: bodyweightLookup(measurements, bwNow),
+    knownLifts: Array.isArray(input.knownLifts) ? input.knownLifts.filter(isObject) : [],
+    wholeHistory: isObject(input.wholeHistory) ? input.wholeHistory : {},
+    memo: new Map(),
+  };
+  ctx.experience = experienceForLoading(
+    { stated: profile.experienceStated ?? null, apparent: profile.experienceApparent ?? null, daysSinceLastWorkout: daysSinceLastWorkout(ctx) },
+    R,
+  );
+  ctx.recentPatterns = recentPatterns(ctx, R);
+  ctx.convention = dumbbellConvention(profile.dumbbellConvention, ctx, R);
+  return ctx;
+}
+
+function checkedPrescriptions(list) {
+  if (!Array.isArray(list)) fail('INVALID_PRESCRIPTION', 'The strength input needs a list of prescriptions.');
+  return list.map((rx, index) => {
+    if (!isObject(rx)) fail('INVALID_PRESCRIPTION', `Prescription ${index} is not an object.`, { index });
+    const out = {
+      key: rx.key ?? null,
+      index,
+      templateId: rx.templateId,
+      sets: rx.sets ?? null,
+      range: rangeOf(rx.repRange, rx.reps),
+      rir: pairOf(rx.rir, 'min', 'max') ?? pairOf(rx.effort, 'rirMin', 'rirMax'),
+      rpe: pairOf(rx.rpe, 'min', 'max'),
+      durationSeconds: positiveOrNull(rx.durationSeconds),
+      distanceMeters: positiveOrNull(rx.distanceMeters),
+    };
+    const label = labelOf(out);
+    if (typeof out.templateId !== 'string' || out.templateId === '') {
+      fail('INVALID_PRESCRIPTION', `Prescription ${label} names no template.`, { key: out.key, index });
+    }
+    if (out.range !== null) {
+      const { start, end } = out.range;
+      if (!Number.isInteger(start) || !Number.isInteger(end)) {
+        fail('INVALID_PRESCRIPTION', `Prescription ${label} has a rep range of ${start} to ${end}; both ends must be whole numbers.`, { key: out.key, index });
+      }
+      if (start < 1) fail('INVALID_PRESCRIPTION', `Prescription ${label} has a rep range starting at ${start}; it must start at 1 or more.`, { key: out.key, index });
+      if (start > end) fail('INVALID_PRESCRIPTION', `Prescription ${label} has a rep range starting at ${start}, above its end ${end}.`, { key: out.key, index });
+    }
+    return out;
+  });
+}
+
+function rangeOf(range, reps) {
+  if (Array.isArray(range) && range.length === 2) return { start: range[0], end: range[1] };
+  if (isObject(range)) return { start: range.start, end: range.end };
+  if (typeof reps === 'number') return { start: reps, end: reps };
+  return null;
+}
+
+function pairOf(value, lo, hi) {
+  if (Array.isArray(value) && value.length === 2) return { min: finiteOrNull(value[0]), max: finiteOrNull(value[1]) };
+  if (isObject(value)) return { min: finiteOrNull(value[lo]), max: finiteOrNull(value[hi]) };
+  return null;
+}
+
+function labelOf(rx) {
+  return rx.key === null || rx.key === undefined ? String(rx.index) : JSON.stringify(rx.key);
+}
+
+// [STR 2.14]: days since the latest workout of any kind, from the workouts given and `wholeHistory.lastWorkoutDate`.
+function daysSinceLastWorkout(ctx) {
+  let last = null;
+  for (const w of ctx.workouts) {
+    if (w.day <= ctx.asOfDay && !ctx.excludeWorkouts.has(w.id)) last = last === null ? w.day : Math.max(last, w.day);
+  }
+  const recorded = typeof ctx.wholeHistory.lastWorkoutDate === 'string' ? dayOfIso(ctx.wholeHistory.lastWorkoutDate) : NaN;
+  if (Number.isFinite(recorded) && recorded <= ctx.asOfDay) last = last === null ? recorded : Math.max(last, recorded);
+  return last === null ? null : ctx.asOfDay - last;
+}
+
+// [STR 2.7]: the database movement patterns trained within startingLoad.patternActive.days of the date, from the
+// workouts given and `wholeHistory.patternLastTrained`.
+function recentPatterns(ctx, R) {
+  const days = R.get('startingLoad.patternActive').days;
+  const out = new Set();
+  for (const w of ctx.workouts) {
+    const age = ctx.asOfDay - w.day;
+    if (age < 0 || age > days || ctx.excludeWorkouts.has(w.id)) continue;
+    for (const x of w.exercises) {
+      if (x.templateId === null) continue;
+      const row = databaseRowOf(x.templateId, ctx);
+      if (row === null || row.confirmedOverride === true || typeof row.movementPattern !== 'string') continue;
+      if (x.sets.some((s) => isWorkingSet(s) && !ctx.excludeSets.has(refKey(setRef(w, x, s))))) out.add(row.movementPattern);
+    }
+  }
+  const recorded = isObject(ctx.wholeHistory.patternLastTrained) ? ctx.wholeHistory.patternLastTrained : {};
+  for (const pattern of Object.keys(recorded)) {
+    const age = typeof recorded[pattern] === 'string' ? ctx.asOfDay - dayOfIso(recorded[pattern]) : NaN;
+    if (age >= 0 && age <= days) out.add(pattern);
+  }
+  return out;
+}
+
+// [STR 2.15]: the stated convention, else the vote over the two-implement dumbbell exercises of the last 365 days.
+function dumbbellConvention(stated, ctx, R) {
+  if (stated === 'per_dumbbell' || stated === 'pair_total') return stated;
+  const lbPerKg = R.get('startingLoad.lbPerKg');
+  const values = [];
+  for (const t of Object.keys(ctx.database).sort()) {
+    const row = rowFor(t, ctx);
+    if (row.implements !== 2 || loadClassOf(readSideType(ownValue(ctx.templates, t)?.type), row) !== DUMBBELL_CLASS) continue;
+    const weights = loggedWeights(ctx.workouts, templatesOf(t, ctx), ctx.asOfDay, ctx);
+    if (weights.length === 0) continue;
+    const unit = confirmedUnit(t, ctx) ?? voteUnit(weights, R) ?? ctx.accountUnit;
+    const answer = ctx.equipment[DUMBBELL_CLASS];
+    const grid = gridFor(DUMBBELL_CLASS, unit, isObject(answer) && answer.unit === unit ? { [DUMBBELL_CLASS]: answer } : null, R);
+    for (const w of weights) {
+      const value = unit === LB ? w * lbPerKg : w;
+      values.push({ value, unit, list: voteList(grid, value) });
+    }
+  }
+  return voteDumbbellConvention(values, R);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Templates, rows and paths
+
+function kindOf(t, ctx) {
+  const template = ownValue(ctx.templates, t);
+  const type = readSideType(template?.type);
+  const row = rowFor(t, ctx);
+  return { ...pathOf(type, row), type, row, loadClass: loadClassOf(type, row) };
+}
+
+// [STR 2.3]: the path of a read-side type (D-015); a nominal database entry overrides a loaded type.
+function pathOf(type, row) {
+  if (type === null) return { status: 'unsupported' };
+  if (Object.hasOwn(LOAD_KIND, type) && row.loadModel === 'nominal') return { path: 'nominal', loadKind: LOAD_KIND[type] };
+  switch (type) {
+    case 'weight_reps':
+      return { path: 'load', loadKind: 'external' };
+    case 'bodyweight_weighted':
+      return { path: 'load', loadKind: 'added', needsFraction: true };
+    case 'bodyweight_assisted':
+      return { path: 'load', loadKind: 'assistance', needsFraction: true };
+    case 'reps_only':
+      return { path: 'capacity', loadKind: null, needsFraction: true };
+    case 'duration':
+      return row.durationKind === 'hold' ? { path: 'hold', loadKind: null } : { status: 'not_applicable' };
+    case 'short_distance_weight':
+      return { path: 'carry', loadKind: 'external', proving: 'distanceMeters' };
+    case 'weight_duration':
+      return { path: 'carry', loadKind: 'external', proving: 'durationSeconds' };
+    case 'distance_duration':
+      return { status: 'not_applicable' };
+    case 'floors_duration':
+    case 'steps_duration':
+      return { status: 'excluded_type' };
+    default:
+      return { status: 'unsupported' };
+  }
+}
+
+// [TAX T6]: the type first, then the row's load class.
+function loadClassOf(type, row) {
+  if (type === 'reps_only' || type === 'duration') return NO_LOAD_CLASS;
+  if (type === 'bodyweight_weighted') return 'added_load';
+  if (type === 'bodyweight_assisted') return 'assistance';
+  return typeof row.loadClass === 'string' ? row.loadClass : NO_LOAD_CLASS;
+}
+
+function databaseRowOf(t, ctx) {
+  const canonical = ctx.aliasOf.get(t) ?? t;
+  const row = ownValue(ctx.database, canonical);
+  return isObject(row) ? row : null;
+}
+
+function rowFor(t, ctx) {
+  const row = databaseRowOf(t, ctx);
+  if (row === null) {
+    return {
+      loadClass: loadClassOfHevyEquipment(ownValue(ctx.templates, t)?.equipment),
+      implements: 1,
+      bodyweightFraction: null,
+      movementPattern: null,
+      loadModel: 'standard',
+      durationKind: null,
+      aliases: [],
+      proxies: [],
+      confirmedOverride: false,
+    };
+  }
+  return {
+    loadClass: typeof row.loadClass === 'string' ? row.loadClass : loadClassOfHevyEquipment(ownValue(ctx.templates, t)?.equipment),
+    implements: row.implements === 2 ? 2 : 1,
+    bodyweightFraction: positiveOrNull(row.bodyweightFraction),
+    movementPattern: typeof row.movementPattern === 'string' ? row.movementPattern : null,
+    loadModel: row.loadModel === 'nominal' ? 'nominal' : 'standard',
+    durationKind: typeof row.durationKind === 'string' ? row.durationKind : null,
+    aliases: strings(row.aliases),
+    proxies: (Array.isArray(row.proxies) ? row.proxies : []).filter(
+      (p) => isObject(p) && typeof p.templateId === 'string' && (p.kind === 'variant' || p.kind === 'related') && positiveOrNull(p.ratio) !== null,
+    ),
+    confirmedOverride: row.confirmedOverride === true,
+  };
+}
+
+function templatesOf(t, ctx) {
+  const canonical = ctx.aliasOf.get(t) ?? t;
+  const row = ownValue(ctx.database, canonical);
+  return new Set([t, canonical, ...strings(isObject(row) ? row.aliases : [])]);
+}
+
+function confirmedUnit(t, ctx) {
+  const unit = ownValue(ctx.unitByTemplate, t);
+  return unit === KG || unit === LB ? unit : null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Estimates of one template (steps A to G), memoised per call
+
+function ownEstimate(t, mode, ctx, R) {
+  const key = JSON.stringify([t, mode.path, mode.loadKind ?? null, mode.proving ?? null]);
+  if (ctx.memo.has(key)) return ctx.memo.get(key);
+  const row = rowFor(t, ctx);
+  const spec = {
+    templates: templatesOf(t, ctx),
+    path: mode.path,
+    loadKind: mode.loadKind ?? null,
+    implements: row.implements,
+    convention: ctx.convention,
+    fraction: row.bodyweightFraction,
+    bodyweightOn: ctx.bwOn,
+    orderKnown: ctx.orderKnown,
+    asOfDay: ctx.asOfDay,
+    excludeWorkouts: ctx.excludeWorkouts,
+    excludeSets: ctx.excludeSets,
+    proving: mode.proving ?? null,
+  };
+  const collected = scoreSessions(ctx.workouts, spec, R);
+  const est = estimateStrength(
+    collected.sessions,
+    {
+      asOf: ctx.asOf,
+      path: mode.path,
+      lastTrainedDay: collected.lastTrainedDay,
+      patternTrainedRecently: row.movementPattern !== null && ctx.recentPatterns.has(row.movementPattern),
+      olderAdult: ctx.olderAdult,
+      keepSets: ctx.keepSets,
+    },
+    R,
+  );
+  const flags = [...est.flags];
+  if (collected.future) flags.push('future_session');
+  if (collected.sessions.length === 0 && collected.rejectedWeight && (mode.path === 'load' || mode.path === 'carry')) {
+    flags.push('no_usable_weights');
+  }
+  const out = { row, collected, est, flags: uniqueSorted(flags) };
+  ctx.memo.set(key, out);
+  return out;
+}
+
+// A template's estimate as a load source of step H: a reps_only template scores as a load set at f x BW(day). The
+// inputs its sets lacked (body weight, the dumbbell convention) go into `blocked`.
+function sourceLoadEstimate(t, ctx, R, blocked) {
+  const type = readSideType(ownValue(ctx.templates, t)?.type);
+  const row = rowFor(t, ctx);
+  if (type === null || row.loadModel === 'nominal') return null;
+  const loadKind = type === 'reps_only' ? 'bodyweight' : (LOAD_KIND[type] ?? null);
+  if (loadKind === null) return null;
+  if (loadKind !== 'external' && row.bodyweightFraction === null) return null;
+  const own = ownEstimate(t, { path: 'load', loadKind }, ctx, R);
+  if (lacksInput(own)) for (const need of own.collected.needs) blocked.add(need);
+  return own.est.status === 'ok' && own.est.tier >= MEDIUM ? own : null;
+}
+
+// [STR 2.9]: the template's own sets exist but none is usable without an answer (body weight, the dumbbell convention).
+function lacksInput(own) {
+  return own.collected.sessions.length === 0 && own.collected.needs.length > 0;
+}
+
+function ownCandidate(own) {
+  const est = own.est;
+  return {
+    source: 'own_history',
+    from: null,
+    ratio: null,
+    est,
+    value: est.value,
+    valueAtLast: est.valueAtLast,
+    heaviest: est.heaviestRecent,
+    tier: est.tier,
+    reasons: [...est.confidenceReasons],
+    marginKind: null,
+    margin: 0,
+    sourceFlags: [],
+    reported: null,
+  };
+}
+
+// [STR 2.9] items 1, 2 and 4, as load estimates on the system scale; `toTarget` converts them for a capacity target and
+// returns null when body weight is unknown. Sources rejected only for a missing input add it to `blocked`.
+function sourceCandidates(t, kind, ctx, R, blocked, toTarget = (value) => value) {
+  const margins = R.get('startingLoad.margins');
+  const own = templatesOf(t, ctx);
+  const out = [];
+  const add = (src, ratio, variant) => {
+    if (own.has(src)) return;
+    const source = sourceLoadEstimate(src, ctx, R, blocked);
+    if (source === null) return;
+    const value = toTarget(source.est.value * ratio);
+    const valueAtLast = toTarget(source.est.valueAtLast * ratio);
+    if (value === null || valueAtLast === null) {
+      blocked.add('bodyweight');
+      return;
+    }
+    out.push({
+      source: variant ? 'variant' : 'related',
+      from: src,
+      ratio,
+      est: source.est,
+      value,
+      valueAtLast,
+      heaviest: source.est.heaviestRecent === null ? null : source.est.heaviestRecent * ratio,
+      tier: variant ? Math.min(MEDIUM, source.est.tier) : LOW,
+      reasons: [...source.est.confidenceReasons, variant ? 'variant_source' : 'related_source'],
+      marginKind: variant ? 'variant' : 'related',
+      margin: variant ? margins.variant : margins.related,
+      sourceFlags: source.flags,
+      reported: null,
+    });
+  };
+  for (const proxy of kind.row.proxies) add(proxy.templateId, proxy.ratio, proxy.kind === 'variant');
+  if (kind.row.movementPattern !== null) {
+    for (const u of Object.keys(ctx.database).sort()) {
+      const row = rowFor(u, ctx);
+      if (!row.confirmedOverride || row.movementPattern !== kind.row.movementPattern) continue;
+      if (loadClassOf(readSideType(ownValue(ctx.templates, u)?.type), row) !== kind.loadClass) continue;
+      add(u, 1, false);
+    }
+  }
+  return out;
+}
+
+// [STR 2.9] item 3: each reported lift of the template, one set dated `date ?? asOf`. A lift rejected only for a
+// missing input (body weight, the dumbbell convention) adds it to `blocked`.
+function reportedCandidates(t, kind, mode, ctx, R, blocked) {
+  const limits = R.get('startingLoad.limits');
+  const divisor = R.get('strengthModel.epleyDivisor');
+  const margin = R.get('startingLoad.margins').reported;
+  const own = templatesOf(t, ctx);
+  const out = [];
+  for (const lift of ctx.knownLifts) {
+    if (typeof lift.templateId !== 'string' || !own.has(lift.templateId)) continue;
+    const reps = lift.reps;
+    const maxReps = mode === 'capacity' ? limits.maxRepsForCapacity : limits.maxRepsForLoad;
+    if (!Number.isInteger(reps) || reps < 1 || reps > maxReps) continue;
+    const liftDay = typeof lift.date === 'string' ? dayOfIso(lift.date) : ctx.asOfDay;
+    if (!Number.isFinite(liftDay) || liftDay > ctx.asOfDay) continue;
+    const gapDays = ctx.asOfDay - liftDay;
+    const pattern = kind.row.movementPattern;
+    const d = gapDiscount(gapDays, pattern !== null && ctx.recentPatterns.has(pattern), ctx.olderAdult, R);
+    if (d === null) continue;
+    const fromRpe = rirFromRpe(lift.rpe, R);
+    const rir = fromRpe ?? R.get('startingLoad.rir').noEvidence;
+    let valueAtLast;
+    let value;
+    let heaviest = null;
+    if (mode === 'capacity') {
+      valueAtLast = reps + rir;
+      value = (divisor + valueAtLast) * (1 - d) - divisor;
+    } else {
+      const { S, need } = reportedLoad(lift.weightKg, kind, ctx.bwOn(liftDay), ctx, limits);
+      if (need !== null) blocked.add(need);
+      if (S === null) continue;
+      valueAtLast = S * (1 + (reps + rir) / divisor);
+      value = valueAtLast * (1 - d);
+      heaviest = S;
+    }
+    out.push({
+      source: 'reported',
+      from: null,
+      ratio: null,
+      est: null,
+      value,
+      valueAtLast,
+      heaviest,
+      tier: LOW,
+      reasons: ['reported_lift'],
+      marginKind: 'reported',
+      margin,
+      sourceFlags: [],
+      reported: {
+        date: isoDay(liftDay),
+        weightKg: finiteOrNull(lift.weightKg),
+        reps,
+        rpe: finiteOrNull(lift.rpe),
+        rir,
+        rirSource: fromRpe === null ? 'assumed' : 'rpe',
+        d,
+        gapDays,
+        day: liftDay,
+      },
+    });
+  }
+  return out;
+}
+
+// The system load S of a reported lift [STR 2.3], or the input it lacks.
+function reportedLoad(weightKg, kind, bw, ctx, limits) {
+  const none = { S: null, need: null };
+  const w = finiteOrNull(weightKg);
+  const f = kind.row.bodyweightFraction;
+  if (kind.loadKind === 'external') {
+    if (w === null || w <= 0 || w > limits.maxPlausibleLoadKg) return none;
+    if (kind.row.implements !== 2 || ctx.convention === 'per_dumbbell') return { S: w, need: null };
+    return ctx.convention === 'pair_total' ? { S: w / 2, need: null } : { S: null, need: 'dumbbell_convention' };
+  }
+  if (f === null) return none;
+  if (kind.loadKind === 'added') {
+    const added = w ?? 0;
+    if (added < 0 || added > limits.maxPlausibleLoadKg) return none;
+    return bw === null ? { S: null, need: 'bodyweight' } : { S: f * bw + added, need: null };
+  }
+  if (w === null || w < 0 || w > limits.maxPlausibleLoadKg) return none;
+  if (bw === null) return { S: null, need: 'bodyweight' };
+  const S = f * bw - w;
+  return S > 0 ? { S, need: null } : none;
+}
+
+function bestCandidate(candidates, measure) {
+  const ranked = candidates
+    .map((c) => ({ c, m: measure(c) }))
+    .sort(
+      (a, b) =>
+        b.c.tier - a.c.tier ||
+        a.m - b.m ||
+        (SOURCE_ORDER[a.c.source] ?? 9) - (SOURCE_ORDER[b.c.source] ?? 9) ||
+        compareText(a.c.from, b.c.from),
+    );
+  return ranked.length > 0 ? ranked[0].c : null;
+}
+
+// [STR 2.9]: own history when usable (a reported lift only when it gives a lower target), else the best source.
+function chooseCandidate(own, candidatesWhenNone, reported, measure) {
+  if (own.est.status === 'ok') {
+    let chosen = ownCandidate(own);
+    let best = measure(chosen);
+    for (const c of reported) {
+      const m = measure(c);
+      if (m < best) {
+        chosen = c;
+        best = m;
+      }
+    }
+    return chosen;
+  }
+  return bestCandidate([...candidatesWhenNone, ...reported], measure);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Results
+
+function resultFor(rx, kind, ctx, R) {
+  const base = { key: rx.key, templateId: rx.templateId };
+  if (kind.status !== undefined) return { ...base, status: kind.status, strength: null, start: null };
+  const info = targetInfo(rx, R);
+  if (kind.needsFraction === true && kind.row.bodyweightFraction === null) {
+    return { ...base, status: 'no_load_model', strength: null, start: emptyStart(info, ctx, null, findInstruction(info), []) };
+  }
+  switch (kind.path) {
+    case 'nominal':
+      return nominalResult(base, rx, kind, info, ctx, R);
+    case 'capacity':
+      return capacityResult(base, rx, kind, info, ctx, R);
+    case 'hold':
+      return holdResult(base, rx, kind, ctx, R);
+    case 'carry':
+      return carryResult(base, rx, kind, info, ctx, R);
+    default:
+      return loadResult(base, rx, kind, info, ctx, R);
+  }
+}
+
+// [STR 2.15, 2.3]: own sets that need the dumbbell convention or body weight are asked about before any other source
+// is looked at, since the user's own history is the better source and the routine value depends on the answer.
+function loadResult(base, rx, kind, info, ctx, R) {
+  const own = ownEstimate(rx.templateId, { path: 'load', loadKind: kind.loadKind }, ctx, R);
+  const unitInfo = unitFor(rx.templateId, kind.loadClass, ctx, R);
+  const field = fieldOf(kind);
+  const display = { unit: unitInfo.unit, field };
+  if (lacksInput(own)) return noEstimate(base, 'load', own, info, ctx, display, unitInfo.flags);
+  const measure = (c) => loadTarget(c, info, ctx, R).T;
+  const blocked = new Set();
+  const reported = reportedCandidates(rx.templateId, kind, 'load', ctx, R, blocked);
+  const sources = own.est.status === 'ok' ? [] : sourceCandidates(rx.templateId, kind, ctx, R, blocked);
+  const chosen = chooseCandidate(own, sources, reported, measure);
+  if (chosen === null) return noEstimate(base, 'load', own, info, ctx, display, unitInfo.flags, blocked);
+  const strength = loadStrength(chosen, own, kind, unitInfo.unit, ctx, R);
+  if (kind.loadKind !== 'external' && ctx.bwNow === null) {
+    const fallback = findInstruction(info);
+    return {
+      ...base,
+      status: 'needs_input',
+      needs: 'bodyweight',
+      fallback,
+      strength,
+      start: emptyStart(info, ctx, display, fallback, unitInfo.flags),
+    };
+  }
+  return { ...base, status: 'ok', strength, start: loadStart(chosen, info, kind, unitInfo, ctx, R) };
+}
+
+function loadTarget(c, info, ctx, R) {
+  const divisor = R.get('strengthModel.epleyDivisor');
+  const raw = (c.value * divisor) / (divisor + info.start + info.rirT);
+  const mCal = calibrationMargin(ctx, R);
+  const beforeCap = raw * (1 - mCal) * (1 - c.margin);
+  const cap = c.heaviest === null ? Infinity : R.get('startingLoad.jumpCap') * c.heaviest;
+  return { raw, T: Math.min(beforeCap, cap), capped: beforeCap > cap, mCal };
+}
+
+// Steps J and K [STR 2.11, 2.12] for a load path.
+function loadStart(c, info, kind, unitInfo, ctx, R) {
+  const divisor = R.get('strengthModel.epleyDivisor');
+  const weekOne = R.get('startingLoad.weekOne');
+  const { unit } = unitInfo;
+  const toUnit = unitConverter(unit, R);
+  const tg = loadTarget(c, info, ctx, R);
+  const flags = [...unitInfo.flags];
+  if (tg.capped) flags.push('jump_cap');
+  const grid = kind.loadClass === NO_LOAD_CLASS ? null : gridFor(kind.loadClass, unit, ctx.equipment, R);
+  const bodyPart = kind.loadKind === 'external' ? 0 : kind.row.bodyweightFraction * ctx.bwNow;
+  let v = tg.T;
+  if (kind.loadKind === 'added') {
+    v = tg.T - bodyPart;
+    if (v < 0) {
+      v = 0;
+      flags.push('bodyweight_exceeds_target');
+    }
+  } else if (kind.loadKind === 'assistance') {
+    v = bodyPart - tg.T;
+    if (v <= 0) {
+      v = 0;
+      flags.push('assistance_not_needed');
+    }
+  }
+  let C = null;
+  if (grid !== null) {
+    const x = toUnit(v) * 100;
+    if (kind.loadKind === 'external') {
+      C = floorG(grid, x);
+      if (C === null) {
+        const lowest = lowestC(grid);
+        if (lowest / 100 <= toUnit(tg.raw) + EPSILON) {
+          C = lowest;
+          flags.push('rounded_up_to_minimum');
+        } else {
+          flags.push('below_equipment_minimum');
+        }
+      }
+    } else if (kind.loadKind === 'added') {
+      C = floorG(grid, x) ?? 0;
+    } else {
+      C = ceilG(grid, x);
+      if (C === null) flags.push('assistance_exceeds_equipment');
+    }
+  }
+  const field = fieldOf(kind);
+  let hint = null;
+  if (C !== null && ctx.gymChanged && MACHINE_CLASSES.has(kind.loadClass)) {
+    const value = fromC(C);
+    hint = { kind: 'previous_gym', value, unit, field, text: `about ${value} ${unit} on your previous machine` };
+    C = null;
+  }
+  const margins = marginsOf(tg.mCal, c);
+  const tier = c.tier;
+  const target = { anchorReps: info.start, rir: info.rirT };
+  const rawDisplay = round4(toUnit(tg.raw));
+  const targetDisplay = round4(toUnit(tg.T));
+  if (C === null) {
+    return {
+      weightKg: null,
+      display: { value: null, unit, field, routineValue: null },
+      target,
+      rawDisplay,
+      targetDisplay,
+      lossPct: null,
+      margins,
+      expectedReps: null,
+      fit: null,
+      nextUp: null,
+      experienceUsed: ctx.experience.level,
+      experienceNote: ctx.experience.note,
+      confidence: TIER_NAMES[tier],
+      confidenceReasons: c.reasons,
+      flags: uniqueSorted(flags),
+      noteInstruction: findInstruction(info),
+      hint,
+    };
+  }
+  const routineC = kind.row.implements === 2 && ctx.convention === 'pair_total' ? 2 * C : C;
+  const systemAt = (cValue) => {
+    const kg = cToKg(cValue, unit, R);
+    if (kind.loadKind === 'external') return kg;
+    return kind.loadKind === 'added' ? bodyPart + kg : bodyPart - kg;
+  };
+  const S = systemAt(C);
+  const loss = (tg.T - S) / tg.T;
+  if (loss > weekOne.largeRoundingLoss + EPSILON) flags.push('large_rounding_loss');
+  const expectedReps = expectedRepsAt(c.value, S, info.rirT, divisor);
+  const fit = fitOf(expectedReps, info, weekOne);
+  let nextUp = null;
+  if (kind.loadKind !== 'assistance') {
+    const next = aboveG(grid, C);
+    if (next !== null) nextUp = { value: fromC(next), expectedReps: expectedRepsAt(c.value, systemAt(next), info.rirT, divisor) };
+  }
+  const sorted = uniqueSorted(flags);
+  const calibrate = tier < HIGH || fit !== 'in_range' || sorted.includes('rounded_up_to_minimum') || sorted.includes('jump_cap');
+  return {
+    weightKg: cToKg(routineC, unit, R),
+    display: { value: fromC(C), unit, field, routineValue: fromC(routineC) },
+    target,
+    rawDisplay,
+    targetDisplay,
+    lossPct: round2(loss * 100),
+    margins,
+    expectedReps,
+    fit,
+    nextUp,
+    experienceUsed: ctx.experience.level,
+    experienceNote: ctx.experience.note,
+    confidence: TIER_NAMES[tier],
+    confidenceReasons: c.reasons,
+    flags: sorted,
+    noteInstruction: calibrate ? calibrateInstruction(info, stepAt(grid, C), unit) : null,
+    hint,
+  };
+}
+
+function loadStrength(c, own, kind, unit, ctx, R) {
+  const toUnit = unitConverter(unit, R);
+  const flags = [...own.flags, ...c.sourceFlags];
+  if (c.source === 'own_history' && BAR_CLASSES.has(kind.loadClass) && loggedBelowBar(c.est, kind.loadClass, unit, ctx, R)) {
+    flags.push('logged_below_bar');
+  }
+  const block = { kind: 'load', source: c.source };
+  if (c.from !== null) {
+    block.from = c.from;
+    block.ratio = round6(c.ratio);
+  }
+  Object.assign(block, {
+    e1rmKg: round4(c.value),
+    e1rmAtLastSessionKg: round4(c.valueAtLast),
+    display: { unit, e1rm: round4(toUnit(c.value)) },
+    ...basisFields(c),
+    heaviestRecentKg: c.heaviest === null ? null : round4(c.heaviest),
+    ...typoLists(own.est, c.est),
+    flags: uniqueSorted(flags),
+  });
+  return block;
+}
+
+// [STR 2.6] "each set aside is listed": the exercise's own sets set aside or in dispute, then a variant or related
+// source's, matching the flags, which carry both.
+function typoLists(ownEst, otherEst = null) {
+  const ests = otherEst === null || otherEst === ownEst ? [ownEst] : [ownEst, otherEst];
+  return {
+    setAside: ests.flatMap((est) => est.setAside).map(setOut),
+    possibleTypos: ests.flatMap((est) => est.disputed).map(setOut),
+  };
+}
+
+function basisFields(c) {
+  if (c.reported !== null) {
+    const r = c.reported;
+    return {
+      basisSet: {
+        workoutId: null, exerciseIndex: null, setIndex: null, date: r.date, weightKg: r.weightKg, reps: r.reps, rpe: r.rpe,
+        rir: r.rir, rirSource: r.rirSource,
+      },
+      sessionScores: [round4(c.valueAtLast)],
+      sessionsUsed: 1,
+      lastTrained: r.date,
+      gapDays: r.gapDays,
+      gapDiscount: round6(r.d),
+    };
+  }
+  const est = c.est;
+  const set = est.basis.set;
+  return {
+    basisSet: {
+      workoutId: set.ref.workoutId,
+      exerciseIndex: set.ref.exerciseIndex,
+      setIndex: set.ref.setIndex,
+      date: isoDay(est.basis.session.day),
+      weightKg: set.weightKg,
+      reps: set.reps,
+      rpe: set.rpe,
+      rir: set.rir,
+      rirSource: set.rirSource,
+    },
+    sessionScores: est.sessions.map((z) => round4(z.score)),
+    sessionsUsed: est.sessions.length,
+    lastTrained: isoDay(est.lastTrainedDay),
+    gapDays: est.gapDays,
+    gapDiscount: round6(est.d),
+  };
+}
+
+function loggedBelowBar(est, loadClass, unit, ctx, R) {
+  const grid = gridFor(loadClass, unit, ctx.equipment, R);
+  const barKg = cToKg(lowestC(grid), unit, R);
+  const tolerance = R.get('startingLoad.sameLoadToleranceKg');
+  return est.sessions.some((z) => z.sets.some((s) => s.S !== null && s.S < barKg - tolerance));
+}
+
+function capacityResult(base, rx, kind, info, ctx, R) {
+  const divisor = R.get('strengthModel.epleyDivisor');
+  const weekOne = R.get('startingLoad.weekOne');
+  const own = ownEstimate(rx.templateId, { path: 'capacity' }, ctx, R);
+  const mCal = calibrationMargin(ctx, R);
+  const bodyLoad = ctx.bwNow === null ? null : kind.row.bodyweightFraction * ctx.bwNow;
+  const toCapacity = (e1rm) => (bodyLoad === null ? null : divisor * (e1rm / bodyLoad - 1));
+  const weekOneCapacity = (c) => (divisor + c.value) * (1 - mCal) * (1 - c.margin) - divisor;
+  const blocked = new Set();
+  const reported = reportedCandidates(rx.templateId, kind, 'capacity', ctx, R, blocked);
+  const sources = own.est.status === 'ok' ? [] : sourceCandidates(rx.templateId, kind, ctx, R, blocked, toCapacity);
+  const chosen = chooseCandidate(own, sources, reported, weekOneCapacity);
+  if (chosen === null) return noEstimate(base, 'capacity', own, info, ctx, null, [], blocked);
+  const cW1 = weekOneCapacity(chosen);
+  const expectedReps = Math.max(0, Math.floor(cW1 - info.rirT + EPSILON));
+  const fit = fitOf(expectedReps, info, weekOne);
+  const strength = { kind: 'capacity', source: chosen.source };
+  if (chosen.from !== null) {
+    strength.from = chosen.from;
+    strength.ratio = round6(chosen.ratio);
+  }
+  Object.assign(strength, {
+    repCapacity: round4(chosen.value),
+    repCapacityAtLastSession: round4(chosen.valueAtLast),
+    ...basisFields(chosen),
+    ...typoLists(own.est, chosen.est),
+    flags: uniqueSorted([...own.flags, ...chosen.sourceFlags]),
+  });
+  return {
+    ...base,
+    status: 'ok',
+    strength,
+    start: {
+      weightKg: null,
+      display: null,
+      target: { anchorReps: info.start, rir: info.rirT },
+      rawDisplay: null,
+      targetDisplay: null,
+      lossPct: null,
+      margins: marginsOf(mCal, chosen),
+      expectedReps,
+      fit,
+      nextUp: null,
+      experienceUsed: ctx.experience.level,
+      experienceNote: ctx.experience.note,
+      confidence: TIER_NAMES[chosen.tier],
+      confidenceReasons: chosen.reasons,
+      flags: [],
+      noteInstruction: chosen.tier < HIGH || fit !== 'in_range' ? calibrateInstruction(info, null, null) : null,
+      hint: null,
+      repCapacityWeekOne: round4(cW1),
+    },
+  };
+}
+
+function holdResult(base, rx, kind, ctx, R) {
+  const hold = R.get('startingLoad.hold');
+  const own = ownEstimate(rx.templateId, { path: 'hold' }, ctx, R);
+  const prescribed = rx.durationSeconds;
+  const blank = {
+    weightKg: null,
+    durationSeconds: prescribed,
+    display: null,
+    target: null,
+    rawDisplay: null,
+    targetDisplay: null,
+    lossPct: null,
+    margins: [],
+    expectedReps: null,
+    fit: null,
+    nextUp: null,
+    experienceUsed: ctx.experience.level,
+    experienceNote: ctx.experience.note,
+  };
+  if (own.est.status !== 'ok') {
+    return {
+      ...base,
+      status: 'no_history',
+      strength: emptyStrength('hold', own, ctx),
+      start: {
+        ...blank,
+        confidence: null,
+        confidenceReasons: [],
+        flags: [],
+        noteInstruction: { kind: 'find_working_weight', reps: null, rir: null, seconds: prescribed },
+        hint: null,
+      },
+    };
+  }
+  const est = own.est;
+  const longest = Math.min(prescribed ?? Infinity, hold.fraction * est.value);
+  const seconds = Math.max(hold.stepSec, Math.floor(longest / hold.stepSec + EPSILON) * hold.stepSec);
+  const tier = Math.min(MEDIUM, est.tier);
+  const reasons = tier < est.tier ? [...est.confidenceReasons, 'hold'] : [...est.confidenceReasons];
+  const set = est.basis.set;
+  return {
+    ...base,
+    status: 'ok',
+    strength: {
+      kind: 'hold',
+      source: 'own_history',
+      holdSeconds: round4(est.value),
+      holdSecondsAtLastSession: round4(est.valueAtLast),
+      basisSet: {
+        workoutId: set.ref.workoutId, exerciseIndex: set.ref.exerciseIndex, setIndex: set.ref.setIndex,
+        date: isoDay(est.basis.session.day), seconds: set.seconds,
+      },
+      sessionScores: est.sessions.map((z) => round4(z.score)),
+      sessionsUsed: est.sessions.length,
+      lastTrained: isoDay(est.lastTrainedDay),
+      gapDays: est.gapDays,
+      gapDiscount: round6(est.d),
+      setAside: est.setAside.map(setOut),
+      possibleTypos: est.disputed.map(setOut),
+      flags: own.flags,
+    },
+    start: {
+      ...blank,
+      durationSeconds: seconds,
+      confidence: TIER_NAMES[tier],
+      confidenceReasons: reasons,
+      flags: [],
+      noteInstruction: { kind: 'calibrate', upIfRepsAbove: null, downIfRepsBelow: null, rir: null, step: hold.stepSec, unit: SECONDS },
+      hint: null,
+    },
+  };
+}
+
+function carryResult(base, rx, kind, info, ctx, R) {
+  const provingFraction = R.get('startingLoad.hold').provingFraction;
+  const prescribed = kind.proving === 'distanceMeters' ? rx.distanceMeters : rx.durationSeconds;
+  const proving = prescribed === null ? null : { field: kind.proving, min: provingFraction * prescribed };
+  const own = ownEstimate(rx.templateId, { path: 'carry', loadKind: 'external', proving }, ctx, R);
+  const unitInfo = unitFor(rx.templateId, kind.loadClass, ctx, R);
+  const field = kind.row.implements === 2 ? 'per_dumbbell' : 'load';
+  const extra = { distanceMeters: rx.distanceMeters, durationSeconds: rx.durationSeconds };
+  if (own.est.status !== 'ok') {
+    const none = { start: null, end: null, mid: null, rirT: null };
+    const result = noEstimate(base, 'carry', own, none, ctx, { unit: unitInfo.unit, field }, unitInfo.flags);
+    return { ...result, start: { ...result.start, ...extra } };
+  }
+  const est = own.est;
+  const { unit } = unitInfo;
+  const toUnit = unitConverter(unit, R);
+  const mCal = calibrationMargin(ctx, R);
+  const T = est.value * (1 - mCal);
+  const flags = [...unitInfo.flags];
+  const grid = kind.loadClass === NO_LOAD_CLASS ? null : gridFor(kind.loadClass, unit, ctx.equipment, R);
+  let C = null;
+  if (grid !== null) {
+    C = floorG(grid, toUnit(T) * 100);
+    if (C === null) {
+      const lowest = lowestC(grid);
+      if (lowest / 100 <= toUnit(est.value) + EPSILON) {
+        C = lowest;
+        flags.push('rounded_up_to_minimum');
+      } else {
+        flags.push('below_equipment_minimum');
+      }
+    }
+  }
+  let hint = null;
+  if (C !== null && ctx.gymChanged && MACHINE_CLASSES.has(kind.loadClass)) {
+    const value = fromC(C);
+    hint = { kind: 'previous_gym', value, unit, field, text: `about ${value} ${unit} on your previous machine` };
+    C = null;
+  }
+  const tier = Math.min(MEDIUM, est.tier);
+  const reasons = tier < est.tier ? [...est.confidenceReasons, 'carry'] : [...est.confidenceReasons];
+  const routineC = C !== null && kind.row.implements === 2 && ctx.convention === 'pair_total' ? 2 * C : C;
+  const set = est.basis.set;
+  const strength = {
+    kind: 'carry',
+    source: 'own_history',
+    carryKg: round4(est.value),
+    carryKgAtLastSession: round4(est.valueAtLast),
+    display: { unit, carry: round4(toUnit(est.value)) },
+    basisSet: {
+      workoutId: set.ref.workoutId, exerciseIndex: set.ref.exerciseIndex, setIndex: set.ref.setIndex,
+      date: isoDay(est.basis.session.day), weightKg: set.weightKg, distanceMeters: set.distanceMeters,
+      durationSeconds: set.durationSeconds,
+    },
+    sessionScores: est.sessions.map((z) => round4(z.score)),
+    sessionsUsed: est.sessions.length,
+    lastTrained: isoDay(est.lastTrainedDay),
+    gapDays: est.gapDays,
+    gapDiscount: round6(est.d),
+    heaviestRecentKg: est.heaviestRecent === null ? null : round4(est.heaviestRecent),
+    setAside: est.setAside.map(setOut),
+    possibleTypos: est.disputed.map(setOut),
+    flags: own.flags,
+  };
+  const S = C === null ? null : cToKg(C, unit, R);
+  return {
+    ...base,
+    status: 'ok',
+    strength,
+    start: {
+      weightKg: routineC === null ? null : cToKg(routineC, unit, R),
+      ...extra,
+      display: { value: C === null ? null : fromC(C), unit, field, routineValue: routineC === null ? null : fromC(routineC) },
+      target: null,
+      rawDisplay: round4(toUnit(est.value)),
+      targetDisplay: round4(toUnit(T)),
+      lossPct: S === null ? null : round2(((T - S) / T) * 100),
+      margins: marginsOf(mCal, null),
+      expectedReps: null,
+      fit: null,
+      nextUp: null,
+      experienceUsed: ctx.experience.level,
+      experienceNote: ctx.experience.note,
+      confidence: TIER_NAMES[tier],
+      confidenceReasons: reasons,
+      flags: uniqueSorted(flags),
+      noteInstruction: C === null
+        ? { kind: 'find_working_weight', reps: null, rir: null }
+        : { kind: 'calibrate', upIfRepsAbove: null, downIfRepsBelow: null, rir: null, step: stepAt(grid, C), unit },
+      hint,
+    },
+  };
+}
+
+// [STR 2.13] nominal loads: the newest session's easiest working value, carried forward unchanged.
+function nominalResult(base, rx, kind, info, ctx, R) {
+  const own = ownEstimate(rx.templateId, { path: 'capacity' }, ctx, R);
+  const maxLoad = R.get('startingLoad.limits').maxPlausibleLoadKg;
+  const unitInfo = unitFor(rx.templateId, kind.loadClass, ctx, R);
+  const field = fieldOf(kind);
+  const usable = (s) => s.weightKg !== null && s.weightKg <= maxLoad && (kind.loadKind === 'external' ? s.weightKg > 0 : s.weightKg >= 0);
+  const sessions = [...own.collected.sessions].sort((a, b) => b.day - a.day || b.startMs - a.startMs || compareText(a.workoutId, b.workoutId));
+  const newest = sessions.find((z) => z.sets.some(usable)) ?? null;
+  if (newest === null) return noEstimate(base, 'nominal', own, info, ctx, { unit: unitInfo.unit, field }, unitInfo.flags);
+  const sets = newest.sets.filter(usable);
+  const pick = sets.reduce((a, b) => {
+    if (kind.loadKind === 'assistance') return b.weightKg > a.weightKg ? b : a;
+    return b.weightKg < a.weightKg ? b : a;
+  });
+  const { unit } = unitInfo;
+  const shown = hevyShows(pick.weightKg, unit, R);
+  const lastTrainedDay = own.collected.lastTrainedDay ?? newest.day;
+  const gapDays = ctx.asOfDay - lastTrainedDay;
+  const freshDays = [...R.get('startingLoad.gapKnots')].sort((a, b) => a[0] - b[0])[0][0];
+  const carried = gapDays <= freshDays;
+  const { tier, reasons } = nominalConfidence(own.est);
+  const strength = {
+    kind: 'nominal',
+    source: 'own_history',
+    value: shown,
+    valueKg: pick.weightKg,
+    display: { unit, value: shown },
+    basisSet: {
+      workoutId: pick.ref.workoutId, exerciseIndex: pick.ref.exerciseIndex, setIndex: pick.ref.setIndex,
+      date: isoDay(newest.day), weightKg: pick.weightKg, reps: pick.reps, rpe: pick.rpe, rir: null, rirSource: null,
+    },
+    lastTrained: isoDay(lastTrainedDay),
+    gapDays,
+    ...typoLists(own.est),
+    flags: own.flags,
+  };
+  return {
+    ...base,
+    status: 'ok',
+    strength,
+    start: {
+      weightKg: carried ? pick.weightKg : null,
+      display: { value: carried ? shown : null, unit, field, routineValue: carried ? shown : null },
+      target: { anchorReps: info.start, rir: info.rirT },
+      rawDisplay: null,
+      targetDisplay: null,
+      lossPct: null,
+      margins: [],
+      expectedReps: null,
+      fit: null,
+      nextUp: null,
+      experienceUsed: ctx.experience.level,
+      experienceNote: ctx.experience.note,
+      confidence: TIER_NAMES[tier],
+      confidenceReasons: reasons,
+      flags: uniqueSorted(unitInfo.flags),
+      noteInstruction: carried ? calibrateInstruction(info, null, unit) : findInstruction(info),
+      hint: carried ? null : { kind: 'last_logged', value: shown, unit, field },
+    },
+  };
+}
+
+// [STR 2.8, 2.13]: step G on the reps of the nominal sessions, capped at medium; low when there is no estimate (stale
+// history, every set set aside), its flags giving the reason.
+function nominalConfidence(est) {
+  if (est.status !== 'ok') return { tier: LOW, reasons: [...est.flags] };
+  const tier = Math.min(MEDIUM, est.tier);
+  return { tier, reasons: tier < est.tier ? [...est.confidenceReasons, 'nominal_load'] : [...est.confidenceReasons] };
+}
+
+// No usable estimate [STR 2.3, 2.9]: needs_input when own sets, a source or a reported lift exist but lack body weight
+// or the dumbbell convention (`blocked` holds what the rejected sources and lifts lacked), else no_history.
+function noEstimate(base, kindName, own, info, ctx, display, unitFlags, blocked = new Set()) {
+  const needs = uniqueSorted([...(lacksInput(own) ? own.collected.needs : []), ...blocked]);
+  const find = findInstruction(info);
+  const strength = emptyStrength(kindName, own, ctx);
+  const start = emptyStart(info, ctx, display, find, unitFlags);
+  if (needs.length > 0) return { ...base, status: 'needs_input', needs: needs[0], fallback: find, strength, start };
+  return { ...base, status: 'no_history', strength, start };
+}
+
+function emptyStrength(kindName, own, ctx) {
+  const last = own.collected.lastTrainedDay;
+  return {
+    kind: kindName,
+    source: null,
+    lastTrained: last === null ? null : isoDay(last),
+    gapDays: last === null ? null : ctx.asOfDay - last,
+    ...typoLists(own.est),
+    flags: own.flags,
+  };
+}
+
+function emptyStart(info, ctx, display, noteInstruction, flags) {
+  return {
+    weightKg: null,
+    display: display === null ? null : { value: null, unit: display.unit, field: display.field, routineValue: null },
+    target: info.start === null ? null : { anchorReps: info.start, rir: info.rirT },
+    rawDisplay: null,
+    targetDisplay: null,
+    lossPct: null,
+    margins: [],
+    expectedReps: null,
+    fit: null,
+    nextUp: null,
+    experienceUsed: ctx.experience.level,
+    experienceNote: ctx.experience.note,
+    confidence: null,
+    confidenceReasons: [],
+    flags: uniqueSorted(flags),
+    noteInstruction,
+    hint: null,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Step I to K helpers
+
+function targetInfo(rx, R) {
+  const weekOne = R.get('startingLoad.weekOne');
+  let rirMax = weekOne.defaultTargetRir;
+  if (rx.rir !== null && rx.rir.max !== null) rirMax = rx.rir.max;
+  else if (rx.rpe !== null && rx.rpe.min !== null) rirMax = RPE_TOP - rx.rpe.min;
+  const rirT = Math.max(weekOne.minRir, rirMax);
+  const start = rx.range === null ? null : rx.range.start;
+  const end = rx.range === null ? null : rx.range.end;
+  return { start, end, rirT, mid: rx.range === null ? null : Math.floor((start + end) / 2) };
+}
+
+function calibrationMargin(ctx, R) {
+  const margins = R.get('startingLoad.margins');
+  return CAUTIOUS_LEVELS.has(ctx.experience.level) ? margins.calibrationCautious : margins.calibration;
+}
+
+function marginsOf(mCal, c) {
+  const out = [{ kind: 'calibration', pct: round2(mCal * 100) }];
+  if (c !== null && c.marginKind !== null) out.push({ kind: c.marginKind, pct: round2(c.margin * 100) });
+  return out;
+}
+
+function expectedRepsAt(e1rm, S, rirT, divisor) {
+  if (!(S > 0)) return null;
+  return Math.max(0, Math.floor(divisor * (e1rm / S - 1) - rirT + EPSILON));
+}
+
+function fitOf(expectedReps, info, weekOne) {
+  if (expectedReps === null) return null;
+  if (expectedReps < info.start) return 'below_range';
+  if (expectedReps > info.end + weekOne.fitAboveMarginReps) return 'above_range';
+  return 'in_range';
+}
+
+function findInstruction(info) {
+  return { kind: 'find_working_weight', reps: info.mid, rir: info.rirT };
+}
+
+function calibrateInstruction(info, step, unit) {
+  return { kind: 'calibrate', upIfRepsAbove: info.end, downIfRepsBelow: info.start, rir: info.rirT, step, unit };
+}
+
+// [STR J2]: the equipment answer's unit, a unit the user confirmed for the exercise, the history's vote, the account's.
+function unitFor(t, loadClass, ctx, R) {
+  const answer = ownValue(ctx.equipment, loadClass);
+  const answerUnit = isObject(answer) && (answer.unit === KG || answer.unit === LB) ? answer.unit : null;
+  const historyUnit = voteUnit(loggedWeights(ctx.workouts, templatesOf(t, ctx), ctx.asOfDay, ctx), R);
+  const unit = answerUnit ?? confirmedUnit(t, ctx) ?? historyUnit ?? ctx.accountUnit;
+  const flags = [];
+  if (unit !== ctx.accountUnit) flags.push('unit_differs_from_account');
+  if (historyUnit !== null && historyUnit !== unit) flags.push('unit_differs_from_history');
+  return { unit, historyUnit, flags };
+}
+
+function fieldOf(kind) {
+  if (kind.loadKind === 'added') return 'added';
+  if (kind.loadKind === 'assistance') return 'assistance';
+  return kind.row.implements === 2 ? 'per_dumbbell' : 'load';
+}
+
+function unitConverter(unit, R) {
+  const lbPerKg = R.get('startingLoad.lbPerKg');
+  return (kg) => (unit === LB ? kg * lbPerKg : kg);
+}
+
+function lowestC(grid) {
+  return grid.kind === 'list' ? grid.loads[0] : grid.base;
+}
+
+// [STR K3] `step`: the grid step at the rounded value, in the display unit.
+function stepAt(grid, C) {
+  if (grid === null || C === null) return null;
+  if (grid.kind === 'linear') return fromC(grid.step);
+  const next = aboveG(grid, C);
+  if (next !== null) return fromC(next - C);
+  const previous = belowG(grid, C);
+  return previous === null ? null : fromC(C - previous);
+}
+
+function setOut(s) {
+  return {
+    workoutId: s.ref.workoutId,
+    exerciseIndex: s.ref.exerciseIndex,
+    setIndex: s.ref.setIndex,
+    date: isoDay(s.day),
+    weightKg: s.weightKg,
+    reps: s.reps,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Small helpers
+
+function uniqueSorted(list) {
+  return [...new Set(list)].sort();
+}
+
+function round2(x) {
+  return roundTo(x, 100);
+}
+
+function round4(x) {
+  return roundTo(x, 10_000);
+}
+
+function round6(x) {
+  return roundTo(x, 1_000_000);
+}
+
+function roundTo(x, scale) {
+  if (typeof x !== 'number' || !Number.isFinite(x)) return null;
+  const r = Math.round(x * scale) / scale;
+  return r === 0 ? 0 : r;
+}
+
+function strings(list) {
+  return Array.isArray(list) ? list.filter((x) => typeof x === 'string') : [];
+}
+
+function refsOf(list) {
+  return (Array.isArray(list) ? list : []).filter(isObject);
+}
+
+function ownValue(object, key) {
+  return isObject(object) && typeof key === 'string' && Object.hasOwn(object, key) ? object[key] : undefined;
+}
+
+function positiveOrNull(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function finiteOrNull(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function compareText(a, b) {
+  const x = a ?? '';
+  const y = b ?? '';
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}

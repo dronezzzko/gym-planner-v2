@@ -985,7 +985,9 @@ function worstCaseVariants(entry, s, values) {
  * duration (`weight_duration`) up to its cap, with no reps and no RIR, and its base, half the cap rounded down to
  * `progression.carry`'s step (2.23); both are measured at the cap and one step below it. Any other type shows each of
  * its ranges with each goal's effort and rest under its coached method (`double` when that method belongs to another
- * type), and a main barbell entry also the top-set DO line.
+ * type), and a `main` `weight_reps` entry, whatever its equipment, also the top-set DO line, since `top_backoff` takes
+ * every such lift (progression design 2.3, generator 2.7; DESIGN.md 6a `role` and V8, 10.2). An entry coached with
+ * `top_backoff` shows the top-set DO line only.
  */
 function prescriptionShapes(entry, values) {
   const defaults = GOALS.map((goal) => entry.coaching?.defaults?.[goal]).filter(isObject);
@@ -996,7 +998,7 @@ function prescriptionShapes(entry, values) {
   const ranges = uniqueRanges([...defaults.map((d) => d.repRange), ...listOf(entry.coaching?.rangeAlternatives)]);
   const efforts = defaults.filter((d) => isRange(d.rir, 0));
   const shapes = method === 'top_backoff' ? [] : straightShapes(method, ranges, efforts);
-  if (method === 'top_backoff' || (entry.role === 'main' && entry.equipment?.class === 'barbell')) shapes.push(topBackoffShape(values['rx.topBackoff']));
+  if (method === 'top_backoff' || (entry.role === 'main' && type === 'weight_reps')) shapes.push(topBackoffShape(values['rx.topBackoff']));
   return shapes;
 }
 

@@ -1,0 +1,529 @@
+import { fail } from '../util/errors.mjs';
+import { indexTaxonomy, isAvailable, itemClosure, loadClassFor, normType } from '../db/load.mjs';
+
+/**
+ * The candidate pool and the selection key of the plan generator (docs/design/generator.md 2.2 and 2.5, DESIGN.md
+ * 4.11, 8.10 to 8.12): the profile's derived conservative reasons and health flag, the safety-first pool with the
+ * first failing reason per removed entry, the cautions and extra reserve of kept entries at a reported region, and
+ * the lexicographic key that orders candidates for a slot. Pure: no clock, no I/O, every list in id order.
+ *
+ * @typedef {import('../rules/load.mjs').Rules} Rules
+ */
+
+/** DESIGN.md 8.12: 65 or over, by `ageYears` or the range `65_plus`, makes a beginner or returning lifter cautious. */
+const OLDER_ADULT_AGE = 65;
+const MINOR_AGE = 18;
+const SCREEN_KEYS = ['heartCondition', 'chestPainOrDizziness', 'advisedToLimit', 'pregnancy', 'recentSurgery'];
+const MEDICAL_REASONS = new Set(['health_flag', 'pregnancy', 'recent_surgery', 'minor', 'older_beginner']);
+const SIDES = ['push', 'pull', 'knee', 'hip'];
+const INJURY_REASONS = new Set(['injury_pattern', 'injury_stress']);
+const COMMERCIAL = 'commercial_gym';
+const SAME_STIMULUS = 'same_stimulus_other_equipment';
+const JOINT_FRIENDLIER = 'joint_friendlier';
+
+/** Words of the database (DESIGN.md 8.1 change 9) mapped to 1, 2, 3. */
+export const LEVEL = Object.freeze({ low: 1, medium: 2, high: 3 });
+export const SKILL = Object.freeze({ low: 1, moderate: 2, high: 3 });
+export const TIER = Object.freeze({ top: 0, upper: 1, middle: 2, lower: 3 });
+
+/**
+ * Names of the selection-key components (generator.md 2.5, in key order); `because` names the first component in
+ * which a choice beat its runner-up.
+ */
+export const KEY_NAMES = Object.freeze([
+  'lock',
+  'injury',
+  'adjustable',
+  'disliked',
+  'variety',
+  'loved',
+  'pattern',
+  'beginnerSkill',
+  'beginnerStability',
+  'cautiousFamiliarity',
+  'tier',
+  'familiarity',
+  'setup',
+  'jointStress',
+  'fatigue',
+  'skill',
+  'stability',
+  'loadStep',
+  'adjustments',
+  'id',
+]);
+
+/**
+ * The conservative reasons, the health flag and the clearance of DESIGN.md 8.12, derived from the profile's answers
+ * and never from its stored derived fields: the one derivation shared by `plan-new`, the generator, recalculation and
+ * validator C27. Reads the profile only.
+ * @param {object} profile profile/1 (DESIGN.md 6c)
+ * @returns {{conservative: {value: boolean, reasons: string[]}, health: {flag: boolean, clearance: 'not_needed' |
+ *   'recommended' | 'obtained'}}}
+ */
+export function deriveProfileFlags(profile) {
+  const screen = isObject(profile?.health?.screen) ? profile.health.screen : {};
+  const answers = SCREEN_KEYS.map((key) => screen[key]);
+  const injuries = listOf(profile?.injuries);
+  const injuryFlag = injuries.some((i) => i?.severity === 'severe' || i?.severity === 'excluded' || i?.adviceUnmapped === true);
+  const flag = answers.some((v) => v === true) || injuryFlag;
+  const ageRange = profile?.population?.ageRange ?? null;
+  const ageYears = Number.isFinite(profile?.population?.ageYears) ? profile.population.ageYears : null;
+  const minor = ageRange === 'under_18' || (ageYears !== null && ageYears < MINOR_AGE);
+  const olderAdult = ageYears !== null ? ageYears >= OLDER_ADULT_AGE : ageRange === '65_plus';
+  const returning = profile?.experience?.returning === true;
+  const olderBeginner = olderAdult && (profile?.experience?.confirmed === 'beginner' || returning);
+  const reasons = [];
+  if (returning) reasons.push('returning');
+  if (flag) reasons.push('health_flag');
+  if (screen.pregnancy === true) reasons.push('pregnancy');
+  if (screen.recentSurgery === true) reasons.push('recent_surgery');
+  if (minor) reasons.push('minor');
+  if (olderBeginner) reasons.push('older_beginner');
+  if (profile?.lifestyle?.physicalJob === true) reasons.push('physical_job');
+  if (profile?.lifestyle?.sleepStress === 'poor') reasons.push('poor_recovery');
+  if (answers.some((v) => v === null)) reasons.push('screen_declined');
+  const needsClearance = flag || minor || olderBeginner;
+  const clearance = needsClearance ? (profile?.health?.clearance === 'obtained' ? 'obtained' : 'recommended') : 'not_needed';
+  return { conservative: { value: reasons.length > 0, reasons }, health: { flag, clearance } };
+}
+
+/**
+ * Whether a set of conservative reasons holds a medical one (DESIGN.md 8.12: health flag, pregnancy, recent surgery,
+ * minor, older beginner).
+ * @param {string[]} reasons
+ * @returns {boolean}
+ */
+export function isMedical(reasons) {
+  return listOf(reasons).some((r) => MEDICAL_REASONS.has(r));
+}
+
+/**
+ * The candidate pool G1 (generator.md 2.2): entries in id order, each removed by the first failing test (unsupported
+ * type, template unavailable, must-exclude or ban, equipment, aggravating or restricted movement tag, joint stress
+ * above the limit for the reported severity, high skill or fatigue under a health flag or for a minor, high skill for
+ * a beginner unless it is a must-include). Nothing downstream can re-admit a removed entry. Health and minor status
+ * are derived from the profile (`deriveProfileFlags`), never read from its stored fields.
+ * @param {{profile: object, db: object, rules: Rules, taxonomy: object, resolution: object}} ctx the validator's
+ *   context (or the generator's)
+ * @returns {{pool: object[], removed: {entryId: string, reason: string}[], restrictedSides: string[],
+ *   emptySides: string[], excused: string[]}} `restrictedSides`: balance sides of entries the injury handling
+ *   removed; `emptySides`: sides with no pool entry; `excused`: major muscles (and muscles a muscle focus names) that
+ *   no pool entry lists as primary; every list sorted
+ * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID for an unknown equipment item, injury region or
+ *   movement tag
+ */
+export function buildPool(ctx) {
+  const out = analysePool(ctx);
+  return {
+    pool: out.pool,
+    removed: out.removed,
+    restrictedSides: out.restrictedSides,
+    emptySides: out.emptySides,
+    excused: out.excused,
+  };
+}
+
+/**
+ * `buildPool` plus what the generator reads from it: the kept entries by id, the restricted patterns (an entry of the
+ * pattern removed by the injury handling), the caution ids and extra reserve of each kept entry at the reported
+ * regions, and the normalised injuries and inventory.
+ * @param {{profile: object, db: object, rules: Rules, taxonomy: object, resolution: object}} ctx
+ */
+export function analysePool(ctx) {
+  const { profile, rules: R, taxonomy } = ctx;
+  const ix = indexTaxonomy(taxonomy);
+  const flags = deriveProfileFlags(profile);
+  const injuries = injuriesOf(profile, R, ix);
+  const inventory = inventoryOf(profile, ix);
+  const level = profile?.experience?.confirmed;
+  const mustInclude = new Set(listOf(profile?.preferences?.mustInclude));
+  const excludedIds = new Set([...listOf(profile?.preferences?.mustExclude), ...listOf(profile?.overrides?.ban)]);
+  const healthLimited = flags.health.flag || flags.conservative.reasons.includes('minor');
+  const healthRule = R.get('health.exclude');
+  const beginnerMax = SKILL[R.get('beginner.maxSkill')] ?? SKILL.moderate;
+  const maxStress = R.get('injury.maxStress');
+  const resolutionEntries = isObject(ctx.resolution?.entries) ? ctx.resolution.entries : {};
+
+  const pool = [];
+  const removed = [];
+  const highSkillKept = [];
+  for (const entry of sortedEntries(ctx.db)) {
+    const reason = firstFailing(entry);
+    if (reason === null) pool.push(entry);
+    else removed.push({ entryId: entry.id, reason });
+  }
+
+  function firstFailing(entry) {
+    const type = normType(entry?.hevy?.type, ix);
+    if (!ix.plannableTypes.has(type)) return 'type_unsupported';
+    const res = resolutionEntries[entry.id];
+    if (!isObject(res) || (res.status !== 'available' && res.status !== 'available_unverified')) return 'template_unavailable';
+    if (excludedIds.has(entry.id)) return 'must_exclude';
+    if (!isAvailable(entry, inventory)) return 'equipment';
+    const tags = listOf(entry.tags);
+    if (injuries.some((i) => tags.some((t) => i.tags.has(t)))) return 'injury_pattern';
+    if (injuries.some((i) => stressAt(entry, i.region) > maxStress[i.severity])) return 'injury_stress';
+    if (healthLimited && (entry.skill === healthRule.skill || entry.fatigue === healthRule.fatigue)) return 'health';
+    if (level === 'beginner' && (SKILL[entry.skill] ?? 0) > beginnerMax) {
+      if (mustInclude.has(entry.id)) {
+        highSkillKept.push(entry.id);
+        return null;
+      }
+      return 'beginner_skill';
+    }
+    return null;
+  }
+
+  const byId = new Map(pool.map((e) => [e.id, e]));
+  const restrictedPatterns = new Set();
+  const restricted = new Set();
+  for (const r of removed) {
+    if (!INJURY_REASONS.has(r.reason)) continue;
+    const e = ctx.db.entries instanceof Map ? ctx.db.entries.get(r.entryId) : null;
+    const pattern = ix.patterns.get(e?.movementPattern);
+    if (pattern === undefined) continue;
+    restrictedPatterns.add(pattern.id);
+    if (SIDES.includes(pattern.side)) restricted.add(pattern.side);
+  }
+  const present = new Set(pool.map((e) => ix.patterns.get(e.movementPattern)?.side).filter((s) => SIDES.includes(s)));
+  const emptySides = SIDES.filter((s) => !present.has(s)).sort(byCodeUnits);
+  const planned = plannedMuscleIds(profile, ix);
+  const primaries = new Set(pool.flatMap((e) => listOf(e.muscles?.primary)));
+  const excused = planned.filter((m) => !primaries.has(m)).sort(byCodeUnits);
+
+  const mods = new Map();
+  for (const e of pool) mods.set(e.id, injuryModification(e, injuries, R, ix));
+
+  return {
+    pool,
+    removed,
+    restrictedSides: [...restricted].sort(byCodeUnits),
+    emptySides,
+    excused,
+    byId,
+    restrictedPatterns,
+    highSkillKept: highSkillKept.sort(byCodeUnits),
+    mods,
+    injuries,
+    inventory,
+    flags,
+  };
+}
+
+/**
+ * The caution ids and extra reserve of an entry at the reported regions (generator.md 2.2, DESIGN.md 8.10 step 4,
+ * validator C2): the region's first caution at stress 2 or more (where the database must have one) and at stress 1
+ * when the entry has one, regions in the taxonomy's order; `effort.injuryExtraRir.add` reps in reserve when any
+ * reported region is at `effort.injuryExtraRir.atStress` or more.
+ * @param {object} entry
+ * @param {{region: string}[]} injuries normalised injuries
+ * @param {Rules} R
+ * @param {object} ix `indexTaxonomy` result
+ * @returns {{modifications: string[], extraRir: number, stressByRegion: Record<string, number>}}
+ */
+export function injuryModification(entry, injuries, R, ix) {
+  const regions = [...new Set(injuries.map((i) => i.region))];
+  const order = ix.jointRegions.length > 0 ? ix.jointRegions : regions;
+  const ordered = order.filter((r) => regions.includes(r));
+  const extra = R.get('effort.injuryExtraRir');
+  const modifications = [];
+  const stressByRegion = {};
+  let extraRir = 0;
+  for (const region of ordered) {
+    const stress = stressAt(entry, region);
+    stressByRegion[region] = stress;
+    if (stress >= 1) {
+      const caution = listOf(entry.cautions).find((c) => c?.region === region);
+      if (caution && !modifications.includes(caution.id)) modifications.push(caution.id);
+    }
+    if (stress >= extra.atStress) extraRir = extra.add;
+  }
+  return { modifications, extraRir, stressByRegion };
+}
+
+/**
+ * The selection key of generator.md 2.5 for one candidate in one slot, compared element by element (numbers as
+ * numbers, the id by code units): lock, injury stress, adjustability with a reported injury, disliked, variety, loved,
+ * pattern preference, beginner or cautious fit (skill, stability), familiarity when conservative, tier, familiarity,
+ * setup, total joint stress, fatigue, skill, stability, load-step coarseness, adjustability, id. Safety precedes
+ * preference, which precedes coaching quality, as BRIEF §1 orders them.
+ * @param {object} entry
+ * @param {{family: string, groups: (string | string[])[], lock?: {kind: string, entryId: string, family: string |
+ *   null} | null, strengthTier?: boolean, sessionIndex?: number}} slot `groups` are the accepted pattern groups (an
+ *   anchor) or the muscle's preference list (`isolation` stands for every isolation pattern); `family` is the anchor
+ *   name or the target muscle (variety); `strengthTier` ranks by the strength tier
+ * @param {{rules: Rules, taxonomy: object, injuries: {region: string, severity: string}[], loved: Set<string>,
+ *   disliked: Set<string>, fit: boolean, conservative: boolean, history: Map<string, number>, usage: Map<string,
+ *   Map<string, Set<number>>>, beginner: boolean}} ctx `fit`: the beginner or cautious fit components apply;
+ *   `usage`: per family, the sessions each entry is used in
+ * @returns {(number | string)[]}
+ */
+export function selectionKey(entry, slot, ctx) {
+  const R = ctx.rules;
+  const ix = ctx.ix ?? indexTaxonomy(ctx.taxonomy);
+  const factor = R.get('injury.severityFactor');
+  const injured = listOf(ctx.injuries).length > 0;
+  let injury = 0;
+  for (const i of listOf(ctx.injuries)) injury += factor[i.severity] * Math.max(0, stressAt(entry, i.region) - 1);
+  const adjustments = listOf(entry.adjustments).length;
+  const skill = SKILL[entry.skill] ?? 2;
+  const stability = LEVEL[entry.stability] ?? 2;
+  const familiar = ctx.history?.get(entry.id) ?? 0;
+  const tierOf = slot.strengthTier ? entry.tiers?.strength?.tier : entry.tiers?.hypertrophy?.tier;
+  const loadClass = loadClassFor(entry, ix) ?? 'none';
+  const stepRank = R.get('generator.loadStepRank')[loadClass] ?? R.get('generator.loadStepRank').none ?? 0;
+  return [
+    lockRank(entry, slot.lock),
+    injury,
+    injured ? -adjustments : 0,
+    ctx.disliked?.has(entry.id) ? 1 : 0,
+    varietyRank(entry, slot, ctx),
+    ctx.loved?.has(entry.id) ? 0 : 1,
+    preferenceIndex(entry.movementPattern, slot.groups, ix),
+    ctx.fit ? skill : 0,
+    ctx.fit ? -stability : 0,
+    ctx.conservative ? -familiar : 0,
+    TIER[tierOf] ?? TIER.lower,
+    ctx.conservative ? 0 : -familiar,
+    (LEVEL[entry.setup] ?? 2) - 1,
+    totalJointStress(entry),
+    (LEVEL[entry.fatigue] ?? 2) - 1,
+    skill,
+    -stability,
+    stepRank,
+    -adjustments,
+    entry.id,
+  ];
+}
+
+/**
+ * Lexicographic comparison of two selection keys: numbers numerically, strings by code units.
+ * @param {(number | string)[]} a
+ * @param {(number | string)[]} b
+ * @returns {number}
+ */
+export function compareKeys(a, b) {
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i += 1) {
+    if (a[i] === b[i]) continue;
+    if (typeof a[i] === 'number' && typeof b[i] === 'number') return a[i] < b[i] ? -1 : 1;
+    return String(a[i]) < String(b[i]) ? -1 : 1;
+  }
+  return a.length - b.length;
+}
+
+/**
+ * The name of the first key component in which `winner` beat `runnerUp` (`only` without a runner-up).
+ * @param {(number | string)[]} winner
+ * @param {(number | string)[] | null} runnerUp
+ * @returns {string}
+ */
+export function becauseOf(winner, runnerUp) {
+  if (!Array.isArray(runnerUp)) return 'only';
+  for (let i = 0; i < winner.length; i += 1) if (winner[i] !== runnerUp[i]) return KEY_NAMES[i] ?? 'id';
+  return 'id';
+}
+
+/**
+ * Candidates ranked by the selection key, best first.
+ * @param {object[]} entries
+ * @param {object} slot as `selectionKey`
+ * @param {object} ctx as `selectionKey`
+ * @returns {{entry: object, key: (number | string)[]}[]}
+ */
+export function rankCandidates(entries, slot, ctx) {
+  return entries.map((entry) => ({ entry, key: selectionKey(entry, slot, ctx) })).sort((a, b) => compareKeys(a.key, b.key));
+}
+
+/**
+ * Index of the group holding a pattern in an accepted list or a muscle's preference list; `isolation` stands for
+ * every pattern of kind isolation; a pattern in no group ranks after every group.
+ * @param {string} pattern
+ * @param {(string | string[])[]} groups
+ * @param {object} ix
+ * @returns {number}
+ */
+export function preferenceIndex(pattern, groups, ix) {
+  const list = listOf(groups);
+  for (let i = 0; i < list.length; i += 1) if (groupHolds(list[i], pattern, ix)) return i;
+  return list.length;
+}
+
+/**
+ * Whether a preference group (a pattern id, `isolation`, or a list of them) holds a pattern.
+ * @param {string | string[]} group
+ * @param {string} pattern
+ * @param {object} ix
+ * @returns {boolean}
+ */
+export function groupHolds(group, pattern, ix) {
+  const members = Array.isArray(group) ? group : [group];
+  return members.some((g) => g === pattern || (g === 'isolation' && ix.patterns.get(pattern)?.kind === 'isolation'));
+}
+
+/**
+ * [TAX T5] inventory: the closure of the always and household items with the standard items and the confirmed ones
+ * at a commercial gym (else the listed items), less the excluded items, applied after the closure.
+ * @param {object} profile
+ * @param {object} ix
+ * @returns {Set<string>}
+ * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID for an unknown item id
+ */
+export function inventoryOf(profile, ix) {
+  const eq = isObject(profile?.equipment) ? profile.equipment : {};
+  for (const list of ['items', 'confirmed', 'exclude']) {
+    for (const id of listOf(eq[list])) {
+      if (typeof id !== 'string' || !ix.items.has(id)) {
+        fail('INPUT_INVALID', `The equipment ${list} name ${JSON.stringify(id)}, which is not an item of the taxonomy.`, { field: `equipment.${list}`, item: id ?? null });
+      }
+    }
+  }
+  const items = [...ix.items.values()];
+  const start = items.filter((i) => i.status === 'always' || i.status === 'household').map((i) => i.id);
+  const extra = eq.location === COMMERCIAL ? [...items.filter((i) => i.status === 'standard').map((i) => i.id), ...listOf(eq.confirmed)] : listOf(eq.items);
+  const out = itemClosure([...start, ...extra].sort(byCodeUnits), ix);
+  for (const id of listOf(eq.exclude)) out.delete(id);
+  return out;
+}
+
+/**
+ * The reported injuries with their severity (`injury.defaultSeverity` when none) and the union of their aggravating
+ * and restriction tags. Every tag must be a movement tag of the taxonomy (profile.schema.json leaves that check to
+ * code): an unknown one would match no entry and silently skip the injury filter, so it fails closed.
+ * @param {object} profile
+ * @param {Rules} R
+ * @param {object} ix
+ * @returns {{region: string, severity: string, tags: Set<string>}[]}
+ * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID for an unknown region or movement tag
+ */
+export function injuriesOf(profile, R, ix) {
+  const regions = new Set(ix.jointRegions);
+  const fallback = R.get('injury.defaultSeverity');
+  const maxStress = R.get('injury.maxStress');
+  return listOf(profile?.injuries).map((i, index) => {
+    if (!regions.has(i?.region)) fail('INPUT_INVALID', `The injury region ${JSON.stringify(i?.region)} is not a joint region of the taxonomy.`, { region: i?.region ?? null });
+    for (const list of ['aggravatingTags', 'restrictionTags']) {
+      for (const tag of listOf(i[list])) {
+        if (typeof tag !== 'string' || !ix.movementTags.has(tag)) {
+          fail('INPUT_INVALID', `The injury at ${i.region} names the movement tag ${JSON.stringify(tag)}, which is not a movement tag of the taxonomy.`, { field: `injuries[${index}].${list}`, tag: tag ?? null });
+        }
+      }
+    }
+    const severity = typeof i.severity === 'string' && Object.hasOwn(maxStress, i.severity) ? i.severity : fallback;
+    return { region: i.region, severity, tags: new Set([...listOf(i.aggravatingTags), ...listOf(i.restrictionTags)]) };
+  });
+}
+
+/**
+ * The swaps a SWAP line names (DESIGN.md 10.1, R-08-014), at most two: the entry's first available swap, preferring
+ * `same_stimulus_other_equipment`; then its first available `joint_friendlier` swap other than the first (another
+ * available swap of its list when none is joint-friendlier); the slot's alternatives fill in while fewer than two
+ * are named. Available means passing the pool and not already in the session (the slot's own entry included).
+ * @param {object | null} entry the slot's database entry (null names only alternatives)
+ * @param {{selfId: string | null, alternatives: string[], sessionEntryIds: Iterable<string>, inPool: (id: string)
+ *   => boolean}} x
+ * @returns {string[]} entry ids, in SWAP order
+ */
+export function noteSwapIds(entry, x) {
+  const inSession = new Set([...(x.sessionEntryIds ?? [])].filter((id) => typeof id === 'string'));
+  const usable = (id) => typeof id === 'string' && id !== x.selfId && x.inPool(id) && !inSession.has(id);
+  const chosen = [];
+  if (isObject(entry)) {
+    const swaps = listOf(entry.swaps).filter((w) => isObject(w) && usable(w.entryId));
+    const first = swaps.find((w) => listOf(w.reasons).includes(SAME_STIMULUS)) ?? swaps[0];
+    if (first) chosen.push(first.entryId);
+    const others = swaps.filter((w) => w !== first && w.entryId !== first?.entryId);
+    const second = others.find((w) => listOf(w.reasons).includes(JOINT_FRIENDLIER)) ?? others[0];
+    if (second) chosen.push(second.entryId);
+  }
+  for (const id of listOf(x.alternatives)) {
+    if (chosen.length >= 2) break;
+    if (usable(id) && !chosen.includes(id)) chosen.push(id);
+  }
+  return chosen;
+}
+
+/**
+ * The muscles the plan bands (generator.md 2.1 step 4): the major muscles plus any muscle a muscle focus names, in
+ * the taxonomy's order.
+ * @param {object} profile
+ * @param {object} ix
+ * @returns {string[]}
+ */
+export function plannedMuscleIds(profile, ix) {
+  const focus = profile?.focus?.kind === 'muscle' ? new Set(listOf(profile.focus.muscles)) : new Set();
+  return [...ix.muscles.values()].filter((m) => m.role === 'major' || focus.has(m.id)).map((m) => m.id);
+}
+
+/**
+ * Joint stress of an entry at a region (0 when the region is not listed).
+ * @param {object} entry
+ * @param {string} region
+ * @returns {number}
+ */
+export function stressAt(entry, region) {
+  const v = entry?.joints?.[region];
+  return Number.isFinite(v) ? v : 0;
+}
+
+/**
+ * The sum of an entry's joint stress over every region (generator.md 2.5 component 12a).
+ * @param {object} entry
+ * @returns {number}
+ */
+export function totalJointStress(entry) {
+  let total = 0;
+  for (const v of Object.values(isObject(entry?.joints) ? entry.joints : {})) if (Number.isFinite(v)) total += v;
+  return total;
+}
+
+/**
+ * The entries of a database in id order (Map or array).
+ * @param {object} db
+ * @returns {object[]}
+ */
+export function sortedEntries(db) {
+  const source = db?.entries instanceof Map ? [...db.entries.values()] : Array.isArray(db?.entries) ? db.entries : [];
+  return source.filter((e) => isObject(e) && typeof e.id === 'string').sort((a, b) => byCodeUnits(a.id, b.id));
+}
+
+function lockRank(entry, lock) {
+  if (!isObject(lock)) return 0;
+  const family = lock.family ?? null;
+  const sameFamily = family !== null && entry.liftFamily === family;
+  if (lock.kind === 'perfVariant') {
+    if (entry.id !== lock.entryId && sameFamily) return 0;
+    return entry.id === lock.entryId ? 1 : 2;
+  }
+  if (entry.id === lock.entryId) return 0;
+  return sameFamily ? 1 : 2;
+}
+
+function varietyRank(entry, slot, ctx) {
+  const used = ctx.usage?.get(slot.family);
+  if (!(used instanceof Map)) return 0;
+  const sessions = used.get(entry.id) ?? new Set();
+  if (ctx.beginner) {
+    const distinct = [...used.values()].filter((s) => s.size > 0).length;
+    if (distinct >= ctx.rules.get('beginner.variantsPerSlot')) return sessions.size > 0 ? 0 : 1;
+  }
+  let others = 0;
+  for (const s of sessions) if (s !== slot.sessionIndex) others += 1;
+  return others;
+}
+
+function listOf(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function byCodeUnits(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
+export { byCodeUnits, isObject, listOf };
