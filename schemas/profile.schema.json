@@ -17,11 +17,11 @@
       "const": "profile/1"
     },
     "planName": {
-      "description": "Plan name (BRIEF §7 saving), 1 to 60 characters, no line break and none of \"@\", \"#\", \"*\" or a backtick (rules notes.forbiddenChars and notes.markupMarkers; it starts every routine note). It becomes the Hevy folder title and the first line of every routine note, which others can see when shared (H-APP-10), so it must carry nothing personal: when the name is chosen, plan-new and validator C14 (build mode) reject a name containing a reported injury region's label or a reported movement-tag label as a whole phrase, or a word of four or more letters from the profile's free text that is neither a stop word nor a word of the database's or the phrasebook's text (DESIGN.md 10.7, PLAN_NAME_PERSONAL); a name chosen before a later report is not checked again.",
+      "description": "Plan name (BRIEF §7 saving), 1 to 60 characters, no line break, none of \"@\", \"#\", \"*\" or a backtick and no two underscores in a row (the default rules notes.forbiddenChars and notes.markupMarkers; it starts every routine note); plan-new also checks the loaded rules file's characters and markers (PLAN_NAME_MARKUP, DESIGN.md 10.7). It becomes the Hevy folder title and the first line of every routine note, which others can see when shared (H-APP-10), so it must carry nothing personal: when the name is chosen, plan-new and validator C14 (build mode) reject a name containing a reported injury region's label or a reported movement-tag label as a whole phrase, or a word of four or more letters from the profile's free text that is neither a stop word nor a word of the database's or the phrasebook's text (DESIGN.md 10.7, PLAN_NAME_PERSONAL); a name chosen before a later report is not checked again.",
       "type": "string",
       "minLength": 1,
       "maxLength": 60,
-      "pattern": "^[^\\r\\n@#*`]*$"
+      "pattern": "^(?!.*__)[^\\r\\n@#*`]*$"
     },
     "language": {
       "description": "BCP 47 language tag of the user's language (BRIEF §7).",
@@ -437,7 +437,7 @@
       "maxLength": 1000
     },
     "acceptedDecisions": {
-      "description": "Decisions the user accepted; each relaxes exactly the check whose finding has the same code and an equal scope (canonical JSON equality, every key compared) [GEN 2.11], DESIGN.md section 9.",
+      "description": "Decisions the user accepted; each relaxes exactly the check whose finding has the same code and an equal scope (canonical JSON equality, every key compared) [GEN 2.11], DESIGN.md section 9. A validator question's \"Keep my change\" records one item for every code the question lists, each with its finding's scope [SYN 2.3.10].",
       "type": "array",
       "items": {
         "description": "One accepted decision.",
@@ -446,7 +446,7 @@
         "additionalProperties": false,
         "properties": {
           "code": {
-            "description": "Finding code, for example VOLUME_BELOW_FLOOR, COUNT_TOO_SMALL, CAP_OVERRIDE, or REST_OUTSIDE_RANGE (scope {session, slot}: a straight-set rest the user set outside rules rest.ranges and kept, DESIGN.md C16).",
+            "description": "Finding code, for example VOLUME_BELOW_FLOOR, COUNT_TOO_SMALL, CAP_OVERRIDE, REST_OUTSIDE_RANGE (scope {session, slot}: a straight-set rest the user set outside rules rest.ranges and kept, DESIGN.md C16), or SUPERSET_HEAVY (scope {session, slots}: a pair the user made with a database-main barbell lift, a member above rules superset.maxFatigue or a beginner's unstable compound pair, kept, DESIGN.md C17).",
             "type": "string",
             "pattern": "^[A-Z][A-Z0-9_]*$"
           },

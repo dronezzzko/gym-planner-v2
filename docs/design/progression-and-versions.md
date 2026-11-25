@@ -55,8 +55,9 @@ until the evidence registry supplies cited values.
    hard" check-in can hold a load increase but never cause one.
 6. **Methods follow experience and goal** (§6 "Experience"). Beginners use linear loading on main lifts; after two
    resets the plan proposes switching to double progression. Intermediate and advanced strength goals use a top set
-   plus back-off sets on main barbell lifts, autoregulated by RPE when it is logged (median of three e1RMs, at most two
-   steps down or one step up per run). Everything else uses double progression.
+   plus back-off sets on main `weight_reps` lifts (barbell, Smith machine, machine or free weight), autoregulated by
+   RPE when it is logged (median of three e1RMs, at most two steps down or one step up per run), with the back-off load
+   derived from the top load by the e1RM relation. Everything else uses double progression.
 7. **Judgement becomes one proposal.** A stall (three exposures without improvement over at least 14 days; four for a
    lean goal), repeated load drops, a step that is too coarse, repeated skips and pain each open one proposal with
    ranked options and one recommended change. Its id is derived from content, so a decline sticks. Sessions ticked
@@ -167,7 +168,7 @@ Method, chosen when a track is created and re-evaluated only when the check-in c
 | Lifter and exercise | Method |
 | --- | --- |
 | Beginner (the more conservative of stated and history-based experience, §7), database role `main` | `linear`: fixed reps `R`, range `[R, R]` |
-| Intermediate or advanced, goals include strength, role `main`, barbell | `top_backoff` |
+| Intermediate or advanced, goals include strength (or the performance focus's heavy exposure), role `main`, read-side type `weight_reps` (barbell, Smith machine, machine or free weight; §6 ties top sets to strength goals, not to barbells) | `top_backoff` |
 | Every other loaded exercise, and `reps_only` | `double` |
 | `duration` | `duration` (a seconds step, 2.10) |
 | `short_distance_weight`, `weight_duration` (loaded carries) | `carry`: distance or time first, then load (2.23) |
@@ -337,9 +338,17 @@ exercise and goal (E7 uses 5-8), keeps the load, sets the target to `lo` and sta
 
 ### 2.9 Top set plus back-off (intermediate and advanced strength goals)
 
-One top set (for example 3-5 reps, target `T`, effort `[rirMin, rirMax]`) and back-off sets at `backoffBp` of the top
-load, floored to the grid, with their own fixed range. Back-off sets never drive progression. The top set is the
-heaviest working set (ties: the first by index).
+One top set (for example 3-5 reps, target `T`, effort `[rirMin, rirMax]`) and back-off sets with their own fixed range
+`[bLo, bHi]` and effort `[bRirMin, bRirMax]` (`rx.topBackoff.backoff` and `backoffRir`, with the same conservative,
+injury and health additions as the top set, the generator's 2.7). The back-off load follows the top load `L` by the
+shared relation, from the top set's target (`T` reps at the middle of its effort) to the middle of the back-off range
+at the middle of its effort: `floor(L × (60 + 2T + rirMin + rirMax) / (60 + bLo + bHi + bRirMin + bRirMax))`, one
+integer expression floored once (2.2), then put on the grid in the easier direction and never above `L`. With the
+defaults (5-6 at RIR 2-3) every back-off set is meant for 3 RIR at 5 reps and 2 at 6, whatever `T` is: about 91 % of
+a 3-rep top load, 93 % of a 4-rep one and 96 % of a 5-rep one, where a fixed 90 % would leave 4.4 RIR at 5 reps after
+a 4-rep top set and 5.6 after a 5-rep one, beyond `effort.rirCap` (computed with `node`). The back-off load is computed
+again whenever `L` or `T` changes (every top-set decision, the re-fit, an overlay's render). Back-off sets never drive
+progression. The top set is the heaviest working set (ties: the first by index).
 
 - **The latest exposure's top set has a known RIR (2.5).** For each usable exposure whose top set has a known RIR, in
   order, append `floor(A × (30 + reps + RIR) / 30)` to `e1rmRecent` and keep the last 3. `eRef` is their median (the
@@ -452,13 +461,16 @@ The e1RM of an exposure here is the shared relation on its best evaluated set, w
 | 1 Load management | `EASY_WEEK` (reactive) | check-in recovery "poor", or `broadDrop`, or `stalledShare ≥ 0.40`; and no easy week ended in the last 14 days (otherwise `SET_COUNT` −1 on the affected tracks, and the skill asks what else is going on) |
 | 2 Hard constraint | `RESTRUCTURE_SHORTER` (supersets, fewer sets or fewer exercises; the generator builds the options) | `overCap ≥ 0.50` |
 | 3 Adherence | `RESTRUCTURE_FEWER_DAYS` | `adherence < 0.75` and `missed ≥ 2`; suggests `max(1, round(performed × 7 / windowDays))` days a week |
+| 4 Optimality | `RETURN_TO_LEVEL` (the returning lifter's beginner band and conservative reason end) | the profile's `experience.returning` is true; at least `reentry.ceilingMaxDays` (28) days have passed since the profile became returning (the plan's first apply, or the version whose check-in set the flag); `adherence ≥ signals.adherence.threshold` (0.75) in the window; no `broadDrop`, no pain, no active easy week and no track under a re-entry ceiling. Its options are 2.22 step 5's restructure under the profile with `experience.returning` false (`volume.returningBandLevel` and the `returning` reason no longer apply, so the confirmed level's band and positions do), recommended first; decline and defer are offered, since the current plan still passes. Accepting an option is that profile change (2.22 step 1, a `PROFILE_UPDATE` item) together with the option. The evidence covers a reduced first block of two to four weeks, not a lasting reset (`volume.returningBandLevel`'s record), so the band ends when the user agrees, never by itself |
 | 4 Optimality | `VOLUME_UP` | goals include mass; `adherence ≥ 0.90`; no `broadDrop` and at most 10 % of eligible tracks regressing; `progressShare ≥ 0.50`; check-in recovery "good" (a skipped answer is not "good"); no pain; no volume change in the last 21 days. One more weekly set for up to 2 focus muscles, each on that muscle's track with the lowest database fatigue cost (ties: lowest track id), only where weekly sets stay within the band and the session within the time cap |
 | 4 Recovery | `EASY_WEEK` (planned) | `plannedEasyDue` and no reactive easy week |
 
 `PAIN`, `REENTRY`, `SAFETY_SWAP` and `PROFILE_RESTRUCTURE` proposals are always shown (the last two list the
 alternatives to an option the candidate already holds, 2.22). Of the other plan proposals, at most one is shown per run,
-the highest priority (so a reactive easy week comes first); the rest are deferred and re-evaluated at the next run. An
-easy week or a restructure suppresses `VOLUME_UP`. A declined plan proposal is snoozed for 14 days unless its signal
+the highest priority (so a reactive easy week comes first, and `RETURN_TO_LEVEL` comes before `VOLUME_UP`); the rest
+are deferred and re-evaluated at the next run. An easy week or a restructure suppresses `VOLUME_UP`. The trigger of
+`RETURN_TO_LEVEL` is `{kind, since}`, with `since` the date the profile became returning, so a declined one waits out
+its snooze and a new layoff that sets the flag again gets a new id. A declined plan proposal is snoozed for 14 days unless its signal
 worsens (new pain, or the regressing share up by `progression.proposals.worsenShare`, 0.20). Ids: the trigger is
 `{reason, headVersion}` for a reactive easy week, `{kind, floor(daysSinceFirstApply / 14)}` for window proposals, and
 `{kind, since}` for `REENTRY`, where `since` is the latest gap start of any active track (its last exposure or its
@@ -474,7 +486,9 @@ reason}` (4.3).
 - **Render, never mutate.** For each covered track: sets = `max(1, ceil(sets × setsBp / 10000))`; load =
   `scale(L, loadBp, easier)` when any pain reduction covers the track (never rounded toward a painful load), otherwise
   `scale(L, loadBp, nearest)` (a coarse grid does not lose a whole dumbbell size, E10; for weight loads this is
-  `nearestNotAbove(L × loadBp, L)`); effort `[min(4, rirMin + rirAdd), min(5, rirMax + rirAdd)]`; target `lo`.
+  `nearestNotAbove(L × loadBp, L)`); effort `[min(cap, rirMin + rirAdd), min(cap, rirMax + rirAdd)]` with `cap` =
+  `effort.rirCap` (4: Hevy's RPE scale starts at 6, "4+", so a target of 5 reps in reserve could not be logged), so an
+  easy week on a base of 2-3 renders 4-4 and on 1-2 renders 3-4; target `lo`.
   Exercises, order, rep range and frequency are unchanged (§6 "Recovery"). Several overlays compose by the minimum of
   `setsBp` and `loadBp` and the maximum of `rirAdd`. Notes say "Lighter this week" and never give the cause (D-012).
 - **`EASY_WEEK`**: `{setsBp 5000, loadBp 9000, rirAdd 2}`, expires after `daysPerWeek` plan sessions performed under it,
@@ -541,7 +555,14 @@ The `preview` core is pure and takes `runAt` as an input:
 
 1. The sync design's exactly-once repairs (its 2.3.9), which call `decide` again (2.20).
 2. Adopted edits pin their tracks: the sync design's `user-edit` decision (T17).
-3. Profile changes from the check-in and changed inputs (2.22 steps 1 to 3 and 5): the updated profile, the pool
+3. This run's answers to `validator` and `injury-check` questions first (the sync design's 2.3.10, raised by an
+   earlier preview of the same run): "Put plan's back" restores the head's value or, for a value the user set in an
+   earlier run, gives the plan's (its rest snapped into its class's `rest.ranges` on `rest.grid` as the re-fit snaps
+   it, its pair split by 2.22 step 4's split rule), "Keep my change" records its decisions in the candidate's profile
+   (`profile'`, 2.22 step 1), and "Drop it", "Keep mine unmanaged", "Doesn't bother it" and "Not now" act as that
+   section says, so everything after them (2.22's safety swaps, trial and restructure, the proposals' guards, the
+   validator) sees the answered values. Then profile changes from the check-in and changed inputs (2.22 steps 1 to 3
+   and 5): the updated profile, the pool
    recomputed for it and for the current database, rules file and catalog, the safety swaps for the head's slots that
    no longer pass it (never for an exercise the user swapped in or added in the app in this run, which the validator
    asks about, 2.22), and the restructure candidate for schedule, time, goal, experience, focus or conservative-reason
@@ -555,23 +576,30 @@ The `preview` core is pure and takes `runAt` as an input:
    or not.
 7. Overlay progress and expiry (2.14); an expired easy week is reversed here.
 8. Plan-level signals and proposals, budgets and suppression (2.13).
-9. Answers: accepted options (validator), declines (snoozes), deferrals (same id, still open).
+9. Answers to proposals: accepted options (each checked by the validator), declines (snoozes), deferrals (same id,
+   still open); the answers to `validator` and `injury-check` questions were applied at step 3.
 10. Candidate: the re-fit (2.22 step 4: only when the profile or an input changed since the head was validated, and
-    never of a value the user changed in the app in this run or of a rest the user set in an earlier one, `restSource`
-    `user`, apart from the load drop for added reserve),
+    never of a value the user changed in the app in this run, of a rest the user set in an earlier one, `restSource`
+    `user`, or of a pair the user formed, `supersetSource` `user`, apart from the load drop for added reserve and the
+    split rule),
     invariants, then the plan validator, render every routine (base plus overlays) through the shared payload builder
     and the §8 note merge, the changelog, the no-silent-change check (2.17), and the write plan (2.18). The note step
     evaluates `DESIGN.md` 10.6's four triggers for every managed note in every run that builds a candidate, whether or
     not the re-fit ran, and measures each note as it will be written (`DESIGN.md` 10.2: carried-over HOW and SWAP at
     their written length, one the user edited or deleted in the app, `userOwned`, not at all), so `placeStopLine` and
     the compaction level use those lengths; the validator's C14 and C26 check the notes as the note step writes them
-    (the same `DESIGN.md` 4.18 renderer, given the head's `pushed` and the run's `userOwned`). A validator failure here
-    is handled as `DESIGN.md` section 9 says: an adopted edit, or a rest the user set in an earlier run that this run's
-    inputs reject, becomes a question (also when a check-in change or changed input of this run is what makes it
-    fail), a proposal option is listed with
-    `validatorOk: false`, and profile changes, check-in changes and changed inputs never reach this step unhandled for
-    the head's own slots and values, because 2.22 has already applied a passing option for every one they affect, and
-    the note step renders again every note line they leave unsafe or too long; any other failure is an engine bug.
+    (the same `DESIGN.md` 4.18 renderer and `placeStopLine`, given the head's `pushed` and the run's `userOwned` and
+    `written`, which the preview computes from the routines it reads before the validator and records in
+    `preview.json` for `apply`'s re-validation, the sync design's 2.5 step 3). A validator failure here is handled as
+    `DESIGN.md` section 9 says: an adopted edit, a rest the user set in an earlier run that this run's inputs reject,
+    or a pair the user formed in the app in an earlier run (`supersetSource` `user`) that C17 now rejects becomes a
+    question (also when a check-in change or changed input of this run is what makes it fail), a proposal option is
+    listed with `validatorOk: false`, and profile changes, check-in changes, changed inputs and this run's answers
+    (step 3) never reach this step unhandled for the head's own slots and values, because 2.22 has already applied a
+    passing option for every one they affect, and the note step renders again every note line they leave unsafe or too
+    long; two failures fail the preview with `VALIDATION_FAILED`, which the skill explains: C26 when no managed note of
+    a routine can take the STOP line within `notes.hardCapChars`, and C20 when no option can pass (2.22 step 5); any
+    other failure is an engine bug.
 
 **Nothing new** is the sync design's definition (its 2.8), evaluated after the check-in: the sync always writes its run
 folder, so a check-in that reports pain, a profile change or a request after "nothing new" is a normal run on the same
@@ -621,7 +649,8 @@ JSON. Time guards use `max(runAt, the head's createdAt)`, so a skewed clock cann
   and `BODYWEIGHT_UPDATE`. An item that adds or removes a session's managed exercise also covers that session's
   `agreedCount` path; an adopted pasted routine note is an `ADOPTED_EDIT` covering `userRoutineLines`, and an adopted
   app edit (the sync design's 2.4) is an `ADOPTED_EDIT` covering the paths it changed, a slot's `restSource` included
-  when it adopts a rest (`DESIGN.md` 6c). The preview's per-exercise lines (old → new, with the reason) come from the
+  when it adopts a rest or an ungroup gives the plan's rest, and its `supersetSource` when it adopts a superset change
+  (`DESIGN.md` 6c). The preview's per-exercise lines (old → new, with the reason) come from the
   changelog.
 - **Diff**: JSON-pointer operations `{op: add | remove | replace, path, from, to}` between the parent's and the
   candidate's prescription parts, sorted by path. Collections are keyed by stable ids (sessions by key, slots by slot
@@ -678,11 +707,19 @@ applied like any other run:
 4. **Validator** against the current profile and inputs. The candidate first gets 2.22's re-fit (step 4) for them,
    shown as `REFIT` items, so a tuned rules file or a new database release alone never blocks a rollback; the payload
    equality of step 7 then holds for every routine the re-fit left unchanged. A restored rest the user set
-   (`restSource` `user`, `DESIGN.md` 6c) stays theirs, as at recalculation: the re-fit never changes it. When the
-   current `rest.ranges` reject it and no accepted `REST_OUTSIDE_RANGE` covers its slot, the rollback, which takes no
+   (`restSource` `user`, `DESIGN.md` 6c) stays theirs, as at recalculation: the re-fit never changes it, apart from
+   2.22 step 4's split rule, which runs first. Here the re-fit splits every restored pair that C17 rejects under the
+   current profile and inputs with no accepted decision for its slots, a pair the user formed in the app
+   (`supersetSource` `user`) included, because a rollback takes no answers and a split needs none, never changes the
+   profile and is the safe direction (the preview lists it, and the user may pair the exercises again in the app); the
+   split gives every member the plan's straight-set rest, so neither a member's 0 s nor its round rest becomes a
+   straight-set rest to keep. When the
+   current `rest.ranges` reject a user rest that is still a straight-set rest after that and no accepted
+   `REST_OUTSIDE_RANGE` covers its slot, the rollback, which takes no
    answers, records that decision in the candidate's profile and lists it in the preview ("your rest from vK, kept"),
    so confirming the rollback accepts it (`DESIGN.md` C16, 16.4 #18), and a tuned `rest.ranges` alone never blocks it
-   either; `--scope loads` keeps the head's rests instead. A conflict the re-fit cannot settle (an
+   either; `--scope loads` keeps the head's rests and pairs instead (and the split rule applies to them the same
+   way). A conflict the re-fit cannot settle (an
    exercise now excluded by a new injury, missing equipment, a shorter time cap, the free-account cap) blocks the
    rollback and lists fixes, because safety and hard constraints beat restoration (§1).
 5. **Writes**: 2.18 (un-retire, PUT, reuse or POST with consent, retire).
@@ -726,14 +763,18 @@ again a SWAP line whose named swap's template left the catalog, which `inputsHas
 HOW that this run's DO, PROGRESS or STOP line leaves no room for (`DESIGN.md` 10.2). Steps 3 and 4 act on the head's
 own slots and values, never on what the user changed in the app and this run adopts (the sync design's 2.4 rebase):
 an exercise swapped in or added is not swapped away, and an adopted value (a rest, a superset, a set type, a range or
-a load) is not changed. Nor is a rest the user set in an earlier run: the slot's `restSource` `user` (`DESIGN.md` 6c,
-set by that run's rebase) keeps it theirs in every later run, so it is not one of the head's own values.
+a load) is not changed. Nor is a rest the user set in an earlier run, or a superset pair the user formed in the app in
+an earlier run: the slot's `restSource` `user` and `supersetSource` `user` (`DESIGN.md` 6c, set by that run's rebase)
+keep them theirs in every later run, so they are not the head's own values.
 That is the user's intent (R-09-029), so the validator checks it at 2.16 step 10 and a failure becomes a `validator`
-question (`DESIGN.md` section 9), also when a check-in change or changed input of this run is what makes it fail. The
-one exception is step 4's load drop for added reserve, which starts from an adopted load. The fields no app edit can
-set (a slot's caution set and extra reserve, a track's effort targets) are always the engine's: a swapped-in or added
-exercise gets them under `profile'` when its track is created (T1, T2). Steps 1 to 3 and 5 run at 2.16 step 3 and step 6
-at 2.16 step 5, all before any progression decision; step 4 runs on the candidate after the decisions (2.16 step 10),
+question (`DESIGN.md` section 9), also when a check-in change or changed input of this run is what makes it fail. There
+are two exceptions, both in step 4: its load drop for added reserve, which starts from an adopted load, and its split
+rule: when a pair splits, every member's rest served only the pair (the first member's 0 s, the last member's round
+rest) and becomes the plan's straight-set rest, because the user never set a straight-set rest there to keep. The
+fields no app edit can set (a slot's caution set and extra reserve, a track's effort targets) are always the engine's:
+a swapped-in or added exercise gets them under `profile'` when its track is created (T1, T2). Steps 1 to 3 and 5 run
+at 2.16 step 3, after this run's answers to `validator` and `injury-check` questions (so a value an answer gave back
+to the plan is the plan's own here), and step 6 at 2.16 step 5, all before any progression decision; step 4 runs on the candidate after the decisions (2.16 step 10),
 so it adjusts the progressed loads and no decision can undo it:
 
 1. **Updated profile.** `profile' = head profile + profileChanges`; the engine re-derives `conservative`,
@@ -768,10 +809,23 @@ so it adjusts the progressed loads and no decision can undo it:
    - each effort target of the track (`base.effort` and `rx.effort`): the generator's effort for its method, category
      and entry under `profile'`, with the conservative, injury and health adjustments (C2, C3, C19); a set typed
      `failure` that C3 or C19 now forbids becomes `normal`;
-   - the plan's own rests (`restSource` `plan`, `DESIGN.md` 6c) snapped into their class's `rest.ranges` on
-     `rest.grid`, superset members to C17's rests, and an engine-made pair that C17 no longer allows split into straight
-     sets (C16, C17); a rest the user set (`restSource` `user`), in this run or an earlier one, is never changed, a
-     member's included (it becomes that member's straight-set rest after a split), below;
+   - the plan's own straight-set rests (`restSource` `plan`, `DESIGN.md` 6c) snapped into their class's `rest.ranges`
+     on `rest.grid`, the members of a pair the plan formed (`supersetSource` `plan`) to C17's rests, and a pair the plan
+     formed that C17 no longer allows split into straight sets (C16, C17); a pair the user formed in the app
+     (`supersetSource` `user`) is never split or changed here, its members' rests included, in the run that adopts it or
+     a later one, so one that C17 now rejects is the validator's question, whose "Put plan's back" splits it
+     (`DESIGN.md` C17; edge case 78); a rest the user set (`restSource` `user`), in this run or an earlier one, is
+     never changed, below, with one exception, the **split rule**, which every split follows (this sub-step's, that
+     "Put plan's back", a rollback's, 2.19 step 4, and an ungroup in the app, the sync design's 2.4): a superset
+     member's rest served the pair, not straight sets (the first member's is 0 by layout, H-APP-8; the last member's
+     is the round rest `R`, each member's own rest less its partner's work and changeover and at least 60 s, the
+     generator's 2.8, so usually below its class's range on a compound: 90 s on the Chest Press (Machine) of the
+     generator's 6.11), so every member of a pair that splits gets the plan's straight-set rest for its class, whoever
+     set its rest: its rest snapped into its class's `rest.ranges` on `rest.grid` as above, which is the range's low
+     end for the first member's 0 s and for a round rest below the range (120 s on a compound under `[120, 180]`),
+     with `restSource` `plan` and `supersetSource` `plan`, in the split's `REFIT` item (only an ungroup in the app
+     keeps a rest the user changed in that same edit as theirs, the sync design's 2.4); a split therefore never raises
+     C16's question or records `REST_OUTSIDE_RANGE` for a rest it set;
    - rep ranges clamped to C18's limits and the track's `repsCap`, `top(L)` recomputed, and loads put back on the
      current grid in the easier direction (C15, C18, C23);
    - where a lower RIR bound rose by `k`, the load drops by the shared relation at the same target `t`, as a range change
@@ -792,15 +846,23 @@ so it adjusts the progressed loads and no decision can undo it:
    back", which gives the re-fit's 150 s as the plan's (`restSource` `plan`, a `REFIT` item with `auto: false`;
    `DESIGN.md` C16, 16.4 #18; edge case 75). The source returns to `plan` only when the plan itself sets the rest: "Put
    plan's back" on a rest the user set in an earlier run (in the run that adopts an edit it restores the head's rest and
-   source), an exercise the engine swaps in (steps 3 and 6), a restructure option (step 5), or a rollback to a version
-   in which the rest was the plan's (2.19).
+   source), an exercise the engine swaps in (steps 3 and 6), a restructure option (step 5), the split rule above for
+   every member of a pair that splits, or a rollback to a version in which the rest was the plan's (2.19). The split
+   rule covers every way a member holds a `user` rest: the user swapped that member in the app (its rest, 0 s or the
+   round rest, is taken from `C` as the user's, the sync design's 2.4) or set its timer while the pair stood; a later
+   split (supersets "no" at the check-in, a tuned superset rule or a database release that C17 then rejects, a safety
+   swap whose replacement competes with its partner, or "Put plan's back" on a pair the user formed) gives it its
+   class's plan rest, with no C16 question and no `REST_OUTSIDE_RANGE` (edge cases 76 and 78).
    It is idempotent: a re-fitted plan re-fits to itself. Each changed track gets one `REFIT` item (`auto: true`) whose
    `paths` cover `/tracks/<id>/rx` and `/tracks/<id>/base` and the changed slot fields
-   (`/sessions/<i>/slots/<j>/cautionIds`, `extraRir`, `restSeconds`, `supersetGroup`), with reason `PROFILE_CHANGE` (the
+   (`/sessions/<i>/slots/<j>/cautionIds`, `extraRir`, `restSeconds`, `restSource` when the split rule changes it,
+   `supersetGroup` and `supersetSource`), with reason `PROFILE_CHANGE` (the
    changed fields' names, never their values) or `INPUT_CHANGE` (the rules, database or catalog versions); the preview
    shows them, as "safer" when they add reserve or a caution. A "Put plan's back" answer on a rest the user set in an
    earlier run adds a `REFIT` item of its own (`auto: false`, with the reason that made the rest fail) covering that
-   slot's `restSeconds` and `restSource`. The re-fit's caution changes reach the notes through
+   slot's `restSeconds` and `restSource`, and one on a pair the user formed in an earlier run a `REFIT` item (`auto:
+   false`) covering both members' `supersetGroup`, `supersetSource`, `restSeconds` and `restSource`. The re-fit's
+   caution changes reach the notes through
    `DESIGN.md` 10.6's triggers, which the note step evaluates for every managed note in every run that builds a
    candidate (2.16 step 10), whether or not this step runs: a HOW line whose caution set changed, a SWAP line one of
    whose named swaps no longer passes the pool, and a carried-over line that the note's budget (measured as written,
@@ -814,9 +876,17 @@ so it adjusts the progressed loads and no decision can undo it:
    re-fit, would still fail a check under `profile'` and the current inputs on its own slots and values (C5 after a
    tuned time model; C6 when step 3 found no replacement for a session's last exercise; C7 to C12 or C21 after a
    database release; C8 under new bands; C20 after a lapsed Pro subscription); a check that only a value the user set
-   fails (C16 on a rest the user set) is the validator's question, never a restructure. Tracks that continue unchanged
+   fails (C16 on a rest the user set, C17 on a pair the user formed) is the validator's question, never a restructure.
+   Once this run's answer has put the plan's back on such a value (2.16 step 3: the rest snapped into its range, the
+   pair split by the split rule), it is the plan's own value, so the trial includes it, and a C5 breach it causes is
+   case (b): a split costs the time the pair saved, and the plan's rest may be longer than the user's, either enough
+   to take a session the generator filled to its budget past the cap (edge case 79). When the validator offers
+   "Put plan's back" on a value the user set in an earlier run, the engine runs this trial with that answer, so the
+   question says when the session would then be reshaped to fit (the sync design's 2.3.10).
+   Tracks that continue unchanged
    (same template, method and base range) keep their state, as a rebuild does (2.21); new tracks start at T1 or T2. Each
-   option lays its slots out afresh, so their rests are the generator's (`restSource` `plan`), listed with the option.
+   option lays its slots out afresh, so their rests and pairs are the generator's (`restSource` and `supersetSource`
+   `plan`), listed with the option.
    The result is a `PROFILE_RESTRUCTURE` proposal whose options are the generator's priced options (its 2.12),
    recommended first, and the candidate holds the recommended option. Further options:
    - `KEEP_CURRENT` ("Keep the current plan"), listed only when the current plan, re-fitted, passes the validator under
@@ -855,8 +925,9 @@ Every option above is checked by the validator before it is offered (`validatorO
 2.16 step 10 passes, by construction, every check that a check-in change or a changed input can break on the head's
 own slots and values (C1 to C12, C14 to C21, C23, C25 and C26, the notes of C14 and C26 through the note step of 2.16
 step 10, which renders and places them under the current inputs, `DESIGN.md` 10.2 and 10.6); what the user changed in
-the app in this run, and a rest the user set in an earlier one, is the validator's to ask about (above); a check-in
-that changes nothing is "nothing new".
+the app in this run, and a rest the user set or a pair the user formed in an earlier one, is the validator's to ask
+about (above), and the answers are applied before these steps (2.16 step 3), so their consequences are checked here
+too; a check-in that changes nothing is "nothing new".
 
 **What confirming the preview accepts.** The safety swaps, the re-fit and the restructure option that the candidate
 holds are the consequences of the user's own report or of changed inputs, not judgement changes the engine chose: the
@@ -906,7 +977,7 @@ thresholds are ours to choose and document).
 | `linear.failsToReset` | 2 | consecutive exposures | evidence-dependent: sourced in the rules file | |
 | `linear.resetBp` | 9000 (and at least 1 step) | bp | evidence-dependent: sourced in the rules file | |
 | `linear.resetsToStall` | 2 | resets | engineering | Then propose double progression |
-| `topset.backoffBp` | 9000 | bp | evidence-dependent: sourced in the rules file | |
+| back-off load | the top load moved by the shared relation to the middle of the back-off range and effort (2.9); no rules key (the former `backoffBp` is retired) | — | engineering | Keeps every back-off set at its effort target whatever the top set's target; the range and effort come from `rx.topBackoff` |
 | `topset.e1rmWindow` | 3, median (lower middle of 2) | exposures | engineering | Absorbs one unusual day |
 | `topset.clamp` | 2 grid steps down, 1 up per run | grid steps | engineering | Safety limit on autoregulation |
 | `duration.step` | 5 | seconds | engineering | Holds progress in small steps up to the database cap |
@@ -925,14 +996,14 @@ thresholds are ours to choose and document).
 | `plan.windowDays`, `plan.minAgeDays` | 28, 14 | days | engineering | Rolling window, no calendar weeks, no time-zone edges |
 | `plan.broadDrop` | at least 3 eligible tracks, at least half regressing (latest `BELOW`, or e1RM below 95 % of the median of the previous 3), across at least 2 workouts | tracks, bp | evidence-dependent for the 95 %: sourced in the rules file; engineering for the counts | §9 "a broad drop in performance" |
 | `plan.stalledShareForEasyWeek` | 0.40 | share | engineering | Many stalls at once point to fatigue |
-| `easyWeek.effects` | sets × 0.5 (ceil, at least 1), effective load × 0.9 (the nearest grid value not harder, 2.2), RIR + 2 (caps 4 and 5), target `lo`, same exercises and frequency | factors | evidence-dependent: sourced in the rules file | §6 "Recovery" |
+| `easyWeek.effects` | sets × 0.5 (ceil, at least 1), effective load × 0.9 (the nearest grid value not harder, 2.2), RIR + 2 (capped at `effort.rirCap`, 4, at both ends), target `lo`, same exercises and frequency | factors | evidence-dependent: sourced in the rules file | §6 "Recovery" |
 | `easyWeek.expires` | `daysPerWeek` plan sessions, or 7 days | sessions, days | evidence-dependent: sourced in the rules file | About one microcycle |
 | `easyWeek.plannedEveryWeeks` | 6 (intermediate and advanced) | weeks | evidence-dependent: sourced in the rules file | §6 "roughly every 4 to 8 weeks" |
 | `easyWeek.minGapDays` | 14 | days | evidence-dependent: sourced in the rules file | Avoids back-to-back easy weeks |
-| `pain.reduction` | effective load × 0.8 (rounded in the easier direction, 2.2), sets unchanged, RIR + 2 | factors | evidence-dependent: sourced in the rules file | §6 "Injuries": lower the loads, keep training |
+| `pain.reduction` | effective load × 0.8 (rounded in the easier direction, 2.2), sets unchanged, RIR + 2 (capped at `effort.rirCap`) | factors | evidence-dependent: sourced in the rules file | §6 "Injuries": lower the loads, keep training |
 | `buildBack.steps` (`progression.buildBackSteps`) | 1 per `LOAD_UP` below a ceiling, capped at it | grid steps | evidence-dependent: sourced in the rules file | Shared by re-entry and pain build-back; the smallest step (§9 "add the smallest load step", R-09-052) until evidence supports more |
 | `reentry.discount` | the strength module's `gapDiscount` | fraction | evidence-dependent: sourced in the rules file (owned by the strength design) | §6 "restart below previous loads", §7 "discount for a long gap" |
-| `reentry.ceilingMaxDays` | 28 | days | evidence-dependent: sourced in the rules file | A stale ceiling stops guiding the build-back |
+| `reentry.ceilingMaxDays` | 28 | days | evidence-dependent: sourced in the rules file | A stale ceiling stops guiding the build-back; the same four weeks of use before `RETURN_TO_LEVEL` is offered (2.13), the outer end of a two-to-four-week re-entry block |
 | `adherence.threshold` (`signals.adherence`) | below 0.75 with at least 2 missed | share, sessions | evidence-dependent: sourced in the rules file | §9 "missed sessions": when to propose fewer days |
 | `signals.planSessionOverlap` | 0.5 (Jaccard) | share | engineering | A workout started outside the routine still counts as a plan session |
 | `timeCap.tolerance` | over the cap × 1.10 in at least half of the last 6 sessions (at least 3); longer than 3 × the cap ignored | factor, share | engineering | The cap is a hard constraint (§6 "Time budget") |
@@ -970,8 +1041,9 @@ The plan-file schema merges these shapes with the sync design's (its 4.3); value
 ```
 
 Other methods: linear `"rx": {"repRange": [5, 5], …}` with `"linearSteps": 1`; top set
-`"topSet": {"repRange": [3, 5], "target": 4}, "backoff": {"sets": 3, "repRange": [5, 6], "bp": 9000, "load": 16250}`
-with `rx.load` as the top-set load; bodyweight types carry `"bodyweight": 8000` from the profile. `grid.kind` `list`
+`"topSet": {"repRange": [3, 5], "target": 4}, "backoff": {"sets": 3, "repRange": [5, 6], "load": 16250}` with
+`rx.load` as the top-set load (here 17500: floor(17500 × 71 / 76) = 16348 gives 162.5 kg on BAR, 2.9); bodyweight
+types carry `"bodyweight": 8000` from the profile. `grid.kind` `list`
 carries `"loads": [200, 400, …]`.
 
 ### 4.2 Decision result (`decide(stateBefore, exposures, context, rules)`)
@@ -1183,6 +1255,10 @@ for the PROGRESS line (§8).
 | 73 | This run's DO line grows (an overlay's " Lighter this week.") or a reorder or drop moves the STOP line onto a note whose HOW is carried over | The note is measured as written (`DESIGN.md` 10.2): the carried-over HOW stays while DO's and PROGRESS's short forms make it fit, and is otherwise rendered again at the lowest level that fits; a HOW the user rewrote or deleted in the app (`userOwned`) is not counted, so it is never rendered again for the budget and raises no `note-line` question; `placeStopLine` and C14 use the same lengths and `userOwned`; C14 passes, no engine error. |
 | 74 | A rollback to a version from before a break, after the re-entry was built back (`CEILING_CLEARED`) | Every track keeps the head's `lastExposureAt` and `reentryAt` (2.19 step 2), so the next run measures the gap from the head's dates: a lift trained days before gets no `REENTRY` and no discount (E12's rollback variant). |
 | 75 | A rest the user set in the app inside its range (bench at 120 s while compound rests are `[120, 180]`), adopted with no question in an earlier run (`restSource` `user`); then a tuned rules file sets `[150, 210]` | The re-fit leaves 120 s (2.22 step 4 never changes a rest the user set) and the validator raises C16's `validator` question, "Keep my change" first: kept, `REST_OUTSIDE_RANGE` is recorded for the slot and the rest stays 120 s in this and every later run; "Put plan's back" gives the re-fit's 150 s as the plan's (`restSource` `plan`, a `REFIT` item with `auto: false`). Under `[90, 150]` instead, 120 s stays with no question. A rollback to a version holding the 120 s rest, under `[150, 210]` with no decision for the slot, keeps 120 s and records the decision, listed in its preview (2.19 step 4). No engine error (`DESIGN.md` C16, 16.4 #18). |
+| 76 | A pair the plan formed (`supersetSource` `plan`) of two compounds under `rest.ranges` compound `[120, 180]`: a row first with rest 0 and Chest Press (Machine) last with its round rest 90 s (the generator's 6.11, session A); the user swapped the row for another row in the app (rest 0, `restSource` `user`, adopted in an earlier run); then "no supersets" at the check-in | The re-fit splits the pair, and the split rule (2.22 step 4) gives each member its rest snapped into the compound range: the row 120 s and the chest press 120 s, both `restSource` `plan` and `supersetSource` `plan`, in the split's `REFIT` item, so no C16 question and no `REST_OUTSIDE_RANGE`. The same holds when the chest press is the member the user swapped in (its inherited 90 s, `restSource` `user`: 120 s) or whose timer the user set to 150 s while paired (150 s, now the plan's). A rollback that restores the pair while supersets are declined splits it by the same rule before it records any `REST_OUTSIDE_RANGE` (2.19 step 4). |
+| 77 | A returning lifter (beginner band, conservative reason `returning`) trains the plan for four weeks | 28 days after the first apply, with adherence of at least 0.75, no broad drop, no pain, no easy week and no re-entry ceiling, `RETURN_TO_LEVEL` is offered (2.13): its options are the restructure under the profile without `returning`, so an intermediate gets the 10-20 band and the conservative positions end; declining keeps the plan and snoozes the proposal. Nothing ends the flag without the user's answer. |
+| 78 | A pair the user formed in the app and adopted in an earlier run with no decision (`supersetSource` `user`): Lat Pulldown (Cable) first with its timer Off and Chest Press (Machine) last at 90 s; then a change that C17 rejects: a database release raises the chest press's `fatigue` to `high`, above `superset.maxFatigue`, or the check-in sets supersets to "no" | The re-fit leaves the pair (2.22 step 4), and the validator raises one `validator` question for it, listing every code it fails (`SUPERSET_HEAVY`, or `SUPERSET_DECLINED`; the sync design's 2.3.10), "Put plan's back" first: for the fatigue limit because it is a precaution about safety, for "no" because this run's check-in declined supersets. "Put plan's back" splits the pair by the split rule (both members 120 s, `restSource` and `supersetSource` `plan`, a `REFIT` item with `auto: false`); "Keep my change" records each listed code for the pair's `{session, slots}` (`SUPERSET_DECLINED` also sets `supersets` to `if_needed`), and later runs keep the pair. A pair the plan formed is split by the re-fit in the same runs with no question, and a rollback that restores the user's pair under the same change splits it, since it takes no answers (2.19 step 4). The answer is applied in the run's next preview at 2.16 step 3, before 2.22 step 5's trial, and "Put plan's back" is priced when offered (edge case 79). No engine error. |
+| 79 | The pair of edge case 78, both members 4 × 8-12 (45 s of work a set), in a session at its budget (the generator fills sessions to it: its 6.11 A takes 2,520 s under a 45-minute cap), and "Put plan's back" answered; or a rest the user set in an earlier run, 90 s on a four-set compound, that a tuned `rest.ranges` of `[150, 210]` rejects, answered the same way | Transitions aside, the pair takes 4 × (45 + 15) + 4 × 45 + 3 × 90 = 690 s and its members split at 120 s each take 2 × (4 × 45 + 3 × 120) = 1,080 s, 390 s more; the plan's 150 s rest adds 3 × 60 = 180 s (computed with `node`). Either takes the session past its budget. The question said so when it offered "Put plan's back" (priced by 2.22 step 5's trial), and the next preview applies the answer at 2.16 step 3, before that trial, so the split or the plan's rest is the plan's own value there and the trial's C5 breach is case (b): the candidate holds the recommended `PROFILE_RESTRUCTURE` option (the generator's priced options: fewer sets or exercises, supersets where the rules allow them, a longer cap; `KEEP_AS_IS` with `CAP_OVERRIDE` under its conditions), and every later step of the run sees the longer session. No engine error. |
 
 ## 6. Worked examples (synthetic; each becomes a unit test)
 
@@ -1277,15 +1353,15 @@ One run with three fails at 65 → 57.5 (min(floor(58.5) = 57.5, below(65) = 62.
 62.5 (one increment, not two). One run with a success at 60, then a self-chosen success at 65 → 67.5.
 
 **E8. Top set plus back-off with RPE.** Deadlift (Barbell) `C6272009`, BAR; top set 1 × 3-5, target 4, RIR 1-2;
-back-off 3 sets at 90 %; in force top 180 kg; `e1rmRecent` [215, 218] kg.
+back-off 3 sets of 5-6 at RIR 2-3; in force top 180 kg; `e1rmRecent` [215, 218] kg.
 - 180 × 5 at RPE 8 (2 RIR): e1RM floor(18000 × 37 / 30) = 22200 → recent [21500, 21800, 22200], median 21800;
   raw = floor(21800 × 60 / (60 + 8 + 3)) = 18422 → floor 182.5 → clamp [175, 182.5] → **`TOP_SET_AUTOREG` 180 →
-  182.5 kg; back-off floor(164.25) = 162.5 kg**.
-- 180 × 5 at RPE 6 (4 RIR): e1RM 23400; the median is still 21800 → **182.5 kg** again.
+  182.5 kg; back-off floor(18250 × 71 / 76) = 17049 → 170 kg** (2.9's relation; a fixed 90 % gave 162.5 kg).
+- 180 × 5 at RPE 6 (4 RIR): e1RM 23400; the median is still 21800 → **182.5 kg** again, back-off 170 kg.
 - Two hard days, 180 × 3 at RPE 10: e1RM 19800 each → recent [21800, 19800, 19800], median 19800 → raw 16732 →
-  floor 165 → clamped to **175 kg** (two steps down at most); back-off **157.5 kg**.
+  floor 165 → clamped to **175 kg** (two steps down at most); back-off floor(17500 × 71 / 76) = 16348 → **162.5 kg**.
 - No RPE on the top set: 2.7 on the top set alone; `top(180)` for 3-5 is 5, so 180 × 5 is `TOP` → **182.5 kg,
-  target 3**.
+  target 3**, back-off floor(18250 × 69 / 76) = 16569 → **165 kg** (the target fell to 3, so the share is 69 / 76).
 
 **E9. Several workouts in one run equal one run per workout.** Bench, BAR, 3 × 8-12, RIR 1-2.
 
@@ -1310,7 +1386,7 @@ a week (expires after 3 sessions or 7 days).
 | Track | Rendered |
 | --- | --- |
 | Bench | 2 × **55 kg** (56.25: 55 and 57.5 are equally near, ties to the lighter), RIR 3-4, target 8 |
-| Squat | 2 × **90 kg**, RIR 3-5, target 6 |
+| Squat | 2 × **90 kg**, RIR 3-4 (3 + 2 capped at `effort.rirCap`), target 6 |
 | Lateral raise | 2 × **8 kg** (7.2 is nearer 8 than 6, and 8 is not above the base), RIR 3-4, target 10, range 10-21 |
 | Lat pulldown | 2 × **50 kg** (49.5 → 50), RIR 3-4, target 8 |
 
@@ -1443,6 +1519,11 @@ Had bench already been performed at 62.5 kg in this run, the decision would be s
 
 All tests use the built-in runner (`node --test`, `node:assert/strict`) and synthetic data (D-010).
 
+- **Methods (2.3, `methodFor`):** a beginner's database-main lift is `linear`; an intermediate's database-main
+  `weight_reps` lift under a strength goal is `top_backoff` whether its class is barbell, Smith machine or machine; a
+  database-main `bodyweight_weighted` lift and an accessory entry stay `double`; a performance focus's heavy exposure
+  on a main `weight_reps` entry is `top_backoff`.
+
 - **Grids and units:** `floor`, `up`, `below`, `above`, `nearestNotAbove` and `tol` on linear and list grids, with a
   maximum and below the lowest load; C conversion in kg and lb, including both pound factors (E14).
 - **Top of the range:** every row of E1, E4, E14 and E15; coarse and no-heavier-load cases; unknown bodyweight;
@@ -1466,12 +1547,20 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
   literal); snoozes; budgets and suppression.
 - **Plan level:** adherence, `overCap` with the timer filter, `broadDrop` including the "one bad day" case (regressing
   tracks all in one workout → no proposal), `stalledShare`, `progressShare`, planned easy weeks, priority and the
-  one-plan-proposal budget (E13).
+  one-plan-proposal budget (E13); `RETURN_TO_LEVEL` for a returning profile 28 days after the first apply with
+  adherence 0.80 (offered; accepted, the candidate holds the confirmed level's band and the `returning` reason is gone;
+  declined, snoozed 14 days), not offered at 27 days, with adherence 0.70, during an easy week or while a re-entry
+  ceiling holds, and ranked before `VOLUME_UP` (edge case 77).
 - **Scaling (2.2):** load drops, overlays and discounts on weight, added and assisted loads in both modes, including the
   assisted cases of E15 (35, 30 and 40 kg of assistance) and the unknown-bodyweight fallback of one step.
-- **Overlays:** render and compose (E10, E11), the nearest-not-above and floor rounding, expiry by sessions and by
-  days, the automatic reversal in the first run after expiry, reversal hash equality, the new block on reversal, pain
-  never expiring, one-step build-back.
+- **Overlays:** render and compose (E10, E11), the nearest-not-above and floor rounding, effort capped at
+  `effort.rirCap` at both ends (an easy week on 2-3 renders 4-4, E10's squat 1-3 renders 3-4, never 5), expiry by
+  sessions and by days, the automatic reversal in the first run after expiry, reversal hash equality, the new block on
+  reversal, pain never expiring, one-step build-back.
+- **Back-off loads (2.9):** E8's 170, 162.5 and 165 kg; for top targets 3, 4 and 5 at RIR 1-2 the back-off share is
+  69/76, 71/76 and 73/76 and every back-off set is meant for 3 RIR at 5 reps and 2 at 6; the back-off load never
+  exceeds the top load and is computed again after a top-set decision, a re-fit that raises the effort and under an
+  overlay.
 - **Re-entry:** E12 with the shared `gapDiscount` (45 and 44 days, the pattern factor), one-step build-back and the
   capped final step, ceiling expiry, the `REENTRY` proposal in a run with no new exposure, with and without check-in
   input (nothing new, and nothing new followed by a pain report), its id stable for one break, and `reentryDue` in the
@@ -1506,8 +1595,20 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
   a rest adopted at 120 s inside `[120, 180]` in an earlier run is `restSource` `user` and stays 120 s under a rules
   file with `[150, 210]`, with no `REFIT` for it and C16's `validator` question instead: "Keep my change" records
   `REST_OUTSIDE_RANGE` and keeps 120 s in the next run too, "Put plan's back" gives 150 s with `restSource` `plan` (a
-  `REFIT` item, `auto: false`, covering both paths), and under `[90, 150]` nothing is asked (edge case 75); an
-  engine swap (a safety swap or a swap request) and a restructure option give their slots the plan's rest;
+  `REFIT` item, `auto: false`, covering both paths), and under `[90, 150]` nothing is asked (edge case 75); a pair the
+  plan formed of a row at 0 s and Chest Press (Machine) at its round rest 90 s under compound `[120, 180]`, whose row
+  was swapped in in the app (`restSource` `user`), then "no supersets" at the check-in, is split with both members at
+  120 s, `restSource` and `supersetSource` `plan`, no C16 question and no `REST_OUTSIDE_RANGE`, and the same with the
+  chest press as the swapped-in member (edge case 76); a pair the user formed in the app in an earlier run is not split
+  by the re-fit: a database release that puts a member above `superset.maxFatigue`, or "no supersets" at the
+  check-in, raises one `validator` question for the pair with "Put plan's back" first, which splits it by the split
+  rule, while "Keep my change" records every listed code and keeps the pair in the next run too (edge case 78); in a
+  session at its budget, "Put plan's back" on that pair, and on a rest the user set in an earlier run whose plan rest
+  is longer, is priced when offered (the question says the session would be reshaped to fit) and, once answered,
+  applied before 2.22 step 5's trial, so the next preview's candidate holds a `PROFILE_RESTRUCTURE` that passes C5 and
+  nothing exits 70 (edge case 79); a "Put plan's back" that restores a head exercise which a new injury of the same
+  run excludes is followed by that exercise's safety swap, since the safety swaps run after the answers (2.16 step 3);
+  an engine swap (a safety swap or a swap request) and a restructure option give their slots the plan's rest;
   an adopted failure set on a beginner plan is likewise asked about (C19), never turned `normal` by the re-fit; an
   exercise swapped in in the app that fails the pool raises a `validator` question, not a `SAFETY_SWAP`; an adopted
   heavier load in the same run as a new knee injury on that exercise drops from the adopted load (`REFIT`, "safer").
@@ -1527,7 +1628,10 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
   `reentryAt`; safety carry-over (E17); validator block; the ledger untouched; payloads equal the target's except the
   routine note's version label; a restored `restSource` `user` rest that the current `rest.ranges` reject, with no
   decision for its slot in the head's profile, is kept, its `REST_OUTSIDE_RANGE` recorded and listed in the preview,
-  and the candidate passes (2.19 step 4, edge case 75); `--scope loads` keeps the head's rests.
+  and the candidate passes (2.19 step 4, edge case 75); a restored pair that the re-fit splits records no
+  `REST_OUTSIDE_RANGE` for either member: the first member's 0 s and the last member's round rest become the plan's
+  rests, snapped into their range (edge case 76); a restored pair the user formed that C17 now rejects is split the
+  same way, with no question (edge case 78); `--scope loads` keeps the head's rests and pairs.
 - **Corrections:** E18 (easier applied, harder reported, superseded reported) through the sync design's repair.
 - **Properties** (fixed-seed generators in the test files, no dependencies): (1) a re-run with nothing new produces
   no version and no write, at any `runAt`; (2) identical inputs give byte-identical previews; (3) one run over a log

@@ -75,7 +75,7 @@
       "pattern": "^[a-z][a-z0-9_]*$"
     },
     "role": {
-      "description": "main enables the linear and top-set methods [GEN 2.7], [PRO 2.3]; main is allowed only on compound patterns (checked in code).",
+      "description": "main enables the linear method and, on a weight_reps entry, the top-set method [GEN 2.7], [PRO 2.3]; a main entry of a class in rules superset.excludedMainClasses (barbell) never joins a superset [GEN 2.9]; main is allowed only on compound patterns (checked in code).",
       "enum": ["main", "accessory"]
     },
     "assistance": {
@@ -166,7 +166,7 @@
       "enum": ["low", "moderate", "high"]
     },
     "stability": {
-      "description": "Stability (BRIEF §5) [GEN 2.5].",
+      "description": "Stability (BRIEF §5) [GEN 2.5]; high makes a beginner's compound superset member stable [GEN 2.9].",
       "$ref": "#/$defs/lowMediumHigh"
     },
     "fatigue": {

@@ -74,6 +74,7 @@ rest.grid P
 rest.ranges E
 superset.minRoundRestSec E
 superset.maxFatigue E
+superset.excludedMainClasses E
 superset.beginnerCompoundPairs E
 superset.maxSharedJointStress E
 order.classes G
@@ -86,6 +87,7 @@ time.setOverheadSec G
 time.secPerRep G
 time.unilateralSwitchSec G
 time.changeoverSec G
+time.carrySecPerMetre G
 time.margin G
 balance.slack G
 balance.ratios G
@@ -145,6 +147,7 @@ startingLoad.rir E
 startingLoad.sameLoadToleranceKg G
 startingLoad.window G
 startingLoad.typoRatio G
+startingLoad.unitSlipRatio G
 startingLoad.typoReference G
 startingLoad.gapKnots E
 startingLoad.staleAfterDays G
@@ -401,13 +404,13 @@ function expectNoProblems(raw, registry = syntheticRegistry()) {
 const param = (raw, key) => raw.parameters[key];
 
 describe('RULE_KEYS', () => {
-  test('is exactly the 147 keys of DESIGN.md 6b', () => {
-    assert.equal(KEYS_6B.length, 147);
+  test('is exactly the 150 keys of DESIGN.md 6b, in its order', () => {
+    assert.equal(KEYS_6B.length, 150);
     assert.ok(Array.isArray(RULE_KEYS));
-    assert.equal(RULE_KEYS.length, 147);
-    assert.equal(new Set(RULE_KEYS).size, 147);
+    assert.equal(RULE_KEYS.length, 150);
+    assert.equal(new Set(RULE_KEYS).size, 150);
     for (const key of RULE_KEYS) assert.equal(typeof key, 'string');
-    assert.deepEqual([...RULE_KEYS].sort(), [...KEYS_6B].sort());
+    assert.deepEqual([...RULE_KEYS], KEYS_6B);
   });
 
   test('matches the parameters that schemas/rules.schema.json requires and allows', () => {
@@ -419,7 +422,7 @@ describe('RULE_KEYS', () => {
 });
 
 describe('the 6b defaults fixture', () => {
-  test('holds exactly the 6b keys, each a full record of its kind letter: 79 E, 53 G, 8 B, 7 P', () => {
+  test('holds exactly the 6b keys, each a full record of its kind letter: 80 E, 55 G, 8 B, 7 P', () => {
     assert.deepEqual(Object.keys(FIXTURE.parameters).sort(), [...KEYS_6B].sort());
     const counts = { E: 0, G: 0, B: 0, P: 0 };
     for (const [key, letter] of SECTION_6B) {
@@ -429,7 +432,20 @@ describe('the 6b defaults fixture', () => {
       assert.equal(SCHEMA.properties.parameters.properties[key].$ref, `#/$defs/record${letter}`, key);
       counts[letter] += 1;
     }
-    assert.deepEqual(counts, { E: 79, G: 53, B: 8, P: 7 });
+    assert.deepEqual(counts, { E: 80, G: 55, B: 8, P: 7 });
+  });
+
+  test('the keys 6b added or changed carry its units', () => {
+    const units = {
+      'superset.excludedMainClasses': 'equipment classes',
+      'superset.beginnerCompoundPairs': 'rule',
+      'time.carrySecPerMetre': 's/m',
+      'startingLoad.unitSlipRatio': 'ratio',
+      'progression.topSet': 'exposures, steps',
+      'volume.sessionDirectCap': 'direct sets / muscle / session',
+      'startingLoad.gapKnots': 'days, fraction',
+    };
+    for (const [key, unit] of Object.entries(units)) assert.equal(FIXTURE.parameters[key].unit, unit, key);
   });
 
   test('has the file header of 6b', () => {
@@ -478,9 +494,11 @@ describe('loadRules on the 6b defaults', () => {
     const rules = loadFixture();
     const expected = {
       'volume.bands': { beginner: [6, 10], intermediate: [10, 20], advanced: [10, 20] },
+      'volume.returningBandLevel': 'beginner',
       'volume.credit': { direct: 1, indirect: 0.5 },
       'volume.maintenancePosition': 0,
       'volume.cardioLowerBodyPosition': 0,
+      'volume.sessionDirectCap': { beginner: 6, intermediate: 10, advanced: 10 },
       'volume.neglectedGroups': ['rear_delts', 'upper_back', 'hamstrings', 'calves', 'trunk'],
       'fullBody.anchorAccepts': { knee: [['squat', 'single_leg']], hip: [['hinge'], ['bridge']], push: 'alternate', pull: 'alternate' },
       'loadReps.strengthReps': [1, 6],
@@ -491,21 +509,31 @@ describe('loadRules on the 6b defaults', () => {
       'rx.doubleCompound': { beginner: [8, 12], other: [6, 10], rirBeginner: [2, 3], rirOther: [1, 2], restSec: [150, 120], strengthMainRestSec: [180, 180] },
       'effort.rpeToRir': { 6: 4, 7: 3, '7.5': 2, 8: 2, '8.5': 1, 9: 1, '9.5': 0, 10: 0, failure: 0 },
       'rest.grid': { segments: [[0, 0, 0], [5, 120, 5], [135, 300, 15]], max: 300 },
+      'rest.ranges': { compound: [120, 180], heavyStrength: [180, 300], isolation: [60, 120] },
+      'superset.maxFatigue': 'medium',
+      'superset.excludedMainClasses': ['barbell'],
+      'superset.beginnerCompoundPairs': 'push_pull_stable_only',
       'order.classes': { perfHeavy: 0, focusFirst: 0.5, focusAfterStrength: 1.5, strengthMain: 1, anchor: 2, compound: 3, isolation: 4, trunk: 5, trunkWhenAbsFocus: 4 },
       'time.setOverheadSec': 15,
       'time.secPerRep': 3,
       'time.unilateralSwitchSec': 10,
       'time.changeoverSec': 15,
+      'time.carrySecPerMetre': 1,
       'balance.waiver': true,
       'health.exclude': { skill: 'high', fatigue: 'high', failureTargets: false },
       'progression.loadDownBp': 9000,
+      'progression.topSet': { e1rmWindow: 3, clampDownSteps: 2, clampUpSteps: 1 },
       'easyWeek.expires': { sessions: 'daysPerWeek', days: 7 },
+      'reentry.ceilingMaxDays': 28,
+      'startingLoad.typoRatio': 2,
+      'startingLoad.unitSlipRatio': 1.6,
       'startingLoad.gapKnots': [[21, 0], [56, 0.1], [182, 0.2], [365, 0.3]],
       'startingLoad.margins': { calibration: 0.05, calibrationCautious: 0.1, related: 0.15, reported: 0.1, variant: 0 },
       'startingLoad.lbPerKg': 2.20462,
       'notes.exerciseBudgetChars': 400,
       'notes.routineBudgetChars': 600,
       'notes.hardCapChars': 10000,
+      'notes.safetyLinePlacement': 'first_fitting_generated',
       'notes.forbiddenChars': ['@'],
       'notes.markupMarkers': ['**', '__', '#', '`'],
       'versions.retirePrefix': 'RETIRED - ',
@@ -526,7 +554,7 @@ describe('loadRules on the 6b defaults', () => {
     const kinds = rules.get('split.kinds');
     assert.deepEqual(kinds.FB, { anchors: ['knee', 'hip', 'push', 'pull'], muscles: 'all' });
     assert.deepEqual(kinds.PUSH.muscles, ['chest', 'front_delts', 'side_delts', 'triceps', 'abs']);
-    assert.deepEqual(kinds.PULL.muscles, ['lats', 'upper_back', 'rear_delts', 'biceps', 'abs']);
+    assert.deepEqual(kinds.PULL.muscles, ['lats', 'upper_back', 'rear_delts', 'biceps', 'traps', 'forearms', 'neck', 'abs']);
 
     const grids = rules.get('startingLoad.defaultGrids');
     assert.deepEqual(grids.barbell, { kg: { min: 20, step: 2.5 }, lb: { min: 45, step: 5 } });
@@ -737,6 +765,9 @@ const INVALID = [
   ['the first key is missing', 'premise.loadManagement', (r) => delete r.parameters['premise.loadManagement'], [MISSING]],
   ['a middle key is missing', 'volume.bands', (r) => delete r.parameters['volume.bands'], [MISSING]],
   ['the last key is missing', 'versions.retirePrefix', (r) => delete r.parameters['versions.retirePrefix'], [MISSING]],
+  ['the superset class exclusion is missing', 'superset.excludedMainClasses', (r) => delete r.parameters['superset.excludedMainClasses'], [MISSING]],
+  ['the carry pace is missing', 'time.carrySecPerMetre', (r) => delete r.parameters['time.carrySecPerMetre'], [MISSING]],
+  ['the unit-slip ratio is missing', 'startingLoad.unitSlipRatio', (r) => delete r.parameters['startingLoad.unitSlipRatio'], [MISSING]],
   ['an unknown key', 'volume.extraBand', (r) => {
     r.parameters['volume.extraBand'] = structuredClone(param(r, 'volume.bands'));
   }, [/unknown|not a rules key|not allowed/i]],
@@ -867,6 +898,57 @@ const INVALID = [
     param(r, 'split.kinds').value.U.anchors = ['push', 'pull', 'carry'];
   }],
 
+  // superset.excludedMainClasses (6b: a list of equipment classes; rules.schema.json: equipment-class ids of
+  // data/taxonomy.json, each once), an evidence-dependent key.
+  ['excluded main classes written as one class, not a list', 'superset.excludedMainClasses', (r) => {
+    param(r, 'superset.excludedMainClasses').value = 'barbell';
+  }, [/array|list/i]],
+  ['an excluded main class that is not an equipment class', 'superset.excludedMainClasses', (r) => {
+    param(r, 'superset.excludedMainClasses').value = ['barbell', 'trap_bar'];
+  }, ['trap_bar']],
+  ['an excluded main class listed twice', 'superset.excludedMainClasses', (r) => {
+    param(r, 'superset.excludedMainClasses').value = ['barbell', 'barbell'];
+  }, [/unique|repeat/i]],
+  ['excluded main classes marked engineering', 'superset.excludedMainClasses', (r) => {
+    Object.assign(param(r, 'superset.excludedMainClasses'), { kind: 'engineering', sources: [], confidence: null });
+  }, ['kind']],
+  // superset.beginnerCompoundPairs (6b: "push_pull_stable_only", or "push_pull_only" without the stability condition).
+  ['a beginner compound-pair rule 6b does not define', 'superset.beginnerCompoundPairs', (r) => {
+    param(r, 'superset.beginnerCompoundPairs').value = 'any_pair';
+  }, ['any_pair']],
+  ['a beginner compound-pair rule written as true', 'superset.beginnerCompoundPairs', (r) => {
+    param(r, 'superset.beginnerCompoundPairs').value = true;
+  }],
+  // time.carrySecPerMetre (6b: seconds per metre, 0 or more), an engineering key.
+  ['a negative carry pace', 'time.carrySecPerMetre', (r) => {
+    param(r, 'time.carrySecPerMetre').value = -1;
+  }, [/\b0\b/]],
+  ['a carry pace written as a string', 'time.carrySecPerMetre', (r) => {
+    param(r, 'time.carrySecPerMetre').value = '1';
+  }, [/number/i]],
+  ['a carry pace with a confidence', 'time.carrySecPerMetre', (r) => {
+    param(r, 'time.carrySecPerMetre').confidence = 'low';
+  }, ['confidence']],
+  ['a carry pace marked evidence', 'time.carrySecPerMetre', (r) => {
+    Object.assign(param(r, 'time.carrySecPerMetre'), { kind: 'evidence', sources: [VERIFIED], confidence: 'moderate' });
+  }],
+  // startingLoad.unitSlipRatio (6b: a ratio above 1, like startingLoad.typoRatio), an engineering key.
+  ['a unit-slip ratio of 1', 'startingLoad.unitSlipRatio', (r) => {
+    param(r, 'startingLoad.unitSlipRatio').value = 1;
+  }, [/\b1\b/]],
+  ['a unit-slip ratio written as a string', 'startingLoad.unitSlipRatio', (r) => {
+    param(r, 'startingLoad.unitSlipRatio').value = '1.6';
+  }, [/number/i]],
+  ['a unit-slip ratio with a confidence', 'startingLoad.unitSlipRatio', (r) => {
+    param(r, 'startingLoad.unitSlipRatio').confidence = 'moderate';
+  }, ['confidence']],
+  // progression.topSet: 6b retires backoffBp, since the back-off load follows the top load by the e1RM relation
+  // ([PRO 2.9]).
+  ['a top-set record that still holds the retired back-off share', 'progression.topSet', (r) => {
+    param(r, 'progression.topSet').value.backoffBp = 9000;
+  }, ['backoffBp']],
+  ['a top-set record without its e1RM window', 'progression.topSet', (r) => delete param(r, 'progression.topSet').value.e1rmWindow, ['e1rmWindow']],
+
   // A value written in another unit than the key's.
   ['a fraction where basis points are expected', 'progression.loadDownBp', (r) => {
     param(r, 'progression.loadDownBp').value = 0.9;
@@ -995,9 +1077,13 @@ const INVALID = [
   ['no gap knots', 'startingLoad.gapKnots', (r) => {
     param(r, 'startingLoad.gapKnots').value = [];
   }],
+  // 6b: at least three knots, since STR reads the first knot's days and the third's ([STR 2.6, 2.8, 2.13]).
+  ['two gap knots, fewer than the three 6b requires', 'startingLoad.gapKnots', (r) => {
+    param(r, 'startingLoad.gapKnots').value = [[21, 0], [56, 0.1]];
+  }, [/\b3\b/]],
   ['a gap knot without its fraction', 'startingLoad.gapKnots', (r) => {
-    param(r, 'startingLoad.gapKnots').value = [[21]];
-  }],
+    param(r, 'startingLoad.gapKnots').value = [[21, 0], [56], [182, 0.2]];
+  }, [/\b2\b/]],
   ['a default severity of "excluded"', 'injury.defaultSeverity', (r) => {
     param(r, 'injury.defaultSeverity').value = 'excluded';
   }],
@@ -1062,13 +1148,13 @@ const INVALID = [
   }, [/rep/i]],
   // startingLoad.gapKnots: [STR 2.7] "piecewise linear through (21, 0), (56, 0.10), ...", a discount fraction by days.
   ['gap knots out of day order', 'startingLoad.gapKnots', (r) => {
-    param(r, 'startingLoad.gapKnots').value = [[56, 0.1], [21, 0]];
+    param(r, 'startingLoad.gapKnots').value = [[56, 0.1], [21, 0], [182, 0.2]];
   }, ['21']],
   ['two gap knots on the same day', 'startingLoad.gapKnots', (r) => {
     param(r, 'startingLoad.gapKnots').value = [[21, 0], [21, 0.1], [182, 0.2]];
   }, ['21']],
   ['a gap discount above 1', 'startingLoad.gapKnots', (r) => {
-    param(r, 'startingLoad.gapKnots').value = [[21, 1.5]];
+    param(r, 'startingLoad.gapKnots').value = [[21, 0], [56, 1.5], [182, 0.2]];
   }, ['1.5']],
   // startingLoad.defaultGrids: [STR 3.1] scales of loads, in C: whole hundredths of the unit (4.7, [PRO 2.2]).
   ['a list grid whose loads fall', 'startingLoad.defaultGrids', (r) => {
@@ -1279,6 +1365,36 @@ describe('loadRules: cross-key checks at load (4.8)', () => {
     })), { anyOf: ['repsCap', 'loadReps.maxReps'] });
   });
 
+  // 4.8: startingLoad.unitSlipRatio is below startingLoad.lbPerKg, since at or above it the typo guard's upward test
+  // lets pounds logged as kilograms through ([STR 2.6] E2; a safety check). The schema accepts each value these tests
+  // use, so only the cross-key check refuses them.
+  test('a unit-slip ratio of 2.3, above startingLoad.lbPerKg (2.20462), is refused naming the key and both values', () => {
+    const raw = withChange((r) => {
+      param(r, 'startingLoad.unitSlipRatio').value = 2.3;
+    });
+    expectRulesInvalid(() => load(raw), {
+      names: ['startingLoad.unitSlipRatio', 'startingLoad.lbPerKg'],
+      says: [numberIn(2.3), numberIn(2.20462)],
+    });
+    const err = catchError(() => load(raw));
+    assert.equal(err.details.key, 'startingLoad.unitSlipRatio');
+    assert.equal(err.details.count, 1);
+  });
+
+  test('a unit-slip ratio equal to startingLoad.lbPerKg is refused', () => {
+    expectRulesInvalid(() => load(withChange((r) => {
+      param(r, 'startingLoad.unitSlipRatio').value = 2.20462;
+    })), { names: ['startingLoad.unitSlipRatio'], says: [numberIn(2.20462)] });
+  });
+
+  test('startingLoad.lbPerKg set to the unit-slip ratio or below it', () => {
+    for (const lbPerKg of [1.6, 1.5]) {
+      expectRulesInvalid(() => load(withChange((r) => {
+        param(r, 'startingLoad.lbPerKg').value = lbPerKg;
+      })), { anyOf: ['startingLoad.unitSlipRatio', 'startingLoad.lbPerKg'], says: [numberIn(lbPerKg)] });
+    }
+  });
+
   // 4.8 does not list "the rules texts the notes use". The note labels (DO, PROGRESS, STOP) are such texts; the free
   // texts premise.loadManagement and versions.retirePrefix may be read as such too. "O", "OP" and "RE" occur in the
   // labels and "-", "RE" and "Mos" in the free texts (and in no other rules value), so each case must fail whichever
@@ -1357,6 +1473,39 @@ describe('loadRules: valid edge values load', () => {
     ['a generated date of 29 February in a leap year', (r) => {
       r.generated = '2024-02-29';
     }, (rules) => assert.equal(rules.version, '1.0.0')],
+    ['a unit-slip ratio just below startingLoad.lbPerKg', (r) => {
+      param(r, 'startingLoad.unitSlipRatio').value = 2.2;
+    }, (rules) => assert.equal(rules.get('startingLoad.unitSlipRatio'), 2.2)],
+    ['a unit-slip ratio below a raised startingLoad.lbPerKg', (r) => {
+      param(r, 'startingLoad.unitSlipRatio').value = 2.3;
+      param(r, 'startingLoad.lbPerKg').value = 2.5;
+    }, (rules) => assert.deepEqual([rules.get('startingLoad.unitSlipRatio'), rules.get('startingLoad.lbPerKg')], [2.3, 2.5])],
+    ['no excluded main class (every main entry may pair under the other rules)', (r) => {
+      param(r, 'superset.excludedMainClasses').value = [];
+    }, (rules) => assert.deepEqual(rules.get('superset.excludedMainClasses'), [])],
+    ['several excluded main classes', (r) => {
+      param(r, 'superset.excludedMainClasses').value = ['barbell', 'smith', 'kettlebell'];
+    }, (rules) => assert.deepEqual(rules.get('superset.excludedMainClasses'), ['barbell', 'smith', 'kettlebell'])],
+    ['excluded main classes kept as a heuristic with low confidence', (r) => {
+      Object.assign(param(r, 'superset.excludedMainClasses'), {
+        kind: 'heuristic',
+        confidence: 'low',
+        sources: [UNVERIFIED],
+        rationale: 'Unverified: no verified registry source yet, so a heuristic with low confidence.',
+      });
+    }, (rules) => assert.equal(rules.meta('superset.excludedMainClasses').kind, 'heuristic')],
+    ['the beginner compound-pair rule without the stability condition', (r) => {
+      param(r, 'superset.beginnerCompoundPairs').value = 'push_pull_only';
+    }, (rules) => assert.equal(rules.get('superset.beginnerCompoundPairs'), 'push_pull_only')],
+    ['a carry pace of 0', (r) => {
+      param(r, 'time.carrySecPerMetre').value = 0;
+    }, (rules) => assert.equal(rules.get('time.carrySecPerMetre'), 0)],
+    ['a carry pace of 1.5 s per metre', (r) => {
+      param(r, 'time.carrySecPerMetre').value = 1.5;
+    }, (rules) => assert.equal(rules.get('time.carrySecPerMetre'), 1.5)],
+    ['exactly three gap knots', (r) => {
+      param(r, 'startingLoad.gapKnots').value = [[21, 0], [56, 0.1], [182, 0.2]];
+    }, (rules) => assert.deepEqual(rules.get('startingLoad.gapKnots'), [[21, 0], [56, 0.1], [182, 0.2]])],
     ['a forbidden character and a markup marker that no rules text uses', (r) => {
       param(r, 'notes.forbiddenChars').value = ['@', '~'];
       param(r, 'notes.markupMarkers').value = ['**', '__', '#', '`', '~~'];

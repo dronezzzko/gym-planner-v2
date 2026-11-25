@@ -29,10 +29,12 @@ being built in parallel, so parameters that need a source say "evidence-dependen
    any, confidence drops.
 3. **Robust and recent.** Warm-ups and drop sets are excluded; each session contributes its best set, preferring sets
    of 12 reps or fewer, and sessions whose best set has more than 12 reps count only when no other session exists; the
-   estimate is the lower median of the last three sessions within 84 days of the latest. A set scoring more than twice
-   what the lifter's other sessions of the last year show, or a session scoring less than half of them, is set aside as
-   a possible typo; with only two sessions that disagree that much, both are flagged and the user is asked; only in a
-   single-session history does the guard compare sets within the session.
+   estimate is the lower median of the last three sessions within 84 days of the latest, stopping at a break of more
+   than 21 days between sessions. A set scoring more than 1.6 times what the lifter's other sessions of the last year
+   show (brought forward by the gap curve; pounds logged as kilograms are 2.2 times too heavy; twice for reps-only
+   capacities and holds), or a session scoring
+   less than half of them, is set aside as a possible typo; with only two sessions that disagree that much, both are
+   flagged and the user is asked; only in a single-session history does the guard compare sets within the session.
 4. **Layoffs.** The estimate is discounted by days since the exercise was last trained: none up to 21 days, then
    linearly to 10 % at 56 days, 20 % at 182 and 30 % at 365, flat to 730; older history counts as none. The discount is
    halved when the same movement pattern was trained in the last 21 days and multiplied by 1.5 from age 65 (cap 40 %).
@@ -89,9 +91,10 @@ What came from where:
 2. Reps left: failure set 0; RPE 6 → 4, 7 → 3, 7.5 or 8 → 2, 8.5 or 9 → 1, 9.5 or 10 → 0; the set before a drop set 0;
    no RPE: 1 if a later set at the same weight got at least as many reps, else 0.
 3. Set score = weight × (1 + (reps + reps left) / 30). Session score = its best set, preferring sets of 12 reps or
-   fewer. A set scoring more than double your other recent sessions, or a session scoring less than half of them, is
-   a typo.
-4. Take the last 3 sessions within 12 weeks of the most recent and use the middle score (the lower of two).
+   fewer. A set scoring more than 1.6 times your other recent sessions (allowing for any break between), or a session
+   scoring less than half of them, is a typo.
+4. Take the last 3 sessions within 12 weeks of the most recent, stopping at a break of more than 3 weeks between two
+   sessions, and use the middle score (the lower of two).
 5. Break discount by days since last trained: up to 21 none, 56 → 10 %, 182 → 20 %, 365 → 30 % (straight lines
    between); half that if you trained the same movement pattern in the last 3 weeks; over 2 years: no estimate.
 6. Starting load = score × 30 / (30 + bottom of the rep range + reps left targeted), then × 0.95 (× 0.90 for a
@@ -177,22 +180,39 @@ only underestimate strength. The floor in rule 2 reads each half step at the low
 ### 2.6 Step E: window, typo guard and estimate
 
 - **E1 Window.** Sort sessions newest first (day, then `start_time`, then workout id ascending). `W` is the sessions
-  within 84 days of the newest, at most the newest 3.
+  within 84 days of the newest, at most the newest 3, and it ends at the first gap of more than `gapKnots[0][0]` (21)
+  days between consecutive sessions: sessions before such a break show an older level, so a return after a break is
+  estimated from the sessions since it (one session right after the break, with G's one-session drop), never from a
+  pre-break median that the return session would only drag down (E21). The gap discount (F) counts from the latest
+  session, so it never has to correct such a median.
 - **E2 Typo guard.** First compute every session's raw best (no guard), for `W` and for the reference `Ref`: the newest
   `startingLoad.typoReference.sessions` (6) sessions of the template within `typoReference.days` (365) of the newest
-  (`W` is part of `Ref`). For each session `z` of `W`, with `others` = the raw bests of the other `Ref` sessions:
-  - *upward*: a set of `z` whose score exceeds `typoRatio` (2) × the lower median of `others` is set aside;
+  (`W` is part of `Ref`). For each session `z` of `W`, `others` are the raw bests of the other `Ref` sessions, each
+  one older than `z` first brought to `z`'s day by the plain gap curve `g` (2.7's piecewise curve through `gapKnots`
+  for the days from it to `z`, without the pattern or age factor: load scores, holds and carries × (1 − g),
+  capacities (30 + c)(1 − g) − 30), so a session after a break is compared with what the lifter could be expected to
+  do after that break; within 21 days nothing changes:
+  - *upward*: a set of `z` whose score exceeds `up` × the lower median of `others` is set aside, where `up` is
+    `startingLoad.unitSlipRatio` (1.6) on load scores (load paths and carries) and `typoRatio` (2) on capacities and
+    holds, which no unit slip affects. Pounds typed into a kilogram field make a set 2.20462 times too heavy, so 1.6
+    sets it aside on any day up to about 27 % below the level the other sessions lead one to expect (1.6 / 2.20462 =
+    0.726), and extra digits are far larger; a genuine session 60 % above that level is rare, and the user who
+    confirms it (`keepSets`) keeps it;
   - *downward* (R-07-098's misplaced decimal, 8 kg for 80): when `z`'s raw best is below the lower median of `others`
-    ÷ `typoRatio`, every set of `z` is set aside (E9 is unchanged: its lowest session, 168.0, is above 285.8 ÷ 2);
-  - *two sessions only*: when `Ref` holds exactly two sessions whose raw bests differ by more than `typoRatio`, nothing
-    tells which one is wrong, so neither is set aside: the estimate uses the lower (E3), confidence drops to `low`,
-    both best sets are listed under `possible_typo`, and the preview asks the user which one is real (`keepSets` or
-    `excludeSets`).
+    ÷ `typoRatio`, every set of `z` is set aside (E9's lowest session, 168.0, is above 285.8 ÷ 2);
+  - *two sessions only*: when `Ref` holds exactly two sessions whose raw bests (the older brought to the newer's day)
+    differ by more than `up`, nothing tells which one is wrong, so neither is set aside: the estimate uses the lower
+    (E3), confidence drops to `low`, both best sets are listed under `possible_typo`, and the preview asks the user
+    which one is real (`keepSets` or `excludeSets`).
   When `W` holds one session and `Ref` no other, the top set is set aside while at least two sets remain and its score
-  exceeds 2 × the next-best set's score. Sets in `overrides.keepSets` (the user confirmed them) are never set aside. A
-  session left with no sets drops out of `W`. Each set aside is listed under the flag `possible_typo`. The guard
-  catches extra digits, decimal slips and pounds typed into a kilogram field in either direction, yet leaves a genuine
-  lone top set after light, unlabelled warm-ups alone, because the comparison is with the lifter's other sessions.
+  exceeds `typoRatio` (2) × the next-best set's score. Sets in `overrides.keepSets` (the user confirmed them) are never
+  set aside. A session left with no sets drops out of `W`. Each set aside is listed under the flag `possible_typo`.
+  The guard catches extra digits, decimal slips and pounds typed into a kilogram field (also on a return session
+  after a break, E22), yet leaves a genuine lone top set after light, unlabelled warm-ups alone, because the
+  comparison is with the lifter's other sessions. Kilograms typed into a pound field (0.4536 times the real load) fall
+  to the downward test or can only lower the estimate. A template with a single logged session has nothing to be
+  compared with: only the within-session test applies, its confidence drops for the one session, and week one
+  calibrates it (K3).
 - **E3 Estimate at the last session.** The lower median of the session scores in `W`: sort ascending and take index
   `floor((n − 1) / 2)` (the middle of 3, the lower of 2). When `W` holds at least one session that is not a high-rep
   session (D), the high-rep sessions are left out of the median, so a 20-rep session moves the estimate less than an
@@ -216,8 +236,10 @@ only underestimate strength. The floor in rule 2 reads each half step at the low
 ### 2.8 Step G: confidence
 
 Start at `high`. Drop one level for each of: `W` holds one session; the basis set has more than 12 reps (load paths);
-no session in `W` has effort evidence; a set was set aside as a possible typo; `gapDays` is 22 to 182. Drop two levels
-when `gapDays` is above 182. The floor is `low`. Source caps: variant at most `medium`; related and reported `low`;
+no session in `W` has effort evidence; a set was set aside as a possible typo; `gapDays` is above the first knot's
+days, `gapKnots[0][0]` (21), and at most the third knot's, `gapKnots[2][0]` (182). Drop two levels when `gapDays` is
+above `gapKnots[2][0]`. Both thresholds are read from the knots, so tuning the gap curve moves them too (the schema
+requires at least three knots). The floor is `low`. Source caps: variant at most `medium`; related and reported `low`;
 nominal at most `medium`. Confidence never changes the number; it changes the preview and adds the week-one
 instruction (K3).
 
@@ -317,7 +339,8 @@ With `mCal` 0.05 the first set lands about two reps above `start` at `rirT` (exa
 - **Carries** (`short_distance_weight`, `weight_duration`). Proving sets have a distance (or duration) of at least
   0.9 × the prescribed one. Per session the heaviest proving load per implement; E2's guard on loads; lower median;
   × (1 − d) × (1 − mCal); round down on the grid. No proving set: `find_working_weight`. Confidence at most medium.
-- **Nominal loads** (database `loadModel: nominal`). When `gapDays ≤ 21`, the newest session's easiest working value
+- **Nominal loads** (database `loadModel: nominal`). When `gapDays` is at most `gapKnots[0][0]` (21, the gap the
+  discount curve treats as free), the newest session's easiest working value
   (most assistance, or least load) is carried forward unchanged, confidence at most medium, with `calibrate`. Longer
   gaps: `find_working_weight` with that value as the hint. Band labels and eccentric loads do not follow the
   load-reps relation, so no formula is applied.
@@ -351,6 +374,13 @@ used, so the skill can say why (§7).
 const day = (iso) => Math.floor(Date.parse(iso.length === 10 ? `${iso}T00:00:00Z` : iso) / 86_400_000);
 const rirFromRpe = (rpe) => (Number.isFinite(rpe) && rpe >= 6 && rpe <= 10 ? Math.min(R.rirCap, Math.floor(10 - rpe + 1e-9)) : null);
 const lowerMedian = (v) => [...v].sort((a, b) => a - b)[Math.floor((v.length - 1) / 2)];
+const curve = (days) => {                                             // 2.7's curve through gapKnots, no factors
+  const k = R.gapKnots; if (days <= k[0][0]) return k[0][1];
+  for (let i = 1; i < k.length; i += 1) {
+    if (days <= k[i][0]) return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (days - k[i - 1][0]) / (k[i][0] - k[i - 1][0]);
+  }
+  return k[k.length - 1][1];
+};
 
 function rir(set, laterSameLoad, orderKnown) {                       // step C, first match wins
   if (set.type === 'failure') return [0, 'failure'];
@@ -371,16 +401,25 @@ function best(session, keep) {                                        // step D
 function estimateFromSessions(sessions, lastTrainedDay, ctx) {        // steps E to G (load path)
   const raw = sessions.map((z) => best(z, () => true))
     .sort((a, b) => b.day - a.day || Date.parse(b.start) - Date.parse(a.start) || (a.workoutId < b.workoutId ? -1 : 1));
-  const W0 = raw.filter((z) => raw[0].day - z.day <= R.windowDays).slice(0, R.sessionsUsed);
+  const freeDays = R.gapKnots[0][0], longDays = R.gapKnots[2][0];
+  const W0 = [];                                                      // E1: newest first, ended by a break
+  for (const z of raw) {
+    if (W0.length === R.sessionsUsed || raw[0].day - z.day > R.windowDays) break;
+    if (W0.length && W0[W0.length - 1].day - z.day > freeDays) break;
+    W0.push(z);
+  }
   const Ref = raw.filter((z) => raw[0].day - z.day <= R.typoReference.days).slice(0, R.typoReference.sessions);
+  const atDay = (o, d) => o.score * (1 - curve(Math.max(0, d - o.day)));   // E2: an older session brought to day d
   const kept = (s) => ctx.keepSets.has(s.id);
-  const ambiguousPair = Ref.length === 2 && Math.max(Ref[0].score, Ref[1].score) > R.typoRatio * Math.min(Ref[0].score, Ref[1].score);
+  const up = R.unitSlipRatio;                                         // load path; capacities and holds use typoRatio
+  const pair = Ref.length === 2 ? [Ref[0].score, atDay(Ref[1], Ref[0].day)] : null;
+  const ambiguousPair = pair !== null && Math.max(...pair) > up * Math.min(...pair);
   const W = W0.map((z) => {
-    const others = Ref.filter((o) => o !== z).map((o) => o.score);
+    const others = Ref.filter((o) => o !== z).map((o) => atDay(o, z.day));
     if (ambiguousPair) return { ...best(z, () => true), possibleTypo: true };          // E2: two sessions, no majority
     if (others.length) {
       if (z.score < lowerMedian(others) / R.typoRatio && !z.sets.some(kept)) return null;  // E2 downward: whole session
-      const limit = R.typoRatio * lowerMedian(others); return best(z, (s) => kept(s) || s.score <= limit);   // E2 upward
+      const limit = up * lowerMedian(others); return best(z, (s) => kept(s) || s.score <= limit);   // E2 upward
     }
     const order = [...z.sets].sort((a, b) => b.score - a.score || a.order - b.order), out = new Set();
     while (order.length >= 2 && !kept(order[0]) && order[0].score > R.typoRatio * order[1].score) out.add(order.shift());
@@ -395,7 +434,7 @@ function estimateFromSessions(sessions, lastTrainedDay, ctx) {        // steps E
   const d = gapDiscount(gapDays, ctx.patternTrainedRecently, ctx.olderAdult);   // null above staleAfterDays
   if (d === null) return { status: 'no_history', flags: ['stale_history'] };
   const drops = (W.length === 1) + (med.basis.reps > R.reliableRepsMax) + !W.some((z) => z.evidence)
-            + (W.some((z) => z.setAside.length) || W.length < W0.length) + (gapDays > 182 ? 2 : gapDays > 21 ? 1 : 0)
+            + (W.some((z) => z.setAside.length) || W.length < W0.length) + (gapDays > longDays ? 2 : gapDays > freeDays ? 1 : 0)
             + (ambiguousPair ? 2 : 0);
   return { status: 'ok', e1rmLast: med.score, e1rmNow: med.score * (1 - d), d, gapDays, basis: med.basis,
            heaviestRecent: Math.max(...W.map((z) => z.heaviest)), tier: Math.max(0, 2 - drops) };   // 2 high, 1 medium, 0 low
@@ -439,12 +478,13 @@ before release; until then they are working defaults.
 | `rirRepsHeld` | 1 | RIR | Evidence-dependent: sourced in the rules file | A later set at the same load matched the reps, so the earlier set had reserve; 1 is the smallest credit |
 | `rirNoEvidence` | 0 | RIR | Evidence-dependent: sourced in the rules file | Without effort data assume failure: this can only underestimate |
 | `sameLoadToleranceKg` | 0.01 | kg | Engineering | Same logged number; absorbs float noise |
-| `windowDays` | 84 | days | Engineering | Twelve weeks; pre-layoff sessions do not mix with a return session |
+| `windowDays` | 84 | days | Engineering | Twelve weeks; the window also ends at the first break longer than `gapKnots[0][0]` (21 days), so pre-break sessions never mix with a return session (E1) |
 | `sessionsUsed` | 3 | sessions | Engineering | The fewest that let a median ignore one bad session |
-| `typoRatio` | 2.0 | ratio | Engineering | Catches ×10, decimal and kg-for-lb slips, upward and downward; real sessions rarely double |
+| `typoRatio` | 2.0 | ratio | Engineering | The downward test (a decimal slip such as 8 kg for 80), the within-session test of a lone session and the upward test on capacities and holds; real sessions rarely double or halve |
+| `unitSlipRatio` | 1.6 | ratio | Engineering | The upward test on loads (E2): below `lbPerKg` (2.20462), so pounds typed into a kilogram field are set aside on any day up to about 27 % below the level the other sessions, brought forward by the gap curve, lead one to expect; the rules loader refuses a value at or above `lbPerKg` (`DESIGN.md` 4.8) |
 | `typoReference` | 6 sessions within 365 days | sessions, days | Engineering | Enough sessions for a majority when the 84-day window holds only two |
 | `rir.evidenceMinRpe` | 7 | RPE | Evidence-dependent: sourced in the rules file | RPE 6 means "4+" and only bounds the reserve |
-| `gapKnots` | (21, 0), (56, 0.10), (182, 0.20), (365, 0.30) | days, fraction | Evidence-dependent: sourced in the rules file | Assumed shape: little loss for about 3 weeks, then a loss that grows with the length of the break |
+| `gapKnots` | (21, 0), (56, 0.10), (182, 0.20), (365, 0.30) | days, fraction | Evidence-dependent: sourced in the rules file | Assumed shape: little loss for about 3 weeks, then a loss that grows with the length of the break. The first knot's days also end the window (E1) and the gap that costs no confidence and carries a nominal load (2.8, 2.13), and the third knot's days start the two-level confidence drop (2.8); at least three knots |
 | `staleAfterDays` | 730 | days | Engineering | Older history counts as none |
 | `patternActiveDays`, `patternFactor` | 21, 0.5 | days, factor | Evidence-dependent: sourced in the rules file | Assumed: training the same pattern keeps more strength than stopping altogether |
 | `olderAdultAge`, `olderAdultFactor` | 65, 1.5 | years, factor | Evidence-dependent: sourced in the rules file | Assumed larger detraining over 65 (§10: extra care with older beginners); applied when the interview recorded the age, as years or as the range `65_plus` (`olderAdult`, 2.7) |
@@ -461,7 +501,7 @@ before release; until then they are working defaults.
 | `largeRoundingLoss` | 0.10 | fraction | Engineering | Flag only; rounding stays down |
 | `holdFraction`, `holdStepSeconds`, `maxHoldSeconds` | 0.75, 5, 900 | –, s, s | Engineering | A hold starts at three quarters of the recent best |
 | `provingFraction` | 0.9 | fraction | Engineering | A carry load counts when carried at least 90 % of the prescribed distance or time |
-| Confidence drops | section 2.8 | levels | Engineering | Facts a user can follow |
+| Confidence drops | section 2.8, with its gap thresholds read from `gapKnots` | levels | Engineering | Facts a user can follow |
 | `lbPerKg` | 2.20462 | lb per kg | Platform fact (H-LM-2, PLATFORM-FACTS 4.4; live check pending) | Hevy's web app factor; `lb × 0.45359237` displays identically (6.1) |
 | Unit-vote tolerances | 0.005 kg to a 0.25-kg grid; 0.02 lb to a 0.5-lb grid; ≥ 2 votes and ≥ 80 % | kg, lb | Engineering | Absorb float noise and two-decimal storage |
 | Default grids | 3.1 | display unit | Engineering | Replaced by the interview's answers (§7 question 9) |
@@ -589,7 +629,8 @@ array position) and `orderKnown` is false.
 | Null weight on weighted or assisted sets | Weighted: body weight only. Assisted: unusable |
 | Reps 0 or null; above 30; above 12 | Dropped; excluded from load maths but still "trained"; kept, with sets of 12 or fewer preferred and a confidence drop when the basis set has more |
 | A typo in one set or one whole session | Cross-session guard and the lower median (E9), in both directions: a downward slip (8 kg for 80) sets the session aside when other sessions in the 365-day reference outvote it |
-| Only two sessions, one ten times the other | Neither is set aside: the lower one makes the estimate, confidence `low`, both are listed under `possible_typo`, and the preview asks which is real |
+| Pounds typed into a kilogram field (2.20462 times too heavy), also on the only session since a break | The upward test at `unitSlipRatio` (1.6) against the other sessions brought forward by the gap curve sets those sets aside and the preview asks (E22); without other sessions only the within-session test and week one's calibration apply |
+| Only two sessions, one more than 1.6 times the other (loads; 2 times for capacities and holds) | Neither is set aside: the lower one makes the estimate, confidence `low`, both are listed under `possible_typo`, and the preview asks which is real |
 | High-rep sessions next to normal ones | Left out of the median while a session with a best set of 12 or fewer reps exists (E3; R-07-096) |
 | A typo in the only session | Within-session guard and a confidence drop (E9c); the preview shows the set aside, and `keepSets` restores it if it was real |
 | Fast genuine progress | The lower median trails about one session (safe); a real doubling between sessions is not expected inside 12 weeks |
@@ -599,7 +640,8 @@ array position) and `orderKnown` is false.
 | Workout dated after `asOf` | Ignored, `future_session` |
 | `exercise_history` fallback | Order unknown: no `reps_held`, `reps_fell` or `before_dropset` (E1b) |
 | History older than 730 days | No own estimate (`stale_history`); variant, related, reported or `find_working_weight` |
-| Long layoff, then one return session | The window starts at the newest session, so pre-break sessions over 84 days older do not count; confidence drops for one session |
+| Long layoff, then one return session | The window starts at the newest session and ends at the break, so pre-break sessions do not count; confidence drops for one session |
+| A break of 3 to 12 weeks, then one return session (persona 5) | The window ends at the break (more than 21 days between sessions), so the estimate is the return session's level, not the pre-break median, with confidence down a level (E21) |
 | Long gap, pattern trained recently | Discount halved |
 | Body weight unknown | `needs_input` with `bodyweight`; unanswered: `find_working_weight` (E5c) |
 | Body weight changed over the window | `BW(day)` per session, `BWnow` for the prescription (E5) |
@@ -699,10 +741,14 @@ apparent `intermediate`, no workout of any kind since 08-13 (also `returning`); 
 
 **E9. Typos in two of three sessions.** Deadlift (Barbell) C6272009; 3 × 3–5 at RIR 2–3.
 - Input: 10-31: 140×5 ×3. 11-07: 245×5, 145×5, 145×5 (an extra-digit slip). 11-14: 145×5, 545×5, 145×4.
-- Raw bests: 168.0 (140×5 `reps_held`), 285.8333 (245×5), 635.8333 (545×5). Guard: for 11-14 the other sessions' lower
-  median is 168.0, limit 336.0, so 545×5 is set aside and the best is 145×5 (`reps_fell`) = 169.1667; 11-07's 285.8333
-  stays under its limit (336.0) and 10-31's under 571.6667. Lower median of 169.1667, 285.8333, 168.0 → **169.1667**;
-  `possible_typo` lists the 545 set; confidence **medium**.
+- Raw bests: 168.0 (140×5 `reps_held`), 285.8333 (245×5), 635.8333 (545×5); the sessions are a week apart, so the gap
+  curve changes none of them. Guard (upward limit `unitSlipRatio` 1.6): for 11-14 the other sessions' lower median is
+  168.0, limit 268.8, so 545×5 is set aside and the best is 145×5 (`reps_fell`) = 169.1667; for 11-07 the lower median
+  of 635.8333 and 168.0 is also 168.0, so the 245×5 slip is set aside too and the best is 145×5 (`reps_held`) = 174.0;
+  10-31's 168.0 stays under its limit (1.6 × 285.8333 = 457.3333) and above the downward one (285.8333 ÷ 2). Lower
+  median of 169.1667, 174.0, 168.0 → **169.1667**; `possible_typo` lists the 545 and 245 sets; confidence **medium**;
+  `heaviestRecent` 145 (the cap 159.5 does not bind). The earlier 2 × limit (336.0) let the 245 slip through and gave
+  the same estimate only because the median outvoted it.
 - Target: start 3 + RIR 3 = 6 → `raw` 140.9722; × 0.95 = 133.9236 → **132.5 kg**; expected **5**; `calibrate`.
 
 **E9b. A lone top set after light warm-ups logged as normal, every session.** Squat (Barbell); 3 × 5–8 at RIR 2–3.
@@ -781,6 +827,33 @@ no RPE; 3 × 8–12 at RIR 1–2.
 - Steps: S = 80; 96.0 (`reps_fell`), 96.0, 96.0 (5 + 1, `reps_held`) → **96.0**. `raw` 72.0; × 0.95 = 68.4; assistance
   80 − 68.4 = 11.6 → **15 kg**; expected **12**; confidence **medium** (variant cap); `calibrate`.
 
+**E21. One return session after a six-week break (persona 5's case).** Squat (Barbell) D04AC939; 3 × 6–10 at RIR 1–2.
+- Input: 10-01: 100×5 ×3. 10-04: 100×5 ×3. 11-19: 90×5, 90×5, 90×4.
+- Steps: raw bests 120.0, 120.0 (100×5 `reps_held`) and 108.0 (90×5 `reps_held`; 90×5 then 90×4 is `reps_fell`, so the
+  session has effort evidence). 46 days separate 10-04 and 11-19, more than `gapKnots[0][0]`, so `W` is 11-19 alone
+  (E1) → **108.0**; 2 days since last trained, no discount; confidence **medium** (one session). Guard: 10-04 and 10-01
+  brought to 11-19 are 120 × (1 − 0.0714) = 111.4286 and 120 × (1 − 0.08) = 110.4; their lower median 110.4 gives the
+  limits 176.64 up and 55.2 down; nothing is set aside.
+- Target: start 6 + RIR 2 → `raw` = 108 × 30 / 38 = 85.2632; × 0.95 = 81.0 → **80 kg**; expected **8**, in range;
+  `calibrate`. The earlier window (all three sessions within 84 days) took their lower median, 120.0, and gave 90 kg
+  for 6 or more reps at 2 RIR: the very load the lifter had just managed for 5, 5 and 4.
+
+**E22. Pounds logged as kilograms on the return session.** Bench Press (Barbell) 79D0BB3A; 3 × 8–12 at RIR 1–2; the
+latest workout of any kind on 11-18.
+- Input: 07-01, 07-04, 07-08: 80×8, 80×8, 80×7 each. 11-18, at a gym with pound plates: the lifter presses 55 kg
+  (121 lb) and logs 121×8, 121×8, 121×7 in the kilogram field.
+- Steps: raw bests 104.0 (80×8 `reps_held`) for each July session and 157.3 (121×8 `reps_held`) for 11-18, which alone
+  makes up `W` (07-08 is 133 days earlier). The July sessions brought to 11-18 (133, 137 and 140 days: g =
+  0.1611, 0.1643 and 0.1667) are 87.2444, 86.9143 and 86.6667; their lower median 86.9143 gives the upward limit
+  139.0629 (1.6 ×), above which every set of 11-18 lies (157.3, 153.2667, 149.2333), so all three are set aside
+  (`possible_typo`), the session drops out of `W`, and the result is `no_history` with `all_sets_set_aside`: weight
+  empty, `find_working_weight` {reps 10, RIR 2}, and the preview asks whether the sets were real (`keepSets`) or wrong
+  (`excludeSets`).
+- The earlier guard (2 × 104 = 208, no gap curve) kept them: estimate 157.3, start **110 kg**, about twice the
+  53.6 kg the lifter can do for 8 reps at 2 RIR (e1RM 71.5); an undiscounted 1.6 × 104 = 166.4 would have kept them
+  too. Logged correctly (55×8, 55×8, 55×7: 71.5) nothing is set aside: **71.5**, medium, `raw` 53.625 × 0.95 =
+  50.9375 → **50 kg**, expected **10**.
+
 ### 6.1 Rounding in kilograms and pounds (§11)
 
 "Hevy shows" is `round2(weight_kg × 2.20462)` for pounds.
@@ -838,14 +911,20 @@ exact outputs.
    template `aliases` (6.3).
 4. Session best: the 12-rep preference, tie to the earlier set, `heaviest`, effort evidence (RPE at or above
    `evidenceMinRpe`); a 20-rep session moves the estimate less than an 8-rep session of equal score (R-07-096).
-5. Window: 84 days from the newest session, at most three; lower median, with the most recent tied session as the
-   basis (E3, E12).
-6. Typo guard: cross-session (E9), lone top set kept (E9b), single-session fallback (E9c), `keepSets` exempts a set;
-   a downward slip (three sessions at 80 kg and one at 8 kg) is set aside and gives the same estimate as without it;
-   two sessions at 80 and 8 kg are both flagged, confidence `low`, and the user is asked (R-07-097, R-07-098).
+5. Window: 84 days from the newest session, at most three, ended by the first gap of more than `gapKnots[0][0]`
+   between consecutive sessions (E21: one return session after 46 days; a 21-day gap keeps both sides, a 22-day gap
+   does not); lower median, with the most recent tied session as the basis (E3, E12).
+6. Typo guard: cross-session (E9, both slips set aside at 1.6 ×), lone top set kept (E9b), single-session fallback
+   (E9c), `keepSets` exempts a set; a downward slip (three sessions at 80 kg and one at 8 kg) is set aside and gives
+   the same estimate as without it; two sessions at 80 and 8 kg are both flagged, confidence `low`, and the user is
+   asked (R-07-097, R-07-098); pounds logged as kilograms on a return session after a 133-day break are set aside
+   (E22), while the same session logged correctly is kept; the older sessions are brought to the session's day by the
+   gap curve without the pattern or age factor; capacities and holds keep the 2 × upward limit.
 7. Gap discount: the 6.2 table, the pattern factor, the age factor (`ageYears` 70; `ageRange` `65_plus` with
    `ageYears` null gives the same 0.2024 at 100 days; none for `40_64` or no answer), the cap, `stale_history`.
-8. Confidence: each drop alone, combinations down to the floor, source caps (E4, E7, E9c, E10, E13, E20).
+8. Confidence: each drop alone, combinations down to the floor, source caps (E4, E7, E9c, E10, E13, E20); the gap
+   thresholds follow `gapKnots`: with the first knot moved to 28 days, a 25-day gap costs no level, and with the third
+   moved to 200 days, a 190-day gap costs one.
 9. Experience for loading: rank order, `returning` after 42 days without workouts, unknown treated as cautious,
    `experienceNote` when stated and apparent differ (E4, E17).
 10. Target: anchor at the bottom of the range, `rirT` raised to 1 for failure prescriptions, margins per source (E7,

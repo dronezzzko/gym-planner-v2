@@ -50,7 +50,8 @@ in section 8.
    gone (brief §9: "Repeatedly skipped: ask why"). If that workout started before the baseline was written, it saved
    an old layout over the plan's update: ask, recommending re-applying the plan. Any other structural change is an
    editor edit and is adopted, as are rest, superset, title, folder and rep-range changes. The validator then runs on
-   the adopted plan. An adopted rest stays the user's in later runs too (`restSource`, 2.4).
+   the adopted plan. An adopted rest, and a superset pair the user formed, stay the user's in later runs too
+   (`restSource`, `supersetSource`, 2.4).
 5. **Ranges cleared with an automatic update** are asked about once per plan, and the answer is remembered.
 6. **Exercise notes** use a line-level three-way merge between the last generated lines, Hevy's note and the new
    generated lines. Our lines are found by exact text, so they are recognised wherever the user moved them. DO and
@@ -417,7 +418,8 @@ function mergeNote({ last, current, next, refreshable, safetyLabels, answers }) 
 - After the commit, `lastGenerated[L]` is, for every label, `next[L]`: the line this run's note step gave it
   (rendered again or carried over), whether or not the merge wrote it, and the session's `generatedInputs` record
   what that HOW and SWAP were rendered from (`DESIGN.md` 10.6). This holds for every routine the commit settles,
-  written or unwritten with all its items resolved; a skipped or partial routine keeps its stored lines (2.7). Where
+  written or unwritten with all its items resolved; a skipped or partial routine keeps its stored lines (2.7), and so
+  does every label of a note whose refresh the hard cap skips while its previous line stays intact in Hevy (below). Where
   the merge wrote our line, it is the text written: after "Keep mine and add new" it is the new line, so the next run
   finds it intact and treats the user's version as a user line (E11f). Where the merge wrote none of ours for the label
   (a carried-over line the user owns; a deleted line that a trigger rendered again, which is never re-added; a
@@ -434,13 +436,32 @@ function mergeNote({ last, current, next, refreshable, safetyLabels, answers }) 
   note's text (`DESIGN.md` 10.1), and the option's description says so. So leaving every note of a routine empty still
   keeps the pain rule on one of its exercises.
 - The 400-character budget applies to generated lines. User text is never counted, cut or moved. A merged note over
-  `NOTE_HARD_CAP_CHARS` skips the refresh and is reported.
+  `NOTE_HARD_CAP_CHARS` skips the refresh and is reported: the note is written as Hevy holds it, except that our
+  intact STOP line is removed when `placeStopLine` moves it away. The STOP line is never added to such a note, nor to
+  any note it would take over the cap: whether Hevy's API accepts a note longer than the web editor's 10,000
+  characters is unknown (H-LM-5 and H-APP-5, pending live check 5.1 item 7; the editor's cap is no evidence about the
+  API either way), and a rejected PUT saves nothing of the routine (H-LM-3: any 400 on a routine write means "not
+  saved"), so a write over the cap could lose the pain rule with everything else. `placeStopLine` therefore never
+  passes over a note that already carries our intact STOP line (it stays, at no cost, whether or not the cap skips
+  that note's refresh), and passes over every other note whose refresh the cap skips or that the line would take over
+  the cap, measured as the merge writes it (`DESIGN.md` 4.18 `NoteWritten`, which the preview computes for every
+  managed note, user-mode notes included, before the validator, 2.5 step 3; `DESIGN.md` 10.1); 10.1's order moves the
+  line on to the next managed note that can take it, a note in the user's mode included. When no
+  managed note of the routine can, the validator's C26 blocks the preview (`VALIDATION_FAILED`, naming the session
+  and the notes to shorten in the app), so nothing of ours is written over the cap and no routine is left without the
+  pain rule. The commit keeps, for a hard-capped note, the stored line and recorded
+  inputs of every label whose previous line stays intact in Hevy, as for a skipped routine, so the next run finds our
+  lines intact and raises no `note-line`, `note-safety` or `userOwned` for them (a trigger that fired in this run fires
+  again and is reported again); only a label whose line is the user's (edited or deleted in the app) takes this run's
+  `next[L]`, as in a written note, and a STOP line moved away is stored with the note it moved to.
 - Unmanaged exercises are never touched. Exercises with `noteMode: "user"` are never touched either, except for that
   appended STOP line; their own text is never changed, moved or counted. Generated lines never carry personal details
   (D-012); user lines are the user's own text.
 - **The STOP line** (the pain rule, `DESIGN.md` 10.1) sits on exactly one exercise per routine, the managed one
   `placeStopLine` names: the first generated note it fits; else the first generated note, with STOP outside its
-  budget; else the first managed note in the user's mode, after the user's text. When a reorder, swap or note-mode
+  budget; else the first managed note in the user's mode, after the user's text; at each step, the third included,
+  only a note that already carries our intact copy, capped or not, or one that can take the line within
+  `NOTE_HARD_CAP_CHARS` as the merge writes it (above). When a reorder, swap or note-mode
   change moves that place, the merge drops our intact STOP line from the old note (it is our generated line, not the
   user's) and adds it to the new one; a STOP line the user edited stays where it is, as their line.
 - **Routine-level note.** When it is unreadable (the current state, H-RT-9), it is never compared: the local copy is
@@ -503,7 +524,28 @@ The engine emits questions as data; the skill asks them with AskUserQuestion (CC
 - Order: `pending`, `deleted`, `folder`, `validator`, `stale`, `removal`, `value`, `range-cleared`, the note
   questions, `session-note`.
 - A question's id is `"q-" + sha256(canonical({kind, routineId, itemKeys, hash(C)})).slice(0, 12)`, so it is stable
-  while Hevy's state is unchanged.
+  while Hevy's state is unchanged. `itemKeys` are the keys of the diff items that raised the question (2.3.5).
+- **One `validator` question per value.** The validator's findings on this run's adopted edits are grouped by the diff
+  items that cause them: findings with the same causing items form one question, which lists every code they fail (an
+  adopted pair of Bench Press (Barbell), a database-main barbell lift, with a triceps pushdown fails
+  `SUPERSET_COMPETING` and `SUPERSET_HEAVY`, and `SUPERSET_DECLINED` too under supersets "no"; one swap can fail C2 and
+  C16 at once). A value that no diff item of this run raised, because `B` and `C` agree on it (a rest the user set or a
+  pair the user formed in an earlier run, `DESIGN.md` 6c), is one question too, listing every code it fails; its
+  `itemKeys` are those findings' strings `code + ":" + canonical(scope)`, sorted (for a user's rest, the one string
+  `REST_OUTSIDE_RANGE:{"session":"B","slot":"B2"}`). A question's options follow the strictest class among
+  its codes (the `validator` row below: safety, then another block, then `SUPERSET_HEAVY`, then the `decision` class),
+  so it offers "Keep my change" only when every listed code may be kept, and "Keep my change" records an accepted
+  decision for every listed code, each with its finding's scope. An `injury-check` is one question per slot, naming
+  every reported region the slot is not cleared for, with `itemKeys` the one string `"INJURY_CHECK:" +
+  canonical({regions, slot})`, regions sorted (`INJURY_CHECK:{"regions":["knee","lower_back"],"slot":"B4"}`), whether
+  a swap of this run or a check-in raised it, and "Doesn't bother it" clears every region it names. So two such
+  questions in one routine (a narrower `rest.ranges` rejecting the user's rests on two exercises; two exercises
+  outside the database) get two ids and take two answers, each id stays the same while `C` is unchanged, and no value
+  gets two questions with opposite recommendations.
+- **Two answers on one exercise.** When an `injury-check` and a `validator` question touch the same slot, or two
+  `validator` questions share a diff item, the more cautious answer applies to it: "Drop it", then "Put plan's back",
+  then "Keep mine unmanaged", then "Keep my change" and "Doesn't bother it" ("Not now" skips the routine whatever else
+  is answered); a "Keep my change" that does not apply records no decision.
 - **An unanswered or timed-out question writes nothing for the routine it touches**: the routine is skipped, its
   baseline stays, and its tracks keep their exposures open (CC-AQ-1: never treat a missing answer as consent).
 
@@ -512,8 +554,8 @@ The engine emits questions as data; the skill asks them with AskUserQuestion (CC
 | `pending` | Update | an open journal has unwritten entries (2.1) | "Finish update", "Discard it" | 2.1 |
 | `deleted` | Session | routine status `deleted` | "Recreate it", "Retire session", "Not now" | recreate: POST the plan's prescription (phase 5), with the old id kept in `routineIdHistory`; retire: the session leaves the plan (the validator runs); not now: the session is skipped this run |
 | `folder` | Folder | a recreation needs the plan folder and it is deleted | "Use My Routines", "New plan folder", "Not now" | a new folder is permanent (H-RT-8) |
-| `validator` | Plan check | an adopted edit fails a validator rule, or a rest the user set in an earlier run (`restSource` `user`, `DESIGN.md` 6c) fails one under this run's inputs, such as a narrower `rest.ranges` (rules and wording owned by the validator design) | for a safety-class failure (injury, health, failure sets: C2, C3, C19): "Put plan's back" first, then "Drop it"; for a `decision`-class rule on how the user trains (a rest outside `rest.ranges`, C16's `REST_OUTSIDE_RANGE`; a competing or declined superset pair, C17's `SUPERSET_COMPETING` or `SUPERSET_DECLINED`): "Keep my change" first, then "Put plan's back"; otherwise "Put plan's back" first, then "Keep mine unmanaged"; for the last managed exercise of a session, "Not now" replaces "Drop it" and "Keep mine unmanaged" | "Keep my change" records the accepted decision with the finding's code and scope in the candidate's profile (`DESIGN.md` section 9), so the exercise stays managed and keeps progressing with the user's value (R-09-029); "Put plan's back" restores the head's value, or, for a rest the user set in an earlier run, gives the re-fit's rest as the plan's (`restSource` `plan`, a `REFIT` item that the answer applies); an unmanaged exercise is copied unchanged into every write and never prescribed; a safety-class failure is never kept, because §1 puts safety above preferences; "Not now" skips the routine this run and asks again next run, because C6 and C26 need a managed exercise in every active session |
-| `injury-check` | Injury | an exercise outside the database (a transient or unmanaged slot) while an injury is reported at a region it has not been cleared for (`DESIGN.md` 8.11) | "Doesn't bother it", "Put plan's back" (when the baseline holds a plan exercise there), "Drop it" ("Not now" instead for the last managed exercise of a session) | "Doesn't bother it" adds the region to the slot's `clearedRegions`; the question names the region only in the local conversation |
+| `validator` | Plan check | an adopted edit fails a validator rule, or a value the user set in an earlier run fails one under this run's inputs or check-in: a rest (`restSource` `user`, `DESIGN.md` 6c) that a narrower `rest.ranges` rejects, or a pair the user formed in the app (`supersetSource` `user`) that C17 now rejects (rules and wording owned by the validator design); one question per value, listing every code it fails (above) | by the strictest class among the question's codes: (1) safety (injury, health, failure sets: C2, C3, C19): "Put plan's back" first, then "Drop it"; (2) any other code that cannot be kept (another block, or a `decision` rule other than those of 3 and 4): "Put plan's back" first, then "Keep mine unmanaged"; (3) C17's `SUPERSET_HEAVY` (a pair with a database-main barbell lift, a member above `superset.maxFatigue`, or a beginner's compound pair that is not a stable push and pull), a precaution about safety that the user may still take on: "Put plan's back" first, then "Keep my change"; (4) only `decision` rules on how the user trains (a rest outside `rest.ranges`, C16's `REST_OUTSIDE_RANGE`; a competing or declined superset pair, C17's `SUPERSET_COMPETING` or `SUPERSET_DECLINED`): "Keep my change" first, then "Put plan's back", except that "Put plan's back" comes first for `SUPERSET_DECLINED` when this run's check-in is what declined supersets (the user's newer answer); for the last managed exercise of a session, "Not now" replaces "Drop it" and "Keep mine unmanaged" | "Keep my change" records an accepted decision for every listed code, each with its finding's code and scope, in the candidate's profile (`DESIGN.md` section 9), so the exercise stays managed and keeps progressing with the user's value (R-09-029); "Put plan's back" restores the head's value, or, for a value the user set in an earlier run, gives the plan's: the re-fit's rest (`restSource` `plan`), or the user's pair split by the split rule (progression design 2.22 step 4: every member's rest snapped into its class's range, `restSource` and `supersetSource` `plan`), in a `REFIT` item that the answer applies; every answer is applied in the run's next preview at the progression design's 2.16 step 3, before its safety swaps, trial and restructure (2.22), so when a split or the plan's rest takes its session past the cap, the candidate holds a restructure (2.22 step 5 (b)) instead of failing C5, and the engine prices "Put plan's back" on a value the user set in an earlier run when it offers it, by that trial: the question's text then says that the session would be reshaped to fit (progression design edge case 79); an unmanaged exercise is copied unchanged into every write and never prescribed; a safety-class failure is never kept, because §1 puts safety above preferences; "Not now" skips the routine this run and asks again next run, because C6 and C26 need a managed exercise in every active session |
+| `injury-check` | Injury | an exercise outside the database (a transient or unmanaged slot) while an injury is reported at a region it has not been cleared for (`DESIGN.md` 8.11); one question per slot, naming every such region | "Doesn't bother it", "Put plan's back" (when the baseline holds a plan exercise there), "Drop it" ("Not now" instead for the last managed exercise of a session) | "Doesn't bother it" adds every region the question names to the slot's `clearedRegions`; the question names the regions only in the local conversation |
 | `stale` | Old layout | S1 items in a routine | "Re-apply plan", "Keep Hevy's layout" | the layout comes from `B`, or `C` is adopted |
 | `removal` | Removed | S2 removals in a routine (one question lists them all) | "Put them back", "Keep them out"; "Retire session" replaces "Keep them out" when keeping them out would leave the session without a managed exercise | re-insert each removed exercise after its nearest preceding baseline neighbour and re-append removed sets, or adopt; retire: the session leaves the plan and its routine is retired (progression design 2.18), because a session needs a managed exercise (C6) to carry the pain rule (C26) |
 | `value` | Values | V4 items on one exercise | "Keep Hevy's numbers" first when every residual field of the question is easier or equal and none is a typo or cleared; otherwise "Use plan numbers" first | keep: adopt the residual fields (V5 semantics, pinned); plan: the plan's target is written |
@@ -545,7 +587,18 @@ For each routine whose questions are all answered:
 4. **Other fields.** Rest, superset partners, title and folder come from `C`. A slot whose rest this takes from `C` as
    the user's (an adopted `rest` item, or an exercise swapped in or added) gets `restSource: "user"` (`DESIGN.md` 6c),
    covered by the version's `ADOPTED_EDIT` item, so later runs keep it: the progression design's re-fit never changes
-   it, and a later check that rejects it is the validator's question (2.5); every other slot keeps its source. The
+   it (apart from its split rule, 2.22 step 4: when a pair splits, every member's rest, the first member's 0 s and the
+   last member's round rest, served only the pair and becomes the plan's straight-set rest), and a later check that
+   rejects it is the validator's question (2.5); every other slot keeps its `restSource`. The same split rule applies when
+   an adopted `superset` item ungroups a pair (the user splits it in the app or removes all but one member): every
+   former member whose rest this edit did not change (no adopted `rest` item for it), the last one included, keeps no
+   pair rest as a straight-set rest, so it gets the plan's straight-set rest for its class, its rest snapped into its
+   class's `rest.ranges` on `rest.grid` as the re-fit snaps the plan's own rests, with `restSource: "plan"` (in the
+   `ADOPTED_EDIT` item), never a 0 s or round rest for C16 to ask about; a rest the user changed in the same edit is
+   theirs (`user`), asked about only when its class's range rejects it. An adopted `superset` item also sets each
+   slot's `supersetSource` (`DESIGN.md` 6c): `user` on every member of a pair it forms or whose partners it changes
+   (the user grouped them in the app), `plan` on a slot it leaves outside any pair; a swapped-in exercise takes the
+   replaced slot's partners (2.3.5) and its `supersetSource`; every other slot keeps its `supersetSource`. The
    routine-level note is rendered from the plan (`DESIGN.md` 10.3) followed by the session's `userRoutineLines` (from a
    pasted note, 2.3.8).
 5. **Deleted routines.** "Recreate it" queues a POST; "Retire session" removes the session; "Not now" skips it.
@@ -556,25 +609,38 @@ For each routine whose questions are all answered:
 1. Apply the exactly-once repairs (2.3.9). Then decide every active track with open exposures, giving pinned tracks
    their `user-edit` decision. The check-in answers enter as `context`.
 2. Run the plan validator on the rebased, recalculated plan (`DESIGN.md` section 9, "At recalculation"). Failures
-   caused by adopted edits, or by a rest the user set in an earlier run (`restSource` `user`) that this run's inputs
-   reject, become `validator` questions (an exercise outside the database without the needed clearance,
-   `injury-check`), also when a check-in change or changed input of the same run is what makes the value fail: the
-   progression design's 2.22 never swaps, re-fits or snaps what phase 3 adopted, nor a rest the user set (2.4; its
-   steps 3 and 4 act on the head's own slots and values, apart from the re-fit's load drop for added reserve, which
-   starts from an adopted load), so a deliberate edit is asked about, never reverted (R-09-029); a proposal option that
-   would fail is listed with `validatorOk: false`; profile and check-in changes and inputs that changed since the head
-   was validated (rules file, database, catalog) never reach this step unhandled for the head's own slots and values,
-   because 2.22 has already put a passing option in the candidate (a safety swap, the re-fit, a restructure), and their
-   effect on note lines is the note step's (step 3). Any other failure is an engine bug (exit 70), never a state the
-   user can get stuck in.
+   caused by adopted edits, by a rest the user set in an earlier run (`restSource` `user`) that this run's inputs
+   reject, or by a pair the user formed in the app in an earlier run (`supersetSource` `user`) that C17 now rejects
+   under this run's inputs or check-in, become `validator` questions, one per value with every code it fails (2.3.10;
+   an exercise outside the database without the needed clearance, `injury-check`), also when a check-in change or
+   changed input of the same run is what makes the value fail: the progression design's 2.22 never swaps, re-fits or
+   snaps what phase 3 adopted, nor a rest the user set or a pair the user formed (2.4; its steps 3 and 4 act on the
+   head's own slots and values, apart from the re-fit's load drop for added reserve, which starts from an adopted load,
+   and its split rule for the rests of a pair that splits, 2.4), so a deliberate edit is asked about, never reverted
+   (R-09-029); the answers to these questions are applied in the run's next preview before the progression design's
+   2.22 trial (its 2.16 step 3), so a "Put plan's back" whose split or plan's rest takes a session past its cap brings
+   a restructure there, never a C5 failure here (2.3.10); a proposal option that
+   would fail is listed with `validatorOk: false`; profile and check-in changes, inputs that changed since the head
+   was validated (rules file, database, catalog) and this run's answers never reach this step unhandled for the head's
+   own slots and values, because 2.22 has already put a passing option in the candidate (a safety swap, the re-fit, a
+   restructure), and their effect on note lines is the note step's (step 3). Two failures fail the preview with
+   `VALIDATION_FAILED`, naming the check, and the skill explains them: C26 when no managed note of a routine can take
+   the STOP line within `NOTE_HARD_CAP_CHARS` (2.3.8; the session and the notes to shorten in the app are named), and
+   C20 when no option can pass under the free-account cap (four other routines already in the account, progression
+   design 2.22 step 5). Any other failure is an engine bug (exit 70), never a state the user can get stuck in.
 3. Merge every managed exercise note (2.3.8). The note step evaluates `DESIGN.md` 10.6's triggers for each in every run
    that builds a candidate, whether or not the progression design's re-fit ran (a SWAP line whose named swap's template
    left the catalog is rendered again although `inputsHash` did not change), and measures each note as it will be
    written (`DESIGN.md` 10.2: a carried-over line the user edited or deleted, named in the note's `userOwned`, not
-   counted; every line the merge may write counted, DO and PROGRESS at this run's render). The preview computes each
-   note's `userOwned` from the routines it reads before step 2, and the validator's C14 and C26 at step 2 get the same
-   sets and the head's `pushed`, so they measure the same lines as the note step and the generated lines sent never
-   exceed what they checked.
+   counted; every line the merge may write counted, DO and PROGRESS at this run's render). After step 1 (the decisions
+   and the progression design's re-fit, its 2.16 step 10) and before step 2, the preview computes from the routines it
+   reads each managed note's `userOwned` and its `written` measure
+   (`DESIGN.md` 4.18 `noteWritten`: whether the merge passes `NOTE_HARD_CAP_CHARS`, whether the note carries our intact
+   STOP line, and its length with the STOP line on it), for every managed note, user-mode notes included. The
+   validator's C14 and C26 at step 2 and this step get the same values and the head's `pushed`, and the run folder's
+   `preview.json` records them for `apply`'s re-validation (`DESIGN.md` 4.12, 4.14; a routine changed since the
+   preview is skipped, 2.6), so every check measures the same lines and places the STOP line on the same note as the
+   note step, and the generated lines sent never exceed what they checked.
 4. Build each routine's desired payload with the shared allow-list builder (H-RT-7):
    - send the complete routine and always the routine `notes`;
    - omit `rep_range` on unranged sets and send ranged sets with `reps: null` (H-APP-7);
@@ -635,7 +701,8 @@ The new state contains:
     the routine note and its generated lines, and the verification result;
   - for unwritten routines whose items were all resolved: `C` as the baseline (acknowledged), and the generated lines
     and their inputs as 2.3.8 gives them, which differ from the stored ones only for a label whose line the merge did
-    not write (the user deleted it, or kept only their own version);
+    not write (the user deleted it, or kept only their own version); a note whose refresh the hard cap skipped keeps
+    the stored lines of its intact labels in either kind of routine (2.3.8);
   - for skipped or partial routines: unchanged.
 - **Ledger, exposures, decisions and tracks:** this run's transitions, matches, repairs and decisions, each decision
   with its `rulesVersion`, `engineVersion` and `context`.
@@ -686,7 +753,7 @@ the change, on the run id the sync wrote.
 | `REFRESHABLE_LABELS` | DO, PROGRESS | labels | brief §8 | "may refresh the DO and PROGRESS lines" |
 | `SAFETY_LABELS` | the labels the note design marks as safety (for example the pain rule) | labels | engineering hook | D-016 puts the pain rule in an exercise note; deleting it asks |
 | `NOTE_BUDGET_CHARS` | 400, generated lines only | characters | engineering (H-APP-5: readability, not an API limit) | User text is never counted, cut or moved |
-| `NOTE_HARD_CAP_CHARS` | 10,000 | characters | pending live check 5.1 item 7 | Hevy's web-editor client cap (H-LM-5); above it the refresh is skipped and reported |
+| `NOTE_HARD_CAP_CHARS` | 10,000 | characters | pending live check 5.1 item 7 | Hevy's web-editor client cap (H-APP-5; no API limit is documented, H-LM-5, so neither the cap nor its absence is assumed for the API); above it the refresh is skipped and reported, intact labels keep their stored lines, and the STOP line is never added there (our intact copy already there stays): `placeStopLine` moves it to the next managed note that can take it, the user's mode included, and with none C26 blocks the preview (2.3.8) |
 | `FIT_ORDER` | distance of the median working reps to the range, then to the midpoint, then session order, then position | order | engineering | Deterministic by-exercise match (E12) |
 | Similarity for repeated templates | 2 for equal set counts; +1 per set index for same type, same range, same weight | points | engineering | E18 |
 | Working set | type not `warmup`, `reps > 0` (or a positive duration or distance) | rule | engineering | Zero-rep sets (PLATFORM-FACTS 4.4) |
@@ -926,6 +993,12 @@ decision it belonged to, so the key re-attaches there if a later edit restores i
 | Drift | Every exercise of a routine swapped in the app for exercises the validator rejects | the last managed exercise's `validator` question offers "Put plan's back" or "Not now", never "Keep mine unmanaged" (2.3.10) |
 | Drift | Every exercise of a routine removed in the app | `removal` offers "Put them back" or "Retire session" (2.3.10) |
 | Drift | A rest the user set in an earlier run, after a rules file narrows `rest.ranges` past it | `restSource` `user`: never re-fitted; the `validator` question, "Keep my change" first (2.3.10, 2.4) |
+| Drift | A pair the user formed in the app in an earlier run, after a check-in, rules file or database release makes C17 reject it | `supersetSource` `user`: never split by the re-fit; one `validator` question listing every code it fails, "Put plan's back" first for `SUPERSET_HEAVY` or a check-in's "no supersets", and that answer splits it by the split rule (2.3.10, 2.4) |
+| Drift | A pair ungrouped in the app with its timers left as they were | every former member gets the plan's straight-set rest, its rest snapped into its class's range; no C16 question (2.4) |
+| Drift | One adopted edit that fails several checks (a competing pair that holds a database-main barbell lift) | one `validator` question listing every code, its options by the strictest class; "Keep my change" records every code (2.3.10) |
+| Notes | A note whose merge passes `NOTE_HARD_CAP_CHARS` where the STOP line would go | the refresh is skipped, nothing is added there, and the STOP line goes to the next managed note that can take it, a user-mode note included; with none, C26 blocks the preview and nothing is written (2.3.8) |
+| Notes | Our intact STOP line on a note whose merge with this run's lines passes `NOTE_HARD_CAP_CHARS` | the line stays there, at no cost, and the note is sent as Hevy holds it; C26 passes, even when no other note could take the line (2.3.8) |
+| Drift | "Put plan's back" on a pair the user formed in an earlier run, or on a rest the user set, in a session at its time cap | the answer is applied before the progression design's 2.22 trial (its 2.16 step 3), so the split's or the plan's rest's added time is a C5 breach of the plan's own values there: a restructure with its priced options, never exit 70; the option said so when offered (2.3.10; progression design edge case 79) |
 | Local | Nothing new, then the user reports pain or asks for a change | the run folder exists, so the preview runs on the same run id (2.8) |
 | Writes | Routine changed between preview and PUT | the fresh GET skips it (`changed-during-run`) |
 | Writes | PUT or POST 400 (for example `rep_range: null`, an unknown key, a folder id Hevy refuses) | nothing written; Hevy's message shown; nothing resent, whatever the message says |
@@ -1276,7 +1349,20 @@ Unit tests (pure functions, `node --test`, `node:assert/strict`):
    only" (E11k) is not asked again and adds no HOW in the next run; a deleted DO line is not re-added two runs later;
    `userOwned` of E11c (HOW), E11g (SWAP), an intact line the user moved (none) and E11d's
    cleared note (none); E2's Lat Pulldown note; a new label inserted after the last generated line; swapped-in and
-   added exercises; the hard cap; the STOP line moving after a reorder (the old copy removed, a user-edited copy kept);
+   added exercises; the hard cap (a note whose merge passes `NOTE_HARD_CAP_CHARS` while this run renders new DO,
+   PROGRESS and HOW lines and a removed exercise moves the STOP line toward it: `placeStopLine` passes it over, so
+   Hevy's text of that note is sent unchanged and the STOP line goes to the next managed note that can take it, the
+   report lists the skipped refresh, and the commit keeps the stored DO, PROGRESS, HOW and SWAP lines and their inputs,
+   so the next run finds them intact with no `note-line`, no `note-safety` and an empty `userOwned`; in a variant
+   whose HOW the user had edited, that label takes this run's render as usual; in a variant where our intact STOP line
+   already sits on the capped note, first in 10.1's order, it stays there and the note is sent as Hevy holds it, also
+   when that note's merge with the line passes the cap and no other managed note could take the line (a 9,950-character
+   note whose DO line grows by 60 characters: C26 passes and nothing is blocked); in a variant where every generated
+   note is passed over and the first user-mode note holds about 10,000 characters, the line goes to the next user-mode
+   note that can take it within the cap and is never appended over it; with no managed note of the routine able to take
+   the STOP line within the cap and none carrying it, the preview fails C26 with `VALIDATION_FAILED` naming the session
+   and its notes, and nothing is written); the STOP line moving after a reorder (the old copy removed, a user-edited
+   copy kept);
    every note of a routine cleared and left empty (the STOP line appended to the first user-mode note, the user's text
    unchanged); a STOP line restored by `note-safety` when its old exercise is now in the user's mode;
    a pasted routine note split into refreshed generated lines and kept user lines.
@@ -1290,7 +1376,18 @@ Unit tests (pure functions, `node --test`, `node:assert/strict`):
 13. Read-status table (E3), including the HTML 404 and 400 cases that must never yield `deleted`.
 14. `writeDiffs` with the server-filled-reps tolerance (E19); `needWrite` with the routine-note change.
 15. Question ids stable across identical runs; AskUserQuestion limits (headers of 12 characters or fewer, 2 to 4
-    options, labels without commas).
+    options, labels without commas); two `validator` questions about rests the user set in an earlier run on two
+    slots of one routine, raised by a narrower `rest.ranges` with no diff item, get different ids (their `itemKeys`
+    are the findings' code and scope) and take different answers: "Keep my change" on one records
+    `REST_OUTSIDE_RANGE` for that slot only, "Put plan's back" on the other gives it the re-fit's rest; two
+    `injury-check` questions on two slots likewise. One value, one question: an adopted pair of Bench Press (Barbell)
+    with a triceps pushdown, which competes and holds a database-main barbell lift, raises one `validator` question
+    listing `SUPERSET_COMPETING` and `SUPERSET_HEAVY` (and `SUPERSET_DECLINED` under supersets "no"), "Put plan's back"
+    first; its "Keep my change" records every listed code for the pair's `{session, slots}`, so the candidate passes
+    C17 with no exit 70; an adopted swap that fails C2 and C16 raises one question with "Put plan's back" and "Drop it"
+    only; an exercise outside the database with knee and lower-back injuries reported raises one `injury-check` naming
+    both regions, whose "Doesn't bother it" clears both; the same slot with an `injury-check` answered "Drop it" and a
+    `validator` question answered "Keep my change" is dropped and records no decision.
 16. Nothing new (E10): only GETs, `plan.json` SHA-256 unchanged, and the cache byte-identical on the second run; the
     run folder exists, and a preview on it with a pain report produces a normal candidate (COR-4); after a 60-day gap
     with nothing new, the report's `reentryDue` is set and the preview of kind `none` lists the `REENTRY` proposal;
@@ -1322,7 +1419,10 @@ Fixture-based tests against the local fake API (no network; BUILD-RULES 1):
     - read-back `mismatch` (content, or an `updated_at` that did not move) is reported, becomes the baseline and marks
       the version `unverified`; the routine note is reported `not_readable`;
     - pacing under 20 PUTs per 5 minutes;
-    - a 403 on recreation.
+    - a 403 on recreation;
+    - a routine whose STOP line the hard cap moved off a capped note at the preview: `apply` re-validates with the
+      `userOwned` and `written` recorded in `preview.json`, places the line on the same note, passes C14 with the
+      capped note taken as sent, and sends exactly the payloads the preview checked (`DESIGN.md` 4.12, 4.14).
 20. Phase 0 recovery: E17's three cases, "Finish update" and "Discard it" with partial commits.
 21. An unanswered question leaves its routine unwritten, with its baseline unchanged and its exposures open; a
     declined preview proposes the same changes next run. No answer leaves a session without a managed exercise: the
@@ -1337,13 +1437,28 @@ Fixture-based tests against the local fake API (no network; BUILD-RULES 1):
     question (or `injury-check`), never a `SAFETY_SWAP` (2.5 step 2; progression design 2.22). A rest adopted at 120 s
     inside `[120, 180]` gets `restSource` `user` (covered by the version's `ADOPTED_EDIT`), and a later run under a
     rules file with `[150, 210]` keeps 120 s and raises the same question, with no `REFIT` for it; its "Put plan's back"
-    gives 150 s with `restSource` `plan` (2.3.10, 2.4; progression design edge case 75).
+    gives 150 s with `restSource` `plan` (2.3.10, 2.4; progression design edge case 75). An app edit that ungroups a
+    pair the plan formed of two compounds under `[120, 180]`, a row first at 0 s and Chest Press (Machine) last at its
+    round rest 90 s, leaving both timers as they were, gives both members 120 s (`restSource` `plan`) with no C16
+    question; the same edit with the row's timer set to 150 s keeps 150 s as the user's with no question, and with it
+    set to 90 s keeps 90 s as the user's and raises C16's question, "Keep my change" first; in each variant the chest
+    press, whose timer the edit left at 90 s, gets 120 s (`plan`). An app edit that groups two exercises gives both
+    `supersetSource` `user`; with unchanged inputs the next run keeps the pair with no question, and a later run whose
+    check-in sets supersets to "no" raises C17's `validator` question for it, "Put plan's back" first, which splits it
+    by the split rule (progression design edge case 78), while the plan's own pairs are split by the re-fit with no
+    question; an adopted pair with a database-main barbell lift raises `SUPERSET_HEAVY` with "Put plan's back" first
+    (2.3.10, 2.4). In a session at its time cap, that question's "Put plan's back" says when offered that the session
+    would be reshaped to fit, and once answered the run's next preview applies it before the progression design's
+    2.22 trial: the candidate holds a `PROFILE_RESTRUCTURE` whose recommended option passes C5, with no exit 70; the
+    same for "Put plan's back" on a rest the user set in an earlier run whose plan rest is longer (progression design
+    edge case 79).
 24. The note step runs in every run that builds a candidate: with profile, rules and database unchanged, a catalog
     re-sync that leaves only a template a SWAP line names unavailable gets that line rendered again, and a note whose
     carried-over HOW an overlay's longer DO line or a moved STOP line leaves without room is fitted as written (DO's
     and PROGRESS's short forms first, then HOW rendered again at the lowest level that fits), while the same note whose
     HOW the user rewrote in the app (`userOwned` HOW) keeps the user's HOW uncounted, with no HOW render and no
-    `note-line` question; the merged notes pass C14 and C26, given the same `userOwned` (`DESIGN.md` 10.2, 10.6).
+    `note-line` question; the merged notes pass C14 and C26, given the same `userOwned` and `written` (`DESIGN.md`
+    10.2, 10.6).
 
 ## 8. Alternatives considered
 

@@ -11,13 +11,12 @@
 // workout() below build these shapes. Input that cannot be timed throws an EngineError with code INPUT_INVALID, and a rest grid
 // with nothing to snap to RULES_INVALID (DESIGN.md section 4 and 4.11 fail closed; section 5.1).
 //
-// Loaded carries (generator.md 2.7: a distance or a duration per set, no reps, rest 90) have no line of their own in
-// 2.8. A carry by duration (weight_duration) holds seconds and is timed by the duration line. A carry by distance
-// (short_distance_weight, `distanceM`) is read as a duration set of mid(metres) x a seconds-per-metre pace from the
-// rules file, under the key the module documents (CARRY_PACE_KEY). DESIGN.md 6b lists no such key, so the tests that
-// fix a pace add it to the fixture's rules, and under the default rules a carry by distance fails closed with
-// RULES_INVALID naming the key: no key is filled with a default (DESIGN.md 4.8) and the time constants change only
-// through the rules file (8.3).
+// Loaded carries (generator.md 2.7: a distance or a duration per set, no reps, rest 90) are timed by generator.md 2.8. A
+// carry by duration (weight_duration) holds seconds and is timed by the duration line. A carry by distance
+// (short_distance_weight, `distanceM`) is timed as a duration set of mid(metres) x time.carrySecPerMetre seconds
+// (CARRY_PACE_KEY; DESIGN.md 6b, default 1 s per metre; 4.10, 8.3), so the default rules time it. Rules without that
+// key make a carry by distance fail closed with RULES_INVALID naming the key: no key is filled with a default
+// (DESIGN.md 4.8), and the time constants change only through the rules file (8.3).
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,13 +38,12 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RULES_FIXTURE = path.join(HERE, '..', 'fixtures', 'engine', 'rules-defaults.json');
 const RULE_PARAMETERS = JSON.parse(readFileSync(RULES_FIXTURE, 'utf8')).parameters;
 
-function makeRules(overrides = {}, { extra = {}, omit = [] } = {}) {
+function makeRules(overrides = {}, { omit = [] } = {}) {
   const values = new Map(Object.entries(RULE_PARAMETERS).map(([key, record]) => [key, record.value]));
   for (const [key, value] of Object.entries(overrides)) {
     if (!values.has(key)) throw new Error(`test override names an unknown rules key: ${key}`);
     values.set(key, value);
   }
-  for (const [key, value] of Object.entries(extra)) values.set(key, value);
   for (const key of omit) values.delete(key);
   return Object.freeze({
     version: 'test-defaults',
@@ -63,7 +61,7 @@ function makeRules(overrides = {}, { extra = {}, omit = [] } = {}) {
 }
 
 const CARRY_PACE_KEY = 'time.carrySecPerMetre';
-const paced = (secPerMetre, overrides = {}) => makeRules(overrides, { extra: { [CARRY_PACE_KEY]: secPerMetre } });
+const paced = (secPerMetre, overrides = {}) => makeRules({ ...overrides, [CARRY_PACE_KEY]: secPerMetre });
 
 const R = makeRules();
 const P1 = paced(1);
@@ -201,6 +199,7 @@ test('the rules fixture holds the section 6b defaults these expectations rest on
   assert.equal(R.get('time.secPerRep'), 3);
   assert.equal(R.get('time.unilateralSwitchSec'), 10);
   assert.equal(R.get('time.changeoverSec'), 15);
+  assert.equal(R.get(CARRY_PACE_KEY), 1);
   assert.deepEqual(R.get('time.margin'), { minMinutes: 3, pct: 5 });
   assert.equal(R.get('superset.minRoundRestSec'), 60);
   assert.deepEqual(R.get('rest.grid'), { segments: [[0, 0, 0], [5, 120, 5], [135, 300, 15]], max: 300 });
@@ -750,18 +749,33 @@ describe('carries (generator 2.7): by duration as 2.8 duration sets; by distance
     assert.deepEqual(pairOf(BENCH(), FARMERS_WALK(), paced(1.5)), { sec: 717, roundRestSec: 60 });
   });
 
-  test('the default rules (DESIGN.md 6b) hold no carry pace, so a carry by distance fails closed under them; given a pace, the default constants time it exactly', () => {
-    assert.throws(() => R.get(CARRY_PACE_KEY), RangeError, `the default rules now hold ${CARRY_PACE_KEY}: expect them to time a carry by distance`);
-    const refusals = [
-      ['workSec', () => workSec(FARMERS_WALK(), R)],
-      ['singleSec', () => singleSec(FARMERS_WALK(), R)],
-      ['singleSec, unilateral', () => singleSec(SUITCASE_CARRY(), R)],
-      ['pairSec', () => pairSec(BENCH(), FARMERS_WALK(), R)],
-      ['pairSec, the carry passed first', () => pairSec(FARMERS_WALK(), BENCH(), R)],
-      ['sessionSec', () => sessionSec(session('A', [BENCH(), CS_ROW(), FARMERS_WALK()]), R)],
-      ['sessionSec, paired', () => sessionSec(session('A', [BENCH({ group: 0 }), FARMERS_WALK({ group: 0 })]), R)],
+  test('generator 6.6: Farmers Walk (a toy carry by distance, setup low) 3 x 40 m, rest 90, at the default 1 s/m -> 60 + 3 x 55 + 2 x 90 = 405', () => {
+    assert.equal(workSec(FARMERS_WALK({ setup: 'low' }), R), 55);
+    assert.equal(singleSec(FARMERS_WALK({ setup: 'low' }), R), 405);
+  });
+
+  test('under the default rules (6b time.carrySecPerMetre 1), 3 x 20-30 m, setup low, rest 90: 25 x 1 + 15 = 40 a set -> 60 + 3 x 40 + 2 x 90 = 360', () => {
+    const walk = (o = {}) => carry({ setup: 'low', metres: [20, 30], ...o });
+    assert.equal(workSec(walk(), R), 40);
+    assert.equal(singleSec(walk(), R), 360);
+    assert.equal(sessionSec(session('A', [BENCH(), CS_ROW(), walk()]), R), 300 + 537 + 477 + 360);
+    // In a pair with bench: R = snap(max(60, 150 - (40 + 15), 90 - (39 + 15))) = 95; 120 + 60 + 3 x 54 + 3 x 40 + 2 x 95.
+    assert.deepEqual(pairOf(BENCH(), walk(), R), { sec: 652, roundRestSec: 95 });
+    assert.deepEqual(pairOf(walk(), BENCH(), R), { sec: 652, roundRestSec: 95 });
+    assert.equal(sessionSec(session('A', [BENCH({ group: 0 }), walk({ group: 0 })]), R), 300 + 652);
+  });
+
+  test('the default rules time every carry by distance above at 1 s/m, wherever it is timed; another pace changes the work exactly', () => {
+    const atDefaults = [
+      ['workSec', () => workSec(FARMERS_WALK(), R), 55],
+      ['singleSec', () => singleSec(FARMERS_WALK(), R), 435],
+      ['singleSec, unilateral', () => singleSec(SUITCASE_CARRY(), R), 405],
+      ['pairSec', () => pairOf(BENCH(), FARMERS_WALK(), R), { sec: 697, roundRestSec: 80 }],
+      ['pairSec, the carry passed first', () => pairOf(FARMERS_WALK(), BENCH(), R), { sec: 697, roundRestSec: 80 }],
+      ['sessionSec', () => sessionSec(session('A', [BENCH(), CS_ROW(), FARMERS_WALK()]), R), 1749],
+      ['sessionSec, paired', () => sessionSec(session('A', [BENCH({ group: 0 }), FARMERS_WALK({ group: 0 })]), R), 997],
     ];
-    for (const [label, call] of refusals) assert.throws(call, PACE_MISSING, label);
+    for (const [label, call, expected] of atDefaults) assert.deepEqual(call(), expected, label);
     for (const pace of [0.5, 1, 1.5, 2, 2.5, 3]) {
       const rules = paced(pace);
       const work = 40 * pace + 15;

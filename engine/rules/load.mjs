@@ -46,6 +46,8 @@ const REPS_CAP_LIMITS = {
   isolation: 'loadReps.maxReps',
   smallIsolation: 'loadReps.smallIsolationMaxReps',
 };
+const UNIT_SLIP_KEY = 'startingLoad.unitSlipRatio';
+const POUNDS_PER_KG_KEY = 'startingLoad.lbPerKg';
 const WORKING_LOAD_PERCENT = 100;
 const HUNDREDTHS_PER_UNIT = 100;
 const HUNDREDTHS_TOLERANCE = 1e-6;
@@ -53,7 +55,7 @@ const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const CLAIM_ID = /^(.+)#([1-9][0-9]*)$/;
 
 /**
- * Exactly the 147 rules keys of DESIGN.md 6b, in its order.
+ * Exactly the 150 rules keys of DESIGN.md 6b, in its order.
  * @type {readonly string[]}
  */
 export const RULE_KEYS = Object.freeze([
@@ -109,6 +111,7 @@ export const RULE_KEYS = Object.freeze([
   'rest.ranges',
   'superset.minRoundRestSec',
   'superset.maxFatigue',
+  'superset.excludedMainClasses',
   'superset.beginnerCompoundPairs',
   'superset.maxSharedJointStress',
   'order.classes',
@@ -121,6 +124,7 @@ export const RULE_KEYS = Object.freeze([
   'time.secPerRep',
   'time.unilateralSwitchSec',
   'time.changeoverSec',
+  'time.carrySecPerMetre',
   'time.margin',
   'balance.slack',
   'balance.ratios',
@@ -180,6 +184,7 @@ export const RULE_KEYS = Object.freeze([
   'startingLoad.sameLoadToleranceKg',
   'startingLoad.window',
   'startingLoad.typoRatio',
+  'startingLoad.unitSlipRatio',
   'startingLoad.typoReference',
   'startingLoad.gapKnots',
   'startingLoad.staleAfterDays',
@@ -287,7 +292,8 @@ let cachedSchema = null;
 /**
  * Loads the rules file (DESIGN.md 4.8, 6b) and validates it against `schemas/rules.schema.json`, the per-key value
  * specs, the kind rules of 6b and D-019, the taxonomy ids it names (`data/taxonomy.json` under `paths.root`) and the
- * cross-key checks: each `progression.repsCap` class value is at most its C18 limit, and no character of
+ * cross-key checks: each `progression.repsCap` class value is at most its C18 limit, `startingLoad.unitSlipRatio` is
+ * below `startingLoad.lbPerKg` (a safety check of the typo guard, STR 2.6 E2), and no character of
  * `notes.forbiddenChars` or marker of `notes.markupMarkers` occurs in a rules text that generated notes and titles use
  * (the labels of `notes.refreshableLabels` and `notes.safetyLabels`, and `versions.retirePrefix`). A missing key is
  * never filled in. Every call reads the file again.
@@ -316,6 +322,7 @@ export function loadRules(paths, opts = {}) {
     ...recordProblems(parameters),
     ...specProblems(parameters, VALUE_SPECS, null),
     ...repsCapProblems(parameters),
+    ...unitSlipProblems(parameters),
     ...noteTextProblems(parameters),
   ];
   const ids = taxonomyIds(root, problems.length === 0);
@@ -810,6 +817,22 @@ function repsCapProblems(parameters) {
     );
   }
   return out;
+}
+
+function unitSlipProblems(parameters) {
+  const ratio = parameters[UNIT_SLIP_KEY].value;
+  const poundsPerKg = parameters[POUNDS_PER_KG_KEY].value;
+  if (typeof ratio !== 'number' || typeof poundsPerKg !== 'number' || ratio < poundsPerKg) return [];
+  const where = paramPath(UNIT_SLIP_KEY, 'value');
+  return [
+    problem(
+      UNIT_SLIP_KEY,
+      where,
+      'UNIT_SLIP',
+      `${where} is ${ratio}, not below ${POUNDS_PER_KG_KEY} (${poundsPerKg}); at or above it the typo guard's upward ` +
+        'test lets pounds logged as kilograms through, so it must stay below (DESIGN.md 4.8, STR 2.6 E2).',
+    ),
+  ];
 }
 
 function noteTextProblems(parameters) {

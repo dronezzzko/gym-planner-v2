@@ -76,7 +76,8 @@ placeholders until the evidence registry, built in parallel, supplies cited valu
    allowing supersets) are priced by re-runs and the cheapest one that clears every decision is recommended.
 8. **Prescriptions follow the progression design's method table** (`progression-and-versions.md` 2.3): fixed reps for a
    beginner's database-main lifts (linear), one top set plus back-off sets for an intermediate or advanced lifter's
-   database-main barbell lifts under a strength goal or a performance focus, double progression elsewhere. The
+   database-main `weight_reps` lifts (barbell, Smith machine, machine or free weight) under a strength goal or a
+   performance focus, double progression elsewhere. The
    generator never widens a range; the progression design's `top(L)` does that once the starting load is known.
 9. **Findings, not silence.** Every relaxation is a typed finding with a severity (`info`, `tradeoff`, `decision`)
    computed from the final plan. A `decision` blocks saving until the user chooses; the skill records the choice in
@@ -173,7 +174,10 @@ placeholders until the evidence registry, built in parallel, supplies cited valu
 
 1. `level` = the confirmed experience (`beginner`, `intermediate`, `advanced`); the skill has already applied §7's "more
    conservative of stated and history" for loading. `returning` is a separate flag. `bandLevel` = `beginner` when
-   returning, else `level`.
+   returning, else `level`. The flag covers the re-entry block, not the plan's life: once the plan has been in use for
+   `reentry.ceilingMaxDays` (28) days with sessions done, recalculation offers `RETURN_TO_LEVEL`
+   (`progression-and-versions.md` 2.13), whose acceptance clears it, so the confirmed level's band and positions apply
+   from then on.
 2. `conservative` is derived in code (`buildGeneratorInput`, `DESIGN.md` 8.12), never set by the skill: reasons
    `returning` (experience.returning), `health_flag`, `pregnancy`, `recent_surgery` (health screen), `minor` (age
    range under 18 or age under 18), `older_beginner` (65 or over, and beginner or returning), `physical_job`,
@@ -186,8 +190,10 @@ placeholders until the evidence registry, built in parallel, supplies cited valu
    `volume.conservative.mainSetsDelta` (−1, never below `sets.min`), so a strength-only profile, whose anchor is
    already 0, still gets less volume (R-10-053, R-07-068, R-07-069); for a `medical` reason `bandLevel` is
    `volume.conservative.medicalBandLevel` (beginner) and every floor is multiplied by `medicalFloorFactor` (0.75).
-   With `lifestyle.cardio` `high_lower_body`, the positions of quads, hamstrings, glutes and calves are capped at
-   `volume.cardioLowerBodyPosition` (0; R-07-070).
+   With `lifestyle.cardio` `high_lower_body`, the goal-anchor position of quads, hamstrings, glutes and calves is
+   capped at `volume.cardioLowerBodyPosition` (0; R-07-070): the cap applies to class `normal` only (step 4), so a
+   muscle focus or a performance focus on those muscles keeps its position (§1 ranks stated preferences above this
+   low-confidence heuristic), and each muscle whose target the cap lowers carries `CARDIO_LIMITED` (tradeoff, 2.11).
 4. **Per planned muscle `m`** (the twelve majors, plus any minor muscle that a muscle focus names, which the taxonomy
    design promotes to major for this profile): `[lo, hi]` = the band of `bandLevel`; floor =
    `lo × bandFloorMultiplier[volumeTier(m)]` (taxonomy T10: `large` or `small`; one value in the rules file, read by
@@ -256,7 +262,8 @@ show it (R-07-054). Sessions are keyed A, B, C… and titled "A - Full Body", "B
 have no order field (H-RT-1); titles carry nothing personal (D-012). Session kinds (rules file `kinds`): anchors and the
 muscles they may train — FB: knee, hip, push, pull, every muscle; U: push, pull, upper and trunk muscles; L and LEGS:
 knee, hip, lower and trunk muscles; PUSH: push, chest, front delts, side delts, triceps, abs; PULL: pull, lats, upper
-back, rear delts, biceps, abs. An entry is eligible in a session when all its primary muscles are allowed there.
+back, rear delts, biceps, traps, forearms, neck, abs (traps, forearms and neck have no other kind in a push/pull/legs
+week). An entry is eligible in a session when all its primary muscles are allowed there.
 
 ### 2.4 G3: structure
 
@@ -375,8 +382,9 @@ first component in which it beat the runner-up; the skill uses both to explain c
 function so the two modules cannot disagree: `duration` for duration types; `carry` for loaded carries
 (`short_distance_weight`, `weight_duration`; progression design 2.23); `double` for unloaded types (`reps_only`);
 `linear` (fixed reps `R`) for a beginner's loaded database-main lift; `top_backoff` for an intermediate or advanced
-lifter's loaded database-main barbell lift when the goals include strength or the slot is the performance focus's
-heavy exposure; `double` otherwise. One exception: the focus lift's second exposure (`perfVolume`) is always `double`,
+lifter's database-main `weight_reps` lift (barbell, Smith machine, machine or free weight: §6 ties top-set loading to
+strength goals, not to barbells) when the goals include strength or the slot is the performance focus's heavy
+exposure; `double` otherwise. One exception: the focus lift's second exposure (`perfVolume`) is always `double`,
 a second track for the same template (progression design 2.1: "a heavy and a light day are two tracks").
 
 **Category** for ranges and rest: `strengthMain` (strength main lifts, `perfHeavy`, every `top_backoff` slot and every
@@ -388,14 +396,18 @@ only up to that limit.
 | Method and category | Reps | RIR | Rest default / low (s) |
 | --- | --- | --- | --- |
 | `linear` | fixed `R` = 5 when the goals include strength or the slot is a strength main lift or `perfHeavy`, else 8 | 2-3 | 180 / 180 when `R` = 5, else 150 / 120 |
-| `top_backoff` | one top set 3-5, then back-off sets 5-6 (loads from the progression design's `backoffBp`) | top 1-2, back-off 2-3 | 180 / 180 |
-| `double`, strengthMain on an accessory entry | as compound | as compound | 180 / 180 |
+| `top_backoff` | one top set 3-5, then back-off sets 5-6 (the back-off load follows the top load by the shared e1RM relation, progression design 2.9) | top 1-2, back-off 2-3 | 180 / 180 |
+| `double`, strengthMain on an entry `top_backoff` does not take (an accessory entry, or a main entry of another type than `weight_reps`) | as compound | as compound | 180 / 180 |
 | `double`, compound | beginner 8-12, others 6-10 | beginner 2-3, others 1-2 | 150 / 120 |
 | `double`, isolation | 10-15 | beginner 2-3; others 1-2, or 0-2 if failure-low-risk | 90 / 60 |
 | `double`, small | 12-20 | as isolation | 75 / 60 |
 | `double` or `duration`, trunk | 10-15, or 30-45 s | beginner 2-3, others 1-2 | 60 / 60 |
 | `carry` | a distance (`short_distance_weight`) or duration (`weight_duration`) per set, starting at half the entry's database cap rounded down to `progression.carry`'s step; no reps and no RIR | — | 90 / 60 |
 
+- **Rest class** (the validator's C16 checks straight-set rests against `rest.ranges` by class, `DESIGN.md` 6b): the
+  `strengthMain` category rests in `heavyStrength` [180, 300], `compound` in `compound` [120, 180], and `isolation`,
+  `small`, `trunk` and every `carry` in `isolation` [60, 120], so every default and low rest above lies in its class's
+  range.
 - The progression module creates its tracks from these prescriptions unchanged (its T1). A database entry's per-goal
   defaults (§5 "default rep ranges, effort target and rest by goal") may narrow a range or tighten an effort target but
   never leave the rules limits (strength 1-6, compounds at most 15, nothing above 30, R-06-019).
@@ -417,7 +429,8 @@ only up to that limit.
 
 ```text
 work(x)    = 15 + 3 × mid(reps) × sides + (unilateral ? 10 : 0)     sides = 2 if unilateral, else 1
-           = mid(seconds) × sides + 15                              (duration types)
+           = mid(seconds) × sides + 15                              (duration types, carries by duration)
+           = mid(metres) × time.carrySecPerMetre × sides + 15       (carries by distance; time.carrySecPerMetre is 1 s/m by default)
            top set and back-off sets use their own ranges
 single(x)  = transition(x) + 90 × warmupSets(x) + Σ work(x, i) + (sets − 1) × rest(x)
              transition by setup class: low 60, medium 90, high 120 (it also covers the rest after the previous exercise)
@@ -431,7 +444,10 @@ fits       ⇔ session ≤ budget
 
 `mid(reps)` is the middle of the slot's base range `[lo, hi]` (the generator's prescription; the track's
 `base.repRange` later), never the widened top that progression shows for light loads, so neither the generator nor the
-validator's C5 ever sees a session grow because a range widened (`DESIGN.md` 8.3).
+validator's C5 ever sees a session grow because a range widened (`DESIGN.md` 8.3). A carry by distance is timed as a
+duration set of `mid(metres) × time.carrySecPerMetre` seconds (default 1 s per metre, a walking pace under load; an
+engineering constant to calibrate from logged session times like the others), so a 3 × 40 m farmer's walk works 40 +
+15 = 55 s per set.
 
 Each member of a pair still gets at least its own prescribed rest (its partner's set and the 15 s changeover count as
 rest) and never less than 60 s between its own sets. Hevy's web estimator (45 s per set plus `rest_seconds`, 90 s when
@@ -445,10 +461,17 @@ and every rest at the low end of its range. Order: `supersets: no` → [0, 2]; `
 `preferred` → [1, 2]. In modes 1 and 2 the time estimate pairs compatible exercises greedily, largest saving first
 (ties by the sorted id pair), so every estimate already includes the pairs that the final layout will use.
 
-**Compatible pair:** neither is `strengthMain` or a performance-focus exercise; both have fatigue at most 2; not both
-high-setup; no primary muscle of one is a primary or secondary muscle of the other (non-competing); no joint region
-above `superset.maxSharedJointStress` (1) in both; co-located (at least one portable, or both at the same station type); for beginners, two
-compounds only as a push and pull pair (§6: "antagonist or non-competing supersets").
+**Compatible pair:** neither is `strengthMain` or a performance-focus exercise; neither is a database-main entry whose
+equipment class is in `superset.excludedMainClasses` (`barbell`: the heavy free-weight lifts, such as the squat and
+the bench press, which no superset takes in any slot, Iversen 2021); both have fatigue at most
+`superset.maxFatigue` (`medium`; the rules file's level, never a literal here); not both high-setup; no primary muscle
+of one is a primary or secondary muscle of the other (non-competing); no joint region above
+`superset.maxSharedJointStress` (1) in both; co-located (at least one portable, or both at the same station type); for
+beginners, two compounds only as `superset.beginnerCompoundPairs` allows: `push_pull_stable_only`, a push and a pull
+whose members are both stable, meaning equipment class `machine`, `smith` or `cable`, or database stability `high`
+(§6: "antagonist or non-competing supersets"; Iversen 2021 advises machines over free weights for inexperienced
+lifters' compound supersets). The validator's C17 checks the competition and safety conditions of this test
+(`DESIGN.md` section 9).
 
 For each mode, on a fresh copy of the structure:
 
@@ -469,7 +492,7 @@ For each mode, on a fresh copy of the structure:
      session, the exercise's sets, session index, position]` among exercises that train the muscle (directly first;
      indirect growth is allowed: rows do train biceps). A candidate is refused for `sets` (fixed, or at the maximum),
      `ceiling` (any banded muscle of the exercise would pass its ceiling), `session_cap` (a primary muscle would exceed
-     `sessionDirectCap`: 6, 8 or 10 direct sets per session), `time` (the session would no longer fit) or, in L1 and L2
+     `sessionDirectCap`: 6, 10 or 10 direct sets per session), `time` (the session would no longer fit) or, in L1 and L2
      only, `balance` (a steerable T9 check, see LB, would fail by more: its excess `d·x − max(d·(y + slack), n·y)`
      would grow).
    - **Open:** when no set can be added and no refusal was for `ceiling` or `balance`, add a new exercise for the muscle
@@ -477,8 +500,10 @@ For each mode, on a fresh copy of the structure:
      least of the muscle, then the fewest exercises, then index. It must pass the **admission test**, which every
      exercise added after the structure passes (focus room, open, top-up): every banded muscle it trains stays within
      its ceiling, none of its primary muscles exceeds `sessionDirectCap` in that session, and the session still fits.
-   - Otherwise the muscle is **stuck**, and the refusal reasons give the `cause` (`time`, then `balance`, `ceiling`,
-     `sets`; `no_exercise` when nothing trains it).
+   - Otherwise the muscle is **stuck**, and the refusal reasons give the `cause`, the first in the order `time`,
+     `balance`, `ceiling`, `session_cap`, `sets` (`no_exercise` when nothing trains it). `session_cap` is the cause of a
+     muscle whose sessions are all at `sessionDirectCap` and that no other session can open for, such as a beginner's
+     mass target of 8 sets on a muscle trained once a week (cap 6): more training days, not more time, would raise it.
    **LB:** while a T9 check fails and is steerable, add one set to an exercise of its deficient side (the side with
    fewer sets), the one with the fewest sets (then session, position) that passes every guard but balance; stop when
    none can grow. A check is **steerable** when its deficient side is in neither `restrictedSides` nor `emptySides`
@@ -527,9 +552,9 @@ warm-ups.
 
 | Code | Severity | When |
 | --- | --- | --- |
-| `VOLUME_BELOW_FLOOR` | decision | a planned major muscle below its floor; carries `cause` |
+| `VOLUME_BELOW_FLOOR` | decision | a planned major muscle below its floor; carries `cause` (`time`, `balance`, `ceiling`, `session_cap`, `sets` or `no_exercise`, 2.9) |
 | `VOLUME_ABOVE_CEILING` | decision | a planned major muscle above its ceiling; only the structure or a pinned override can cause it (cause `structure`), since every set and exercise the fill adds is admitted within the ceilings |
-| `VOLUME_BELOW_TARGET` | tradeoff | at least one set below target; carries `cause` |
+| `VOLUME_BELOW_TARGET` | tradeoff | at least one set below target; carries `cause` (the values of `VOLUME_BELOW_FLOOR`) |
 | `FREQUENCY_ONCE` | tradeoff when fewer than two sessions may train the muscle (the split causes it, §6 "warn"); decision otherwise | trained in fewer than two sessions with two or more days |
 | `COVERAGE_GAP` | decision | full body: a pair of sessions leaves a major muscle untrained |
 | `NEGLECTED_MISSING` | decision | a neglected area, not opted out, has fewer than `neglectedDirectMin` (2) direct sets (T10) |
@@ -540,9 +565,11 @@ warm-ups.
 | `MUST_INCLUDE_UNAVAILABLE` (scope `{entryId}`), `MUST_INCLUDE_NO_SLOT` (`{entryId}`), `MUST_INCLUDE_OVER_COUNT` (`{session}`), `FOCUS_UNAVAILABLE`, `SPLIT_DOES_NOT_FIT`, `MUSCLE_NOT_SCHEDULED` (`{muscle}`) | decision | 2.2 to 2.6 |
 | `MUSCLE_ZERO` | block | a checked major muscle at zero in a skill-edited plan (`plan-evaluate`); the generator's guards never produce it |
 | `SUPERSETS_USED`, `REST_SHORTENED`, `MAIN_SETS_REDUCED`, `MUSCLE_EXCUSED`, `FOCUS_LIMITED` | tradeoff | the plan uses them |
+| `CARDIO_LIMITED` | tradeoff | high lower-body cardio capped a muscle's goal-anchor position, so its target is lower than the goal alone would set (2.1 step 3) |
 | `INJURY_MODIFIED`, `DISLIKED_USED`, `LOVED_NOT_USED`, `DAYS_CAPPED`, `AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`, `FREQUENCY_SCHEDULE_ONCE` | info | shown, nothing to decide |
 
-Every finding carries a scope with exactly the keys it names (`{muscle}` for volume and frequency codes, `{group}` for
+Every finding carries a scope with exactly the keys it names (`{muscle}` for volume and frequency codes and
+`CARDIO_LIMITED`, `{group}` for
 `NEGLECTED_MISSING`, `{check}` for `BALANCE_*`, `{session, anchor}` for `PATTERN_WAIVED`, `{muscle, pair}` for
 `COVERAGE_GAP`, `{session}` for `COUNT_REDUCED`, `{}` for `COUNT_TOO_SMALL` and `CAP_OVERRIDE`). A decision is
 `accepted` when `profile.acceptedDecisions` holds the same code and an equal scope (canonical JSON, every key), so
@@ -608,7 +635,9 @@ export function generatePlan(input, db, rules) {           // pure: no clock, no
 - **User decisions.** For each unaccepted decision the skill asks with the options (recommended first, AskUserQuestion)
   and records the answer in `profile.acceptedDecisions` (code, the finding's whole scope, choice, date); the generator
   never sets it. A route-2 `pair` edit or a `forcePair` override is checked by the validator's C17 like any pair:
-  competing members or a declined superset preference cannot be saved without the user's scoped decision.
+  competing members, a member the safety conditions of 2.9 exclude (`SUPERSET_HEAVY`: a database-main barbell lift, a
+  member above `superset.maxFatigue`, a beginner's unstable compound pair) or a declined superset preference cannot be
+  saved without the user's scoped decision, and the skill recommends dropping a `SUPERSET_HEAVY` pair.
 - **The validator** (§11) recomputes everything from the plan with the shared metrics module: template resolution
   against the catalog, the pool's safety filter (injury tags and stress limits, must-exclude, equipment), time per
   session against the budget, the agreed or engine-chosen count, bands and the zero rule, frequency, balance, the
@@ -648,8 +677,8 @@ block. "Evidence-dependent" means: evidence-dependent, sourced in the rules file
 
 | Name | Default | Unit | Kind | Rationale |
 | --- | --- | --- | --- | --- |
-| `volume.bands` | beginner 6-10, intermediate 10-20, advanced 10-20 | fractional sets / muscle / week | Evidence-dependent | §6 starting defaults |
-| `volume.returningBandLevel` | beginner | — | Evidence-dependent | First block after a layoff starts low (§6 Recovery) |
+| `volume.bands` | beginner 6-10, intermediate 10-20, advanced 10-20 | fractional sets / muscle / week | Evidence-dependent | §6 starting defaults; beginners stay at 6-10 by D-020 (§1 ranks adherence above theoretical optimality), with the ACSM 2026 stand's "10 or more" kept as the rules record's dissent |
+| `volume.returningBandLevel` | beginner | — | Evidence-dependent | First block after a layoff starts low (§6 Recovery); it ends with `RETURN_TO_LEVEL` (2.1 step 1) |
 | `bandFloorMultiplier[volumeTier]` (taxonomy T10) | 1 for `large` and `small` until sourced | × band floor | Evidence-dependent: sourced in the rules file | The brief's band as written; the taxonomy design's interim value is 1/2 for `small` (section 9, question 1). One value, read by the generator and the validator |
 | `volume.fractional` | direct 1, indirect 0.5 (half-sets 2 and 1) | sets | Evidence-dependent (brief §6 starting value) | Fractional counting (§3 anchors: Pelland et al.) |
 | `volume.anchor` | mass 0.5, lean 0.25, strength 0; lean binds, else mass, else strength | position in band | Evidence-dependent (blend rule: engineering) | Lean holds volume "at a recoverable level"; strength adds "fewer, heavier sets" |
@@ -657,8 +686,8 @@ block. "Evidence-dependent" means: evidence-dependent, sourced in the rules file
 | `volume.maintenancePosition` | 0 | position | Brief §6 | "maintenance muscles at the bottom" |
 | `volume.perfPrimePosition`, `perfAssistPosition` | 0.75, 0.5 | position | Evidence-dependent | A performance focus is "more frequent practice … plus targeted assistance, not only more sets" |
 | `volume.conservative` | anchor 0, focus positions ≤ 0.5, RIR +1; main sets −1 (any reason but returning alone); medical reasons: beginner band, floors × 0.75 | — | Evidence-dependent | §10 flags, returning lifters; a strength-only plan still gets lower volume (R-10-053) |
-| `volume.cardioLowerBodyPosition` | 0 | position | Evidence-dependent | High lower-body cardio keeps leg volume at the floor (R-07-070) |
-| `volume.sessionDirectCap` | beginner 6, intermediate 8, advanced 10 | direct sets / muscle / session | Evidence-dependent | Diminishing returns per session; spreads volume |
+| `volume.cardioLowerBodyPosition` | 0 | position | Evidence-dependent (heuristic, low) | High lower-body cardio keeps the goal-anchor position of leg muscles at the floor (R-07-070); focus and assistance positions are exempt, and the cap is reported (`CARDIO_LIMITED`) |
+| `volume.sessionDirectCap` | beginner 6, intermediate 10, advanced 10 | direct sets / muscle / session | Evidence-dependent | Diminishing returns per session; spreads volume; 10 lets one session reach a trained lifter's weekly floor |
 | `volume.trainedHalfSets` (θ) | 2 | half-sets | Engineering (T10 `trainedMin` 1.0, shared with the validator) | One direct or two indirect sets make a session count for frequency and coverage |
 | `neglectedDirectMin` | 2 | direct sets / week | Evidence-dependent (T10) | One rotation slot at `sets.min` meets it |
 | `taxonomy.major`, priority order | the 12 muscles of 2.0 | — | Engineering (taxonomy design) | Fill and tie order; never coaching weight |
@@ -682,6 +711,9 @@ block. "Evidence-dependent" means: evidence-dependent, sourced in the rules file
 | `beginner.variantsPerSlot` | 2 | entries | Engineering | Stability for beginners, still "vary exercises between sessions" |
 | `health.exclude` | skill 3 or fatigue 3; RIR ≥ 2; no failure targets or failure sets (also for minors) | — | Evidence-dependent | §10 keep the plan conservative |
 | `superset.maxSharedJointStress` | 1 | stress (0-3) | Evidence-dependent | No pair loads one joint region above low stress in both members |
+| `superset.maxFatigue` | medium | fatigue level | Evidence-dependent | No high-fatigue entry is paired |
+| `superset.excludedMainClasses` | barbell | equipment classes | Evidence-dependent | Database-main barbell lifts never join a superset (heavy free-weight compounds) |
+| `superset.beginnerCompoundPairs` | `push_pull_stable_only` | rule | Evidence-dependent | A beginner's two-compound pair is a push and a pull on stable equipment (machine, Smith, cable or stability high) |
 | `generator.loadStepRank` | barbell, EZ bar, plate-loaded and added load 1; machine, assistance and none 2; dumbbell, kettlebell, held plate 3 | rank | Engineering | Finer relative load steps rank first (§5 "loaded in small steps") |
 | `patternCaps` | 1 isolation per primary muscle, 2 per compound pattern, per session | entries | Engineering | No stacked calf raises or triple presses |
 | `musclePreference` | chest [isolation, push_horizontal]; lats [pull_vertical, isolation, pull_horizontal]; upper back [pull_horizontal, isolation]; quads [isolation, {squat, single_leg}]; hamstrings [isolation]; glutes [bridge]; side delts, rear delts, biceps, triceps, calves [isolation]; abs [trunk_flexion, trunk_rotation, trunk_bracing]; a minor muscle that a focus promotes: [isolation], then the compound patterns that allow it as a primary | — | Engineering | Rotation and added exercises prefer lighter isolation work |
@@ -691,6 +723,7 @@ block. "Evidence-dependent" means: evidence-dependent, sourced in the rules file
 | `time.warmupSetSec` | 90 | s | Engineering | 30 s work and 60 s rest per ramp set |
 | `time.transitionSec` | low 60, medium 90, high 120 | s | Engineering | Database setup class |
 | `time.setOverheadSec`, `secPerRep`, `unilateralSwitchSec`, `changeoverSec` | 15, 3, 10, 15 | s | Engineering (calibrate later) | 45 s for an 8-12 set, matching Hevy's own estimator |
+| `time.carrySecPerMetre` | 1 | s/m | Engineering (calibrate later) | A loaded carry by distance as a duration set (2.8) |
 | `superset.minRoundRestSec` | 60 | s | Evidence-dependent | Floor on the rest between rounds |
 | `time.margin` | max(3 min, ceil(5 % of the cap)) | min | Engineering | §6 "a small margin" |
 | Rest grid | 0, 5-120 by 5, 135-300 by 15; max 300 | s | Platform fact (H-APP-8, 4.4) | Off-grid values show as "Off" in Hevy |
@@ -841,7 +874,9 @@ in silently.
 | Health flag | Skill 3 and fatigue 3 removed; RIR ≥ 2; no failure targets or failure sets; main sets −1; beginner band with floors × 0.75; the skill recommends clearance (§10) |
 | Minor (under 18) | As the health flag for exercise choice and effort (no high-skill or high-fatigue lift, RIR ≥ 2, no failure); conservative loads; clearance and supervision advice (§10) |
 | Older beginner (65 and over, beginner or returning) | Conservative (medical): beginner band, floors × 0.75, main sets −1, the beginner skill and stability preferences, the strength module's age factor |
-| Returning after a layoff | Beginner band, conservative positions and RIR, familiar exercises ranked before tier; loads are the strength module's |
+| Returning after a layoff | Beginner band, conservative positions and RIR, familiar exercises ranked before tier; loads are the strength module's; after 28 days of use recalculation offers `RETURN_TO_LEVEL`, which ends the flag (2.1 step 1) |
+| High lower-body cardio with a legs or glutes focus, or a squat performance focus | The focus and assistance positions are kept; only the class-`normal` leg muscles are capped, each with `CARDIO_LIMITED` (2.1 step 3) |
+| A muscle trained in one session a week whose target exceeds `sessionDirectCap` (a beginner's 8 on a cap of 6; an intermediate's 15 on a 2-day upper/lower split) | Grown to the cap, then stuck with cause `session_cap` (`VOLUME_BELOW_TARGET`, or `VOLUME_BELOW_FLOOR` when the floor is above the cap), so the skill can say more days, not more time, would add the volume (2.9) |
 | Pounds user | The generator is unit-free; loads and rounding belong to the strength module |
 | The owner adopts the "Warm Up" first exercise (PLATFORM-FACTS 4.4, owner decision) | A first `duration` item (built-in 79EF4E4F) whose time replaces the 300 s allowance, outside the count, volume and balance |
 | Ties anywhere | Total orders ending in an id (6.16) |
@@ -853,6 +888,17 @@ Setup unless stated: the fixture database of Appendix A; the defaults of section
 fixture uses (`barbell, rack, bench, dumbbell, cable, leg_press, hack_squat, leg_extension, leg_curl, pec_deck,
 chest_press, calf_machine, pullup_bar, assisted_machine`); every fixture template in the catalog; no history; no
 injuries; goals mass; supersets `if_needed`; no warm-up sets.
+
+**Figures to recompute (rule changes of 2026-11-25, `DESIGN.md` 8.1 changes 78 and 79).** The reference runs behind
+6.11 to 6.16 predate four rule changes: a beginner's two-compound superset needs two stable members
+(`push_pull_stable_only`), database-main barbell lifts never join a superset, the intermediate `sessionDirectCap` is 10
+(was 8), and `session_cap` is a stuck cause. 6.1 to 6.9 and 6.10's balance arithmetic are unaffected. The fill is
+plan-wide, so a changed pair can move any figure of its plan: 6.11 (session B pairs Seated Overhead Press (Dumbbell),
+stability 2, with Lat Pulldown (Cable), which a beginner no longer may), the 6.12 plan and 6.13's "allow supersets"
+option built from it, 6.10's beginner reference run, and 6.16's tallies are unverified until the generator's test
+owner (S4-10T) recomputes them by hand; 6.10's intermediate reference runs and 6.14 (the intermediate cap) and 6.15
+(if its session A pairs Bench Press (Barbell)) are re-checked the same way. The rows of 6.6 to 6.8 already follow the
+new rules.
 
 ### 6.1 Targets (G0)
 
@@ -951,6 +997,7 @@ B C D, side delts A C). The slot-greedy draft's four-session example needs 7 und
 | Lateral Raise (Dumbbell), 3 × 12-20, rest 75 | 60 + 3 × 63 + 2 × 75 | 399 |
 | Bulgarian Split Squat (Dumbbell), unilateral, 3 × 6-10 | work 15 + 3 × 8 × 2 + 10 = 73; 60 + 219 + 300 | 579 |
 | Plank, 3 × 30-45 s, rest 60 | 60 + 3 × (37.5 + 15) + 2 × 60 | 337.5 |
+| Farmers Walk (a toy carry by distance, setup low), 3 × 40 m, rest 90, `time.carrySecPerMetre` 1 | 60 + 3 × (40 × 1 + 15) + 2 × 90 | 405 |
 | Chest Supported Incline Row (Dumbbell), 3 × 6-10 | 60 + 3 × 39 + 2 × 150 | 477 |
 | Bicep Curl (Dumbbell), 3 × 10-15, rest 90 | 60 + 3 × 52.5 + 2 × 90 | 397.5 |
 | Bench Press (Barbell) with 2 warm-up sets | 537 + 2 × 90 | 717 |
@@ -967,9 +1014,13 @@ Budgets: 30 min → margin 3 → 1,620 s; 45 → 3 → 2,520; 60 → 3 → 3,420
 
 | Pair | Result | Why |
 | --- | --- | --- |
-| `bench_db` + `cs_row_db` | yes | antagonists, no shared muscle, both portable |
+| `bench_db` + `cs_row_db`, intermediate / beginner | yes / no | antagonists, no shared muscle, both portable; a beginner's compound pair needs two stable members, and the dumbbell press has stability 2 |
+| `chest_press_m` + `cs_row_db`, beginner | yes | a push and a pull, the machine press guided and the chest-supported row at stability 3 |
+| `ohp_db` + `lat_pulldown`, intermediate / beginner | yes / no | for a beginner the seated dumbbell press (stability 2) is not stable |
+| `bench_bb` as an intermediate's mass-only push anchor (double, not a strength main lift) + `cs_row_db` | no | a database-main barbell lift (`superset.excludedMainClasses`) |
+| `hip_thrust_bb` + `calf_db` | yes | a barbell accessory entry within `superset.maxFatigue`; only database-main barbell lifts are excluded |
 | `bench_db` + `pushdown_rope` | no | triceps is the press's secondary |
-| `squat_bb` + `lat_pulldown` | no | squat fatigue 3 |
+| `squat_bb` + `lat_pulldown` | no | squat fatigue 3, above `superset.maxFatigue`, and a database-main barbell lift |
 | `lat_raise_db` + `face_pull` | yes | side and rear delts are separate muscles |
 | `leg_ext` + `leg_curl_seated` | no | two stations, neither portable (a combined machine would share a station in the database) |
 | `oh_ext_cable` + `skull_db` | no | same primary; elbow stress 2 in both |
@@ -989,6 +1040,7 @@ Budgets: 30 min → margin 3 → 1,620 s; 45 → 3 → 2,520; 60 → 3 → 3,420
 | intermediate, mass + strength, `rdl_bb` as an unlocked anchor / mass only | top set and back-off, rest 180 / double 6-10, rest 150 |
 | intermediate, mass, performance focus `bench_bb`: `perfHeavy` / `perfVolume` | top set and back-off, rest 180 / double 6-10, rest 150 |
 | intermediate, strength, `close_grip_bench` (accessory) / `pull_up` (`reps_only`) | double 6-10 / double 6-10 |
+| intermediate, mass + strength, no barbell available: a database-main Smith machine bench (a toy `weight_reps` entry of class `smith`, lift bench) locked as a strength main lift | top set 3-5 RIR 1-2, back-off 5-6 RIR 2-3, rest 180 (`top_backoff` takes every database-main `weight_reps` lift, so C18's strength range holds) |
 | intermediate, `incline_db` | double 6-10, RIR 1-2, rest 150 / 120 |
 | intermediate, `curl_db` (failure-low-risk) / `skull_db` (not) | 10-15, RIR 0-2 / 1-2, rest 90 / 60 |
 | intermediate, `lat_raise_db` | small: 12-20, RIR 0-2, rest 75 / 60 |
@@ -1051,7 +1103,9 @@ modules are tested against the same table.
 ### 6.11 Persona 1, end to end (golden test)
 
 Beginner, no history, mass, 3 days, reliable, 45-minute cap, full body, "you decide", supersets acceptable, no warm-up
-sets. Structure as 6.5 row 1; time mode 2 (straight sets and supersets alone leave floors short).
+sets. Structure as 6.5 row 1; time mode 2 (straight sets and supersets alone leave floors short). **To recompute**
+(section 6's note): session B's SS2 pair is no longer allowed for a beginner, so the figures below are the earlier
+rules' and are unverified under the current ones.
 
 | Session (estimate) | Exercises in order (sets × reps, RIR 2-3 everywhere; rest in s; SS = superset group) |
 | --- | --- |
@@ -1242,9 +1296,22 @@ Properties:
     fatigue, lower skill and higher stability, a finer load step and more `adjustments` each rank first; with a
     reported shoulder injury an adjustable press outranks a fixed one of equal stimulus (R-05-053 to R-05-057).
 43. Conservative volume: a strength-only flagged profile has fewer weekly sets than the same profile unflagged
-    (main sets −1, floors × 0.75); a minor gets no failure target or set; `high_lower_body` cardio keeps leg targets
-    at the floor; the derived reasons match `buildGeneratorInput`'s rules.
+    (main sets −1, floors × 0.75); a minor gets no failure target or set; `high_lower_body` cardio keeps the
+    class-`normal` leg targets at the floor with `CARDIO_LIMITED` per capped muscle, while a glutes focus keeps its
+    focus position and a squat performance focus its prime and assistance positions; the derived reasons match
+    `buildGeneratorInput`'s rules.
 44. Full-body plans by session kind: a balanced, unreliable 3-day plan gets every-pair coverage and C12.
+45. Superset rules read the rules file: with `superset.maxFatigue` tuned to `low`, a medium-fatigue pair is refused;
+    with `superset.excludedMainClasses` empty, 6.7's `bench_bb` row pairs; a beginner's compound pair is refused
+    unless both members are stable (6.7); no output pairs a database-main barbell entry, whatever the mode
+    (R-06-030).
+46. `session_cap` as a stuck cause: a beginner trained once a week stops at 6 direct sets with
+    `VOLUME_BELOW_TARGET` cause `session_cap`; an intermediate on a 2-day upper/lower split reaches 10 in its one
+    session and is reported likewise for its target of 15.
+47. Split kinds: in a PULL session a trapezius or forearm entry (all primaries in PULL's list) is eligible, and the
+    PULL list equals the rules file's `split.kinds.PULL`.
+48. Strength main lifts off the barbell: 6.8's Smith machine row gets `top_backoff`, and the shared validator's C18
+    passes on it (no `GENERATOR_SELF_CHECK`).
 
 ## 8. Alternatives considered
 

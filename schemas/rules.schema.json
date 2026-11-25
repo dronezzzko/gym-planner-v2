@@ -70,6 +70,7 @@
         "rest.ranges",
         "superset.minRoundRestSec",
         "superset.maxFatigue",
+        "superset.excludedMainClasses",
         "superset.beginnerCompoundPairs",
         "superset.maxSharedJointStress",
         "order.classes",
@@ -82,6 +83,7 @@
         "time.secPerRep",
         "time.unilateralSwitchSec",
         "time.changeoverSec",
+        "time.carrySecPerMetre",
         "time.margin",
         "balance.slack",
         "balance.ratios",
@@ -141,6 +143,7 @@
         "startingLoad.sameLoadToleranceKg",
         "startingLoad.window",
         "startingLoad.typoRatio",
+        "startingLoad.unitSlipRatio",
         "startingLoad.typoReference",
         "startingLoad.gapKnots",
         "startingLoad.staleAfterDays",
@@ -1321,7 +1324,7 @@
                 "compound": { "description": "Compound straight sets [lo, hi].", "$ref": "#/$defs/restPair" },
                 "heavyStrength": { "description": "Heavy strength work [lo, hi].", "$ref": "#/$defs/restPair" },
                 "isolation": {
-                  "description": "Isolation, trunk and small isolation [lo, hi].",
+                  "description": "Isolation, small isolation, trunk and carries [lo, hi] (the rest class follows the generator's category, DESIGN.md 6b).",
                   "$ref": "#/$defs/restPair"
                 }
               }
@@ -1345,8 +1348,23 @@
           "$ref": "#/$defs/recordE",
           "properties": {
             "value": {
-              "description": "Value of superset.maxFatigue; shape fixed by DESIGN.md 6b.",
+              "description": "Value of superset.maxFatigue; shape fixed by DESIGN.md 6b. No superset member has a database fatigue above this level (generator compatibility and validator C17 read it; neither holds a literal level).",
               "enum": ["low", "medium", "high"]
+            }
+          }
+        },
+        "superset.excludedMainClasses": {
+          "description": "Unit: equipment classes. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: a database-main entry whose equipment class is listed never joins a superset, in any slot (generator compatibility and validator C17).",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of superset.excludedMainClasses; shape fixed by DESIGN.md 6b. Equipment-class ids of data/taxonomy.json; empty lets every main entry pair under the other rules.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "description": "Equipment class.",
+                "enum": ["barbell", "dumbbell", "kettlebell", "cable", "machine", "smith", "bodyweight", "band", "suspension", "plate", "other"]
+              }
             }
           }
         },
@@ -1355,8 +1373,8 @@
           "$ref": "#/$defs/recordE",
           "properties": {
             "value": {
-              "description": "Value of superset.beginnerCompoundPairs; shape fixed by DESIGN.md 6b.",
-              "enum": ["push_pull_only"]
+              "description": "Value of superset.beginnerCompoundPairs; shape fixed by DESIGN.md 6b. push_pull_stable_only: a beginner pairs two compounds only as a push and a pull whose members are both stable (equipment class machine, smith or cable, or database stability high); push_pull_only: a push and a pull of any stability.",
+              "enum": ["push_pull_stable_only", "push_pull_only"]
             }
           }
         },
@@ -1540,6 +1558,17 @@
           "properties": {
             "value": {
               "description": "Value of time.changeoverSec; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "time.carrySecPerMetre": {
+          "description": "Unit: s/m. Kind letter G: engineering. Note: a carry by distance is timed as a duration set of mid(metres) x this many seconds (DESIGN.md 8.3, generator 2.8).",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of time.carrySecPerMetre; shape fixed by DESIGN.md 6b. 0 or more in steps of 0.5, like every time constant (the step is checked in code, engine/plan/time.mjs).",
               "type": "number",
               "minimum": 0
             }
@@ -2085,16 +2114,15 @@
           }
         },
         "progression.topSet": {
-          "description": "Unit: bp, exposures, steps. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "description": "Unit: exposures, steps. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: the back-off load follows the top load by the e1RM relation (progression design 2.9), so no back-off share is held here.",
           "$ref": "#/$defs/recordE",
           "properties": {
             "value": {
               "description": "Value of progression.topSet; shape fixed by DESIGN.md 6b.",
               "type": "object",
-              "required": ["backoffBp", "e1rmWindow", "clampDownSteps", "clampUpSteps"],
+              "required": ["e1rmWindow", "clampDownSteps", "clampUpSteps"],
               "additionalProperties": false,
               "properties": {
-                "backoffBp": { "description": "Back-off load share.", "$ref": "#/$defs/bp" },
                 "e1rmWindow": { "description": "e1RM values kept.", "type": "integer", "minimum": 1 },
                 "clampDownSteps": { "description": "Most steps down.", "type": "integer", "minimum": 0 },
                 "clampUpSteps": { "description": "Most steps up.", "type": "integer", "minimum": 0 }
@@ -2608,11 +2636,22 @@
           }
         },
         "startingLoad.typoRatio": {
-          "description": "Unit: ratio. Kind letter G: engineering.",
+          "description": "Unit: ratio. Kind letter G: engineering. Note: the typo guard's downward test, a lone session's within-session test and its upward test on capacities and holds [STR 2.6 E2].",
           "$ref": "#/$defs/recordG",
           "properties": {
             "value": {
               "description": "Value of startingLoad.typoRatio; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "exclusiveMinimum": 1
+            }
+          }
+        },
+        "startingLoad.unitSlipRatio": {
+          "description": "Unit: ratio. Kind letter G: engineering. Note: the typo guard's upward test on loads, against the lifter's other sessions brought to the session's day by the gap curve [STR 2.6 E2]; it must stay below startingLoad.lbPerKg, or pounds logged as kilograms pass (a cross-key check at load, DESIGN.md 4.8).",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.unitSlipRatio; shape fixed by DESIGN.md 6b.",
               "type": "number",
               "exclusiveMinimum": 1
             }
@@ -2639,9 +2678,9 @@
           "$ref": "#/$defs/recordE",
           "properties": {
             "value": {
-              "description": "Value of startingLoad.gapKnots; shape fixed by DESIGN.md 6b.",
+              "description": "Value of startingLoad.gapKnots; shape fixed by DESIGN.md 6b. At least three knots: the first knot's days also end the estimate window and the gap that costs no confidence or nominal carry, and the third knot's days start the two-level confidence drop [STR 2.6, 2.8, 2.13]; ascending days are checked in code.",
               "type": "array",
-              "minItems": 1,
+              "minItems": 3,
               "items": {
                 "description": "Knot [days, discount].",
                 "type": "array",
@@ -3191,7 +3230,7 @@
           }
         },
         "notes.hardCapChars": {
-          "description": "Unit: UTF-16 code units. Kind letter P: platform.",
+          "description": "Unit: UTF-16 code units. Kind letter P: platform. Note: Hevy's web-editor cap (H-APP-5; the API documents no limit, H-LM-5); a merged note above it skips the refresh, and the STOP line is never written over it (DESIGN.md 10.2, C26).",
           "$ref": "#/$defs/recordP",
           "properties": {
             "value": {
@@ -3227,7 +3266,7 @@
           }
         },
         "notes.safetyLinePlacement": {
-          "description": "Unit: rule. Kind letter G: engineering. Note: D-016; the value names the placement order of DESIGN.md 10.1 (the first generated note the STOP line fits, then the first generated note with STOP outside its budget, then the first managed note in the user's mode).",
+          "description": "Unit: rule. Kind letter G: engineering. Note: D-016; the value names the placement order of DESIGN.md 10.1 (the first generated note the STOP line fits, then the first generated note with STOP outside its budget, then the first managed note in the user's mode), each step taking only a note that already carries the line or can take it within notes.hardCapChars (DESIGN.md 4.18 placeStopLine).",
           "$ref": "#/$defs/recordG",
           "properties": {
             "value": {

@@ -237,7 +237,7 @@ tools/live-probe.mjs           exists; deleted in Stage 4 (superseded by connect
 | `plans/<plan-id>/plan.md` | the readable twin, rewritten at every commit |
 | `plans/<plan-id>/history/v0001.json` ... | immutable earlier heads [PRO 2.17] |
 | `plans/<plan-id>/draft/` | `generator-input.json`, `baseline.json`, `loads.json`, `draft.json`, `evaluation.json` while building |
-| `plans/<plan-id>/runs/run-0001/` ... | one folder per preview: `reconcile.json`, `answers.json`, `preview.json` (which also records each managed note's `userOwned` for `apply`'s re-validation, 4.12), `writeplan.json`; the last 20 are kept |
+| `plans/<plan-id>/runs/run-0001/` ... | one folder per preview: `reconcile.json`, `answers.json`, `preview.json` (which also records each managed note's `userOwned` and `written` measure, 4.18, for `apply`'s re-validation, 4.12), `writeplan.json`; the last 20 are kept |
 | `plans/<plan-id>/journal.json` | write-ahead journal, exists only during an apply [SYN 4.4] |
 | `plans/<plan-id>/phrasebook.json` | the plan's translated phrases when its language is not English (section 10) |
 | `plans/<plan-id>/hevy-entry.md` | local-only mode: what to type into Hevy by hand |
@@ -479,15 +479,17 @@ progression decisions (4.15), which read only this object.
 | Export | Signature |
 | --- | --- |
 | `loadRules` | `(paths, opts?: {file?: string}) => Rules` — `version` = `rulesVersion`, `hash` = `contentHash(file)` |
-| `RULE_KEYS` | `readonly string[]` — exactly the 147 keys of section 6b |
+| `RULE_KEYS` | `readonly string[]` — exactly the 150 keys of section 6b |
 | `checkRuleSources` | `(raw: object, registry: object) => Problem[]` — every cited id exists; `evidence` parameters cite only `verified` claims; every dissent cites at least one existing id (used by `db-validate`) |
 
 Cross-key checks at load: each `progression.repsCap` class value is at most its C18 limit (`loadReps.maxReps`, or
 `loadReps.smallIsolationMaxReps` for small isolation); `notes.forbiddenChars` and `notes.markupMarkers` do not occur in
-any rules text the notes use. **Throws:** `RULES_INVALID` (exit 3; names the key and the failed check),
-`RULES_VERSION_UNSUPPORTED`. **Never:** fill a
+any rules text the notes use; `startingLoad.unitSlipRatio` is below `startingLoad.lbPerKg`, since at or above it the
+typo guard's upward test lets pounds logged as kilograms through ([STR 2.6] E2; a safety check). **Throws:**
+`RULES_INVALID` (exit 3; names the key and the failed check), `RULES_VERSION_UNSUPPORTED`. **Never:** fill a
 missing key with a default; hold a coaching number in code that the file also holds. **Tests:**
-`test/unit/rules-load.test.mjs` (missing key, wrong unit or type, out-of-range value, unknown key, source checks).
+`test/unit/rules-load.test.mjs` (missing key, wrong unit or type, out-of-range value, unknown key, each cross-key check,
+`unitSlipRatio` 2.3 refused, source checks).
 
 ### 4.9 Volume counting and the shared metrics (`engine/plan/volume.mjs`)
 
@@ -517,13 +519,13 @@ the budget and margin; actual minutes from logged workouts for recalculation's t
 | --- | --- |
 | `budgetSec` | `(capMin: number, R) => number` — `(cap − max(3, ceil(5 % × cap))) × 60` |
 | `snapRest` | `(sec: number, R) => number` — grid 0, 5 to 120 by 5, 135 to 300 by 15; nearest, ties to the lower, at most 300 |
-| `workSec`, `singleSec` | `(x: TimedExercise, R) => number` |
+| `workSec`, `singleSec` | `(x: TimedExercise, R) => number` — a carry by distance works `mid(metres) × time.carrySecPerMetre` seconds, timed as a duration set (8.3) |
 | `pairSec` | `(a: TimedExercise, b: TimedExercise, R) => {sec: number, roundRestSec: number}` |
 | `sessionSec` | `(session: TimedSession, R) => number` — includes `time.generalWarmupSec` and warm-up sets; reps are the middle of each slot's base range (8.3), never a widened top |
 | `loggedMinutes` | `(w: NWorkout) => number?` — `end − start` in minutes; null when either is missing |
 
 **Never:** use a constant that is not a multiple of 0.5 s; read the clock. **Tests:** `test/unit/time.test.mjs` (every
-row of [GEN 6.6], the budgets and the snapping list).
+row of [GEN 6.6], the distance carry among them, the budgets and the snapping list).
 
 ### 4.11 Plan generator (`engine/plan/select.mjs`, `structure.mjs`, `allocate.mjs`, `layout.mjs`, `options.mjs`, `generate.mjs`, `assemble.mjs`)
 
@@ -537,7 +539,7 @@ draft plan with starting loads (4.6), tracks (4.15), warm-up loads and rendered 
 | `deriveProfileFlags` | `(profile: Profile) => {conservative: {value, reasons}, health: {flag, clearance}}` — the one derivation shared by `plan-new`, the generator, recalculation (PRO 2.22) and validator C27 |
 | `generatePlan` | `(input: GeneratorInput, db: Database, rules: Rules, taxonomy: Taxonomy) => BaselinePlan` — [GEN 2.13]; status `ok`, `needsDecision`, `infeasible` or `error` |
 | `evaluatePlan` | `(input: GeneratorInput, plan: BaselinePlan, db, rules, taxonomy) => EvaluateReport` — [GEN 4.3] for a skill-edited plan |
-| `applyEdits` | `(plan: BaselinePlan, edits: Edits, ctx) => BaselinePlan` — swaps to an exercise's `alternatives` or a `shortlist` hit, set changes, reorder; refuses an entry outside the pool with its safety reason |
+| `applyEdits` | `(plan: BaselinePlan, edits: Edits, ctx) => BaselinePlan` — swaps to an exercise's `alternatives` or a `shortlist` hit, set changes, reorder, and `pair` and `unpair`: a pair is laid out as [GEN 2.10] lays out the generator's (adjacent, the member with fewer sets first with rest 0, the other with the round rest of [GEN 2.8]), and each exercise of an unpaired pair takes the plan's straight-set rest by the split rule (6c: its rest snapped into its class's `rest.ranges`); refuses an entry outside the pool with its safety reason |
 | `buildPool` | `(ctx) => {pool: Entry[], removed: {entryId, reason}[], restrictedSides: string[], emptySides: string[], excused: string[]}` — [GEN 2.2] |
 | `selectionKey` | `(entry: Entry, slot: SlotSpec, ctx) => (number \| string)[]` — [GEN 2.5] |
 | `chooseSplit`, `solveRotation`, `buildStructure` | [GEN 2.3], [GEN 2.4] |
@@ -558,7 +560,7 @@ check, and stamp a passing plan. It has the final say before any save (§7, §11
 
 | Export | Signature |
 | --- | --- |
-| `validatePlan` | `(plan: DraftPlan \| Prescription, ctx: {profile: Profile, db, rules, taxonomy, resolution, account?: {isPro: boolean}, phrasebook, retiredCount?: number, mode: "build" \| "recalc" \| "rollback", pushed?: Record<sessionKey, Pushed>, userOwned?: Record<sessionKey, Record<slotKey, ("HOW" \| "SWAP")[]>>}) => ValidationResult` — `pushed` (recalc and rollback) is the head's `runtime.pushed`: C14 compares carried-over HOW and SWAP lines with their stored lines (`generatedLines`, 10.5) and checks their recorded inputs (10.6); `userOwned` (recalc and rollback) is the run's `userOwnedLabels` (4.18) of every managed generated note, the same sets the note step gets, so C14 measures each note as the note step writes it, a carried-over line the user edited or deleted not counted (10.2), and `apply` re-validates with the sets the preview recorded in its run folder (`preview.json`, section 3; a routine changed since then is skipped as `changed-during-run`, [SYN 2.6]); in build mode C14 checks the plan name (10.7) |
+| `validatePlan` | `(plan: DraftPlan \| Prescription, ctx: {profile: Profile, db, rules, taxonomy, resolution, account?: {isPro: boolean}, phrasebook, retiredCount?: number, mode: "build" \| "recalc" \| "rollback", pushed?: Record<sessionKey, Pushed>, userOwned?: Record<sessionKey, Record<slotKey, ("HOW" \| "SWAP")[]>>, written?: Record<sessionKey, Record<slotKey, NoteWritten>>}) => ValidationResult` — `pushed` (recalc and rollback) is the head's `runtime.pushed`: C14 compares carried-over HOW and SWAP lines with their stored lines (`generatedLines`, 10.5) and checks their recorded inputs (10.6); `userOwned` (recalc and rollback) is the run's `userOwnedLabels` (4.18) of every managed generated note, the same sets the note step gets, so C14 measures each note as the note step writes it, a carried-over line the user edited or deleted not counted (10.2); `written` (recalc and rollback) is the merge's measure of every managed note as it will be sent, user-mode notes included (4.18 `NoteWritten`), so C26 places the STOP line with `placeStopLine` as the merge does, and C14 takes a note whose refresh the hard cap skips (`capped`) as it is sent, Hevy's text, checking none of its lines against a fresh render or the budget (C14, 10.2); the preview (`recalc-preview`, `rollback-preview`) computes `userOwned` and `written` from the routines it reads, after the run's decisions and re-fit and before it runs the validator, gives the same values to the note step [SYN 2.5 step 3] and records them in its run folder (`preview.json`, section 3), and `apply` re-validates with the recorded values, which hold for every routine it writes, since a routine changed since the preview is skipped as `changed-during-run` [SYN 2.6]; in build mode C14 checks the plan name (10.7) |
 | `inputsHash` | `(ctx) => string` — `contentHash` of `{profile, rulesHash, databaseHash, taxonomyVersion, resolution of the plan's templates (status and template id per slot), phrasebookHash, isPro}`; the resolution covers the plan's own slots, not the entries a SWAP line names, whose pool check is the note step's in every run that builds a candidate (10.6) |
 | `stampFor` | `(prescription: Prescription, ctx) => {planSha256, inputsSha256, validatorVersion, rulesVersion, databaseVersion}` |
 | `stampMatches` | `(plan: Plan, ctx) => boolean` — true only when the stamp matches both the prescription's bytes and `inputsHash(ctx)` of the current profile, rules, database, resolution and phrasebook |
@@ -577,7 +579,10 @@ note with a carried-over HOW as written (10.2) and rejecting one that exceeds th
 SWAP line whose named swap has entered the session (a session holds Bench Press (Barbell), whose SWAP line names Chest
 Press (Machine), and an incline press that a pain swap request turns into Chest Press (Machine): the candidate passes
 C14 with bench's SWAP line unchanged, and the preview's `notesOutdated` counts bench); the plan name checked in build
-mode only; C26 placed by each step of 10.1's order).
+mode only; C26 placed by each step of 10.1's order, given `written` for every managed note: a capped note that carries
+our intact STOP line keeps it, a user-mode note at the cap is passed over, and C14 takes a capped note as it is sent;
+the re-validation of `apply`, given the `userOwned` and `written` recorded in `preview.json`, placing the STOP line as
+the preview did for a routine whose line the cap moved off a capped note).
 
 ### 4.13 Reconciliation and diff (`engine/sync/match.mjs`, `align.mjs`, `classify.mjs`, `reconcile.mjs`)
 
@@ -622,7 +627,7 @@ Markdown twin and the local-only entry guide.
 | `prescriptionOf`, `contentHashOf` | `(plan: Plan) => Prescription`; `(p: Prescription) => string` |
 | `diffPrescriptions`, `applyDiff`, `uncoveredPaths` | `(a, b) => DiffOp[]`; `(a, ops) => Prescription`; `(ops, changelog) => string[]` |
 | `planWrites` | `(head: Plan?, candidate: Plan, deleted: string[], ctx: {isPro: boolean, mode: "hevy" \| "local-only"}) => WritePlanEntry[]` — build creates (custom templates, folder, routines) or [PRO 2.18] order |
-| `applyRun` | `(ctx: {paths, planId, runId, token, confirm: boolean, discard?: boolean, client: HevyClient?, nowMs, rules}) => Promise<ApplyResult>` — without `confirm`: a dry run that writes `runs/<run>/writeplan.json` (every request `apply --confirm` would send: method, path, full body) and returns its digest; re-validates the staged plan (given the head's `pushed` and the `userOwned` sets the preview recorded in the run folder, 4.12) and checks the stamp (`stampMatches`) before the journal is written; `discard` deletes an open journal only when none of its entries is `written` or `unknown` |
+| `applyRun` | `(ctx: {paths, planId, runId, token, confirm: boolean, discard?: boolean, client: HevyClient?, nowMs, rules}) => Promise<ApplyResult>` — without `confirm`: a dry run that writes `runs/<run>/writeplan.json` (every request `apply --confirm` would send: method, path, full body) and returns its digest; re-validates the staged plan (given the head's `pushed` and the `userOwned` and `written` values the preview recorded in the run folder, 4.12) and checks the stamp (`stampMatches`) before the journal is written; `discard` deletes an open journal only when none of its entries is `written` or `unknown` |
 | `recoverJournal` | `(client: HevyClient, journal: Journal) => Promise<RecoveryReport>` |
 | `buildRollbackCandidate` | `(head: Plan, target: Plan, opts: {scope: "all" \| "structure" \| "loads", trackId?: string}) => Candidate` |
 | `renderPlanMarkdown`, `renderManualEntry` | `(plan: Plan, ctx) => string` |
@@ -636,7 +641,9 @@ entries and the resume command), `JOURNAL_NOT_DISCARDABLE`. **Never:** edit a `h
 exposures, decisions or Hevy bindings; write to Hevy without a journal entry written first; re-send a POST whose outcome
 is unknown; commit a candidate that fails validation or the no-silent-change check. **Tests:**
 `test/unit/store-versions.test.mjs`, `store-writeplan.test.mjs`, `store-rollback.test.mjs`, `store-markdown.test.mjs`,
-`test/e2e/apply.test.mjs`, `test/e2e/recovery.test.mjs`.
+`test/e2e/apply.test.mjs` (among its cases a routine whose STOP line the hard cap moved off a capped note at the
+preview: `apply` re-validates with the `written` recorded in `preview.json`, places the line on the same note and
+sends the payloads the preview checked), `test/e2e/recovery.test.mjs`.
 
 ### 4.15 Progression (`engine/progress/`)
 
@@ -653,7 +660,7 @@ plan-level signals, overlays, re-entry, and the phase-4 run that produces the ca
 | `renderTrack` | `(track: Track, overlays: Overlay[], R) => RenderedRx` — base plus overlays, never mutating the base |
 | `planSignals` | `(plan: Plan, ctx: {runAt: string, exposures: Exposure[]}, R) => Signals` — [PRO 2.13] |
 | `proposalId` | `(kind: string, scope: object, trigger: object) => string` — `"pr-" + 12 hex` |
-| `recalculate` | `(x: {plan: Plan, rebased: Rebased, checkin: Checkin, profileChanges: Partial<Profile>, decisions: Record<string, ProposalAnswer>, requests: Request[], bodyWeight: {date, weightKg}?, runAt: string, db, rules, resolution: Resolution, generator: GeneratorApi}) => Candidate` — [PRO 2.16] steps 1 to 10 and [PRO 2.22] (profile changes, changed inputs, the re-fit); `Candidate` = `{plan: Plan, changelog, proposals, questions, suggestions, kind: "prescription" \| "state" \| "none"}` |
+| `recalculate` | `(x: {plan: Plan, rebased: Rebased, checkin: Checkin, profileChanges: Partial<Profile>, decisions: Record<string, ProposalAnswer>, answered: {question: Question, option: string}[], requests: Request[], bodyWeight: {date, weightKg}?, runAt: string, db, rules, resolution: Resolution, generator: GeneratorApi}) => Candidate` — [PRO 2.16] steps 1 to 10 and [PRO 2.22] (profile changes, changed inputs, the re-fit); `answered` holds this run's answered `validator` and `injury-check` questions (an earlier preview's questions from the run folder, with the options the answers file gives them), applied at [PRO 2.16] step 3 before 2.22's trial; `Candidate` = `{plan: Plan, changelog, proposals, questions, suggestions, kind: "prescription" \| "state" \| "none"}` |
 
 **Never:** read the clock; decide a track twice in one run; let an overlay change the base prescription; reverse a pain
 reduction without the user's report; apply a judgement change (swap, range, sets, method, easy week, restructure)
@@ -714,12 +721,13 @@ regenerated lines into Hevy's current note without touching the user's text [SYN
 | Export | Signature |
 | --- | --- |
 | `renderExerciseNote` | `(slot: Slot, ctx: {entry: Entry?, rx: RenderedRx, unit, swaps: string[], instruction: NoteInstruction?, cautionIds: string[], stressByRegion: Record<string, number>, safetyLine: boolean, carried: Partial<Record<"HOW" \| "SWAP", string>>, userOwned?: ("HOW" \| "SWAP")[], phrasebook, R}) => {lines: Record<Label, string>, text: string, length: number, level: 0 \| 1 \| 2 \| 3, overBudget: boolean, renderedAgain: Label[]}` — section 10.1 and 10.2; `swaps` are the pool-safe swap names of 10.1; `entry` null for a transient slot; `carried` holds the stored HOW and SWAP lines (`generatedLines`, 10.5) that no other trigger of 10.6 renders again (empty at build); `userOwned` is the slot's `userOwnedLabels` (absent or empty at build and in V8's trial render): a carried line it names is the user's, so it stays in `lines` (the merge then keeps the user's version where it is) but is left out of `text` and `length`; the note is measured as written (10.2), and a carried line that cannot stay is rendered again and listed in `renderedAgain`: one that used a dropped phrase or that the current character rules reject whether or not `userOwned` names it, one whose note no longer fits the budget only when it is counted (the budget never renders a carried line the user owns, 10.6) |
-| `placeStopLine` | `(session: SessionPrescription, rendered: Map<slotKey, {without: RenderedNote, with: RenderedNote}>, R) => {slot: slotKey, mode: "fits" \| "overBudget" \| "appended"}?` — 10.1's order on each managed generated note rendered without and with the STOP line, both as written (10.2: carried-over HOW and SWAP at their written length, a `userOwned` one not counted): the first managed slot with `noteMode: "generated"` whose note with the STOP line fits the budget; else the first managed `generated` slot, its note at level 3 with STOP outside the budget; else the first managed slot in the user's note mode, STOP appended after the user's text; null only for a session without a managed exercise, which C6 already blocks (C26) |
-| `renderRoutineNote` | `(session: SessionPrescription, ctx: {planName, noteVersion, fullBodyPlan: boolean, warmupSets: boolean, phrasebook, R}) => {lines: string[], text: string, length: number, overBudget: boolean}` — rendered at payload time, never stored in the prescription (10.3); the first line names the plan, or reads `Plan v{noteVersion}.` when the name contains a personal marker of the current profile (10.7); the session's `userRoutineLines` follow the generated lines and are not counted |
+| `placeStopLine` | `(session: SessionPrescription, rendered: Map<slotKey, {without: RenderedNote, with: RenderedNote}>, R, written?: Map<slotKey, NoteWritten>) => {slot: slotKey, mode: "fits" \| "overBudget" \| "appended"}?` — 10.1's order, `rendered` holding each managed generated note rendered without and with the STOP line, both as written (10.2: carried-over HOW and SWAP at their written length, a `userOwned` one not counted): the first managed slot with `noteMode: "generated"` whose note with the STOP line fits the budget; else the first managed `generated` slot, its note at level 3 with STOP outside the budget; else the first managed slot in the user's note mode, STOP appended after the user's text. At every step, the third included, a slot qualifies only when its note can carry the line within `notes.hardCapChars`: it already carries our intact STOP line (`hasStop`: the line stays where it is, at no cost, whether or not the note is `capped`), or its `withStop` is at most the cap. `written` is the merge's measure of every managed note of the session, generated and user mode alike, at recalculation and rollback (4.12; absent at build and in V8's trial render, where no note holds user text and every note qualifies): `NoteWritten` = `{capped: boolean, hasStop: boolean, withStop: number}`, where `capped` holds when the merge of Hevy's current note with this run's lines, our intact STOP line kept where it is and none added, passes the cap, so the refresh is skipped and the note is sent as Hevy holds it, our copy removed only when the line moves away [SYN 2.3.8]; `hasStop` when Hevy's current note carries our intact STOP line (equal to the stored one, 10.5); and `withStop` is the length of the note as it would be sent with the line on it: with `hasStop`, the note with our copy where it is (Hevy's text when `capped`); otherwise the merge with this run's lines and the line added, after the user's text in the user's mode, so a capped note without the line never qualifies. Null for a session without a managed exercise, which C6 already blocks, or at recalculation for one in which no managed note qualifies, which C26 then blocks (10.2) |
+| `renderRoutineNote` | `(session: SessionPrescription, ctx: {planName, noteVersion, fullBodyPlan: boolean, warmupSets: boolean, phrasebook, R}) => {lines: string[], text: string, length: number, overBudget: boolean}` — rendered at payload time, never stored in the prescription (10.3); the first line names the plan, or reads `Plan v{noteVersion}.` when the name contains a personal marker of the current profile (10.7) or a character or marker the current rules file's `notes.forbiddenChars` or `notes.markupMarkers` forbids (10.3); the session's `userRoutineLines` follow the generated lines and are not counted |
 | `personalMarkers`, `findPersonal` | `(profile: Profile, taxonomy, phrasebook?) => Markers`; `(text: string, markers: Markers, as: {name: true} \| {phraseKey: string, concerns: string[]}) => string[]` — the D-012 check of 10.7: `Markers` = `{phrases: {region?, tokens: string[]}[], freeTokens: Set<string>, freeText: string[][]}`; a plan name is checked against every marker, a phrase against the region phrases its source does not concern and against copied runs of free text |
 | `phrasesNeeded` | `(draft: DraftPlan, db: Database, base: Phrasebook) => PhraseRequest[]` — `{key, en, placeholders: string[], maxLength}` |
 | `validatePhrasebook` | `(pb: Phrasebook, requests: PhraseRequest[]) => Problem[]` |
 | `mergeNote` | `(x: {last: Record<Label, string>, current: string?, next: Record<Label, string>, refreshable: Label[], safetyLabels: Label[], answers: Record<string, string>}) => {status: "refreshed" \| "unchanged" \| "asked" \| "cleared", note: string?, questions: Question[]}` |
+| `noteWritten` | `(x: {last: Record<Label, string>, current: string?, next: {without: Record<Label, string>, with: Record<Label, string>}?, stop: string, refreshable: Label[], safetyLabels: Label[], answers: Record<string, string>}, R) => NoteWritten` — the merge's measure of one managed note for `placeStopLine`, C14 and C26, by `mergeNote`'s rules on Hevy's current note: `capped` from the merge with `next.without` (our intact STOP line kept where it is, none added); `hasStop` when a line of `current` equals `last.STOP`; `withStop` from the merge with `next.with`, our copy kept where it is or, without one, `stop` added (Hevy's text when `capped` and `hasStop`). A user-mode note has `next` null: its text alone, and with `stop` appended after it. A note with no current text measures as the merge writes it. The preview calls it for every managed note before the validator (4.12) |
 | `userOwnedLabels` | `(last: Record<Label, string>, current: string?) => ("HOW" \| "SWAP")[]` — the merge's classification [SYN 2.3.8] of Hevy's current note against the stored lines (`generatedLines`, 10.5): the labels among HOW and SWAP whose `last` line is not found intact in `current` (the user edited or deleted it, or the merge kept their version and stored a line it never wrote, 10.5); empty for a cleared note (`note-cleared` decides, and "Restore note" writes every line). The preview computes it for every managed generated note from the routines it reads, before the validator runs, and gives the same sets to `renderExerciseNote` and `validatePlan` (10.2) |
 | `normText` | `(s: string?) => string?` — NFC, LF, trailing blanks removed, trimmed, empty to null |
 
@@ -749,12 +757,23 @@ form; each within 400 and passing C14 given the same `userOwned` (computed with 
 later knee report drops that phrase (10.7), HOW is rendered again and listed in `renderedAgain` although `userOwned`
 names it, the note counts it (10.2), and C14 passes given the same `userOwned`; the STOP placement past
 unmanaged, user-mode and too-long notes, every note too long (the first generated note carries STOP outside its
-budget), every managed note in the user's mode (STOP appended, the user's text byte-identical), the routine note's
-`noteVersion` label and user lines),
+budget), every managed note in the user's mode (STOP appended, the user's text byte-identical), a first note whose
+`withStop` passes `notes.hardCapChars` (passed over for the next note), a capped note without the STOP line (passed
+over), a capped note that carries our intact copy while its merge with the line passes the cap (a 9,950-character note
+whose DO line grows by 60 characters, 10,010 with the line kept: `hasStop`, so the line stays there, the note is sent
+as Hevy holds it and no other note takes the line), every generated note passed over and a first user-mode note of about 10,000 characters (passed over at the
+third step for the next user-mode note that can take the line; null when there is none), no managed note able to take
+the line within the cap (null), the routine note's `noteVersion` label and user lines),
 `notes-merge.test.mjs` ([SYN E11] a to k: after E11g, a run in which a named swap leaves the pool renders SWAP again
 and neither re-adds it nor asks, and the run after it, with nothing new, inserts nothing; after E11c, a caution change
 asks `note-line:HOW` once and "Keep mine only" is neither asked again nor followed by our HOW in the next run;
-`generatedLines` stores the render in both, written or not (10.5); `userOwnedLabels` giving HOW for E11c, SWAP for
+`generatedLines` stores the render in both, written or not (10.5); a merge over `notes.hardCapChars` that keeps Hevy's
+text, never adds the STOP line there (it goes to the note `placeStopLine` names), removes our intact copy only when
+the line moved away, and leaves the stored lines of its intact labels as they were (10.2, 10.5);
+`noteWritten` for a 9,950-character note whose DO line grows by 60 characters, with our intact STOP line (`capped`,
+`hasStop`, `withStop` 9,950, the note as Hevy holds it) and without it (`capped`, `withStop` 10,066), for a user-mode
+note of about 10,000 characters (`withStop` over the cap) and for a cleared note (computed with `node`);
+`userOwnedLabels` giving HOW for E11c, SWAP for
 E11g, nothing for an intact line the user moved and nothing for E11d's cleared note; the STOP line moving after a
 reorder; a pasted routine note),
 `notes-phrasebook.test.mjs` (placeholders, forbidden characters, Markdown markers, lengths, the personal-text check of
@@ -803,7 +822,7 @@ raw routines, user names or the key.
 | --- | --- | --- |
 | 0 | done (including dry runs, "nothing new" and plans that still need a decision) | `apply` without `--confirm` |
 | 1 | a check failed | `db-validate` errors; `plan-preview` on a plan that fails validation (`VALIDATION_FAILED`) |
-| 2 | usage or input error | `USAGE`, `INPUT_NOT_FOUND`, `INPUT_INVALID_JSON`, `INPUT_SCHEMA` (with JSON paths), `INPUT_OUTSIDE_PLANS`, `PLAN_NOT_FOUND`, `RUN_NOT_FOUND`, `PLAN_NAME_PERSONAL` (10.7), `PLAN_IN_HEVY` (8.15), `CUSTOM_SESSIONS_EXCEED_DAYS`, `CONSERVATIVE_MISMATCH` |
+| 2 | usage or input error | `USAGE`, `INPUT_NOT_FOUND`, `INPUT_INVALID_JSON`, `INPUT_SCHEMA` (with JSON paths), `INPUT_OUTSIDE_PLANS`, `PLAN_NOT_FOUND`, `RUN_NOT_FOUND`, `PLAN_NAME_PERSONAL` (10.7), `PLAN_NAME_MARKUP` (a character of `notes.forbiddenChars` or a marker of `notes.markupMarkers` in the plan name, 10.7), `PLAN_IN_HEVY` (8.15), `CUSTOM_SESSIONS_EXCEED_DAYS`, `CONSERVATIVE_MISMATCH` |
 | 3 | environment or data error | `NODE_TOO_OLD`, `RULES_INVALID`, `DB_INVALID`, `TAXONOMY_INVALID`, `PLAN_HASH_MISMATCH`, `CACHE_CORRUPT`, `PLAN_LOCKED`, `BASE_URL_REFUSED` |
 | 4 | Hevy access problem (nothing written) | the `HEVY_*` codes of section 7.6 |
 | 5 | write refused by the guard (nothing written) | `TOKEN_MISMATCH`, `RUN_STALE`, `RUN_SUPERSEDED`, `QUESTIONS_OPEN`, `VALIDATION_STAMP_MISSING`, `VALIDATION_FAILED` (the apply-time re-check), `WRITE_GUARD`, `KEY_FILE_EXISTS`, `JOURNAL_OPEN`, `JOURNAL_NOT_DISCARDABLE` |
@@ -826,7 +845,7 @@ may send. Every subcommand except `apply` is read-only towards Hevy.
 | `history-summary [--as-of D]` | — | `history-summary.json` | none | allow | `HistorySummary` without `byEntry` (4.6) |
 | `taxonomy-terms --kind tags\|muscles\|patterns\|items\|focus` | — | — | none | allow | `{terms: [{id, label, group?}]}` for mapping the user's words |
 | `exercise-search --q <slug> [--pattern P] [--muscle M] [--class C] [--templates]` | — | — | none | allow | `{hits: [{entryId, name, pattern, class, skill, available}]}`, or with `--templates` the user's own templates `{templateId, title, type, isCustom, inDatabase}` |
-| `plan-new --profile plans/_inbox/profile.json [--on-clash replace\|version] [--plan <id>]` | profile | `plans/<id>/profile` stage; with `--plan`, the plan folder moves to the new name's id | none | allow | `{created, planId?, name, renamedFrom?, clash: {planId, name}?, choices: ["replace", "version", "rename"]?}`; refuses `PLAN_NAME_PERSONAL`, `CUSTOM_SESSIONS_EXCEED_DAYS` and `CONSERVATIVE_MISMATCH` with the field named. `--on-clash version` names the plan `<name> (n)`; `--plan <id>` re-stages plan `<id>` under the profile's name (8.15), refused with `PLAN_IN_HEVY` once that plan has a folder or routines in Hevy; a rename needs no flag beyond the new name in the profile |
+| `plan-new --profile plans/_inbox/profile.json [--on-clash replace\|version] [--plan <id>]` | profile | `plans/<id>/profile` stage; with `--plan`, the plan folder moves to the new name's id | none | allow | `{created, planId?, name, renamedFrom?, clash: {planId, name}?, choices: ["replace", "version", "rename"]?}`; refuses `PLAN_NAME_PERSONAL`, `PLAN_NAME_MARKUP` (checked against the loaded rules file's `notes.forbiddenChars` and `notes.markupMarkers`, so a tuned rules file cannot let in a name that C14 would block at every save), `CUSTOM_SESSIONS_EXCEED_DAYS` and `CONSERVATIVE_MISMATCH` with the field named. `--on-clash version` names the plan `<name> (n)`; `--plan <id>` re-stages plan `<id>` under the profile's name (8.15), refused with `PLAN_IN_HEVY` once that plan has a folder or routines in Hevy; a rename needs no flag beyond the new name in the profile |
 | `plan-generate --plan <id> [--profile F] [--phrasebook F] [--as-of D]` | profile, phrasebook | `plans/<id>/draft/*` | none | allow | 5.3 "plan summary" |
 | `plan-evaluate --plan <id> --edits plans/_inbox/edits.json` | edits | `plans/<id>/draft/*` | none | allow | 5.3 "plan summary" for the edited draft |
 | `shortlist --plan <id> --slot <key> [--reason R]` | — | — | none | allow | `{slot, current, options: [{entryId, name, reasons, keyDiff}]}` (pool-safe) |
@@ -963,7 +982,7 @@ tags are the ids of `data/taxonomy.json`; the schema may enumerate them or the c
 | `movementPattern` | pattern id | §5 movement pattern [TAX E2] |
 | `unilateral` | boolean | §5 bilateral or unilateral |
 | `liftFamily` | family id or `null` | performance focus [TAX E4] |
-| `role` | `"main"` or `"accessory"`; `main` only on compound patterns | linear and top-set methods [GEN 2.7], [PRO 2.3] |
+| `role` | `"main"` or `"accessory"`; `main` only on compound patterns | linear and top-set methods [GEN 2.7], [PRO 2.3] (top set: a `main` entry of type `weight_reps`, whatever its equipment) |
 | `assistance` | muscle ids (may be empty) | muscles a performance focus on this lift raises [GEN 2.1] |
 | `longLength` | `{value: "yes" \| "partial" \| "no", note: string (at most 120), sources: id[], confidence: "high" \| "moderate" \| "low"}` | §5 loads the target at long lengths |
 | `equipment` | `{class: class id, requires: string[][] (non-empty clauses of item ids), loadClass: load class or null}` | §5 specific equipment [TAX 2.3, E5] |
@@ -1057,7 +1076,7 @@ slice whose file does not exist yet, and a swap target that may lie in it, as `p
 | V5 | sources: every id exists in the registry; every tier cites at least one source (R-05-033), and every top or upper tier and every caution at least one `verified` claim; every attribution names a verified claim from a source whose `expert` is that person (D-017); `basis` is `named_expert` exactly when `attributions` is non-empty (R-03-024); every dissent cites an existing id (R-03-020); `unverified` and `refuted` claims back nothing |
 | V6 | coverage [TAX T11]: 46 units, C1 to C4, scope S1 and S2 |
 | V7 | mapping [TAX T3]: consistency mode always; catalog mode with `--catalog` and `--library` (a release needs both on the maintainer's machine) |
-| V8 | notes: `note.setup` at most 38, each cue at most 28, `cautions[].noteText` at most 36; no character of `notes.forbiddenChars` and no marker of `notes.markupMarkers` (R-08-005); a trial render of every entry's **worst-case** runtime note (section 10.2) at the deepest compaction level, in kg and in lb, fits `notes.exerciseBudgetChars`: its longest caution, the longer of the find-your-working-weight and calibration variants, the top-set DO line when it is a `main` barbell entry, 5 sets, its widest range, "per side" and "per dumbbell" where they apply, and the two longest titles among its swaps (R-05-091); a warning names entries whose worst case leaves no room for the STOP line (it then goes on another exercise, 10.1) |
+| V8 | notes: `note.setup` at most 38, each cue at most 28, `cautions[].noteText` at most 36; no character of `notes.forbiddenChars` and no marker of `notes.markupMarkers` (R-08-005); a trial render of every entry's **worst-case** runtime note (section 10.2) at the deepest compaction level, in kg and in lb, fits `notes.exerciseBudgetChars`: its longest caution, the longer of the find-your-working-weight and calibration variants, the top-set DO line when it is a `main` `weight_reps` entry (barbell, Smith machine, machine or free weight: the lifts [GEN 2.7] gives `top_backoff`), 5 sets, its widest range, "per side" and "per dumbbell" where they apply, and the two longest titles among its swaps (R-05-091); a warning names entries whose worst case leaves no room for the STOP line (it then goes on another exercise, 10.1) |
 | V9 | size: 150 to 250 active entries (a warning outside the range, §5 "roughly") |
 | V10 | the rules file loads (4.8), with its cross-key checks, and its sources pass `checkRuleSources` |
 | V11 | the evidence registry's own rules (`data/evidence/README.md`, "Before committing"), automated: it parses; source and claim ids are unique and every claim id is `<source id>#<n>`; `status` and `confidence` come from their lists; `evidence_level` is 1 to 4 and `preprint` a boolean; `type` and `access` come from their lists; every `applies_to` tag is in the vocabulary; every source has a URL and an `expert` that is null or one of the four; every `verified` claim's source records who verified it, when and what was opened (`verification.checked_by`, `checked_on`, `opened` non-empty); no quote is longer than 25 words (R-03-009, R-03-011, R-03-025, R-03-029) |
@@ -1094,16 +1113,16 @@ listed with their values and reasons in section 7.3, so no threshold exists only
 
 **Keys and defaults.** Kind letters: **E** evidence-dependent: sourced in the rules file (the rules author sets `evidence`
 or, failing a verified source, `heuristic`); **G** engineering; **P** platform; **B** brief. Values in basis points
-(bp) are integers out of 10,000. 147 keys: 79 E, 53 G, 8 B, 7 P. Every coaching rule is E or B, so it carries sources
+(bp) are integers out of 10,000. 150 keys: 80 E, 55 G, 8 B, 7 P. Every coaching rule is E or B, so it carries sources
 and a confidence (R-03-010); the G keys are build choices (the time model's constants, generator internals, sync and
-budget values), each with a rationale. Whether R-06-002's "every parameter cites a registry source" also covers those
-53 engineering keys is returned to the owner (16.1 question 12).
+budget values), each with a rationale and its brief clause or PLATFORM-FACTS ids instead of sources (D-019, which
+settled 16.1 question 12 for those 55 engineering keys).
 
 | Key | Default value | Unit | Kind |
 | --- | --- | --- | --- |
 | `premise.loadManagement` | `"Most training injuries come from load-management errors, not inherently dangerous exercises."` (reworded to what the cited evidence supports) | statement | E (heuristic, labelled unverified, until a verified source exists; R-05-052) |
-| `volume.bands` | `{"beginner": [6, 10], "intermediate": [10, 20], "advanced": [10, 20]}` | fractional sets / muscle / week | E |
-| `volume.returningBandLevel` | `"beginner"` | level | E |
+| `volume.bands` | `{"beginner": [6, 10], "intermediate": [10, 20], "advanced": [10, 20]}` (beginners at 6-10 by D-020; the ACSM 2026 stand's "10 or more" is the record's dissent) | fractional sets / muscle / week | E |
+| `volume.returningBandLevel` | `"beginner"` (while `experience.returning` holds; [PRO 2.13]'s `RETURN_TO_LEVEL` ends it) | level | E |
 | `volume.bandFloorMultiplier` | `{"large": 1, "small": 1}` (section 16, question 1) | × band floor | E |
 | `volume.credit` | `{"direct": 1, "indirect": 0.5}` | fractional sets per set | E |
 | `volume.setWeight` | `{"warmup": 0, "normal": 1, "failure": 1, "dropset": 1}` | sets | E |
@@ -1112,8 +1131,8 @@ budget values), each with a rationale. Whether R-06-002's "every parameter cites
 | `volume.maintenancePosition` | `0` | position | B |
 | `volume.perfPositions` | `{"prime": 0.75, "assist": 0.5}` | position | E |
 | `volume.conservative` | `{"anchor": 0, "maxFocusPosition": 0.5, "mainSetsDelta": -1, "medicalBandLevel": "beginner", "medicalFloorFactor": 0.75}` (8.12) | position, sets, level, × floor | E |
-| `volume.cardioLowerBodyPosition` | `0` | position | E |
-| `volume.sessionDirectCap` | `{"beginner": 6, "intermediate": 8, "advanced": 10}` | direct sets / muscle / session | E |
+| `volume.cardioLowerBodyPosition` | `0` (caps the goal-anchor position of class-`normal` leg muscles only; focus and assistance positions are exempt, `CARDIO_LIMITED` reports it, [GEN 2.1]) | position | E |
+| `volume.sessionDirectCap` | `{"beginner": 6, "intermediate": 10, "advanced": 10}` | direct sets / muscle / session | E |
 | `volume.trainedMin` | `1.0` | fractional sets / session | E |
 | `volume.neglectedDirectMin` | `2` | direct sets / week | E |
 | `volume.neglectedGroups` | `["rear_delts", "upper_back", "hamstrings", "calves", "trunk"]` | taxonomy groups | B |
@@ -1150,10 +1169,11 @@ budget values), each with a rationale. Whether R-06-002's "every parameter cites
 | `effort.healthMinRir` | `2` (health flag and minors) | RIR | E |
 | `effort.dropoffHard` | `{"minDropReps": 2, "minDropBp": 2500, "minTargetRir": 2}` | reps, bp, RIR | E |
 | `rest.grid` | `{"segments": [[0, 0, 0], [5, 120, 5], [135, 300, 15]], "max": 300}` | s | P |
-| `rest.ranges` | `{"compound": [120, 180], "heavyStrength": [180, 300], "isolation": [60, 120]}` (straight sets; trunk and small isolation count as isolation) | s | E |
+| `rest.ranges` | `{"compound": [120, 180], "heavyStrength": [180, 300], "isolation": [60, 120]}` (straight sets; the class follows [GEN 2.7]'s category: `strengthMain` rests in `heavyStrength`, `compound` in `compound`, and isolation, small isolation, trunk and every carry in `isolation`) | s | E |
 | `superset.minRoundRestSec` | `60` | s | E |
-| `superset.maxFatigue` | `"medium"` | fatigue level | E |
-| `superset.beginnerCompoundPairs` | `"push_pull_only"` | rule | E |
+| `superset.maxFatigue` | `"medium"` (no member above it, [GEN 2.9], C17) | fatigue level | E |
+| `superset.excludedMainClasses` | `["barbell"]` (a database-main entry of these equipment classes never joins a superset) | equipment classes | E |
+| `superset.beginnerCompoundPairs` | `"push_pull_stable_only"` (a beginner's two compounds pair only as a push and a pull, both of class `machine`, `smith` or `cable` or of stability `high`; `"push_pull_only"` drops the stability condition) | rule | E |
 | `superset.maxSharedJointStress` | `1` (no region above 1 in both members) | stress 0-3 | E |
 | `order.classes` | [GEN 2.10] `{"perfHeavy": 0, "focusFirst": 0.5, "focusAfterStrength": 1.5, "strengthMain": 1, "anchor": 2, "compound": 3, "isolation": 4, "trunk": 5, "trunkWhenAbsFocus": 4}` | order class | G |
 | `warmup.ramp` | `{"default": [[8, 50], [5, 70]], "strengthMain": [[8, 50], [5, 70], [3, 85]]}` | [reps, % of working load] | E |
@@ -1162,6 +1182,7 @@ budget values), each with a rationale. Whether R-06-002's "every parameter cites
 | `time.warmupSetSec` | `90` | s | G |
 | `time.transitionSec` | `{"low": 60, "medium": 90, "high": 120}` | s | G |
 | `time.setOverheadSec`, `time.secPerRep`, `time.unilateralSwitchSec`, `time.changeoverSec` | `15`, `3`, `10`, `15` | s | G |
+| `time.carrySecPerMetre` | `1` (a number 0 or more in steps of 0.5; a carry by distance works `mid(metres)` × it seconds, 8.3) | s/m | G |
 | `time.margin` | `{"minMinutes": 3, "pct": 5}` | min, % | G |
 | `balance.slack` | `2` | working sets / week | G |
 | `balance.ratios` | `{"pushOverPull": [5, 4], "pullOverPush": [2, 1], "kneeOverHip": [5, 4], "hipOverKnee": [2, 1]}` | ratio | G |
@@ -1190,7 +1211,7 @@ budget values), each with a rationale. Whether R-06-002's "every parameter cites
 | `progression.widenRir` | `"rirMin"` | rule | G |
 | `progression.repsCap` | `{"compound": 15, "isolation": 15, "smallIsolation": 30}` by rep class (6a); an entry's `repsCap` may not exceed its class, and no class value may exceed C18's limit | reps | E |
 | `progression.linear` | `{"stepsLowerBody": 1, "stepsOther": 1, "failsToReset": 2, "resetBp": 9000, "resetsToStall": 2}` | steps, bp | E |
-| `progression.topSet` | `{"backoffBp": 9000, "e1rmWindow": 3, "clampDownSteps": 2, "clampUpSteps": 1}` | bp, exposures, steps | E |
+| `progression.topSet` | `{"e1rmWindow": 3, "clampDownSteps": 2, "clampUpSteps": 1}` (the back-off load follows the top load by the e1RM relation, [PRO 2.9]; `backoffBp` is retired) | exposures, steps | E |
 | `progression.durationStepSec` | `5` | s | G |
 | `progression.carry` | `{"distanceStepM": 5, "durationStepSec": 5}` | m, s | E |
 | `progression.stall` | `{"exposures": 3, "exposuresLean": 4, "minSpanDays": 14, "repeatedReductions": [2, 6], "variationAfterWeeks": 12, "snoozeExposures": 3}` | exposures, days, weeks | E |
@@ -1220,9 +1241,10 @@ budget values), each with a rationale. Whether R-06-002's "every parameter cites
 | `startingLoad.rir` | `{"failureSet": 0, "beforeDropset": 0, "repsHeld": 1, "noEvidence": 0, "evidenceMinRpe": 7}` | RIR, RPE | E |
 | `startingLoad.sameLoadToleranceKg` | `0.01` | kg | G |
 | `startingLoad.window` | `{"days": 84, "sessions": 3}` | days, sessions | G |
-| `startingLoad.typoRatio` | `2.0` | ratio | G |
+| `startingLoad.typoRatio` | `2.0` (the downward test, a lone session's within-session test and the upward test on capacities and holds, [STR 2.6]) | ratio | G |
+| `startingLoad.unitSlipRatio` | `1.6` (the upward test on loads, against the other sessions brought forward by the gap curve; below `startingLoad.lbPerKg`, [STR 2.6]) | ratio | G |
 | `startingLoad.typoReference` | `{"days": 365, "sessions": 6}` | days, sessions | G |
-| `startingLoad.gapKnots` | `[[21, 0], [56, 0.10], [182, 0.20], [365, 0.30]]` | days, fraction | E |
+| `startingLoad.gapKnots` | `[[21, 0], [56, 0.10], [182, 0.20], [365, 0.30]]` (at least three knots; the first knot's days also end the estimate window and the gap that costs no confidence or nominal carry, the third knot's days start the two-level confidence drop, [STR 2.6, 2.8, 2.13]) | days, fraction | E |
 | `startingLoad.staleAfterDays` | `730` | days | G |
 | `startingLoad.patternActive` | `{"days": 21, "factor": 0.5}` | days, factor | E |
 | `startingLoad.olderAdult` | `{"age": 65, "factor": 1.5}` | years, factor | E |
@@ -1254,7 +1276,7 @@ budget values), each with a rationale. Whether R-06-002's "every parameter cites
 | Field | Type and constraints | From |
 | --- | --- | --- |
 | `schema` | `"profile/1"` | — |
-| `planName` | string, 1 to 60 characters, no line break, no "@", "#", "*" or backtick; passes the personal-text check of 10.7 when it is chosen (`PLAN_NAME_PERSONAL`; never re-checked after a later report) | §7 saving; becomes the folder title and the first line of every routine note, which others can see when shared (H-APP-10); the skill proposes a neutral default such as "Full Body 3x" |
+| `planName` | string, 1 to 60 characters, no line break, no "@", "#", "*", backtick or two underscores in a row (the schema pattern covers the default `notes.forbiddenChars` and `notes.markupMarkers`; `plan-new` also checks the loaded rules file's, `PLAN_NAME_MARKUP`); passes the personal-text check of 10.7 when it is chosen (`PLAN_NAME_PERSONAL`; never re-checked after a later report) | §7 saving; becomes the folder title and the first line of every routine note, which others can see when shared (H-APP-10); the skill proposes a neutral default such as "Full Body 3x" |
 | `language` | BCP 47 tag `^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$` | §7 "in the user's language" |
 | `confirmedAt` | date | the summary confirmation |
 | `experience` | `{stated: "beginner" \| "intermediate" \| "advanced" \| "returning" \| null, confirmed: "beginner" \| "intermediate" \| "advanced", returning: boolean}` | §7 question 1; [STR 2.14] reads `stated` |
@@ -1315,13 +1337,28 @@ under `hevy` and `runtime` is never rolled back [PRO 2.17].
 `{key: "A0", entryId, templateId, templateType, trackId, managed: boolean, noteMode: "generated" | "user", origin:
 {slotType: "anchor" | "rotation" | "focus" | "volume" | "count" | "pinned" | "adopted", anchor?: string, muscle?:
 string}, scheme: "linear" | "top_backoff" | "double" | "duration" | "carry", warmups: [{reps, loadPct}], restSeconds,
-restSource: "plan" | "user", supersetGroup: integer or null, cautionIds: string[], extraRir: integer, alternatives:
-entry ids, because: string, clearedRegions: joint regions}` (`clearedRegions` only for a slot outside the database,
-8.11). `restSource` says who set the rest: `user` when reconciliation adopted it from the app (a rest the user changed,
-or the rest of an exercise they swapped in or added, [SYN 2.4]), `plan` when the generator, the re-fit, an exercise the
-engine swapped in, a restructure option or "Put plan's back" on a rest the user set in an earlier run set it (in the
-run that adopts an edit, "Put plan's back" restores the head's rest with its source); the re-fit never changes a `user`
-rest (C16, 8.17), and a rollback restores the source with the rest. **Slot keys are stable
+restSource: "plan" | "user", supersetGroup: integer or null, supersetSource: "plan" | "user", cautionIds: string[],
+extraRir: integer, alternatives: entry ids, because: string, clearedRegions: joint regions}` (`clearedRegions` only for
+a slot outside the database, 8.11). `restSource` says who set the rest: `user` when reconciliation adopted it from the
+app (a rest the user changed, or the rest of an exercise they swapped in or added, [SYN 2.4]), `plan` when the
+generator, the re-fit, an exercise the engine swapped in, a restructure option, the split rule or "Put plan's back" on
+a value the user set in an earlier run set it (in the run that adopts an edit, "Put plan's back" restores the head's
+rest with its source); the re-fit never changes a `user` rest (C16, 8.17) except by the split rule; a rollback restores
+the source with the rest. `supersetSource` says who formed the slot's superset pair: `user` when reconciliation adopted
+an app edit that grouped it or changed its partners [SYN 2.4], `plan` for a pair the generator, a restructure option,
+or at build a route-2 `pair` edit or `overrides.forcePair` (validated with the user's decisions, [GEN 2.14]) laid out,
+and for every slot outside a pair; a pair's members share it, an exercise swapped in takes the replaced slot's pair and
+source, and a rollback restores it with the pair. The re-fit splits only a pair the plan formed that C17 no longer
+allows; a pair the user formed is the validator's question instead (C17), as a `user` rest is (C16). **The split
+rule** holds for every pair that splits (the re-fit's split, "Put plan's back" on a pair the user formed in an
+earlier run, a rollback's split, a build's `unpair` edit (4.11), and an ungroup in the app, for every former member
+whose rest that edit did not change): a member's rest served the pair, not straight sets (the first member's is 0 s and
+the last member's the round rest `R` of [GEN 2.8], usually below its class's range on a compound), so every member
+gets the plan's straight-set rest, its rest snapped into its class's `rest.ranges` on `rest.grid` as the re-fit snaps
+the plan's own rests (the range's low end for 0 s and for a round rest below the range: 120 s on a compound under
+`[120, 180]`), with `restSource` and `supersetSource` `plan`, whoever set it, so a split never raises C16's question
+([PRO 2.22] step 4, [SYN 2.4]).
+**Slot keys are stable
 ids**: the build numbers them by position (`A0`, `A1`, ...), and from then on a key belongs to its slot for life: a
 reorder moves slots but never renumbers them, and a slot added or swapped in later takes the next free index of its
 session (`B4` after `B0` to `B3`; the pattern allows up to three digits). So exposure keys, the ledger's detached map,
@@ -1344,7 +1381,7 @@ exposures of all its slots (settles [PRO 9] question 1). Track id: `tr-<template
                             "trackId": "tr-D04AC939-1", "managed": true, "noteMode": "generated",
                             "origin": {"slotType": "anchor", "anchor": "knee"}, "scheme": "double",
                             "warmups": [{"reps": 8, "loadPct": 50}, {"reps": 5, "loadPct": 70}], "restSeconds": 150,
-                            "restSource": "plan", "supersetGroup": null, "cautionIds": [], "extraRir": 0,
+                            "restSource": "plan", "supersetGroup": null, "supersetSource": "plan", "cautionIds": [], "extraRir": 0,
                             "alternatives": ["leg_press_machine"], "because": "tier",
                             "clearedRegions": []}]}],
    "tracks": {"tr-D04AC939-1": {"trackId": "tr-D04AC939-1", "slots": ["A0", "C0"], "entryId": "squat_barbell", "templateId": "D04AC939",
@@ -1468,6 +1505,11 @@ reason; the lead's `docs/DECISIONS.md` entry points here, section 16.4). They ar
 | `PERSONAL_TOKEN_MIN_LETTERS` | 4 | `engine/notes/phrasebook.mjs` (`personalMarkers`) | words of the user's free text shorter than this are too common to mark a plan name as personal (10.7) |
 | `PERSONAL_RUN_TOKENS` | 3 | `engine/notes/phrasebook.mjs` (`findPersonal`) | a translated phrase sharing a run of three consecutive words with the user's own text is a copy, which a re-translation can always avoid (10.7) |
 | stop words | `data/notes/en.json` `stopWords` (English); for the user's language, the words of the plan's validated phrasebook | `engine/notes/phrasebook.mjs` | common words never mark text as personal (10.7); a list per language is not needed, because the phrasebook holds the user's language's coaching words |
+| `RECENT_DAYS` | 84 | `engine/history/summary.mjs` | 8.13's `rpe.share`, `favourites` and the `last84Days` count: twelve weeks, the span of `history.prefill.scheduleWeeks` and `generator.familiarityWeeks`, so favourites and familiarity read the same weeks; the equipment guess looks back `history.prefill.windowDays` (90) so an item used once a quarter still counts |
+| `MIN_SCHEDULE_WEEKS` | 4 | `engine/history/summary.mjs` | `schedule.sessionsPerWeek` is null with fewer weeks of history: a median of fewer weeks is one or two weeks' accident, not a schedule |
+| schedule consistency tolerance | 1 session | `engine/history/summary.mjs` | `schedule.consistency` counts the weeks within one session of the median: a missed or extra session in a week is still the same schedule |
+| `MIN_LOGGED_MINUTES` | 10 | `engine/history/summary.mjs` | `schedule.typicalMinutes` ignores workouts of 10 minutes or less (a timer started by mistake, a logged walk) |
+| `MINUTES_ROUNDING` | 5 | `engine/history/summary.mjs` | the typical duration is proposed in 5-minute steps, the granularity of the interview's time-cap question |
 
 ### 7.4 Request bodies (the allow-list builder)
 
@@ -1680,6 +1722,49 @@ Changes from the closing review, round 3 (2026-11-21; the finding ids are that r
 | 76 | The note commit rule, stated by outcome: after the commit `generatedLines` holds, per label, the line this run's note step gave it (rendered again or carried over), whether or not the merge wrote it, and `generatedInputs` stays in step with it, for every routine the commit settles, written or unwritten with all its items resolved. Where the merge writes none of ours (a carried-over line the user owns, a deleted line that a trigger rendered again, a `note-line` answered "Keep mine only"), the stored line is one Hevy's note lacks, so the next run finds the label the user's, never re-adds a deleted line and does not ask about the same render again; this completes 73 (4.18, 10.5, 10.6, C14; [SYN 2.3.8, 2.7, 5, E11i to k, 7 item 7]; `plan.schema.json` `noteLines`, `generatedInputs`) | CLOSE-NEW-4 |
 | 77 | 4.18 agrees with 10.6 and C14 on lines the user owns: a carried line that used a dropped phrase, or that the current character rules reject, is rendered again whether or not the user owns it, and only the budget never renders a line the user owns; the merge then asks `note-line` about an edited line or leaves a deleted one out, and the commit stores the render (76), so C14's check of the recorded inputs holds and no failure recurs (4.18, 10.6; [SYN 2.3.8]) | CLOSE-NEW-5 |
 
+Changes from the design and rules fix, round 1 (2026-11-25; the finding ids are the design re-review's `CLOSE-NEW-n`
+and the rules-file reviews'):
+
+| # | Change | Findings |
+| --- | --- | --- |
+| 78 | Supersets: a database-main entry of a class in `superset.excludedMainClasses` (`barbell`) never joins a superset in any slot (Iversen 2021's caution on heavy free-weight compounds such as the squat and bench press); the fatigue limit is `superset.maxFatigue`, read from the rules file; a beginner's two-compound pair is `push_pull_stable_only` (a push and a pull, both machine, Smith machine, cable or of stability high; Iversen 2021's machines over free weights for inexperienced lifters); C17 checks the same safety conditions and gives a user-made pair that breaks one `SUPERSET_HEAVY`, asked with "Put plan's back" first. The generator's golden figures from the earlier rules are marked for recomputation ([GEN 2.9, 3, 6, 6.7, 7]; 6b, 8.6, C17, section 9; [SYN 2.3.10]; `rules.schema.json`) | LET-01 |
+| 79 | `session_cap` is a stuck cause (after `time`, `balance` and `ceiling`, before `sets`) and a `VOLUME_BELOW_*` cause value, and the intermediate `volume.sessionDirectCap` is 10, as the rules file ships it, so one session can reach a trained lifter's weekly floor ([GEN 2.9, 2.11, 3, 5, 6, 7]; 6b) | VS-08 |
+| 80 | `top_backoff` takes every database-main `weight_reps` lift of an intermediate or advanced lifter under a strength goal or as the focus's heavy exposure, not only barbell lifts, so a Smith machine or machine strength main lift gets the strength range; C18 names the strength sets it checks (the top and back-off sets of `top_backoff`, and `linear` at `rx.linear.repsStrength`) ([GEN 1, 2.7, 6.8, 7]; [PRO 1, 2.3, 7]; C18) | LET-02 |
+| 81 | The back-off load follows the top load by the shared e1RM relation, from the top set's target and effort to the middle of the back-off range and effort, so every back-off set meets its effort target whatever the top set's target; `progression.topSet.backoffBp` and the plan file's `rx.backoff.bp` are retired ([PRO 2.9, 3, 4.1, E8, 7]; [GEN 2.7]; 6b; `rules.schema.json`, `plan.schema.json`) | LET-08 |
+| 82 | An overlay's effort is capped at `effort.rirCap` at both ends (an easy week on 2-3 renders 4-4), since Hevy's RPE 6 means "4+"; C19 allows no 5 ([PRO 2.14, 3, E10, 7]; C19) | LET-09 |
+| 83 | Carries rest in the `isolation` class of `rest.ranges` (their 90 / 60 s), and 6b and C16 name every category's class ([GEN 2.7]; 6b, C16) | LET-06 |
+| 84 | High lower-body cardio caps only the goal-anchor position of class-`normal` leg muscles; a muscle focus or performance focus keeps its position, and each capped muscle carries the tradeoff `CARDIO_LIMITED` ([GEN 2.1, 2.11, 3, 5, 7]; 6b, 8.12) | VS-06 |
+| 85 | The returning band and the `returning` conservative reason last for the re-entry block: after `reentry.ceilingMaxDays` (28) days of use with adherence, no pain, no easy week and no re-entry ceiling, `RETURN_TO_LEVEL` offers the restructure to the confirmed level, which the user may decline ([PRO 2.13, 3, 5, 7]; [GEN 2.1, 3, 5]; 6b, 8.12, 8.14, 13.3 P5; `plan.schema.json` proposal kinds) | VS-07 |
+| 86 | Strength estimate: the window ends at the first gap of more than `gapKnots[0][0]` between sessions, so a return session is not outvoted by pre-break ones; the typo guard brings older sessions to the session's day with the gap curve and sets aside loads above `startingLoad.unitSlipRatio` (1.6) times their lower median, which catches pounds logged as kilograms (2.20462 times) on any day up to about 27 % below expectation, a return session included; the confidence and nominal-load thresholds are read from `gapKnots` (first and third knot) ([STR 1, 2.1, 2.6, 2.8, 2.13, 2.16, 3, 5, E9, E21, E22, 7]; 6b; `rules.schema.json`) | STR-01, STR-02, STR-05 |
+| 87 | The pre-fill thresholds that `history.prefill` does not hold are listed in 7.3 with their reasons (8.13) | STR-04 |
+| 88 | Plan names: the profile pattern also refuses two underscores in a row; `plan-new` checks the name against the loaded `notes.forbiddenChars` and `notes.markupMarkers` (`PLAN_NAME_MARKUP`); routine notes read `Plan v{N}.` when a later rules file forbids a character or marker of the name (4.18, 5.1, 5.2, 6c, 10.3, 10.7, C14; `profile.schema.json`) | SN-06 |
+| 89 | [GEN 2.3]'s PULL kind lists traps, forearms and neck, as the rules file ships it ([GEN 2.3, 7]) | RNEW-4 |
+| 90 | The split rule: when the re-fit splits a pair, every member but the last gets the plan's straight-set rest (a member's rest, 0 s for the first, served the pair), while the last member's round rest stays its straight-set rest with its source; a rollback applies it before recording any `REST_OUTSIDE_RANGE`, and the rebase applies it to a pair the user ungroups in the app, for a member whose rest that edit did not change ([PRO 2.19 step 4, 2.22 step 4, edge case 76, 7]; [SYN 2.4, 2.5]; 6c, 8.17, C16, 16.4 #18; `plan.schema.json` `slot.restSource`) | CLOSE-NEW-1 |
+| 91 | A note whose refresh the hard cap skips keeps the stored lines and recorded inputs of its intact labels, while the STOP line is still written and the labels the user owns take this run's render ([SYN 2.3.8, 2.7, 7 item 7]; 4.18, 10.2, 10.5; `plan.schema.json` `noteLines`) | CLOSE-NEW-2 |
+| 92 | A `validator` question that no diff item raised takes its finding's code and canonical scope as `itemKeys`, and an injury check its slot and region, so two such questions in one routine get two ids ([SYN 2.3.10, 7 item 15]; section 9) | CLOSE-NEW-3 |
+| 93 | `time.carrySecPerMetre` (engineering, 1 s per metre): a carry by distance is timed as a duration set of `mid(metres)` × it seconds ([GEN 2.8, 3, 6.6]; 6b, 8.3; `rules.schema.json`) | F-1 |
+| 94 | Beginners keep the 6-10 band (D-020), with the ACSM 2026 stand's "10 or more" as the dissent of `volume.bands` ([GEN 3]; 6b) | VS-02 |
+
+Changes from the design and rules fix, round 2 (2026-11-25; the finding ids are the design re-review's `C2-NEW-n`):
+
+| # | Change | Findings |
+| --- | --- | --- |
+| 95 | The split rule covers every member: when a pair splits (the re-fit's split, "Put plan's back" on a pair the user formed, a rollback's split, an ungroup in the app for a member whose rest that edit did not change, a build's `unpair` edit), each member's rest, the first member's 0 s and the last member's round rest alike, becomes the plan's straight-set rest, defined as the rest snapped into its class's `rest.ranges` on `rest.grid` (120 s for a compound's 0 s or 90 s round rest under `[120, 180]`), whoever set it, so a split never raises C16's question; this replaces 90's "every member but the last" (4.11 `applyEdits`, 6c, 8.6, 8.17, C16, 16.4 #18; [PRO 2.19 step 4, 2.22 step 4, edge case 76, 7]; [SYN 2.4, 7 item 23]; `plan.schema.json` `slot.restSource`) | C2-NEW-1 |
+| 96 | Each slot records who formed its superset pair (`supersetSource`: `user` for a pair adopted from the app, `plan` otherwise and outside pairs). The re-fit splits only a pair the plan formed that C17 no longer allows; a pair the user formed is never split by the re-fit, and when C17 rejects it, in the run that adopts it or under a later run's inputs or check-in, it is one `validator` question ("Put plan's back", which splits it in a later run, first for `SUPERSET_HEAVY` and for a check-in's "no supersets"); C17's rest rule applies to pairs the plan formed; a rollback splits a restored pair C17 rejects, the user's included (6c, 8.6, 8.16, 8.17, C17, section 9, 13.3, 16.4 #18; [PRO 2.16 step 10, 2.17, 2.19 step 4, 2.22, edge cases 76 and 78, 7]; [SYN 2.3.10, 2.4, 2.5 step 2, 5, 7 item 23]; `plan.schema.json` `slot.supersetSource`) | C2-NEW-4 |
+| 97 | One `validator` question per value: the findings one diff item causes (or one earlier value of the user's has) form one question listing every code, with options by the strictest class (safety, another block, `SUPERSET_HEAVY`, the keepable decisions), and "Keep my change" records every listed code; an `injury-check` is one per slot naming every uncleared region; when two questions touch one exercise the more cautious answer applies (8.11, section 9; [SYN 2.3.10, 2.5 step 2, 5, 7 item 15]) | C2-NEW-3 |
+| 98 | The STOP line is never written over `notes.hardCapChars`: whether the API accepts a longer note is unknown (H-LM-5, H-APP-5, pending live check 5.1 item 7) and a refused PUT saves none of the routine (H-LM-3), so `placeStopLine` passes over a note the line would take over the cap and moves it to the next managed note that can take it, and when none can, C26 blocks the preview; this replaces 91's "the STOP line is still written" (4.18, 10.1, 10.2, 10.5, C26, section 9; [SYN 2.3.8, 3, 5, 7 item 7]; `plan.schema.json` `noteLines`; `notes.hardCapChars` rationale) | C2-NEW-2 |
+| 99 | V8's worst case renders the top-set DO line for every `main` `weight_reps` entry, as [GEN 2.7] gives `top_backoff` to all of them, and 10.2 says which top-set notes the 6a limits alone keep within 400 and which only V8's render proves (6a `role`, V8, 10.2) | C2-NEW-5 |
+| 100 | The rules loader also checks `startingLoad.unitSlipRatio` below `startingLoad.lbPerKg`, without which the unit-slip guard stops catching pounds logged as kilograms (4.8) | C2-NEW-6 |
+
+Changes from the design and rules fix, round 3 (2026-11-25; the finding ids are the design re-review's `C2-NEW-n`):
+
+| # | Change | Findings |
+| --- | --- | --- |
+| 101 | `placeStopLine` gets the merge's measure of every managed note, user-mode notes included, as a separate `written` map (`NoteWritten` = `{capped, hasStop, withStop}`): at every step of 10.1's order, the third included, a note that already carries our intact STOP line keeps it at no cost, capped or not, and any other note qualifies only when its `withStop` is within `notes.hardCapChars`; this replaces 98's two clauses, the second of which passed over a capped note that carries the line, and gives the third step the cap check it lacked (4.18, 10.1, 10.2, C26; [SYN 2.3.8, 3, 5, 7 item 7]) | C2-NEW-7 |
+| 102 | The preview computes `userOwned` and `written` (4.18 `noteWritten`) from the routines it reads, after the run's decisions and re-fit and before the validator, gives the same values to the validator and the note step, and records both in `preview.json`, so `apply`'s re-validation places the STOP line as the preview did; C14 takes a note whose refresh the cap skips as it is sent, Hevy's text (section 3, 4.12, 4.14, 4.18, 10.2, C14, section 9; [SYN 2.5 step 3, 7 items 7 and 19]; [PRO 2.16 step 10]) | C2-NEW-8 |
+| 103 | Every list that ends in "any other failure is an engine bug" names the handled outcomes: the C26 block when no managed note can take the STOP line within the cap and the C20 block with no passing option (`VALIDATION_FAILED`) in [SYN 2.5 step 2]; those two and a pair the user formed in an earlier run that C17 rejects in [PRO 2.16 step 10] | C2-NEW-9 |
+| 104 | This run's answers to `validator` and `injury-check` questions are applied at the start of [PRO 2.16] step 3, before 2.22's safety swaps, trial and restructure, instead of at step 9: a "Put plan's back" split or plan's rest that takes a session past its cap is then a C5 breach of the plan's own values and a case (b) restructure, and the proposals' guards and the validator see the answered values; the engine prices "Put plan's back" on a value the user set in an earlier run when it offers it, and `recalculate` takes the answered questions as `answered` (4.15, C16, C17, 8.17, section 9; [PRO 2.16, 2.22, edge cases 78 and 79, 7]; [SYN 2.3.10, 2.5 step 2, 5, 7 item 23]) | C2-NEW-10 |
+
 ### 8.2 Fractional volume counting
 
 One counter for plans and history ([TAX T7, T8], 4.9): each working set credits each primary muscle
@@ -1693,8 +1778,10 @@ against it (PLATFORM-FACTS 4.3).
 
 ### 8.3 Time estimation
 
-[GEN 2.8] exactly: per set `15 + 3 × mid(reps) × sides (+ 10 unilateral)` seconds (duration types: `mid(seconds) ×
-sides + 15`), transitions 60, 90 or 120 s by setup class, 90 s per warm-up set, rest between sets, supersets as pairs
+[GEN 2.8] exactly: per set `15 + 3 × mid(reps) × sides (+ 10 unilateral)` seconds (duration types and carries by
+duration: `mid(seconds) × sides + 15`; a carry by distance works `mid(metres) × time.carrySecPerMetre` seconds, so
+`mid(metres) × time.carrySecPerMetre × sides + 15`), transitions 60, 90 or 120 s by setup class, 90 s per warm-up set,
+rest between sets, supersets as pairs
 with a round rest that counts the partner's work, plus 300 s of general warm-up per session. `mid(reps)` is the middle of
 the slot's **base** range (the track's `base.repRange`), never the widened top that progression shows for light loads
 [PRO 2.2]: the generator fits time before loads exist, and the validator's C5 must agree with it, so widening never
@@ -1733,17 +1820,24 @@ session order, for `weight_reps` and `bodyweight_weighted` entries only:
 ### 8.6 Superset pairing
 
 [GEN 2.9]: pairs form only when straight sets cannot reach every floor within the cap, or when the user prefers
-supersets; the compatibility test excludes strength main and performance-focus lifts, fatigue `high`, two high-setup
-members, competing muscles, a joint region at stress 2 or more in both, different fixed stations (unless one member is
-portable) and, for beginners, two compounds unless they are a push and a pull. Pairing is greedy by largest time saving
+supersets; the compatibility test excludes strength main and performance-focus lifts, a database-main entry whose
+equipment class is in `superset.excludedMainClasses` (`barbell`: the heavy free-weight lifts, in every slot), a member
+above `superset.maxFatigue` (read from the rules file, never a literal), two high-setup members, competing muscles, a
+joint region above `superset.maxSharedJointStress` in both, different fixed stations (unless one member is portable)
+and, for beginners, two compounds unless `superset.beginnerCompoundPairs` (`push_pull_stable_only`) allows them: a push
+and a pull, both of class `machine`, `smith` or `cable` or of stability `high`. Pairing is greedy by largest time saving
 (ties by the sorted id pair); a final relax pass unpairs every pair the cap does not need. Layout [GEN 2.10] and
 H-APP-8: members adjacent, the member with fewer sets first, `superset_id` numbered 0, 1, ... in order of appearance,
 first member `rest_seconds` 0, last member the snapped round rest (at least `superset.minRoundRestSec`). The validator
 checks numbering, adjacency and rests, and also that members do not compete (no primary muscle of one among the other's
-primaries or secondaries; no joint region above `superset.maxSharedJointStress` in both) and that a plan whose profile
-declined supersets has none (C17): engine-made pairs pass by construction, and a pair made by a route-2 edit, a
-`forcePair` override or an adopted app edit needs the user's scoped decision. The hand-over mentions Hevy's Smart
-Superset Scrolling.
+primaries or secondaries; no joint region above `superset.maxSharedJointStress` in both), that the safety conditions of
+the compatibility test hold (the excluded main classes, `superset.maxFatigue`, the beginner rule) and that a plan whose
+profile declined supersets has none (C17): the generator's pairs pass by construction, and a pair made by a route-2
+edit, a `forcePair` override or an adopted app edit needs the user's scoped decision (`SUPERSET_HEAVY` for a safety
+condition). Each slot records who formed its pair (`supersetSource`, 6c): the re-fit splits a pair the plan formed
+that changed inputs no longer allow, while a pair the user formed in the app stays theirs and is asked about (C17);
+every split gives each member the plan's straight-set rest by the split rule (6c).
+The hand-over mentions Hevy's Smart Superset Scrolling.
 
 ### 8.7 Focus handling
 
@@ -1846,8 +1940,9 @@ agreed exercise count are hard preferences the generator honours or reports.
 
 Neither kind has a joint profile, so while any injury is reported C2 requires every reported region in the slot's
 `clearedRegions`: the user confirmed the exercise does not bother that region (at build, in the interview; at
-recalculation, the `injury-check` question, whose answers are "Doesn't bother it", "Put plan's back" when a plan
-exercise stood there, and "Drop it"). A validator failure of the safety class (C2, C3, C19) on an adopted edit offers
+recalculation, the `injury-check` question, one per slot naming every region it is not cleared for, whose answers are
+"Doesn't bother it", which clears them all, "Put plan's back" when a plan exercise stood there, and "Drop it"). A
+validator failure of the safety class (C2, C3, C19) on an adopted edit offers
 "Put plan's back" and "Drop it" only, never "Keep mine unmanaged", because the engine would otherwise re-send an
 exercise the injury rules exclude in every write [SYN 2.3.10]. No answer may leave an active session without a managed
 exercise (C6, C26): for the last one, "Not now" replaces "Keep mine unmanaged" and "Drop it" (the routine is skipped
@@ -1856,7 +1951,9 @@ this run and asked about again).
 ### 8.12 Experience and goal blending
 
 - **Programming level** is `profile.experience.confirmed`; a returning lifter uses the beginner band and conservative
-  positions (`volume.returningBandLevel`, `volume.conservative`). **Loading level** is the more conservative of stated,
+  positions (`volume.returningBandLevel`, `volume.conservative`) for the re-entry block: once the plan has been in use
+  for `reentry.ceilingMaxDays` (28) days with sessions done, recalculation offers `RETURN_TO_LEVEL` [PRO 2.13], whose
+  accepted option clears `experience.returning` and restructures to the confirmed level's band. **Loading level** is the more conservative of stated,
   history-based and returning-by-gap [STR 2.14]; the skill says why when they differ (§7).
 - **Conservative reasons are derived in code** (`deriveProfileFlags`, 4.11), never chosen by the skill: `returning`
   (`experience.returning`); `health_flag` (`health.flag`); `pregnancy` and `recent_surgery` (the screen); `minor`
@@ -1873,10 +1970,12 @@ this run and asked about again).
   `minor` remove high-skill and high-fatigue exercises and every failure target or failure set, with RIR at least 2
   (C3, C19). An older beginner also gets the beginner skill and stability preferences and [STR 2.7]'s age factor.
 - **Lifestyle answers** each change the plan when given (R-07-018): `sleepStress: poor` and `physicalJob: true` as
-  above; `cardio: high_lower_body` (regular running, cycling or field sport) caps the target position of quads,
-  hamstrings, glutes and calves at `volume.cardioLowerBodyPosition` (0), keeping leg volume at the band floor
-  (R-07-070); `none` and `some` change nothing, so the skill asks only users whose goals include mass or strength and
-  who mention other sport.
+  above; `cardio: high_lower_body` (regular running, cycling or field sport) caps the goal-anchor position of quads,
+  hamstrings, glutes and calves at `volume.cardioLowerBodyPosition` (0), keeping their volume at the band floor
+  (R-07-070), but only for muscles of class `normal`: a stated muscle focus or performance focus on them keeps its
+  position (§1 ranks stated preferences above this low-confidence heuristic), and each capped muscle carries the
+  tradeoff `CARDIO_LIMITED` so the skill explains it; `none` and `some` change nothing, so the skill asks only users
+  whose goals include mass or strength and who mention other sport.
 - **Goals blend** [GEN 2.1, 2.7]: the anchor is lean 0.25, else mass 0.5, else strength 0; strength adds main-lift
   locks (`strength.mainLiftsPerWeek`) and the top-set method for intermediate and advanced lifters, and puts heavy
   compounds first; lean keeps the strength prescriptions of the same profile and lowers only volume, never adds
@@ -1889,6 +1988,8 @@ this run and asked about again).
 ### 8.13 History summary for the interview's pre-fill
 
 `summarizeHistory` (4.6), over live cached workouts with `startTime` on or before `asOf`; all values are aggregates.
+The thresholds below that `history.prefill` does not hold (84 days, 4 weeks, one session, 10 minutes, 5-minute
+rounding) are engineering constants listed with their reasons in 7.3.
 
 | Field | Rule |
 | --- | --- |
@@ -1908,7 +2009,10 @@ this run and asked about again).
 
 At build time a layoff makes the lifter `returning` (stated, or more than 42 days without a workout): beginner band,
 conservative positions and effort, familiar exercises ranked before tier, a 10 % calibration margin, the per-exercise
-gap discount and `stale_history` beyond 730 days [STR 2.7, 2.10]. At recalculation each track's own gap drives
+gap discount and `stale_history` beyond 730 days [STR 2.7, 2.10]; each estimate's window ends at the break, so a
+return session is never outvoted by the sessions before it [STR 2.6 E1]. The flag lasts for the re-entry block only:
+after `reentry.ceilingMaxDays` (28) days of use recalculation offers `RETURN_TO_LEVEL` [PRO 2.13], and the user's
+acceptance ends the beginner band and the `returning` reason. At recalculation each track's own gap drives
 re-entry [PRO 2.15]: a discounted load, the old load as a ceiling cleared after 28 days, build-back by the smallest
 step (`progression.buildBackSteps`, 1), and post-gap evidence beating the assumption; a run with no new exposure while
 a discount applies only proposes `REENTRY`, which `recalc-sync` announces as `reentryDue`, so a lifter who runs the
@@ -1949,7 +2053,8 @@ routines a foreign folder holds (R-07-167, R-07-168, R-07-171).
 
 ### 8.16 From baseline to draft (`assembleDraft`)
 
-1. Slots come from the baseline's exercises (`A0`, ...), each rest the plan's (`restSource` `plan`, 6c); slots with the
+1. Slots come from the baseline's exercises (`A0`, ...), each rest and pair the plan's (`restSource` and
+   `supersetSource` `plan`, 6c); slots with the
    same template, scheme and base range share a track; each track gets one starting-load result (the first slot's
    prescription) and a grid.
 2. Track creation [PRO T1, T2] sets `rx` from the prescription and the load (empty load: `CALIBRATING`); `top(L)` sets
@@ -1979,14 +2084,19 @@ instead, below):
   (R-06-103, R-10-053);
 - what the user changed in the app in this run (an exercise swapped in or added, an adopted rest, superset, set type,
   range or load) is never swapped, re-fitted or snapped, and neither is a rest the user set in an earlier run
-  (`restSource` `user`): the validator asks about it when a check rejects it, also when a narrower `rest.ranges` of
+  (`restSource` `user`), except by the split rule (a pair that splits gives every member the plan's straight-set rest,
+  since those rests served only the pair, 6c, [PRO 2.22] step 4), nor a pair the user formed in the app in an earlier
+  run (`supersetSource` `user`), which the re-fit never splits: the validator asks about it
+  when a check rejects it, also when a narrower `rest.ranges`, a check-in's "no supersets" or a database release of
   this run is what rejects it (section 9, R-09-029; a rest outside the range or a competing pair can be kept with
   "Keep my change", C16, C17, 16.4 #18); only the load drop for added reserve applies to an adopted load, computed from
   it;
 - a change to days, plan type, the cap, the exercise count, goals, experience, focus or the conservative reasons, or a
   check the re-fitted plan would still fail on its own slots and values (C5 after a tuned time model, C8 in a medical
-  reason's beginner band; a value the user set is the validator's question, not a reason to restructure),
-  re-runs the generator with the continuing exercises pinned and offers its priced options (`PROFILE_RESTRUCTURE`,
+  reason's beginner band; a value the user set is the validator's question, not a reason to restructure, until this
+  run's "Put plan's back" gives it to the plan: that answer is applied before the trial, [PRO 2.16] step 3, so a split
+  or a plan's rest that takes a session past its cap restructures it), re-runs the generator with the continuing
+  exercises pinned and offers its priced options (`PROFILE_RESTRUCTURE`,
   recommended option in the candidate): "keep the current plan", with decline and defer, only when it still passes;
   "undo the change" for a profile change that is not about injuries, health or age; and "keep it as is" (the accepted
   decision, as at build) only for a `decision`-class breach that the changed inputs alone cause, in a run with no
@@ -2032,19 +2142,19 @@ A's knee anchor (`profile.schema.json` `acceptedDecisions[].scope`).
 | C11 | **Push/pull and knee/hip balance is within tolerance** | [TAX T9] with `balance.slack` and `balance.ratios`; `waived` when the deficient side is injury-restricted; `n/a` when both sides are 0 | decision (`BALANCE_OUT_OF_TOLERANCE`); `waived` is a trade-off | `balance.*` |
 | C12 | **The full-body rule holds when selected** | for a full-body plan (every active session of kind FB, 8.8): every session has an exercise in each of the four slots (a slot whose patterns the injury handling all removed is waived: trade-off); every unordered pair of sessions trains every checked major (one session: that session trains them all); at least `fullBody.minExercises` exercises per session | decision (`PATTERN_WAIVED`, `COVERAGE_GAP`, `COUNT_TOO_SMALL`) | `fullBody.*` |
 | C13 | **No routine exceeds 150 sets** | all sets of a routine, warm-ups included, at most 150 (H-LM-3) | block | — |
-| C14 | **Notes are within budget**, in the §8 layout, plain and impersonal | every generated exercise note as written (the generated lines only, a carried-over HOW or SWAP at its written length and one the user edited or deleted, named in the run's `userOwned`, not at all, 10.2; user text is never counted) at most `notes.exerciseBudgetChars`, the STOP line not counted on a note where 10.1's second step put it; exactly the lines DO, HOW, PROGRESS and SWAP in that order, plus STOP last on the one note C26 names, or STOP alone on a user-mode note that carries it (10.1's third step; R-08-004); every generated routine note at most `notes.routineBudgetChars`; no character of `notes.forbiddenChars` and no marker of `notes.markupMarkers` in any generated line or title (R-08-005); every generated line equals its render (10.6): DO, PROGRESS and STOP a fresh render of the current prescription at the level 10.2 gives the note as written; HOW and SWAP a fresh render from the current inputs when rendered in this run, otherwise the stored line (`generatedLines`, 10.5), whose recorded inputs must still be safe; so only the prescription, database text and the validated phrasebook reach Hevy; in build mode the plan name passes the personal-text check of 10.7, and every phrasebook passed it when it was supplied (D-012); after a later report neither blocks: routine notes name the plan `Plan` when its name contains a new personal marker, and a stored phrase that names a newly reported region out of context is dropped (10.7). User lines (a pasted routine note, a user's exercise-note text) are the user's own and are exempt | block | `notes.*` |
+| C14 | **Notes are within budget**, in the §8 layout, plain and impersonal | every generated exercise note as written (the generated lines only, a carried-over HOW or SWAP at its written length and one the user edited or deleted, named in the run's `userOwned`, not at all, 10.2; user text is never counted) at most `notes.exerciseBudgetChars`, the STOP line not counted on a note where 10.1's second step put it; exactly the lines DO, HOW, PROGRESS and SWAP in that order, plus STOP last on the one note C26 names, or STOP alone on a user-mode note that carries it (10.1's third step; R-08-004); every generated routine note at most `notes.routineBudgetChars`; no character of `notes.forbiddenChars` and no marker of `notes.markupMarkers` in any generated line or title (R-08-005); every generated line equals its render (10.6): DO, PROGRESS and STOP a fresh render of the current prescription at the level 10.2 gives the note as written; HOW and SWAP a fresh render from the current inputs when rendered in this run, otherwise the stored line (`generatedLines`, 10.5), whose recorded inputs must still be safe; so only the prescription, database text and the validated phrasebook reach Hevy; in build mode the plan name passes the personal-text check of 10.7, and every phrasebook passed it when it was supplied (D-012); after a later report neither blocks: routine notes name the plan `Plan` when its name contains a new personal marker or a character or marker that the current rules file forbids (a tuned `notes.forbiddenChars` or `notes.markupMarkers`), and a stored phrase that names a newly reported region out of context is dropped (10.7). User lines (a pasted routine note, a user's exercise-note text) are the user's own and are exempt, and so is a note whose refresh the hard cap skips (`written.capped`, 4.18): it is sent as Hevy holds it, nothing of ours is added to it or changed in it (our intact STOP line is only removed when C26 names another note), and the preview reports the skipped refresh (10.2) | block | `notes.*` |
 | C15 | **Loads are round numbers in the user's unit** | every non-null load is on its track's grid in the exercise's unit (`isOnGrid`); `kgToC(cToKg(c)) = c`; for pounds `hevyShows(weight_kg)` equals the grid value to 0.01 | block | `startingLoad.lbPerKg`, `startingLoad.defaultGrids` |
-| C16 | Rest timers | every `rest_seconds` on Hevy's grid, at most 300 (H-APP-8); straight-set rests inside `rest.ranges` for their class (superset members follow C17), `REST_OUTSIDE_RANGE` per slot otherwise. The plan's own rests (`restSource` `plan`, 6c) meet the range by construction (the generator's modes stay inside it, and the re-fit snaps into it). A rest the user sets in the app is theirs (`restSource` `user`; R-09-029; §1 puts stated preferences above the default's optimality, and §6 gives rests as defaults): the re-fit never changes it, in the run that adopts it or any later one, so inside the range it needs nothing, and outside it (as set, or once a rules file narrows `rest.ranges`) it raises a `validator` question whose "Keep my change" records the decision, so the exercise stays managed with the user's rest, while "Put plan's back" restores the head's rest or, for a rest the user set in an earlier run, gives the re-fit's rest as the plan's. A rollback, which takes no answers, records the decision for a restored `user` rest that the current range rejects and lists it in its preview ([PRO 2.19]; 8.17, 16.4 #18) | block (grid, the 300 s cap); decision (the range, `REST_OUTSIDE_RANGE`) | `rest.grid`, `rest.ranges` |
-| C17 | Supersets | `superset_id` numbered 0, 1, ... per routine in order of appearance; members adjacent; at least 2 members; engine-made pairs: first member rest 0 and last member at least `superset.minRoundRestSec` (block). Members do not compete: no primary muscle of one is a primary or secondary muscle of the other, and no joint region is above `superset.maxSharedJointStress` in both (R-06-030); with `profile.supersets` `no` there is no superset at all (R-07-072). Engine-made pairs meet these by construction; a pair from a route-2 edit, `forcePair` or an adopted app edit needs an accepted `SUPERSET_COMPETING` or `SUPERSET_DECLINED` decision scoped to its slots (an adopted one becomes a `validator` question whose "Keep my change" records it; accepting `SUPERSET_DECLINED` also changes `supersets` to `if_needed`) | block (numbering, adjacency, rests); decision (competition, declined preference) | `superset.*` |
-| C18 | Rep schemes | each exercise has all sets ranged or none (warm-ups `{n, n}`); ranges are integers with `1 ≤ lo ≤ hi`; `hi` at most `loadReps.maxReps` (15) unless the entry's rep class is small isolation, where it is at most `loadReps.smallIsolationMaxReps` (30); this holds for every type, `reps_only` included (R-06-018, R-06-019); strength main and top sets inside `loadReps.strengthReps`; duration types carry seconds and no reps; carries carry distance or seconds and no reps | block | `loadReps.*` |
-| C19 | Effort targets and failure sets (§6 Effort) | `0 ≤ rirMin ≤ rirMax ≤ effort.rirCap` (+ overlays, capped at 4 and 5 [PRO 2.14]); a 0 lower bound only on failure-low-risk entries, for non-beginners, without a health flag or the reason `minor`; heavy compounds (strength main lifts, every `top_backoff` and `linear` slot, every `main` entry) at least `effort.heavyCompoundMinRir`; base hypertrophy targets (before conservative, injury and health additions) inside `effort.hypertrophyRir`; a set typed `failure` only under the same conditions as a 0 lower bound, so never on a heavy compound, an entry without `failure.lowRisk`, a beginner, a health flag or a minor (R-06-021, R-06-022); an adopted edit that breaks it becomes a safety-class `validator` question | block | `effort.*` |
+| C16 | Rest timers | every `rest_seconds` on Hevy's grid, at most 300 (H-APP-8); straight-set rests inside `rest.ranges` for their class (6b: [GEN 2.7]'s category, carries in `isolation`; superset members follow C17), `REST_OUTSIDE_RANGE` per slot otherwise. The plan's own rests (`restSource` `plan`, 6c) meet the range by construction (the generator's modes stay inside it, the re-fit snaps into it, and the split rule snaps every member of a pair that splits into it, in the re-fit, the rebase and a rollback). A rest the user sets in the app is theirs (`restSource` `user`; R-09-029; §1 puts stated preferences above the default's optimality, and §6 gives rests as defaults): the re-fit never changes it, in the run that adopts it or any later one, apart from the split rule (6c: a pair that splits gives every member the plan's straight-set rest, since a member's rest, 0 s for the first and the round rest for the last, served only the pair, [PRO 2.22] step 4; an adopted app edit that ungroups a pair does the same for every member whose rest it did not change, [SYN 2.4]), so inside the range it needs nothing, and outside it (as set, or once a rules file narrows `rest.ranges`) it raises a `validator` question whose "Keep my change" records the decision, so the exercise stays managed with the user's rest, while "Put plan's back" restores the head's rest or, for a rest the user set in an earlier run, gives the re-fit's rest as the plan's, priced when offered and applied before [PRO 2.22] step 5's trial ([PRO 2.16] step 3), so a longer rest that takes its session past the cap brings a restructure, never a C5 failure. A rollback, which takes no answers, applies the split rule first and then records the decision for a restored `user` straight-set rest that the current range rejects and lists it in its preview ([PRO 2.19]; 8.17, 16.4 #18) | block (grid, the 300 s cap); decision (the range, `REST_OUTSIDE_RANGE`) | `rest.grid`, `rest.ranges` |
+| C17 | Supersets | `superset_id` numbered 0, 1, ... per routine in order of appearance; members adjacent; at least 2 members, sharing one `supersetSource` (6c), and `supersetSource` `plan` on every slot outside a pair; in a pair the plan formed (`supersetSource` `plan`): first member rest 0 and last member at least `superset.minRoundRestSec` (block). Members do not compete: no primary muscle of one is a primary or secondary muscle of the other, and no joint region is above `superset.maxSharedJointStress` in both (R-06-030); the safety conditions of [GEN 2.9]'s compatibility test hold: no member is a database-main entry of a class in `superset.excludedMainClasses`, none is above `superset.maxFatigue`, and a beginner's two compounds are what `superset.beginnerCompoundPairs` allows; with `profile.supersets` `no` there is no superset at all (R-07-072). The generator's and a restructure option's pairs meet these by construction, and a build's route-2 `pair` edit or `forcePair` pair (also `plan`) that fails one needs an accepted `SUPERSET_COMPETING`, `SUPERSET_HEAVY` (a safety condition) or `SUPERSET_DECLINED` decision scoped to its slots; when changed inputs or profile make C17 reject a pair the plan formed that no accepted decision covers, the re-fit splits it by the split rule ([PRO 2.22] step 4), so it never fails here. A pair the user formed in the app (`supersetSource` `user`) that fails one needs such a decision too, and the re-fit never splits it: in the run that adopts it, or under a later run's inputs or check-in, it becomes one `validator` question listing every code it fails (section 9, [SYN 2.3.10]): "Keep my change" first for competition and the declined preference, "Put plan's back" first for `SUPERSET_HEAVY`, a precaution about safety, and for `SUPERSET_DECLINED` when this run's check-in declined supersets; "Put plan's back" restores the head's pairing in the run that adopts the pair and otherwise splits it by the split rule, priced when offered and applied before [PRO 2.22] step 5's trial ([PRO 2.16] step 3), so a split that takes its session past the cap brings a restructure, never a C5 failure; accepting `SUPERSET_DECLINED` also changes `supersets` to `if_needed`. A rollback, which takes no answers, splits a restored pair that C17 rejects, the user's included ([PRO 2.19] step 4) | block (numbering, adjacency, sources, rests); decision (competition, the safety conditions, declined preference) | `superset.*` |
+| C18 | Rep schemes | each exercise has all sets ranged or none (warm-ups `{n, n}`); ranges are integers with `1 ≤ lo ≤ hi`; `hi` at most `loadReps.maxReps` (15) unless the entry's rep class is small isolation, where it is at most `loadReps.smallIsolationMaxReps` (30); this holds for every type, `reps_only` included (R-06-018, R-06-019); strength sets inside `loadReps.strengthReps`: the top and back-off sets of every `top_backoff` track and every set of a `linear` track at `rx.linear.repsStrength` (the methods [GEN 2.7] gives strength main lifts and `perfHeavy`; a `strengthMain` slot on a `double` track, an entry `top_backoff` does not take, follows the compound limits); duration types carry seconds and no reps; carries carry distance or seconds and no reps | block | `loadReps.*`, `rx.topBackoff`, `rx.linear` |
+| C19 | Effort targets and failure sets (§6 Effort) | `0 ≤ rirMin ≤ rirMax ≤ effort.rirCap`, overlays included ([PRO 2.14] caps both ends of an overlay's effort at `effort.rirCap`, since Hevy's RPE 6 means "4+"); a 0 lower bound only on failure-low-risk entries, for non-beginners, without a health flag or the reason `minor`; heavy compounds (strength main lifts, every `top_backoff` and `linear` slot, every `main` entry) at least `effort.heavyCompoundMinRir`; base hypertrophy targets (before conservative, injury and health additions) inside `effort.hypertrophyRir`; a set typed `failure` only under the same conditions as a 0 lower bound, so never on a heavy compound, an entry without `failure.lowRisk`, a beginner, a health flag or a minor (R-06-021, R-06-022); an adopted edit that breaks it becomes a safety-class `validator` question | block | `effort.*` |
 | C20 | Free account (H-LM-4) | with `isPro: false`: routines the plan would hold plus other routines already in the account at most 4 (the preview supplies the count) | block | — |
 | C21 | Must-includes | every must-include entry is present, or a `MUST_INCLUDE_UNAVAILABLE` or `MUST_INCLUDE_NO_SLOT` decision is accepted | decision | — |
 | C22 | Payload shape | set types in the four values; integers where Hevy requires them; finite `weight_kg` or `null`; no `rpe` or `rir` key; titles at most 100 characters; folder and routine titles follow 8.15 | block | — |
 | C23 | Progression invariants [PRO 2.3] | double tracks: `rx.repRange = [lo, top(rx.load)]` (`[lo, hi]` with an empty load) and `lo ≤ target ≤ top`; since `top` is capped at C18's limit for the rep class, C18 and C23 never contradict each other; every active slot references a track that is not retired | block | — |
 | C24 | Order (§6 Order) | strength main lifts and the performance focus's heavy exposure come before other exercises of their session; the focus muscle's first exercise comes before other non-priority work | info | `order.classes` |
 | C25 | Training days (§1 hard constraint) | active sessions at most `schedule.days` (each session runs once a week); a custom layout has at most `schedule.days` sessions (R-01-023) | block | — |
-| C26 | The pain rule in an exercise note (D-016) | every active routine carries the STOP line exactly once, on the managed slot `placeStopLine` names (10.1): the first generated note it fits, else the first generated note with STOP outside its budget, else the first managed note in the user's mode, after the user's text. C6 keeps a managed exercise in every active session, and no reconciliation answer removes the last one [SYN 2.3.10], so the placement succeeds at build and at recalculation and a failure is an engine bug (R-08-022) | block | `notes.safetyLabels`, `notes.safetyLinePlacement` |
+| C26 | The pain rule in an exercise note (D-016) | every active routine carries the STOP line exactly once, on the managed slot `placeStopLine` names (10.1): the first generated note it fits, else the first generated note with STOP outside its budget, else the first managed note in the user's mode, after the user's text, each only where our intact copy already is (it stays, at no cost) or adding the line keeps the note the merge writes within `notes.hardCapChars` (`written`, 4.18 `NoteWritten`, given for every managed note, the user's mode included, 4.12; 10.2). C6 keeps a managed exercise in every active session, and no reconciliation answer removes the last one [SYN 2.3.10], so the placement succeeds at build, where no note holds user text, and at recalculation fails only when no managed note of a routine can take the STOP line within that cap and none carries our intact copy (user text near 10,000 characters on each): C26 then blocks the preview (`VALIDATION_FAILED`, naming the session and the notes to shorten in the app), because whether the API accepts a longer note is unknown and a refused PUT saves none of the routine (H-LM-3, H-LM-5), so the line is never written over the cap and no routine is written without it; any other failure is an engine bug (R-08-022) | block | `notes.safetyLabels`, `notes.safetyLinePlacement`, `notes.hardCapChars` |
 | C27 | Derived profile fields | the plan's `profile.conservative`, `health.flag` and `health.clearance` equal `deriveProfileFlags(profile)` (8.12), so a forgotten reason (a minor, an older beginner) cannot loosen C3, C8 or C19 | block | `volume.conservative` |
 
 **Stamp.** A passing plan gets `{planSha256: contentHash(prescription), inputsSha256, validatorVersion, rulesVersion,
@@ -2062,24 +2172,42 @@ disagreement.
 
 **At recalculation** the same checks run on the candidate [SYN 2.5 step 2], and every failure has a handled outcome:
 
-- caused by an adopted user edit, or by a rest the user set in an earlier run (`restSource` `user`, 6c) that this run's
-  inputs reject (a narrower `rest.ranges`): a `validator` question, also when a check-in change or changed input of the
+- caused by an adopted user edit, by a rest the user set in an earlier run (`restSource` `user`, 6c) that this run's
+  inputs reject (a narrower `rest.ranges`), or by a pair the user formed in the app in an earlier run (`supersetSource`
+  `user`, 6c) that C17 now rejects: a `validator` question, also when a check-in change or changed input of the
   same run is what makes the value fail, because [PRO 2.22] steps 3 and 4 never swap, re-fit or snap what the user
-  changed in the app in this run or a rest the user set (apart from the re-fit's load drop for added reserve, which
-  starts from an adopted load), so a deliberate edit is asked about, never reverted (R-09-029); a safety-class failure
+  changed in the app in this run, a rest the user set or a pair the user formed (apart from the re-fit's load drop for
+  added reserve, which starts from an adopted load, and the split rule for the rests of a pair that splits, 6c), so a
+  deliberate edit is asked about, never reverted (R-09-029). Each value gets one question listing every code it fails
+  (the findings one diff item causes, or those of one earlier value), whose options follow the strictest class among
+  them [SYN 2.3.10], so one value never gets two answers that contradict each other: a safety-class failure
   (C2, C3, C19) offers "Put plan's back" and "Drop it" only, and an exercise outside the database without the needed
-  clearance raises `injury-check` (8.11); a `decision`-class failure on how the user trains (C16's rest range, C17's
-  competing or declined pair) offers "Keep my change" first, which records the accepted decision with the finding's
-  code and scope in the candidate's profile, so the exercise stays managed and keeps progressing with the user's
-  value, then "Put plan's back", which restores the head's value or, for a rest the user set in an earlier run, gives
-  the re-fit's rest as the plan's (`restSource` `plan`); no answer may leave an active session without a managed
-  exercise (C6, C26), so for the last
+  clearance raises one `injury-check` naming every region it is not cleared for (8.11); any other block offers "Put
+  plan's back" and "Keep mine unmanaged"; C17's `SUPERSET_HEAVY` (a database-main barbell lift, a member above
+  `superset.maxFatigue` or a beginner's unstable compound pair) offers "Put plan's back" first, then "Keep my change",
+  because it is a precaution about safety the user may still take on; a question whose codes are all `decision`-class
+  rules on how the user trains (C16's rest range, C17's competing or declined pair) offers "Keep my change" first
+  ("Put plan's back" first for `SUPERSET_DECLINED` when this run's check-in declined supersets), then "Put plan's
+  back". "Keep my change" records an accepted decision for every listed code with its finding's scope in the
+  candidate's profile, so the exercise stays managed and keeps progressing with the user's value; "Put plan's back"
+  restores the head's value or, for a value the user set in an earlier run, gives the plan's: the re-fit's rest
+  (`restSource` `plan`), or the user's pair split by the split rule (6c). The answers are applied at the start of
+  [PRO 2.16] step 3, before [PRO 2.22]'s safety swaps, trial and restructure, so every later step sees the answered
+  values, and a split or a plan's rest that takes its session past the cap is a C5 breach of the plan's own values in
+  that trial: a restructure (case (b)) with its priced options, never a C5 failure here; the engine prices "Put plan's
+  back" on a value the user set in an earlier run when it offers it, by the same trial, so the question says when the
+  session would then be reshaped to fit [SYN 2.3.10]. When two questions touch one exercise (an
+  `injury-check` and a `validator` question on one slot, or two `validator` questions that share a diff item), the
+  more cautious answer applies to it [SYN 2.3.10]; the questions that
+  no diff item raised get ids from their findings' codes and scopes; no answer may leave an active session without a
+  managed exercise (C6, C26), so for the last
   one "Keep mine unmanaged" and "Drop it" give way to "Not now" [SYN 2.3.10];
 - in a proposal option: the option is listed with `validatorOk: false` and its blocking code [PRO 2.12];
 - caused by check-in profile changes (a new injury or health answer, fewer days, a shorter cap, lost equipment), a pain
-  report, or inputs that changed since the head was validated (a tuned rules file, a database release, an archived
-  template, a lapsed Pro subscription): never reaches this point for the head's own slots and values (a rest the user
-  set is theirs, above), because
+  report, inputs that changed since the head was validated (a tuned rules file, a database release, an archived
+  template, a lapsed Pro subscription), or this run's answers to the questions of the first bullet (applied before
+  [PRO 2.22]'s trial, above): never reaches this point for the head's own slots and values (a rest the user set and a
+  pair the user formed are theirs until an answer gives them to the plan, above), because
   [PRO 2.22] has already put a passing option in the candidate (a safety swap, a drop, the re-fit of cautions, effort,
   rest, ranges and loads, a restructure, or the accepted `KEEP_AS_IS` decision for a breach that the changed inputs
   alone cause) and offers the alternatives; when no option can pass (C20 with four other routines already in the
@@ -2087,10 +2215,16 @@ disagreement.
   note step's: it evaluates 10.6's triggers for every managed note in every run that builds a candidate, whether or
   not the re-fit runs, and measures each note as written (10.2), so a SWAP line that names a template no longer in the
   catalog (not covered by `inputsHash`) and a carried-over HOW that this run's DO, PROGRESS or STOP leaves no room for
-  are rendered again, and C14 and C26 check the notes as the note step writes them (the same 4.18 renderer, given the
-  head's `pushed` and the run's `userOwned`);
+  are rendered again, and C14 and C26 check the notes as the note step writes them (the same 4.18 renderer and
+  `placeStopLine`, given the head's `pushed` and the run's `userOwned` and `written`, the merge's measure of every
+  managed note as it will be sent, which the preview computes before the validator and records for `apply`, 4.12);
+- caused by the user's own note text: when no managed note of a routine can take the STOP line within
+  `notes.hardCapChars` and none carries our intact copy (10.2), C26 fails and the preview fails with `VALIDATION_FAILED` naming the session and the
+  notes to shorten in the app; the skill explains it, nothing is written, and the next run places the line once a note
+  has room;
 - anything else is an engine bug (exit 70): automatic progression cannot fail C18 or C23 (the capped `top(L)`) or C5
-  (time on base ranges) under the inputs the re-fit applied, 10.1's fallbacks always place the STOP line (C26), and
+  (time on base ranges) under the inputs the re-fit applied, 10.1's fallbacks always place the STOP line (C26) unless
+  no managed note of a routine can take it within `notes.hardCapChars` (the previous bullet), and
   after the note step C14 fails only for a translated phrase too long even at level 3, which the skill gets as
   `NOTE_OVER_BUDGET` for a shorter translation to settle (10.2); any other failure there is a defect, never a state the
   user can be stuck in.
@@ -2111,7 +2245,7 @@ accepts it only there. English templates live in `data/notes/en.json`; `{…}` a
 | HOW | `HOW: {cautions}{setup}. {cue1}. {cue2}[. {cue3}].` | the cautions of the reported regions the entry loads (each `noteText`, general wording, D-012), then the entry's `note.setup` and its 2 or 3 `note.cues` (§8 "HOW: <setup>. <2-3 cues>.", R-08-011); a transient slot uses the phrasebook's general HOW line (8.11) |
 | PROGRESS | `PROGRESS: all sets at {top} -> add {step}, restart at {lo}.` | from the track: the real next step [PRO 4.8 `next`]; linear `PROGRESS: all sets at {reps} -> add {step} next time.`; top set `PROGRESS: top set at {hi} with {rir}+ left -> add {step}.`; assisted `-> use {step} less assistance`; duration `-> add 5 s`; carry `PROGRESS: all sets done -> add 5 m; at {cap} m -> add {step}, back to {base} m.`; at the top with no heavier load `-> ask for a harder variation`; week-one calibration (confidence below high, [STR K3]) `PROGRESS: week 1 = calibration: set 1 over {hi} -> add {step}; under {lo} -> drop {step}.` (short form `PROGRESS: week 1: set 1 over {hi} -> +{step}; under {lo} -> -{step}.`) |
 | SWAP | `SWAP: {option1} / {option2}` | two **available** swaps, each passing the pool for the current profile (catalog, equipment, must-exclude, ban, injury and health filters; R-08-033) and not already in the session: first the entry's first available swap, preferring `same_stimulus_other_equipment`; then its first available `joint_friendlier` swap other than the first (R-08-014). When fewer than two of its swaps are available, the slot's `alternatives` fill in; with one candidate the line names one; with none it reads `SWAP: none fits your setup; ask when you run recalculate-plan.` (an `info` finding, never a block). Names are the exact Hevy titles, or the phrasebook's name for the user's app language. These rules apply when the line is rendered; a line carried over from an earlier run keeps its names while each still passes the pool, also after one of them has entered the session (10.6) |
-| STOP | `STOP: sharp, rising or lingering pain -> stop and swap.` | the pain rule (§10), on exactly one note per routine, the managed slot `placeStopLine` names (`notes.safetyLinePlacement`), in this order: (1) the first managed slot with `noteMode: "generated"` whose note, with the STOP line, fits the budget at some compaction level, measured as written (10.2: a carried-over HOW or SWAP at its written length, one the user edited or deleted not counted, and a counted carried-over HOW that leaves no room rendered again), usually the first exercise; (2) else the first managed `generated` slot, its note at level 3 with the STOP line not counted toward the budget, so translated phrases that leave no room never block the pain rule; (3) else the first managed slot in the user's note mode, where the STOP line is appended after the user's text as that note's only generated line (the user's text is never changed, moved or counted: §1 puts the pain rule above the "never touched" rule of user-mode notes, 16.4). A routine whose first exercises are unmanaged, in the user's note mode or too long carries it further down; a reorder, swap or note-mode change moves it, and the merge removes our old copy (10.5). C6 keeps a managed exercise in every active session, so C26 holds in every active routine (R-08-022) |
+| STOP | `STOP: sharp, rising or lingering pain -> stop and swap.` | the pain rule (§10), on exactly one note per routine, the managed slot `placeStopLine` names (`notes.safetyLinePlacement`), in this order: (1) the first managed slot with `noteMode: "generated"` whose note, with the STOP line, fits the budget at some compaction level, measured as written (10.2: a carried-over HOW or SWAP at its written length, one the user edited or deleted not counted, and a counted carried-over HOW that leaves no room rendered again), usually the first exercise; (2) else the first managed `generated` slot, its note at level 3 with the STOP line not counted toward the budget, so translated phrases that leave no room never block the pain rule; (3) else the first managed slot in the user's note mode, where the STOP line is appended after the user's text as that note's only generated line (the user's text is never changed, moved or counted: §1 puts the pain rule above the "never touched" rule of user-mode notes, 16.4). At every step, the third included, a note qualifies only when it already carries our intact STOP line, which then stays there at no cost, or can take the line within `notes.hardCapChars` as the merge writes it (4.18 `NoteWritten`, which the preview computes for every managed note, user-mode notes included; 10.2: a note whose refresh the cap skips is sent as Hevy holds it, so it keeps an intact STOP line already there and never takes a new one); with none in the routine, C26 blocks. A routine whose first exercises are unmanaged, in the user's note mode or too long carries it further down; a reorder, swap or note-mode change moves it, and the merge removes our old copy (10.5). C6 keeps a managed exercise in every active session, so C26 holds in every active routine but one whose every managed note the user filled to the cap with none carrying our intact copy, which C26 blocks rather than send without the pain rule (R-08-022) |
 
 Steps and loads are formatted in the exercise's unit ("add 2.5 kg", "add 5 lb", "per dumbbell" where it applies).
 Generated text never contains "@" (H-LM-5), an injury, a region tied to the user, or any profile free text (D-012).
@@ -2150,22 +2284,34 @@ for example, or the STOP line moved onto it), that HOW cannot stay (10.6's fourt
 the current inputs and the note takes the lowest level at which it fits; a counted carried-over SWAP is rendered again
 too only when level 3 is still over budget with it. A carried-over line the user owns never counts, so the budget never
 renders it again or asks about it: a HOW the user rewrote stays theirs, with no question, however close the note is to
-the budget. The note step, `placeStopLine` and C14 all use these lengths and the same `userOwned`, so a note whose fresh
-render fits never fails C14 because of a line it carried over.
+the budget. The note step, `placeStopLine` and C14 all use these lengths and the same `userOwned` (and, for the hard cap
+below, the same `written`, 4.18), so a note whose fresh render fits never fails C14 because of a line it carried over.
 
 A note still over budget at level 3 is `overBudget`; the validator blocks (C14) and the skill gets `NOTE_OVER_BUDGET`
 with the slot and the phrases involved, so a translation can be shortened (the phrasebook's `maxLength` per phrase
 keeps that rare). `db-validate` V8 proves, for every entry, that its **worst-case English note without the STOP line**
 fits at level 3 in kg and in lb (its longest caution, the longer of the find-weight and calibration variants, the
-top-set DO line for a `main` barbell entry, 5 sets, its widest range, "per side" and "per dumbbell" where they apply,
-and the two longest titles among its swaps); the database limits of 6a (setup 38, cues 28, caution text 36) were
-chosen so that this holds with a 41-character Hevy title (the longest built-in) on each side of the SWAP line
+top-set DO line for a `main` `weight_reps` entry, which [GEN 2.7] gives every such lift under an intermediate or
+advanced strength goal whatever its equipment, 5 sets, its widest range, "per side" and "per dumbbell" where they
+apply, and the two longest titles among its swaps); the database limits of 6a (setup 38, cues 28, caution text 36)
+were chosen so that this holds with a 41-character Hevy title (the longest built-in) on each side of the SWAP line
 (computed with `node` over the worst combinations of DO, PROGRESS and one caution: 395 characters at most at level 3,
-without the STOP line). The STOP line goes on the first generated note it fits (10.1), so a full note never has to
-carry it; when none fits, the first generated note carries it outside its budget, so the pain rule never waits for a
-shorter translation; V8 warns about entries whose worst case leaves no room for it. User text never counts toward the
-budget and is never cut; a merged note above `notes.hardCapChars` (10,000, the web editor's cap) skips the refresh and
-is reported [SYN 2.3.8].
+without the STOP line, for a straight-set note and for the top-set note of a one-implement main entry: barbell, Smith
+machine or machine). A main entry's top-set note can pass 400 at those limits when its load steps read "per dumbbell"
+(about 408) or its DO line reads "per side" twice (about 426; computed the same way with `data/notes/en.json`'s
+templates, a 3 min 15 s rest and a 1.25 kg step), so for those entries V8's own render is the proof, and one that fails
+it gets a shorter setup, cue or caution text before release. The STOP line goes on the first generated note it fits
+(10.1), so a full note never has to carry it; when none fits, the first generated note carries it outside its budget,
+so the pain rule never waits for a shorter translation; V8 warns about entries whose worst case leaves no room for it.
+User text never counts toward the budget and is never cut. A merged note above `notes.hardCapChars` (10,000, the web
+editor's cap; whether the API accepts longer notes is unknown until live check 5.1 item 7, H-LM-5, H-APP-5) skips the
+refresh and is reported: it is sent as Hevy holds it, its intact labels keep their stored lines (10.5) [SYN 2.3.8], C14
+takes it as sent, and the STOP line is never added to it, because a refused PUT saves none of the routine (H-LM-3); our
+intact copy already there stays, at no cost. 10.1's order then puts the line on the next managed note that can take it
+within the cap, the user's mode included, and when no managed note of the routine can, C26 blocks the preview rather
+than write over the cap. The preview measures every managed note this way (4.18 `NoteWritten`) from the routines it
+reads, before the validator, and records the measure for `apply` (4.12), so the preview, the note step and `apply`'s
+re-validation place the line on the same note.
 
 ### 10.3 The routine-level note and the pain rule (D-016)
 
@@ -2181,7 +2327,9 @@ General guidance, not medical advice.
 
 `{missedRule}` is "Just do the next session." for full-body plans (8.8) and "Do the next session in order." for
 splits. When the plan name contains a personal marker of the current profile (a name chosen before a later injury
-report, 10.7), the first line reads `Plan v{noteVersion}.`; the folder title keeps the name (H-RT-8). With warm-up
+report, 10.7), or a character of `notes.forbiddenChars` or a marker of `notes.markupMarkers` under the current rules
+file (a name chosen before those rules were tuned), the first line reads `Plan v{noteVersion}.`; the folder title
+keeps the name (H-RT-8). With warm-up
 sets written into the routine, the warm-up line becomes "Warm-up: 5 min easy; ramp sets are in the routine."
 
 - **Rendered at payload time, never stored in the prescription.** `renderRoutineNote` builds it from the plan name,
@@ -2243,7 +2391,12 @@ the old note, since it is our generated line, and adds it to the new one; a STOP
 line. After the commit `generatedLines[<slot>]` holds, per label, the line this run's note step gave it (rendered again
 or carried over), whether or not the merge wrote it, and `generatedInputs[<slot>]` what that HOW and SWAP were rendered
 from (10.6); this holds for every routine the commit settles, written or unwritten with all its items resolved, while a
-skipped or partial routine keeps its stored lines [SYN 2.3.8, 2.7]. Where the merge wrote our line, that is the text in
+skipped or partial routine keeps its stored lines [SYN 2.3.8, 2.7]. A note whose refresh the hard cap skips (10.2) is
+the exception inside a settled routine: every label whose previous line stays intact in Hevy keeps its stored line and
+recorded inputs, as in a skipped routine, so the next run finds our lines intact (no `note-line`, `note-safety` or
+`userOwned` for them); only a label whose line is the user's takes this run's line. The STOP line is never added to
+such a note (10.1, 10.2): an intact copy already there stays, and one that `placeStopLine` moves away is removed and
+stored with the note it moved to. Where the merge wrote our line, that is the text in
 Hevy. Where it wrote none of ours (a carried-over line the user owns; a line the user deleted that a trigger rendered
 again, which is never re-added; a `note-line` answered "Keep mine only"), the stored line is one Hevy's note lacks, so
 the next run finds the label the user's again (for HOW and SWAP it is in `userOwned`, and no trigger fires for it until
@@ -2327,7 +2480,9 @@ or digit. `personalMarkers(profile, taxonomy, phrasebook)` gives two kinds of ma
 Then:
 
 - **Plan name**, checked when a name is chosen: by `plan-new` (a new name, `--on-clash version`, and the re-staging
-  `--plan` of 8.15) and by C14 in build mode. A name containing a marker phrase or a free-text token is refused with
+  `--plan` of 8.15) and by C14 in build mode. A name with a character of `notes.forbiddenChars` or a marker of
+  `notes.markupMarkers` under the loaded rules file is refused with `PLAN_NAME_MARKUP` (the profile schema already
+  refuses the defaults, two underscores included). A name containing a marker phrase or a free-text token is refused with
   `PLAN_NAME_PERSONAL` and the offending words ("Knee rehab plan" names a reported region); the skill proposes a
   neutral name. Allow-listed words do not exempt a marker phrase: a region label is refused even though the database
   uses it. At recalculation and rollback the name is not checked again, so a later report never blocks a plan: a name
@@ -2815,7 +2970,10 @@ rises above the reported severity's limit and whose `failure.lowRisk` is cleared
 below is answered, leaves a rest kept earlier with `REST_OUTSIDE_RANGE` as it was, keeps a rest the user set inside the
 old range in an earlier run at its value and asks C16's `validator` question for it once the new range rejects it (no
 `REFIT` for it; "Keep my change" records `REST_OUTSIDE_RANGE`, "Put plan's back" gives the re-fit's rest with
-`restSource` `plan`), and no command exits 70; then, with profile, rules and database unchanged, a re-synced catalog in
+`restSource` `plan`), keeps a pair the user formed in the app in an earlier run whose member the release puts above
+`superset.maxFatigue` and asks one C17 `validator` question for it, "Put plan's back" first, which splits it with both
+members' rests snapped into their range, while a pair the plan formed with that member is split by the re-fit with no
+question, and no command exits 70; then, with profile, rules and database unchanged, a re-synced catalog in
 which only a template that a kept exercise's SWAP line names was archived: no
 `REFIT`, that SWAP line rendered again from the current pool, C14 passing, no exit 70), `base-url` (`HEVY_BASE_URL`
 without `GYM_PLANNER_STATE_DIR` exits 3 `BASE_URL_REFUSED` before any request).
@@ -2830,7 +2988,7 @@ would; recommended options are taken where the script gives no answer.
 | P2 | intermediate, rich history, mass + strength, bench focus, cranky shoulder, 4 days | no aggravating tags, caution note text on kept shoulder work, bench heavy and volume exposures, loads from history with basis | 8 weeks: progress, a stall on one lift, two missed sessions, in-app edits: a swap, a note edit, an added set and an "Update Routine" result |
 | P3 | advanced, lean, 5 to 6 days, knee pain | knee-restricted pool, balance waived not cut, lean volume, strength prescriptions kept | 8 weeks: progress, a stall (four exposures, lean), missed sessions, a pain report (pain hold, then build-back), sessions over the cap, in-app edits: a removed set and a reorder |
 | P4 | pounds user, home gym with dumbbells and a bench, 30 min | every load a whole-pound grid value, stored by `lb / 2.20462`, the cap holds | 8 weeks: progress, coarse dumbbell steps (widening up to 15 on presses, a `COARSE_STEP` proposal), a stall, missed sessions, no RPE, in-app edits: a swap to a dumbbell variant and a note edit |
-| P5 | returning after a long layoff, 2 days a week | returning band, gap-discounted loads with a cautious margin | 8 weeks: re-entry build-back, a stall, missed sessions and an adherence proposal, in-app edits: a reorder, an "Update Routine" result and an automatic value update with the toggle off |
+| P5 | returning after a long layoff, 2 days a week | returning band, gap-discounted loads with a cautious margin, estimates from the sessions since the break | 8 weeks: re-entry build-back, `RETURN_TO_LEVEL` once four weeks of training have passed (taken, the confirmed level's band), a stall, missed sessions and an adherence proposal, in-app edits: a reorder, an "Update Routine" result and an automatic value update with the toggle off |
 | P6 | flagged health screen | clearance flag in the output, no high-skill or high-fatigue lifts, RIR at least 2, no failure sets | 2 weeks |
 | P7 | local-only mode (no key) | zero Hevy requests; plan files and the entry guide | none (check-in-only recalculation once) |
 | P8 | plan-name clash | replace (PUTs in place, no new folder), version (new folder after consent), rename | none |
@@ -3065,7 +3223,7 @@ The acceptance audit (Stage 7) maps each row of `docs/REQUIREMENTS.md` (R-05 to 
 | 5.1.4 Routine content round trip (H-RT-5, H-RT-9, H-APP-2, H-APP-7, H-APP-8, H-APP-9, H-LM-2) | routine note unreadable: the local copy is authoritative; server-filled `reps` tolerated; supersets compared by partners; null rest equals 0; weights within 0.01 kg; pounds stored as `lb / 2.20462` |
 | 5.1.5 Display in the app | DO line first; empty weight with a find-your-working-weight instruction; superset members adjacent |
 | 5.1.6 PUT replacement (H-RT-7) | always the complete routine; `rep_range` omitted when unranged; no resend after any 400, whatever Hevy's message says (R-11-044, R-04-015); a PUT refused over `folder_id` is reported, and the live check settles whether a workaround is ever needed |
-| 5.1.7 Note and title lengths (H-LM-5, H-APP-5) | `notes.exerciseBudgetChars` 400 (tunable), no "@", titles at most 100 characters |
+| 5.1.7 Note and title lengths (H-LM-5, H-APP-5) | `notes.exerciseBudgetChars` 400 (tunable), no "@", titles at most 100 characters; nothing of ours makes a note longer than `notes.hardCapChars` (10,000, the web editor's cap): such a note is sent as Hevy holds it, the STOP line goes on another note unless our intact copy is already there, and C26 blocks the preview when no note can take it (10.2) |
 | 5.1.8 App edits to notes (PLATFORM-FACTS 4.4) | a vanished or changed note is the user's edit and is asked about; the hand-over warns against saving plan routines from hevy.com's editor |
 | 5.1.9 Automatic update and "Update Routine" (H-APP-1, H-APP-2, H-APP-3, H-APP-7, H-APP-9) | ranged treated as fixed; `SKEW_MS` 5 minutes; structure signature `[template, set types]` |
 | 5.1.10 Shared links and profiles (H-APP-10) | nothing personal in any title or note (D-012); README and hand-over warn |
@@ -3114,4 +3272,4 @@ questions 11 and 12); each also names the requirement check the lead amends wher
 | 15 | When no generated note of a routine can carry the STOP line, it is appended after the text of the first managed note in the user's mode; that text is never changed, moved or counted, and the preview shows the added line | §1 safety above the user's note-mode preference; D-016 needs the pain rule in an exercise note; §8 forbids only silently overwriting user text | R-08-029: holds (the user's sentence survives and the change is shown); the "never touched" wording of user-mode notes gains this exception |
 | 16 | The plan name is checked for personal text when it is chosen; after a later injury report the routine notes read `Plan v{N}` when the name contains a new personal marker, while the folder title keeps the name | a name chosen before a report cannot disclose it; H-RT-8: a folder cannot be renamed; the notes written after the report stay free of the coincidence | R-10-044: the pre-save check covers the payloads written after the report (routine titles and notes), not a folder title created earlier |
 | 17 | Confirming a recalculation preview accepts the safety swaps, re-fits and restructure option it lists for a check-in change or a changed input; `PROFILE_RESTRUCTURE` offers decline only when the current plan still passes | §1 safety and hard constraints; the user reported the change; a declined mandatory change would leave an invalid plan | R-09-044, R-09-038: the explicit decision is the preview's confirmation |
-| 18 | A straight-set rest outside `rest.ranges` is a `decision` (`REST_OUTSIDE_RANGE`, per slot), not a block, and a rest the user sets in the app stays theirs (`restSource` `user`, 6c): the re-fit never changes it, in the run that adopts it or any later one; inside its class's range it needs no decision, and outside it (as set, or after a rules file narrows the ranges) the validator asks with "Keep my change" first, which records the decision and keeps the exercise managed. Hevy's grid and the 300 s cap still block, and the plan's own rests stay inside the ranges (C16). A rollback, which takes no answers, records the decision for a restored rest of the user's that the current ranges reject and lists it in its preview ([PRO 2.19] step 4) | §9 "treat deliberate edits as the user's intent" and R-09-029 "builds on them instead of reverting them", with no time limit; §1 puts stated preferences above theoretical optimality, and §6 gives rests as defaults ("about 2 to 3 minutes"), so a tuned rules file changes the plan's own rests only. A rollback restores the version the user asked for, and confirming its preview accepts what the preview lists (as in 16.4 #17) | R-06-025, R-06-026, R-06-027: the checks cover the plan's own prescriptions; a rest the user set and kept with `REST_OUTSIDE_RANGE` is exempt. R-09-029: none (a rest the user set is never re-fitted, and is asked about only when a range rejects it, "Keep my change" first) |
+| 18 | A straight-set rest outside `rest.ranges` is a `decision` (`REST_OUTSIDE_RANGE`, per slot), not a block, and a rest the user sets in the app stays theirs (`restSource` `user`, 6c): the re-fit never changes it, in the run that adopts it or any later one, except that a pair that splits gives every member the plan's straight-set rest, its rest snapped into its class's range (a superset member's rest served the pair: 0 s for the first, the round rest for the last); inside its class's range it needs no decision, and outside it (as set, or after a rules file narrows the ranges) the validator asks with "Keep my change" first, which records the decision and keeps the exercise managed. A pair the user forms in the app stays theirs the same way (`supersetSource` `user`): the re-fit never splits it, C17's `validator` question asks when changed inputs or the check-in reject it, and a rollback splits it instead, since it takes no answers. Hevy's grid and the 300 s cap still block, and the plan's own rests stay inside the ranges (C16). A rollback, which takes no answers, records the decision for a restored rest of the user's that the current ranges reject and lists it in its preview ([PRO 2.19] step 4) | §9 "treat deliberate edits as the user's intent" and R-09-029 "builds on them instead of reverting them", with no time limit; §1 puts stated preferences above theoretical optimality, and §6 gives rests as defaults ("about 2 to 3 minutes"), so a tuned rules file changes the plan's own rests only. A rollback restores the version the user asked for, and confirming its preview accepts what the preview lists (as in 16.4 #17) | R-06-025, R-06-026, R-06-027: the checks cover the plan's own prescriptions; a rest the user set and kept with `REST_OUTSIDE_RANGE` is exempt. R-09-029: none (a rest the user set is never re-fitted, and is asked about only when a range rejects it, "Keep my change" first; a pair the user formed is never split by the re-fit, and is asked about only when C17 rejects it) |

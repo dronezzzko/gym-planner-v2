@@ -645,7 +645,7 @@
     "slot": {
       "description": "One exercise in one session: reconciliation's unit and the exposure key (DESIGN.md 6c).",
       "type": "object",
-      "required": ["key", "entryId", "templateId", "templateType", "trackId", "managed", "noteMode", "origin", "scheme", "warmups", "restSeconds", "restSource", "supersetGroup", "cautionIds", "extraRir", "alternatives", "because", "clearedRegions"],
+      "required": ["key", "entryId", "templateId", "templateType", "trackId", "managed", "noteMode", "origin", "scheme", "warmups", "restSeconds", "restSource", "supersetGroup", "supersetSource", "cautionIds", "extraRir", "alternatives", "because", "clearedRegions"],
       "additionalProperties": false,
       "properties": {
         "key": { "description": "Slot key.", "$ref": "#/$defs/slotKey" },
@@ -661,7 +661,7 @@
         "trackId": { "description": "The one track this slot references.", "$ref": "#/$defs/trackId" },
         "managed": { "description": "false for an exercise the engine never touches (its notes included).", "type": "boolean" },
         "noteMode": {
-          "description": "generated: the engine writes and merges the note; user: the note is the user's and never touched, except that the STOP line is appended after the user's text when no generated note of the routine can carry it (DESIGN.md 10.1).",
+          "description": "generated: the engine writes and merges the note; user: the note is the user's and never touched, except that the STOP line is appended after the user's text when no generated note of the routine can carry it and the note can take it within notes.hardCapChars (DESIGN.md 10.1, 4.18 NoteWritten).",
           "enum": ["generated", "user"]
         },
         "origin": {
@@ -709,13 +709,17 @@
           "maximum": 300
         },
         "restSource": {
-          "description": "Who set restSeconds (DESIGN.md 6c, C16). user: reconciliation adopted it from the app (a rest the user changed, or the rest of an exercise they swapped in or added, [SYN 2.4]); the re-fit never changes it, in that run or any later one, and when the current rules rest.ranges reject it without an accepted REST_OUTSIDE_RANGE for the slot the validator asks, \"Keep my change\" first, or a rollback records that decision in its preview [PRO 2.19, 2.22]. plan: the generator, the re-fit, an exercise the engine swaps in, a restructure option or \"Put plan's back\" on a rest the user set in an earlier run set it (in the run that adopts an edit, \"Put plan's back\" restores the head's rest with its source). A rollback restores it with the rest.",
+          "description": "Who set restSeconds (DESIGN.md 6c, C16). user: reconciliation adopted it from the app (a rest the user changed, or the rest of an exercise they swapped in or added, [SYN 2.4]); the re-fit never changes it, in that run or any later one, apart from the split rule, and when the current rules rest.ranges reject it without an accepted REST_OUTSIDE_RANGE for the slot the validator asks, \"Keep my change\" first, or a rollback records that decision in its preview [PRO 2.19, 2.22]. plan: the generator, the re-fit, an exercise the engine swaps in, a restructure option, the split rule or \"Put plan's back\" on a value the user set in an earlier run set it (in the run that adopts an edit, \"Put plan's back\" restores the head's rest with its source). The split rule (DESIGN.md 6c, [PRO 2.22] step 4, [SYN 2.4]): when a pair splits (the re-fit's split, \"Put plan's back\" on a pair the user formed, a rollback's split, an ungroup in the app for every member whose rest that edit did not change), every member's rest served the pair (0 s for the first, the round rest for the last), so each member gets the plan's straight-set rest, its rest snapped into its class's rest.ranges on rest.grid, with source plan. A rollback restores it with the rest.",
           "enum": ["plan", "user"]
         },
         "supersetGroup": {
           "description": "Superset number in order of appearance (0, 1, ...), or null.",
           "type": ["integer", "null"],
           "minimum": 0
+        },
+        "supersetSource": {
+          "description": "Who formed the slot's superset pair (DESIGN.md 6c, C17). user: reconciliation adopted an app edit that grouped the slot or changed its partners [SYN 2.4]; the re-fit never splits such a pair, in that run or any later one, and when C17 rejects it without an accepted SUPERSET_* decision for its slots the validator asks (one question listing every code it fails; \"Put plan's back\", which splits it by the split rule in a later run, comes first for SUPERSET_HEAVY and for a check-in's \"no supersets\"); a rollback splits it instead [PRO 2.19, 2.22]. plan: the generator, a restructure option, or at build a route-2 pair edit or overrides.forcePair laid the pair out, and every slot outside a pair (supersetGroup null). A pair's members share it; an exercise swapped in takes the replaced slot's pair and source; a rollback restores it with the pair.",
+          "enum": ["plan", "user"]
         },
         "cautionIds": {
           "description": "Ids of the entry's cautions that apply (C2).",
@@ -801,13 +805,12 @@
         "backoff": {
           "description": "Back-off sets of a top_backoff track, else null.",
           "type": ["object", "null"],
-          "required": ["sets", "repRange", "bp", "load"],
+          "required": ["sets", "repRange", "load"],
           "additionalProperties": false,
           "properties": {
             "sets": { "description": "Back-off sets.", "type": "integer", "minimum": 1 },
             "repRange": { "description": "Back-off range.", "$ref": "#/$defs/repRange" },
-            "bp": { "description": "Back-off load as basis points of the top load.", "$ref": "#/$defs/bp" },
-            "load": { "description": "Back-off load in C, floored to the grid.", "$ref": "#/$defs/loadCOrNull" }
+            "load": { "description": "Back-off load in C: the top load moved by the e1RM relation from the top set's target and effort to the middle of the back-off range and effort, on the grid in the easier direction and never above the top load [PRO 2.9]; computed again whenever the top load or target changes; null with an empty top load.", "$ref": "#/$defs/loadCOrNull" }
           }
         }
       }
@@ -1164,7 +1167,7 @@
       }
     },
     "noteLines": {
-      "description": "Generated line per label, exactly as the last committed run left it (DESIGN.md 10.1, 10.5): the line that run's note step gave the label (rendered again or carried over), whether or not the merge wrote it. Usually that is the line last written; for a label the merge wrote none of ours for (the user deleted the line, or kept only their own version), it is a line Hevy's note lacks, so the next run finds the label the user's and neither re-adds it nor asks about it again until something renders it again.",
+      "description": "Generated line per label, exactly as the last committed run left it (DESIGN.md 10.1, 10.5): the line that run's note step gave the label (rendered again or carried over), whether or not the merge wrote it. Usually that is the line last written; for a label the merge wrote none of ours for (the user deleted the line, or kept only their own version), it is a line Hevy's note lacks, so the next run finds the label the user's and neither re-adds it nor asks about it again until something renders it again. One exception: on a note whose refresh notes.hardCapChars skipped, every label whose previous line stays intact in Hevy keeps its stored line (and generatedInputs its recorded inputs), so the next run finds it intact; only the labels the user owns take that run's line. The STOP line is never added to such a note: an intact copy already there stays, and one that placeStopLine moved away is removed and stored with the note it moved to (DESIGN.md 10.1, 10.2, 10.5).",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -1256,7 +1259,7 @@
       "additionalProperties": false,
       "properties": {
         "proposalId": { "description": "pr- plus 12 hex digits of the content hash.", "type": "string", "pattern": "^pr-[0-9a-f]{12}$" },
-        "kind": { "description": "Proposal kind: STALL, COARSE_STEP, PROGRESS_BEYOND, AT_MINIMUM_LOAD, SKIP, PAIN, REENTRY, EASY_WEEK, RESTRUCTURE_SHORTER, RESTRUCTURE_FEWER_DAYS, VOLUME_UP, SAFETY_SWAP and PROFILE_RESTRUCTURE [PRO 2.22], or another code the progression module defines.", "$ref": "#/$defs/code" },
+        "kind": { "description": "Proposal kind: STALL, COARSE_STEP, PROGRESS_BEYOND, AT_MINIMUM_LOAD, SKIP, PAIN, REENTRY, EASY_WEEK, RESTRUCTURE_SHORTER, RESTRUCTURE_FEWER_DAYS, RETURN_TO_LEVEL [PRO 2.13], VOLUME_UP, SAFETY_SWAP and PROFILE_RESTRUCTURE [PRO 2.22], or another code the progression module defines.", "$ref": "#/$defs/code" },
         "scope": {
           "description": "What it applies to, for example {trackId}. Open: plan-level proposals carry other keys, so any key is allowed.",
           "type": "object",

@@ -143,7 +143,7 @@
       "dissent": null
     },
     "volume.sessionDirectCap": {
-      "value": {"beginner": 6, "intermediate": 8, "advanced": 10},
+      "value": {"beginner": 6, "intermediate": 10, "advanced": 10},
       "unit": "direct sets / muscle / session",
       "kind": "evidence",
       "rationale": "Test fixture: the DESIGN.md 6b default for volume.sessionDirectCap.",
@@ -337,7 +337,10 @@
           "muscles": ["glutes", "abductors", "adductors", "quads", "hamstrings", "calves", "abs", "erectors"]
         },
         "PUSH": {"anchors": ["push"], "muscles": ["chest", "front_delts", "side_delts", "triceps", "abs"]},
-        "PULL": {"anchors": ["pull"], "muscles": ["lats", "upper_back", "rear_delts", "biceps", "abs"]},
+        "PULL": {
+          "anchors": ["pull"],
+          "muscles": ["lats", "upper_back", "rear_delts", "biceps", "traps", "forearms", "neck", "abs"]
+        },
         "LEGS": {
           "anchors": ["knee", "hip"],
           "muscles": ["glutes", "abductors", "adductors", "quads", "hamstrings", "calves", "abs", "erectors"]
@@ -722,8 +725,19 @@
       "facts": [],
       "dissent": null
     },
+    "superset.excludedMainClasses": {
+      "value": ["barbell"],
+      "unit": "equipment classes",
+      "kind": "evidence",
+      "rationale": "Test fixture: the DESIGN.md 6b default for superset.excludedMainClasses.",
+      "sources": ["SRC-fixture-2026#1"],
+      "confidence": "moderate",
+      "brief": "§6 Rest",
+      "facts": [],
+      "dissent": null
+    },
     "superset.beginnerCompoundPairs": {
-      "value": "push_pull_only",
+      "value": "push_pull_stable_only",
       "unit": "rule",
       "kind": "evidence",
       "rationale": "Test fixture: the DESIGN.md 6b default for superset.beginnerCompoundPairs.",
@@ -858,6 +872,17 @@
       "unit": "s",
       "kind": "engineering",
       "rationale": "Test fixture: the DESIGN.md 6b default for time.changeoverSec.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
+    "time.carrySecPerMetre": {
+      "value": 1,
+      "unit": "s/m",
+      "kind": "engineering",
+      "rationale": "Test fixture: the DESIGN.md 6b default for time.carrySecPerMetre.",
       "sources": [],
       "confidence": null,
       "brief": "§6 Time budget",
@@ -1212,8 +1237,8 @@
       "dissent": null
     },
     "progression.topSet": {
-      "value": {"backoffBp": 9000, "e1rmWindow": 3, "clampDownSteps": 2, "clampUpSteps": 1},
-      "unit": "bp, exposures, steps",
+      "value": {"e1rmWindow": 3, "clampDownSteps": 2, "clampUpSteps": 1},
+      "unit": "exposures, steps",
       "kind": "evidence",
       "rationale": "Test fixture: the DESIGN.md 6b default for progression.topSet.",
       "sources": ["SRC-fixture-2026#1"],
@@ -1553,6 +1578,17 @@
       "unit": "ratio",
       "kind": "engineering",
       "rationale": "Test fixture: the DESIGN.md 6b default for startingLoad.typoRatio.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Starting weights",
+      "facts": [],
+      "dissent": null
+    },
+    "startingLoad.unitSlipRatio": {
+      "value": 1.6,
+      "unit": "ratio",
+      "kind": "engineering",
+      "rationale": "Test fixture: the DESIGN.md 6b default for startingLoad.unitSlipRatio.",
       "sources": [],
       "confidence": null,
       "brief": "§7 Starting weights",

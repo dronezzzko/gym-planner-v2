@@ -1,0 +1,3692 @@
+{
+  "schemaVersion": 1,
+  "rulesVersion": "1.0.0",
+  "registryVersion": "1.1.0",
+  "generated": "2026-11-21",
+  "parameters": {
+    "balance.ratios": {
+      "value": {
+        "pushOverPull": [
+          5,
+          4
+        ],
+        "pullOverPush": [
+          2,
+          1
+        ],
+        "kneeOverHip": [
+          5,
+          4
+        ],
+        "hipOverKnee": [
+          2,
+          1
+        ]
+      },
+      "unit": "ratio",
+      "kind": "engineering",
+      "rationale": "Asymmetric tolerance (taxonomy T9): push may exceed pull by at most 5/4 because press-heavy training is the shoulder-unfriendly direction, while pull may reach 2/1 because §6's neglected-area work adds pull-side sets; knee and hip mirror this for hamstring work.",
+      "sources": [
+        "SRC-kolber-2009#1"
+      ],
+      "confidence": null,
+      "brief": "§6 Balance",
+      "facts": [],
+      "dissent": {
+        "text": "Kolber et al. 2011 found no training-induced shoulder strength imbalance in women weight trainers, so a press-heavy imbalance is not a consistent finding.",
+        "sources": [
+          "SRC-kolber-2011#1"
+        ]
+      }
+    },
+    "balance.slack": {
+      "value": 2,
+      "unit": "working sets / week",
+      "kind": "engineering",
+      "rationale": "Absolute slack in the push/pull and knee/hip checks (taxonomy T9), so small plans do not fail on rounding-sized gaps: 8 push and 6 pull sets pass.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Balance",
+      "facts": [],
+      "dissent": null
+    },
+    "balance.waiver": {
+      "value": true,
+      "unit": "rule",
+      "kind": "engineering",
+      "rationale": "A failing balance check whose deficient side the injury handling restricts is waived, never fixed by cutting the healthy side (taxonomy T9): §1 ranks safety and hard constraints above balance, and §6 says to keep training everything unaffected.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Injuries",
+      "facts": [],
+      "dissent": null
+    },
+    "beginner.maxSkill": {
+      "value": "moderate",
+      "unit": "skill",
+      "kind": "evidence",
+      "rationale": "Beginners get no high-skill entries (§6 simpler, more stable): reviews advise starting novices on low-skill, fixed-path options and moving to complex lifts later, and strength gains do not differ between machines and free weights or stable and unstable set-ups. Must-includes stay.",
+      "sources": [
+        "SRC-iversen-2021#21",
+        "SRC-bonilla-2022#4",
+        "SRC-currier-2026#69",
+        "SRC-haugen-2023#6",
+        "SRC-norton-2024-foundmyfitness#12"
+      ],
+      "confidence": "low",
+      "brief": "§6 Experience",
+      "facts": [],
+      "dissent": {
+        "text": "The IUSCA 2021 position stand for athletes (logic plus one older trial) keeps complex free-weight lifts such as squats, rows and presses in the routine to reinforce motor skill; this rule withholds only high-skill entries from beginners.",
+        "sources": [
+          "SRC-schoenfeld-2021-iusca#5"
+        ]
+      }
+    },
+    "beginner.variantsPerSlot": {
+      "value": 2,
+      "unit": "entries",
+      "kind": "engineering",
+      "rationale": "Beginners alternate two variants per slot family: few enough to learn each lift and track progress (§6 Experience), enough to vary sessions and spread joint stress (§6 Full body). A constant and a rotated selection grew muscle alike in one trial, so the count is a build choice.",
+      "sources": [
+        "SRC-kassiano-2025-variation#1",
+        "SRC-nippard-2026-variation#1"
+      ],
+      "confidence": null,
+      "brief": "§6 Experience; §6 Full body every session",
+      "facts": [],
+      "dissent": {
+        "text": "A 2022 review of 8 small trials in young men, Costa 2021 (within-group results) and the IUSCA stand favour some exercise variation for fuller regional growth; two variants per slot still give some variation.",
+        "sources": [
+          "SRC-kassiano-2022#1",
+          "SRC-costa-2021#1",
+          "SRC-schoenfeld-2021-iusca#4"
+        ]
+      }
+    },
+    "easyWeek.effects": {
+      "value": {
+        "setsBp": 5000,
+        "loadBp": 9000,
+        "rirAdd": 2
+      },
+      "unit": "bp, RIR",
+      "kind": "evidence",
+      "rationale": "Halve sets, cut load 10 % and add 2 RIR. Coaches and athletes cut volume, add 1-3 RIR or cut load about 10 %, keeping exercises and frequency (Bell 2022, 2023; Rogerson 2024); tapers favour 30-50 % volume cuts (Travis 2020); a 67-75 % set cut did not hinder gains in untrained men (Pancar 2026).",
+      "sources": [
+        "SRC-bell-2023#2",
+        "SRC-bell-2022#3",
+        "SRC-rogerson-2024#3",
+        "SRC-bell-2023#4",
+        "SRC-travis-2020#2",
+        "SRC-pancar-2026#1"
+      ],
+      "confidence": "low",
+      "brief": "§6 Recovery",
+      "facts": [],
+      "dissent": {
+        "text": "Morgan's deload cuts sets 30-50 % but keeps load and proximity to failure, and taper data keep strength by cutting volume 30-70 % at kept intensity, so lowering load and effort may be more than needed; Norton's PHAT deload goes further, to 60-70 % of normal weights.",
+        "sources": [
+          "SRC-morgan-2025#6",
+          "SRC-spiering-2021#7",
+          "SRC-norton-2016-phat#2"
+        ]
+      }
+    },
+    "easyWeek.expires": {
+      "value": {
+        "sessions": "daysPerWeek",
+        "days": 7
+      },
+      "unit": "sessions, days",
+      "kind": "evidence",
+      "rationale": "An easy week lasts one week of training: the profile's weekly sessions performed under it, or 7 days. Coaches' deloads typically last 5-7 days and athletes' 6.4 on average (Bell 2022; Rogerson 2024), and fatigue markers were back toward baseline after one recovery week (Vann 2021).",
+      "sources": [
+        "SRC-bell-2022#1",
+        "SRC-rogerson-2024#1",
+        "SRC-vann-2021#2"
+      ],
+      "confidence": "low",
+      "brief": "§6 Recovery; §9 Across the plan",
+      "facts": [],
+      "dissent": {
+        "text": "Norton's PHAT template deloads for 1-3 weeks, and about a third of surveyed athletes named a too-short deload as a reason a deload failed, so one week may not be enough for everyone.",
+        "sources": [
+          "SRC-norton-2016-phat#2",
+          "SRC-rogerson-2024#5"
+        ]
+      }
+    },
+    "easyWeek.minGapDays": {
+      "value": 14,
+      "unit": "days",
+      "kind": "heuristic",
+      "rationale": "Heuristic, low confidence: no verified source sets a minimum gap between deloads. Deloads usually come 4-6 weeks apart (Bell 2022; Rogerson 2024), so a fatigue signal within 14 days of an easy week gets a set cut and a question about other causes, not a second easy week.",
+      "sources": [
+        "SRC-bell-2022#1",
+        "SRC-rogerson-2024#1"
+      ],
+      "confidence": "low",
+      "brief": "§6 Recovery",
+      "facts": [],
+      "dissent": {
+        "text": "The deload Delphi panel agreed a deload can be taken whenever the athlete feels physically and mentally fatigued, whatever the week, which argues against a fixed minimum gap.",
+        "sources": [
+          "SRC-bell-2023#3"
+        ]
+      }
+    },
+    "easyWeek.plannedEveryWeeks": {
+      "value": 6,
+      "unit": "weeks",
+      "kind": "evidence",
+      "rationale": "Intermediate and advanced lifters are offered an easy week every 6 weeks, inside §6's 4-8 and Norton's 6-12 (PHAT; he favours preemptive deloads for non-competitors): a coaching guideline schedules pre-planned deloads every 4-8 weeks (Bell 2022), coaches typically 4-6, athletes 5.6 on average.",
+      "sources": [
+        "SRC-bell-2022#4",
+        "SRC-norton-2016-phat#2",
+        "SRC-norton-2017-legion#5",
+        "SRC-bell-2022#1",
+        "SRC-rogerson-2024#1"
+      ],
+      "confidence": "low",
+      "brief": "§6 Recovery",
+      "facts": [],
+      "dissent": {
+        "text": "Routine deloads show no proven benefit: pre-planned deloads are mainly precautionary and may be unnecessary (Bell 2023), a week off taken without need may cost strength (Coleman 2024), and some coaches deload only as needed (Morgan).",
+        "sources": [
+          "SRC-bell-2023#5",
+          "SRC-coleman-2024#3",
+          "SRC-morgan-2025#6"
+        ]
+      }
+    },
+    "effort.conservativeRirAdd": {
+      "value": 1,
+      "unit": "RIR",
+      "kind": "evidence",
+      "rationale": "Conservative profiles (DESIGN.md 8.12) stop one rep further from failure: strength gains are similar across a wide RIR range (Robinson 2024), novices grow without near-failure sets (IUSCA), failure may be unwise for older adults (ACSM 2026) and injuries cluster on return (Caterisano 2019).",
+      "sources": [
+        "SRC-robinson-2024#2",
+        "SRC-schoenfeld-2021-iusca#11",
+        "SRC-caterisano-2019#3",
+        "SRC-currier-2026#15"
+      ],
+      "confidence": "low",
+      "brief": "§6 Effort, §10 Safety",
+      "facts": [],
+      "dissent": null
+    },
+    "effort.dropoffHard": {
+      "value": {
+        "minDropReps": 2,
+        "minDropBp": 2500,
+        "minTargetRir": 2
+      },
+      "unit": "reps, bp, RIR",
+      "kind": "heuristic",
+      "rationale": "Heuristic: no verified source maps rep drop-off across sets to reps in reserve. Failure sets lose more reps than sets stopped at 1-2 RIR (Refalo 2024), so a fall of 2+ reps and 25% reads as at most 1 RIR and only holds a load increase when the target is 2+ RIR; it never adds load.",
+      "sources": [
+        "SRC-refalo-2024#2"
+      ],
+      "confidence": "low",
+      "brief": "§9 Recalculate",
+      "facts": [],
+      "dissent": null
+    },
+    "effort.healthMinRir": {
+      "value": 2,
+      "unit": "RIR",
+      "kind": "evidence",
+      "rationale": "With a health flag or for a minor, every set stops 2+ reps short: ACSM 2026 raises failure as possibly unwise for some groups (older adults), older-adult and youth guidance starts at low-to-moderate intensity, and 2-3 RIR still gives enough effort for gains.",
+      "sources": [
+        "SRC-currier-2026#44",
+        "SRC-izquierdo-2025#3",
+        "SRC-lloyd-2014#2",
+        "SRC-currier-2026#42"
+      ],
+      "confidence": "low",
+      "brief": "§10 Safety",
+      "facts": [],
+      "dissent": null
+    },
+    "effort.heavyCompoundMinRir": {
+      "value": 1,
+      "unit": "RIR",
+      "kind": "evidence",
+      "rationale": "§6: heavy compounds stay 1-3 reps short. Failure brings more acute fatigue than 1-2 RIR for similar growth (Refalo 2024); ACSM 2026 finds it unnecessary. Helms limits failure to low-risk isolation and Iversen 2021 keeps drop sets and rest-pause off heavy free weights: precaution, not injury data.",
+      "sources": [
+        "SRC-refalo-2024#4",
+        "SRC-refalo-2024#3",
+        "SRC-currier-2026#11",
+        "SRC-helms-2016#9",
+        "SRC-iversen-2021#14"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Effort",
+      "facts": [],
+      "dissent": {
+        "text": "Growth rises as sets end closer to failure (Robinson 2024) and every hypertrophy meta-analysis ACSM 2026 graded leaned toward failure, so a 1-RIR floor may cost a little growth; Helms instead keeps main compounds mostly at 2-4 RIR.",
+        "sources": [
+          "SRC-robinson-2024#5",
+          "SRC-currier-2026#12",
+          "SRC-helms-2016#9"
+        ]
+      }
+    },
+    "effort.hypertrophyRir": {
+      "value": [
+        0,
+        3
+      ],
+      "unit": "RIR",
+      "kind": "evidence",
+      "rationale": "§6: hypertrophy sets end 0-3 reps from failure. Growth rises as sets end closer to failure (Robinson 2024), 2-3 RIR is enough effort (ACSM 2026) and failure itself adds little (Refalo 2023). These are base targets, before conservative, injury and health additions.",
+      "sources": [
+        "SRC-robinson-2024#5",
+        "SRC-currier-2026#42",
+        "SRC-refalo-2023#1"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Effort",
+      "facts": [],
+      "dissent": null
+    },
+    "effort.injuryExtraRir": {
+      "value": {
+        "atStress": 2,
+        "add": 1
+      },
+      "unit": "stress level, RIR",
+      "kind": "evidence",
+      "rationale": "§6: lower the loads around injuries. An exercise that loads a reported region at stress 2 or more (of 3) gets one more rep in reserve, so a lighter load. Sources support cutting intensity around pain (Cavaliere, ACSM 2026, Bell); no study sets this threshold or step.",
+      "sources": [
+        "SRC-cavaliere-2023-bench-shoulder-pain#1",
+        "SRC-currier-2026#34",
+        "SRC-bell-2022#8",
+        "SRC-silbernagel-2020#2"
+      ],
+      "confidence": "low",
+      "brief": "§6 Injuries",
+      "facts": [],
+      "dissent": null
+    },
+    "effort.rirCap": {
+      "value": 4,
+      "unit": "RIR",
+      "kind": "platform",
+      "rationale": "Hevy's RPE scale starts at 6, '4+' reps in reserve, so no target names more than 4, easy-week and pain overlays included (progression design 2.14), and a logged RPE 6 reads as 4. RIR is also judged poorly that far from failure (Helms 2016; Zourdos 2021).",
+      "sources": [
+        "SRC-helms-2016#16",
+        "SRC-zourdos-2021#4"
+      ],
+      "confidence": "high",
+      "brief": "§6 Effort",
+      "facts": [
+        "H-RD-10"
+      ],
+      "dissent": null
+    },
+    "effort.rpeToRir": {
+      "value": {
+        "6": 4,
+        "7": 3,
+        "8": 2,
+        "9": 1,
+        "10": 0,
+        "7.5": 2,
+        "8.5": 1,
+        "9.5": 0,
+        "failure": 0
+      },
+      "unit": "RIR",
+      "kind": "platform",
+      "rationale": "Hevy's eight RPE values on the RIR-based scale (RPE 10 = 0 RIR, 9 = 1; Zourdos 2016). Half steps read at the low end of Hevy's band (7.5 as 2, 8.5 as 1, 9.5 as 0), which can only lower an estimate; 6 means '4+'; a failure set is 0 (Hevy treats failure as RPE 10, PLATFORM-FACTS 4.4).",
+      "sources": [
+        "SRC-zourdos-2016#1"
+      ],
+      "confidence": "high",
+      "brief": "§7 Starting weights, §9 Recalculate",
+      "facts": [
+        "H-RD-10"
+      ],
+      "dissent": null
+    },
+    "focus.performanceExposuresPerWeek": {
+      "value": 2,
+      "unit": "sessions / week",
+      "kind": "evidence",
+      "rationale": "Strength rises with weekly frequency beyond volume, likely through practising the lift (Pelland). In their estimates (preprint) a second weekly exposure added about 4 % and a third about 2 %, below the detectable threshold, so two exposures of the focus lift are the default.",
+      "sources": [
+        "SRC-pelland-2024#13",
+        "SRC-pelland-2024-osf#5",
+        "SRC-pelland-2026#9",
+        "SRC-norton-2024-foundmyfitness#1"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Focus",
+      "facts": [],
+      "dissent": {
+        "text": "Grgic et al. 2018 found no strength benefit from extra weekly sessions once weekly volume was equated, so an independent frequency effect is still contested.",
+        "sources": [
+          "SRC-grgic-2018-frequency#2"
+        ]
+      }
+    },
+    "frequency.minSessions": {
+      "value": 2,
+      "unit": "sessions / muscle / week",
+      "kind": "evidence",
+      "rationale": "ACSM 2026 primarily recommends high-effort training at least twice a week with all major muscles engaged, and 2+ sessions enhanced strength, which keeps rising with frequency (Pelland 2026); Helms et al. advise each muscle twice a week or more, spreading volume past ~10 sets per session (IUSCA).",
+      "sources": [
+        "SRC-currier-2026#3",
+        "SRC-currier-2026#52",
+        "SRC-pelland-2026#9",
+        "SRC-schoenfeld-2021-iusca#2",
+        "SRC-helms-2015#1"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Frequency",
+      "facts": [],
+      "dissent": {
+        "text": "With weekly volume equated, frequency does not change hypertrophy (ACSM 2026; Schoenfeld 2019), once-weekly training still brings meaningful gains (Currier 2023), and volume-equated meta-analyses found no clear strength effect (Grgic 2018).",
+        "sources": [
+          "SRC-currier-2026#10",
+          "SRC-schoenfeld-2019-frequency#4",
+          "SRC-currier-2023#4",
+          "SRC-grgic-2018-frequency#2"
+        ]
+      }
+    },
+    "fullBody.anchorAccepts": {
+      "value": {
+        "knee": [
+          [
+            "squat",
+            "single_leg"
+          ]
+        ],
+        "hip": [
+          [
+            "hinge"
+          ],
+          [
+            "bridge"
+          ]
+        ],
+        "push": "alternate",
+        "pull": "alternate"
+      },
+      "unit": "pattern groups",
+      "kind": "brief",
+      "rationale": "§6 requires knee-dominant, hip-dominant, upper push and upper pull lifts in every full-body session; ACSM authors call upper and lower push and pull enough for major muscles. Push and pull alternate horizontal and vertical by session to spread joint stress (§6) and vary the stimulus (Kassiano 2022).",
+      "sources": [
+        "SRC-currier-2026#74",
+        "SRC-kassiano-2022#1"
+      ],
+      "confidence": "low",
+      "brief": "§6 Full body every session",
+      "facts": [],
+      "dissent": null
+    },
+    "fullBody.coverage": {
+      "value": "every_pair",
+      "unit": "rule",
+      "kind": "brief",
+      "rationale": "§6 makes full-body sessions interchangeable, so 'nothing major untrained across two consecutive sessions' holds for every pair (R-06-093). With three or more sessions this alone trains each major muscle at least twice a week (ACSM 2026); full-body and split routines gained alike (Ramos-Campo 2024).",
+      "sources": [
+        "SRC-currier-2026#3",
+        "SRC-ramos-campo-2024#1"
+      ],
+      "confidence": "low",
+      "brief": "§6 Full body every session",
+      "facts": [],
+      "dissent": null
+    },
+    "fullBody.minExercises": {
+      "value": 4,
+      "unit": "exercises / session",
+      "kind": "brief",
+      "rationale": "§6: a full-body session must cover four patterns (knee, hip, push, pull), so a requested count under four gets the smallest count that covers them. ACSM's authors likewise judge upper and lower push and pull enough to target the major muscle groups.",
+      "sources": [
+        "SRC-currier-2026#74"
+      ],
+      "confidence": "low",
+      "brief": "§6 Full body every session",
+      "facts": [],
+      "dissent": {
+        "text": "Iversen et al. 2021 hold that as few as three exercises (a squat or leg press, an upper-body pull and an upper-body push) can target all major muscle groups.",
+        "sources": [
+          "SRC-iversen-2021#23"
+        ]
+      }
+    },
+    "generator.countAutoMax": {
+      "value": {
+        "beginner": 6,
+        "intermediate": 8,
+        "advanced": 9
+      },
+      "unit": "exercises",
+      "kind": "engineering",
+      "rationale": "With 'you decide', a session holds at most this many exercises, raised to the smallest count the structure needs (GEN 2.6): beginners get fewer (§6 Experience), and the actual count follows the time cap, level and goal (R-07-036).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Experience",
+      "facts": [],
+      "dissent": null
+    },
+    "generator.familiarityWeeks": {
+      "value": 12,
+      "unit": "weeks",
+      "kind": "engineering",
+      "rationale": "The selection key counts the sessions in the last 12 weeks that used an exercise (GEN 2.5): recent use marks exercises the user knows and keeps doing, which favours adherence (§1); it is read from the history summary.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Read first, then ask",
+      "facts": [],
+      "dissent": null
+    },
+    "generator.loadStepRank": {
+      "value": {
+        "barbell": 1,
+        "ez_bar": 1,
+        "plate_loaded": 1,
+        "added_load": 1,
+        "machine": 2,
+        "assistance": 2,
+        "none": 2,
+        "dumbbell": 3,
+        "kettlebell": 3,
+        "plate_held": 3
+      },
+      "unit": "rank",
+      "kind": "engineering",
+      "rationale": "Ranks each load class by how coarse its smallest step is relative to typical loads: bars, plate-loaded machines and added load step finely; stacks, assistance and unloaded work sit between; dumbbells, kettlebells and held plates step most coarsely. Lower ranks win (§5, R-05-055).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§5 Injury-resilient",
+      "facts": [],
+      "dissent": null
+    },
+    "generator.musclePreference": {
+      "value": {
+        "chest": [
+          "isolation",
+          "push_horizontal"
+        ],
+        "lats": [
+          "pull_vertical",
+          "isolation",
+          "pull_horizontal"
+        ],
+        "upper_back": [
+          "pull_horizontal",
+          "isolation"
+        ],
+        "quads": [
+          "isolation",
+          [
+            "squat",
+            "single_leg"
+          ]
+        ],
+        "hamstrings": [
+          "isolation"
+        ],
+        "glutes": [
+          "bridge"
+        ],
+        "side_delts": [
+          "isolation"
+        ],
+        "rear_delts": [
+          "isolation"
+        ],
+        "biceps": [
+          "isolation"
+        ],
+        "triceps": [
+          "isolation"
+        ],
+        "calves": [
+          "isolation"
+        ],
+        "abs": [
+          "trunk_flexion",
+          "trunk_rotation",
+          "trunk_bracing"
+        ]
+      },
+      "unit": "pattern groups",
+      "kind": "engineering",
+      "rationale": "Rotation and added exercises for a muscle draw on these patterns in order (GEN 2.5): isolation first where the anchors already give compound work, for stimulus at low joint and fatigue cost; a minor muscle a focus promotes uses isolation, then the compounds that allow it.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Building the plan",
+      "facts": [],
+      "dissent": null
+    },
+    "generator.options": {
+      "value": {
+        "capStepsMin": [
+          5,
+          10,
+          15
+        ],
+        "infeasibleCapMaxMin": 60,
+        "countStep": 1
+      },
+      "unit": "min, exercises",
+      "kind": "engineering",
+      "rationale": "Options priced by re-runs when a plan is not ok (GEN 2.12): one more exercise, a cap 5, 10 or 15 minutes longer, and for a cap too short, 5-minute steps up to 60 minutes more. This prices §6's trade-offs while the cap still wins.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
+    "generator.patternCaps": {
+      "value": {
+        "isolationPerPrimary": 1,
+        "perCompoundPattern": 2
+      },
+      "unit": "entries / session",
+      "kind": "engineering",
+      "rationale": "Per session, at most one isolation exercise per primary muscle and two exercises of one compound pattern (GEN 2.5), so added volume spreads across exercises and sessions instead of stacking calf raises or three presses.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Building the plan",
+      "facts": [],
+      "dissent": null
+    },
+    "health.exclude": {
+      "value": {
+        "skill": "high",
+        "fatigue": "high",
+        "failureTargets": false
+      },
+      "unit": "rule",
+      "kind": "evidence",
+      "rationale": "With a health flag or under 18, high-skill and high-fatigue entries and failure targets are left out: statements on older adults, heart health and youth advise low starting intensity and technique-first progression without breath-holding, and failure may be inadvisable for some groups.",
+      "sources": [
+        "SRC-paluch-2024#2",
+        "SRC-paluch-2024#3",
+        "SRC-izquierdo-2025#3",
+        "SRC-lloyd-2014#2",
+        "SRC-lloyd-2014#3",
+        "SRC-currier-2026#15"
+      ],
+      "confidence": "low",
+      "brief": "§10 Safety",
+      "facts": [],
+      "dissent": {
+        "text": "ACOG and WHO let women active before pregnancy keep training (ACOG: with approval), and heavy prenatal lifters reported typical outcomes (survey); ICFSR ramps supervised older adults to 70-80% 1RM in 2-3 weeks; supervised youth weightlifting can be safe (Lloyd 2014). Users here train unsupervised.",
+        "sources": [
+          "SRC-acog-2024-faq#2",
+          "SRC-bull-2020#2",
+          "SRC-prevett-2023#1",
+          "SRC-izquierdo-2025#2",
+          "SRC-lloyd-2014#4"
+        ]
+      }
+    },
+    "history.apparent": {
+      "value": {
+        "windowDays": 1095,
+        "minWeeks": 8,
+        "minWorkingSets": 3,
+        "beginnerMaxWeeks": 26,
+        "advancedMinWeeks": 130
+      },
+      "unit": "days, weeks, sets",
+      "kind": "evidence",
+      "rationale": "Counts weeks of the last 3 years with a workout of 3+ working sets. ACSM 2009: several years off is novice, about 6 months of consistent training intermediate (AHA: heavier loads after 6 months), years advanced. So under 26 weeks reads beginner, 130+ advanced; under 8 (build choice), no estimate.",
+      "sources": [
+        "SRC-acsm-2009#14",
+        "SRC-paluch-2024#3"
+      ],
+      "confidence": "low",
+      "brief": "§7 Read first, then ask",
+      "facts": [],
+      "dissent": {
+        "text": "Nippard counts beginners as under 12 months and advanced as over 4 years of consistent training; a training-status paper holds that no objective measure of training status exists.",
+        "sources": [
+          "SRC-nippard-2024-sets#1",
+          "SRC-santos-junior-2021#1"
+        ]
+      }
+    },
+    "history.prefill": {
+      "value": {
+        "windowDays": 90,
+        "lastSessions": 12,
+        "gymShare": 0.5,
+        "scheduleWeeks": 12,
+        "durationWorkouts": 20,
+        "maxMinutes": 240,
+        "favourites": 8,
+        "rpeLoggedShare": 0.5
+      },
+      "unit": "mixed",
+      "kind": "engineering",
+      "rationale": "Defaults the user confirms: equipment from the last 90 days, gym when half or more of the last 12 workouts used gym equipment; schedule over 12 weeks; typical length from the last 20 workouts up to 240 min; top 8 favourites; RPE tip skipped when 50%+ of sets carry an RPE.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Read first, then ask",
+      "facts": [
+        "H-RD-10",
+        "H-APP-6"
+      ],
+      "dissent": null
+    },
+    "injury.defaultSeverity": {
+      "value": "moderate",
+      "unit": "severity",
+      "kind": "evidence",
+      "rationale": "An unrated problem counts as moderate: in four weight-training studies 78-99% of injuries were mild (execution modified) or moderate (that exercise stopped) rather than major, and moderate is the more cautious of the two (§1 safety first). Severe would flag every unrated report for clearance.",
+      "sources": [
+        "SRC-keogh-2017#9",
+        "SRC-stromback-2018#3"
+      ],
+      "confidence": "low",
+      "brief": "§6 Injuries",
+      "facts": [],
+      "dissent": null
+    },
+    "injury.maxStress": {
+      "value": {
+        "mild": 3,
+        "moderate": 2,
+        "severe": 1,
+        "excluded": 0
+      },
+      "unit": "stress 0-3",
+      "kind": "evidence",
+      "rationale": "Worse problems allow less load at the area: most lifting injuries mean modified execution or one dropped exercise, not stopping; painful exercise did not appear harmful on average in chronic pain trials, but moderate or worse pain is avoided. Cut-offs are judgement; excluded is 0 until cleared.",
+      "sources": [
+        "SRC-keogh-2017#9",
+        "SRC-stromback-2018#3",
+        "SRC-silbernagel-2020#2",
+        "SRC-tran-2025#2"
+      ],
+      "confidence": "low",
+      "brief": "§6 Injuries",
+      "facts": [],
+      "dissent": {
+        "text": "NHS advice for a fresh sprain or strain is 2-3 days' rest and no strenuous exercise for up to 8 weeks (no evidence cited for the 8 weeks); in one small trial in Tran 2025, unsupervised painful home sessions left more lasting pain or fatigue than pain-free ones.",
+        "sources": [
+          "SRC-nhs-2024-sprains#3",
+          "SRC-tran-2025#3"
+        ]
+      }
+    },
+    "injury.severityFactor": {
+      "value": {
+        "mild": 1,
+        "moderate": 2,
+        "severe": 3,
+        "excluded": 3
+      },
+      "unit": "factor",
+      "kind": "heuristic",
+      "rationale": "Heuristic, no verified source for the weights: when ranking variations they trade joint stress at one problem area against another, ordered like the cited injury severity grades. They matter only when reported injuries differ in severity; an excluded area carries no load, so its factor is unused.",
+      "sources": [
+        "SRC-keogh-2017#9",
+        "SRC-norton-2017-legion#2"
+      ],
+      "confidence": "low",
+      "brief": "§6 Injuries",
+      "facts": [],
+      "dissent": null
+    },
+    "loadReps.hypertrophyReps": {
+      "value": [
+        5,
+        15
+      ],
+      "unit": "reps",
+      "kind": "evidence",
+      "rationale": "Hard sets of about 5-30 reps grow muscle alike (Plotkin 2022), and ACSM 2026 finds load does not change growth from 30-100% 1RM. Mostly 5-15 because moderate loads are the most time-efficient and RIR calls are more accurate in sets of 12 reps or fewer.",
+      "sources": [
+        "SRC-plotkin-2022#1",
+        "SRC-currier-2026#5",
+        "SRC-schoenfeld-2021-continuum#3",
+        "SRC-halperin-2022#7"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Load and reps",
+      "facts": [],
+      "dissent": null
+    },
+    "loadReps.maxReps": {
+      "value": 15,
+      "unit": "reps",
+      "kind": "evidence",
+      "rationale": "No range on a compound or large-muscle isolation exercise ends above 15 reps: Nippard keeps most sets at 6-12, up to about 15; very high-rep compound sets raise discomfort and displeasure (Ribeiro 2019); RIR calls grow less accurate as sets get longer (Halperin 2022; Zourdos 2021).",
+      "sources": [
+        "SRC-ribeiro-2019#1",
+        "SRC-halperin-2022#7",
+        "SRC-zourdos-2021#2",
+        "SRC-nippard-2023-5levels#2"
+      ],
+      "confidence": "low",
+      "brief": "§6 Load and reps",
+      "facts": [],
+      "dissent": {
+        "text": "Sets of 25-35 reps taken to failure built similar muscle to sets of 8-12 in trained men (Schoenfeld 2015), so the cap rests on comfort and rating accuracy, not on growth.",
+        "sources": [
+          "SRC-schoenfeld-2015-load#1"
+        ]
+      }
+    },
+    "loadReps.smallIsolationMaxReps": {
+      "value": 30,
+      "unit": "reps",
+      "kind": "evidence",
+      "rationale": "Small isolation work (side and rear delts, calves) may reach 30 reps: 20-30RM calf raises grew the calves like 6-10RM (Schoenfeld 2020), and growth holds down to about 30% 1RM when light sets go near failure (Schoenfeld 2021; Lasevicius 2022).",
+      "sources": [
+        "SRC-schoenfeld-2020-calf#1",
+        "SRC-schoenfeld-2021-continuum#2",
+        "SRC-lasevicius-2022#1"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Load and reps",
+      "facts": [],
+      "dissent": {
+        "text": "Reps-in-reserve calls are less accurate in sets above about 12 reps (Halperin 2022), so effort targets near 30 reps are rough.",
+        "sources": [
+          "SRC-halperin-2022#7"
+        ]
+      }
+    },
+    "loadReps.strengthReps": {
+      "value": [
+        1,
+        6
+      ],
+      "unit": "reps",
+      "kind": "evidence",
+      "rationale": "§6: strength work is mostly 1-6 reps at about 80% of 1RM or more. ACSM 2026 sets at least 80% 1RM for strength, with a dose-response; Helms 2016 advises 1-6RM loads, about 83% 1RM being roughly a 6RM. Reps at a given %1RM vary by lift and person (Nuzzo 2024).",
+      "sources": [
+        "SRC-currier-2026#59",
+        "SRC-helms-2016#11",
+        "SRC-nuzzo-2024#7"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Load and reps",
+      "facts": [],
+      "dissent": null
+    },
+    "notes.exerciseBudgetChars": {
+      "value": 400,
+      "unit": "UTF-16 code units",
+      "kind": "engineering",
+      "rationale": "§8 aims for 400 characters or fewer per exercise note, read mid-workout. A readability budget, not an API limit: no limit is documented and notes of 997 characters round-trip (H-LM-5, H-APP-5). Counted as UTF-16 units of the NFC text; tune after the live check.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§8 Hevy note format",
+      "facts": [
+        "H-LM-5",
+        "H-APP-5"
+      ],
+      "dissent": null
+    },
+    "notes.forbiddenChars": {
+      "value": [
+        "@"
+      ],
+      "unit": "characters",
+      "kind": "platform",
+      "rationale": "A third-party report says an \"@\" in a note causes a 400 with an HTML body (H-LM-5; unverified, and an unparseable JSON body gives the same error). Generated text avoids it (\"RPE 8\", not \"@ RPE 8\") until the live check sends one.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§8 Hevy note format",
+      "facts": [
+        "H-LM-5"
+      ],
+      "dissent": null
+    },
+    "notes.hardCapChars": {
+      "value": 10000,
+      "unit": "UTF-16 code units",
+      "kind": "platform",
+      "rationale": "Hevy's web editor caps note input at 10,000 characters (client code, H-APP-5); no API limit is documented (H-LM-5), so none is assumed either way. A merged note above it skips the refresh and is reported, never cut, and gets no new STOP line (one there stays). Pending live check 5.1 item 7.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§8 Hevy note format",
+      "facts": [
+        "H-LM-5",
+        "H-APP-5"
+      ],
+      "dissent": null
+    },
+    "notes.markupMarkers": {
+      "value": [
+        "**",
+        "__",
+        "#",
+        "`"
+      ],
+      "unit": "character sequences",
+      "kind": "engineering",
+      "rationale": "Notes are plain text read on a phone mid-workout (§8, R-08-005), so no generated note, title or phrase may contain Markdown emphasis, heading or code markers. Text the user wrote in a note is exempt; a plan name is not, since it starts every routine note and names the folder.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§8 Hevy note format",
+      "facts": [],
+      "dissent": null
+    },
+    "notes.refreshableLabels": {
+      "value": [
+        "DO",
+        "PROGRESS"
+      ],
+      "unit": "labels",
+      "kind": "brief",
+      "rationale": "§8: recalculate-plan may refresh the DO and PROGRESS lines. They carry the prescription and next step, which progressive overload changes as the lifter adapts; HOW and SWAP change only on DESIGN 10.6's triggers (such as a swap, safety or a user request), and user text is never silently overwritten.",
+      "sources": [
+        "SRC-currier-2026#61",
+        "SRC-kassiano-2026-overload#1"
+      ],
+      "confidence": "moderate",
+      "brief": "§8 Hevy note format",
+      "facts": [],
+      "dissent": null
+    },
+    "notes.routineBudgetChars": {
+      "value": 600,
+      "unit": "UTF-16 code units",
+      "kind": "engineering",
+      "rationale": "The generated routine-note lines (plan name and version, warm-up, missed-day rule, pain rule, disclaimer) take 250 to about 300 characters in English; 600 leaves room for translation. Whether the phone shows this note or GET returns it is unconfirmed (H-APP-5, H-RT-9).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§8 Hevy note format",
+      "facts": [
+        "H-RT-9",
+        "H-APP-5"
+      ],
+      "dissent": null
+    },
+    "notes.safetyLabels": {
+      "value": [
+        "STOP"
+      ],
+      "unit": "labels",
+      "kind": "engineering",
+      "rationale": "The pain rule (§10) gets its own STOP label so reconciliation can recognise and protect it; it sits in one exercise note per routine because the routine-level note may be unreadable or unseen (H-RT-9, D-016).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§10 Safety",
+      "facts": [
+        "H-RT-9"
+      ],
+      "dissent": null
+    },
+    "notes.safetyLinePlacement": {
+      "value": "first_fitting_generated",
+      "unit": "rule",
+      "kind": "engineering",
+      "rationale": "D-016 also puts the pain rule in an exercise note (H-RT-9). STOP goes on the first generated note it fits within budget, else outside the budget on the first generated note, else after the user's text in the user's mode; only a note within notes.hardCapChars or already holding it qualifies.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§10 Safety",
+      "facts": [
+        "H-RT-9",
+        "H-APP-5"
+      ],
+      "dissent": null
+    },
+    "order.classes": {
+      "value": {
+        "perfHeavy": 0,
+        "focusFirst": 0.5,
+        "focusAfterStrength": 1.5,
+        "strengthMain": 1,
+        "anchor": 2,
+        "compound": 3,
+        "isolation": 4,
+        "trunk": 5,
+        "trunkWhenAbsFocus": 4
+      },
+      "unit": "order class",
+      "kind": "engineering",
+      "rationale": "Order key classes (GEN 2.10): the focus lift's heavy exposure and strength main lifts first, the focus muscle's first exercise in the freshest slot (after strength lifts when goals include strength), then anchors, compounds, isolation and trunk. Lifts done first gain the most strength.",
+      "sources": [
+        "SRC-currier-2026#18",
+        "SRC-nunes-2021#1"
+      ],
+      "confidence": null,
+      "brief": "§6 Order and warm-up",
+      "facts": [],
+      "dissent": {
+        "text": "ACSM 2026 found exercise order did not change hypertrophy (4 of 5 reviews), so giving a muscle focus the freshest slot rests on §6 and on strength data, not on growth data.",
+        "sources": [
+          "SRC-currier-2026#18"
+        ]
+      }
+    },
+    "pain.reduction": {
+      "value": {
+        "setsBp": 10000,
+        "loadBp": 8000,
+        "rirAdd": 2
+      },
+      "unit": "bp, RIR",
+      "kind": "evidence",
+      "rationale": "A painful exercise keeps its sets at 80% load and 2 more RIR until the check-in says better or gone: §6 says modify and lower the loads, injured lifters mostly modify rather than stop, and painful exercise did not appear harmful on average in chronic pain trials. The amounts are judgement.",
+      "sources": [
+        "SRC-stromback-2018#3",
+        "SRC-bell-2022#8",
+        "SRC-silbernagel-2020#2",
+        "SRC-tran-2025#2",
+        "SRC-norton-2024-foundmyfitness#10",
+        "SRC-soligard-2016#9"
+      ],
+      "confidence": "low",
+      "brief": "§6 Injuries; §9 Across the plan",
+      "facts": [],
+      "dissent": {
+        "text": "Cavaliere restarts a painful press at about half its usual 10-12-rep load, aiming for zero pain; Morgan's deloads cut sets and keep the load for an aching area's exercises; in one small trial in Tran 2025, unsupervised painful home sessions left more lasting pain or fatigue.",
+        "sources": [
+          "SRC-cavaliere-2023-bench-shoulder-pain#1",
+          "SRC-morgan-2025#6",
+          "SRC-tran-2025#3"
+        ]
+      }
+    },
+    "premise.loadManagement": {
+      "value": "Injury rates in lifting are relatively low and their risk factors not established, and no lift has been shown to be inherently riskier; in sport, emerging evidence makes rapid load increases beyond what a person is prepared for a major injury risk factor.",
+      "unit": "statement",
+      "kind": "evidence",
+      "rationale": "Reworded to what the evidence supports: lifting injury rates are low and risk factors unestablished (Keogh, Aasa, Tung); no lift is shown riskier per exposure; the IOC consensus on rapid load increases rests on team and endurance sports, so applying it to lifting is extrapolation.",
+      "sources": [
+        "SRC-keogh-2017#14",
+        "SRC-aasa-2017#3",
+        "SRC-tung-2024#4",
+        "SRC-keogh-2017#12",
+        "SRC-bengtsson-2018#1",
+        "SRC-soligard-2016#1",
+        "SRC-soligard-2016#2"
+      ],
+      "confidence": "low",
+      "brief": "§5 Injury-resilient",
+      "facts": [],
+      "dissent": {
+        "text": "Keogh and Winwood 2017 also name exercise selection, technique and body position as changing joint stress and injury risk, and most emergency-department weight-training injuries came from dropped weights (Kerr 2010).",
+        "sources": [
+          "SRC-keogh-2017#7",
+          "SRC-kerr-2010#2"
+        ]
+      }
+    },
+    "progression.belowToReduce": {
+      "value": 2,
+      "unit": "exposures",
+      "kind": "brief",
+      "rationale": "§9 reduces the load after sessions below the range 'in consecutive sessions'; two is the smallest consecutive count. Reps at a fixed load vary between days (minimal detectable change 3.2 reps), so one low session is not acted on; Helms et al. lower a load whose reps cannot be completed.",
+      "sources": [
+        "SRC-armes-2020#2",
+        "SRC-helms-2016#17"
+      ],
+      "confidence": "low",
+      "brief": "§9 Recalculate",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.buildBackSteps": {
+      "value": 1,
+      "unit": "grid steps",
+      "kind": "evidence",
+      "rationale": "Below a re-entry or pain ceiling each increase is the smallest step until the old load is reached: §5 and §9 ask for gradual, smallest-step progression, sudden load jumps are an injury risk (Norton), after pain load returns gradually (Cavaliere), and the IOC favours small increases (team sports).",
+      "sources": [
+        "SRC-soligard-2016#7",
+        "SRC-norton-2024-foundmyfitness#7",
+        "SRC-cavaliere-2023-bench-shoulder-pain#1",
+        "SRC-nippard-2020-layoff#3"
+      ],
+      "confidence": "low",
+      "brief": "§6 Recovery; §6 Injuries; §9 Recalculate",
+      "facts": [],
+      "dissent": {
+        "text": "Lost strength can return fast (faster gains in the first 5 weeks of retraining after a 10-week break; about half the break by Nippard), so larger steps may be safe; and the IOC load-injury evidence comes from team sports, not lifting, so citing it here is an extrapolation.",
+        "sources": [
+          "SRC-halonen-2024#1",
+          "SRC-nippard-2020-layoff#4",
+          "SRC-soligard-2016#1",
+          "SRC-impellizzeri-2020#3"
+        ]
+      }
+    },
+    "progression.calibrationAskAfterRuns": {
+      "value": 2,
+      "unit": "runs",
+      "kind": "engineering",
+      "rationale": "An exercise still without a working weight after two recalculations gets the 'find your working weight' question (§7: no history leaves the weight empty with a first-session instruction); after one run the user may simply not have trained it yet.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Starting weights",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.carry": {
+      "value": {
+        "distanceStepM": 5,
+        "durationStepSec": 5
+      },
+      "unit": "m, s",
+      "kind": "heuristic",
+      "rationale": "Heuristic, low confidence: no verified source sets carry steps. Overload can come from duration or volume, even slightly (ACSM 2026), and adding reps at a fixed load works when heavier loads are unavailable (Plotkin 2022), so carries add 5 m or 5 s per success, then load at the cap.",
+      "sources": [
+        "SRC-currier-2026#61",
+        "SRC-plotkin-2022#6"
+      ],
+      "confidence": "low",
+      "brief": "§6 Progression",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.durationStepSec": {
+      "value": 5,
+      "unit": "s",
+      "kind": "engineering",
+      "rationale": "A timed hold (duration type, for example a plank) adds 5 s once every set reaches the prescribed time, up to the exercise's database cap: a small step that keeps progress gradual and is easy to time mid-workout (R-04-082).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Progression",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.lighterToFollow": {
+      "value": 2,
+      "unit": "exposures",
+      "kind": "evidence",
+      "rationale": "A load lighter than prescribed is followed only when it happens in two exposures in a row. Reps at a fixed load vary between days (minimal detectable change 3.2 reps) and day-to-day performance varies widely, so one lighter session is normal variation; a repeat is the smallest confirmation.",
+      "sources": [
+        "SRC-armes-2020#2",
+        "SRC-feigenbaum-2026#1",
+        "SRC-helms-2016#6"
+      ],
+      "confidence": "low",
+      "brief": "§9 Recalculate",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.linear": {
+      "value": {
+        "stepsLowerBody": 1,
+        "stepsOther": 1,
+        "failsToReset": 2,
+        "resetBp": 9000,
+        "resetsToStall": 2
+      },
+      "unit": "steps, bp",
+      "kind": "evidence",
+      "rationale": "Beginners add the smallest step after each successful session: novices gain fast, and small increments worked as well as larger ones. Two fails in a row (one may be day-to-day noise) reset 10 %, about 4 reps easier; two resets propose double progression, Morgan's next step once linear gains stop.",
+      "sources": [
+        "SRC-morgan-2025#5",
+        "SRC-hostler-2001#2",
+        "SRC-helms-2020#10",
+        "SRC-armes-2020#2",
+        "SRC-nuzzo-2024#10"
+      ],
+      "confidence": "low",
+      "brief": "§6 Progression",
+      "facts": [],
+      "dissent": {
+        "text": "Morgan, a Pyramid co-author, adds about 10 lb a session on big compound lifts, and Hostler et al. saw hints that standard increments raise loads faster than micro-steps; Feigenbaum argues load should follow demonstrated performance, not a per-session novice schedule.",
+        "sources": [
+          "SRC-morgan-2025#5",
+          "SRC-hostler-2001#3",
+          "SRC-feigenbaum-2026#1"
+        ]
+      }
+    },
+    "progression.loadDownBp": {
+      "value": 9000,
+      "unit": "bp",
+      "kind": "evidence",
+      "rationale": "Two exposures below the range drop the load 10 % and at least one step. In Nuzzo's pooled reps-load data about 2 points of 1RM buy one rep, so 10 % lighter gives about 4 more reps, enough to land back in the range; a trial rule cut 4 % per missed rep (Helms 2018).",
+      "sources": [
+        "SRC-nuzzo-2024#9",
+        "SRC-nuzzo-2024#10",
+        "SRC-helms-2018#7",
+        "SRC-helms-2016#17"
+      ],
+      "confidence": "low",
+      "brief": "§9 Recalculate",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.loadUpSteps": {
+      "value": 1,
+      "unit": "grid steps",
+      "kind": "engineering",
+      "rationale": "§9 adds the smallest load step when every set reaches the top of the range at the target effort. One step of the exercise's own grid is that step, and no recalculation adds more than one step (R-05-065, R-06-055).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§9 Recalculate",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.minUsableShare": {
+      "value": 0.5,
+      "unit": "share of prescribed sets",
+      "kind": "engineering",
+      "rationale": "An exposure counts for a decision only when at least half its prescribed sets, rounded up, were evaluated at the anchor load; with fewer it is INCOMPLETE and kept as evidence only, since one set of three says little about whether every set reached the top.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§9 Recalculate",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.proposals": {
+      "value": {
+        "maxPlanPerRun": 1,
+        "maxTrackPerRun": 3,
+        "planSnoozeDays": 14,
+        "worsenShare": 0.2
+      },
+      "unit": "count, days, share",
+      "kind": "engineering",
+      "rationale": "Keeps the check-in short (§9): per run at most one plan proposal (pain, re-entry and safety items are always shown) and three other track proposals; a declined plan proposal waits 14 days unless new pain appears or the regressing share rises by 0.20.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§9 Check in",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.rangeChangeBufferReps": {
+      "value": 1,
+      "unit": "reps",
+      "kind": "engineering",
+      "rationale": "When an accepted stall proposal moves an exercise to a new rep range, its load is set for one rep above the new bottom, so the median set lands inside the range rather than on its floor (design example E6).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§9 Recalculate",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.repsCap": {
+      "value": {
+        "compound": 15,
+        "isolation": 15,
+        "smallIsolation": 30
+      },
+      "unit": "reps",
+      "kind": "evidence",
+      "rationale": "Growth is similar across 30-100 % 1RM near failure (ACSM 2026), but RIR calls are less accurate above 12 reps and 25-30-rep compound sets felt worse than 8-12 in a small trial; so 15 for compounds and large-muscle isolation, and 30 for small isolation, where 20-30 reps matched 6-10 on calves.",
+      "sources": [
+        "SRC-currier-2026#5",
+        "SRC-halperin-2022#7",
+        "SRC-ribeiro-2019#1",
+        "SRC-schoenfeld-2020-calf#1",
+        "SRC-nippard-2023-5levels#2"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Load and reps",
+      "facts": [],
+      "dissent": {
+        "text": "Trials in trained men found 20-35-rep sets across whole-body programmes built muscle about as well as 8-12 reps, so the 15-rep cap on compounds is a practical limit (comfort, effort accuracy), not a growth limit.",
+        "sources": [
+          "SRC-schoenfeld-2015-load#1",
+          "SRC-morton-2016#1"
+        ]
+      }
+    },
+    "progression.skip": {
+      "value": {
+        "streak": 2,
+        "snoozeDays": 21
+      },
+      "unit": "sessions, days",
+      "kind": "engineering",
+      "rationale": "§9: a repeatedly skipped exercise gets a question about why. Two consecutive plan sessions without it is the smallest 'repeatedly'; a declined question is snoozed for 21 days so the check-in stays short.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§9 Recalculate",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.stall": {
+      "value": {
+        "exposures": 3,
+        "exposuresLean": 4,
+        "minSpanDays": 14,
+        "repeatedReductions": [
+          2,
+          6
+        ],
+        "variationAfterWeeks": 12,
+        "snoozeExposures": 3
+      },
+      "unit": "exposures, days, weeks",
+      "kind": "heuristic",
+      "rationale": "Heuristic, low confidence: no verified source sets these counts. They read §9's 'several sessions': 3 exposures over 14+ days, as reps vary day to day; 4 if lean, as a deficit favours keeping over gaining muscle; 2 load drops in 6 flag fatigue; a variation after 12 weeks.",
+      "sources": [
+        "SRC-armes-2020#2",
+        "SRC-aragon-2026#4",
+        "SRC-helms-2020#4",
+        "SRC-nippard-2026-variation#1"
+      ],
+      "confidence": "low",
+      "brief": "§9 Recalculate",
+      "facts": [],
+      "dissent": {
+        "text": "Morgan, a Pyramid co-author, describes advanced lifters adding only a rep or two a month at 10-20 reps, so 3 exposures over 14 days without a gain may be normal slow progress for them rather than a stall.",
+        "sources": [
+          "SRC-morgan-2025#1",
+          "SRC-morgan-2025#3"
+        ]
+      }
+    },
+    "progression.stallRanking": {
+      "value": {
+        "fatigueHardExposures": 2,
+        "nearCapReps": 2,
+        "lowVolumePosition": 0.5
+      },
+      "unit": "exposures, reps, position",
+      "kind": "heuristic",
+      "rationale": "Heuristic, low confidence: no verified source sets these thresholds; their direction is sourced. High effort with stalled performance calls for less volume (Helms 2020); RIR is judged less accurately above 12 reps, so a range near its cap favours a variation; a stall at low volume, one more set.",
+      "sources": [
+        "SRC-helms-2020#4",
+        "SRC-halperin-2022#7",
+        "SRC-cavaliere-2026-db-upper#1",
+        "SRC-nippard-2023-5levels#4"
+      ],
+      "confidence": "low",
+      "brief": "§9 Recalculate",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.targetAfterLoadUp": {
+      "value": "lo",
+      "unit": "rule",
+      "kind": "brief",
+      "rationale": "After a load increase the target restarts at the bottom of the range: §9 resets it toward the bottom and §8's example restarts at 8. A trial raised the load whenever the top of the range was reached (Kassiano 2026); Cavaliere and Nippard then drop back to the bottom.",
+      "sources": [
+        "SRC-kassiano-2026-overload#1",
+        "SRC-cavaliere-2026-db-upper#1",
+        "SRC-nippard-2023-5levels#4"
+      ],
+      "confidence": "moderate",
+      "brief": "§9 Recalculate; §8 PROGRESS example",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.tickedAskAfter": {
+      "value": 2,
+      "unit": "exposures",
+      "kind": "engineering",
+      "rationale": "Sets ticked without typing log the routine's placeholders (target weight, range start, no RPE), which are weak evidence. They never raise a target or make a stall; after two such exposures in a row the user is asked whether the reps were real.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§9 Reconcile",
+      "facts": [
+        "H-APP-7"
+      ],
+      "dissent": null
+    },
+    "progression.topSet": {
+      "value": {
+        "e1rmWindow": 3,
+        "clampDownSteps": 2,
+        "clampUpSteps": 1
+      },
+      "unit": "exposures, steps",
+      "kind": "evidence",
+      "rationale": "The next top load is the median of the last 3 RPE-based e1RMs, at most 2 grid steps down or 1 up per run: performance varies day to day, so load follows what was shown, and load jumps add risk. Back-off loads follow the top load by the e1RM relation (PRO 2.9), so no share is set here.",
+      "sources": [
+        "SRC-feigenbaum-2026#1",
+        "SRC-norton-2024-foundmyfitness#7"
+      ],
+      "confidence": "low",
+      "brief": "§6 Progression",
+      "facts": [],
+      "dissent": {
+        "text": "Back-off loads differ by coach: Helms et al. set them 2-6% below the top set and repeat them until the target RPE returns (6-8% in volume blocks), while Norton keeps them much lighter and Androulakis-Korakakis 2021 used about 80% of a heavy single.",
+        "sources": [
+          "SRC-helms-2018-rpestop#4",
+          "SRC-helms-2018-rpestop#2",
+          "SRC-norton-2024-foundmyfitness#2",
+          "SRC-androulakis-korakakis-2021#1"
+        ]
+      }
+    },
+    "progression.typoBand": {
+      "value": {
+        "upSteps": 2,
+        "upBp": 13000,
+        "downBp": 5000
+      },
+      "unit": "steps, bp",
+      "kind": "engineering",
+      "rationale": "A logged set heavier than both two grid steps and 130 % of the reference load, or lighter than 50 % of it, is a probable typo (600 for 60). It is left out and asked about; the band still lets a lifter move up a step or two on their own.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Starting weights; §9 Recalculate",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.widenRir": {
+      "value": "rirMin",
+      "unit": "rule",
+      "kind": "engineering",
+      "rationale": "When a coarse load step widens the rep range (§6), the reps needed before the jump are computed at the target's harder end, its minimum RIR. That gives the smaller widened top, so the range is not stretched further than the shared e1RM relation requires.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Progression",
+      "facts": [],
+      "dissent": null
+    },
+    "reentry.ceilingMaxDays": {
+      "value": 28,
+      "unit": "days",
+      "kind": "evidence",
+      "rationale": "The pre-break load caps the build-back for 28 days after re-entry, and 28 days of use precede RETURN_TO_LEVEL (PRO 2.13). Lost strength returns fast: in about half the break (Nippard), within 2 weeks after short breaks (CSCCa/NSCA), faster early in retraining (Halonen 2024).",
+      "sources": [
+        "SRC-nippard-2020-layoff#4",
+        "SRC-caterisano-2019#4",
+        "SRC-halonen-2024#1"
+      ],
+      "confidence": "low",
+      "brief": "§6 Recovery",
+      "facts": [],
+      "dissent": {
+        "text": "After a 12-week break older men needed up to 8 weeks of retraining to regain their 1RM, so after long breaks the old load may still be ahead when the 28-day ceiling is cleared.",
+        "sources": [
+          "SRC-blocquiaux-2020#1"
+        ]
+      }
+    },
+    "rest.grid": {
+      "value": {
+        "segments": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            120,
+            5
+          ],
+          [
+            135,
+            300,
+            15
+          ]
+        ],
+        "max": 300
+      },
+      "unit": "s",
+      "kind": "platform",
+      "rationale": "Hevy's rest picker offers 0, 5-120 s in 5 s steps and 135-300 s in 15 s steps; an off-grid value shows as 'Off' and 300 s is the longest. Rests snap to this grid. Read from Hevy's web client; the phone display awaits the live check.",
+      "sources": [],
+      "confidence": "moderate",
+      "brief": "§6 Rest",
+      "facts": [
+        "H-APP-8"
+      ],
+      "dissent": null
+    },
+    "rest.ranges": {
+      "value": {
+        "compound": [
+          120,
+          180
+        ],
+        "heavyStrength": [
+          180,
+          300
+        ],
+        "isolation": [
+          60,
+          120
+        ]
+      },
+      "unit": "s",
+      "kind": "evidence",
+      "rationale": "§6: compounds 2-3 min, heavy strength 3-5, isolation 1-2 (also trunk, small isolation, carries). Growth gains little past 60-90 s (Singer 2024); trained lifters need over 2 min for maximal strength (Grgic 2018; Schoenfeld 2016); Helms: heavy work 3-5 min; Iversen 2021: shorter for small muscles.",
+      "sources": [
+        "SRC-singer-2024#1",
+        "SRC-grgic-2018-rest#1",
+        "SRC-schoenfeld-2016#1",
+        "SRC-iversen-2021#1",
+        "SRC-helms-2016#10"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Rest",
+      "facts": [
+        "H-APP-8"
+      ],
+      "dissent": {
+        "text": "ACSM 2026 found rest (under versus over 1 min) did not change strength and could not judge its effect on growth, so these ranges rest on narrower trials and reviews.",
+        "sources": [
+          "SRC-currier-2026#46",
+          "SRC-currier-2026#47"
+        ]
+      }
+    },
+    "rx.doubleCompound": {
+      "value": {
+        "beginner": [
+          8,
+          12
+        ],
+        "other": [
+          6,
+          10
+        ],
+        "rirBeginner": [
+          2,
+          3
+        ],
+        "rirOther": [
+          1,
+          2
+        ],
+        "restSec": [
+          150,
+          120
+        ],
+        "strengthMainRestSec": [
+          180,
+          180
+        ]
+      },
+      "unit": "reps, RIR, s",
+      "kind": "evidence",
+      "rationale": "Compounds: 8-12 reps for beginners, 6-10 for others; growth is similar across loads (ACSM 2026) and Helms prefers 6-12 to save time. RIR 2-3 for beginners, 1-2 otherwise; 2-3 RIR is enough effort (ACSM 2026). Rest 2-2.5 min (2 and 3 min differ trivially, Rosa 2023), 3 min on strength main lifts.",
+      "sources": [
+        "SRC-currier-2026#5",
+        "SRC-helms-2016#8",
+        "SRC-currier-2026#14",
+        "SRC-schoenfeld-2021-iusca#11",
+        "SRC-rosa-2023#1",
+        "SRC-grgic-2018-rest#1"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Load and reps, Effort, Rest",
+      "facts": [],
+      "dissent": {
+        "text": "Helms suggests main compound lifts mostly at 2-4 RIR, and Norton has compounds end 2-3 reps short, a little further from failure than 1-2.",
+        "sources": [
+          "SRC-helms-2016#9",
+          "SRC-norton-2024-foundmyfitness#6"
+        ]
+      }
+    },
+    "rx.doubleIsolation": {
+      "value": {
+        "reps": [
+          10,
+          15
+        ],
+        "rirBeginner": [
+          2,
+          3
+        ],
+        "rirOther": [
+          1,
+          2
+        ],
+        "rirFailureLowRisk": [
+          0,
+          2
+        ],
+        "restSec": [
+          90,
+          60
+        ]
+      },
+      "unit": "reps, RIR, s",
+      "kind": "evidence",
+      "rationale": "Isolation: 10-15 reps, above compounds as Norton advises. RIR 2-3 for beginners, 1-2 otherwise, 0-2 on failure-low-risk ones: Helms, Norton and Refalo keep failure for simple isolation work. Rest 60-90 s: shorter rests suit small muscles (Iversen 2021); little is gained past 90 s (Singer 2024).",
+      "sources": [
+        "SRC-norton-2025-ep17#6",
+        "SRC-norton-2025-ep17#1",
+        "SRC-helms-2015#4",
+        "SRC-refalo-2023#7",
+        "SRC-singer-2024#1",
+        "SRC-iversen-2021#1"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Load and reps, Effort, Rest",
+      "facts": [],
+      "dissent": {
+        "text": "Senna et al. found single-joint exercises lost reps with 1 min of rest versus 3-5 min, as multi-joint ones did, so short isolation rests may cost some volume.",
+        "sources": [
+          "SRC-senna-2011#1"
+        ]
+      }
+    },
+    "rx.doubleSmall": {
+      "value": {
+        "reps": [
+          12,
+          20
+        ],
+        "restSec": [
+          75,
+          60
+        ]
+      },
+      "unit": "reps, s",
+      "kind": "evidence",
+      "rationale": "Small isolation work: 12-20 reps (progression may widen toward 30); 20-30RM calf raises grew calves like 6-10RM (Schoenfeld 2020). RIR as isolation. Rest 60-75 s: shorter rests suit small muscles (Iversen 2021), and little is gained past 90 s (Singer 2024).",
+      "sources": [
+        "SRC-schoenfeld-2020-calf#1",
+        "SRC-plotkin-2022#1",
+        "SRC-iversen-2021#1",
+        "SRC-singer-2024#1"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Load and reps, Rest",
+      "facts": [],
+      "dissent": {
+        "text": "Reps-in-reserve calls are less accurate in sets above about 12 reps (Halperin 2022), so effort targets on 12-20-rep sets are rougher than on shorter sets.",
+        "sources": [
+          "SRC-halperin-2022#7"
+        ]
+      }
+    },
+    "rx.linear": {
+      "value": {
+        "repsStrength": 5,
+        "repsOther": 8,
+        "rir": [
+          2,
+          3
+        ],
+        "restSec": {
+          "reps5": [
+            180,
+            180
+          ],
+          "other": [
+            150,
+            120
+          ]
+        }
+      },
+      "unit": "reps, RIR, s (default, low)",
+      "kind": "evidence",
+      "rationale": "True beginners' main lifts: fixed 5 reps with a strength goal (about 81% 1RM at 2 RIR on Helms's chart), else 8. RIR 2-3 because novices misjudge effort and grow without near-failure sets. Rest 3 min at 5 reps (§6 heavy sets), else 2-2.5 min.",
+      "sources": [
+        "SRC-morgan-2025#5",
+        "SRC-helms-2016#12",
+        "SRC-helms-2016#14",
+        "SRC-schoenfeld-2021-iusca#11"
+      ],
+      "confidence": "low",
+      "brief": "§6 Progression",
+      "facts": [],
+      "dissent": {
+        "text": "For untrained lifters 60-120 s of rest appears enough to maximise strength gains (Grgic 2018), so 3 min at 5 reps may be more rest than beginners need.",
+        "sources": [
+          "SRC-grgic-2018-rest#2"
+        ]
+      }
+    },
+    "rx.topBackoff": {
+      "value": {
+        "top": [
+          3,
+          5
+        ],
+        "backoff": [
+          5,
+          6
+        ],
+        "topRir": [
+          1,
+          2
+        ],
+        "backoffRir": [
+          2,
+          3
+        ],
+        "restSec": [
+          180,
+          180
+        ]
+      },
+      "unit": "reps, RIR, s",
+      "kind": "evidence",
+      "rationale": "Intermediate and advanced strength goals: one top set of 3-5 at 1-2 RIR (81-88% of 1RM, ACSM's 80%+), then back-offs of 5-6 at 2-3 RIR. Norton describes this structure from his own coached training and Helms et al. studied it in powerlifters; the numbers are judgement. Rest 3 min (Helms 2016: 3-5).",
+      "sources": [
+        "SRC-norton-2024-foundmyfitness#2",
+        "SRC-helms-2018-rpestop#4",
+        "SRC-currier-2026#59",
+        "SRC-helms-2016#10"
+      ],
+      "confidence": "low",
+      "brief": "§6 Progression",
+      "facts": [],
+      "dissent": null
+    },
+    "rx.trunk": {
+      "value": {
+        "reps": [
+          10,
+          15
+        ],
+        "seconds": [
+          30,
+          45
+        ],
+        "rirBeginner": [
+          2,
+          3
+        ],
+        "rirOther": [
+          1,
+          2
+        ],
+        "restSec": [
+          60,
+          60
+        ]
+      },
+      "unit": "reps, s, RIR",
+      "kind": "heuristic",
+      "rationale": "Heuristic: no verified source tests reps, holds or rests for trunk exercises. Reps 10-15 apply the general finding that hard 5-30-rep sets grow muscle alike (Plotkin 2022) and RIR matches isolation work; the 60 s rest and 30-45 s holds are judgement.",
+      "sources": [
+        "SRC-plotkin-2022#1"
+      ],
+      "confidence": "low",
+      "brief": "§6 Load and reps, Effort, Rest",
+      "facts": [],
+      "dissent": {
+        "text": "Singer et al. suggest a small growth benefit from resting more than 60 s between sets, so 60 s rests on trunk work may cost a little.",
+        "sources": [
+          "SRC-singer-2024#1"
+        ]
+      }
+    },
+    "sets.main": {
+      "value": {
+        "beginner": 3,
+        "other": 4
+      },
+      "unit": "sets",
+      "kind": "evidence",
+      "rationale": "Main lifts get fixed sets: 3 for beginners, as in the 2-3 sets per session behind ACSM 2026's strength advice; 4 for others (with top-set loading, a top set plus back-offs, the structure Norton describes), inside the 3-5 working sets of Norton's power days. §6: fewer, heavier sets on main lifts.",
+      "sources": [
+        "SRC-currier-2026#39",
+        "SRC-norton-2016-phat#1",
+        "SRC-norton-2024-foundmyfitness#2"
+      ],
+      "confidence": "low",
+      "brief": "§6 Volume",
+      "facts": [],
+      "dissent": {
+        "text": "ACSM 2026 lists 2-3 sets per session for strength and, citing Pelland, describes diminishing returns beyond about 2-3 sets per exercise, so a fourth main-lift set adds little.",
+        "sources": [
+          "SRC-currier-2026#67"
+        ]
+      }
+    },
+    "sets.max": {
+      "value": {
+        "beginner": 4,
+        "other": 5
+      },
+      "unit": "sets / exercise",
+      "kind": "evidence",
+      "rationale": "Caps spread weekly sets over exercises and sessions: strength returns diminish past 2-3 sets per exercise (ACSM 2026), 4-6 sets were not clearly better than 2-3 (Krieger 2010), IUSCA caps a muscle near 10 sets a session, and untrained upper bodies grew alike from 1 or 3 sets (Iversen 2021).",
+      "sources": [
+        "SRC-currier-2026#67",
+        "SRC-krieger-2010#1",
+        "SRC-schoenfeld-2021-iusca#2",
+        "SRC-iversen-2021#20"
+      ],
+      "confidence": "low",
+      "brief": "§6 Volume",
+      "facts": [],
+      "dissent": {
+        "text": "Radaelli et al. found 5 sets per exercise beat 3 for some strength and arm-size gains over 6 months in men without weight-training experience, which argues against capping beginners at 4.",
+        "sources": [
+          "SRC-radaelli-2015#1"
+        ]
+      }
+    },
+    "sets.min": {
+      "value": 2,
+      "unit": "sets / exercise",
+      "kind": "evidence",
+      "rationale": "ACSM 2026 advises at least 2 sets per exercise: one set beats none and two beat one, for strength and size. Multiple sets gave about 40% larger growth effects than single sets in trained and untrained people (Krieger 2010).",
+      "sources": [
+        "SRC-currier-2026#6",
+        "SRC-krieger-2010#1"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Volume",
+      "facts": [],
+      "dissent": {
+        "text": "In untrained people over a first short period, single sets gave strength gains similar to multiple sets (Wolfe 2004), so one set per exercise could suffice early on.",
+        "sources": [
+          "SRC-wolfe-2004#1"
+        ]
+      }
+    },
+    "sets.perfVolumeStart": {
+      "value": 3,
+      "unit": "sets",
+      "kind": "evidence",
+      "rationale": "The performance focus's second, lighter exposure of the lift starts at 3 sets, within the 2-3 sets per session of ACSM 2026's strength advice; the extra weekly session adds practice, and strength gains rise with frequency (Pelland 2026).",
+      "sources": [
+        "SRC-currier-2026#39",
+        "SRC-pelland-2026#4"
+      ],
+      "confidence": "low",
+      "brief": "§6 Focus",
+      "facts": [],
+      "dissent": {
+        "text": "With weekly volume equated, Grgic 2018 found no effect of frequency on strength, so the second exposure may help mainly by adding volume.",
+        "sources": [
+          "SRC-grgic-2018-frequency#2"
+        ]
+      }
+    },
+    "signals.adherence": {
+      "value": {
+        "threshold": 0.75,
+        "minMissed": 2
+      },
+      "unit": "share, sessions",
+      "kind": "heuristic",
+      "rationale": "Heuristic, low confidence: no verified source sets an adherence threshold. Adherence comes first and plans should fit real life (ACSM 2026; Helms), so fewer days are proposed when under 75 % of expected sessions were done in the window, with at least 2 missed.",
+      "sources": [
+        "SRC-currier-2026#30",
+        "SRC-helms-2015-pyramid#1",
+        "SRC-helms-2020#2"
+      ],
+      "confidence": "low",
+      "brief": "§9 Across the plan",
+      "facts": [],
+      "dissent": null
+    },
+    "signals.broadDrop": {
+      "value": {
+        "minEligible": 3,
+        "regressingShareBp": 5000,
+        "e1rmBp": 9500,
+        "minWorkouts": 2
+      },
+      "unit": "tracks, bp",
+      "kind": "evidence",
+      "rationale": "A broad drop needs 3+ tracks with history, half regressing (e1RM under 95 % of their recent median), across 2+ workouts. Sustained performance loss is the only reliable overtraining marker (Grandou 2020). 5 % is about one 1RM retest CV (4.2 %): one track can drop by noise, several guard against it.",
+      "sources": [
+        "SRC-grandou-2020#1",
+        "SRC-grgic-2020#1",
+        "SRC-rogerson-2024#2"
+      ],
+      "confidence": "low",
+      "brief": "§9 Across the plan",
+      "facts": [],
+      "dissent": {
+        "text": "In a small knee-extension study, reps at a fixed load had to change by over about 3 between days (about 7 % of e1RM) to exceed noise, and RIR calls miss by about 1 rep (Halperin 2022), so one track can drop 5 % by noise alone.",
+        "sources": [
+          "SRC-armes-2020#2",
+          "SRC-halperin-2022#4"
+        ]
+      }
+    },
+    "signals.planSessionOverlap": {
+      "value": 0.5,
+      "unit": "share (Jaccard)",
+      "kind": "engineering",
+      "rationale": "A workout started outside the plan's routines still counts as a plan session when its templates overlap a session's by at least half (Jaccard), so a session logged from scratch is not counted as missed (§9: match by routine_id, then by exercise).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§9 Sync",
+      "facts": [],
+      "dissent": null
+    },
+    "signals.stalledShareForEasyWeek": {
+      "value": 0.4,
+      "unit": "share",
+      "kind": "engineering",
+      "rationale": "When at least 40 % of active tracks are stalled at once, the stalls point to accumulated fatigue rather than to single exercises, so the plan-level easy-week proposal replaces separate per-exercise set cuts (§6 Recovery: fatigue signals call for an easy week).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§9 Across the plan; §6 Recovery",
+      "facts": [],
+      "dissent": null
+    },
+    "signals.timeCap": {
+      "value": {
+        "overBp": 11000,
+        "share": 0.5,
+        "lastSessions": 6,
+        "minSessions": 3,
+        "ignoreOverFactor": 3
+      },
+      "unit": "bp, share",
+      "kind": "engineering",
+      "rationale": "Shorter sessions are proposed when at least half of the last 6 plan sessions (3 needed) ran more than 10 % over the cap; sessions over 3 times the cap are ignored as a timer left running. The time cap is a hard constraint (§6 Time budget).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§9 Across the plan; §6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
+    "signals.volumeUp": {
+      "value": {
+        "adherence": 0.9,
+        "maxRegressing": 0.1,
+        "minProgress": 0.5,
+        "cooldownDays": 21
+      },
+      "unit": "shares, days",
+      "kind": "engineering",
+      "rationale": "§9 adds focus volume for a mass goal only when training goes well and recovery is good: adherence of at least 90 %, at most 10 % of tracks regressing, at least half progressing, recovery reported good, and no volume change in the last 21 days.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§9 Across the plan",
+      "facts": [],
+      "dissent": null
+    },
+    "signals.window": {
+      "value": {
+        "days": 28,
+        "minAgeDays": 14
+      },
+      "unit": "days",
+      "kind": "engineering",
+      "rationale": "Plan-level signals read the 28 days before the run (about four weeks of sessions, with no calendar-week or time-zone edges) and need 14 days since the plan was first applied, so a new plan is not judged on a handful of sessions.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§9 Across the plan",
+      "facts": [],
+      "dissent": null
+    },
+    "split.kinds": {
+      "value": {
+        "FB": {
+          "anchors": [
+            "knee",
+            "hip",
+            "push",
+            "pull"
+          ],
+          "muscles": "all"
+        },
+        "U": {
+          "anchors": [
+            "push",
+            "pull"
+          ],
+          "muscles": [
+            "chest",
+            "front_delts",
+            "side_delts",
+            "rear_delts",
+            "lats",
+            "upper_back",
+            "traps",
+            "biceps",
+            "triceps",
+            "forearms",
+            "neck",
+            "abs",
+            "erectors"
+          ]
+        },
+        "L": {
+          "anchors": [
+            "knee",
+            "hip"
+          ],
+          "muscles": [
+            "glutes",
+            "abductors",
+            "adductors",
+            "quads",
+            "hamstrings",
+            "calves",
+            "abs",
+            "erectors"
+          ]
+        },
+        "PUSH": {
+          "anchors": [
+            "push"
+          ],
+          "muscles": [
+            "chest",
+            "front_delts",
+            "side_delts",
+            "triceps",
+            "abs"
+          ]
+        },
+        "PULL": {
+          "anchors": [
+            "pull"
+          ],
+          "muscles": [
+            "lats",
+            "upper_back",
+            "rear_delts",
+            "biceps",
+            "traps",
+            "forearms",
+            "neck",
+            "abs"
+          ]
+        },
+        "LEGS": {
+          "anchors": [
+            "knee",
+            "hip"
+          ],
+          "muscles": [
+            "glutes",
+            "abductors",
+            "adductors",
+            "quads",
+            "hamstrings",
+            "calves",
+            "abs",
+            "erectors"
+          ]
+        }
+      },
+      "unit": "—",
+      "kind": "engineering",
+      "rationale": "Kinds name their anchors and the muscles they may train (GEN 2.3): FB all; U upper-body and trunk; L and LEGS lower-body and trunk; PUSH pressing muscles and abs; PULL pulling muscles and abs, plus traps, forearms and neck so each muscle has a home in a push/pull/legs week (as GEN 2.3 lists them).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Questionnaire",
+      "facts": [],
+      "dissent": null
+    },
+    "split.maxSessions": {
+      "value": {
+        "default": 6,
+        "full_body": 7
+      },
+      "unit": "sessions",
+      "kind": "engineering",
+      "rationale": "Plans keep at least one rest day by default, so a seventh training day is capped (DAYS_CAPPED); the full_body plan type may use all seven because every session is a complete, interchangeable workout (GEN 2.3).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Questionnaire",
+      "facts": [],
+      "dissent": null
+    },
+    "split.table": {
+      "value": {
+        "balanced": {
+          "reliable": {
+            "1": [
+              "FB"
+            ],
+            "2": [
+              "FB",
+              "FB"
+            ],
+            "3": [
+              "FB",
+              "FB",
+              "FB"
+            ],
+            "4": [
+              "U",
+              "L",
+              "U",
+              "L"
+            ],
+            "5": [
+              "U",
+              "L",
+              "PUSH",
+              "PULL",
+              "LEGS"
+            ],
+            "6": [
+              "PUSH",
+              "PULL",
+              "LEGS",
+              "PUSH",
+              "PULL",
+              "LEGS"
+            ],
+            "7": [
+              "PUSH",
+              "PULL",
+              "LEGS",
+              "PUSH",
+              "PULL",
+              "LEGS"
+            ]
+          },
+          "unreliable": {
+            "1": [
+              "FB"
+            ],
+            "2": [
+              "FB",
+              "FB"
+            ],
+            "3": [
+              "FB",
+              "FB",
+              "FB"
+            ],
+            "4": [
+              "FB",
+              "FB",
+              "FB",
+              "FB"
+            ],
+            "5": [
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB"
+            ],
+            "6": [
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB"
+            ],
+            "7": [
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB"
+            ]
+          }
+        },
+        "full_body": {
+          "reliable": {
+            "1": [
+              "FB"
+            ],
+            "2": [
+              "FB",
+              "FB"
+            ],
+            "3": [
+              "FB",
+              "FB",
+              "FB"
+            ],
+            "4": [
+              "FB",
+              "FB",
+              "FB",
+              "FB"
+            ],
+            "5": [
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB"
+            ],
+            "6": [
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB"
+            ],
+            "7": [
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB"
+            ]
+          },
+          "unreliable": {
+            "1": [
+              "FB"
+            ],
+            "2": [
+              "FB",
+              "FB"
+            ],
+            "3": [
+              "FB",
+              "FB",
+              "FB"
+            ],
+            "4": [
+              "FB",
+              "FB",
+              "FB",
+              "FB"
+            ],
+            "5": [
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB"
+            ],
+            "6": [
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB"
+            ],
+            "7": [
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB",
+              "FB"
+            ]
+          }
+        },
+        "upper_lower": {
+          "reliable": {
+            "1": [
+              "FB"
+            ],
+            "2": [
+              "U",
+              "L"
+            ],
+            "3": [
+              "U",
+              "L",
+              "U"
+            ],
+            "4": [
+              "U",
+              "L",
+              "U",
+              "L"
+            ],
+            "5": [
+              "U",
+              "L",
+              "U",
+              "L",
+              "U"
+            ],
+            "6": [
+              "U",
+              "L",
+              "U",
+              "L",
+              "U",
+              "L"
+            ],
+            "7": [
+              "U",
+              "L",
+              "U",
+              "L",
+              "U",
+              "L"
+            ]
+          },
+          "unreliable": {
+            "1": [
+              "FB"
+            ],
+            "2": [
+              "U",
+              "L"
+            ],
+            "3": [
+              "U",
+              "L",
+              "U"
+            ],
+            "4": [
+              "U",
+              "L",
+              "U",
+              "L"
+            ],
+            "5": [
+              "U",
+              "L",
+              "U",
+              "L",
+              "U"
+            ],
+            "6": [
+              "U",
+              "L",
+              "U",
+              "L",
+              "U",
+              "L"
+            ],
+            "7": [
+              "U",
+              "L",
+              "U",
+              "L",
+              "U",
+              "L"
+            ]
+          }
+        },
+        "push_pull_legs": {
+          "reliable": {
+            "1": [
+              "FB"
+            ],
+            "2": [
+              "FB",
+              "FB"
+            ],
+            "3": [
+              "PUSH",
+              "PULL",
+              "LEGS"
+            ],
+            "4": [
+              "PUSH",
+              "PULL",
+              "LEGS",
+              "FB"
+            ],
+            "5": [
+              "PUSH",
+              "PULL",
+              "LEGS",
+              "U",
+              "L"
+            ],
+            "6": [
+              "PUSH",
+              "PULL",
+              "LEGS",
+              "PUSH",
+              "PULL",
+              "LEGS"
+            ],
+            "7": [
+              "PUSH",
+              "PULL",
+              "LEGS",
+              "PUSH",
+              "PULL",
+              "LEGS"
+            ]
+          },
+          "unreliable": {
+            "1": [
+              "FB"
+            ],
+            "2": [
+              "FB",
+              "FB"
+            ],
+            "3": [
+              "PUSH",
+              "PULL",
+              "LEGS"
+            ],
+            "4": [
+              "PUSH",
+              "PULL",
+              "LEGS",
+              "FB"
+            ],
+            "5": [
+              "PUSH",
+              "PULL",
+              "LEGS",
+              "U",
+              "L"
+            ],
+            "6": [
+              "PUSH",
+              "PULL",
+              "LEGS",
+              "PUSH",
+              "PULL",
+              "LEGS"
+            ],
+            "7": [
+              "PUSH",
+              "PULL",
+              "LEGS",
+              "PUSH",
+              "PULL",
+              "LEGS"
+            ]
+          }
+        }
+      },
+      "unit": "session kinds",
+      "kind": "engineering",
+      "rationale": "A documented split per plan type and day count (GEN 2.3, R-07-048). Balanced: full body to 3 days, upper/lower (4), upper/lower plus push/pull/legs (5), push/pull/legs twice (6-7); full body on unreliable schedules; misfits take the nearest fit. Routine type did not change gains (Ramos-Campo 2024).",
+      "sources": [
+        "SRC-ramos-campo-2024#1"
+      ],
+      "confidence": null,
+      "brief": "§7 Questionnaire",
+      "facts": [],
+      "dissent": null
+    },
+    "startingLoad.defaultGrids": {
+      "value": {
+        "barbell": {
+          "kg": {
+            "min": 20,
+            "step": 2.5
+          },
+          "lb": {
+            "min": 45,
+            "step": 5
+          }
+        },
+        "ez_bar": {
+          "kg": {
+            "min": 10,
+            "step": 2.5
+          },
+          "lb": {
+            "min": 25,
+            "step": 5
+          }
+        },
+        "plate_loaded": {
+          "kg": {
+            "min": 0,
+            "step": 2.5
+          },
+          "lb": {
+            "min": 0,
+            "step": 5
+          }
+        },
+        "dumbbell": {
+          "kg": [
+            2.5,
+            5,
+            7.5,
+            10,
+            12.5,
+            15,
+            17.5,
+            20,
+            22.5,
+            25,
+            27.5,
+            30,
+            32.5,
+            35,
+            37.5,
+            40,
+            42.5,
+            45,
+            47.5,
+            50
+          ],
+          "lb": [
+            5,
+            10,
+            15,
+            20,
+            25,
+            30,
+            35,
+            40,
+            45,
+            50,
+            55,
+            60,
+            65,
+            70,
+            75,
+            80,
+            85,
+            90,
+            95,
+            100,
+            105,
+            110,
+            115,
+            120
+          ]
+        },
+        "kettlebell": {
+          "kg": [
+            4,
+            6,
+            8,
+            12,
+            16,
+            20,
+            24,
+            28,
+            32
+          ],
+          "lb": [
+            10,
+            15,
+            20,
+            25,
+            30,
+            35,
+            40,
+            45,
+            50,
+            53,
+            62,
+            70
+          ]
+        },
+        "machine": {
+          "kg": {
+            "min": 5,
+            "step": 5
+          },
+          "lb": {
+            "min": 10,
+            "step": 10
+          }
+        },
+        "added_load": {
+          "kg": {
+            "min": 0,
+            "step": 1.25
+          },
+          "lb": {
+            "min": 0,
+            "step": 2.5
+          }
+        },
+        "assistance": {
+          "kg": {
+            "min": 0,
+            "step": 5
+          },
+          "lb": {
+            "min": 0,
+            "step": 10
+          }
+        },
+        "plate_held": {
+          "kg": [
+            1.25,
+            2.5,
+            5,
+            10,
+            15,
+            20,
+            25
+          ],
+          "lb": [
+            2.5,
+            5,
+            10,
+            25,
+            35,
+            45
+          ]
+        }
+      },
+      "unit": "display unit",
+      "kind": "engineering",
+      "rationale": "Used only when the interview gives no equipment steps: coarse common steps per load class in kg and lb, so rounding down lands on a load most gyms can set up. Dumbbells, kettlebells and held plates are lists of common sizes.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 question 9; §7 Starting weights",
+      "facts": [],
+      "dissent": null
+    },
+    "startingLoad.gapKnots": {
+      "value": [
+        [
+          21,
+          0
+        ],
+        [
+          56,
+          0.1
+        ],
+        [
+          182,
+          0.2
+        ],
+        [
+          365,
+          0.3
+        ]
+      ],
+      "unit": "days, fraction",
+      "kind": "evidence",
+      "rationale": "Strength holds ~3 weeks, then losses grow with the break (reviews): 1-4% past a week off, 6-9% at 4 weeks, 14.5% over ~7 weeks (athletes), 8-14% at 31 weeks. Knots sit in that spread to 8 weeks, plus a 5-10% calibration margin, above it later (§6). Knots 1 and 3 also set STR's window and confidence.",
+      "sources": [
+        "SRC-mcmaster-2013#1",
+        "SRC-bosquet-2013#2",
+        "SRC-travis-2020#3",
+        "SRC-izquierdo-2007#1",
+        "SRC-mcmaster-2013#2",
+        "SRC-lemmer-2000#1"
+      ],
+      "confidence": "moderate",
+      "brief": "§7 Starting weights; §6 Recovery",
+      "facts": [],
+      "dissent": {
+        "text": "Untrained men who stopped after 8 weeks of training lost 22.6% of half-squat 1RM over 8 weeks off, about twice this curve's 10% at 56 days; recreationally trained men showed no significant 1RM loss after 6 weeks off.",
+        "sources": [
+          "SRC-tavares-2017#1",
+          "SRC-kraemer-2002#1"
+        ]
+      }
+    },
+    "startingLoad.hold": {
+      "value": {
+        "fraction": 0.75,
+        "stepSec": 5,
+        "maxSec": 900,
+        "provingFraction": 0.9
+      },
+      "unit": "fraction, s",
+      "kind": "engineering",
+      "rationale": "Holds start at 75% of the recent best, in 5 s steps, at most 900 s (the validity bound for a logged hold); a carry load counts as proven when carried at least 90% of the prescribed distance or time.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Starting weights",
+      "facts": [],
+      "dissent": null
+    },
+    "startingLoad.jumpCap": {
+      "value": 1.1,
+      "unit": "ratio",
+      "kind": "evidence",
+      "rationale": "Never start more than 10% above the heaviest load lifted in the sessions used: this caps extrapolation from light, high-rep sets, whose reps at a %1RM vary most between people (SD 1.9 reps at 90% 1RM, 4.4 at 60%), and matches the largest load step (2-10%) of the AHA progression rule.",
+      "sources": [
+        "SRC-paluch-2024#3",
+        "SRC-nuzzo-2024#2"
+      ],
+      "confidence": "low",
+      "brief": "§7 Starting weights",
+      "facts": [],
+      "dissent": {
+        "text": "ICFSR 2025 raises supervised older adults from 50% to 70-80% of 1RM within 2-3 weeks, steps above 10%, so the cap may be tighter than needed under supervision.",
+        "sources": [
+          "SRC-izquierdo-2025#2"
+        ]
+      }
+    },
+    "startingLoad.lbPerKg": {
+      "value": 2.20462,
+      "unit": "lb per kg",
+      "kind": "platform",
+      "rationale": "Hevy's web app stores pounds as lb / 2.20462 unrounded and shows kg × 2.20462 to two decimals, so pound loads display as round pounds (§7). The exact factor 1 / 0.45359237 displays the same values; the live check compares them.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Starting weights",
+      "facts": [
+        "H-LM-2"
+      ],
+      "dissent": null
+    },
+    "startingLoad.limits": {
+      "value": {
+        "maxRepsForLoad": 30,
+        "maxRepsForCapacity": 100,
+        "maxPlausibleLoadKg": 1000
+      },
+      "unit": "reps, kg",
+      "kind": "engineering",
+      "rationale": "Validity bounds for logged sets: §6 prescribes at most 30 reps and longer sets say little about load; 100 reps bounds reps-only capacity; loads above 1000 kg are gross typos. Sets outside these bounds are not used.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Load and reps; §7 Starting weights",
+      "facts": [],
+      "dissent": null
+    },
+    "startingLoad.margins": {
+      "value": {
+        "calibration": 0.05,
+        "calibrationCautious": 0.1,
+        "related": 0.15,
+        "reported": 0.1,
+        "variant": 0
+      },
+      "unit": "fraction",
+      "kind": "evidence",
+      "rationale": "§7: start slightly low; week 1 is calibration. 5% is about 2 reps, inside the spread of reps at a %1RM. 10% for beginners, returning or unknown (ACSM: inexperience keeps loads low in some groups). Related 15%, recalled 10% and variants 0 are judgement; rep curves differ by exercise.",
+      "sources": [
+        "SRC-helms-2018#5",
+        "SRC-nuzzo-2024#2",
+        "SRC-currier-2026#62",
+        "SRC-nuzzo-2024#8"
+      ],
+      "confidence": "low",
+      "brief": "§7 Starting weights",
+      "facts": [],
+      "dissent": {
+        "text": "Some guidance starts far lower: a new programme at 40-60% of 1RM (AHA), and after a layoff at about 50-60% of the old 1RM for 1-2 weeks (Nippard).",
+        "sources": [
+          "SRC-paluch-2024#3",
+          "SRC-nippard-2020-layoff#3"
+        ]
+      }
+    },
+    "startingLoad.maxGapDiscount": {
+      "value": 0.4,
+      "unit": "fraction",
+      "kind": "heuristic",
+      "rationale": "Heuristic: no verified source sets this cap. It bounds the stacked gap and age factors (0.30 × 1.5 = 0.45); reported losses stay well below it (8-14% after 31 weeks off, 22.6% after 8 weeks in novices), and strength stays above untrained levels for long periods.",
+      "sources": [
+        "SRC-lemmer-2000#1",
+        "SRC-tavares-2017#1",
+        "SRC-mujika-2000-part2#1"
+      ],
+      "confidence": "low",
+      "brief": "§7 Starting weights; §6 Recovery",
+      "facts": [],
+      "dissent": null
+    },
+    "startingLoad.olderAdult": {
+      "value": {
+        "age": 65,
+        "factor": 1.5
+      },
+      "unit": "years, factor",
+      "kind": "evidence",
+      "rationale": "Detraining losses are larger over 65 (meta-analysis). In one study adults aged 65-75 lost 14% of 1RM after 31 weeks off versus 8% in young adults (about 1.75×), so from 65 the gap discount is × 1.5, below that ratio; §10 asks for extra care with older beginners.",
+      "sources": [
+        "SRC-bosquet-2013#3",
+        "SRC-lemmer-2000#1"
+      ],
+      "confidence": "low",
+      "brief": "§7 Starting weights; §10 Safety",
+      "facts": [],
+      "dissent": {
+        "text": "In the same study both age groups kept their gains equally well through 12 weeks off; the age gap appeared only between weeks 12 and 31. Older men lost 5-15% after 12 weeks off in another trial, below the 18% discount this factor gives at 84 days.",
+        "sources": [
+          "SRC-lemmer-2000#1",
+          "SRC-blocquiaux-2020#1"
+        ]
+      }
+    },
+    "startingLoad.patternActive": {
+      "value": {
+        "days": 21,
+        "factor": 0.5
+      },
+      "unit": "days, factor",
+      "kind": "heuristic",
+      "rationale": "Heuristic: no verified source sets the factor. Reduced training keeps strength, and in non-advanced lifters training effects carry over broadly, so a lift whose movement pattern was trained in the last 21 days (strength holds about 3 weeks) gets half the gap discount.",
+      "sources": [
+        "SRC-tavares-2017#1",
+        "SRC-currier-2026#70",
+        "SRC-mcmaster-2013#1"
+      ],
+      "confidence": "low",
+      "brief": "§7 Starting weights; §6 Recovery",
+      "facts": [],
+      "dissent": {
+        "text": "Strength gains follow specificity (bilateral vs unilateral; train the exercise you want to be stronger in), so a related exercise may keep less than half.",
+        "sources": [
+          "SRC-kassiano-2025-unilateral#2",
+          "SRC-haugen-2023#4"
+        ]
+      }
+    },
+    "startingLoad.reliableRepsMax": {
+      "value": 12,
+      "unit": "reps",
+      "kind": "evidence",
+      "rationale": "§7 treats sets above about 12 reps as less reliable. Reps-to-failure calls are far less accurate above 12 reps (meta-regression slope 0.47 vs 0.06), and 1RM equations are more accurate under about 10 reps (Mayhew 2008; Reynolds 2006), so a best set prefers 12 reps or fewer.",
+      "sources": [
+        "SRC-halperin-2022#5",
+        "SRC-mayhew-2008#1",
+        "SRC-reynolds-2006#2"
+      ],
+      "confidence": "moderate",
+      "brief": "§7 Starting weights",
+      "facts": [],
+      "dissent": {
+        "text": "1RM-prediction studies put the cut at 10 reps: no more than 10 reps should feed a 1RM equation, and predictions were more accurate under 10 reps.",
+        "sources": [
+          "SRC-reynolds-2006#2",
+          "SRC-mayhew-2008#1"
+        ]
+      }
+    },
+    "startingLoad.returningAfterDays": {
+      "value": 42,
+      "unit": "days",
+      "kind": "evidence",
+      "rationale": "Strength holds about 3 weeks off, then decays faster over 5-16 weeks; 4 weeks off cost 6-9% in one trial, 6 weeks none significant in another. Six weeks without any workout marks the lifter as returning (§7 question 1): beginner volume band, conservative effort, 10% calibration margin.",
+      "sources": [
+        "SRC-mcmaster-2013#1",
+        "SRC-izquierdo-2007#1",
+        "SRC-kraemer-2002#1"
+      ],
+      "confidence": "low",
+      "brief": "§7 question 1; §6 Recovery",
+      "facts": [],
+      "dissent": {
+        "text": "A strength-coach consensus applies its return-to-training limits after 2 or more weeks of inactivity (collegiate athletes).",
+        "sources": [
+          "SRC-caterisano-2019#1",
+          "SRC-caterisano-2019#2"
+        ]
+      }
+    },
+    "startingLoad.rir": {
+      "value": {
+        "failureSet": 0,
+        "beforeDropset": 0,
+        "repsHeld": 1,
+        "noEvidence": 0,
+        "evidenceMinRpe": 7
+      },
+      "unit": "RIR, RPE",
+      "kind": "evidence",
+      "rationale": "Failure and the set before a drop set (drops start at failure) are 0 RIR. Failure cuts later reps, so a set matched by a later same-load set earns 1 (judgement). Sets end short of failure: unknown effort as 0 only underestimates. RPE 7+ is effort: 1 and 3 RIR calls were accurate (Refalo 2024).",
+      "sources": [
+        "SRC-zourdos-2016#3",
+        "SRC-iversen-2021#4",
+        "SRC-refalo-2024#2",
+        "SRC-armes-2020#1",
+        "SRC-halperin-2022#4",
+        "SRC-barbosanetto-2021#1",
+        "SRC-helms-2016#16",
+        "SRC-refalo-2024-accuracy#2"
+      ],
+      "confidence": "low",
+      "brief": "§7 Starting weights",
+      "facts": [
+        "H-RD-10"
+      ],
+      "dissent": {
+        "text": "Calls far from failure miss in long sets: at a called RPE 7 in squat sets of about 16 reps, lifters had about 4 more reps left than called (Zourdos 2021), so RPE 7 is weak evidence of effort in long sets.",
+        "sources": [
+          "SRC-zourdos-2021#4"
+        ]
+      }
+    },
+    "startingLoad.sameLoadToleranceKg": {
+      "value": 0.01,
+      "unit": "kg",
+      "kind": "engineering",
+      "rationale": "Two logged sets are the same load when within 0.01 kg: the same number typed twice. This absorbs float noise from pound loads, which are stored as unrounded kg (lb / 2.20462).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Starting weights",
+      "facts": [
+        "H-LM-2"
+      ],
+      "dissent": null
+    },
+    "startingLoad.staleAfterDays": {
+      "value": 730,
+      "unit": "days",
+      "kind": "engineering",
+      "rationale": "History older than 2 years counts as none: the gap discount is flat at 30% from 1 year, and beyond 2 years the exercise has no own estimate (a related lift, or a first-session 'find your working weight' instead).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Starting weights",
+      "facts": [],
+      "dissent": null
+    },
+    "startingLoad.typoRatio": {
+      "value": 2,
+      "unit": "ratio",
+      "kind": "engineering",
+      "rationale": "Guards against typos: a session scoring under half the lower median of the lifter's other sessions (8 kg for 80), or a lone session's top set over 2× its next-best set (an extra digit), is set aside and listed; capacities and holds use it upward too, loads use startingLoad.unitSlipRatio.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Starting weights",
+      "facts": [],
+      "dissent": null
+    },
+    "startingLoad.typoReference": {
+      "value": {
+        "days": 365,
+        "sessions": 6
+      },
+      "unit": "days, sessions",
+      "kind": "engineering",
+      "rationale": "The typo guard's reference is the exercise's newest 6 sessions within 365 days, enough for a majority when the 84-day window holds only one or two sessions.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Starting weights",
+      "facts": [],
+      "dissent": null
+    },
+    "startingLoad.unitSlipRatio": {
+      "value": 1.6,
+      "unit": "ratio",
+      "kind": "engineering",
+      "rationale": "Pounds logged as kilograms make a set 2.20462× too heavy. A set scoring over 1.6× the lower median of the lifter's other sessions, brought to its day by the gap curve, is set aside and the user asked: it catches that slip on any day up to about 27% below the expected level (STR 2.6).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Starting weights",
+      "facts": [
+        "H-LM-2"
+      ],
+      "dissent": null
+    },
+    "startingLoad.unitVote": {
+      "value": {
+        "kgGrid": 0.25,
+        "kgTol": 0.005,
+        "lbGrid": 0.5,
+        "lbTol": 0.02,
+        "minVotes": 2,
+        "minShare": 0.8
+      },
+      "unit": "kg, lb, share",
+      "kind": "engineering",
+      "rationale": "Hevy lets each exercise use its own unit, but the API shows only the account's. A logged load votes kg within 0.005 kg of a 0.25 kg step and lb within 0.02 lb of a 0.5 lb step; a unit needs 2+ votes and 80% of them.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Starting weights",
+      "facts": [
+        "H-LM-2",
+        "H-RD-1"
+      ],
+      "dissent": null
+    },
+    "startingLoad.weekOne": {
+      "value": {
+        "minRir": 1,
+        "defaultTargetRir": 2,
+        "fitAboveMarginReps": 2,
+        "largeRoundingLoss": 0.1
+      },
+      "unit": "RIR, reps, fraction",
+      "kind": "evidence",
+      "rationale": "A load from an estimate never targets failure in week 1: failure suits simple, low-risk work and is avoided while adapting (§6 Effort). The default target is 2 RIR, inside 2-4 RIR for main lifts. Flag thresholds (build choices): expected reps over 2 above the range; rounding loss over 10%.",
+      "sources": [
+        "SRC-refalo-2023#7",
+        "SRC-norton-2016-phat#2",
+        "SRC-helms-2016#9"
+      ],
+      "confidence": "low",
+      "brief": "§7 Starting weights; §6 Effort",
+      "facts": [],
+      "dissent": {
+        "text": "Norton suggests most lifters take a set to true failure at some point, with a spotter, to learn what failure is.",
+        "sources": [
+          "SRC-norton-2024-foundmyfitness#5"
+        ]
+      }
+    },
+    "startingLoad.window": {
+      "value": {
+        "days": 84,
+        "sessions": 3
+      },
+      "unit": "days, sessions",
+      "kind": "engineering",
+      "rationale": "Recent sessions count most: the estimate takes the newest 3 sessions within 84 days of the latest, the fewest that let a median ignore one bad session, and stops at a break of more than 21 days (the first gap knot), so pre-break sessions never mix with a return session (STR 2.6 E1).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§7 Starting weights",
+      "facts": [],
+      "dissent": null
+    },
+    "strength.mainLiftsPerWeek": {
+      "value": {
+        "squat": 2,
+        "deadlift": 1,
+        "bench_press": 2,
+        "overhead_press": 1
+      },
+      "unit": "sessions / week",
+      "kind": "evidence",
+      "rationale": "Strength is a skill practised with heavy lifts (Norton). Squat and bench twice: ACSM 2026 finds 2+ weekly sessions build strength. Deadlift and overhead press once: 3-6 sets per lift a week over 1-3 sessions is a minimum effective dose (powerlifters); one deadlift day, for fatigue, is judgement.",
+      "sources": [
+        "SRC-currier-2026#52",
+        "SRC-androulakis-korakakis-2021#1",
+        "SRC-norton-2024-foundmyfitness#1"
+      ],
+      "confidence": "low",
+      "brief": "§6 Goals",
+      "facts": [],
+      "dissent": {
+        "text": "Pelland et al. find strength gains rise with weekly frequency (with diminishing returns), which favours a second deadlift and overhead-press day where recovery allows.",
+        "sources": [
+          "SRC-pelland-2026#4"
+        ]
+      }
+    },
+    "strengthModel.epleyDivisor": {
+      "value": 30,
+      "unit": "reps",
+      "kind": "evidence",
+      "rationale": "Epley, load × (1 + reps/30), is used as a ratio between rep counts. It matches pooled reps-to-%1RM data (about 5 reps at 90% and 15 at 70% 1RM; bench press about 4, 9 and 14 at 90, 80 and 70%) within about 2% of load; ACSM 2026 cites these data. One relation for starting loads and progression.",
+      "sources": [
+        "SRC-nuzzo-2024#7",
+        "SRC-currier-2026#36",
+        "SRC-nickerson-2020#1"
+      ],
+      "confidence": "moderate",
+      "brief": "§7 Starting weights",
+      "facts": [],
+      "dissent": {
+        "text": "Rep curves differ by exercise: the leg press allowed more reps than the bench press at the same %1RM (clearest at light loads), every rep equation tested underestimated the deadlift, and one bench press study found Brzycki most accurate.",
+        "sources": [
+          "SRC-nuzzo-2024#3",
+          "SRC-lesuer-1997#2",
+          "SRC-mayhew-1995#1"
+        ]
+      }
+    },
+    "superset.beginnerCompoundPairs": {
+      "value": "push_pull_stable_only",
+      "unit": "rule",
+      "kind": "evidence",
+      "rationale": "A beginner pairs two compounds only as a push with a pull on stable equipment (machine, Smith, cable or stability high): Iversen 2021 advises inexperienced lifters to use machines for compound supersets, and antagonist pairs kept or raised reps while same-muscle pairs cut volume (Zhang 2025).",
+      "sources": [
+        "SRC-iversen-2021#22",
+        "SRC-zhang-2025#8"
+      ],
+      "confidence": "low",
+      "brief": "§6 Rest",
+      "facts": [],
+      "dissent": {
+        "text": "Helms offers compound push-pull pairs only to lifters in good cardiovascular shape, so some coaches would give beginners no compound pairs at all.",
+        "sources": [
+          "SRC-helms-2025-rest#6"
+        ]
+      }
+    },
+    "superset.excludedMainClasses": {
+      "value": [
+        "barbell"
+      ],
+      "unit": "equipment classes",
+      "kind": "evidence",
+      "rationale": "Database-main barbell lifts (squats, bench and overhead presses, deadlifts) never join a superset: Iversen 2021 advises against supersets on heavy free-weight compounds such as the squat and bench press, a precaution without injury data. Smith, machine and cable main lifts may pair.",
+      "sources": [
+        "SRC-iversen-2021#14"
+      ],
+      "confidence": "low",
+      "brief": "§6 Rest",
+      "facts": [],
+      "dissent": {
+        "text": "Robbins 2009 alternated barbell bench press and bench pull sets in trained men for 8 weeks in about half the session time, with no difference in gains, and Zhang 2025 pooled no long-term strength or size cost from supersets.",
+        "sources": [
+          "SRC-robbins-2009#1",
+          "SRC-zhang-2025#2"
+        ]
+      }
+    },
+    "superset.maxFatigue": {
+      "value": "medium",
+      "unit": "fatigue level",
+      "kind": "evidence",
+      "rationale": "Pairs never include high-fatigue entries: supersets raise lactate and RPE (Zhang 2025), multi-joint supersets cost some pulling strength (Iversen 2024), and Helms keeps short rests for non-tiring exercises. Medium-fatigue compounds may pair, main barbell lifts never (superset.excludedMainClasses).",
+      "sources": [
+        "SRC-zhang-2025#9",
+        "SRC-iversen-2024#3",
+        "SRC-helms-2025-rest#1"
+      ],
+      "confidence": "low",
+      "brief": "§6 Rest",
+      "facts": [],
+      "dissent": {
+        "text": "Zhang 2025 pooled no long-term strength cost from supersets, and Robbins 2009 found none in trained men alternating bench press and bench pull, so excluding high-fatigue members may cost time for little benefit.",
+        "sources": [
+          "SRC-zhang-2025#2",
+          "SRC-robbins-2009#1"
+        ]
+      }
+    },
+    "superset.maxSharedJointStress": {
+      "value": 1,
+      "unit": "stress 0-3",
+      "kind": "heuristic",
+      "rationale": "Heuristic: no verified source tests supersets that load the same joint. By analogy with non-competing pairs (same-muscle supersets cut volume, Zhang 2025), no pair puts one joint region above low stress (1 of 3) in both members.",
+      "sources": [
+        "SRC-zhang-2025#8"
+      ],
+      "confidence": "low",
+      "brief": "§6 Rest",
+      "facts": [],
+      "dissent": null
+    },
+    "superset.minRoundRestSec": {
+      "value": 60,
+      "unit": "s",
+      "kind": "evidence",
+      "rationale": "The last member of a pair rests at least 60 s before the next round. Helms (for fit lifters) and Nippard rest 30-60 s between paired antagonists; with the partner's set in between, each muscle still rests well over 60 s, at or below which reps fall (Singer 2024).",
+      "sources": [
+        "SRC-helms-2025-rest#6",
+        "SRC-nippard-2023-minimalist#13",
+        "SRC-singer-2024#4"
+      ],
+      "confidence": "low",
+      "brief": "§6 Rest",
+      "facts": [
+        "H-APP-8"
+      ],
+      "dissent": null
+    },
+    "sync.maxAdoptedHarderChange": {
+      "value": {
+        "steps": 1
+      },
+      "unit": "load steps of the exercise",
+      "kind": "evidence",
+      "rationale": "A harder load the user set in the app is adopted silently up to one load step, the same increase the plan's own progression makes; a bigger jump is asked about, since rapid load increases, more than high loads as such, are linked to injury (IOC consensus; Norton).",
+      "sources": [
+        "SRC-soligard-2016#2",
+        "SRC-soligard-2016#7",
+        "SRC-norton-2024-foundmyfitness#7"
+      ],
+      "confidence": "low",
+      "brief": "§9 Reconcile",
+      "facts": [],
+      "dissent": {
+        "text": "The load-injury evidence comes from team and endurance sports, not lifting, and its numeric thresholds are disputed, so applying it to a lifter's own load changes is an extrapolation.",
+        "sources": [
+          "SRC-soligard-2016#1",
+          "SRC-impellizzeri-2020#3"
+        ]
+      }
+    },
+    "time.carrySecPerMetre": {
+      "value": 1,
+      "unit": "s/m",
+      "kind": "engineering",
+      "rationale": "Time model for a loaded carry by distance: a set is timed as mid(metres) × this many seconds plus the set overhead, a walking pace under load (40 m in 40 s). A build estimate, kept to 0.5 s steps like the other time constants; to calibrate from logged session times.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
+    "time.changeoverSec": {
+      "value": 15,
+      "unit": "s",
+      "kind": "engineering",
+      "rationale": "Time to move between the two members of a superset; it counts as rest for both. A build estimate, kept short because paired stations must be co-located; to calibrate from logged session times.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
+    "time.generalWarmupSec": {
+      "value": 300,
+      "unit": "s",
+      "kind": "engineering",
+      "rationale": "Five minutes of easy general warm-up, described in the routine note (§6) and counted once per session; kept short because a general warm-up has little support before ordinary sets when time is short (Iversen 2021).",
+      "sources": [
+        "SRC-iversen-2021#15"
+      ],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": {
+        "text": "Nippard's warm-up template starts with 10-15 min of easy cardio, and a general warm-up raised 1RM before maximal attempts (Abad 2011); for ordinary sets the trial evidence favours keeping it short.",
+        "sources": [
+          "SRC-nippard-2017-warmup#2",
+          "SRC-abad-2011#1"
+        ]
+      }
+    },
+    "time.margin": {
+      "value": {
+        "minMinutes": 3,
+        "pct": 5
+      },
+      "unit": "min, %",
+      "kind": "engineering",
+      "rationale": "Sessions are planned to end at least max(3 min, 5% of the cap rounded up) early, §6's 'small margin', so small estimate errors do not push a session over the cap.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
+    "time.secPerRep": {
+      "value": 3,
+      "unit": "s",
+      "kind": "engineering",
+      "rationale": "About 1 s lifting and 2 s lowering per rep, the tempo of Schoenfeld et al. 2019's timed sessions; ordinary tempos need not be slowed for growth (Schoenfeld 2015).",
+      "sources": [
+        "SRC-schoenfeld-2019-volume#2",
+        "SRC-schoenfeld-2015#2"
+      ],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
+    "time.setOverheadSec": {
+      "value": 15,
+      "unit": "s",
+      "kind": "engineering",
+      "rationale": "Fixed time per working set to set up, brace and log; with 3 s per rep it gives 45 s for an 8-12 set, matching Hevy's own routine-time estimator (45 s per set, PLATFORM-FACTS 4.3). To calibrate from logged session times.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
+    "time.transitionSec": {
+      "value": {
+        "low": 60,
+        "medium": 90,
+        "high": 120
+      },
+      "unit": "s",
+      "kind": "engineering",
+      "rationale": "Time to reach and set up the next exercise, by the database's setup class; it also covers the rest after the previous exercise. Schoenfeld et al. allowed about 120 s between exercises for equipment setup.",
+      "sources": [
+        "SRC-schoenfeld-2019-volume#2"
+      ],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
+    "time.unilateralSwitchSec": {
+      "value": 10,
+      "unit": "s",
+      "kind": "engineering",
+      "rationale": "Extra time per set of a unilateral exercise to switch sides (its reps already count twice). A build estimate, to calibrate from logged session times.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
+    "time.warmupSetSec": {
+      "value": 90,
+      "unit": "s",
+      "kind": "engineering",
+      "rationale": "Each ramp set counts 90 s, about 30 s of work and 60 s before the next set; Andersen et al. allowed 90 s between warm-up sets.",
+      "sources": [
+        "SRC-andersen-2022#2"
+      ],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
+    "versions.retirePrefix": {
+      "value": "RETIRED - ",
+      "unit": "text",
+      "kind": "platform",
+      "rationale": "The API cannot delete routines and folders cannot be renamed, so a routine a restructure leaves redundant is renamed with this prefix and the user is told to delete it in the app (§9 Apply). Plain text with no '@' or markup, so note-text checks pass.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§9 Apply",
+      "facts": [
+        "H-LM-1",
+        "H-RT-8"
+      ],
+      "dissent": null
+    },
+    "volume.bandFloorMultiplier": {
+      "value": {
+        "large": 1,
+        "small": 1
+      },
+      "unit": "× band floor",
+      "kind": "evidence",
+      "rationale": "One floor for all majors: no verified source gives small muscles a smaller dose-response. Indirectly, Pelland's moderators rarely changed the slope (preprint), triceps gained more above 20 sets, and Nippard says compounds can under-train small muscles. Time-cap shortfalls are priced (DESIGN 8.1).",
+      "sources": [
+        "SRC-pelland-2024#24",
+        "SRC-baz-valle-2022#3",
+        "SRC-nippard-2023-5levels#1"
+      ],
+      "confidence": "low",
+      "brief": "§6 Volume",
+      "facts": [],
+      "dissent": {
+        "text": "Adding arm isolation to compound-only training gave no extra arm gains in trained (de França 2015) or untrained men (Gentil 2013), so compounds' indirect sets may cover small muscles and lower floors might suffice.",
+        "sources": [
+          "SRC-de-franca-2015#1",
+          "SRC-gentil-2013#2"
+        ]
+      }
+    },
+    "volume.bands": {
+      "value": {
+        "beginner": [
+          6,
+          10
+        ],
+        "intermediate": [
+          10,
+          20
+        ],
+        "advanced": [
+          10,
+          20
+        ]
+      },
+      "unit": "fractional sets / muscle / week",
+      "kind": "evidence",
+      "rationale": "Trained: 10-20 (ACSM: 10+ grew more; IUSCA ~10 minimum; Sousa; Baz-Valle 12-20). Advanced = intermediate: status barely changed outcomes (ACSM) or per-set gains (Pelland, preprint). Beginners 6-10 by §6 and D-020 (§1: adherence first); 5-10 is most efficient (Pelland); Nippard 4-8, then 8-12.",
+      "sources": [
+        "SRC-currier-2026#66",
+        "SRC-schoenfeld-2021-iusca#8",
+        "SRC-sousa-2024#1",
+        "SRC-baz-valle-2022#3",
+        "SRC-currier-2026#73",
+        "SRC-pelland-2024#25",
+        "SRC-pelland-2024#22",
+        "SRC-nippard-2024-sets#2"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Volume",
+      "facts": [],
+      "dissent": {
+        "text": "Pelland (preprint) finds gains up to ~42 weekly sets: 20 is an efficiency limit, not a ceiling. ACSM's mostly novice reviews favour 10+ sets: beginners may gain more above 10. Nippard sets intermediates 8-15, advanced 12-20; for strength, Ralston 2017 says advanced lifters may need more.",
+        "sources": [
+          "SRC-pelland-2024#7",
+          "SRC-currier-2026#66",
+          "SRC-currier-2026#73",
+          "SRC-nippard-2024-sets#3",
+          "SRC-nippard-2024-sets#4",
+          "SRC-ralston-2017#2"
+        ]
+      }
+    },
+    "volume.cardioLowerBodyPosition": {
+      "value": 0,
+      "unit": "position",
+      "kind": "heuristic",
+      "rationale": "Heuristic, unverified: no verified source shows leg volume should drop for people who run or cycle a lot; Helms et al. 2015 report interference rising with cardio frequency and duration. Goal-anchored quad, hamstring, glute and calf targets sit at the floor (R-07-070); a stated focus is kept.",
+      "sources": [
+        "SRC-helms-2015#14"
+      ],
+      "confidence": "low",
+      "brief": "§7 Questionnaire",
+      "facts": [],
+      "dissent": {
+        "text": "A meta-analysis of 43 studies found added aerobic training did not reduce hypertrophy or maximal strength, whatever its frequency; only explosive strength was blunted (Schumann 2022).",
+        "sources": [
+          "SRC-schumann-2022#1"
+        ]
+      }
+    },
+    "volume.conservative": {
+      "value": {
+        "anchor": 0,
+        "maxFocusPosition": 0.5,
+        "mainSetsDelta": -1,
+        "medicalBandLevel": "beginner",
+        "medicalFloorFactor": 0.75
+      },
+      "unit": "position, sets, level, × floor",
+      "kind": "evidence",
+      "rationale": "Conservative profiles start low and build: Sousa 2024 advises starting at the low end of volume and adding it gradually, and youth and older-adult guidance starts at 1-2 sets per exercise. The anchor 0, focus cap, one fewer main set and floor × 0.75 apply this; the exact values are design choices.",
+      "sources": [
+        "SRC-sousa-2024#2",
+        "SRC-lloyd-2014#2",
+        "SRC-izquierdo-2025#2",
+        "SRC-izquierdo-2025#3"
+      ],
+      "confidence": "low",
+      "brief": "§10 Safety",
+      "facts": [],
+      "dissent": null
+    },
+    "volume.credit": {
+      "value": {
+        "direct": 1,
+        "indirect": 0.5
+      },
+      "unit": "fractional sets per set",
+      "kind": "evidence",
+      "rationale": "Pelland et al. 2026 compared counting an indirect set as 0, 0.5 or 1: the fractional method (direct 1, indirect 0.5) had the strongest relative evidence and was used for their primary models. It is also §6's own counting rule.",
+      "sources": [
+        "SRC-pelland-2026#3"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Volume",
+      "facts": [],
+      "dissent": {
+        "text": "Exploratory weight sweeps (preprints) put an indirect set nearer 0.3-0.4 of a direct set, while Schoenfeld et al. 2019 advise counting sets 1:1 and Nippard counts every set fully for each muscle it trains.",
+        "sources": [
+          "SRC-remmert-2025#4",
+          "SRC-pelland-2024-osf#6",
+          "SRC-schoenfeld-2019-setvolume#6",
+          "SRC-nippard-2024-sets#5"
+        ]
+      }
+    },
+    "volume.focusPosition": {
+      "value": {
+        "default": 1,
+        "withLean": 0.75
+      },
+      "unit": "position",
+      "kind": "evidence",
+      "rationale": "Focus muscles go to the top of the band, as in a specialisation phase that raises the target while others drop to maintenance (Sousa 2024; IUSCA; Nippard); growth still rises above 20 sets (Pelland, preprint). With lean it stops at 0.75: in a deficit 30 weekly sets kept no more muscle than 12.",
+      "sources": [
+        "SRC-sousa-2024#7",
+        "SRC-schoenfeld-2021-iusca#8",
+        "SRC-nippard-2024-sets#4",
+        "SRC-pelland-2024-osf#2",
+        "SRC-nait-yahia-2026#1"
+      ],
+      "confidence": "low",
+      "brief": "§6 Volume",
+      "facts": [],
+      "dissent": {
+        "text": "Roth et al. 2022 argue volume need not drop during a diet, and 5 sets per exercise were tolerated as well as 3 in a deficit (Roth 2023), so a lean goal may not need a lower focus position.",
+        "sources": [
+          "SRC-roth-2022#2",
+          "SRC-roth-2023#2"
+        ]
+      }
+    },
+    "volume.goalAnchor": {
+      "value": {
+        "mass": 0.5,
+        "lean": 0.25,
+        "strength": 0
+      },
+      "unit": "position in band",
+      "kind": "evidence",
+      "rationale": "Lean binds, then mass, then strength. Mass is mid-band: growth rises with sets, with diminishing returns. Strength-only is at the floor: its gains flatten after a few weekly sets (Pelland, preprint). Lean is low: in a deficit 12 weekly sets kept muscle as well as 30, 3 sets an exercise as well as 5.",
+      "sources": [
+        "SRC-pelland-2026#6",
+        "SRC-pelland-2024-osf#2",
+        "SRC-pelland-2024#10",
+        "SRC-nait-yahia-2026#1",
+        "SRC-roth-2023#1"
+      ],
+      "confidence": "low",
+      "brief": "§6 Goals",
+      "facts": [],
+      "dissent": {
+        "text": "Roth et al. 2022 argue volume should not necessarily drop during a diet, and 30 weekly sets raised 5RM strength more than 12 during a deficit (Nait Yahia 2026).",
+        "sources": [
+          "SRC-roth-2022#2",
+          "SRC-nait-yahia-2026#2"
+        ]
+      }
+    },
+    "volume.maintenancePosition": {
+      "value": 0,
+      "unit": "position",
+      "kind": "brief",
+      "rationale": "§6 puts maintenance muscles at the bottom of the band. Specialisation practice matches: better-developed muscles take lower doses while the focus rises (IUSCA; Sousa 2024), and the floor meets the ~10-set general minimum for trained lifters, above the 4-8 sets Nippard says maintain muscle.",
+      "sources": [
+        "SRC-schoenfeld-2021-iusca#8",
+        "SRC-sousa-2024#7",
+        "SRC-nippard-2024-sets#4"
+      ],
+      "confidence": "moderate",
+      "brief": "§6 Volume",
+      "facts": [],
+      "dissent": null
+    },
+    "volume.neglectedDirectMin": {
+      "value": 2,
+      "unit": "direct sets / week",
+      "kind": "evidence",
+      "rationale": "Compounds under-train some areas: squats and leg presses activate the hamstrings about half as much as the quads (EMG), while leg curls and standing calf raises grew those muscles. Two direct sets, one exercise at ACSM's minimum of two sets per exercise, make §6's direct work checkable.",
+      "sources": [
+        "SRC-schoenfeld-2019-setvolume#3",
+        "SRC-maeo-2021#4",
+        "SRC-kinoshita-2023#3",
+        "SRC-currier-2026#6"
+      ],
+      "confidence": "low",
+      "brief": "§6 Balance",
+      "facts": [],
+      "dissent": {
+        "text": "Short et al. 2025 judge targeted trunk work's benefits overstated and its added value within comprehensive prevention programmes unclear, though they still advise combining it with multi-joint lifts.",
+        "sources": [
+          "SRC-short-2025#1"
+        ]
+      }
+    },
+    "volume.neglectedGroups": {
+      "value": [
+        "rear_delts",
+        "upper_back",
+        "hamstrings",
+        "calves",
+        "trunk"
+      ],
+      "unit": "taxonomy groups",
+      "kind": "brief",
+      "rationale": "§6 names rear delts and upper back, hamstrings, calves and trunk as commonly neglected. In part, evidence agrees: programmes favour pectorals and deltoids over stabilisers like the lower trapezius (Kolber 2009), and compounds can under-train rear delts, abs and hamstrings (Nippard; Schoenfeld 2019).",
+      "sources": [
+        "SRC-kolber-2009#2",
+        "SRC-nippard-2023-5levels#1",
+        "SRC-schoenfeld-2019-setvolume#3"
+      ],
+      "confidence": "low",
+      "brief": "§6 Balance",
+      "facts": [],
+      "dissent": {
+        "text": "Short et al. 2025 judge targeted trunk work's benefits overstated, and Kolber et al. 2011 found no training-induced shoulder strength imbalance in women weight trainers.",
+        "sources": [
+          "SRC-short-2025#1",
+          "SRC-kolber-2011#1"
+        ]
+      }
+    },
+    "volume.perfPositions": {
+      "value": {
+        "prime": 0.75,
+        "assist": 0.5
+      },
+      "unit": "position",
+      "kind": "evidence",
+      "rationale": "§6 Focus: practice first (extra exposures), then volume. Strength gains from sets diminish strongly (Pelland 2026), so prime movers get 0.75, not the top; assistance muscles get 0.5, §6's 'targeted assistance'. Bench alone did not significantly grow the triceps (Brandão; groups did not differ).",
+      "sources": [
+        "SRC-pelland-2026#6",
+        "SRC-brandao-2020#1",
+        "SRC-sousa-2024#7"
+      ],
+      "confidence": "low",
+      "brief": "§6 Focus",
+      "facts": [],
+      "dissent": {
+        "text": "Practising the 1RM alone raised 1RM as much as four sets to failure in untrained people (Mattocks 2017), and adding arm isolation to compound work added no arm gains (de França 2015; Gentil 2013), so extra assistance volume may add little.",
+        "sources": [
+          "SRC-mattocks-2017#1",
+          "SRC-de-franca-2015#1",
+          "SRC-gentil-2013#2"
+        ]
+      }
+    },
+    "volume.returningBandLevel": {
+      "value": "beginner",
+      "unit": "level",
+      "kind": "evidence",
+      "rationale": "Returning lifters restart at the beginner band for a reduced first block, not a lasting reset: CSCCa/NSCA cut volume for 2 weeks after 2+ weeks off, Nippard's 2-4-week bridge starts at 7-10 sets per body part, ACSM 2009 calls only years off novice. RETURN_TO_LEVEL ends it after 28 days.",
+      "sources": [
+        "SRC-acsm-2009#14",
+        "SRC-caterisano-2019#1",
+        "SRC-nippard-2020-layoff#3"
+      ],
+      "confidence": "low",
+      "brief": "§6 Recovery",
+      "facts": [],
+      "dissent": {
+        "text": "Santos-Junior et al. 2021 score detraining time and past experience separately instead of resetting to novice, and lost size and strength came back fast on retraining (Halonen 2024; CSCCa/NSCA: 2 weeks; Nippard: about half the break), so even four weeks may be longer than needed.",
+        "sources": [
+          "SRC-santos-junior-2021#2",
+          "SRC-halonen-2024#1",
+          "SRC-nippard-2020-layoff#4",
+          "SRC-caterisano-2019#4"
+        ]
+      }
+    },
+    "volume.sessionDirectCap": {
+      "value": {
+        "beginner": 6,
+        "intermediate": 10,
+        "advanced": 10
+      },
+      "unit": "direct sets / muscle / session",
+      "kind": "evidence",
+      "rationale": "IUSCA and Norton cap a session near 10 sets per muscle, adding sessions for more; past ~8 direct sets more were unlikely to add a detectable gain, not a limit (Remmert, preprint). Intermediate and advanced 10, so one session reaches their weekly floor; beginners 6, theirs. No source splits by level.",
+      "sources": [
+        "SRC-schoenfeld-2021-iusca#2",
+        "SRC-remmert-2025#1",
+        "SRC-norton-2025-ep17#5"
+      ],
+      "confidence": "low",
+      "brief": "§6 Volume",
+      "facts": [],
+      "dissent": {
+        "text": "With weekly volume equated, training a muscle 1 or more than 5 days a week grew it alike (ACSM 2026), and no trial has isolated per-session volume, so whether sessions above about 11 fractional sets lose growth is unconfirmed (Remmert 2025, preprint).",
+        "sources": [
+          "SRC-currier-2026#10",
+          "SRC-remmert-2025#7"
+        ]
+      }
+    },
+    "volume.setWeight": {
+      "value": {
+        "warmup": 0,
+        "normal": 1,
+        "failure": 1,
+        "dropset": 1
+      },
+      "unit": "sets",
+      "kind": "evidence",
+      "rationale": "Volume counts hard sets (Norton; most of Pelland's preprint effects reported a failure definition): warm-ups 0 (§6), normal and failure sets 1. A drop row counts 1, a hard set taken to failure (Iversen 2021); no source sets a credit per row. Drop-set training gave comparable gains (Havers 2026).",
+      "sources": [
+        "SRC-norton-2025-ep17#3",
+        "SRC-pelland-2024#15",
+        "SRC-iversen-2021#4",
+        "SRC-havers-2026#1"
+      ],
+      "confidence": "low",
+      "brief": "§6 Volume",
+      "facts": [],
+      "dissent": {
+        "text": "In Fink et al. one 12RM set with three drops did no worse than three traditional sets (Iversen 2021), so counting every drop row as a full set may over-count drop-set volume.",
+        "sources": [
+          "SRC-iversen-2021#4"
+        ]
+      }
+    },
+    "volume.trainedMin": {
+      "value": 1,
+      "unit": "fractional sets / session",
+      "kind": "evidence",
+      "rationale": "One set beats none (ACSM 2026), and under fractional counting, the best-supported method, two indirect sets equal one direct set; one fractional set a week was Pelland's minimum effective strength dose (preprint). So one direct or two indirect sets in a session train the muscle there (D-018).",
+      "sources": [
+        "SRC-currier-2026#6",
+        "SRC-pelland-2026#3",
+        "SRC-pelland-2024#10"
+      ],
+      "confidence": "low",
+      "brief": "§6 Frequency",
+      "facts": [],
+      "dissent": {
+        "text": "Pelland et al. (preprint) count a session with only indirect sets for a muscle as half a session of frequency (fractional frequency), not a full one.",
+        "sources": [
+          "SRC-pelland-2024#17"
+        ]
+      }
+    },
+    "volume.upIncrement": {
+      "value": {
+        "sets": 1,
+        "maxMuscles": 2
+      },
+      "unit": "sets / week",
+      "kind": "evidence",
+      "rationale": "Volume rises in small steps, and only when progress and recovery are good: start low and add gradually (Sousa 2024), avoid workload spikes such as doubling sets over a block (Minor 2020), and specialise 1-2 muscles at a time (Nippard). One set for at most two muscles per run.",
+      "sources": [
+        "SRC-sousa-2024#2",
+        "SRC-minor-2020#3",
+        "SRC-minor-2020#1",
+        "SRC-nippard-2024-sets#4"
+      ],
+      "confidence": "low",
+      "brief": "§9 Across the plan",
+      "facts": [],
+      "dissent": {
+        "text": "A 20 % rise over each lifter's prior weekly sets grew the quadriceps more than a standard 22 sets (Scarpelli 2022), a larger step than one set.",
+        "sources": [
+          "SRC-scarpelli-2022#1"
+        ]
+      }
+    },
+    "warmup.minLoad": {
+      "value": "grid_minimum",
+      "unit": "rule",
+      "kind": "engineering",
+      "rationale": "A ramp load below the smallest settable load (the empty bar or lightest dumbbell) is raised to that minimum, never above the working load; ramp sets that round to the same load merge (DESIGN.md 8.5).",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Order and warm-up",
+      "facts": [],
+      "dissent": null
+    },
+    "warmup.ramp": {
+      "value": {
+        "default": [
+          [
+            8,
+            50
+          ],
+          [
+            5,
+            70
+          ]
+        ],
+        "strengthMain": [
+          [
+            8,
+            50
+          ],
+          [
+            5,
+            70
+          ],
+          [
+            3,
+            85
+          ]
+        ]
+      },
+      "unit": "[reps, % of working load]",
+      "kind": "evidence",
+      "rationale": "8 at 50% and 5 at 70% of working load, near a tested ramp of 6 at 40% and 6 at 80% of training load that sped first sets (Ribeiro 2021). Strength main lifts add 3 at 85% (about 70% of 1RM): specific warm-up sets are most useful before heavy loads, over 80% 1RM (Iversen 2021).",
+      "sources": [
+        "SRC-ribeiro-2021-jomh#1",
+        "SRC-iversen-2021#15"
+      ],
+      "confidence": "low",
+      "brief": "§6 Order and warm-up",
+      "facts": [],
+      "dissent": {
+        "text": "Ribeiro et al.'s 2021 review concludes effective specific warm-ups use near-maximal loads and few reps (such as 3 at 90% 1RM) or light, fast reps, not a middle load like the 85% set; Enes et al. (preprint) found 1-2 warm-up sets no better than none before 10RM machine sets.",
+        "sources": [
+          "SRC-ribeiro-2021-sr#2",
+          "SRC-enes-2025-warmup#1"
+        ]
+      }
+    }
+  }
+}
