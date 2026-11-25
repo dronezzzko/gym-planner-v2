@@ -20,9 +20,9 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   - [x] Closing round 2 (wf_58b96e3c-be1): all 18 findings and F-1 fixed (committed 4b67168); rules loader now 150 keys
     (rules-load, time, json-schema tests 507/507). Re-reviews then found finer edge cases (6, 6, 8 open); stopped by
     the bounded-loop rule. C2-NEW-6 resolved by the propagation; C2-NEW-5 routed to S3-02 (`.tmp/design-close-3/`).
-  - [ ] Final scoped round (wf_390e697e-9b9): C2-NEW-11 (safety) to C2-NEW-16, minimal fixes, diff-scoped re-review.
-  - [ ] Consolidate proposed decisions D-021 onward (`.tmp/design-close-3/proposed-decisions.json`) into DECISIONS.md.
-  - [ ] Design delta per engine package (`.tmp/design-close-3/affected-packages.json`): owners align code and tests.
+  - [x] Final scoped round (wf_390e697e-9b9): C2-NEW-11 to -16 fixed, 3 regressions fixed; 3 left (C3-NEW-3/4/5,
+    with specified fixes) applied in stage4c's design sync. Committed a50bf5a.
+  - [x] Proposed decisions consolidated as D-021 to D-027 and D-029 to D-034.
 - [ ] Stage 3: exercise database. Exit: the §5 validation script exits 0 on the whole database.
   - [x] Candidate list (182), pilot slice, registry addendum 1.1.0 (48 sources, 65 claims: 62 verified), 8 slices with
     193 entries (committed 8244407). Lead check: `runDbValidate` all 12 checks: V1-V11 pass, V12 (release bookkeeping)
@@ -49,7 +49,8 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
   built from the journal instead of a resume; linear workflows are resumed.
 - Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
-- Done: `wf_58b96e3c-be1` stage2-close-2. Running: `wf_390e697e-9b9` stage2-close-3 (task wuiea1ak2).
+- Done: stage2-close-2 and stage2-close-3. Running: `wf_1b94aac4-0e5` stage4c (task wlgwssx18): triage of 376 hand-backs,
+  design sync (C3-NEW-3/4/5 plus accepted readings), then per-package design delta and re-review in dependency order.
 - Done: `wf_af74c343-117` stage3b-slices. Running: `wf_0817b67f-962` stage3c-db-close (task wofia0uhz).
 - Done: `wf_4733d463-ef8` stage4b2-engine-continue (see Stage 4 above).
 
