@@ -1158,6 +1158,25 @@ describe('renderExerciseNote: the injury reserve of a hold or a carry in words (
   });
 });
 
+describe('renderExerciseNote: a reps_only track shows [lo, cap] (DESIGN.md 8.1 change 134, 10.1; [GEN 2.7], [PRO 2.2, 2.10])', () => {
+  const nordic = makeEntry({ id: 'toy_nordic_curl', title: 'Nordic Hamstring Curl', type: 'reps_only', equipmentClass: 'none', role: 'accessory', setup: 'Knees on a pad, heels anchored', cues: ['Hips straight', 'Lower as slowly as you can'] });
+  const repsOnlyRx = (sets, lo, hi) => straightRx({ sets, lo, hi, rirMin: 2, rirMax: 3, load: null, grid: null, next: null });
+
+  test('change 134\'s lines: the Nordic curl at [5, 8] reads "DO: 2 x 5-8" and "PROGRESS: all sets at 8 -> ask for a harder variation.", its range alternative [6, 10] within 8 "6-8", the glute-ham raise "6-12" at its cap 12', () => {
+    const cases = [
+      [[2, 5, 8], 'DO: 2 x 5-8, stop 2-3 reps before failure. Rest 2 min.', 'PROGRESS: all sets at 8 -> ask for a harder variation.'],
+      [[2, 6, 8], 'DO: 2 x 6-8, stop 2-3 reps before failure. Rest 2 min.', 'PROGRESS: all sets at 8 -> ask for a harder variation.'],
+      [[2, 6, 12], 'DO: 2 x 6-12, stop 2-3 reps before failure. Rest 2 min.', 'PROGRESS: all sets at 12 -> ask for a harder variation.'],
+    ];
+    for (const [[sets, lo, hi], doLine, progressLine] of cases) {
+      const result = render(makeSlot({ entry: nordic, templateType: 'reps_only' }), { entry: nordic, rx: repsOnlyRx(sets, lo, hi), swaps: ['Glute Ham Raise'] });
+      assert.equal(result.lines.DO, doLine, `${lo}-${hi}`);
+      assert.equal(result.lines.PROGRESS, progressLine, `${lo}-${hi}`);
+      assert.doesNotMatch(result.text, /find a weight|kg|restart at/, `${lo}-${hi}: a reps_only exercise has no weight and no restart below the cap`);
+    }
+  });
+});
+
 describe('renderExerciseNote: the compaction levels of DESIGN.md 10.2', () => {
   // Fresh render of the toy bench note: level 0 is 365, level 1 (two cues) 341, level 2 (DO's short effort) 327 and
   // level 3 (only the shoulder caution, the region of highest stress) 289 characters.

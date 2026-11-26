@@ -21,6 +21,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { contentHash } from '../../engine/util/canonical.mjs';
 import {
   GRID, GRID_ANSWERS, R, api, at, clone, commit, makeDatabase, makeExposure, makePlan, makeProfile, makeSession, makeSlot, makeTrack, recalcInput,
   recordingGenerator, runRecalc, toyEntry, uncoveredPaths,
@@ -373,6 +374,26 @@ describe('a stored PAIN\'s SWAP is checked again under the database as it is now
     assert.equal(candidate.kind, 'none');
     assertBlockedHarsher(painOf(candidate, BENCH));
     assert.deepEqual(candidate.plan, head, 'the head as it was, its stored proposal included');
+  });
+
+  // RC-1 (the missing-target case): a release that removes the SWAP's target leaves nothing to compare or swap in, so
+  // the accepted SWAP is refused as a harsher one is ([PRO 2.16] step 9: not applied, open under the same id).
+  test('a release that removes the SWAP target: accepting SWAP applies nothing, the PAIN stays open with SWAP blocked', () => {
+    const full = makeDatabase();
+    const list = [...full.entries.values()].filter((e) => e.id !== 'incline_press_dumbbell');
+    const removed = {
+      ...full, version: '1.1.0', hash: contentHash(list),
+      entries: new Map(list.map((e) => [e.id, e])), byTemplate: new Map(list.map((e) => [e.hevy.templateId, e.id])),
+    };
+    const candidate = runRecalc({ plan: head, db: removed, exposures: squatWorkout, runAt: LATER, decisions: accept });
+    const p = painOf(candidate, BENCH);
+    assert.equal(p.proposalId, offered.proposalId);
+    assert.equal(p.status, 'open');
+    assert.equal(optionOf(p, 'SWAP').validatorOk, false);
+    assert.equal(optionOf(p, 'SWAP').blockedBy, 'NO_ELIGIBLE_SWAP');
+    assert.equal(p.recommended, 'KEEP_REDUCED', 'DROP fails C7, so sharp pain\'s order gives KEEP_REDUCED');
+    assertHeld(candidate);
+    assert.ok(!candidate.changelog.some((c) => c.kind === 'SWAP'), 'no swap is logged');
   });
 
   test('under the database it was offered with, accepting SWAP swaps the incline press in and closes the PAIN', () => {

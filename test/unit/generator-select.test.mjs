@@ -6,7 +6,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { accepted, draftOf, entriesWith, entryOf, findingsOf, fn, generate, makeDb, oracleWeekly, sessionOf, weeklyOf, workingSetsOf } from './generator-harness.test.mjs';
+import { accepted, checkPlanInvariants, draftOf, entriesWith, entryOf, findingsOf, findingsWith, fn, generate, makeDb, oracleWeekly, scopeOf, sessionOf, weeklyOf, workingSetsOf } from './generator-harness.test.mjs';
 
 const anchor = (plan, key, slot) => sessionOf(plan, key).exercises.find((x) => x.slot?.anchor === slot);
 const P1 = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 };
@@ -275,6 +275,29 @@ describe('a control drill (hardSets false) is never a muscle slot\'s candidate a
       assert.ok(sets(drill) > 0);
       assert.equal(weeklyOf(plan, 'abs').direct, sets(hard), `${JSON.stringify(o)}: the drill's sets are not abs sets`);
       assert.equal(weeklyOf(plan, 'abs').direct, oracleWeekly(plan, db).muscles.abs.direct);
+    }
+  });
+
+  test('a major whose only pool entry is a drill is excused (2.2: no pool entry serves it as primary, since the drill credits none and no muscle slot takes it): abs with the cable crunch and the plank excluded, planned or must-included, and the validator agrees', () => {
+    const o = { ...P1, mustExclude: ['cable_crunch', 'plank'] };
+    const control = generate(o).plan;
+    assert.equal(findingsWith(control, 'MUSCLE_EXCUSED', { muscle: 'abs' }).length, 0, 'control: with hard sets the dead bug serves the abs');
+    assert.ok(control.sessions.some((s) => s.exercises.some((x) => x.entryId === 'dead_bug' && x.slot?.muscle === 'abs')), 'control: the dead bug fills an abs slot');
+    for (const variant of [o, { ...o, mustInclude: ['dead_bug'] }]) {
+      const label = JSON.stringify(variant);
+      const out = generate(variant, { db });
+      const { plan } = out;
+      const excused = findingsWith(plan, 'MUSCLE_EXCUSED', { muscle: 'abs' });
+      assert.deepEqual(excused.map((f) => f.severity), ['tradeoff'], label);
+      const w = weeklyOf(plan, 'abs');
+      assert.deepEqual([w.class, w.floor, w.target, w.ceiling, w.direct], ['excused', 0, 0, null, 0], `${label}: DESIGN.md 5.3's excused band, and the drill's sets credit no direct abs set`);
+      for (const code of ['MUSCLE_ZERO', 'VOLUME_BELOW_FLOOR', 'COVERAGE_GAP']) assert.equal(findingsWith(plan, code, { muscle: 'abs' }).length, 0, `${label}: no ${code} for an excused muscle`);
+      const drills = plan.sessions.flatMap((s) => s.exercises.filter((x) => x.entryId === 'dead_bug'));
+      assert.deepEqual(drills.map((x) => x.slot?.type), variant.mustInclude ? ['pinned'] : [], `${label}: the drill enters only as a must-include`);
+      checkPlanInvariants(variant, out, label);
+      const draft = draftOf(out);
+      assert.deepEqual(draft.draft.findings.filter((f) => scopeOf(f).muscle === 'abs').map((f) => [f.code, f.severity]), [['MUSCLE_EXCUSED', 'tradeoff']], `${label}: the validator re-derives the same excuse (C7)`);
+      assert.equal(draft.draft.validation.blocking.some((b) => /abs/.test(b)), false, label);
     }
   });
 

@@ -11,6 +11,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { indexTaxonomy, inventoryOf as loadInventoryOf } from '../../engine/db/load.mjs';
 import {
   DB,
   FIXTURE_ENTRIES,
@@ -408,5 +409,22 @@ describe('buildPool called directly (DESIGN.md 4.11: {pool, removed, restrictedS
   test('excused: dumbbells only excuses lats, triceps and upper back', () => {
     const out = pool({ equipment: { location: 'home_gym', items: ['dumbbells'] } });
     assert.deepEqual([...out.excused].map((x) => (typeof x === 'string' ? x : x.muscle)).sort(), ['lats', 'triceps', 'upper_back']);
+  });
+
+  test('excused: a control drill (hardSets false) credits no muscle (DESIGN.md 8.2), so a major whose only pool entry is a drill is excused; the same drill with hard sets keeps it banded', () => {
+    const profile = makeProfile({ ...INTERMEDIATE, mustExclude: ['cable_crunch', 'plank'] });
+    const excusedWith = (db) => [...fn('buildPool')({ profile, db, rules: RULES, taxonomy: TAXONOMY, resolution: makeResolution(db) }).excused];
+    const drill = makeDb(entriesWith((entries, byId) => {
+      byId('dead_bug').hardSets = false;
+    }));
+    assert.deepEqual(excusedWith(drill), ['abs']);
+    assert.deepEqual(excusedWith(DB), []);
+  });
+
+  test('the pool\'s inventory is the one inventoryOf of engine/db/load.mjs, which select.mjs imports and re-exports (DESIGN.md 4.16, 8.1 change 125)', () => {
+    assert.equal(fn('inventoryOf'), loadInventoryOf);
+    const profile = makeProfile({ ...INTERMEDIATE, equipment: { location: 'home_gym', items: ['dumbbells', 'flat_bench'] } });
+    const out = fn('analysePool')({ profile, db: DB, rules: RULES, taxonomy: TAXONOMY, resolution: makeResolution(DB) });
+    assert.deepEqual([...out.inventory].sort(compareIds), [...loadInventoryOf(profile, indexTaxonomy(TAXONOMY))].sort(compareIds));
   });
 });

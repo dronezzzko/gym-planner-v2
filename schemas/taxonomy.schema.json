@@ -101,7 +101,7 @@
       "items": { "$ref": "#/$defs/equipmentClass" }
     },
     "items": {
-      "description": "Equipment items that decide availability [TAX 2.3, T5]: 61 in version 1. An entry's equipment.requires is a list of clauses of these ids.",
+      "description": "Equipment items that decide availability [TAX 2.3, T5]: 62 since taxonomy 1.2.0 (leg_press_horizontal, DESIGN.md 8.1 change 128). An entry's equipment.requires is a list of clauses of these ids.",
       "type": "array",
       "minItems": 1,
       "items": { "$ref": "#/$defs/item" }

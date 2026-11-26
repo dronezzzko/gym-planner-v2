@@ -39,6 +39,7 @@ import {
   canonical,
   compareIds,
   deepValues,
+  entriesWith,
   entryOf,
   fn,
   generate,
@@ -409,13 +410,14 @@ function noHarsher(t, e) {
  * other than the first, else its next one (read as the first such swap in database order other than the first: the
  * fixture lists every same_stimulus_other_equipment swap first, so "next after the first" reads the same); the slot's
  * alternatives that are available and no harsher fill in when fewer than two are named. "Available" = passing the
- * pool's catalog, equipment, must-exclude, ban, injury and health tests for the profile and not already in the
- * session. `harsher` counts the available swaps left off for being harsher.
+ * pool for the profile (every G1 test of generator.md 2.2, the beginner skill test and its must-include exception
+ * included: 10.1 "passing the pool", whose parenthetical traces R-08-033's filters and leaves out the type test too)
+ * and not already in the session. `harsher` counts the available swaps left off for being harsher.
  */
 function expectedSwap(out, session, x) {
   const inSession = new Set(session.exercises.map((y) => y.entryId));
   const own = entryOf(x.entryId, out.db);
-  const poolSafe = (id) => !inSession.has(id) && poolReasons(entryOf(id, out.db), out.profile, out.resolution).filter((r) => r !== 'beginner_skill').length === 0;
+  const poolSafe = (id) => !inSession.has(id) && poolReasons(entryOf(id, out.db), out.profile, out.resolution).length === 0;
   const available = (id) => poolSafe(id) && noHarsher(entryOf(id, out.db), own);
   const harsher = own.swaps.filter((w) => poolSafe(w.entryId) && !available(w.entryId)).length;
   const swaps = own.swaps.filter((w) => available(w.entryId));
@@ -552,6 +554,40 @@ describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
       }
     }
     for (const [kind, n] of Object.entries(seen)) assert.ok(n > 0, `the personas exercise the case "${kind}" (${JSON.stringify(seen)})`);
+  });
+
+  test('SWAP: an available swap passes every G1 test, the beginner skill test included (10.1 "passing the pool", R-08-033; generator.md 2.2 test 8): a beginner\'s line leaves off a no-harsher high-skill swap, and a must-included high-skill entry, which the pool keeps, is named again', () => {
+    // A copy of the fixture whose dumbbell RDL needs high skill. It is the barbell RDL's first swap (same stimulus on
+    // other equipment, joint friendlier) and no harsher (hamstrings, the same joints), so only the beginner skill test
+    // can take it off the barbell RDL's line.
+    const db = makeDb(entriesWith((entries, byId) => {
+      byId('rdl_db').skill = 'high';
+    }));
+    assert.equal(entryOf('rdl_bb', db).swaps[0].entryId, 'rdl_db');
+    assert.ok(noHarsher(entryOf('rdl_db', db), entryOf('rdl_bb', db)));
+    const DUMBBELL_RDL = 'Romanian Deadlift (Dumbbell)';
+    const rdlLines = (out) => {
+      const draft = assemble(out);
+      for (const s of out.plan.sessions) for (const x of s.exercises) assert.equal(lineOf(noteOf(draft, s.key, x.key), 'SWAP'), expectedSwap(out, s, x).line, `${s.key} ${x.key} ${x.entryId}`);
+      const lines = out.plan.sessions
+        .filter((s) => !s.exercises.some((x) => x.entryId === 'rdl_db'))
+        .flatMap((s) => s.exercises.filter((x) => x.entryId === 'rdl_bb').map((x) => [s.key, lineOf(noteOf(draft, s.key, x.key), 'SWAP')]));
+      assert.ok(lines.length > 0, 'a session holds the barbell RDL without the dumbbell RDL');
+      return lines;
+    };
+    const highSkillKept = (out) => out.plan.findings.filter((f) => f.code === 'HIGH_SKILL_KEPT').map((f) => [f.severity, scopeOf(f).entryId]);
+
+    const beginner = generate(P1, { db });
+    assert.deepEqual(poolReasons(entryOf('rdl_db', db), beginner.profile, beginner.resolution), ['beginner_skill']);
+    for (const [key, line] of rdlLines(beginner)) assert.ok(!line.includes(DUMBBELL_RDL), `${key}: a beginner is never pointed to a high-skill exercise (${line})`);
+
+    const kept = generate({ ...P1, mustInclude: ['rdl_db'] }, { db });
+    assert.deepEqual(highSkillKept(kept), [['info', 'rdl_db']], 'the must-include keeps it in the pool, with an info finding');
+    for (const [key, line] of rdlLines(kept)) assert.ok(line.startsWith(`SWAP: ${DUMBBELL_RDL}`), `${key}: the kept entry is the first option again (${line})`);
+
+    const intermediate = generate({ ...P1, level: 'intermediate' }, { db });
+    assert.deepEqual(highSkillKept(intermediate), []);
+    for (const [key, line] of rdlLines(intermediate)) assert.ok(line.startsWith(`SWAP: ${DUMBBELL_RDL}`), `${key}: the skill test applies to beginners only (${line})`);
   });
 });
 

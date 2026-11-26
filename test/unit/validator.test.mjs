@@ -1477,8 +1477,9 @@ describe('C2 injury exclusions are honoured (block)', () => {
 
   // 8.1 change 133, C2 and 10.1: a hold or a carry prescribes no RIR, so its DO line shows the injury reserve only as the
   // reserve phrase, which the slot's extraRir sets; a track that stores the reserve without it leaves the lifter with
-  // the uninjured prescription. The suitcase hold (a carry by duration) and the plank (a trunk hold, the trunk row 1-2
-  // of an intermediate, 2-3 with the reserve) load the shoulder at 2 here and carry their shoulder caution.
+  // the uninjured prescription. The suitcase hold (a carry by duration), the farmers walk (a carry by distance) and the
+  // plank (a trunk hold, the trunk row 1-2 of an intermediate, 2-3 with the reserve) load the shoulder at 2 here and
+  // carry their shoulder caution.
   test('a hold or a carry at stress 2 or more needs its slot\'s extraRir even when its track already stores the reserve', () => {
     const shoulderHold = (entryId, rest, rx, extraRir) => {
       const fx = withTimed(baseFixture(), entryId, rest, { ...rx, effort: [2, 3] });
@@ -1489,7 +1490,7 @@ describe('C2 injury exclusions are honoured (block)', () => {
       Object.assign(slotOf(fx, 'B4'), { cautionIds: [`${entryId}_shoulder`], extraRir });
       return fx;
     };
-    for (const [entryId, rest, rx] of [['suitcase_hold', 90, HOLD_RX], ['plank', 60, PLANK_RX]]) {
+    for (const [entryId, rest, rx] of [['suitcase_hold', 90, HOLD_RX], ['farmers_walk', 90, WALK_RX], ['plank', 60, PLANK_RX]]) {
       assertPasses(run(shoulderHold(entryId, rest, rx, 1)));
       assertBlock(run(shoulderHold(entryId, rest, rx, 0)), 'INJURY_RESERVE_MISSING', { session: 'B', slot: 'B4' }, { extraRir: 0, required: 1 });
     }
@@ -2683,27 +2684,36 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
       assertHeldBack(run(fx), ['SWAP']);
     });
 
-    // 8.1 change 133: the suitcase hold (a carry by duration, 3 x 30 s at 20 kg, rest 90) at a moderate shoulder report,
-    // which it now loads at 2, carries the reserve on DO as 10.1's reserve phrase; a DO line stored before the report
-    // lacks it, so the skipped refresh would hide the reserve. Its only swap, the shrug, trains another muscle, so the
-    // stored SWAP is the "none fits" line, which names no swap.
-    test('a capped hold whose stored DO lacks the reserve phrase its slot now carries: labels DO', () => {
-      const RESERVE_DO = 'DO: 3 x 30 s. Rest 1 min 30 s. Keep every set short of your limit.';
-      const hold = (storedDo) => {
+    // 8.1 change 133: the suitcase hold (a carry by duration, 3 x 30 s at 20 kg, rest 90) and the farmers walk (a carry
+    // by distance, 10.1's "DO: 3 x 40 m. Rest 1 min 30 s.", at 20 kg) at a moderate shoulder report, which each now
+    // loads at 2, carry the reserve on DO as 10.1's reserve phrase; a DO line stored before the report lacks it, so the
+    // skipped refresh would hide the reserve. Their only swap, the shrug, trains another muscle than the hold and loads
+    // the neck (1), which the walk does not, so each stored SWAP is the "none fits" line, which names no swap.
+    test('a capped hold or carry whose stored DO lacks the reserve phrase its slot now carries: labels DO', () => {
+      const CASES = [
+        {
+          entryId: 'suitcase_hold', rx: HOLD_RX, plainDo: 'DO: 3 x 30 s. Rest 1 min 30 s.',
+          how: 'HOW: Keep the shoulder packed. Bell at the side, stand tall. Stay level, do not lean.', progress: 'PROGRESS: all sets done -> add 5 s.',
+        },
+        {
+          entryId: 'farmers_walk', rx: WALK_RX, plainDo: 'DO: 3 x 40 m. Rest 1 min 30 s.',
+          how: 'HOW: Keep the shoulder packed. Bells at the sides, stand tall. Short quick steps.', progress: 'PROGRESS: all sets done -> add 5 m.',
+        },
+      ];
+      const hold = ({ entryId, rx, how, progress }, storedDo) => {
         const fx = notesFixture();
         fx.mode = 'recalc';
-        addEntry(fx, 'suitcase_hold');
-        const e = entryOf(fx, 'suitcase_hold');
+        addEntry(fx, entryId);
+        const e = entryOf(fx, entryId);
         e.joints.shoulder = 2;
         e.cautions.push(caution(['hold_shoulder', 'shoulder', 'Keep the shoulder packed.']));
         fx.profile.injuries.push(injury('shoulder'));
-        const slot = { ...makeSlot('A0', 'suitcase_hold', 90, rotation('forearms')), scheme: 'carry', cautionIds: ['hold_shoulder'], extraRir: 1 };
+        const slot = { ...makeSlot('A0', entryId, 90, rotation('forearms')), scheme: 'carry', cautionIds: ['hold_shoulder'], extraRir: 1 };
         const session = sessionOf(fx, 'A');
         session.slots = [slot];
-        fx.plan.tracks = { [slot.trackId]: timedTrack('suitcase_hold', ['A0'], { ...HOLD_RX, effort: [2, 3] }) };
+        fx.plan.tracks = { [slot.trackId]: timedTrack(entryId, ['A0'], { ...rx, effort: [2, 3] }) };
         const lines = {
-          DO: storedDo, HOW: 'HOW: Keep the shoulder packed. Bell at the side, stand tall. Stay level, do not lean.',
-          PROGRESS: 'PROGRESS: all sets done -> add 5 s.', SWAP: 'SWAP: none fits your setup; ask when you run recalculate-plan.',
+          DO: storedDo, HOW: how, PROGRESS: progress, SWAP: 'SWAP: none fits your setup; ask when you run recalculate-plan.',
           STOP: EXAMPLE_NOTE.STOP,
         };
         fx.pushed = {
@@ -2722,10 +2732,12 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
         fx.written = { A: { A0: { capped: true, hasStop: true, withStop: 9995 } } };
         return fx;
       };
-      const kept = run(hold(RESERVE_DO));
-      assertPasses(kept);
-      assert.deepEqual(atCap(kept), []);
-      assertHeldBack(run(hold('DO: 3 x 30 s. Rest 1 min 30 s.')), ['DO']);
+      for (const c of CASES) {
+        const kept = run(hold(c, `${c.plainDo} Keep every set short of your limit.`));
+        assertPasses(kept);
+        assert.deepEqual(atCap(kept), [], c.entryId);
+        assertHeldBack(run(hold(c, c.plainDo)), ['DO']);
+      }
     });
 
     // 10.1 and 10.6: a transient slot has no joint profile to compare, so the swaps its stored SWAP names need only pass

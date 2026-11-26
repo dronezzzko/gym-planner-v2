@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "taxonomyVersion": "1.1.0",
+  "taxonomyVersion": "1.2.0",
   "muscles": [
     {
       "id": "chest",
@@ -1271,6 +1271,13 @@
       "label": "Assisted pull-up machine",
       "group": "machine",
       "status": "standard",
+      "implies": []
+    },
+    {
+      "id": "leg_press_horizontal",
+      "label": "Seated horizontal leg press",
+      "group": "machine",
+      "status": "varies",
       "implies": []
     },
     {

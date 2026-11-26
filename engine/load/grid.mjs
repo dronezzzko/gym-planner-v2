@@ -19,6 +19,11 @@ import { fail } from '../util/errors.mjs';
  */
 
 /**
+ * What a `bodyweight_weighted` entry's added load is made of for this user (DESIGN.md 4.16 `addedLoadKit`).
+ * @typedef {'plates' | 'dumbbells' | 'kettlebells' | 'bodyweight'} AddedLoadKit
+ */
+
+/**
  * @typedef {object} LoadContext
  * @property {string} type read-side template type (D-015); the create-side names `bodyweight_reps` and
  *   `bodyweight_assisted_reps` read as `bodyweight_weighted` and `bodyweight_assisted`
@@ -71,6 +76,15 @@ const ALWAYS_ZERO_CLASSES = new Map([
   ['assistance', 'no assistance'],
 ]);
 const LINEAR_ANSWER_FIELDS = ['bar', 'min', 'smallestPlate', 'step', 'max'];
+const ADDED_LOAD_CLASS = 'added_load';
+// DESIGN.md 4.7 and 8.1 change 125: the load class whose implements a held added load is, by the entry's kit.
+const HELD_KIT_CLASS = new Map([
+  ['dumbbells', 'dumbbell'],
+  ['kettlebells', 'kettlebell'],
+]);
+const PLATES_KIT = 'plates';
+const BODYWEIGHT_KIT = 'bodyweight';
+const KITS = new Set([PLATES_KIT, ...HELD_KIT_CLASS.keys(), BODYWEIGHT_KIT]);
 // [PRO 2.2] defines tol by the gap between grid loads, which a grid of one load lacks. Half a unit still absorbs the
 // pound read-back noise of DESIGN 8.4 (about 1 C) and keeps any other implement a different load.
 const ONE_LOAD_TOL_C = 50;
@@ -80,17 +94,27 @@ const ONE_LOAD_TOL_C = 50;
  * rules file's `startingLoad.defaultGrids` ([STR 3.1] plus `plate_held`). Always a fresh object; `max` is null when
  * the grid has no top and is otherwise the highest load the grid reaches. The added_load and assistance grids always
  * hold 0, body weight alone and no assistance [STR J1, J3]: a list of theirs gains 0 when it lacks it.
+ *
+ * An added load with no `added_load` answer is gridded by the entry's kit (DESIGN.md 4.7, 8.1 change 125): `plates`
+ * or no kit gives the default step grid; `dumbbells` and `kettlebells` the list of that class's implements with 0
+ * first, from its answer when the answer is in `unit` (a linear answer listed up to its `max`, else up to the top of
+ * the class's default list) and otherwise from the default list in `unit`; `bodyweight` the list `[0]`.
  * @param {string} loadClass a load class of [TAX 2.3], or `none`
  * @param {'kg' | 'lb'} unit the exercise's unit [STR J2]; an answer for the class must be in this unit
  * @param {ProfileGrids | null | undefined} answers `profile.equipment.grids`
  * @param {Rules} R
+ * @param {AddedLoadKit | null} [kit] the entry's `addedLoadKit` (DESIGN.md 4.16); read only for `added_load`
+ *   without an answer, and null or absent for an exercise outside the database
  * @returns {Grid | null} null for load class `none`
  * @throws {import('../util/errors.mjs').EngineError} GRID_INVALID for an unknown load class or unit, an answer in
  *   another unit, an answer without the fields its form needs, mixed forms, a load that is not a whole hundredth of
- *   the unit, an added_load or assistance grid whose lowest load is not 0, or a malformed default grid
+ *   the unit, an added_load or assistance grid whose lowest load is not 0, or a malformed default grid, including a
+ *   held kit's implements that have no top to list them up to
+ * @throws {RangeError} for a kit that is not one of `addedLoadKit`'s values
  */
-export function gridFor(loadClass, unit, answers, R) {
+export function gridFor(loadClass, unit, answers, R, kit = null) {
   const u = checkedUnit(unit);
+  const k = checkedKit(kit);
   if (loadClass === NO_GRID_CLASS) return null;
   const defaults = R.get(DEFAULT_GRIDS_KEY);
   if (typeof loadClass !== 'string' || !isPlainObject(defaults) || !Object.hasOwn(defaults, loadClass)) {
@@ -101,6 +125,7 @@ export function gridFor(loadClass, unit, answers, R) {
   }
   const answer = answerFor(answers, loadClass);
   if (answer !== null) return gridFromAnswer(loadClass, u, answer);
+  if (loadClass === ADDED_LOAD_CLASS && k !== null && k !== PLATES_KIT) return kitGrid(k, u, answers, defaults);
   return gridFromDefault(loadClass, u, defaults[loadClass]);
 }
 
@@ -529,6 +554,31 @@ function gridFromDefault(loadClass, unit, byUnit) {
   return fail('GRID_INVALID', `${where} is missing or is neither a list of loads nor {min, step, max?}.`, { loadClass, unit });
 }
 
+function kitGrid(kit, unit, answers, defaults) {
+  if (kit === BODYWEIGHT_KIT) return { kind: 'list', unit, loads: [0] };
+  const heldClass = HELD_KIT_CLASS.get(kit);
+  const fallback = () => gridFromDefault(heldClass, unit, defaults[heldClass]);
+  const own = answerFor(answers, heldClass);
+  // An answer in the other unit sets that unit for exercises of its own class [STR J2]; this unit lists the defaults.
+  const inOtherUnit = own !== null && UNITS.has(own.unit) && own.unit !== unit;
+  const held = own !== null && !inOtherUnit ? gridFromAnswer(heldClass, unit, own) : fallback();
+  const loads = held.kind === 'list' ? held.loads : linearLoads(held, held.max ?? topOf(fallback(), heldClass, unit));
+  return { kind: 'list', unit, loads: loads[0] === 0 ? [...loads] : [0, ...loads] };
+}
+
+function topOf(grid, heldClass, unit) {
+  if (grid.kind === 'list') return grid.loads[grid.loads.length - 1];
+  if (grid.max !== null) return grid.max;
+  return fail('GRID_INVALID', `The rules file's default ${heldClass} grid in ${unit} (${DEFAULT_GRIDS_KEY}) has no highest `
+    + `load, so the ${heldClass}s held as an added load cannot be listed; give it a max or a list of loads.`, { loadClass: heldClass, unit });
+}
+
+function linearLoads(grid, top) {
+  const loads = [];
+  for (let load = grid.base; load <= top; load += grid.step) loads.push(load);
+  return loads;
+}
+
 function withZero(loadClass, grid, where) {
   if (!ALWAYS_ZERO_CLASSES.has(loadClass)) return grid;
   if (grid.kind === 'list') return grid.loads[0] === 0 ? grid : { ...grid, loads: [0, ...grid.loads] };
@@ -588,6 +638,14 @@ function checkedUnit(unit) {
     });
   }
   return unit;
+}
+
+function checkedKit(kit) {
+  if (kit === null || kit === undefined) return null;
+  if (!KITS.has(kit)) {
+    throw new RangeError(`gridFor: kit must be one of ${[...KITS].join(', ')}, or null, not ${JSON.stringify(kit) ?? String(kit)}`);
+  }
+  return kit;
 }
 
 function lbPerKg(R) {

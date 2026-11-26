@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 import {
   GRID, GRID_ANSWERS, PAIR_TRACKS, R, TAXONOMY, api, clone, commit, deepFreeze, makeDatabase, makePlan, makeProfile, makeResolution,
   makeRules, makeSession, makeSlot, makeTrack, pairFields, pairPlan, pathCovered, recordingGenerator, runRecalc, slotOf, straightPlan,
-  uncoveredPaths,
+  toyEntry, uncoveredPaths,
 } from './progress-harness.test.mjs';
 
 const { SQUAT, ROW, PRESS, PULL } = PAIR_TRACKS;
@@ -417,5 +417,66 @@ describe('a database release that clears failure.lowRisk: the effort re-fit from
     assert.ok(!candidate.proposals.some((p) => p.kind === 'SAFETY_SWAP' || p.kind === 'PROFILE_RESTRUCTURE'), 'the raise still passes the pool; the re-fit is enough');
     covered(head, candidate);
     assert.equal(commit(candidate, { db: release }).validation.passed, true, 'the candidate passes the validator under the release (C19)');
+  });
+});
+
+// DESIGN.md 16.4 #33 and 8.1 change 133 ([PRO 2.22] step 4, [PRO 2.23]; C2): a carry at a reported region at stress 2
+// or more keeps its load and its distance at the re-fit. Its injury reserve is the slot's extraRir
+// (effort.injuryExtraRir.add) and the effort its track stores ([GEN 2.7]: the compound RIR plus that reserve), shown in
+// words on the DO line; the load drop for a risen RIR bound needs a rep target, which a carry has none of, so the re-fit
+// never lowers it. Farmers Walk (toy), a short_distance_weight carry built from the toy goblet squat, knee 2, at 25 kg
+// per hand on the 2.5 kg dumbbell list for 30 m, effort 1-2, under a new moderate knee injury (injury.maxStress 2, so it
+// stays in the pool).
+describe('a carry at a reported region at stress 2 keeps its load and distance at the re-fit (16.4 #33, change 133)', () => {
+  const FARMER = 'tr-AAAA0002-1';
+  const squat = toyEntry('squat_barbell');
+  const goblet = toyEntry('goblet_squat');
+  const farmersWalk = {
+    ...goblet, id: 'farmers_walk_toy', name: 'Farmers Walk (toy)',
+    hevy: { ...goblet.hevy, templateId: 'AAAA0002', title: 'Farmers Walk', type: 'short_distance_weight' },
+    muscles: { primary: ['forearms', 'traps'], secondary: [], emphasis: [] },
+    movementPattern: 'carry', implements: 2, repsCap: null, distanceCapM: 60, swaps: [],
+    joints: { shoulder: 1, elbow: 0, wrist: 1, neck: 0, lower_back: 1, hip: 1, knee: 2, ankle: 1 },
+    cautions: [{ ...squat.cautions.find((c) => c.region === 'knee'), id: 'short_even_steps', noteText: 'Short, even steps.' }],
+  };
+  const db = makeDatabase({}, [farmersWalk]);
+  const KNEE = {
+    region: 'knee', severity: 'moderate', aggravatingTags: [], restrictionTags: [], adviceUnmapped: false,
+    description: 'synthetic test injury', professionalAdvice: null,
+  };
+  const carryPlan = () => {
+    const tracks = [
+      makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], load: 8000, target: 10, slots: ['A0', 'B0', 'C0'], lastExposureAt: '2026-11-20T17:00:00Z' }),
+      makeTrack({
+        templateId: 'AAAA0002', entryId: 'farmers_walk_toy', templateType: 'short_distance_weight', method: 'carry', grid: GRID.DB25, range: null,
+        effort: [1, 2], load: 2500, target: null, distanceM: 30, slots: ['A1', 'B1', 'C1'], role: 'accessory', lastExposureAt: '2026-11-20T17:00:00Z',
+      }),
+    ];
+    const sessions = ['A', 'B', 'C'].map((k) => makeSession(k, [
+      makeSlot({ key: `${k}0`, entryId: 'bench_press_barbell', templateId: '79D0BB3A' }),
+      makeSlot({ key: `${k}1`, entryId: 'farmers_walk_toy', templateId: 'AAAA0002', templateType: 'short_distance_weight', scheme: 'carry', restSeconds: 90 }),
+    ]));
+    return makePlan({ tracks, sessions, db, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' }, runtime: { activeFrom: ACTIVE_FROM }, header: { createdAt: '2026-11-21T09:00:00Z' } });
+  };
+
+  test('25 kg and 30 m stay; every slot carries the knee caution and extraRir 1; the stored effort is 2-3; the candidate passes', () => {
+    const head = carryPlan();
+    const candidate = runRecalc({ plan: head, db, exposures: [], runAt: RUN_AT, profileChanges: { injuries: [KNEE] } });
+    const add = R.get('effort.injuryExtraRir').add;
+    const track = candidate.plan.prescription.tracks[FARMER];
+    assert.equal(track.state, 'PROGRESSING', 'the carry passes the pool at knee 2 under a moderate injury and stays');
+    assert.equal(track.rx.load, 2500, 'no load is taken off for the reserve');
+    assert.equal(track.rx.distanceM, 30, 'nor any distance');
+    assert.deepEqual(track.grid, GRID.DB25);
+    assert.deepEqual(track.rx.effort, { rirMin: 1 + add, rirMax: 2 + add });
+    assert.deepEqual(track.base.effort, { rirMin: 1 + add, rirMax: 2 + add });
+    for (const key of ['A1', 'B1', 'C1']) {
+      assert.deepEqual(slotOf(candidate, key).cautionIds, ['short_even_steps'], `${key} carries the knee caution`);
+      assert.equal(slotOf(candidate, key).extraRir, add, `${key} extraRir`);
+    }
+    assert.deepEqual(candidate.plan.prescription.tracks['tr-79D0BB3A-1'].rx, head.prescription.tracks['tr-79D0BB3A-1'].rx, 'the bench is untouched');
+    assert.deepEqual(refits(candidate).map((c) => [c.scope?.trackId, c.reason.code, c.auto]), [[FARMER, 'PROFILE_CHANGE', true]]);
+    covered(head, candidate);
+    assert.equal(commit(candidate, { db }).validation.passed, true, 'the candidate passes the validator (C2, C14)');
   });
 });

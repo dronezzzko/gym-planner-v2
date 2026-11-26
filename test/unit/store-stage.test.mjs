@@ -1,7 +1,8 @@
 // Tests for stageRun, the run record every preview writes (package S4-15; DESIGN.md 4.14 `stageRun`, 4.17 `RunFolder`
 // and `previewToken`, section 3 run-folder row, 4.12 `held`, `userOwned`, `written` and the build's draft loads, 5.2
 // `plan-preview --folder-clash same-name`, 5.3 "preview", 7.5 step 7 and H-EX-6 (a consented custom exercise); [SYN]
-// 2.5 steps 2 and 3, 2.7, 2.3.10; 8.1 change 118 (d)). The world and its readings are in store-fake-harness.test.mjs.
+// 2.5 steps 2 and 3, 2.7, 2.3.10; 8.1 change 118 (d); 4.18 `renderRoutineNote` and `dropped`, 10.3, 10.4). The world and
+// its readings are in store-fake-harness.test.mjs.
 //
 // Readings of points the design leaves open (listed in the package's test report):
 // - 4.17 lists the fields of preview.json; a field the run has no value for is still present (null, [] or {}), so
@@ -28,6 +29,8 @@ import {
   buildVersion,
   calibrated,
   committedBuild,
+  item,
+  nextVersion,
   stageNext,
   world,
 } from './store-fake-harness.test.mjs';
@@ -249,5 +252,86 @@ describe('a consented custom exercise is staged with its template POST first and
     for (const r of requests.filter((x) => x.body?.routine && x !== c)) {
       assert.ok(r.body.routine.exercises.every((e) => !String(e.exercise_template_id).startsWith('custom:')), 'no other routine holds a placeholder');
     }
+  });
+});
+
+describe("every routine request carries the routine note rendered with the note step's phrasebook, its dropped set included (DESIGN.md 4.18, 4.14 stageRun, 10.3, 10.4)", () => {
+  const GERMAN = Object.freeze({
+    'routine.title': '{name} Version {version}.',
+    'routine.warmup': 'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor der ersten Übung jeder Hälfte.',
+    'routine.missedFullBody': 'Einen Tag verpasst? Mach einfach die nächste Einheit.',
+    'routine.pain': 'Schmerz: leicht und gleichbleibend ist in Ordnung; stechend, zunehmend oder anhaltend heißt aufhören und tauschen.',
+    'routine.disclaimer': 'Allgemeine Hinweise, keine medizinische Beratung.',
+  });
+  const EN_PAIN = 'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.';
+  const phrasebook = Object.freeze({ schema: 'phrasebook/1', lang: 'de', phrases: { ...GERMAN }, dropped: { 'routine.pain': GERMAN['routine.pain'] } });
+  const linesFor = (version) => [`Full Body 3x Version ${version}.`, GERMAN['routine.warmup'], GERMAN['routine.missedFullBody'], EN_PAIN, GERMAN['routine.disclaimer']];
+
+  test('a recalculation: every routine PUT sends the dropped phrase in English and the other lines in German, and records those lines as the ones it stores', async (t) => {
+    const w = await world(t, 'stage-dropped-recalc');
+    const { head } = await committedBuild(w);
+    const next = calibrated(head);
+    await stageNext(w, head, next, 'run-0002', { phrasebook: structuredClone(phrasebook) });
+    const routines = readPreview(w, 'run-0002').requests.filter((r) => r.body?.routine);
+    assert.deepEqual(routines.map((r) => r.method), ['PUT', 'PUT', 'PUT'], 'test setup: version 2 rewrites every routine (its note version label)');
+    for (const r of routines) {
+      assert.equal(r.body.routine.notes, linesFor(2).join('\n'), r.title);
+      assert.deepEqual(r.pushed.routineNoteLines, linesFor(2), r.title);
+    }
+  });
+
+  test('local-only: the manual records of hevy-entry.md carry the same routine note', async (t) => {
+    const w = await world(t, 'stage-dropped-local');
+    w.stageBuild('run-0001', { mode: 'local-only', phrasebook: structuredClone(phrasebook) });
+    const manual = readPreview(w, 'run-0001').manual;
+    assert.deepEqual(Object.keys(manual ?? {}).sort(), ['A', 'B', 'C'], 'test setup: a record per session');
+    for (const [key, record] of Object.entries(manual)) {
+      assert.equal(record.body.routine.notes, linesFor(1).join('\n'), key);
+      assert.equal(record.pushed.routineNote, linesFor(1).join('\n'), key);
+      assert.deepEqual(record.pushed.routineNoteLines, linesFor(1), key);
+    }
+  });
+});
+
+describe("the retire PUT carries the retirement note rendered with the note step's phrasebook, its dropped set included (DESIGN.md 4.14 stageRun and retiredRoutine, 4.18 `dropped`, 10.4, 10.7; [PRO] 2.18)", () => {
+  const RETIRED_DE = 'Von recalculate-plan stillgelegt. Lösche diese Routine in der Hevy-App.';
+  const RETIRED_EN = 'Retired by recalculate-plan. Delete this routine in the Hevy app.';
+  const german = () => ({ schema: 'phrasebook/1', lang: 'de', phrases: { 'routine.retired': RETIRED_DE } });
+
+  /** Stages version 2 without session C, so C's routine gets the retire PUT, and returns that request. */
+  async function retirePut(t, label, phrasebook) {
+    const w = await world(t, label);
+    const { head } = await committedBuild(w);
+    const dropped = head.prescription.sessions.find((s) => s.key === 'C');
+    const next = nextVersion(head, (n) => {
+      n.prescription.sessions = n.prescription.sessions.filter((s) => s.key !== 'C');
+      for (const [id, track] of Object.entries(n.prescription.tracks)) {
+        track.slots = track.slots.filter((key) => !dropped.slots.some((slot) => slot.key === key));
+        if (track.slots.length === 0) delete n.prescription.tracks[id];
+      }
+    }, [item('RESTRUCTURE', ['/sessions', '/tracks'], { sessions: ['C'] })]);
+    await stageNext(w, head, next, 'run-0002', { phrasebook });
+    const toC = readPreview(w, 'run-0002').requests.filter((r) => r.routineId === head.hevy.bindings.C.routineId);
+    assert.deepEqual(toC.map((r) => r.method), ['PUT'], "test setup: one request to C's routine");
+    assert.equal(toC[0].body.routine.title, `RETIRED - ${dropped.title}`, 'test setup: it is the retire PUT');
+    return toC[0];
+  }
+
+  function assertRetireNote(request, note) {
+    assert.equal(request.body.routine.notes, note, 'the routine note sent');
+    assert.equal(request.pushed.routineNote, note, 'the routine note stored');
+    assert.deepEqual(request.pushed.routineNoteLines, [note], 'the routine-note lines stored');
+  }
+
+  test("without a dropped set the retire PUT sends routine.retired in the plan's language and records it", async (t) => {
+    assertRetireNote(await retirePut(t, 'stage-retire-de', german()), RETIRED_DE);
+  });
+
+  test('with routine.retired dropped (key to text) the retire PUT sends and records the English note', async (t) => {
+    assertRetireNote(await retirePut(t, 'stage-retire-dropped', { ...german(), dropped: { 'routine.retired': RETIRED_DE } }), RETIRED_EN);
+  });
+
+  test('with routine.retired dropped (keys only) the retire PUT sends and records the English note', async (t) => {
+    assertRetireNote(await retirePut(t, 'stage-retire-dropped-keys', { ...german(), dropped: ['routine.retired'] }), RETIRED_EN);
   });
 });

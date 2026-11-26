@@ -3078,8 +3078,8 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "upper",
-          "rationale": "The deep hamstring and glute stretch of the barbell RDL on minimal kit; stiff-leg and hip-extension training grew the hamstrings.",
+          "tier": "top",
+          "rationale": "The barbell RDL's deep hamstring and glute stretch, held in dumbbells; stiff-leg and hip-extension training grew the hamstrings.",
           "confidence": "moderate",
           "sources": [
             "SRC-kassiano-2025-variation#1",
@@ -3273,7 +3273,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxy from barbell_romanian_deadlift (0.4 per dumbbell, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures RDL loads between a bar and dumbbells (its per-dumbbell bench ratios measure another lift). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 1 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the same hinge with hand-held dumbbells. axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): dumbbells held in the hands are a load the trunk bears down the spine, as the knee slice tags its dumbbell lunges and step-ups, so a lower-back problem that axial loading aggravates now filters this entry too. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxy from barbell_romanian_deadlift (0.4 per dumbbell, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures RDL loads between a bar and dumbbells (its per-dumbbell bench ratios measure another lift). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 1 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the same hinge with hand-held dumbbells. axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): dumbbells held in the hands are a load the trunk bears down the spine, as the knee slice tags its dumbbell lunges and step-ups, so a lower-back problem that axial loading aggravates now filters this entry too. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4f (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the hypertrophy tier rises from upper to top, level with barbell_romanian_deadlift (tier rule, DESIGN 6a and 8.1 change 119). Its rationale named the barbell RDL's stretch and the same growth trials (SRC-kassiano-2025-variation#1, SRC-bourne-2017#1) that the barbell's top tier rests on, and no source shows that the dumbbell version's stimulus differs, so the tier one below rested on the equipment class alone; every other barbell and dumbbell pair in the database shares its tier. Confidence stays moderate; the dumbbells' load ceiling stays in the strength tier, which the rule does not cover."
       }
     },
     {
@@ -4955,7 +4955,7 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Direct, finely loaded abductor work that Cavaliere says squats and lunges miss; machines grow muscle about as well as free weights.",
+          "rationale": "Direct abductor work that Cavaliere says squats and lunges miss; machines grow muscle about as well as free weights.",
           "confidence": "low",
           "sources": [
             "SRC-cavaliere-2023-glute-activation#1",
@@ -5101,7 +5101,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4f (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the hypertrophy rationale no longer names fine loading as a ground (tier rule, DESIGN 6a and 8.1 change 119, as for back_extension_machine): the middle tier, level with cable_hip_abduction, rests on direct abductor work, with Cavaliere cited as his view and SRC-haugen-2023#1 for machines and free weights growing muscle alike; the tier is unchanged."
       }
     },
     {
@@ -5179,7 +5179,7 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Direct, finely loaded adductor work with a loaded stretch; machines grow muscle about as well as free weights.",
+          "rationale": "Direct adductor work loaded into a stretch at wide abduction; machines grow muscle about as well as free weights.",
           "confidence": "low",
           "sources": [
             "SRC-haugen-2023#1",
@@ -5314,7 +5314,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4f (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the hypertrophy rationale no longer names fine loading as a ground (tier rule, DESIGN 6a and 8.1 change 119, as for back_extension_machine): the middle tier, level with cable_hip_adduction, rests on the adductors loaded at long length (SRC-schoenfeld-2021-iusca#4), with SRC-haugen-2023#1 for machines and free weights growing muscle alike; the tier is unchanged."
       }
     },
     {
@@ -6334,8 +6334,8 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "middle",
-          "rationale": "One-leg thrusts load each glute hard with a light dumbbell; thrusts grew the glutes like squats, and one-sided work grows muscle too.",
+          "tier": "upper",
+          "rationale": "Rated as the barbell thrust: thrusts matched squats for glute growth in a 9-week RCT, and one-leg work grew muscle as two-leg work did.",
           "confidence": "low",
           "sources": [
             "SRC-plotkin-2023#1",
@@ -6480,7 +6480,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4f (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the hypertrophy tier rises from middle to upper, level with barbell_hip_thrust (tier rule, DESIGN 6a and 8.1 change 119). Its rationale rested on the thrust RCT (SRC-plotkin-2023#1) and on one-leg training growing muscle as two-leg training does (SRC-xin-2026#1), and named no stimulus difference from the barbell thrust, so the tier one below rested on the equipment class alone. Confidence stays low, since the growth evidence is for the two-leg barbell thrust and the unilateral comparison is GRADE low."
       }
     },
     {

@@ -237,6 +237,7 @@ const ITEMS = {
   ),
   ...Object.fromEntries(
     [
+      'leg_press_horizontal',
       'hack_squat_machine',
       'belt_squat_machine',
       'leg_curl_standing',
@@ -372,11 +373,11 @@ const MOVEMENT_TAGS = {
 };
 
 describe('data/taxonomy.json: versions (TAX 4.1, DESIGN.md 6a)', () => {
-  test('schemaVersion is 1, and taxonomyVersion is a 1.x minor version at or above 1.1.0 (the movement tags were added as one)', () => {
+  test('schemaVersion is 1, and taxonomyVersion is a 1.x minor version at or above 1.2.0 (the movement tags were added as one, then leg_press_horizontal, 8.1 change 128)', () => {
     assert.equal(TAXONOMY.schemaVersion, 1);
     const match = /^1\.(\d+)\.(\d+)$/.exec(TAXONOMY.taxonomyVersion);
     assert.ok(match, `taxonomyVersion ${TAXONOMY.taxonomyVersion} is 1.minor.patch`);
-    assert.ok(Number(match[1]) >= 1, `taxonomyVersion ${TAXONOMY.taxonomyVersion} is at least 1.1.0`);
+    assert.ok(Number(match[1]) >= 2, `taxonomyVersion ${TAXONOMY.taxonomyVersion} is at least 1.2.0`);
   });
 });
 
@@ -495,12 +496,12 @@ describe('data/taxonomy.json: equipment (TAX 2.3)', () => {
     assert.deepEqual(project(TAXONOMY.equipmentClasses, 'equipmentClasses', ['covers']), expected);
   });
 
-  test('the 61 items with their status and the items each implies', () => {
+  test('the 62 items with their status and the items each implies (leg_press_horizontal since taxonomy 1.2.0, DESIGN.md 8.1 change 128)', () => {
     const expected = table(
       Object.fromEntries(Object.entries(ITEMS).map(([id, [, status, implies]]) => [id, { status, implies }])),
       ['implies'],
     );
-    assert.equal(Object.keys(ITEMS).length, 61, 'test setup: the design lists 61 items');
+    assert.equal(Object.keys(ITEMS).length, 62, 'test setup: the design lists 62 items');
     assert.deepEqual(project(TAXONOMY.items, 'items', ['status', 'implies'], ['implies']), expected);
     assert.equal(byId(TAXONOMY.items, 'items').get('adjustable_bench').label, 'Adjustable bench', '4.1 labels the adjustable bench');
   });

@@ -792,6 +792,15 @@ const SCOPE_KEYS_BY_CODE = {
  * allows it (rules split.kinds; a custom session given as a muscle list, that list, profile.customSessions by position)
  * and in which a pool entry with the muscle as a primary is eligible (all its primary muscles allowed there).
  */
+/**
+ * Whether a pool entry can serve muscle `m` as a primary: it lists `m` as primary and its sets are hard sets. A control
+ * drill (`hardSets: false`) credits no muscle and is never a muscle slot's candidate (DESIGN.md 8.2; generator.md 2.5),
+ * so it neither saves a muscle from being excused nor opens a session to it.
+ */
+export function servesAsPrimary(e, m) {
+  return e.hardSets !== false && e.muscles.primary.includes(m);
+}
+
 export function maySessions(plan, profile, pool, muscle, R = RULES) {
   const kinds = R.get('split.kinds');
   const allowedIn = (s, i) => {
@@ -803,7 +812,7 @@ export function maySessions(plan, profile, pool, muscle, R = RULES) {
   return plan.sessions
     .filter((s, i) => {
       const allows = allowedIn(s, i);
-      return allows(muscle) && pool.some((e) => e.muscles.primary.includes(muscle) && e.muscles.primary.every(allows));
+      return allows(muscle) && pool.some((e) => servesAsPrimary(e, muscle) && e.muscles.primary.every(allows));
     })
     .map((s) => s.key);
 }
@@ -852,7 +861,7 @@ export function checkPlanInvariants(o, out, label = JSON.stringify(o)) {
   }
   for (const f of findingsOf(plan, 'MUSCLE_EXCUSED')) {
     const m = scopeOf(f).muscle;
-    assert.ok(!pool.some((e) => e.muscles.primary.includes(m)), `${label}: ${m} excused although a pool entry lists it as primary`);
+    assert.ok(!pool.some((e) => servesAsPrimary(e, m)), `${label}: ${m} excused although a hard-set pool entry lists it as primary`);
   }
 
   // Counting (T7, T8), balance (T9), bands, frequency, neglected areas (2.11, T10).
@@ -888,7 +897,7 @@ export function checkPlanInvariants(o, out, label = JSON.stringify(o)) {
   }
   for (const m of MAJORS) {
     if (weeklyOf(plan, m)?.class === 'excluded' || profile.excludedMuscles.includes(m) || findingsWith(plan, 'MUSCLE_EXCUSED', { muscle: m }).length > 0) continue;
-    if (!pool.some((e) => e.muscles.primary.includes(m))) assert.fail(`${label}: ${m} has no pool entry listing it as primary but is not excused`);
+    if (!pool.some((e) => servesAsPrimary(e, m))) assert.fail(`${label}: ${m} has no hard-set pool entry listing it as primary but is not excused`);
   }
   for (const m of banded) {
     const w = weeklyOf(plan, m);
@@ -1493,6 +1502,8 @@ if (IS_MAIN) {
       const pool = FIXTURE_ENTRIES;
       assert.deepEqual(maySessions(plan, profile, pool, 'chest'), ['A']);
       assert.deepEqual(maySessions(plan, profile, pool, 'abs'), ['A', 'B', 'C']);
+      const drillOnly = [{ ...FIXTURE_ENTRIES.find((e) => e.id === 'dead_bug'), hardSets: false }];
+      assert.deepEqual(maySessions(plan, profile, drillOnly, 'abs'), [], 'a control drill opens no session to its muscle (DESIGN.md 8.2, generator.md 2.5)');
       const custom = makeProfile({ level: 'intermediate', days: 2, planType: 'custom', customSessions: [{ muscles: ['lats', 'upper_back'] }, { muscles: ['lats', 'chest'] }] });
       const twoRows = FIXTURE_ENTRIES.filter((e) => ['cable_row', 'db_row', 'bench_db'].includes(e.id));
       assert.deepEqual(maySessions({ sessions: [{ key: 'A' }, { key: 'B' }] }, custom, twoRows, 'lats'), ['A'], 'both rows need upper back, which B does not allow');

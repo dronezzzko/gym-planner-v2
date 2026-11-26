@@ -772,6 +772,163 @@ describe('units ([STR J2], DESIGN 4.7 and 8.4): only kg and lb, and an equipment
   });
 });
 
+describe("gridFor: an added load's kit ([STR J2, J3], DESIGN 4.7 gridFor, 4.16 addedLoadKit, 8.4, 8.1 change 125)", () => {
+  const KITS = ['plates', 'dumbbells', 'kettlebells', 'bodyweight'];
+  const DB_KG_KIT = [0, ...multiples(250, 250, 5000)];
+  const DB_LB_KIT = [0, ...multiples(500, 500, 12000)];
+  const KB_KG_KIT = [0, 400, 600, 800, 1200, 1600, 2000, 2400, 2800, 3200];
+  const KB_LB_KIT = [0, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5300, 6200, 7000];
+  const kitGrid = (unit, answers, kit, rules = R) => gridFor('added_load', unit, answers === null ? null : deepFreeze(answers), rules, kit);
+  const rulesWithDumbbell = (dumbbell) => makeRules({ ...RULE_VALUES, 'startingLoad.defaultGrids': { ...DEFAULT_GRIDS, dumbbell } });
+
+  test('plates, or no kit (an exercise outside the database), give the default step grid: 1.25 kg and 2.5 lb from 0', () => {
+    for (const kit of ['plates', null, undefined]) {
+      assertGrid(kitGrid('kg', null, kit), 'kg', ['linear', 0, 125, null], `kit ${kit} in kg`);
+      assertGrid(kitGrid('lb', {}, kit), 'lb', ['linear', 0, 250, null], `kit ${kit} in lb`);
+    }
+    assert.deepEqual(gridFor('added_load', 'kg', null, R, 'plates'), gridFor('added_load', 'kg', null, R), 'the four-argument call is the plates grid');
+    const dumbbellAnswer = { dumbbell: { unit: 'kg', values: [4, 8, 12] } };
+    assertGrid(kitGrid('kg', dumbbellAnswer, 'plates'), 'kg', ['linear', 0, 125, null], 'plates ignore the dumbbell answer');
+  });
+
+  test('dumbbells with no dumbbell answer: the default dumbbell list in the unit, with 0 first', () => {
+    assertGrid(kitGrid('kg', null, 'dumbbells'), 'kg', ['list', DB_KG_KIT], 'kg');
+    assertGrid(kitGrid('lb', {}, 'dumbbells'), 'lb', ['list', DB_LB_KIT], 'lb');
+    assertGrid(kitGrid('kg', { added_load: null }, 'dumbbells'), 'kg', ['list', DB_KG_KIT], 'an added_load key holding null is no answer');
+    assertGrid(kitGrid('kg', null, 'dumbbells', R_DUMBBELL_RANGE), 'kg', ['list', DB_KG_KIT], 'a {min, step, max} default in kg');
+    assertGrid(kitGrid('lb', null, 'dumbbells', R_DUMBBELL_RANGE), 'lb', ['list', DB_LB_KIT], 'a {min, step, max} default in lb');
+    assertGrid(kitGrid('kg', null, 'dumbbells', R_TUNED), 'kg', ['list', [0, 300, 600, 900]], 'read from the rules file');
+  });
+
+  test('[STR 7 item 11] a pounds lifter on 5 lb dumbbells gets 0, 5, 10 lb and "add 5 lb", never a 2.5 lb step', () => {
+    const g = kitGrid('lb', null, 'dumbbells');
+    assert.deepEqual(g.loads.slice(0, 3), [0, 500, 1000]);
+    is(aboveG(g, 0), 500);
+    is(aboveG(g, 500), 1000);
+    assert.equal(isOnGrid(g, 250), false, '2.5 lb is not a dumbbell');
+    is(floorG(g, 881.85), 500);
+  });
+
+  test('[STR E20] 4.0 kg added: kit plates rounds down to 3.75 kg; kit dumbbells to 2.5 kg on the dumbbell list with 0 first', () => {
+    is(floorG(kitGrid('kg', null, 'plates'), 400), 375);
+    const held = kitGrid('kg', null, 'dumbbells');
+    is(floorG(held, 400), 250);
+    is(aboveG(held, 250), 500, 'calibrate with a 2.5 kg step');
+    is(floorG(held, 249), 0, 'below the lightest dumbbell is body weight alone');
+    is(floorG(held, 375), 250, '[PRO 2.22] step 4: lost plates put 3.75 kg back the easier way onto the dumbbells');
+  });
+
+  test("dumbbells with a dumbbell answer in the unit: the user's dumbbells, sorted and deduplicated, with one 0 first", () => {
+    assertGrid(kitGrid('kg', { dumbbell: { unit: 'kg', values: [4, 8, 12] } }, 'dumbbells'), 'kg', ['list', [0, 400, 800, 1200]], 'a kg list');
+    assertGrid(kitGrid('kg', { dumbbell: { unit: 'kg', values: [12, 0, 4, 8, 4] } }, 'dumbbells'), 'kg', ['list', [0, 400, 800, 1200]], 'unsorted, repeated, 0 given');
+    assertGrid(kitGrid('lb', { dumbbell: { unit: 'lb', values: [5, 10, 15, 20] } }, 'dumbbells'), 'lb', ['list', [0, 500, 1000, 1500, 2000]], 'a lb list');
+    assertGrid(kitGrid('kg', { dumbbell: { unit: 'kg', values: [2, 4] } }, 'dumbbells', R_TUNED), 'kg', ['list', [0, 200, 400]], 'the answer, not the tuned default');
+  });
+
+  test("a linear dumbbell answer is listed up to its max (snapped onto its steps), or up to the default list's top without one", () => {
+    assertGrid(kitGrid('kg', { dumbbell: { unit: 'kg', min: 2, step: 2, max: 21 } }, 'dumbbells'), 'kg', ['list', [0, ...multiples(200, 200, 2000)]], 'max 21 snaps to 20');
+    assertGrid(kitGrid('kg', { dumbbell: { unit: 'kg', min: 2, step: 4 } }, 'dumbbells'), 'kg', ['list', [0, ...multiples(200, 400, 5000)]], 'no max: up to 50 kg');
+    assertGrid(kitGrid('lb', { dumbbell: { unit: 'lb', min: 5, step: 2.5 } }, 'dumbbells'), 'lb', ['list', [0, ...multiples(500, 250, 12000)]], 'no max: up to 120 lb');
+    assertGrid(kitGrid('kg', { dumbbell: { unit: 'kg', min: 2, step: 4 } }, 'dumbbells', R_DUMBBELL_RANGE), 'kg', ['list', [0, ...multiples(200, 400, 5000)]], 'top of a {min, step, max} default');
+    assertGrid(kitGrid('kg', { dumbbell: { unit: 'kg', min: 2, step: 2 } }, 'dumbbells', R_TUNED), 'kg', ['list', [0, 200, 400, 600, 800]], 'top of the tuned default, 9 kg');
+    assertGrid(kitGrid('kg', { dumbbell: { unit: 'kg', min: 0, step: 5, max: 10 } }, 'dumbbells'), 'kg', ['list', [0, 500, 1000]], 'a min of 0 is not doubled');
+  });
+
+  test("a dumbbell answer in the other unit is not this exercise's: the default list in the unit with 0 first, never GRID_INVALID", () => {
+    assertGrid(kitGrid('lb', { dumbbell: { unit: 'kg', values: [4, 8, 12] } }, 'dumbbells'), 'lb', ['list', DB_LB_KIT], 'kg answer, lb exercise');
+    assertGrid(kitGrid('kg', { dumbbell: { unit: 'lb', min: 5, step: 5, max: 50 } }, 'dumbbells'), 'kg', ['list', DB_KG_KIT], 'lb answer, kg exercise');
+  });
+
+  test('kettlebells: the kettlebell grid the same way, from its own answer, never the dumbbell answer', () => {
+    assertGrid(kitGrid('kg', null, 'kettlebells'), 'kg', ['list', KB_KG_KIT], 'default kg');
+    assertGrid(kitGrid('lb', null, 'kettlebells'), 'lb', ['list', KB_LB_KIT], 'default lb');
+    assertGrid(kitGrid('kg', { kettlebell: { unit: 'kg', values: [16, 8, 24] } }, 'kettlebells'), 'kg', ['list', [0, 800, 1600, 2400]], 'kg answer');
+    assertGrid(kitGrid('kg', { kettlebell: { unit: 'kg', min: 8, step: 8 } }, 'kettlebells'), 'kg', ['list', [0, 800, 1600, 2400, 3200]], 'linear answer up to 32 kg');
+    assertGrid(kitGrid('lb', { kettlebell: { unit: 'kg', values: [8, 16] } }, 'kettlebells'), 'lb', ['list', KB_LB_KIT], 'kg answer, lb exercise');
+    assertGrid(kitGrid('kg', { dumbbell: { unit: 'kg', values: [4, 8] } }, 'kettlebells'), 'kg', ['list', KB_KG_KIT], 'the dumbbell answer is not read');
+    assertGrid(kitGrid('kg', { kettlebell: { unit: 'kg', values: [8, 16] } }, 'dumbbells'), 'kg', ['list', DB_KG_KIT], 'nor the kettlebell answer for dumbbells');
+  });
+
+  test('bodyweight (a dip belt with nothing to hang): the list [0], body weight alone, with no step up', () => {
+    for (const unit of ['kg', 'lb']) {
+      for (const answers of [null, { dumbbell: { unit, values: [5, 10] }, kettlebell: { unit, values: [8] } }]) {
+        const g = kitGrid(unit, answers, 'bodyweight');
+        assertGrid(g, unit, ['list', [0]], `${unit}, answers ${answers === null ? 'none' : 'for held classes'}`);
+        is(floorG(g, 500), 0);
+        is(aboveG(g, 0), null);
+        is(harderG(0, { type: 'bodyweight_weighted', bodyweightC: 8000, grid: g }), null);
+        is(tolG(g), 50);
+      }
+    }
+  });
+
+  test('an added_load answer wins over every kit', () => {
+    const answers = { added_load: { unit: 'kg', smallestPlate: 0.5 }, dumbbell: { unit: 'kg', values: [4, 8] }, kettlebell: { unit: 'kg', values: [8] } };
+    for (const kit of [...KITS, null]) {
+      assertGrid(kitGrid('kg', answers, kit), 'kg', ['linear', 0, 50, null], `a linear answer with kit ${kit}`);
+      assertGrid(kitGrid('kg', { added_load: { unit: 'kg', values: [5, 10] } }, kit), 'kg', ['list', [0, 500, 1000]], `a list answer with kit ${kit}`);
+    }
+  });
+
+  test('an added_load answer in another unit is GRID_INVALID with every kit, never a reason to use the kit', () => {
+    for (const kit of [...KITS, null]) {
+      expectGridInvalid(() => kitGrid('lb', { added_load: { unit: 'kg', smallestPlate: 1.25 }, dumbbell: { unit: 'lb', values: [5, 10] } }, kit), `kit ${kit}`);
+    }
+  });
+
+  test('GRID_INVALID for a malformed held answer in the unit, or held implements that have no top to list them up to', () => {
+    const cases = [
+      ['a dumbbell that is not a whole hundredth', { dumbbell: { unit: 'kg', values: [2.333] } }, 'dumbbells', R],
+      ['a linear dumbbell answer without min', { dumbbell: { unit: 'kg', step: 2 } }, 'dumbbells', R],
+      ['a dumbbell answer mixing forms', { dumbbell: { unit: 'kg', values: [4], step: 2 } }, 'dumbbells', R],
+      ["a kettlebell answer in Hevy's lbs", { kettlebell: { unit: 'lbs', values: [10] } }, 'kettlebells', R],
+      ['a dumbbell answer that is not an object', { dumbbell: 'heavy' }, 'dumbbells', R],
+      ['answers that are not an object', ['dumbbell'], 'dumbbells', R],
+      ['a default dumbbell range without max', null, 'dumbbells', rulesWithDumbbell({ kg: { min: 2.5, step: 2.5 }, lb: [5, 10] })],
+      ['a linear answer without max on a default range without max', { dumbbell: { unit: 'kg', min: 2, step: 2 } }, 'dumbbells', rulesWithDumbbell({ kg: { min: 2.5, step: 2.5 }, lb: [5, 10] })],
+      ['no default kettlebell grid', null, 'kettlebells', makeRules({ ...RULE_VALUES, 'startingLoad.defaultGrids': { ...DEFAULT_GRIDS, kettlebell: undefined } })],
+    ];
+    for (const [what, answers, kit, rules] of cases) expectGridInvalid(() => kitGrid('kg', answers, kit, rules), what);
+    const open = rulesWithDumbbell({ kg: { min: 2.5, step: 2.5 }, lb: [5, 10] });
+    assertGrid(kitGrid('kg', { dumbbell: { unit: 'kg', values: [4] } }, 'dumbbells', open), 'kg', ['list', [0, 400]], 'a list answer needs no top');
+    assertGrid(kitGrid('kg', { dumbbell: { unit: 'kg', min: 2, step: 2, max: 6 } }, 'dumbbells', open), 'kg', ['list', [0, 200, 400, 600]], 'nor a linear answer with max');
+  });
+
+  test('the kit grids only an added load: every other load class ignores it', () => {
+    for (const loadClass of ['barbell', 'ez_bar', 'plate_loaded', 'dumbbell', 'kettlebell', 'machine', 'assistance', 'plate_held']) {
+      for (const kit of KITS) {
+        for (const unit of ['kg', 'lb']) {
+          assert.deepEqual(gridFor(loadClass, unit, null, R, kit), gridFor(loadClass, unit, null, R), `${loadClass} ${unit} kit ${kit}`);
+        }
+      }
+    }
+    for (const kit of KITS) assert.equal(gridFor('none', 'kg', null, R, kit), null);
+  });
+
+  test("RangeError for a kit that is not one of addedLoadKit's values (a programming error, DESIGN 4.7 Throws)", () => {
+    for (const kit of ['bands', 'Plates', 'dumbbell', 'kettlebell', '', 0, 1, true, false, {}, ['plates']]) {
+      assert.throws(() => gridFor('added_load', 'kg', null, R, kit), RangeError, `kit ${JSON.stringify(kit)}`);
+    }
+  });
+
+  test('every kit grid is a fresh object that shares nothing with the answers, the rules or an earlier call', () => {
+    const answers = deepFreeze({ dumbbell: { unit: 'kg', values: [4, 8, 12] }, kettlebell: { unit: 'kg', min: 8, step: 8, max: 16 } });
+    for (const kit of KITS) {
+      const first = gridFor('added_load', 'kg', answers, R, kit);
+      const second = gridFor('added_load', 'kg', answers, R, kit);
+      assertStoredGridShape(first, `kit ${kit}`);
+      assert.notEqual(first, second, `kit ${kit}: a new grid object`);
+      assert.deepEqual(first, second, `kit ${kit}: the same grid`);
+      if (first.kind === 'list') {
+        assert.notEqual(first.loads, second.loads, `kit ${kit}: a new loads array`);
+        first.loads.push(999999);
+        assert.deepEqual(gridFor('added_load', 'kg', answers, R, kit), second, `kit ${kit}: unchanged by mutating an earlier grid`);
+      }
+    }
+    assert.deepEqual(DEFAULT_GRIDS.dumbbell.kg, multiples(2.5, 2.5, 50), 'the rules default is untouched');
+  });
+});
+
 describe('floorG, ceilG, upG, belowG, aboveG ([PRO 2.2], [STR J4])', () => {
   test('floorG on a linear grid: largest load at or below x, none below the lowest', () => {
     is(floorG(BAR, 6000), 6000);

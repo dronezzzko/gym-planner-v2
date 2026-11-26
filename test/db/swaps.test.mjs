@@ -505,6 +505,41 @@ describe('V4: control drills (hardSets false; DESIGN.md 6a, 8.1 change 126)', ()
     expectNoCode(await runV4(setup(true)), 'V4', 'NO_JOINT_FRIENDLIER', 'crunch');
   });
 
+  // "Shares a primary muscle" is directional: from a drill, a hard-set entry of its muscle shares it, so such an entry
+  // can undercut the drill in the floor test, and the drill's joint_friendlier swap may target it.
+  const drillAboveCrunch = (crunchKnee) => (e) => {
+    e('dead_bug').hardSets = false;
+    e('dead_bug').joints = { ...e('dead_bug').joints, hip: 1 };
+    e('crunch').joints = { ...e('crunch').joints, knee: crunchKnee };
+    e('crunch').swaps = [swap('glute_bridge', 'home_minimal')];
+  };
+
+  test('a hard-set entry of its muscle undercuts a drill: the drill then needs a joint_friendlier swap', async () => {
+    const setup = drillAboveCrunch(0);
+    const result = await runV4((e) => {
+      setup(e);
+      e('dead_bug').swaps = [swap('glute_bridge', 'home_minimal')];
+    });
+    expectCode(result, 'V4', 'NO_JOINT_FRIENDLIER', 'dead_bug');
+  });
+
+  test('the same drill is a floor entry once the hard-set entry loads a region more', async () => {
+    const setup = drillAboveCrunch(1);
+    const result = await runV4((e) => {
+      setup(e);
+      e('dead_bug').swaps = [swap('glute_bridge', 'home_minimal')];
+    });
+    expectNoCode(result, 'V4', 'NO_JOINT_FRIENDLIER', 'dead_bug');
+  });
+
+  test('a drill\'s joint_friendlier swap to the hard-set entry that undercuts it passes', async () => {
+    const result = await runV4((e) => {
+      drillAboveCrunch(0)(e);
+      e('dead_bug').swaps = [swap('crunch', 'joint_friendlier')];
+    });
+    expectNoError(result, ['V4'], 'dead_bug');
+  });
+
   test('two drills of one muscle share it: a drill may swap to another drill', async () => {
     const result = await runV4((e) => {
       e('dead_bug').hardSets = false;

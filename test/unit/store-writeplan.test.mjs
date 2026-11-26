@@ -1,8 +1,9 @@
-// Tests for planWrites and desiredRoutine (package S4-15; DESIGN.md 4.14, 4.13 `Rebased.routines`, 7.5 step 7, 8.15,
-// 10.3, 10.5, section 9 C1 and C26; [PRO] 2.17 `noteVersion`, 2.18, 2.19 step 5, 2.21, 4.7, E17, edge cases 35 and 44,
-// section 7 "Write planning"; [SYN] 2.3.10, 2.5 steps 2, 4 and 5, 2.7; REQUIREMENTS R-09-085, R-09-096). The expected
-// write plans are E17's, written out by hand, plus the order and priority rules of [PRO] 2.18 and 4.14's `held`,
-// `routines` and `changed`.
+// Tests for planWrites, desiredRoutine and retiredRoutine (package S4-15; DESIGN.md 4.14, 4.13 `Rebased.routines`, 7.5
+// step 7, 8.15, 10.3, 10.4, 10.5, 10.7, 4.18 `renderRoutineNote` and `dropped`, section 9 C1 and C26; 8.1 changes 131
+// and 132; [PRO] 2.17 `noteVersion`, 2.18, 2.19 step 5, 2.21, 4.7, E17, edge cases 35 and 44, section 7 "Write
+// planning"; [SYN] 2.3.10, 2.5 steps 2, 4 and 5, 2.7; REQUIREMENTS R-09-085, R-09-096). The expected write plans are
+// E17's, written out by hand, plus the order and priority rules of [PRO] 2.18 and 4.14's `held`, `routines` and
+// `changed`; the expected routine notes are 10.3's English template and the test's German phrases.
 //
 // Readings of points the design leaves open (listed in the package's test report):
 // - A recreation's folder (4.14: `plan`, `my-routines`, `new-folder`) reaches the request body, which stageRun builds;
@@ -24,6 +25,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { findPersonal, personalMarkers, phrasesNeeded, withDroppedPhrases } from '../../engine/notes/phrasebook.mjs';
+import { renderRoutineNote } from '../../engine/notes/render.mjs';
 import { clone, deepFreeze, fixture, makeRules, seal, store } from './store-harness.test.mjs';
 import { DB, RESOLUTION, RULES, TAXONOMY, buildSessions, buildVersion } from './store-fake-harness.test.mjs';
 
@@ -468,5 +471,140 @@ describe("desiredRoutine: an unmanaged exercise is Hevy's, but for our intact ST
     const plan = planWithUnmanagedA0();
     const x = { R: RULES, db: DB, taxonomy: TAXONOMY, phrasebook: null, folderId: 4242, pendingTemplates: [], resolution: RESOLUTION, notes: SESSIONS.A.notes, routineNote: 'Full Body 3x v1.' };
     assert.throws(() => store('desiredRoutine')(plan, 'A', x));
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The payload builder renders the routine note and the retirement note with the phrasebook the note step gives it,
+// its in-memory `dropped` set included, so the routine note sent is the one C14 checked (DESIGN.md 4.18
+// `renderRoutineNote` and `dropped`, 10.3, 10.4, 10.7; 4.14 `desiredRoutine`, `retiredRoutine`; 8.1 changes 131, 132).
+
+describe("desiredRoutine and retiredRoutine render with the note step's phrasebook, its dropped set included (DESIGN.md 4.18, 10.3, 10.4, 10.7)", () => {
+  const EN_LINES = Object.freeze([
+    'Full Body 3x v1.',
+    'Warm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.',
+    'Missed a day? Just do the next session.',
+    'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
+    'General guidance, not medical advice.',
+  ]);
+  const RETIRED_EN = 'Retired by recalculate-plan. Delete this routine in the Hevy app.';
+  const GERMAN = Object.freeze({
+    'routine.title': '{name} Version {version}.',
+    'routine.plan': 'Plan',
+    'routine.warmup': 'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor der ersten Übung jeder Hälfte.',
+    'routine.warmupSets': 'Aufwärmen: 5 Min locker; die Steigerungssätze stehen in der Routine.',
+    'routine.missedFullBody': 'Einen Tag verpasst? Mach einfach die nächste Einheit.',
+    'routine.missedSplit': 'Einen Tag verpasst? Mach die nächste Einheit der Reihe nach.',
+    'routine.pain': 'Schmerz: leicht und gleichbleibend ist in Ordnung; stechend, zunehmend oder anhaltend heißt aufhören und tauschen.',
+    'routine.disclaimer': 'Allgemeine Hinweise, keine medizinische Beratung.',
+    'routine.retired': 'Von recalculate-plan stillgelegt. Lösche diese Routine in der Hevy-App.',
+  });
+  const DE_LINES = Object.freeze([
+    'Full Body 3x Version 1.',
+    GERMAN['routine.warmup'],
+    GERMAN['routine.missedFullBody'],
+    GERMAN['routine.pain'],
+    GERMAN['routine.disclaimer'],
+  ]);
+  const KNEE = Object.freeze({ region: 'knee', severity: 'mild', aggravatingTags: [], restrictionTags: [], adviceUnmapped: false, description: '', professionalAdvice: null });
+
+  const german = (over = {}) => ({ schema: 'phrasebook/1', lang: 'de', phrases: { ...GERMAN, ...over } });
+
+  function routineNoteOf(plan, phrasebook, over = {}) {
+    const x = { R: RULES, db: DB, taxonomy: TAXONOMY, phrasebook, folderId: 4242, pendingTemplates: [], resolution: RESOLUTION, notes: {}, ...over };
+    const { desired, routineNoteLines } = store('desiredRoutine')(plan, 'A', x);
+    return { text: desired.routineNote, lines: routineNoteLines };
+  }
+
+  /** The toy plan in German after a later knee report (the candidate's `profile'`, 10.7). */
+  function kneeReported() {
+    const plan = buildVersion();
+    plan.profile.language = 'de';
+    plan.profile.injuries = [clone(KNEE)];
+    return plan;
+  }
+
+  /** The phrasebook the recalc and rollback note step renders with: the stored one and its `dropped` set (4.18, 10.7). */
+  function noteStepPhrasebook(plan, stored) {
+    const requests = phrasesNeeded({ prescription: plan.prescription, profile: plan.profile }, DB, null);
+    return withDroppedPhrases(stored, requests, { profile: plan.profile, taxonomy: TAXONOMY, db: DB });
+  }
+
+  test("test setup: the toy plan is a full-body plan without ramp sets, so 10.3's English note has these five lines, and the German phrasebook translates each", () => {
+    const plan = buildVersion();
+    assert.ok(plan.prescription.sessions.every((s) => s.kind === 'FB'));
+    assert.equal(plan.profile.warmupSets, false);
+    assert.deepEqual(routineNoteOf(plan, null), { text: EN_LINES.join('\n'), lines: [...EN_LINES] });
+    assert.deepEqual(routineNoteOf(plan, german()), { text: DE_LINES.join('\n'), lines: [...DE_LINES] });
+  });
+
+  test('a phrase in the dropped set (key to text) renders in English and every other line keeps its translation; the stored lines are the rendered ones', () => {
+    const phrasebook = { ...german(), dropped: { 'routine.pain': GERMAN['routine.pain'] } };
+    const expected = [DE_LINES[0], DE_LINES[1], DE_LINES[2], EN_LINES[3], DE_LINES[4]];
+    assert.deepEqual(routineNoteOf(buildVersion(), phrasebook), { text: expected.join('\n'), lines: expected });
+  });
+
+  test('a dropped set of keys only (4.18: "the keys (or key to text)") renders those phrases in English too', () => {
+    const phrasebook = { ...german(), dropped: ['routine.title', 'routine.disclaimer'] };
+    const expected = [EN_LINES[0], DE_LINES[1], DE_LINES[2], DE_LINES[3], EN_LINES[4]];
+    assert.deepEqual(routineNoteOf(buildVersion(), phrasebook), { text: expected.join('\n'), lines: expected });
+  });
+
+  test('after a later knee report the stored German phrasebook lacks region.knee, so every routine phrase (it concerns no region) is dropped and the whole note reads in English (10.7, 8.1 change 131)', () => {
+    const plan = kneeReported();
+    const phrasebook = noteStepPhrasebook(plan, german());
+    assert.deepEqual(Object.keys(phrasebook.dropped ?? {}).sort(), Object.keys(GERMAN).sort(), 'test setup: every stored routine phrase is dropped');
+    assert.deepEqual(routineNoteOf(plan, phrasebook), { text: EN_LINES.join('\n'), lines: [...EN_LINES] });
+  });
+
+  test('once the skill supplies region.knee, no routine phrase names the knee: nothing is dropped and the note reads in German again', () => {
+    const plan = kneeReported();
+    const stored = german({ 'region.knee': 'Knie' });
+    const phrasebook = noteStepPhrasebook(plan, stored);
+    assert.equal(phrasebook, stored, 'test setup: nothing is dropped');
+    assert.deepEqual(routineNoteOf(plan, phrasebook), { text: DE_LINES.join('\n'), lines: [...DE_LINES] });
+  });
+
+  test("the plan name is checked with C14's markers: the plan's validated phrasebook, its dropped phrases' words included, allow-lists a free-text word, so the first line names the plan; explicit markers are used as given (4.18 renderRoutineNote, 10.7)", () => {
+    const plan = kneeReported();
+    plan.profile.planName = 'Einheit Plan';
+    plan.profile.injuries[0].description = 'Einheit';
+    const stored = german();
+    const phrasebook = noteStepPhrasebook(plan, stored);
+    assert.equal(phrasebook.dropped?.['routine.missedFullBody'], GERMAN['routine.missedFullBody'], 'test setup: the phrase that holds "Einheit" is dropped');
+    const c14Markers = personalMarkers(plan.profile, TAXONOMY, stored, DB);
+    const withoutDroppedWords = personalMarkers(plan.profile, TAXONOMY, phrasebook, DB);
+    assert.deepEqual(findPersonal(plan.profile.planName, c14Markers, { name: true }), [], "test setup: the stored phrasebook's words allow-list the description's word");
+    assert.deepEqual(findPersonal(plan.profile.planName, withoutDroppedWords, { name: true }), ['einheit'], "test setup: without the dropped phrases' words, the description's word marks the name");
+
+    const named = ['Einheit Plan v1.', ...EN_LINES.slice(1)];
+    const session = plan.prescription.sessions.find((s) => s.key === 'A');
+    const c14 = renderRoutineNote(session, {
+      planName: plan.profile.planName,
+      noteVersion: 1,
+      fullBodyPlan: true,
+      warmupSets: false,
+      phrasebook,
+      R: RULES,
+      markers: c14Markers,
+      profile: plan.profile,
+      taxonomy: TAXONOMY,
+    });
+    assert.deepEqual(c14.lines, named, "test setup: C14's render names the plan in the English template");
+    assert.deepEqual(routineNoteOf(plan, phrasebook), { text: named.join('\n'), lines: named }, 'the routine note sent is the one C14 checked');
+
+    const neutral = ['Plan v1.', ...EN_LINES.slice(1)];
+    assert.deepEqual(routineNoteOf(plan, phrasebook, { markers: withoutDroppedWords }), { text: neutral.join('\n'), lines: neutral }, 'x.markers is used as given');
+  });
+
+  test("the retirement note is routine.retired in the plan's language, and English once that phrase is dropped (keys or key to text) or after the knee report", () => {
+    const retire = (plan, phrasebook) =>
+      store('retiredRoutine')(plan, 'A', 'RETIRED - A - Full Body', { R: RULES, db: DB, resolution: RESOLUTION, phrasebook }).desired.routineNote;
+    assert.equal(retire(buildVersion(), null), RETIRED_EN);
+    assert.equal(retire(buildVersion(), german()), GERMAN['routine.retired']);
+    assert.equal(retire(buildVersion(), { ...german(), dropped: { 'routine.retired': GERMAN['routine.retired'] } }), RETIRED_EN);
+    assert.equal(retire(buildVersion(), { ...german(), dropped: ['routine.retired'] }), RETIRED_EN);
+    const plan = kneeReported();
+    assert.equal(retire(plan, noteStepPhrasebook(plan, german())), RETIRED_EN);
   });
 });
