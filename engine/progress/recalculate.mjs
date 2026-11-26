@@ -162,7 +162,11 @@ const NOTE_STEP_CODES = new Set([
  * @param {Record<string, object>} [x.pushed] the head's `runtime.pushed` (default: read from the head)
  * @param {object} x.generator
  * @returns {{plan: object, changelog: object[], proposals: Proposal[], questions: object[], suggestions: object[],
- *   kind: 'prescription' | 'state' | 'none'}}
+ *   kind: 'prescription' | 'state' | 'none', instructions: {slot: string, trackId: string, instruction: object}[]}}
+ *   `instructions` are the week-one note instructions ([STR K3], DESIGN.md 4.6 `NoteInstruction`) of the active slots
+ *   whose track this run created from a starting load (a swap-in's `start.noteInstruction`, or a generator layout's
+ *   `instructions` by slot) and whose load is still that start's, untrained: the note step renders their DO and
+ *   PROGRESS lines with them (10.1), as a build's notes are rendered with `draft.loads`.
  * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID without `runAt`; VALIDATION_FAILED when a needed
  *   restructure has no option that passes (for example C20 with four other routines in the account), whose
  *   `details.findings` hold the blocking findings with their check, code, severity, scope and params; SILENT_CHANGE
@@ -363,6 +367,7 @@ function setup(x) {
     pinned: new Set(strings(rebased.pinned)),
     swappedSlots: new Set(),
     swapTracks: new Map(),
+    weekOne: new Map(),
     unswappable: [],
     decided: new Map(),
     answeredChange: false,
@@ -408,6 +413,7 @@ function nothingNew(run) {
     questions: run.questions,
     suggestions: run.suggestions,
     kind: 'none',
+    instructions: [],
   };
 }
 
@@ -474,7 +480,7 @@ function applyProfileChanges(run) {
   run.inputsChanged = inputsChanged(run);
   const deferred = storedOpen(run).find((p) => p.kind === 'PROFILE_RESTRUCTURE') ?? null;
   if (!run.profileChanged && !run.inputsChanged && !run.answeredChange && deferred === null) return;
-  const mark = { plan: structuredClone(run.plan), changelog: run.changelog.length };
+  const mark = { plan: structuredClone(run.plan), changelog: run.changelog.length, weekOne: new Map(run.weekOne) };
   if (run.profileChanged || run.inputsChanged) safetySwaps(run);
   const chosen = restructureIfNeeded(run, mark, deferred);
   if (chosen?.id === 'UNDO_CHANGE') undoChange(run, mark, chosen.effect.fields);
@@ -793,6 +799,7 @@ function applyNeedsTargets(run) {
       method: rx.method, version: run.version, repClass: repClassOf(run, entry), bodyweightC: BODYWEIGHT_TYPES.has(type) ? bodyweightC(run.plan.profile, unit, run.R) : null,
       lowerBody: lowerBodyOf(run, entry), loadSetAt: run.writeAt,
     }, run.R);
+    noteWeekOne(run, standIn.trackId, start?.start?.noteInstruction ?? null);
     const { cautionIds, extraRir } = cautionsFor(run, entry);
     const inSession = new Set(session.slots.map((s) => s.entryId).filter(Boolean));
     slot.entryId = entry.id;
@@ -944,7 +951,7 @@ function safetySwap(run, session, slot, redistributed) {
     if (last) run.unswappable.push(failure('C6', { session: session.key }, { slot: slot.key, detail: findingDetail('NO_MANAGED_EXERCISE', 'block', { session: session.key }, { slot: slot.key }) }));
     return;
   }
-  if (chosen.id === 'DROP_AND_REDISTRIBUTE') adoptPrescription(run, layout.prescription, reason, 'progression.safetySwap.redistribute');
+  if (chosen.id === 'DROP_AND_REDISTRIBUTE') adoptPrescription(run, layout.prescription, reason, 'progression.safetySwap.redistribute', layout.instructions);
   else apply(run, chosen);
   const proposal = makeProposal({ kind: 'SAFETY_SWAP', scope, trigger, reason: { code: cause.toUpperCase(), params: { reason: reasonCode } }, options, recommended: chosen.id, openedIn: run.version });
   proposal.status = 'accepted';
@@ -1157,7 +1164,7 @@ function blockingFindings(run, failing, generated) {
   for (const o of generated) {
     if (o.validatorOk !== false || !validatorReady(run)) continue;
     const trial = optionTrial(run);
-    adoptPrescription(trial, o.prescription, { code: 'VALIDATION_TRIAL', params: {} }, 'progression.restructure.trial');
+    adoptPrescription(trial, o.prescription, { code: 'VALIDATION_TRIAL', params: {} }, 'progression.restructure.trial', o.instructions);
     refit(trial);
     for (const f of validatorFailures(trial, trial.plan)) add(f);
   }
@@ -1173,7 +1180,7 @@ function applyRestructureChoice(run, chosen, generated, reason) {
   const picked = generated.find((o) => o.id === chosen.id);
   if (!picked) return;
   takeOptionEffects(run, picked, reason, 'progression.restructure.profile');
-  adoptPrescription(run, picked.prescription, reason, 'progression.restructure');
+  adoptPrescription(run, picked.prescription, reason, 'progression.restructure', picked.instructions);
 }
 
 // The profile fields a priced generator option changes ([GEN 2.12]; DESIGN.md 5.3, an option's `change`).
@@ -1259,6 +1266,7 @@ function undoChange(run, mark, fields) {
   for (const [id, p] of [...run.runProposals]) if (p.kind === 'SAFETY_SWAP') run.runProposals.delete(id);
   run.swappedSlots = new Set();
   run.swapTracks = new Map();
+  run.weekOne = new Map(mark.weekOne);
   run.unswappable = [];
   run.changedFields = changedProfileFields(run.base.profile, profile);
   run.profileChanged = run.changedFields.length > 0;
@@ -1376,7 +1384,7 @@ function revertAdopted(run, plan) {
 function trialRun(run, plan, fields, swappedSlots) {
   return {
     ...run, plan, profileChanged: fields.length > 0, changedFields: fields, changelog: [], suggestions: [],
-    runProposals: new Map(), swappedSlots, swapTracks: new Map(), unswappable: [],
+    runProposals: new Map(), swappedSlots, swapTracks: new Map(), weekOne: new Map(run.weekOne), unswappable: [],
   };
 }
 
@@ -1385,7 +1393,8 @@ function trialRun(run, plan, fields, swappedSlots) {
 function optionTrial(run) {
   return {
     ...run, plan: structuredClone(run.plan), changelog: [], suggestions: [], questions: [], runProposals: new Map(),
-    swappedSlots: new Set(run.swappedSlots), swapTracks: new Map(run.swapTracks), unswappable: [...run.unswappable],
+    swappedSlots: new Set(run.swappedSlots), swapTracks: new Map(run.swapTracks), weekOne: new Map(run.weekOne),
+    unswappable: [...run.unswappable],
   };
 }
 
@@ -1590,8 +1599,9 @@ function withFlags(profile) {
 // A generated prescription replaces the sessions [PRO 2.22] step 5, 2.21. Each generated track that continues an
 // active track (same template, method and base range) keeps that track's state under its id, one generated track to
 // one continuing track, the one holding its slots first; the other generated tracks come as the generator built them,
-// under ids no track of the plan holds, their loads set now; tracks no session references retire.
-function adoptPrescription(run, prescription, reason, rule) {
+// under ids no track of the plan holds, their loads set now, with the week-one note instructions the layout gives
+// their slots (`instructions`, by slot key); tracks no session references retire.
+function adoptPrescription(run, prescription, reason, rule, instructions = null) {
   const p = run.plan.prescription;
   const before = new Map(Object.entries(p.tracks));
   const keyOf = (t) => `${t.templateId}|${t.method}|${canonicalJson(t.base?.repRange ?? null)}`;
@@ -1622,6 +1632,8 @@ function adoptPrescription(run, prescription, reason, rule) {
     tracks[id] = { ...structuredClone(t), trackId: id };
     if (!loadSetSince(tracks[id]) && tracks[id].lastExposureAt === null) recordLoadSet(tracks[id], run.writeAt);
     remap.set(t.trackId, id);
+    const bySlot = Object.fromEntries(strings(t.slots).sort(cmp).filter((k) => isObject(instructions?.[k])).map((k) => [k, instructions[k]]));
+    noteWeekOne(run, id, Object.values(bySlot)[0] ?? null, tracks[id], bySlot);
   }
   const sessions = structuredClone(prescription.sessions ?? []);
   for (const s of sessions) for (const slot of s.slots ?? []) if (remap.has(slot.trackId)) slot.trackId = remap.get(slot.trackId);
@@ -3175,7 +3187,7 @@ function generatorOption(run, p, chosen, reason) {
     return;
   }
   if (p.kind !== 'SKIP') takeOptionEffects(run, picked, reason, `progression.${p.kind.toLowerCase()}.profile`);
-  adoptPrescription(run, picked.prescription, reason, `progression.${p.kind.toLowerCase()}`);
+  adoptPrescription(run, picked.prescription, reason, `progression.${p.kind.toLowerCase()}`, picked.instructions);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -3664,7 +3676,7 @@ function finish(run) {
     || run.requests.some((r) => r.kind === 'REFRESH_NOTES')
     || pendingWrites(run.base).length > 0;
   if (!changed) {
-    return { plan: structuredClone(run.base), changelog: [], proposals: shown, questions: run.questions, suggestions: run.suggestions, kind: 'none' };
+    return { plan: structuredClone(run.base), changelog: [], proposals: shown, questions: run.questions, suggestions: run.suggestions, kind: 'none', instructions: [] };
   }
   const kind = renderedView(run.head, run) !== renderedView(run.plan, run) ? 'prescription' : 'state';
   const head = run.head.header ?? {};
@@ -3689,7 +3701,7 @@ function finish(run) {
   };
   run.plan.runtime.runCounter = run.runCounter;
   run.plan.changelog = run.changelog;
-  return { plan: run.plan, changelog: run.changelog, proposals: shown, questions: run.questions, suggestions: run.suggestions, kind };
+  return { plan: run.plan, changelog: run.changelog, proposals: shown, questions: run.questions, suggestions: run.suggestions, kind, instructions: weekOneInstructions(run) };
 }
 
 // Stores every proposal of this run with its status: open and declined proposals are kept (a decline sticks), accepted
@@ -3815,11 +3827,13 @@ function swapSlot(run, session, slot, entry, reason, rule, auto) {
   } else {
     trackId = nextTrackId(p, entry.hevy?.templateId ?? entry.id);
     const unit = unitFor(run, entry);
+    const start = startFor(run, entry, rx, newKey);
     p.tracks[trackId] = createTrack({
-      trackId, slots: [newKey], rx: rx.rx, start: startFor(run, entry, rx, newKey), grid: gridForEntry(run, entry, unit), entry, unit,
+      trackId, slots: [newKey], rx: rx.rx, start, grid: gridForEntry(run, entry, unit), entry, unit,
       method: rx.method, version: run.version, repClass: repClassOf(run, entry),
       bodyweightC: BODYWEIGHT_TYPES.has(type) ? bodyweightC(profile, unit, R) : null, lowerBody: lowerBodyOf(run, entry), loadSetAt: run.writeAt,
     }, R);
+    noteWeekOne(run, trackId, start?.start?.noteInstruction ?? null);
     if (shareKey !== null) run.swapTracks.set(shareKey, trackId);
   }
   const inPair = slot.supersetGroup !== null && slot.supersetGroup !== undefined;
@@ -4051,6 +4065,35 @@ function startFor(run, entry, rx, key) {
     taxonomy: run.taxonomy, rules: run.R, history: s.history ?? null, links: s.links ?? null, overrides: s.overrides ?? undefined,
   });
   return startingLoads(input, run.R)[0] ?? null;
+}
+
+// [STR K3]: the week-one note instruction that came with a track's starting load, kept with the load it was given
+// for, so `weekOneInstructions` drops it once anything in the run moves that load.
+function noteWeekOne(run, trackId, instruction, track = run.plan.prescription.tracks[trackId], bySlot = null) {
+  if (!isObject(instruction) || !isObject(track)) {
+    run.weekOne.delete(trackId);
+    return;
+  }
+  run.weekOne.set(trackId, { load: track.rx?.load ?? null, instruction: structuredClone(instruction), bySlot: isObject(bySlot) ? structuredClone(bySlot) : null });
+}
+
+// The result's `instructions`: per active managed slot, the week-one instruction of its track when this run created the
+// track from a starting load and the track is untrained and still at that load.
+function weekOneInstructions(run) {
+  const p = run.plan.prescription;
+  const out = [];
+  for (const s of activeSessionsOf(run.plan)) {
+    for (const slot of arrayOf(s.slots)) {
+      if (!isObject(slot) || slot.managed !== true || typeof slot.trackId !== 'string') continue;
+      const kept = run.weekOne.get(slot.trackId);
+      const track = p.tracks[slot.trackId];
+      if (!kept || !isObject(track) || track.state === 'RETIRED' || track.lastExposureAt !== null) continue;
+      if ((track.rx?.load ?? null) !== kept.load) continue;
+      const instruction = kept.bySlot?.[slot.key] ?? kept.instruction;
+      if (isObject(instruction)) out.push({ slot: slot.key, trackId: slot.trackId, instruction: structuredClone(instruction) });
+    }
+  }
+  return out.sort((a, b) => cmp(a.slot, b.slot));
 }
 
 // A new track's grid in its unit (DESIGN.md 4.7, [STR J3]): the equipment answer for its load class only when the

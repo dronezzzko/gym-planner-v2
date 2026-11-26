@@ -7,9 +7,11 @@ Nothing is sent to Hevy.
 ## When to offer it
 
 - There is no key, the account has no Hevy Pro, Hevy cannot be reached, or the user prefers not to connect.
-- Engine signals: an `HEVY_*` error whose `details.localOnlyAvailable` is true (`connect` exit 4), the warning
-  `HEVY_NOT_PRO` when the plan needs more than 4 sessions, or the user's choice "Save locally only" at the build
-  confirmation.
+- Engine signals: an `HEVY_*` error of a read, whose `details.localOnlyAvailable` is true (`connect` exit 4; for a
+  passing problem such as `HEVY_RATE_LIMITED`, `HEVY_SERVER_ERROR` or `HEVY_UNREACHABLE`, offered next to trying again
+  later, `docs/skills/engine.md` section 2); the warning `HEVY_NOT_PRO` when the plan's routines would not fit Hevy's
+  free limit of 4 routines in total, counting the routines already in the account (the preview's free-account check
+  shows it); or the user's choice "Save locally only" at the build confirmation.
 - Never for a plan already in Hevy (mode `hevy`): there the engine's `localOnlyAvailable` does not apply, so say
   nothing changed and stop (`docs/skills/api-key.md` section 6).
 - Offer it as a choice next to the API-key conversation (`docs/skills/api-key.md`), never as a failure. Hevy's official
@@ -17,13 +19,17 @@ Nothing is sent to Hevy.
 
 ## What changes in `build-plan`
 
-- `catalog-sync` and `history-sync` need Hevy, so skip them; `history-summary` returns an empty summary, so nothing is
-  pre-filled and every interview question is asked with its recommended default.
-- Starting weights stay empty, and each exercise note says to find the working weight in the first session. If the
-  user offers a few known lifts (weight, reps and when), record them in `knownLifts` as `interview.md` section 9 says,
-  and the engine estimates from them: `weightKg` is kilograms only, a dumbbell lift is recorded in the user's own
-  dumbbell convention, and you never convert units. A lift known only in pounds is left out and starts with "find your
-  working weight"; say so.
+- Not connected (no key, a key Hevy rejected, Hevy unreachable, or the user prefers not to connect): `catalog-sync`
+  and `history-sync` need Hevy, so skip them; `history-summary` returns an empty summary, so nothing is pre-filled and
+  every interview question is asked with its recommended default.
+- Connected (the key works, but `HEVY_NOT_PRO` rules out the plan the user wants, or they want only local files): run
+  the reads as usual, so the history still pre-fills the interview and sets the starting weights; only the save is
+  local.
+- Not connected, starting weights stay empty, and each exercise note says to find the working weight in the first
+  session. If the user offers a few known lifts (weight, reps and when), record them in `knownLifts` as `interview.md`
+  section 9 says, and the engine estimates from them: `weightKg` is kilograms only, a dumbbell lift is recorded in the
+  user's own dumbbell convention, and you never convert units. A lift known only in pounds is left out and starts with
+  "find your working weight"; say so.
 - Exercises resolve against the database's Hevy mapping without the user's catalog, so they are marked
   `available_unverified`; the user picks the exercise with the exact title shown when entering it in Hevy.
 - Preview with `node engine/cli.mjs plan-preview --plan <id> --local-only`. It shows what would be saved and has no

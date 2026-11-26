@@ -164,6 +164,7 @@ async function preview(ctx, x) {
   if (questions.length === 0) staged.validation = result.stamp;
 
   const sessions = sessionNotes(step, merged, R);
+  stageRunPhrasebook(paths, planId, runId, phrasebook);
   const stagedRun = stageRun(paths, {
     planId,
     runId,
@@ -191,7 +192,6 @@ async function preview(ctx, x) {
     folderClash: folderIds.length > 0 && x.sameName ? { choice: 'same-name', folderIds } : null,
     questions,
   });
-  stageRunPhrasebook(paths, planId, runId, phrasebook);
   const changes = job.kind === 'replace' ? changesOf(head, staged, db, resolution) : [];
   const notes = merged === null ? [] : noteChanges(head, staged, merged.sessions);
   const data = previewData({
@@ -259,7 +259,7 @@ function localOnlyRefused(planId) {
   fail('INPUT_INVALID', `Plan ${planId} is saved in Hevy, so it cannot be saved locally only; preview it without --local-only.`, { planId, flag: '--local-only' });
 }
 
-// Read as `apply` reads it for its re-validation, so both hash the same phrasebook.
+// The committed head's phrasebook, which `apply` installed at its commit.
 function committedPhrasebook(paths, planId) {
   try {
     return readJson(path.join(planDirOf(paths, planId), PLAN_PHRASEBOOK_FILE));
@@ -509,7 +509,8 @@ function continuedTrack(old, generated) {
 // The phrasebook the staged plan is rendered and stamped with (`versions.phrasebook`), kept in the run folder for
 // `apply` to re-validate with and commit beside `plan.json`: a preview changes nothing outside its run folder (5.2),
 // so an unapplied rebuild in another language leaves the head's own phrasebook in place. A run re-staged in English
-// keeps no phrasebook of an earlier preview of the same run.
+// keeps no phrasebook of an earlier preview of the same run. Written before `stageRun`, which records its hash in
+// preview.json for the token (`readRunPhrasebook`).
 function stageRunPhrasebook(paths, planId, runId, phrasebook) {
   const file = path.join(runDirOf(paths, planId, runId), PLAN_PHRASEBOOK_FILE);
   if (phrasebook === null) fs.rmSync(file, { force: true });

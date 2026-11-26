@@ -1,8 +1,10 @@
 # The check-in
 
-Read this before step 5. The check-in asks only what the logged workouts cannot show, in as few AskUserQuestion calls
-as the topics need (usually two), then short plain-chat follow-ups for what the user reports. Every question can be
-skipped; a skipped answer leaves the decision to the data. Never ask what the sync already showed (sessions done,
+Read this before step 5, and on a nothing-new run answered "All good" (section 1). The check-in asks only what the
+logged workouts cannot show, in as few AskUserQuestion calls as the topics need (usually two), then short plain-chat
+follow-ups for what the user reports. Every question can be skipped; a skipped answer leaves the decision to the
+data. The pain-hold and Pain and health questions are asked again only after a timed-out, empty or away-submitted
+answer; a decline the user types is accepted (section 1). Never ask what the sync already showed (sessions done,
 weights lifted, dates).
 
 ## Contents
@@ -33,12 +35,39 @@ on a nothing-new run. `checkin.ask` holds the ids of the topics that apply this 
 Read the shared safety text (`docs/skills/safety.md`, named in SKILL.md) before asking.
 
 Keep each question to one line. Ask them in the order of sections 2 and 3, filling each AskUserQuestion call with up
-to 4 questions, so most runs need two calls (three when several pain holds are active). On a nothing-new run answered
-"All good", ask only the pain-hold region questions. When the user volunteers something in passing ("my knee was sore
-on Tuesday"), follow it up even if they skipped the question.
+to 4 questions, so most runs need two calls (three when several pain holds are active). When the user volunteers
+something in passing ("my knee was sore on Tuesday"), follow it up even if they skipped the question.
 
 Pain and health questions carry no recommended answer: their options are described neutrally and the answer that
-reports nothing is never listed first, so nobody under-reports pain by taking the first option.
+reports nothing is never listed first, so nobody under-reports pain by taking the first option (a question that times
+out can be submitted with its first option). A timed-out or empty answer, or one the tool submitted with the user
+marked away, is asked again for the pain-hold and Pain and health questions, and counts as `skipped` for every other
+question, whatever option it names.
+
+**A decline the user types** ("I'd rather not say", "skip that", in "Other" or in chat) is their answer: accept it
+without pressing and never ask that question again this run. It records nothing new:
+
+- A pain-hold question declined: write no `checkin.pain` entry for that region; the hold and its lighter loads stay
+  as they are (only a "Better" or "Gone" answer ends one).
+- Pain and health declined: write no `checkin.pain` entry and no `profileChanges` for it. Say in one line that the
+  pain rule still holds (stop any exercise that hurts and use its swap) and that they can report pain at any time.
+- The health screen, asked again after a health change, declined: write each item the user did not answer as `null`
+  in `health.screen` (section 7), so the plan stays conservative (`screen_declined`, the safety text's section 2).
+- The nothing-new question (SKILL.md step 3) declined: go on as for "All good" below.
+- Any other question declined: `skipped`, as for a skipped answer.
+
+Name each declined question in the summary (section 7).
+
+**A nothing-new run answered "All good"** (SKILL.md step 3):
+
+- Active pain holds (`checkin.painHolds` not empty): ask only their region questions (section 2), write the answers
+  file with them and run step 6's preview.
+- No pain hold and `reentryDue` null: stop and change nothing, with one encouraging line and when to run it next.
+- `reentryDue` set (a long break before training again): say how long the break has been, write the answers file
+  without check-in input and run step 6's preview: it returns kind `none` with the `REENTRY` proposal ("restart about
+  N % lighter?"). Record the answer as a decision, preview again, and confirm and apply as usual when it prints a
+  token; after a decline nothing changes in Hevy and only the answer is kept, so it is not offered again for this
+  break.
 
 ## 2. The questions: pain and health, recovery, effort, swaps
 
@@ -55,7 +84,7 @@ your <region> now, compared with last time?" No option is recommended.
 | Gone | No pain at all now. | `gone` |
 
 Record each answer as a `checkin.pain` entry (`{"region", "status"}`, plus `quality` for `worse`). A timed-out or
-empty answer is asked again; the lighter loads stay in place meanwhile.
+empty answer is asked again; the lighter loads stay in place meanwhile. A typed decline: section 1.
 
 **Pain and health** (header "Pain/health"; multiSelect on; no option recommended): "Any new pain, injury or health
 change since last time, or a change in an old one?"
@@ -68,7 +97,7 @@ change since last time, or a change in an old one?"
 | Nothing new | No new pain, no injury change and no health change. | nothing |
 
 "Nothing new" together with another choice: follow up the other choice. A timed-out or empty answer is asked again;
-never record "no pain" or "no health change" for it.
+never record "no pain" or "no health change" for it. A typed decline: section 1.
 
 **Recovery** (header "Recovery"): "How have recovery, sleep and energy been lately?"
 
@@ -130,17 +159,22 @@ strength is holding while weight comes down.
 it on; what it feels like (mild and steady, or sharp, getting worse, or lingering after training); and whether a
 doctor or physio has advised anything. Then:
 
-- **Red flags first.** Check what they describe against the full red-flag list of the safety text (its section 6:
-  the urgent ones, such as chest pain or pressure, and those that mean seeing a professional before training that area
-  again, such as sudden sharp joint pain with swelling, locking or giving way), and name the red flags after every pain
-  report, as that text says. For a red flag, follow it (stop, get assessed; chest symptoms are always urgent). If a
-  professional has ruled training out for now, follow that advice and change nothing until they are cleared.
+- **Red flags first.** Check what they describe against the full red-flag list of the safety text (its section 6),
+  and name the red flags after every pain report, as that text says. A red flag they describe gets that section's
+  words for its group, before anything else: an urgent sign (chest pain or pressure, fainting or dizziness,
+  breathlessness out of proportion, palpitations, numbness around the groin, new bladder or bowel problems, weakness or
+  numbness in both legs; chest symptoms are always urgent) means stop now, and call the local emergency number if it
+  is happening now, otherwise see a doctor promptly before training again; a sign of the second group (sudden sharp
+  joint pain with swelling, locking or giving way, spreading numbness, tingling or weakness, pain that wakes them or
+  keeps getting worse) means a doctor or physio before training that area again; a pregnancy sign means stop and call
+  their maternity care provider now. If a professional has ruled training out for now, follow that advice and change
+  nothing until they are cleared.
 - **Region**: one of `shoulder`, `elbow`, `wrist`, `neck`, `lower_back`, `hip`, `knee`, `ankle`. Pain elsewhere that is
   not a red flag: say the planner can only protect these joint areas, and record the nearest one only if the user
   agrees it fits.
 - **Quality** (`quality`): `mild`, `sharp`, `increasing` or `lingering`, from their description.
-- **Exercises** (`exercises`): the template ids of the plan exercises they name, as `plan-show --plan <id>` lists them;
-  none when they name none.
+- **Exercises** (`exercises`): the template ids of the plan exercises they name, as
+  `node engine/cli.mjs plan-show --plan <id>` lists them (`templateId`); none when they name none.
 - **Movements**: run `node engine/cli.mjs taxonomy-terms --kind tags` and map the movements they describe to tag ids
   whose `group` is that region (`aggravatingTags`); a professional's restriction maps the same way
   (`restrictionTags`). Read the mapping back in plain words before writing the tags ("so: overhead pressing and
@@ -152,16 +186,17 @@ doctor or physio has advised anything. Then:
 - **Clearance**: when the severity is `severe` or `excluded`, or `adviceUnmapped` is true, recommend clearance from a
   qualified professional yourself, in one or two plain sentences, as the safety text's section 3 says; the preview
   prints no such advice. The engine keeps the plan conservative from this answer. When the user says they have been
-  cleared, record it as section 6's health row says.
+  cleared, record it as section 7's `health` item says.
 
-Record it twice: in `checkin.pain` (`{"region", "status": "new", "quality", "exercises"}`) and as a new entry in
-`profileChanges.injuries` (section 7). The injury's `description` and `professionalAdvice` hold the user's own words
-(at most 300 characters each); they stay local and never reach Hevy.
+Record it twice: in `checkin.pain` (`{"region", "status": "new", "quality", "exercises"}`) and as a new entry added to
+the stored list in `profileChanges.injuries` (section 7), with `region`, `severity`, `aggravatingTags`,
+`restrictionTags`, `adviceUnmapped`, `description` and `professionalAdvice` (null when none). The last two hold the
+user's own words (at most 300 characters each); they stay local and never reach Hevy.
 
 **Changed injury** (a problem area already in the profile, without an active hold): ask which area and how it changed
 (better, same, worse, gone), then record it in `checkin.pain` with that `status`. For `worse`, also ask what it feels
-like (`quality`) and run the red-flag check above. For `gone`, ask whether to remove it from their profile; on yes,
-write `profileChanges.injuries` without it.
+like (`quality`) and run the red-flag check above. For `gone`, ask whether to remove it from their profile; only on an
+explicit yes, write `profileChanges.injuries` with every other stored injury and without that one.
 
 **Active pain hold answered "Worse"**: ask what it feels like (`quality`), run the red-flag check, and say plainly to
 stop any exercise that hurts and use its swap (the pain rule). The engine recommends a joint-friendlier swap.
@@ -170,7 +205,7 @@ stop any exercise that hurts and use its swap (the pain rule). The engine recomm
 
 1. Ask in plain chat which exercise and why. The reason is `pain`, `equipment` (busy, missing or broken), `dislike`
    or `other`.
-2. Find the exercise's slot key in `plan-show --plan <id>`.
+2. Find the exercise's slot key (`slot`) in `node engine/cli.mjs plan-show --plan <id>`.
 3. Run `node engine/cli.mjs shortlist --plan <id> --slot <key> --reason <reason>` with the user's reason (`pain`,
    `equipment`, `dislike` or `other`); with `pain` it lists only options no harsher on that area. Offer up to three
    of its options in the order listed, with a short reason from each option's `reasons`, plus "You choose" (the
@@ -178,8 +213,9 @@ stop any exercise that hurts and use its swap (the pain rule). The engine recomm
    use `other`.
 4. Add `{"kind": "SWAP", "slot": "<key>", "reason": "<reason>", "entryId": "<picked entry>"}` to `requests`, leaving
    out `entryId` for "You choose".
-5. An empty shortlist means no suitable substitute fits their equipment and injuries: say so plainly, and that the
-   exercise stays unless they would rather drop it or have the planner reduce it.
+5. An empty shortlist means no suitable substitute fits their equipment and injuries (`NO_PAIN_SWAP`: the exercise
+   is not in the planner's database, so no gentler swap can be picked): say so plainly, and that the exercise stays
+   unless they would rather drop it or have the planner reduce it.
 
 A swap wanted because of pain is also a pain report: ask section 4's new-pain questions for it and record both, so the
 other exercises that load that area are protected too.
@@ -194,30 +230,38 @@ field in `profileChanges` (section 7).
 | Days per week | how many days, and whether that is reliable week to week | `schedule` (`days`, `reliable`) |
 | Session length | the longest a session can be, in minutes | `sessionCapMin` (15 to 180) |
 | Exercises per session | a number from 3 to 12, or "you decide" | `exercisesPerSession` (a number or `"auto"`) |
-| Equipment or gym | location; what they have (run `taxonomy-terms --kind items`; items come grouped, so ask group by group, multiSelect); what is no longer available; the smallest plate and dumbbell steps; a new gym | `equipment` (`location`, `items`, `exclude`, `grids`, `gymChanged` true for a new gym) |
+| Equipment or gym | location; what they have (run `node engine/cli.mjs taxonomy-terms --kind items`; items come grouped, so ask group by group, multiSelect); what is no longer available; the smallest plate and dumbbell steps; a new gym | `equipment` (`location`, `items`, `exclude`, `grids`, `gymChanged` true for a new gym) |
 | Goals | lean, strength, mass (multiSelect, at least one) | `goals` |
-| Focus | a muscle or a lift to prioritise (`taxonomy-terms --kind focus`, or `exercise-search` for a lift) | `focus` |
+| Focus | a muscle or a lift to prioritise (`node engine/cli.mjs taxonomy-terms --kind focus`, or for a lift `node engine/cli.mjs exercise-search --q <slug>` with the lift's name as a hyphenated slug such as `bench-press`) | `focus` |
 | Experience | beginner, intermediate, advanced, or back after a break | `experience` |
-| Health | the health screen of the safety text (its section 2), asked again when the user reports a health change (the Pain and health question's "Health change", or in passing); or a professional's clearance obtained | `health` (`screen` answers as that section records them; `clearance` `obtained` when they report clearance) |
+| Health | the health screen of the safety text (its section 2), asked again when the user reports a health change (the Pain and health question's "Health change", or in passing); or a professional's clearance obtained | `health` (section 7) |
 | Plan type or supersets | only when the user asks for a different split or superset preference | `planType`, `supersets` |
 
-A health change: first check what the user describes against the red flags of the safety text (its section 6; chest
-pain or pressure, fainting or dizziness are urgent), then ask its health screen again. A health-screen "yes" or a new
-pregnancy, surgery or medical advice: follow the safety text (clearance from a qualified professional recommended, a
-more conservative plan, never a diagnosis); for a recent operation, also record the affected area as an `excluded`
-injury (section 4). A change of days, time or plan type can make
-the engine offer a restructure; it explains the options in the preview.
+A health change: first run section 4's red-flag check on what the user describes (an urgent sign such as chest pain or
+pressure, fainting or dizziness gets its urgent words before anything else), then ask the safety text's health screen
+again. A health-screen "yes" or a new pregnancy, surgery or medical advice: follow the safety text (clearance from a
+qualified professional recommended, a more conservative plan, never a diagnosis); for a recent operation, also record
+the affected area as an `excluded` injury (section 4). A change of days, time or plan type can make the engine offer a
+restructure; it explains the options in the preview.
 
 ## 7. Writing the answers
 
 - `checkin`: `{"pain": [...], "recovery": "...", "sessionsFelt": "...", "bodyWeightTrend": "..."}`, with `skipped` for
   every question not asked or skipped, and `pain` empty when nothing hurts.
-- `profileChanges`: each present field replaces the stored field whole. Take the field's current value from the
-  `profile` object in `plans/<id>/plan.json` (read it; never edit that file and never show its content), change only
-  what the user reported, and write the whole field: for a new injury, every stored injury plus the new one. Field
-  shapes follow `schemas/profile.schema.json`. Never write `conservative`: the engine derives it. A `health` field
-  carries the screen answers as the safety text's section 2 records them, with `flag` and `clearance` set as its
-  section 8 derives them (the engine re-derives and checks both). Leave `profileChanges` empty when nothing changed.
+- `profileChanges`: each present field replaces the stored field whole; the engine merges nothing inside a field.
+  Take the field's current value from the `profile` object in `plans/<id>/plan.json` (read it; never edit that file
+  and never show its content), change only what the user reported, and write the whole field. Field shapes follow
+  `schemas/profile.schema.json`. Never write `conservative`: the engine derives it. Leave `profileChanges` empty when
+  nothing changed.
+- `injuries`: copy every stored injury unchanged, then change the one the user reported on or append the new one
+  (several in one run: all of them). Leave an injury out only when the user explicitly agreed to remove it (section
+  4, `gone`). Before each preview, check that every stored region is still in the list unless removed that way: a
+  missing one would drop that area's protection.
+- `health`: the whole object: `screen` with every answer as the safety text's section 2 records them (`null` for
+  one not answered), `flag` as stored, and `clearance` `obtained` when the user reports clearance, as stored
+  otherwise. Only `obtained` is yours to set; the engine re-derives `flag` and `clearance` (the safety text's section
+  8).
 - An input error from `recalc-preview` (exit 2, `INPUT_SCHEMA` with a path such as `profileChanges.equipment.grids`):
   fix that field in the answers file, asking the user again only for a value you lack, and run it again.
-- In the summary, mention answers that were skipped or not sure, so the user knows the data decided those.
+- In the summary, mention answers that were skipped or not sure, so the user knows the data decided those, and each
+  question the user declined (section 1): nothing was recorded for it and the existing protections stay.

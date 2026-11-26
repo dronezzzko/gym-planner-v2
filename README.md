@@ -86,8 +86,9 @@ for Claude Code 2.1.329 or later: their platform facts were checked against 2.1.
 
 ### 3. Download the project
 
-Put it in a folder whose path has no spaces (for example your `Documents` folder): paths with spaces have not been
-checked on Windows.
+Put it in a folder whose full path has no spaces: paths with spaces have not been checked on Windows. Your home
+folder usually works on macOS and Linux. On Windows your home folder (and `Documents` in it) contains your account
+name, so if that name has a space, use a folder such as `C:\gym-planner` instead.
 
 - **With git:** on the project's GitHub page, press **Code**, copy the HTTPS address, then in your terminal type
   `git clone`, a space, paste the address and press Enter. Git creates a folder named after the repository.
@@ -194,6 +195,14 @@ Hevy has no button that swaps a key in one step. On https://developers.hevy.com/
 
 Start Claude Code in the project folder (setup step 5). Each skill works as a slash command and from plain requests.
 
+Both skills ask multiple-choice questions, most of them with a recommended answer. A question that times out can be
+submitted with its first option, so some questions have no recommended answer and list the most cautious option
+first: the ones only you can answer, and the ones where a wrong pick could save something, give consent or drop a
+protection. They are the health, pain, injury, severity and age questions, consent to custom exercises, plan-name
+clashes, an interrupted save, "Replace the stored key?", the "anything to report?" check-in when there are no new
+workouts, and the save and apply confirmations. An answer submitted on a timeout never saves anything, and pain and
+health questions are asked again rather than assumed.
+
 ### Build a plan: `/build-plan`
 
 Type `/build-plan`, or ask in your own words, for example "Build me a gym plan for Hevy" or "Make me a 3-day full-body
@@ -204,14 +213,14 @@ program for my home gym". The skill then:
    confirm (units, days per week, session length, equipment, favourite exercises, apparent experience).
 3. Interviews you in short batches: experience, goals, days and how reliable they are, session length, exercises per
    session, plan type, focus, injuries and a short health screen, equipment, and exercises you love, dislike, must
-   include or must exclude. Every question has a recommended answer, except the health, pain and age questions, which
-   only you can answer; "not sure" is always fine.
+   include or must exclude. Most questions have a recommended answer (the exceptions are listed above), and "not
+   sure" is always fine.
 4. Summarises your profile and a neutral plan name back to you, and waits for your "looks right".
 5. Builds and validates the plan, then explains it: the weekly structure, why these exercises, weekly sets per muscle,
    minutes per session, what was traded off, and every starting weight with its basis and confidence.
 6. Shows a preview of exactly what it will create in Hevy. Nothing is saved yet.
-7. Asks you: **Save to Hevy**, **Change something** or **Save locally only**. Claude Code also asks your permission
-   for the save command itself.
+7. Asks you: **Change something**, **Save to Hevy** or **Save locally only**, none of them marked recommended. Claude
+   Code also asks your permission for the save command itself.
 8. Creates the routine folder and one routine per session, reads them back to check them, and saves
    `plans/<plan-id>/plan.json` and a readable `plans/<plan-id>/plan.md`.
 9. Hands over: where the plan is in Hevy, how to run a session, how progression works, the pain rule and red flags, and
@@ -228,9 +237,10 @@ latest workouts". The skill:
    report something.
 3. Reconciles changes you made in the Hevy app: your own edits are kept, Hevy's automatic weight and rep updates are
    recognised, and anything ambiguous is asked about.
-4. Asks a short, skippable check-in: new pain, recovery and sleep, how hard sessions felt, swaps, schedule changes.
-5. Shows the changes per exercise (old to new, with the reason) and asks **Apply changes**, **Change something** or
-   **Not now**.
+4. Asks a short check-in: new pain, injury or health changes (always asked, never assumed), then recovery and sleep,
+   how hard sessions felt, swaps and schedule changes (these you can skip).
+5. Shows the changes per exercise (old to new, with the reason) and asks **Change something**, **Apply changes** or
+   **Not now**, none of them marked recommended.
 6. Updates the routines in place in Hevy, reads them back, and saves a new local version with a changelog.
 
 Every earlier version is kept: ask "undo the last change to my plan" to roll back. Hevy cannot delete a routine through
@@ -258,10 +268,12 @@ every change can be audited). The `plans/` folder is git-ignored.
 No key, no Hevy Pro, Hevy unreachable, or you would rather not connect? Choose local-only mode when the skill offers it
 (or ask for it, for example "build my plan without connecting to Hevy").
 
-- The interview, the plan, the validation and the explanation are the same; there is just no history to pre-fill.
-- Starting weights are left empty with a "find your working weight in the first session" instruction in each note,
-  unless you tell the skill a few lifts you know (weight in kilograms, reps and roughly when; see
-  [Limitations](#limitations)).
+- The interview, the plan, the validation and the explanation are the same. Without a connection there is no history
+  to pre-fill; if your key works but you still want local files (for example on a free account), your history still
+  pre-fills the interview and sets the starting weights.
+- Without a connection, starting weights are left empty with a "find your working weight in the first session"
+  instruction in each note, unless you tell the skill a few lifts you know (weight in kilograms, reps and roughly
+  when; see [Limitations](#limitations)).
 - Saving writes `plans/<plan-id>/plan.json`, `plan.md` and `hevy-entry.md`. The last one lists, per routine, the exact
   Hevy exercise titles, sets, weights, rep ranges, rest timers, supersets and the note text to paste, so you can type
   the plan into the Hevy app by hand.
@@ -306,14 +318,17 @@ To try local-only mode with the real skill and no key:
 
 ## Privacy
 
-- **Your data stays on your computer, in git-ignored folders:** `plans/` (your profile, injuries, health answers and
-  plans), `.cache/` (your Hevy workout history, body weights and exercise catalog), `.secrets/` (your key) and `.tmp/`.
+- **Your data is stored only on your computer, in git-ignored folders:** `plans/` (your profile, injuries, health
+  answers and plans), `.cache/` (your Hevy workout history, body weights and exercise catalog), `.secrets/` (your key)
+  and `.tmp/`. What Claude sees of it is described next.
 - **No telemetry.** The project's only network traffic is the engine's requests to `api.hevyapp.com` (none at all in
   local-only mode). Claude Code's own data handling is described at https://code.claude.com/docs/en/data-usage.
 - **What Claude processes.** Your conversation with Claude (including the answers you type about goals, injuries and
   health) and the engine's compact summaries of your Hevy data (aggregates, shortlists and plan summaries) are
   processed by Claude, Anthropic's AI model, as part of your Claude Code session. Your raw workout history, raw routines,
-  the exercise database and your key are never put into the conversation.
+  the exercise database and your key are never put into the conversation, with one exception: when a recalculation
+  updates your profile (a new injury, schedule or equipment), Claude reads your plan file
+  `plans/<plan-id>/plan.json`, which also holds the sets you logged for the plan's exercises.
 - **Nothing personal goes into Hevy.** Routine titles, folder titles and notes are written only from the exercise
   database and fixed phrases; injuries, pain areas and health answers never appear in them.
 - **Hevy's Developer Terms.** Hevy's terms (https://developers.hevy.com/terms) apply to everyone who uses its API. They
@@ -342,10 +357,15 @@ a note yourself is shared too.
   at least 2 reps in reserve, no sets to failure, lower volume).
 - **The pain rule**, printed in every routine: pain-free or mild, non-worsening discomfort is fine; sharp, increasing or
   lingering pain means stop that exercise and use its swap.
-- **Red flags: stop and see a professional.** Chest pain or pressure, fainting or dizziness, breathlessness out of
-  proportion to the effort, or palpitations (urgent); back pain with numbness around the groin or new bladder or bowel
-  problems (urgent); sudden sharp joint pain with swelling, locking or giving way; numbness, tingling or weakness
-  spreading into a limb; pain that wakes you at night or keeps getting worse.
+- **Red flags: stop and get help.**
+  - Urgent, get medical help now (if it is happening now, call your local emergency number): chest pain or pressure,
+    fainting or dizziness, breathlessness out of proportion to the effort, palpitations; back pain with numbness around
+    the groin, new bladder or bowel problems, or weakness or numbness in both legs.
+  - See a doctor or physio before training that area again: sudden sharp joint pain with swelling, locking or giving
+    way; numbness, tingling or weakness spreading into a limb; pain that wakes you at night or keeps getting worse.
+  - In pregnancy, stop and call your midwife or maternity care provider: bleeding from the vagina, dizziness or feeling
+    faint, shortness of breath before starting, chest pain, headache, muscle weakness, calf pain or swelling, regular
+    painful contractions, or fluid leaking from the vagina.
 - **Extra care** for anyone under 18, pregnant, 65 or over and new to training, or recovering from surgery: clearance
   advice and more conservative plans.
 - Injuries are worked around, never diagnosed, and no rehab is prescribed.
@@ -358,8 +378,10 @@ Nothing created in Hevy can be deleted through its API, so every write is guarde
 
 - **Dry run by default.** Previews never write to Hevy, and the save command without its confirm flag only lists what
   it would send.
-- **Your explicit confirmation.** The skills save only after you choose "Save to Hevy" or "Apply changes" for the exact
-  preview in front of you; a preview's token ties the save to that preview and expires after 24 hours.
+- **Your explicit confirmation.** The skills save only after your own answer to the exact preview in front of you:
+  "Save to Hevy", "Save locally only" or "Apply changes", or "Finish save" or "Finish update" for a save that was
+  interrupted. Every new preview needs a new answer, and an answer the question tool fills in by itself when it times
+  out never counts. A preview's token ties the save to that preview and expires after 24 hours.
 - **Claude Code's permission prompt.** The project's settings make Claude Code ask you before the save command and
   before replacing a stored key, in Bash and PowerShell alike, and a check that runs before every shell command
   makes Claude Code ask before any other JavaScript it runs, apart from the planner's read-only steps and the test
@@ -414,8 +436,9 @@ To change a value:
    optional, but it lets each plan file show which rules built it.
 3. Run the validation (`npm run validate`, or `node engine/cli.mjs db-validate`): its check V10 loads the rules file
    with its cross-key checks and checks every source against the registry. Its output should show `"pass":true`.
-4. Run the tests (`npm test`, or `node --test "test/**/*.test.mjs"`). A failing persona or end-to-end test shows what
-   the change does to real plans.
+4. Run the tests (`npm test`, or `node --test "test/**/*.test.mjs"`). Some unit tests check shipped values on purpose
+   and fail when you change one: update such a test only when the new value is what you want.
+   A failing persona or end-to-end test shows what the change does to the test personas' plans.
 
 New plans use the changed rules at once. The next `recalculate-plan` run brings each existing plan in line with them
 and lists every resulting change in its preview before anything is saved. The exercise database lives in
@@ -463,8 +486,10 @@ the project does not have: `node engine/cli.mjs db-validate --catalog .cache/hev
   - whether Hevy's official MCP server works from Claude Code (H-MCP-2).
 - **Nothing created in Hevy can be deleted through its API.** Folders, routines and custom exercises the planner
   creates can be removed only in the Hevy app. That is why every save needs your confirmation.
-- **Free accounts.** Without Hevy Pro, Hevy allows 4 routines and 7 custom exercises, so plans of more than 4 sessions
-  can only be saved locally.
+- **Free accounts.** Personal API keys need Hevy Pro, so without Pro the planner saves plans locally only (or see
+  [Hevy's official MCP server](#hevys-official-mcp-server)). Whether a key keeps working after Pro lapses is not
+  documented; if it does, Hevy's free limits apply: 4 routines in total, counting the routines already in your
+  account, and 7 custom exercises, so a plan that does not fit is saved locally only.
 - **Windows is not verified yet.** The commands are written to run unchanged in PowerShell and Git Bash, but the local
   Windows checks (`docs/PLATFORM-FACTS.md` section 5.4) are pending, including folder paths that contain spaces. Two
   Claude Code checks are pending too: whether auto mode keeps the project's narrow allow rules (if not, you just see

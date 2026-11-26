@@ -35,6 +35,8 @@ export const HISTORY_DIR = 'history';
 export const RUNS_DIR = 'runs';
 export const PREVIEW_FILE = 'preview.json';
 export const WRITEPLAN_FILE = 'writeplan.json';
+/** A translated plan's phrasebook: the head's in the plan folder, a preview's in its run folder (DESIGN.md 10.4). */
+export const PHRASEBOOK_FILE = 'phrasebook.json';
 
 const PRESCRIPTION_PARTS = ['sessions', 'tracks', 'overlays', 'planState'];
 const KEYED_ARRAYS = [['sessions'], ['sessions', '*', 'slots']];

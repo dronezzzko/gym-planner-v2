@@ -10,6 +10,7 @@ import {
   MANUAL_ENTRY_FILE,
   PLAN_FILE,
   PLAN_ID_PATTERN,
+  PHRASEBOOK_FILE,
   PLAN_MARKDOWN_FILE,
   RUN_ID_PATTERN,
   RUNS_DIR,
@@ -142,14 +143,17 @@ export function findNameClash(paths, name, folders, self = {}) {
 /**
  * Commits the next version of a plan ([PRO 2.17]; [SYN 2.7]): checks that it follows the head (version, parent
  * version and parent hash), that its content hash is its prescription's, and the no-silent-change invariant against
- * the head with `applyDiff` reproducing it; then copies the head byte for byte to `history/v<NNNN>.json`, replaces
- * `plan.json` atomically, rewrites `plan.md` (and `hevy-entry.md` for a local-only plan), deletes the journal and
- * keeps the last 20 run folders. Nothing is written when a check fails. The caller holds the plan lock.
+ * the head with `applyDiff` reproducing it; then installs the phrasebook the version was validated with as the plan's
+ * (`phrasebook.json`, removed for a version without one) when `opts` gives it, copies the head byte for byte to
+ * `history/v<NNNN>.json`, replaces `plan.json` atomically, rewrites `plan.md` (and `hevy-entry.md` for a local-only
+ * plan), deletes the journal and keeps the last 20 run folders. Nothing is written when a check fails. The caller
+ * holds the plan lock.
  * @param {{plans: string}} paths
  * @param {string} planId
  * @param {object} next the next plan file
- * @param {{markdown?: import('./markdown.mjs').MarkdownContext, runId?: string}} [opts] `markdown` gives the readable
- *   files their exact titles and metrics; `runId` is a run folder never pruned
+ * @param {{markdown?: import('./markdown.mjs').MarkdownContext, runId?: string, phrasebook?: object | null}} [opts]
+ *   `markdown` gives the readable files their exact titles and metrics; `runId` is a run folder never pruned;
+ *   `phrasebook`, when given, becomes the plan's (null: the plan has none); absent, the plan's is left as it is
  * @returns {{version: number}}
  * @throws {import('../util/errors.mjs').EngineError} SILENT_CHANGE (exit 70: an unexplained prescription change),
  *   INTERNAL (exit 70: a version that does not follow the head), PLAN_HASH_MISMATCH (the head fails its check)
@@ -182,6 +186,7 @@ export function commitPlan(paths, planId, next, opts = {}) {
     if (canonicalJson(applyDiff(headPart, ops)) !== canonicalJson(nextPart)) internal('the version diff does not reproduce it');
   }
 
+  if (opts !== null && typeof opts === 'object' && Object.hasOwn(opts, 'phrasebook')) installPhrasebook(path.join(dir, PHRASEBOOK_FILE), opts.phrasebook);
   const planFile = path.join(dir, PLAN_FILE);
   if (head) copyHistory(planFile, path.join(dir, HISTORY_DIR, historyName(headVersion)), planFileLabel(planId, HISTORY_DIR, historyName(headVersion)));
   writeJsonAtomic(planFile, next);
@@ -191,6 +196,12 @@ export function commitPlan(paths, planId, next, opts = {}) {
   deleteJournal(paths, planId);
   pruneRuns(path.join(dir, RUNS_DIR), typeof opts?.runId === 'string' ? opts.runId : null);
   return { version: h.version };
+}
+
+// Written before plan.json, so a resume after a crash between the two commits a head whose phrasebook is in place.
+function installPhrasebook(file, phrasebook) {
+  if (isObject(phrasebook)) writeJsonAtomic(file, phrasebook);
+  else fs.rmSync(file, { force: true });
 }
 
 /**

@@ -30,10 +30,15 @@
 - "Not sure" path: an explicit "Not sure" option where there is room, otherwise the user types it in "Other". It takes
   the recommended default, and the profile summary says so. Questions with no recommended answer (batch (c) and the
   injury follow-up) define their own "not sure" handling.
-- A timed-out or empty answer: take the recommended default and say so in the summary, except for these, which you
-  ask again and never answer for the user: the pain, health, injury, severity and age questions; the profile
-  confirmation and the plan name (section 11); the local name clash and the Hevy folder name clash (`saving.md`
-  sections 2 and 4).
+- A timed-out or empty answer, and an answer the tool submitted on a timeout or with the user marked away: take the
+  recommended default and say so in the summary, except for these, which you ask again and never answer for the user:
+  the pain, health, injury, severity and age questions; the profile confirmation and the plan name (section 11); the
+  local name clash and the Hevy folder name clash (`saving.md` sections 2 and 4).
+- An explicit decline is not a missing answer: a user who says they would rather not answer a health or age question
+  is not asked it again. Record that question's items as null, never as "no" (a declined health screen keeps the plan
+  conservative, `screen_declined`), as sections 5 and 6 say.
+- Questions with no recommended answer list their most cautious option first (as below), because a timed-out dialog
+  can submit the highlighted option.
 - When a reply does not fit the options, map it if it is clear, otherwise ask one short follow-up.
 - **Exercise names.** The `exercise-search --q` slug is the exercise's English name in lowercase ASCII letters and
   digits joined by hyphens (`bench-press`, `romanian-deadlift`), because the database names are English and a flag
@@ -49,7 +54,7 @@ normally. Local-only mode with a working connection keeps the pre-fill (SKILL.md
 | Summary field | Used for |
 | --- | --- |
 | `asOf` | today's date for `confirmedAt`, `acceptedDecisions[].at` and an interview body weight |
-| `experience.apparent`, `experience.returning`, `daysSinceLast`, `experience.trainingWeeks` | the recommended experience option (a1) |
+| `experience.apparent`, `experience.returning`, `workouts.daysSinceLast`, `experience.trainingWeeks` | the recommended experience option (a1) |
 | `schedule.sessionsPerWeek` | the recommended days (a3) |
 | `schedule.consistency` | context for reliability (a4), said in words ("you kept to your usual most weeks") |
 | `schedule.typicalMinutes` | the recommended session length (b1) |
@@ -155,29 +160,32 @@ Follow up in plain chat:
   write `focus` `{kind: "muscle", muscles, preferEmphasis}` with the union of the matched terms' `muscles` and
   `preferEmphasis`. More than 4 muscles: ask them to narrow it down.
 - A lift: run `node engine/cli.mjs exercise-search --q <slug>` (the lift's English name as a slug, section 1,
-  "Exercise names"), confirm the hit, and write `focus` `{kind: "performance", entryId}`. If the engine refuses it, offer a
-  muscle focus instead.
+  "Exercise names"), confirm the hit, and write `focus` `{kind: "performance", entryId}`. If the engine refuses it,
+  offer a muscle focus instead.
 - No focus: `focus` null.
 
 ## 5. Batch (c): pain, health screen, age
 
-First read `docs/skills/safety.md` (at the repository root, the file SKILL.md's table names) and give the one-sentence general-guidance statement if you
-have not yet. Then one AskUserQuestion call with four questions; none carries a recommended answer.
+First read `docs/skills/safety.md` (at the repository root, the file SKILL.md's table names) and give the
+one-sentence general-guidance statement if you have not yet. Then one AskUserQuestion call with four questions; none
+carries a recommended answer.
 
 **c1. Pain** (header `Pain`): "Do you have any pain or injury right now that affects training or daily life?"
-Labels `No pain or injury` and `Yes I have some`. A yes leads to section 6. "Not sure" (typed in "Other"): ask in
-plain chat what they notice, as section 6 does; record an injury only for an area they then describe.
+Labels `Yes I have some` (first) and `No pain or injury`. A yes leads to section 6. "Not sure" (typed in "Other"):
+ask in plain chat what they notice, as section 6 does; record an injury only for an area they then describe. A
+decline: record no injury (there is no area to protect), say once that every routine's pain rule applies to them, and
+that they can tell you about a problem area at any time.
 
 **c2 and c3. Health screen**: exactly the two multi-select questions of `safety.md` section 2 (headers `Health` and
 `Health more`, its labels and descriptions), recorded in `health.screen` as it says. Contradictory picks ("None of
 these" with another item) are asked again. "Not sure" (typed in "Other"): explain the item they are unsure about in
-plain chat and ask again; if they still cannot say, record that question's items as null (the plan stays
-conservative, `screen_declined`) and suggest checking with their doctor.
+plain chat and ask again; if they still cannot say, or they decline to answer, record that question's items as null
+(the plan stays conservative, `screen_declined`), do not ask again, and suggest checking with their doctor.
 
-- **Chest pain or dizziness**, or a heart condition with symptoms now: first `safety.md` section 6's urgent advice,
-  calmly and in plain words: get checked by a doctor before any training, and get medical help now if it is
-  happening at the moment. Then say the plan can be built, should not be started until a doctor has cleared them,
-  and stays conservative. You recommend; you never decide on your own that they may not train.
+- **Chest pain or dizziness**, or a heart condition with symptoms now: first `safety.md` section 6's urgent words,
+  calmly and in plain words: if it is happening now, call the local emergency number; otherwise see a doctor
+  promptly, before any training. Then say the plan can be built, should not be started until a doctor has cleared
+  them, and stays conservative. You recommend; you never decide on your own that they may not train.
 - Every other yes: clearance advice and a conservative plan (`safety.md` section 3).
 - "Told to limit exercise": ask in plain chat what they were told and record it as section 6 says. "Recent surgery":
   ask which area and record it as an `excluded` injury (section 6). "Pregnant": `safety.md` section 7.
@@ -191,8 +199,13 @@ not to say" (typed in "Other") is recorded as null. Maps to `population.ageRange
 ## 6. Injury follow-up (plain chat)
 
 For each problem area, in a calm, practical tone (you work around it; you never diagnose). If what the user
-describes is a red flag of `safety.md` section 6 (for example back pain with numbness around the groin, or sudden
-joint pain with swelling or giving way), give that section's advice first, then continue.
+describes is a red flag of `safety.md` section 6, say that section's words for its group first, then continue (the
+three groups and their words are in SKILL.md standing rule 5): urgent signs (chest pain or pressure, fainting or
+dizziness, breathlessness out of proportion to the effort, palpitations, back pain with numbness around the groin, new
+bladder or bowel problems, weakness or numbness in both legs) get the urgent words; a pregnancy warning sign gets the
+words to stop and call the midwife or maternity care provider now; only the joint and nerve signs (sudden sharp joint
+pain with swelling, locking or giving way, numbness, tingling or weakness spreading into a limb, pain that wakes them
+or keeps getting worse) get a professional's check before training that area again.
 
 1. **Where.** Map it to one region: `shoulder`, `elbow`, `wrist`, `neck`, `lower_back`, `hip`, `knee`, `ankle`. If
    it fits none (a foot, the upper back), map it to the closest region with the user's agreement, or say the planner
@@ -201,10 +214,10 @@ joint pain with swelling or giving way), give that section's advice first, then 
    `group` is that region, by their labels (multiSelect questions of up to 4 options, or a short plain-chat list), and
    confirm the mapping. The chosen tag ids are `aggravatingTags`; "not sure" leaves it empty, and the severity still
    limits joint stress.
-3. **How bad** (header `Severity`; no recommended answer): `Mild` (it bothers you but does not limit you),
-   `Moderate` (avoids exercises that load it heavily), `Severe` (it limits daily life or keeps getting worse). Maps
-   to `severity` `mild`, `moderate`, `severe`; "not sure" gives `moderate` (`safety.md` section 4's default) and the
-   summary says so. The area of a recent surgery is `excluded` until a professional clears it. Severe: clearance
+3. **How bad** (header `Severity`; no recommended answer; in this order): `Severe` (it limits daily life or keeps
+   getting worse), `Moderate` (avoids exercises that load it heavily), `Mild` (it bothers you but does not limit you).
+   Maps to `severity` `severe`, `moderate`, `mild`; "not sure" gives `moderate` (`safety.md` section 4's default) and
+   the summary says so. The area of a recent surgery is `excluded` until a professional clears it. Severe: clearance
    advice (`safety.md` section 3).
 4. **A professional's advice.** "Has a doctor or physiotherapist told you to avoid anything?" Map named movements to
    tag ids in `restrictionTags`. A restriction the tags cannot express (a load limit, a time frame, a whole-body
@@ -235,8 +248,8 @@ can add to a bar (one plate on each side).
 
 - Commercial gym, kg: `1.25 kg plates` (Recommended: the usual smallest plate in a gym), `2.5 kg plates`, `Not sure`;
   lb: `2.5 lb plates` (Recommended), `5 lb plates`, `Not sure`.
-- Home gym, kg: `2.5 kg plates` (Recommended: the safe choice when unsure, because every planned weight can then be
-  loaded), `1.25 kg plates`, `5 kg plates`, `Not sure`; lb: `5 lb plates` (Recommended), `2.5 lb plates`,
+- Home gym, kg: `2.5 kg plates` (Recommended: the safe choice when unsure; smaller plates still load every planned
+  weight), `1.25 kg plates`, `5 kg plates`, `Not sure`; lb: `5 lb plates` (Recommended), `2.5 lb plates`,
   `10 lb plates`, `Not sure`. "Not sure" and a timed-out answer take the recommended plate; suggest checking the
   smallest plate they own (its weight is stamped on it), and say in the summary which plate the plan assumes.
 - Every plate answer that adds a `barbell` or `ez_bar` entry (Load grids below): also ask in plain chat what that bar
@@ -296,9 +309,9 @@ they fit?" (header `Favourites`): `Keep my favourites` (Recommended: they go in 
 `node engine/cli.mjs exercise-search --q <slug>` (section 1, "Exercise names"); when several hits fit, ask with up to
 4 hits as options. Record entry ids in `preferences.loved`, `disliked`, `mustInclude`, `mustExclude`, and anything
 that is no exercise name in `preferences.notes` (at most 500 characters, local only). An exercise the database lacks
-(no hit, even with a broader English slug, but present with `--templates`) cannot be planned at build time: say so, and that if they add it to a routine in the Hevy app,
-`recalculate-plan` adopts it then. A must-include the engine cannot use safely or with their equipment is reported
-with its reason and alternatives at step 6.
+(no hit, even with a broader English slug, but present with `--templates`) cannot be planned at build time: say so,
+and that if they add it to a routine in the Hevy app, `recalculate-plan` adopts it then. A must-include the engine
+cannot use safely or with their equipment is reported with its reason and alternatives at step 6.
 
 ## 9. Batch (f): only when useful
 
@@ -406,7 +419,8 @@ answers; a field that was never asked keeps the value shown here.
 - `health.screen`: the batch (c) answers; the items of a question the user declined are null, never false.
 - `language`: the user's language as a BCP 47 tag (`en`, `de`, `pt-BR`). `confirmedAt`: the summary's `asOf`.
 - `injuries[]`: `{region, severity, aggravatingTags, restrictionTags, adviceUnmapped, description,
-  professionalAdvice}` as section 6 records them.
+  professionalAdvice}` as section 6 records them. A problem reported later (at step 6 or 7) is added to the list;
+  every earlier item stays as it was.
 - `bodyweight` from Hevy: `{kg, source: "hevy", date}` as the summary gives it; from the interview (kilograms only):
   `{kg, source: "interview", date: asOf}`.
 - `strengthOverrides` is added only when the user answered a typo question (`building.md`).
@@ -416,8 +430,9 @@ answers; a field that was never asked keeps the value shown here.
   `error.details.derived.health.flag` and `.clearance` into `health`, then run `plan-new` again. Explain any
   conservative reason in plain words (for example: "because you're coming back from a break, the first block starts
   a little lighter").
-- After a later change (an answer at step 6 or 7), edit the same file and pass it with `--profile`; a new plan name
-  goes through `plan-new` (`saving.md`).
+- After a later change (an answer at step 6 or 7), edit the same file, keeping every other field, and pass it with
+  `--profile`; a new plan name goes through `plan-new` (`saving.md`), and the name `plan-new` returns is the
+  `planName` from then on.
 
 ## 13. Jargon lines
 

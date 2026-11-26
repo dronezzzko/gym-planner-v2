@@ -19,7 +19,21 @@ the result without writing anything; `rollback-preview` does the same for an und
 ## 1. The preview loop
 
 - Keep the run id from `recalc-sync` for the whole run. Before each `recalc-preview`, rewrite
-  `plans/_inbox/answers.json` with every answer given so far in this run plus the new ones.
+  `plans/_inbox/answers.json` (SKILL.md gives its skeleton) with every answer given so far in this run plus the new
+  ones:
+  - `reconcile`: question id to option id for the reconciliation kinds (reference/reconcile.md), wherever asked;
+    `answers`: the same for progression's questions (section 2); `freeText`: question id to text (a pasted routine
+    note, an entered weight).
+  - `checkin` and `profileChanges`: reference/checkin.md section 7 (whole profile fields that replace the stored
+    ones, every stored injury kept; never `conservative`: the engine derives it).
+  - `decisions`: proposal id to `{"action": "accept", "option": "<option id>"}`, or `{"action": "defer"}` /
+    `{"action": "decline"}` where section 3 allows them.
+  - `requests`: `SWAP` (`{"kind": "SWAP", "slot": "B2", "reason": "pain"}`, reason `pain`, `equipment`, `dislike` or
+    `other`, optional `entryId`; reference/checkin.md section 5), `REFRESH_NOTES` (SKILL.md step 7),
+    `RESTORE_ROUTINE_NOTE` with `session` (the user wants the plan's routine-level note back in place of their own
+    lines), `END_EASY_WEEK` (the user wants an active easy week to end early), `REENTRY` (after a break, the user asks
+    for the lighter restart, also after declining the offer earlier) and `APPLY_RULES` (the user asks to apply the
+    planner's updated rules or exercise data now, though nothing else is new).
 - The preview gives `kind`, `changes`, `notes`, `proposals`, `questions`, `writes`, `retire`, `warnings`,
   `validation`, `notesOutdated`, and, once nothing is open, `token` and `command`. Kind `prescription`: routines in
   Hevy change. Kind `state`: only the local plan records change (processed workouts, decisions); nothing is written to
@@ -104,7 +118,7 @@ again. Never work around a check.
 
 - `NOTE_OVER_BUDGET`: a translated note is too long for its budget: shorten the translation (section 10).
 - The pain-rule check (C26) naming notes to shorten: the user's own text fills every exercise note of that routine to
-  Hevy's 10,000-character note limit, so no note can take the pain-rule line. Ask them to shorten one of the named
+  Hevy's note-length limit, so no note can take the pain-rule line. Ask them to shorten one of the named
   notes in the Hevy app, then run the preview again.
 - The free-account check (C20): the plan needs more routines than a free Hevy account holds (4): retire a session
   instead of recreating one, or keep fewer sessions.
@@ -115,7 +129,7 @@ again. Never work around a check.
 **`NOTE_AT_CAP`** (`{session, slot, labels}` in `warnings`; D-027). Before asking for confirmation, explain:
 
 - That routine is not updated this run: one of its exercise notes, with the user's own text, is at Hevy's
-  10,000-character limit, and refreshing it would hide a change that matters for safety. Every other routine is
+  note-length limit, and refreshing it would hide a change that matters for safety. Every other routine is
   written as usual.
 - Which exercise's note to shorten in the Hevy app (the slot's exercise in that session).
 - Which changes wait: the preview's `changes` for that session (its effort, sets, a caution or a swap), the safety ones
@@ -135,6 +149,13 @@ not written this run, even if `writes` still lists it (`apply` skips it). Before
 Leave that session out of what will be written and out of the summary's changes. When its `changes` include a safety
 change (a lighter load, a caution, a swap), state it in plain words so the user can follow it in that session
 meanwhile.
+
+**`FOLDER_NAME_KEPT`** (`{folderTitle, words, created}`): the plan folder's title holds words that match what the user
+reported, and anyone they share the folder or its routines with can see it. Before the confirmation, say so from the
+warning's message (when `created` is true, the new folder this run creates gets that title, and a folder cannot be
+deleted through the API), and suggest renaming the folder in the Hevy app.
+
+Any other warning: explain it from its message in plain words before the confirmation.
 
 ## 6. Showing the diff
 
@@ -188,8 +209,13 @@ Reason wording, by changelog kind (describe any other code from its kind and par
 
 ## 7. Confirm, dry run and apply
 
-- Show the diff, then any held or skipped routine (section 5), then name permanent writes ("a new routine or folder
-  cannot be deleted through Hevy's API"), then ask SKILL.md step 8's question, with no option marked recommended.
+- Show the diff, then any held or skipped routine and the other warnings (section 5), then name permanent writes ("a
+  new routine or folder cannot be deleted through Hevy's API"), then ask SKILL.md step 8's question: "Change
+  something" first, "Apply changes", "Not now", no option marked recommended, because a question that times out can be
+  submitted with its first option. The "Apply changes" description says what is written: the routines named in
+  `writes`; for kind `state` only the local plan's records; for a local-only plan the local plan files.
+- Only an explicit "Apply changes" runs the write (SKILL.md rule 1). A timed-out or empty answer, or one the tool
+  submitted with the user marked away, runs nothing whatever label it names: ask again in plain chat and wait.
 - "Apply changes": run the preview's `command` exactly. The result gives `applied`, `version`, `verification`,
   `writes` and `retired`. Report the read-back: "verified" means Hevy holds exactly what was sent; otherwise name the
   routines that did not match: the version is marked unverified and the next run checks them again. A write with
@@ -200,13 +226,17 @@ Reason wording, by changelog kind (describe any other code from its kind and par
     too old to apply): previewing the same run again cannot work. Start again at SKILL.md step 3 with a new
     `recalc-sync`, write its new `runId` into the answers file, keep the check-in answers, profile changes and
     requests, keep an earlier reconcile answer or decision only where its question or proposal id comes back, and ask
-    the new report's questions. For an undo, run `rollback-preview` again instead (section 9).
+    the new report's questions. For an undo, run `rollback-preview` again instead (section 9). Show the new preview
+    and ask for confirmation again: a new token never inherits the earlier answer.
   - `JOURNAL_OPEN`: an interrupted save is open: run `recalc-sync` for its `pending` question and settle it first.
     `JOURNAL_NOT_DISCARDABLE`: part of that save was already written, so it can only be finished ("Finish update").
-  - `TOKEN_MISMATCH`, `QUESTIONS_OPEN`, `VALIDATION_STAMP_MISSING` or the re-check's `VALIDATION_FAILED`: preview again
-    with the same answers file, show it and ask again.
-- Exit 6 (`PARTIAL_APPLY`, `WRITE_BUDGET_WAIT`): some routines may already be updated and the save is held open. Run
-  the same command again once `waitSec` has passed; on a later day the `pending` question resumes it.
+  - `TOKEN_MISMATCH`, `QUESTIONS_OPEN`, `VALIDATION_STAMP_MISSING`, the re-check's `VALIDATION_FAILED` or any other
+    code: preview again with the same answers file, show it and ask for confirmation again.
+- Exit 6 (`PARTIAL_APPLY`, `WRITE_BUDGET_WAIT`): some routines may already be updated and the save is held open;
+  every id is recorded, so nothing is written twice. Tell the user how long the engine says to wait (`details.waitSec`,
+  if given) and ask them to reply "Finish update" once it has passed; run the same command (`details.command`) only on
+  that typed reply, never with `sleep` or another command to wait. Later is fine too, even on a later day: the
+  `pending` question (SKILL.md step 3) resumes it.
 - A local-only plan: the apply writes `plans/<id>/plan.md` and `plans/<id>/hevy-entry.md`; say where they are, that
   the changes are typed into Hevy by hand, and which routines to edit, from the new `hevy-entry.md`.
 - "Not now": nothing changes in Hevy or locally, and the next run starts from the same workouts. When this run held a
@@ -219,8 +249,8 @@ Reason wording, by changelog kind (describe any other code from its kind and par
   - name the red flags from the safety text; for a red flag already described, repeat its advice;
   - then close with the summary (section 8).
 - A dry run on request: the same command without `--confirm`. Report its `wouldWrite` lines (method, routine title,
-  exercise and set counts) and the path of `writeplan.json`, which lists every request in full. Nothing is sent or
-  saved.
+  exercise and set counts) and its `writePlan` path (`writeplan.json`, which lists every request in full). Nothing is
+  sent or saved.
 
 ## 8. The summary
 
@@ -231,8 +261,10 @@ A few short lines, encouraging and specific:
 - A held routine: the note to shorten, and the changes to follow meanwhile.
 - A routine skipped by an unanswered or "Not now" question: it stays as it is in Hevy, and the question comes back next
   run.
-- Proposals deferred or declined, and check-in answers that were skipped (the data decided those).
-- A key pasted in this run: recommend replacing it now, as `docs/skills/api-key.md` section 5 says (revoke, then
+- Proposals deferred or declined, check-in answers that were skipped (the data decided those), and check-in
+  questions the user declined (nothing was recorded for them; the existing protections stay).
+- A key pasted in this session (SKILL.md rule 3; also when the run stopped early, was not applied or found nothing
+  new): recommend replacing it now that the run is over, as `docs/skills/api-key.md` section 5 says (revoke, then
   generate, then the user puts the new key in `.secrets/hevy.env` themselves, never in the chat).
 - When pain came up: the pain rule in the safety text's words ("Pain-free or mild, non-worsening discomfort is fine.
   Sharp, increasing or lingering pain means stop that exercise and use its swap.") and the red flags.
@@ -251,10 +283,14 @@ A few short lines, encouraging and specific:
    today's exercises with that version's weights and targets). One exercise's weight change: `--scope loads --track
    <trackId>`, with the track id `plan-show --plan <id>` lists for it.
 3. Run `node engine/cli.mjs rollback-preview --plan <id> --to <version>` with the chosen flags. It reads Hevy first
-   (GET only) and takes no answers.
-4. Show every change (old to new), flag any restored weight heavier than today's, the re-fits to the current profile,
-   rests kept from that version ("your rest from version N, kept"), supersets split, and that the workouts logged since
-   then stay counted and are not applied twice.
+   (GET only) and takes no answers. A `pendingApply` in its result: settle the interrupted save first (SKILL.md step
+   3).
+4. Show every change (old to new), flag any restored weight heavier than today's (`ROLLBACK_HEAVIER_LOAD`), the
+   re-fits to the current profile, rests kept from that version ("your rest from version N, kept"), supersets split,
+   and that the workouts logged since then stay counted and are not applied twice. `NOTE_QUESTION_HELD`: a routine
+   whose note line the user edited is held back, because a rollback asks nothing; the next recalculation asks and
+   writes it. `ROUTINE_DELETED`: a routine Hevy no longer has is left out; the next recalculation asks whether to
+   recreate it.
 5. A conflict (`VALIDATION_FAILED`): an exercise now excluded by an injury, missing equipment, a shorter time limit or
    the free-account cap blocks the rollback. Say what blocks it and the fixes: safety and hard limits come before
    restoring an old version.
@@ -264,9 +300,12 @@ A few short lines, encouraging and specific:
 
 ## 10. A plan in another language
 
-The plan's notes are in the user's language. When the preview fails with `NOTE_OVER_BUDGET`, or warns that phrases
-are missing (a new injury or swap can bring new phrases), run `node engine/cli.mjs phrases --plan <id> --lang <code>`
-and translate each listed phrase within its `maxLength`, keeping its placeholders and including every `region.<id>`
-label it lists. Keep the wording general, never the user's condition: the engine refuses personal phrases
-(`PHRASE_PERSONAL`). Write `plans/_inbox/phrasebook.json` as `{"schema": "phrasebook/1", "lang": "<code>", "phrases":
-{"<key>": "<text>"}}` and add `--phrasebook plans/_inbox/phrasebook.json` to the next `recalc-preview`.
+The plan's notes are in the user's language. A phrase without a translation is written in English, so after a preview
+that brings a swap or a new injury region, and when the preview fails with `NOTE_OVER_BUDGET`, run
+`node engine/cli.mjs phrases --plan <id> --lang <code>` (the plan's language) and translate every listed phrase within
+its `maxLength`, keeping its placeholders and including every `region.<id>` label it lists. Keep the wording general,
+never the user's condition: the engine refuses personal phrases (`PHRASE_PERSONAL`). Write
+`plans/_inbox/phrasebook.json` as `{"schema": "phrasebook/1", "lang": "<code>", "phrases": {"<key>": "<text>"}}` and add
+`--phrasebook plans/_inbox/phrasebook.json` to every later `recalc-preview` of this run (without the flag the preview
+falls back to the plan's stored phrasebook). An `INPUT_INVALID` or `PHRASE_PERSONAL` on the phrasebook lists the
+phrases to fix in `details.problems`.

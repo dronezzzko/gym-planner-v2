@@ -21,40 +21,49 @@ returns `pendingApply` instead of a new preview while a save's journal is open. 
 already confirmed that stopped partway; every id Hevy returned is recorded, so finishing it creates only what is
 missing and never a duplicate, even days later.
 
-Tell the user which plan, how many writes are done and how many remain, then ask (header `Unfinished`):
+Tell the user which plan, how many writes are done and how many remain, then ask (header `Unfinished`), in this
+order and with no option marked recommended (a timed-out dialog can submit the first one):
 
 | Label | When | Then |
 | --- | --- | --- |
-| Finish save | always | Recommended: run the entry's `command` exactly as printed |
 | Not now | always | change nothing; it is offered again next time |
+| Finish save | always | the usual choice: it completes the save the user already confirmed; run the entry's `command` exactly as printed |
 | Discard it | only when `written` is 0 | run the same command with `--discard` in place of `--confirm`: `node engine/cli.mjs apply --plan <id> --run <run> --token <token> --discard` |
 
 Only an explicit "Finish save" (or "Discard it") runs anything; a timed-out or empty answer runs nothing, and so does
-an answer the tool submitted with the user marked away, even when it names "Finish save": ask again in plain chat. Never
-work around an open journal with a new preview or a new plan. After finishing, report the outcome (section 8) and
-continue where the user wants: the hand-over for that plan, or the new plan.
+an answer the tool submitted on a timeout or with the user marked away, even when it names "Finish save": ask again in
+plain chat. Never work around an open journal with a new preview or a new plan. After finishing, report the outcome
+(section 8) and continue where the user wants: the hand-over for that plan, or the new plan.
+
+An entry with `damaged` true has no `command`: the record of that save cannot be read (`file`). Run nothing for that
+plan, tell the user plainly that it cannot be saved or finished until that file is repaired, and say which file.
 
 ## 2. Name clash with a local plan (`plan-new`)
 
 `plan-new` answers `created: false` with `clash` (`planId`, `name`) and `choices` when a local plan already has the
-name. Ask (header `Name taken`) "You already have a plan called X. What should I do?":
+name. Ask (header `Name taken`) "You already have a plan called X. What should I do?", in this order, with no option
+marked recommended (the user's intent decides, and a timed-out dialog can submit the first option):
 
 | Label | Description | Then |
 | --- | --- | --- |
-| Replace it | Recommended: the new plan updates that plan's routines in Hevy in place; exercises, sets and weights you changed in the Hevy app for those routines are replaced, and your own note text is kept; nothing new is created except routines for extra sessions; the old versions stay in the local history | `node engine/cli.mjs plan-new --profile plans/_inbox/profile.json --on-clash replace` |
-| Save as new version | A new plan "X (2)" in a new Hevy folder; the old plan and its routines stay as they are; the new folder is permanent | `node engine/cli.mjs plan-new --profile plans/_inbox/profile.json --on-clash version` |
+| Save as new version | A new plan "X (2)" in a new Hevy folder; the old plan and its routines stay as they are; the new folder and routines are permanent | `node engine/cli.mjs plan-new --profile plans/_inbox/profile.json --on-clash version`, then write the `name` it returns into `planName` |
+| Replace it | The old plan's routines in Hevy are overwritten in place with the new plan: exercises, sets, weights, rest, supersets and the routine note, including changes you made in the Hevy app; text you added to exercise notes is kept; logged workouts are not touched; only extra sessions create new routines; the old versions stay in the local history | `node engine/cli.mjs plan-new --profile plans/_inbox/profile.json --on-clash replace` |
 | Rename | Choose another name for the new plan | ask for the name, write it to `planName`, run `node engine/cli.mjs plan-new --profile plans/_inbox/profile.json` again |
 
-A timed-out or empty answer is asked again; it never takes the recommended option, because "Replace it" changes
-routines already in Hevy. When the user wants to keep changes they made to those routines in the app, say that
-`recalculate-plan` updates the plan from them instead. `PLAN_NAME_CLASH` at a later step means another local plan
-took the name meanwhile: ask again.
+A timed-out or empty answer is asked again and never picks an option. When the user wants to keep changes they made
+to those routines in the app, say that `recalculate-plan` updates the plan from them instead. After "Save as new
+version", every later `--profile` run must carry the new name: with the old one the preview stops with
+`PLAN_NAME_CLASH`. `PLAN_NAME_CLASH` at a later step otherwise means another local plan took the name meanwhile: ask
+again.
 
 ## 3. The preview
 
 Run `node engine/cli.mjs plan-preview --plan <id>` (`--local-only` in local-only mode). It re-validates the draft
 against the current profile, rules, database and catalog and stages a run; it never writes to Hevy. Read `questions`
-first (section 4), then `validation`, `warnings` and `writes`.
+first (section 4), then `validation`, the document's `warnings` and `writes`. A paused preview (`continue: true`)
+staged nothing: wait as SKILL.md step 3 says and run it again. `INPUT_INVALID` with `details.need` `plan-generate`
+(the profile changed since the draft): run `plan-generate` again (step 6). `CATALOG_EMPTY`: run `catalog-sync` first.
+`pendingApply` instead of a preview: section 1.
 
 Show, compactly and in this order:
 
@@ -64,22 +73,26 @@ Show, compactly and in this order:
    delete it: the user deletes it in the Hevy app after the save.
 2. **Each routine's content** from the plan you explained at step 7: exercises in order with sets x reps or range,
    starting weight (empty: find your working weight), rest, warm-up sets and superset pairs.
-3. **The notes** (`notes`): the routine note once (plan name and version, warm-up, "missed a day", the pain rule, the
-   general-guidance line), then every exercise's note as it will appear in Hevy (DO, HOW, PROGRESS, SWAP, and the
-   STOP line on one exercise per routine), grouped by routine: the user sees everything before it is saved.
+3. **The notes.** On a replace, `notes` lists each note line that changes (`slot`, `label`, `before`, `after`): show
+   them grouped by routine. On a create, `notes` is empty: describe the routine note once (plan name and version,
+   warm-up, "missed a day", the pain rule, the general-guidance line) and each exercise's note from the plan you
+   explained (DO with its sets, reps, effort and rest; HOW cues; PROGRESS; SWAP with its alternatives; the STOP line
+   on one exercise per routine), and offer the exact text through the dry run below.
 4. **Permanence**: every write marked `permanent` creates something Hevy's API cannot delete; only the user can,
    in the app.
 5. **The free-account check** when the account has no Pro (section 5).
 
-Optional: when the user wants to see the exact requests, run the dry run
-`node engine/cli.mjs apply --plan <id> --run <run> --token <token>` (no `--confirm`; Claude Code may still ask
-permission, since every `apply` asks). It sends nothing and writes the full requests to the `writePlan` file it
-names; give the user that path.
+Optional: when the user wants to see the exact requests or note texts, run the dry run
+`node engine/cli.mjs apply --plan <id> --run <run> --token <token>` (no `--confirm`). Say first that Claude Code asks
+permission for every `apply`, this one included, although it sends nothing. It writes the full requests to the
+`writePlan` file it names: give the user that path, and quote the note texts from it (each routine's `notes` and its
+exercises' `notes`) when they ask. A dry run is never a confirmation.
 
 **A failed preview** (exit 1, `VALIDATION_FAILED`): explain `details.findings` in plain words (which check, which
 session or exercise), for example inputs that changed since the build, a translated note over its length
 (`NOTE_OVER_BUDGET`: shorten that phrase), the free-account cap, or on a replace a note to shorten in the app (C26,
-section 6). Fix the input and go back to step 6; never preview again unchanged.
+section 6). Fix the input and go back to step 6; never preview again unchanged. A `--local-only` preview that fails
+although the build passed is the exception: section 9.
 
 ## 4. A Hevy folder with the same name (`name-clash`)
 
@@ -106,8 +119,8 @@ local-only mode.
 
 ## 6. Replacing a plan: notes and held routines
 
-On a replace the preview reads the plan's routines in Hevy. Notes the user added in the app are kept: the engine
-merges them, and never overwrites the user's text. Two cases need a plain explanation before the confirmation:
+On a replace the preview reads the plan's routines in Hevy. Text the user added to exercise notes in the app is kept:
+the engine merges it and never overwrites it. Two cases need a plain explanation before the confirmation:
 
 - `NOTE_AT_CAP` in `warnings` (`session`, `slot`, `labels`): that routine is held back this time, because the user's
   own text in that exercise's note is so long that the planner's updated lines cannot be written. Say which exercise's
@@ -124,23 +137,31 @@ AskUserQuestion (header `Save`), no option marked recommended:
 
 | Label | Description |
 | --- | --- |
-| Save to Hevy | Worded from the preview's `kind` and `writes` (below), ending "and saves the plan files on this computer." |
 | Change something | Nothing is saved; tell me what to change. |
+| Save to Hevy | Worded from the preview's `kind` and `writes` (below), ending "and saves the plan files on this computer." |
 | Save locally only | Nothing goes to Hevy; the plan is saved as files you can enter by hand or send to Hevy later. |
+
+Offer "Save locally only" in Hevy mode only for a preview of `kind` `create`, or of `kind` `replace` when the plan it
+replaces is local-only (`plans-list` shows its `mode` `local-only`). For a `replace` of a plan in Hevy (`mode`
+`hevy`), offer only "Change something" and "Save to Hevy", and say in one line why: its folder and routines are
+already in Hevy, so it stays a Hevy plan, and the engine refuses a local-only save of it (`INPUT_INVALID`, flag
+`--local-only`).
 
 The "Save to Hevy" description says exactly what this preview's writes do, with the counts and titles from `writes`:
 
 - `kind` `create`: "Creates the folder X and N routines in your Hevy account now (permanent; only the app can
   delete them)", adding "and the custom exercise E" for each custom exercise the writes create.
-- `kind` `replace`: "Updates your routines A, B and C in place (exercises, sets and weights you changed in the Hevy
-  app for them are replaced; your own note text is kept)", then "creates routine D" for each new routine (POST,
-  permanent) and "renames E as retired" for each title in `retire`; the old versions stay in the local history.
+- `kind` `replace`: "Overwrites your routines A, B and C in place with the new plan (changes you made to them in the
+  Hevy app and their routine notes are replaced; text you added to exercise notes is kept)", then "creates routine D"
+  for each new routine (POST, permanent) and "renames E as retired" for each title in `retire`; the old versions stay
+  in the local history.
 
-In another language, translate the labels (standing rule 9) and accept the save label as you showed it. In
-local-only mode offer `Save locally only` and `Change something`. Only "Save to Hevy" (or an unambiguous typed
-equivalent) leads to the Hevy save; "Save locally only" leads to section 9. A timed-out, empty or unclear answer
-saves nothing, and so does an answer the tool submitted with the user marked away, whatever label it carries: ask
-again in plain chat. "Change something" goes back to step 6 or 7, and the new preview needs a new confirmation.
+List `Change something` first (a timed-out dialog can submit the first option), then the save options that apply. In
+another language, translate the labels (standing rule 9) and accept the save label as you showed it. In local-only
+mode offer `Change something` and `Save locally only`. Only "Save to Hevy" (or an unambiguous typed equivalent) leads to the
+Hevy save; "Save locally only" leads to section 9. A timed-out, empty or unclear answer saves nothing, and so does an
+answer the tool submitted on a timeout or with the user marked away, whatever label it carries: ask again in plain
+chat. "Change something" goes back to step 6 or 7, and the new preview needs a new confirmation.
 
 ## 8. Apply outcomes
 
@@ -151,11 +172,16 @@ for it; that prompt is expected.
 | Result | What to say and do |
 | --- | --- |
 | exit 0, `applied: true`, `verification` `verified` | saved and read back from Hevy: everything matches; continue to the hand-over |
+| exit 0, `applied: true`, `mode` `local-only` (`verification` `not_written`) | saved as files only (`files`): continue with section 9 |
 | exit 0, `verification` `unverified` | saved, but these routines did not read back as sent (from `writes`, status not verified): name them and what differs; `recalculate-plan` checks them again next time |
 | exit 6 (`PARTIAL_APPLY`, `WRITE_BUDGET_WAIT`) | some routines are saved and the rest wait; every id is recorded, so nothing will be duplicated. Tell the user how long the engine says to wait (`details.waitSec`, if given) and ask them to reply "Finish save" once it has passed; run the same command (`details.command`) only on that typed reply, never with `sleep` or another command to wait. Later is fine too, even on a later day: `doctor` then offers "Finish save" |
-| exit 5 (`TOKEN_MISMATCH`, `RUN_STALE`, `RUN_SUPERSEDED`, `QUESTIONS_OPEN`, `VALIDATION_FAILED`, `VALIDATION_STAMP_MISSING`) | nothing was written: the preview is out of date (older than 24 hours, or something changed). Run `plan-preview` again, say what changed (or that nothing did) and ask again |
+| exit 5 (`TOKEN_MISMATCH`, `RUN_STALE`, `RUN_SUPERSEDED`, `QUESTIONS_OPEN`, `VALIDATION_FAILED`, `VALIDATION_STAMP_MISSING`, `WRITE_GUARD`) | nothing was written: the preview is out of date (older than 24 hours, or something changed). Run `plan-preview` again, say what changed (or that nothing did) and ask again |
 | exit 5 `JOURNAL_OPEN` | an interrupted save comes first (section 1) |
-| exit 4 (`HEVY_*`) | explain the engine's message in plain words; on a write it may say the change may or may not have been saved and that the planner checks before sending anything again: run the same command later. Offer local-only mode when Hevy stays unreachable |
+| exit 5 with `details.discard` | an interrupted save of which nothing reached Hevy can no longer be finished: offer `Not now` and `Discard it` (section 1), run that discard command only on "Discard it", then preview again |
+| exit 5 `JOURNAL_NOT_DISCARDABLE` | part of that save may be in Hevy, so it can only be finished ("Finish save", section 1) |
+| exit 2 `PLAN_NAME_CLASH` | nothing was written: another local plan took the name meanwhile; ask as section 2 says |
+| exit 3 (`PLAN_LOCKED`, `PLAN_HASH_MISMATCH`, ...) | nothing was written. `PLAN_LOCKED`: another planner command is working on this plan; wait a minute and run the same command once more. Otherwise explain the message in plain words and stop |
+| exit 4 (`HEVY_*`) | explain the engine's message in plain words; on a write it may say the change may or may not have been saved and that the planner checks before sending anything again: run the same command later. Offer local-only mode when Hevy stays unreachable, only while no part of the plan is in Hevy and no save is open |
 | exit 70 | an internal error: say so plainly, report only what the output shows was done, and stop |
 
 After an apply with `applied: true`, name each title in `retired`: those routines are now called "RETIRED - ..." and
@@ -174,6 +200,20 @@ Hevy. The user's "Save locally only" confirms that local save only when this pre
 that preview's `command`. It writes `plans/<id>/plan.json` (mode local-only), `plan.md` and `hevy-entry.md`. Walk the
 user through entering it by hand from `hevy-entry.md` as `docs/skills/local-only.md` (at the repository root) describes,
 then give the hand-over.
+
+**A `--local-only` preview that fails although the build passed** (`VALIDATION_FAILED` on findings that
+`plan-generate`, or the Hevy preview, did not raise): the local-only check resolves exercises without the user's Hevy
+catalog, while `plan-generate` used the synced one, so a draft built from that catalog can fail it. Explain the
+findings in plain words (section 3). Do not go back to step 6 unchanged: `plan-generate` would build the same draft
+from the same catalog. Nothing was staged or saved. Offer only what can work:
+
+- **Save to Hevy**, when the account is connected and can hold the plan (Pro, or the free-account check passes): run
+  `node engine/cli.mjs plan-preview --plan <id>` again and ask the confirmation again (section 7). The earlier "Save
+  locally only" answer confirms nothing for it.
+- **A change that gives a different draft** (another exercise, plan type or session count), back to step 6. If the
+  same failure comes back after it, do not try again.
+- **Stop**: nothing is saved; the plan stays as a draft on this computer. Say plainly that a local-only save of this
+  plan is not possible right now.
 
 ## 10. A local-only plan, later in Hevy
 
@@ -223,9 +263,10 @@ short and warm; cover every point:
     means.
 11. **Retired routines** (only when the apply returned `retired`): name each one; it is renamed "RETIRED - <title>",
     holds no session of the plan, and the API cannot delete it, so delete it in the Hevy app.
-12. **A key pasted in this session** (only then; SKILL.md standing rule 3 gives the same advice on every other way
-    the conversation ends): recommend replacing it once this session is over, as `docs/skills/api-key.md` section 5
-    (at the repository root) says: on https://developers.hevy.com/api-key "Revoke key", then "Generate API key";
+12. **A key pasted in this session** (only then; SKILL.md standing rule 3 gives the same advice in your last message
+    when the run ends any other way): recommend replacing it now that the run is over, as
+    `docs/skills/api-key.md` section 5 (at the repository root) says: on https://developers.hevy.com/api-key
+    "Revoke key", then "Generate API key";
     revoking stops every tool using the old key at once, generating needs active Pro (with lapsed Pro, do not revoke
     unless losing API access is acceptable). The new key should not pass through the chat: the user puts it into
     `.secrets/hevy.env` themselves (and updates `HEVY_API_KEY` if it is set), and when they say it is done, run

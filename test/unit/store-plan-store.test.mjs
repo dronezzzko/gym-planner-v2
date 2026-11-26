@@ -603,4 +603,24 @@ describe('commitPlan (DESIGN.md 4.14, 2, 3; [PRO] 2.17; [SYN] 2.7)', () => {
     store('commitPlan')(ts.paths, 'full-body-3x', clone(v2));
     assert.deepEqual(store('readPlan')(ts.paths, 'full-body-3x'), v2);
   });
+
+  test('opts.phrasebook becomes the plan\'s phrasebook.json, null removes it, and without it the file is left alone (REG-01)', (t) => {
+    const ts = tempState(t, 'commit-phrasebook');
+    const { v1, v2, v3 } = chain();
+    const file = path.join(ts.planDir('full-body-3x'), 'phrasebook.json');
+    const german = { schema: 'phrasebook/1', lang: 'de', phrases: { 'routine.disclaimer': 'Allgemeine Hinweise, keine medizinische Beratung.' } };
+    store('commitPlan')(ts.paths, 'full-body-3x', clone(v1), { phrasebook: german });
+    assertWrittenAsJson(ts.readText(file), german);
+    store('commitPlan')(ts.paths, 'full-body-3x', clone(v2));
+    assert.deepEqual(JSON.parse(ts.readText(file)), german, 'a commit without opts.phrasebook leaves the plan\'s as it is');
+    store('commitPlan')(ts.paths, 'full-body-3x', clone(v3), { phrasebook: null });
+    assert.equal(fs.existsSync(file), false, 'a version without a phrasebook leaves the plan none');
+  });
+
+  test('a refused commit installs no phrasebook', (t) => {
+    const ts = tempState(t, 'commit-phrasebook-refused');
+    const { v2 } = chain();
+    assert.throws(() => store('commitPlan')(ts.paths, 'full-body-3x', clone(v2), { phrasebook: { schema: 'phrasebook/1', lang: 'de', phrases: {} } }), engineError('INTERNAL', 70));
+    assert.equal(fs.existsSync(path.join(ts.planDir('full-body-3x'), 'phrasebook.json')), false);
+  });
 });

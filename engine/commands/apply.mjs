@@ -15,8 +15,11 @@ import { readJson } from '../util/fsx.mjs';
  * - With `--confirm`: the journal first, then the run's writes in order, each id recorded as its response arrives, a
  *   fresh read before every PUT, every written routine read back, then the commit; `{applied: true, version,
  *   verification, writes, retired, partial, mode, files}`. Running the same command again resumes an interrupted apply
- *   from its journal without writing anything twice, also after the 24-hour limit. A local-only run sends nothing and
- *   commits the plan with `plan.md` and `hevy-entry.md` for entry by hand (`files` lists them).
+ *   from its journal without writing anything twice, also after the 24-hour limit once part of it is in Hevy (a
+ *   journal of which Hevy holds nothing gets the checks of a first apply, and a refusal names its discard). A
+ *   local-only run sends nothing and commits the plan with `plan.md` and `hevy-entry.md` for entry by hand (`files`
+ *   lists them). A translated plan is re-checked with the phrasebook its preview kept in the run folder, which the
+ *   commit installs as `plans/<id>/phrasebook.json`.
  * - With `--discard`: deletes this run's open journal when nothing of it may have reached Hevy, `{discarded: true,
  *   runId}`; `{discarded: false, reason}` when no apply of this run is open.
  *

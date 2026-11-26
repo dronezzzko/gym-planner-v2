@@ -428,6 +428,21 @@ describe('an open journal edited outside the planner sends nothing (DESIGN.md 4.
     ['its start, 30 hours after the preview (a journal planted for a stale run)', /^startedAt$/, (j) => {
       j.startedAt = new Date(Date.parse(j.startedAt) + 30 * HOUR_MS).toISOString();
     }],
+    ['its start, before the preview', /^startedAt$/, (j) => {
+      j.startedAt = '2020-01-01T00:00:00.000Z';
+    }],
+    ['routine A reset to unsent while the write after it was begun (A would be posted twice)', /^entries\/2$/, (j) => {
+      Object.assign(routineEntry(j, TITLE.A), { status: 'pending', sentAt: null, answered: false, newId: null, readBack: null, fields: [], error: null, at: null });
+    }],
+    ['the send time of the unsettled write, before the preview (the POST lookup would reach older routines)', /^entries\/\d+\/sentAt$/, (j) => {
+      routineEntry(j, TITLE.B).sentAt = '2020-01-01T00:00:00.000Z';
+    }],
+    ['a status the apply never records', /^entries\/\d+\/status$/, (j) => {
+      routineEntry(j, TITLE.B).status = 'done';
+    }],
+    ['a folder id that is not a number', /^entries\/0\/newId$/, (j) => {
+      j.entries[0].newId = 'my-folder';
+    }],
   ];
 
   for (const [what, field, edit] of EDITS) {
@@ -487,6 +502,177 @@ describe('an open journal edited outside the planner sends nothing (DESIGN.md 4.
     assert.equal(folderPosts(w).length, 1, 'the folder is not sent again');
     assert.equal(postsTitled(w, TITLE.A).length, 1, 'routine A is not sent again');
     assert.deepEqual(titles(w), SESSIONS.map((s) => s.title).sort());
+  });
+});
+
+describe('the ids an open journal learned are read back from Hevy before a resume uses them (DESIGN.md 4.17, 7.5; CSR-01)', () => {
+  const failsAt = (n) => ({ method: 'POST', path: '/v1/routines', after: n, outcome: { status: 500, body: { error: 'Internal Server Error' } } });
+
+  /** A build whose routine POST number `n + 1` failed with a 5xx: the folder and the routines before it are in Hevy. */
+  async function interrupted(t, label, n) {
+    const w = await world(t, label);
+    const { token } = w.stageBuild('run-0001');
+    w.fake.control.inject(failsAt(n));
+    await assert.rejects(() => w.apply({ token }), engineError('PARTIAL_APPLY', 6));
+    w.fake.control.clearFaults();
+    return { w, token };
+  }
+
+  function rewriteJournal(w, edit) {
+    const j = w.journal();
+    edit(j);
+    fs.writeFileSync(w.journalFile, `${JSON.stringify(j, null, 2)}\n`, 'utf8');
+    return fs.readFileSync(w.journalFile);
+  }
+
+  async function assertRefusedResume(w, run, bytes, field) {
+    const writes = w.writes().length;
+    const clients = w.writeEnabledClients();
+    await assert.rejects(run, (error) => {
+      engineError('TOKEN_MISMATCH', 5)(error);
+      assert.equal(error.details?.reason, 'journal', JSON.stringify(error.details));
+      assert.match(String(error.details?.field), field, 'the details name the entry');
+      assert.match(errorText(error), /journal\.json/, 'the message names the journal');
+      return true;
+    });
+    assert.equal(w.writes().length, writes, 'no write request reached Hevy');
+    assert.equal(w.writeEnabledClients(), clients, 'no write-enabled client was made (7.5 step 1)');
+    assert.deepEqual(fs.readFileSync(w.journalFile), bytes, 'the journal is left as it was');
+    assert.equal(w.head(), null, 'nothing committed');
+  }
+
+  test('a folder id pointed at another folder of the account (bodies sent with it to match) is TOKEN_MISMATCH: B and C never go into it', async (t) => {
+    const { w, token } = await interrupted(t, 'learned-folder', 1);
+    const other = await w.client({ allowWrites: true }).createFolder({ routine_folder: { title: 'My own folder' } });
+    assert.ok(Number.isSafeInteger(other.id), 'test setup: a folder the user made after the preview');
+    const bytes = rewriteJournal(w, (j) => {
+      j.entries[0].newId = other.id;
+      for (const e of j.entries) if (e.sentAt !== null && e.body?.routine) e.body.routine.folder_id = other.id;
+    });
+    await assertRefusedResume(w, () => w.apply({ token }), bytes, /^entries\/0\/newId$/);
+  });
+
+  test('the ids of two created routines swapped is TOKEN_MISMATCH before anything is sent or bound', async (t) => {
+    const { w, token } = await interrupted(t, 'learned-swap', 2);
+    const j = w.journal();
+    const a = j.entries.findIndex((e) => e.title === TITLE.A);
+    const b = j.entries.findIndex((e) => e.title === TITLE.B);
+    assert.ok(j.entries[a].newId !== null && j.entries[b].newId !== null, 'test setup: A and B are in Hevy');
+    const bytes = rewriteJournal(w, (x) => {
+      [x.entries[a].newId, x.entries[b].newId] = [x.entries[b].newId, x.entries[a].newId];
+    });
+    await assertRefusedResume(w, () => w.apply({ token }), bytes, new RegExp(`^entries/${a}/newId$`));
+  });
+
+  test('a recalculation PUT recorded as written that Hevy still holds as the preview read it is TOKEN_MISMATCH', async (t) => {
+    const { w, ids, apply } = await staged2(t, 'learned-put');
+    w.fake.control.inject({ method: 'PUT', path: `/v1/routines/${ids.A}`, outcome: { status: 500, body: { error: 'Internal Server Error' } } });
+    await assert.rejects(() => apply(), engineError('PARTIAL_APPLY', 6));
+    w.fake.control.clearFaults();
+    const bytes = rewriteJournal(w, (j) => {
+      Object.assign(j.entries.find((e) => e.title === TITLE.A), { status: 'verified', sentAt: new Date(w.clock).toISOString(), at: new Date(w.clock).toISOString() });
+    });
+    const writes = w.writes().length;
+    await assert.rejects(() => apply(), (error) => {
+      engineError('TOKEN_MISMATCH', 5)(error);
+      assert.equal(error.details?.reason, 'journal');
+      assert.match(String(error.details?.field), /^entries\/0\/status$/);
+      return true;
+    });
+    assert.equal(w.writes().length, writes, 'nothing sent');
+    assert.deepEqual(fs.readFileSync(w.journalFile), bytes);
+    assert.equal(w.head().header.version, 1, 'nothing committed');
+  });
+
+  test('a folder deleted in the app while the apply was open: its routines still to send are not sent (DEPENDENCY_FAILED), the commit is partial', async (t) => {
+    const { w, token } = await interrupted(t, 'learned-folder-gone', 1);
+    const folderId = w.journal().entries[0].newId;
+    w.fake.control.deleteFolder(folderId);
+    const mark = w.fake.requests.length;
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true, JSON.stringify(result));
+    assert.equal(result.partial, true);
+    const posts = w.fake.requests.slice(mark).filter((r) => r.method === 'POST');
+    assert.deepEqual(posts, [], 'no routine is posted with the id of a folder Hevy no longer has');
+    for (const title of [TITLE.B, TITLE.C]) {
+      const write = result.writes.find((x) => x.title === title);
+      assert.equal(write.status, 'failed', title);
+      assert.equal(write.error?.code, 'DEPENDENCY_FAILED', title);
+    }
+    assert.equal(w.journal(), null);
+  });
+
+  test('the same journal untouched resumes after the reads and finishes, each write once', async (t) => {
+    const { w, token } = await interrupted(t, 'learned-ok', 2);
+    const mark = w.fake.requests.length;
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true, JSON.stringify(result));
+    const firstWrite = w.fake.requests.slice(mark).findIndex((r) => r.method !== 'GET');
+    const reads = w.fake.requests.slice(mark, mark + firstWrite).map((r) => `${r.method} ${r.path}`);
+    const j = w.head();
+    assert.ok(reads.includes(`GET /v1/routine_folders/${j.hevy.folderId}`), `the folder is read back first: ${reads.join(', ')}`);
+    for (const key of ['A', 'B']) assert.ok(reads.includes(`GET /v1/routines/${j.hevy.bindings[key].routineId}`), `routine ${key} is read back first`);
+    assert.equal(folderPosts(w).length, 1);
+    assert.deepEqual(titles(w), SESSIONS.map((s) => s.title).sort());
+  });
+});
+
+describe('an open journal of which Hevy holds nothing gets the checks of a first apply (DESIGN.md 4.17; CSR-01)', () => {
+  /** A build whose apply stopped on the folder's write budget before anything was sent: the journal open, all unsent. */
+  async function stoppedBeforeAnyWrite(t, label) {
+    const w = await world(t, label);
+    const { token } = w.stageBuild('run-0001');
+    for (let i = 0; i < 20; i += 1) {
+      assert.equal(w.budget.admit('post_folder').ok, true, 'test setup: 20 folder POSTs in the last minutes');
+      w.advance(250);
+    }
+    await assert.rejects(() => w.apply({ token }), engineError('WRITE_BUDGET_WAIT', 6));
+    assert.deepEqual(w.writes(), [], 'test setup: nothing was sent');
+    assert.ok(w.journal()?.entries.every((e) => e.status === 'pending' && e.sentAt === null), 'test setup: the journal holds nothing sent');
+    return { w, token };
+  }
+
+  const discardCommand = (token) => `node engine/cli.mjs apply --plan ${PLAN_ID} --run run-0001 --token ${token} --discard`;
+  const staleNamingDiscard = (token) => (error) => {
+    engineError('RUN_STALE', 5)(error);
+    assert.ok(errorText(error).includes(discardCommand(token)), `the refusal names the discard: ${errorText(error)}`);
+    assert.equal(error.details?.discard, discardCommand(token));
+    return true;
+  };
+
+  test('30 hours after the preview the same command is RUN_STALE (exit 5) and names the discard; nothing sent; the discard then deletes it', async (t) => {
+    const { w, token } = await stoppedBeforeAnyWrite(t, 'unsent-stale');
+    w.advance(30 * HOUR_MS);
+    await assert.rejects(() => w.apply({ token }), staleNamingDiscard(token));
+    await assert.rejects(() => w.apply({ token, confirm: false }), staleNamingDiscard(token), 'a dry run fails where --confirm would');
+    assert.deepEqual(w.writes(), [], 'nothing sent');
+    assert.ok(w.journal() !== null, 'the journal is kept for the discard');
+    const discarded = await w.apply({ token, confirm: false, discard: true });
+    assert.equal(discarded.discarded, true);
+    assert.equal(w.journal(), null);
+  });
+
+  test('within the 24 hours the same journal resumes and finishes', async (t) => {
+    const { w, token } = await stoppedBeforeAnyWrite(t, 'unsent-fresh');
+    w.advance(6 * 60_000);
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true, JSON.stringify(result));
+    assert.equal(folderPosts(w).length, 1);
+    assert.deepEqual(titles(w), SESSIONS.map((s) => s.title).sort());
+  });
+
+  test('a journal that claims its folder POST was sent, which Hevy does not hold, is RUN_STALE 30 hours on, after a read-only lookup', async (t) => {
+    const { w, token } = await stoppedBeforeAnyWrite(t, 'unsent-claimed');
+    const j = w.journal();
+    j.entries[0].sentAt = new Date(w.clock).toISOString();
+    fs.writeFileSync(w.journalFile, `${JSON.stringify(j, null, 2)}\n`, 'utf8');
+    w.advance(30 * HOUR_MS);
+    const mark = w.fake.requests.length;
+    const clients = w.writeEnabledClients();
+    await assert.rejects(() => w.apply({ token }), staleNamingDiscard(token));
+    assert.ok(w.lines().slice(mark).includes('GET /v1/routine_folders'), 'Hevy is asked whether the folder was made');
+    assert.deepEqual(w.writes(), [], 'nothing sent');
+    assert.equal(w.writeEnabledClients(), clients, 'no write-enabled client was made');
   });
 });
 

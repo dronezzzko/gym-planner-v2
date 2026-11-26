@@ -40,15 +40,20 @@ and the edits of section 6 change the plan.
   know it only in pounds or would rather not say, leave it null: those exercises start with "find your working
   weight".
 - `dumbbell_convention`: ask once for the whole plan (header `DB logging`): "When you log dumbbells in Hevy, is the
-  weight for one dumbbell or both together?" `One dumbbell`, `Both together`, `Not sure`. Record
-  `equipment.dumbbellConvention` `per_dumbbell`, `pair_total` or `unknown`; with `unknown` those exercises start with
-  "find your working weight", never with a guess.
+  weight for one dumbbell or both together?" In this order: `Not sure` (Recommended: those exercises start with
+  "find your working weight"), `One dumbbell`, `Both together`. Record `equipment.dumbbellConvention` `unknown`,
+  `per_dumbbell` or `pair_total`; a timed-out or empty answer records `unknown`, never a guess, because a wrong
+  convention halves or doubles those starting weights.
+- The engine keeps listing a need whose answer stays open (`bodyweight` null, `dumbbellConvention` `unknown`): once the
+  question was asked once, do not ask it again; those exercises start with "find your working weight".
 
 ## 3. Sets the typo guard listed
 
 A load's `setAside` and `possibleTypos` list single logged sets that looked like typos or outliers (for example
 pounds entered as kilograms), each with `workoutId`, `exerciseIndex`, `setIndex`, `date`, `weightKg` and `reps`.
-Name the exercise, the date, the reps and the weight as the engine printed it, and ask (header `Check set`):
+Name the set by the load's exercise, the date, the reps and its place in that workout (`setIndex` counts from 0).
+`weightKg` is the kilograms Hevy stores, also for an account in pounds: give it only labelled as Hevy's stored value
+(for a pounds account, say it is not the number they typed), never converted. Then ask (header `Check set`):
 
 | Label | Meaning | Record in `strengthOverrides` |
 | --- | --- | --- |
@@ -66,15 +71,16 @@ A `decision` finding blocks the save until the user decides; `tradeoff` and `inf
 `recommended`), each from one re-run with a changed input.
 
 - Explain each open decision in plain words (section 11), with the numbers its `params` give, then ask with the
-  options, recommended first, plus the ways out the finding allows:
+  engine's options, recommended first, plus these ways out:
   - **an engine option**: write every field of its `change` into the profile, replacing the stored value (a
     `change` may hold `supersets`, `exercisesPerSession`, `sessionCapMin`, `acceptedDecisions` or `excludedMuscles`);
     before applying `excludedMuscles`, confirm with the user that they want no direct work for those muscles. When
     the option sets `sessionCapMin` and its `change` holds no `acceptedDecisions`, remove any `CAP_OVERRIDE` item from
     `acceptedDecisions`.
-  - **accept it as it is** (label `Accept this`): append `{code, scope, choice: "accept", at: asOf}` to
-    `acceptedDecisions`, with `code` and the whole `scope` copied exactly from the finding. Accepting relaxes only
-    that finding.
+  - **accept it as it is** (label `Accept this`; never for `CAP_TOO_SHORT`, section 5): append
+    `{code, scope, choice: "accept", at: asOf}` to `acceptedDecisions`, with `code` and the whole `scope` copied
+    exactly from the finding. Accepting relaxes only that finding. If the next run still shows that finding with
+    `accepted` false, the engine does not let it be accepted: say so and offer the options or a change of answers.
   - **change an answer** (label `Change my answers`): for example another plan type, more days or a longer cap.
 - Order the recommendation by the brief's priorities: safety first, then the user's hard limits (time cap, days,
   equipment, injuries), then their preferences, then theoretical optimality. The time cap wins unless the user
@@ -86,13 +92,14 @@ Say in plain words what the pair risks, then ask (header `Superset`) with these 
 
 - `SUPERSET_HEAVY` (a heavy barbell lift, a very tiring exercise, or for a beginner two compounds that are not both
   stable, done back to back): a safety precaution, because fatigue from the partner makes the heavy lift less
-  controlled. First `Undo the pair` (Recommended: the plan's own layout comes back), then `Accept this`.
+  controlled. First `Put plan's back` (Recommended: the plan's own layout comes back; D-021), then `Accept this`.
 - `SUPERSET_COMPETING` (the two work the same muscles, or load one joint heavily in both, so each takes away from the
   other) and `SUPERSET_DECLINED` (the profile says no supersets): rules on how the user trains, so their wish comes
-  first: `Accept this` (Recommended: your pair stays; the rest of the plan is unchanged), then `Undo the pair`.
-- A pair with several of these codes is asked once, in `SUPERSET_HEAVY`'s order when it is among them; accepting
-  records one `acceptedDecisions` item per finding.
-- `Undo the pair`: for a `forcePair` pair, remove it from `overrides.forcePair` and run `plan-generate` with
+  first: `Accept this` (Recommended: your pair stays; the rest of the plan is unchanged), then `Put plan's back`.
+- One pair is one question, even with several codes or in several sessions (a `forcePair` of two exercises that
+  share more than one session), in `SUPERSET_HEAVY`'s order when it is among them; accepting records one
+  `acceptedDecisions` item per finding, each with its own scope.
+- `Put plan's back`: for a `forcePair` pair, remove it from `overrides.forcePair` and run `plan-generate` with
   `--profile`; for a route-2 pair, run `plan-evaluate` with an `{op: "unpair", slot}` edit on the latest `draftHash`.
 - `Accept this` for a route-2 pair: accepting writes the profile, and a profile change rebuilds the draft without
   route-2 edits, so first add the pair to `overrides.forcePair` and run `plan-generate` with `--profile`, then record
@@ -126,10 +133,11 @@ Turn free-text wishes into engine inputs. Prefer route 1, because a later rebuil
 `{schema: "edits/1", planId, draftHash, edits: [...]}` with `{op: "swap", slot, entryId}`,
 `{op: "sets", slot, sets}`, `{op: "move", slot, toIndex}`, `{op: "pair", slots: [a, b]}` or
 `{op: "unpair", slot}`, then run `node engine/cli.mjs plan-evaluate --plan <id> --edits plans/_inbox/edits.json`. The
-`slot` keys come from the summary's `sessions[].exercises[].slot`; `draftHash` is the draft's content hash
-(`sha256:` plus 64 hex digits) as the latest plan summary reports it. When the summary reports none, use route 1
-instead (a swap by route 1 is below). Tell the user that a later `plan-generate` rebuilds from the profile and drops
-route-2 edits. An edit the engine refuses names its safety reason: explain it.
+`slot` keys come from the summary's `sessions[].exercises[].slot`; `draftHash` is copied unchanged from the latest
+plan summary (`plan-generate` or `plan-evaluate`). Each run edits the latest draft, so the file holds only the new
+edits. Tell the user that a later `plan-generate` rebuilds from the profile and drops route-2 edits; in a translated
+plan every change goes by route 1, because only `plan-generate` takes the phrasebook (section 8). An edit the engine
+refuses names its safety reason: explain it.
 
 **Swaps.** Run `node engine/cli.mjs shortlist --plan <id> --slot <key>` with `--reason pain`, `--reason equipment`,
 `--reason dislike` or `--reason other` when the user gives one. Offer up to 4 of its `options` (each is already safe
@@ -144,8 +152,9 @@ to drop or modify the exercise instead.
 Only when the user wants a database exercise their Hevy catalog lacks (`catalog-sync` lists it in `unavailable` with
 reason `not_found`) may the plan create it as a custom exercise in Hevy. Ask first and say plainly: it is created in
 their Hevy account, the API cannot delete it (only the app can), and free accounts are capped at 7 custom exercises.
-On a clear yes, add its entry id to `consents.customExercises` and run `plan-generate` again; the preview then lists
-the create. Never add consent on your own.
+Ask (header `Custom`, no option recommended) with `Not now` first, then `Create it`. Only on a clear "Create it" add
+its entry id to `consents.customExercises` and run `plan-generate` again; the preview then lists the create. Never
+add consent on your own, and a timed-out answer adds none.
 
 ## 8. Another language: the phrasebook
 
@@ -161,11 +170,12 @@ Notes are written by the engine from fixed phrases. For a language other than En
 4. Fix what the engine reports and run again: `PHRASE_UNKNOWN` (a key it did not ask for), `PHRASE_LABEL`,
    `PHRASE_REGION_MISSING` (a region label is missing), `PHRASE_PERSONAL` (the phrase echoes the user's own words:
    translate it in general terms), `NOTE_OVER_BUDGET` (a note is too long: shorten the phrases it names).
-5. Keep it current. When `translation.missing` is above 0, and after any profile change, edit, swap, pin or new
-   injury region, run `node engine/cli.mjs phrases --plan <id> --lang <tag>` again: it lists every key the plan now
-   needs. Translate only
-   the keys not yet in `plans/_inbox/phrasebook.json`, keep the earlier translations of keys it still lists, drop the
-   keys it no longer lists (they would be `PHRASE_UNKNOWN`), and run `plan-generate` again with `--phrasebook`.
+5. Keep it current. Make every change (profile answers, swaps, pins, a new injury region) by route 1 (section 6)
+   and run `plan-generate` with `--profile`; it keeps the phrasebook already validated. Whenever its
+   `translation.missing` is above 0, run `node engine/cli.mjs phrases --plan <id> --lang <tag>` again: it lists every
+   key the new draft needs. Translate only the keys not yet in `plans/_inbox/phrasebook.json`, keep the earlier
+   translations of keys it still lists, drop the keys it no longer lists (they would be `PHRASE_UNKNOWN`), and run
+   `plan-generate` again with `--phrasebook`.
 
 ## 9. Explaining the plan
 
@@ -177,13 +187,16 @@ Plain language, short sections, numbers from the summary only:
 2. **The sessions.** Per session: each exercise with sets x reps, starting weight, effort (explain RIR once), rest,
    warm-up sets if written, superset partners, and one short reason from `because` (section 10); mention its
    `alternatives` briefly.
-3. **Weekly sets per muscle.** A compact table from `weekly`: muscle, sets, and its band (`floor` to `ceiling`, with
-   `target`); name focus and maintenance muscles. Say that sets are counted fractionally (a direct set counts 1, a set
-   that trains the muscle indirectly counts 0.5) and that Hevy's own "Sets per Muscle Group" statistic counts
-   differently (it includes warm-up sets and uses coarser muscle groups), so its numbers will not match.
+3. **Weekly sets per muscle.** A compact table from `weekly`: muscle (by its label from
+   `node engine/cli.mjs taxonomy-terms --kind muscles`, never the id), sets, and its band (`floor` to `ceiling`, with
+   `target`); name focus and maintenance muscles. A `class` `minor` muscle has no band of its own (the bigger lifts
+   train it); `excluded` and `excused` ones get no direct work (the user's choice, or no safe exercise). Say that sets
+   are counted fractionally (a direct set counts 1, a set that trains the muscle indirectly counts 0.5) and that
+   Hevy's own "Sets per Muscle Group" statistic counts differently (it includes warm-up sets and uses coarser muscle
+   groups), so its numbers will not match.
 4. **Session time.** Each session's `estMin` against the cap (`budget.capMin`; the plan aims a little under it).
-5. **Trade-offs.** Every `tradeoff` and `info` finding in plain words (section 11), and each accepted decision with
-   what it means.
+5. **Trade-offs.** Every `tradeoff` and `info` finding in plain words (section 11), one sentence for all findings of
+   one code, and each accepted decision with what it means.
 6. **Starting weights.** Every load with its basis and confidence (section 12), before anything is saved.
 7. **Experience versus history.** When the user's stated level and the history's apparent level differ, say which
    one the starting weights used and why (the more conservative of the two; the load basis carries the engine's
@@ -242,21 +255,29 @@ of exercise).
 
 **Trade-offs and information** (explained, never blocking): `SUPERSETS_USED`, `REST_SHORTENED`, `MAIN_SETS_REDUCED`
 (how the plan fits the time), `VOLUME_BELOW_TARGET`, `FOCUS_LIMITED`, `MUSCLE_EXCUSED` (no safe direct exercise, so the
-muscle is trained indirectly), `BALANCE_WAIVED` (balance relaxed around an injury), `CARDIO_LIMITED` (leg volume kept
-low because of their cardio), `FREQUENCY_ONCE`, `FREQUENCY_SCHEDULE_ONCE`, `INJURY_MODIFIED` (an exercise adjusted for
-an injury), `DISLIKED_USED`, `LOVED_NOT_USED`, `DAYS_CAPPED`, `AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`.
+muscle is trained indirectly), `BALANCE_WAIVED` (balance relaxed around an injury), `PATTERN_WAIVED`,
+`CARDIO_LIMITED` (leg volume kept low because of their cardio), `FREQUENCY_ONCE`, `FREQUENCY_SCHEDULE_ONCE`,
+`INJURY_MODIFIED` (an exercise adjusted for an injury), `DISLIKED_USED`, `LOVED_NOT_USED`, `DAYS_CAPPED`,
+`AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`, `SWAP_NONE` (no alternative fits their setup and limits, so the SWAP line
+names none; recalculation can offer one later), `ORDER_STRENGTH_LATE` and `ORDER_FOCUS_LATE` (a main lift or the
+first focus exercise comes after other work in that session).
 
-`MUSCLE_ZERO` is a block: an edit left a major muscle with no work; undo or change the edit.
+**Blocks** (`severity` `block`) are never accepted: `MUSCLE_ZERO` means an edit left a major muscle with no work (undo
+or change the edit); for any other block, say in plain words which session or exercise its `scope` names and change
+the input it points to, without inventing a cause.
 
 ## 12. Starting weights: value, basis, confidence
 
 Show every entry of `loads` before the preview, grouped by session:
 
 - **Value** in the user's unit as the engine prints it. Dumbbell loads are per dumbbell. An empty value means "find
-  your working weight": explain the `instruction` (start light, add weight set by set until the reps land in the
-  range at the target effort, and log what you used); the first week is calibration in any case.
-- **Basis** in plain words: which of their recent sessions it came from, a related lift, a known lift they told you,
-  or no history. Say when a long break lowered it.
+  your working weight": explain the `instruction` (`find_working_weight`: start light, add weight set by set until
+  the reps land near its `reps` at its `rir`, and log what you used). A value with `instruction` `calibrate` is a
+  first guess: more reps than `upIfRepsAbove` means go up a step, fewer than `downIfRepsBelow` go down. The first
+  week is calibration in any case.
+- **Basis** in plain words: `own_history` their recent sessions of this exercise, `variant` the same movement with
+  other equipment, `related` a related lift, `reported` a known lift they told you, `no_history` nothing to go on
+  (`needs_input`: section 2). Say when a long break lowered it.
 - **Confidence** as the engine gives it, with one line on what it means (low: expect to adjust in the first session).
 - **Flags** in plain words, never as codes: for example a load rounded to what their equipment allows, a machine from
   their previous gym ("about 40 kg on your previous machine"), or a unit that differs from their account.

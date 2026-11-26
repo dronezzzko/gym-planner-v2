@@ -7,11 +7,12 @@ import { personalMarkers } from '../notes/phrasebook.mjs';
 import { renderRetiredNote, renderRoutineNote } from '../notes/render.mjs';
 import { renderTrack } from '../progress/overlays.mjs';
 import { canonicalJson, contentHash } from '../util/canonical.mjs';
-import { writeJsonAtomic } from '../util/fsx.mjs';
+import { EngineError } from '../util/errors.mjs';
+import { readJson, writeJsonAtomic } from '../util/fsx.mjs';
 import { parseInstant } from '../util/time.mjs';
 import { previewToken, tokenInputOf } from '../guard/token.mjs';
 import { journalOpen, readJournal, routineHash } from './journal.mjs';
-import { PREVIEW_FILE, planFileLabel, runDirOf, RUNS_DIR } from './versions.mjs';
+import { PHRASEBOOK_FILE, PREVIEW_FILE, planFileLabel, runDirOf, RUNS_DIR } from './versions.mjs';
 
 /**
  * Write planning [PRO 2.18] and the request payloads of an apply (DESIGN.md 7.4, 7.5, 8.5; [SYN 2.5] step 4).
@@ -433,9 +434,11 @@ function retiredNoteOf(x) {
  * its committed form, [SYN 2.7]), the routines held back (`held`) and the rebase's status of each routine
  * (`routines`) for the next preview, `apply`'s re-validation and the commit, the baseline and this run's note lines
  * of every resolved routine the run does not write (`acknowledged`, [SYN 2.7]), each managed note's `userOwned` and
- * `written` measure, a build's per-slot week-one note instructions (`draftLoads`, 4.12) and the account facts the
- * apply re-validates with; writes `preview.json` and returns the token over that content (none while questions are
- * open or when there is nothing to apply). Every recorded field is covered by the token.
+ * `written` measure, a build's per-slot week-one note instructions (`draftLoads`, 4.12), the account facts the apply
+ * re-validates with and the content hash of the phrasebook the preview keeps in the run folder (`phrasebookHash`,
+ * `readRunPhrasebook`; the preview writes that file first); writes `preview.json` and returns the token over that
+ * content (none while questions are open or when there is nothing to apply). Every recorded field is covered by the
+ * token.
  * @param {{plans: string}} paths
  * @param {object} x
  * @param {string} x.planId
@@ -531,6 +534,7 @@ export function stageRun(paths, x) {
     retiredCount: Number.isInteger(x.retiredCount) ? x.retiredCount : null,
     refreshNotes: x.refreshNotes === true,
     folderClash,
+    phrasebookHash: readRunPhrasebook(paths, planId, runId).hash,
     questions,
     token: null,
   };
@@ -538,6 +542,28 @@ export function stageRun(paths, x) {
   preview.token = token;
   writeJsonAtomic(path.join(dir, PREVIEW_FILE), preview);
   return { preview, token, file: planFileLabel(planId, RUNS_DIR, runId, PREVIEW_FILE) };
+}
+
+/**
+ * The phrasebook a preview keeps in its run folder (`runs/<run-id>/phrasebook.json`, DESIGN.md 4.14, 10.4): the one
+ * it validated and stamped the staged plan with, none for a plan in English. Every preview writes it before
+ * `stageRun`, which records its content hash in preview.json (`phrasebookHash`), so the token covers it; `apply`
+ * re-validates with this copy and commits it as the plan's.
+ * @param {{plans: string}} paths
+ * @param {string} planId
+ * @param {string} runId
+ * @returns {{phrasebook: any, hash: string | null}} the parsed file and its content hash; both null without a file
+ * @throws {import('../util/errors.mjs').EngineError} the reader's INPUT_* codes for a file that cannot be read as JSON
+ */
+export function readRunPhrasebook(paths, planId, runId) {
+  let phrasebook;
+  try {
+    phrasebook = readJson(path.join(runDirOf(paths, planId, runId), PHRASEBOOK_FILE));
+  } catch (error) {
+    if (error instanceof EngineError && error.code === 'INPUT_NOT_FOUND') return { phrasebook: null, hash: null };
+    throw error;
+  }
+  return { phrasebook, hash: contentHash(phrasebook ?? null) };
 }
 
 /**

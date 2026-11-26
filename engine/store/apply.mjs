@@ -9,6 +9,7 @@ import { stampMatches, validatePlan } from '../plan/validate.mjs';
 import { ALWAYS_SHOWN } from '../progress/proposals.mjs';
 import { refitPlan } from '../progress/recalculate.mjs';
 import { canonRoutine, writeDiffs } from '../sync/canonical.mjs';
+import { SKEW_MS } from '../sync/classify.mjs';
 import { canonicalJson, contentHash } from '../util/canonical.mjs';
 import { EngineError, fail } from '../util/errors.mjs';
 import { readJson, withLock, writeJsonAtomic, writeTextAtomic } from '../util/fsx.mjs';
@@ -17,6 +18,7 @@ import {
   FINAL_STATUSES,
   JOURNAL_SCHEMA,
   WRITTEN_STATUSES,
+  applyCommand,
   classifyEntry,
   deleteJournal,
   findCustomTemplates,
@@ -33,6 +35,7 @@ import { renderPlanMarkdown } from './markdown.mjs';
 import { commitPlan, findNameClash, pruneRuns } from './plan-store.mjs';
 import {
   JOURNAL_FILE,
+  PHRASEBOOK_FILE,
   PLAN_FILE,
   PLAN_MARKDOWN_FILE,
   PREVIEW_FILE,
@@ -50,7 +53,7 @@ import {
   runDirOf,
   uncoveredPaths,
 } from './versions.mjs';
-import { CUSTOM_TEMPLATE_PREFIX, isTemplatePlaceholder, requestDigest, requestPath } from './writeplan.mjs';
+import { CUSTOM_TEMPLATE_PREFIX, isTemplatePlaceholder, readRunPhrasebook, requestDigest, requestPath } from './writeplan.mjs';
 
 /**
  * The only apply path (DESIGN.md 4.14, 5.2 `apply`, 7.5; [SYN 2.6, 2.7]): a dry run by default; with `confirm`, the
@@ -74,7 +77,8 @@ import { CUSTOM_TEMPLATE_PREFIX, isTemplatePlaceholder, requestDigest, requestPa
  * @property {{db?: object, taxonomy?: object, resolution?: object, catalog?: object | null, links?: object,
  *   phrasebook?: object | null, account?: {isPro: boolean} | null}} [inputs] the current inputs the staged plan is
  *   re-validated against; what is missing is loaded from the state folders (taxonomy, database, cached catalog, links,
- *   `plans/<plan-id>/phrasebook.json`, `.cache/hevy/user.json`)
+ *   `.cache/hevy/user.json`) and the run folder (`runs/<run-id>/phrasebook.json`, the phrasebook the preview stamped
+ *   the staged plan with, pinned by the hash preview.json records)
  */
 
 const WRITE_FREE_STOPS = new Set([
@@ -108,7 +112,6 @@ const DECISION_CEILING_RULE = 'progression.ceiling';
 const RUN_REFIT_RULE = 'progression.refit';
 const TRACK_PROPOSAL_KINDS = new Set(['STALL', 'COARSE_STEP', 'PROGRESS_BEYOND', 'AT_MINIMUM_LOAD', 'SKIP']);
 const PLAN_SET_PROPOSALS = new Set(['VOLUME_UP', 'VOLUME_DOWN']);
-const PHRASEBOOK_FILE = 'phrasebook.json';
 const USER_CACHE = ['hevy', 'user.json'];
 const WRITEPLAN_SCHEMA = 'writeplan/1';
 const CREATED_TEMPLATE_RULE = 'apply.customTemplate';
@@ -118,6 +121,10 @@ const PINNED_HEADER = ['schema', 'planId', 'runId', 'token', 'fromVersion', 'toV
 const PINNED_ENTRY = ['index', 'op', 'kind', 'session', 'routineId', 'entryId', 'consent', 'method', 'path', 'title', 'fill', 'trackKeys', 'preUpdatedAt', 'preHash', 'pushed'];
 // What an apply learns from Hevy, the only part of an entry taken from the journal file.
 const LEARNED_ENTRY = ['existingIds', 'status', 'sentAt', 'answered', 'newId', 'readBack', 'fields', 'error', 'at'];
+const ENTRY_STATUSES = new Set(['pending', 'verified', 'mismatch', 'changed-during-run', 'failed', 'written', 'not-written', 'unknown']);
+// The client errors that mean Hevy could not be asked at all, which a resume reports as they are.
+const CLIENT_UNUSABLE = new Set(['HEVY_NO_KEY', 'HEVY_KEY_INVALID', 'TEST_MODE_REAL_HOST', 'BASE_URL_REFUSED', 'ENDPOINT_NOT_ALLOWED']);
+const NOTHING_GONE = new Set();
 
 /**
  * Applies a previewed run (DESIGN.md 4.14). Without `confirm` it is a dry run: after the same checks a confirmed
@@ -142,9 +149,13 @@ const LEARNED_ENTRY = ['existingIds', 'status', 'sentAt', 'answered', 'newId', '
  * `pushed` record. For those last ones the commit is `partial`: `withholdDecisions` lets their own tracks' decisions
  * wait (the re-fit of each decision's `stateBefore`, its exposures open) and the result is validated with those
  * sessions held and stamped when it passes. `runtime.sync.pendingWrites` lists the held and unwritten sessions.
- * Otherwise the journal stays open and the same command resumes it, even after the 24-hour limit, without writing
- * anything twice. A resume, a dry run and a discard first check the open journal against the preview the token
- * verified and take from it only what the apply learned from Hevy (`pinnedJournal`), so every request is the preview's.
+ * Otherwise the journal stays open and the same command resumes it, even after the 24-hour limit once part of it is
+ * in Hevy, without writing anything twice. A resume, a dry run and a discard first check the open journal against the preview the token
+ * verified and take from it only what the apply learned from Hevy (`pinnedJournal`), so every request is the preview's;
+ * before a resume sends anything, each id the journal learned is read back from Hevy and must name what its request
+ * made (`confirmLearned`), and a journal of which Hevy holds nothing gets the checks of a first apply (the 24 hours,
+ * the stamp, the validator). The staged plan is re-checked with the phrasebook the preview kept in the run folder,
+ * which the commit installs as the plan's.
  * @param {ApplyContext} ctx
  * @returns {Promise<object>} dry run: `{dryRun: true, writePlan, wouldWrite, localCommit}`; confirmed: `{applied:
  *   true, version, verification, writes, retired, partial}`; discard: `{discarded}`
@@ -215,6 +226,7 @@ async function applyLocked(c) {
   const preview = usablePreview(c, run.preview);
   const journal = found === null ? null : pinnedJournal(c, preview, found);
   if (c.discard) return discardRun(c, journal);
+  c.runPhrasebook = runPhrasebook(c, preview);
   if (listOf(preview.questions).length > 0) {
     fail('QUESTIONS_OPEN', 'This preview still has open questions, so it cannot be applied. Answer them and run the preview again.', { runId: c.runId, questions: preview.questions.length }, 5);
   }
@@ -234,10 +246,19 @@ async function applyLocked(c) {
   if (journal === null) {
     inputs = currentInputs(c, preview);
     recheck(c, preview, head, inputs);
+  } else if (!committed && unsent(journal)) {
+    inputs = asFirstApply(c, run, head, preview);
   }
   if (!c.confirm) return dryRun(c, preview, committed ? { ...journal, entries: [] } : journal);
   if (committed) return finishCommitted(c, journal, head);
 
+  let gone = NOTHING_GONE;
+  if (journal !== null) {
+    const learned = await confirmLearned(c, preview, journal);
+    if (learned.stop !== null) throw learned.stop;
+    gone = learned.gone;
+    if (!learned.inHevy && inputs === null) inputs = asFirstApply(c, run, head, preview);
+  }
   const jr = journal ?? newJournal(c, preview);
   const needsClient = jr.entries.some((e) => !FINAL_STATUSES.includes(e.status));
   const client = needsClient ? clientOf(c, true) : null;
@@ -245,7 +266,7 @@ async function applyLocked(c) {
     fail('WRITE_GUARD', 'This apply writes to Hevy but no Hevy client was given, so nothing was sent.', { runId: c.runId }, 5);
   }
   if (journal === null) writeJournal(c.paths, c.planId, jr);
-  const stop = await executeEntries(c, jr, client, journal !== null);
+  const stop = await executeEntries(c, jr, client, journal !== null, gone);
   if (stop !== null) throw stop;
 
   const next = committedPlan(c, jr, head, preview, () => {
@@ -257,7 +278,7 @@ async function applyLocked(c) {
     jr.committedHash = next.header.contentHash;
     writeJournal(c.paths, c.planId, jr);
   }
-  commitPlan(c.paths, c.planId, next, { markdown: markdownContext(c, inputs ?? safeInputs(c, preview)), runId: c.runId });
+  commitPlan(c.paths, c.planId, next, { markdown: markdownContext(c, inputs ?? safeInputs(c, preview)), runId: c.runId, phrasebook: phrasebookOf(c) });
   return appliedResult(jr, next);
 }
 
@@ -523,9 +544,10 @@ function newJournal(c, preview) {
  * `newJournal` from the preview `verifyRun` accepted, with only what the apply learned from Hevy taken from the file
  * (`LEARNED_ENTRY`, the start and the committed hash). The file must hold everything else as `newJournal` derived it
  * (`PINNED_HEADER`, `PINNED_ENTRY`, the same entries, and each body as previewed or as its fill completed it with the
- * ids recorded for earlier entries), and its start must lie within the run's 24 hours, as a confirmed apply's does.
- * Otherwise the file was edited or planted outside the planner, and nothing is sent: no body, endpoint or target of a
- * request comes from the file.
+ * ids recorded for earlier entries); its start must lie within the run's 24 hours, as a confirmed apply's does; and
+ * what it learned must be what an apply can have learned (`checkLearned`). Otherwise the file was edited or planted
+ * outside the planner, and nothing is sent: no body, endpoint or target of a request comes from the file. The ids it
+ * learned are checked against Hevy before a resume sends anything (`confirmLearned`).
  * @throws {EngineError} TOKEN_MISMATCH (exit 5, `details.reason: "journal"`)
  */
 function pinnedJournal(c, preview, found) {
@@ -538,7 +560,8 @@ function pinnedJournal(c, preview, found) {
       { runId: c.runId, reason: 'journal', file: planFileLabel(c.planId, JOURNAL_FILE), field },
     );
   const startedMs = parseInstant(found.startedAt);
-  if (!(startedMs - parseInstant(preview.createdAt) <= RUN_MAX_AGE_HOURS * HOUR_MS)) edited('startedAt');
+  const createdMs = parseInstant(preview.createdAt);
+  if (!(startedMs - createdMs <= RUN_MAX_AGE_HOURS * HOUR_MS) || !(startedMs >= createdMs - SKEW_MS)) edited('startedAt');
   const expected = newJournal({ ...c, nowMs: startedMs }, preview);
   for (const key of PINNED_HEADER) if (!sameJson(found[key], expected[key])) edited(key);
   if (!Array.isArray(found.entries) || found.entries.length !== expected.entries.length) edited('entries');
@@ -552,6 +575,7 @@ function pinnedJournal(c, preview, found) {
     for (const key of LEARNED_ENTRY) if (Object.hasOwn(got, key)) e[key] = got[key];
     return e;
   });
+  checkLearned(jr, expected, createdMs, edited);
   jr.entries.forEach((e, i) => {
     const sent = found.entries[i].body;
     if (sameJson(sent, e.body)) return;
@@ -561,20 +585,175 @@ function pinnedJournal(c, preview, found) {
   return jr;
 }
 
+// What an apply records as it goes (DESIGN.md 7.5 steps 2 to 5), as only it can have recorded it: a known status, no
+// send before the preview, a new id only on a POST (a folder's a number, a routine's or template's a text; a PUT names
+// at most its own routine), and the order of the writes: one at a time, each settled before the next is begun, so
+// every entry after the first unsettled one is still as the journal began it (a write reset to unsent would be sent
+// twice).
+function checkLearned(jr, expected, createdMs, edited) {
+  let open = false;
+  jr.entries.forEach((e, i) => {
+    if (open && LEARNED_ENTRY.some((key) => !sameJson(e[key], expected.entries[i][key]))) edited(`entries/${i}`);
+    if (!ENTRY_STATUSES.has(e.status)) edited(`entries/${i}/status`);
+    if (e.sentAt !== null && !(parseInstant(e.sentAt) >= createdMs - SKEW_MS)) edited(`entries/${i}/sentAt`);
+    if (!learnedIdFits(e)) edited(`entries/${i}/newId`);
+    if (!FINAL_STATUSES.includes(e.status)) open = true;
+  });
+}
+
+function learnedIdFits(e) {
+  if (e.newId === null) return true;
+  if (e.op === 'PUT') return e.newId === e.routineId;
+  if (e.kind === 'folder') return Number.isSafeInteger(e.newId);
+  return typeof e.newId === 'string' && e.newId !== '';
+}
+
+// Nothing of the journal may have reached Hevy: no entry was sent, answered, given an id or found written.
+function unsent(journal) {
+  return journal.entries.every((e) => e.sentAt === null && e.answered !== true && e.newId === null && !WRITTEN_STATUSES.includes(e.status) && e.status !== 'unknown');
+}
+
+/**
+ * An open journal of which Hevy holds nothing is no more than the preview it began from (DESIGN.md 4.17: the
+ * exemption from `RUN_STALE` and `RUN_SUPERSEDED` serves an apply part of which is in Hevy). It gets the checks a first
+ * apply makes before its journal: `verifyRun` without the exemption, the stamp, the validator and the
+ * no-silent-change check. A refusal names the discard that lets a new preview start, since the open journal holds
+ * the plan until it is finished or discarded.
+ * @returns {object} the current inputs the re-check used
+ */
+function asFirstApply(c, run, head, preview) {
+  try {
+    verifyRun({ ...run, journalOpen: false }, c.token, head, c.nowMs, c.R);
+    const inputs = currentInputs(c, preview);
+    recheck(c, preview, head, inputs);
+    return inputs;
+  } catch (error) {
+    if (!(error instanceof EngineError)) throw error;
+    const discard = applyCommand(c.planId, c.runId, c.token, '--discard');
+    throw new EngineError(
+      error.code,
+      `${error.message} Nothing of the open apply of ${c.runId} reached Hevy; discard it first with: ${discard}`,
+      { ...(error.details ?? {}), discard },
+      error.exit,
+    );
+  }
+}
+
+/**
+ * What an open journal learned from Hevy, checked against Hevy before a resume sends anything or commits it (DESIGN.md
+ * 4.17, 7.5; review CSR-01). Each id a POST recorded must name what that request made: a folder with the previewed
+ * title, a routine with the previewed title, each created no earlier than the preview, and a custom exercise of the
+ * previewed title and type (the template a fresh apply would take over); a PUT recorded as written must have moved
+ * its routine from the state the preview read. An id that names something else refuses the resume; one Hevy no longer
+ * has (deleted in the app since) is `gone`, and no request takes it (`fillBody`). Hevy holds part of the apply
+ * (`inHevy`) when a sent entry's record holds up, or when the first unsettled entry, recorded as sent, is written or
+ * unknown in Hevy; otherwise the journal gets the checks of a first apply (`asFirstApply`). Reads only, with a client
+ * that cannot write; a read that fails stops the resume (`PARTIAL_APPLY`, the journal as it was).
+ * @returns {Promise<{gone: Set<number>, inHevy: boolean, stop: EngineError | null}>}
+ * @throws {EngineError} TOKEN_MISMATCH (exit 5, `details.reason: "journal"`); WRITE_GUARD without a client; the
+ *   client's codes for a Hevy it cannot use at all (no key, a refused base URL)
+ */
+async function confirmLearned(c, preview, jr) {
+  const since = parseInstant(preview.createdAt) - SKEW_MS;
+  const checked = jr.entries.filter((e) => (e.op === 'POST' ? e.newId !== null : WRITTEN_STATUSES.includes(e.status)));
+  const first = jr.entries.find((e) => !FINAL_STATUSES.includes(e.status));
+  const claimed = first !== undefined && !WRITTEN_STATUSES.includes(first.status) && (first.sentAt !== null || first.answered === true || first.status === 'unknown');
+  const gone = new Set();
+  if (checked.length === 0 && !claimed) return { gone, inHevy: false, stop: null };
+  const client = clientOf(c, false);
+  if (client === null) fail('WRITE_GUARD', 'This apply must check its record against Hevy before it goes on, but no Hevy client was given, so nothing was sent.', { runId: c.runId }, 5);
+  let inHevy = false;
+  let contradicted = null;
+  try {
+    for (const e of checked) {
+      const state = await learnedState(client, e, since);
+      if (state === 'other') {
+        contradicted = e;
+        break;
+      }
+      if (state === 'gone') gone.add(e.index);
+      if (e.sentAt !== null || e.answered === true) inHevy = true;
+    }
+    if (contradicted === null && !inHevy && claimed) {
+      const found = await classifyEntry(client, structuredClone(first), jr);
+      inHevy = found.status === 'written' || found.status === 'unknown';
+    }
+  } catch (error) {
+    if (!(error instanceof EngineError)) throw error;
+    if (CLIENT_UNUSABLE.has(error.code)) throw error;
+    return { gone, inHevy, stop: stopped(c, jr, error) };
+  }
+  if (contradicted !== null) learnedContradicted(c, contradicted);
+  return { gone, inHevy, stop: null };
+}
+
+async function learnedState(client, e, since) {
+  if (e.kind === 'folder') {
+    const read = await client.getFolder(e.newId);
+    if (read?.status !== 'present' || !isObject(read.folder)) return 'gone';
+    return sameTitle(read.folder.title, e.body?.routine_folder?.title) && createdSince(read.folder.created_at, since) ? 'ok' : 'other';
+  }
+  if (e.kind === 'template') {
+    const template = await client.getTemplate(e.newId);
+    if (!isObject(template)) return 'gone';
+    const same = template.is_custom === true && sameTitle(template.title, e.body?.exercise?.title);
+    return same && normType(template.type) === normType(e.body?.exercise?.exercise_type) ? 'ok' : 'other';
+  }
+  const read = await client.getRoutine(e.op === 'PUT' ? e.routineId : e.newId);
+  if (read?.status !== 'present' || !isObject(read.routine)) return 'gone';
+  const X = canonRoutine(read.routine, { trackKeys: e.trackKeys });
+  if (e.op === 'PUT') return preState(e, X) ? 'other' : 'ok';
+  return X.title === canonRoutine(e.body ?? {}).title && createdSince(read.routine.created_at, since) ? 'ok' : 'other';
+}
+
+function learnedContradicted(c, e) {
+  const file = planFileLabel(c.planId, JOURNAL_FILE);
+  const details = { runId: c.runId, reason: 'journal', file, field: `entries/${e.index}/${e.op === 'PUT' ? 'status' : 'newId'}` };
+  if (e.op === 'PUT') {
+    fail(
+      'TOKEN_MISMATCH',
+      `${file} records the update of "${e.title}" as written, but Hevy still holds that routine exactly as the preview ` +
+        'read it: the file was changed outside the planner, so nothing was sent. Restore the file as the planner wrote ' +
+        'it, then run the same command again.',
+      details,
+    );
+  }
+  const what = e.kind === 'folder' ? 'folder' : e.kind === 'template' ? 'custom exercise' : 'routine';
+  const title = e.kind === 'folder' ? e.body?.routine_folder?.title : e.kind === 'template' ? e.body?.exercise?.title : e.body?.routine?.title;
+  fail(
+    'TOKEN_MISMATCH',
+    `${file} records ${what} ${e.newId} as the one this apply made for "${title ?? e.title}", but Hevy holds it with ` +
+      'another title, type or creation time, so nothing was sent. Either the file was changed outside the planner, or ' +
+      `the ${what} was renamed in the Hevy app since: rename it back to "${title ?? e.title}" or restore the file as ` +
+      'the planner wrote it, then run the same command again.',
+    { ...details, id: e.newId },
+  );
+}
+
+function sameTitle(a, b) {
+  return typeof a === 'string' && typeof b === 'string' && a.normalize('NFC').trim() === b.normalize('NFC').trim();
+}
+
+// As the POST lookups read it (journal.mjs): a missing creation time does not rule an object out.
+function createdSince(at, since) {
+  const t = parseInstant(at);
+  return !Number.isFinite(t) || !Number.isFinite(since) || t >= since;
+}
+
 function sameJson(a, b) {
   return canonicalJson(a ?? null) === canonicalJson(b ?? null);
 }
 
-async function executeEntries(c, jr, client, resumed) {
+async function executeEntries(c, jr, client, resumed, gone) {
   for (const e of jr.entries) {
     if (FINAL_STATUSES.includes(e.status)) continue;
-    const stop = await runEntry(c, jr, e, client, resumed);
+    const stop = await runEntry(c, jr, e, client, resumed, gone);
     if (stop !== null) return stop;
   }
   return null;
 }
 
-async function runEntry(c, jr, e, client, resumed) {
+async function runEntry(c, jr, e, client, resumed, gone) {
   const save = () => writeJournal(c.paths, c.planId, jr);
   if (e.status === 'written' && writtenTarget(e) !== null) return finishWritten(c, jr, e, client, null);
   if (e.sentAt !== null || ['unknown', 'written', 'not-written'].includes(e.status)) {
@@ -603,8 +782,8 @@ async function runEntry(c, jr, e, client, resumed) {
     e.sentAt = null;
     save();
   }
-  if (!fillBody(e, jr)) {
-    return settle(c, jr, e, 'failed', { error: { code: 'DEPENDENCY_FAILED', message: 'An earlier write this one needs (the folder or a custom exercise) did not happen, so it was not sent.' } });
+  if (!fillBody(e, jr, gone)) {
+    return settle(c, jr, e, 'failed', { error: { code: 'DEPENDENCY_FAILED', message: 'An earlier write this one needs (the folder or a custom exercise) did not happen or is no longer in Hevy, so it was not sent.' } });
   }
   if (e.op === 'PUT') {
     let read;
@@ -751,17 +930,20 @@ function stopped(c, jr, error) {
   );
 }
 
-function fillBody(e, jr) {
+// The parts of a body taken from earlier entries (DESIGN.md 7.5 step 4): the folder id and the custom template ids
+// this apply recorded, never one `confirmLearned` found gone from Hevy.
+function fillBody(e, jr, gone = NOTHING_GONE) {
   if (isObject(e.fill)) {
     if (e.fill.folder === true) {
       const folder = jr.entries.find((x) => x.kind === 'folder');
-      const id = folder !== undefined ? (WRITTEN_STATUSES.includes(folder.status) ? folder.newId : null) : (jr.staged?.hevy?.folderId ?? null);
+      const usable = folder !== undefined && WRITTEN_STATUSES.includes(folder.status) && !gone.has(folder.index);
+      const id = folder !== undefined ? (usable ? folder.newId : null) : (jr.staged?.hevy?.folderId ?? null);
       if (id === null || id === undefined || !Number.isFinite(Number(id))) return false;
       e.body.routine.folder_id = Number(id);
     }
     for (const [i, entryId] of Object.entries(e.fill.templates ?? {})) {
       const made = jr.entries.find((x) => x.kind === 'template' && x.entryId === entryId);
-      const id = made?.newId ?? jr.staged?.hevy?.customTemplates?.[entryId] ?? null;
+      const id = made !== undefined && gone.has(made.index) ? null : (made?.newId ?? jr.staged?.hevy?.customTemplates?.[entryId] ?? null);
       const exercise = e.body.routine.exercises?.[Number(i)];
       if (id === null || id === undefined || !isObject(exercise)) return false;
       exercise.exercise_template_id = String(id);
@@ -1350,7 +1532,7 @@ function currentInputs(c, preview) {
   const catalog = Object.hasOwn(given, 'catalog') ? given.catalog : local ? null : loadCatalog(c.paths);
   const links = given.links ?? loadLinks(c.paths);
   const resolution = given.resolution ?? resolveEntries(db, catalog ?? null, links, taxonomy);
-  const phrasebook = Object.hasOwn(given, 'phrasebook') ? given.phrasebook : planPhrasebook(c);
+  const phrasebook = phrasebookOf(c);
   const account = Object.hasOwn(given, 'account') ? given.account : local ? null : (cachedAccount(c) ?? preview.account ?? null);
   return { taxonomy, db, catalog, links, resolution, phrasebook, account };
 }
@@ -1369,13 +1551,32 @@ function markdownContext(c, inputs) {
   return { db: x.db, taxonomy: x.taxonomy, R: c.R, catalog: x.catalog ?? null, resolution: x.resolution, links: x.links, phrasebook: x.phrasebook ?? null };
 }
 
-function planPhrasebook(c) {
+// The phrasebook the staged plan is re-checked with and the commit installs: the given input, else the run's.
+function phrasebookOf(c) {
+  return isObject(c.inputs) && Object.hasOwn(c.inputs, 'phrasebook') ? c.inputs.phrasebook : c.runPhrasebook;
+}
+
+/**
+ * The phrasebook the preview kept in the run folder (`readRunPhrasebook`), checked against the content hash
+ * preview.json recorded for it, which the token covers (DESIGN.md 4.17): a copy edited, planted or removed after the
+ * preview never re-checks or commits a plan.
+ * @throws {EngineError} TOKEN_MISMATCH (exit 5, `details.reason: "phrasebook"`)
+ */
+function runPhrasebook(c, preview) {
+  const recorded = typeof preview.phrasebookHash === 'string' ? preview.phrasebookHash : null;
+  let found = null;
   try {
-    return readJson(path.join(planDirOf(c.paths, c.planId), PHRASEBOOK_FILE));
+    found = readRunPhrasebook(c.paths, c.planId, c.runId);
   } catch (error) {
-    if (error instanceof EngineError && error.code === 'INPUT_NOT_FOUND') return null;
-    throw error;
+    if (!(error instanceof EngineError)) throw error;
   }
+  if (found !== null && found.hash === recorded) return found.phrasebook;
+  const file = planFileLabel(c.planId, RUNS_DIR, c.runId, PHRASEBOOK_FILE);
+  return fail(
+    'TOKEN_MISMATCH',
+    `${file} is not the phrasebook this preview was made with: it changed after the preview, so nothing was written. Run the preview again and use the token it prints.`,
+    { runId: c.runId, reason: 'phrasebook', file },
+  );
 }
 
 function cachedAccount(c) {
@@ -1418,6 +1619,7 @@ function contextOf(ctx) {
     now: typeof ctx.now === 'function' ? ctx.now : () => nowMs,
     R,
     inputs: isObject(ctx.inputs) ? ctx.inputs : null,
+    runPhrasebook: null,
   };
 }
 

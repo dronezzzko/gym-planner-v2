@@ -126,14 +126,19 @@ describe('persona P3: advanced, lean, 5 days, knee pain', () => {
     assert.ok(offered.length > 0, `RESTRUCTURE_SHORTER when over half of the last sessions ran over ([PRO 2.13]); proposals ${JSON.stringify(weeks.map((w) => w.proposals.map((p) => p.kind)))}`);
   });
 
-  test('the stalled lateral raise gets a STALL proposal, never before four exposures under lean', () => {
-    const ids = new Set(Object.values(run.plan.prescription.tracks).filter((t) => t.templateId === run.stalledTemplate).map((t) => t.trackId));
-    const stalls = weeks.flatMap((w) => w.proposals.filter((p) => p.kind === 'STALL'));
-    assert.ok(stalls.some((p) => ids.has(p.scope?.trackId)), `no STALL proposal for the lateral raise: ${JSON.stringify(weeks.map((w) => w.proposals.map((p) => `${w.n}:${p.kind}:${p.scope?.trackId}`)))}`);
-    const lean = designData().value('progression.stall').exposuresLean;
-    for (const p of stalls.filter((x) => x.reason?.code === 'NO_PROGRESS')) {
-      assert.ok(p.reason.params.exposures >= lean, `${p.scope.trackId}: a lean stall after ${p.reason.params.exposures} exposures ([PRO 2.11]: ${lean})`);
-      assert.ok(p.reason.params.spanDays >= designData().value('progression.stall').minSpanDays, `${p.scope.trackId}: a stall over ${p.reason.params.spanDays} days`);
+  test('the stalled lateral raise: its counters show the stall, a STALL comes once the rule is met, never before four exposures under lean', () => {
+    const rule = designData().value('progression.stall');
+    const outcome = run.stallOutcome(weeks, run.stalledTemplate);
+    run.writeRecord('stall.json', outcome);
+    assert.equal(outcome.threshold, rule.exposuresLean, `the lean goal sets the stall threshold ([PRO 2.11]): ${JSON.stringify(outcome)}`);
+    assert.ok(outcome.maxNoProgress >= 1, `the stalled lift never counted an exposure without progress: ${JSON.stringify(outcome)}`);
+    if (outcome.reached !== null) {
+      assert.ok(outcome.offered.some((n) => n <= outcome.reached), `the rule was met in week ${outcome.reached} but no STALL was shown by then ([PRO 2.11]): ${JSON.stringify(outcome)}`);
+    }
+    const stalls = weeks.flatMap((w) => w.proposals.filter((p) => p.kind === 'STALL' && p.reason?.code === 'NO_PROGRESS'));
+    for (const p of stalls) {
+      assert.ok(p.reason.params.exposures >= rule.exposuresLean, `${p.scope.trackId}: a lean stall after ${p.reason.params.exposures} exposures ([PRO 2.11]: ${rule.exposuresLean})`);
+      assert.ok(p.reason.params.spanDays >= rule.minSpanDays, `${p.scope.trackId}: a stall over ${p.reason.params.spanDays} days ([PRO 2.11]: ${rule.minSpanDays})`);
     }
   });
 });

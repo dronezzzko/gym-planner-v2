@@ -11,7 +11,7 @@ about the key or pastes one.
 - 2. How to get one
 - 3. Offer three ways
 - 4. Results of `connect`
-- 5. After a pasted key works
+- 5. After a key was pasted
 - 6. No key, no Pro or no access
 
 ## Rules that always hold
@@ -22,8 +22,13 @@ about the key or pastes one.
 - Show only the masked form the engine prints (`****` and the last 4 characters).
 - Run every engine command yourself; never ask the user to run one.
 - A key the user pastes without being asked (for example "here's my key: ...") counts as choosing "Paste it here":
-  follow that section's steps at once, never repeat the key or ask for it again, and give section 5's advice at the end
-  of the run.
+  follow that section's steps at once, never repeat the key or ask for it again.
+- Whenever a key was pasted into this conversation, asked for or not, give section 5's advice before the
+  conversation ends, however the run ends: saved, saved locally, "Not now", "Keep current key", stopped on an error,
+  or the user stops. A pasted key Hevy rejected (`HEVY_KEY_INVALID` from the `connect` right after storing it, with no
+  `KEY_ENV_OVERRIDES` warning) does not work, so it needs no revoking: say that instead.
+- An answer AskUserQuestion submitted on its timeout (it sends the highlighted option and marks the user away) never
+  writes, replaces or stores a key: ask again in plain chat.
 
 ## 1. Explain once, plainly
 
@@ -87,8 +92,9 @@ Code again as above.
 ### Paste it here
 
 1. When a key is already stored (`doctor`'s `key.source` is `file`, or `connect` warned `KEY_ENV_OVERRIDES`), first ask
-   (header `Stored key`) "Replace the stored key?": "Replace it" (Recommended: the pasted key takes its place) or
-   "Keep current key" (nothing is written).
+   (header `Stored key`) "Replace the stored key?" with "Keep current key" first (nothing is written; the stored key
+   stays) and "Replace it" second (the pasted key takes its place), neither marked recommended: only the user knows
+   which key is the right one. A timed-out or empty answer is asked again in plain chat; it never replaces the key.
 2. Write exactly the key, on one line and nothing else, to `.tmp/key-inbox.txt` at the repository root with the Write
    tool.
 3. Run `node engine/cli.mjs key-store`; after "Replace it", run `node engine/cli.mjs key-store --replace` (this form
@@ -98,9 +104,11 @@ Code again as above.
    `node engine/cli.mjs connect`.
 
 Outcomes: `KEY_IMPLAUSIBLE` (the text was not a key: 20 to 200 letters, digits and hyphens): ask them to copy it again;
-`KEY_INBOX_MISSING`: the inbox was not written, write it again; `KEY_FILE_EXISTS`: a key is already stored, ask "Replace
-the stored key?". The warning `KEY_ENV_OVERRIDES` means `HEVY_API_KEY` is set and keeps winning until the user
-removes it, as "Environment variable" says. Never echo the key back, not even to confirm it.
+`KEY_INBOX_MISSING`: the inbox was not written, write it again; `KEY_FILE_EXISTS`: a key is already stored, so ask
+"Replace the stored key?" as step 1 says; `key-store` has already wiped the inbox, so after "Replace it" write the
+same pasted key to `.tmp/key-inbox.txt` again (step 2) before `node engine/cli.mjs key-store --replace`, without
+asking the user for it again. The warning `KEY_ENV_OVERRIDES` means `HEVY_API_KEY` is set and keeps winning until the
+user removes it, as "Environment variable" says. Never echo the key back, not even to confirm it.
 
 ## 4. Results of `connect`
 
@@ -109,17 +117,20 @@ removes it, as "Environment variable" says. Never echo the key back, not even to
 | `ok: true` | "Connected" with the masked key and its source; continue |
 | `HEVY_NO_KEY` | section 3 |
 | `HEVY_KEY_INVALID` | Hevy rejected the key: it is wrong or was revoked; make a new one (section 2) and store it again |
-| warning `HEVY_NOT_PRO` | the account has no Pro: Hevy then allows 4 routines and 7 custom exercises; in `build-plan` offer a plan of at most 4 sessions or local-only mode; for a plan already in Hevy, say that recreating a routine or adding a session may not fit; a key that still works is not blocked |
-| `HEVY_UNREACHABLE`, other `HEVY_*` with `localOnlyAvailable` | explain in plain words; in `build-plan` (or for a local-only plan) offer local-only mode; for a plan already in Hevy, say nothing changed and its routines in Hevy are as they were, and stop |
+| warning `HEVY_NOT_PRO` | the account has no Pro: Hevy then allows 4 routines in total, counting the routines already in the account, and 7 custom exercises; in `build-plan` offer a plan whose routines fit (the preview checks the count) or local-only mode; for a plan already in Hevy, say that recreating a routine or adding a session may not fit; a key that still works is not blocked |
+| `HEVY_RATE_LIMITED` | Hevy is limiting requests: wait about 5 minutes (`docs/skills/engine.md` section 3 says how), then run `connect` again |
+| `HEVY_UNREACHABLE`, `HEVY_SERVER_ERROR` | Hevy could not be reached or had a problem: nothing changed; offer to try again in a few minutes and, in `build-plan` (or for a local-only plan), local-only mode as the other choice; for a plan already in Hevy, say its routines in Hevy are as they were, and stop if it does not pass |
+| `HEVY_FORBIDDEN`, other `HEVY_*` | explain in plain words (`HEVY_FORBIDDEN`: Hevy's API needs active Pro); in `build-plan` (or for a local-only plan) offer local-only mode; for a plan already in Hevy, say nothing changed and its routines in Hevy are as they were, and stop |
 
-## 5. After a pasted key works
+## 5. After a key was pasted
 
-Give this advice at the end of the run (`build-plan`'s hand-over, `recalculate-plan`'s summary), never right after
-`connect`: revoking stops this run's remaining steps at once. Recommend replacing the key, because it passed through
-the conversation (it was sent to Claude, and Claude Code keeps session transcripts on this computer): on
-https://developers.hevy.com/api-key choose "Revoke key", then "Generate API key". Say plainly that revoking stops every
-tool using the old key at once, and that generating a new key needs active Pro, so someone whose Pro has lapsed should
-not revoke unless they accept losing API access.
+Give this advice once the run is over: in `build-plan`'s hand-over or `recalculate-plan`'s summary, or in your last
+message when the run ends before them (an error, "Not now", "Keep current key", a switch to local-only mode, or the
+user stopping). Never give it while steps that use the key remain: revoking stops them at once. Recommend replacing
+the key, because it passed through the conversation (it was sent to Claude, and Claude Code keeps session transcripts
+on this computer): on https://developers.hevy.com/api-key choose "Revoke key", then "Generate API key". Say plainly
+that revoking stops every tool using the old key at once, and that generating a new key needs active Pro, so someone
+whose Pro has lapsed should not revoke unless they accept losing API access.
 
 The new key should not pass through the chat: the user puts it into `.secrets/hevy.env` themselves, in place of the old
 value after `HEVY_API_KEY=` (opened as "Store it myself" says), and updates `HEVY_API_KEY` too if it is set; then run

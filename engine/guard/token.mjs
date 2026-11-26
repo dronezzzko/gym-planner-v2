@@ -82,7 +82,9 @@ export function tokenInputOf(preview) {
  * open is exempt from the head and age checks: its writes were confirmed when the apply started, the journal pins
  * their payloads, and the resume checks every remaining entry against Hevy before writing (R-07-152). The journal is
  * itself checked against this run's preview before it is used (engine/store/apply.mjs `pinnedJournal`), so the
- * exemption covers only a journal that holds this preview's writes and started within its 24 hours.
+ * exemption covers only a journal that holds this preview's writes and started within its 24 hours; and `applyRun`
+ * calls this check again without the exemption for a journal of which Hevy holds nothing (`asFirstApply`), since
+ * such a journal has nothing to finish.
  * @param {RunFolder} run
  * @param {string} token the `--token` flag
  * @param {object | null} head the current head plan, or null before the first version

@@ -7,7 +7,7 @@ skills read, and the exit codes (DESIGN section 5). The engine is executed, neve
 
 1. Command form
 2. Output and exit codes
-3. Paused reads
+3. Paused reads and waits
 4. Subcommands
 5. Output shapes
 6. Input files
@@ -23,31 +23,41 @@ skills read, and the exit codes (DESIGN section 5). The engine is executed, neve
   start it there. "command not found", "The term 'node' is not recognized" or exit 127 means Node.js is missing: point
   to the README's setup steps (Node.js 22 or newer from https://nodejs.org, then reopen the terminal and Claude Code).
 - The project's permission rules pre-approve the read-only subcommands in exactly this form; `apply` and
-  `key-store --replace` always ask the user.
+  `key-store --replace` always ask the user. That permission prompt never replaces the user's answer to the skill's
+  own confirmation question.
 
 ## 2. Output and exit codes
 
 stdout is one ASCII JSON document: `{"ok": true, "command", "engine", "data", "warnings", "truncated"}` or
-`{"ok": false, "command", "engine", "error": {"code", "message", "details"}}`. Never show it raw; explain from it. Lists
-are capped (search 10, shortlist 8, unavailable entries 20, findings 40, errors 50), and `truncated` gives how many were
-left out. No output holds the database, the rules file, raw workouts, raw routines or the key.
+`{"ok": false, "command", "engine", "error": {"code", "message", "details"}}`; a check that fails but still reports
+(`db-validate`, exit 1) prints `ok: false` with both `data` and `error`. Never show it raw; explain from it. Each
+warning is `{code, message, ...}`. Lists are capped (search hits 10, shortlist options 8, unavailable entries 20,
+findings, changes and notes 40, errors 50), and `truncated` gives how many were left out. No output holds the
+database, the rules file, raw workouts, raw routines or the key.
 
 | Exit | Meaning | What the skill does |
 | --- | --- | --- |
-| 0 | done, including dry runs, "nothing new" and a plan that still needs a decision | continue |
+| 0 | done, including dry runs, "nothing new", a paused read (section 3) and a plan that still needs a decision | continue; `doctor` also exits 0 when a data file is broken (its row in section 4) |
 | 1 | a check failed: `db-validate`, or a preview whose plan fails validation (`VALIDATION_FAILED`, `details.findings`) | explain the findings, change the inputs, run again |
-| 2 | usage or input error (`INPUT_SCHEMA` with the JSON path, `PLAN_NAME_PERSONAL`, `CONSERVATIVE_MISMATCH`, ...) | fix the flag or the inbox file named, run again |
-| 3 | environment or data error (`NODE_TOO_OLD`, `RULES_INVALID`, `DB_INVALID`, `PLAN_LOCKED`, `CACHE_CORRUPT`, ...) | explain in plain words and stop; except `PLAN_LOCKED`: wait a minute and try once more |
-| 4 | Hevy access problem, nothing written (`HEVY_*`, section 7) | explain; `HEVY_NO_KEY`, `HEVY_KEY_INVALID`: `docs/skills/api-key.md`; when `details.localOnlyAvailable` is true, offer local-only mode in `build-plan` or for a local-only plan; for a plan already in Hevy, say nothing changed and its routines in Hevy are as they were, and stop |
-| 5 | write refused by the guard, nothing written (`TOKEN_MISMATCH`, `RUN_STALE`, `RUN_SUPERSEDED`, `QUESTIONS_OPEN`, `VALIDATION_FAILED`, `JOURNAL_OPEN`, `KEY_FILE_EXISTS`, ...) | run the preview again (in a recalculation, `RUN_STALE` and `RUN_SUPERSEDED` need a new `recalc-sync` first), show it, and ask for confirmation again: a new token never inherits the earlier answer; `JOURNAL_OPEN`: an interrupted save is open (`doctor`'s `pendingApply`): offer to finish it, and run its command only after the user answers "Finish save" or "Finish update"; `KEY_FILE_EXISTS`: `docs/skills/api-key.md` |
-| 6 | partial write or a wait, the journal is open (`PARTIAL_APPLY`, `WRITE_BUDGET_WAIT`) | explain; in this conversation, after the user's confirmation, run the same printed command (`details.command`) again, once `details.waitSec` has passed when it is given; in a later conversation (even days later), only after the user answers "Finish save" or "Finish update" |
+| 2 | usage or input error (`INPUT_SCHEMA` with the JSON path, `INPUT_INVALID`, `PLAN_NAME_PERSONAL`, `CONSERVATIVE_MISMATCH`, `PLAN_NOT_FOUND`, `RUN_NOT_FOUND`, ...) | fix the flag or the inbox file named, run again |
+| 3 | environment or data error (`NODE_TOO_OLD`, `RULES_INVALID`, `DB_INVALID`, `PLAN_LOCKED`, `PLAN_HASH_MISMATCH`, `CACHE_CORRUPT`, ...) | explain in plain words and stop; except `PLAN_LOCKED`: wait a minute and try once more |
+| 4 | Hevy access problem, nothing written (`HEVY_*`, section 7) | explain by the code: `HEVY_NO_KEY`, `HEVY_KEY_INVALID`: `docs/skills/api-key.md`; `HEVY_RATE_LIMITED`: wait about 5 minutes as section 3 says, then run the same step again; `HEVY_SERVER_ERROR`, `HEVY_UNREACHABLE`: offer to try again in a few minutes. For a plan already in Hevy (mode `hevy`), say nothing changed and its routines in Hevy are as they were, and stop when the problem does not pass: local-only mode never takes over such a plan, whatever `details.localOnlyAvailable` says. In `build-plan`, or for a local-only plan, `details.localOnlyAvailable` true (every read) means local-only mode can be offered, as a choice next to trying again, never as the only way on |
+| 5 | write refused by the guard, nothing written (`TOKEN_MISMATCH`, `RUN_STALE`, `RUN_SUPERSEDED`, `QUESTIONS_OPEN`, `VALIDATION_STAMP_MISSING`, `VALIDATION_FAILED`, `WRITE_GUARD`, `JOURNAL_OPEN`, `JOURNAL_NOT_DISCARDABLE`, `KEY_FILE_EXISTS`, ...) | run the preview again (in a recalculation, `RUN_STALE` and `RUN_SUPERSEDED` need a new `recalc-sync` first), show it, and ask for confirmation again: a new preview has a new token and needs the user's new explicit confirmation before `apply --confirm`, never the earlier answer; `JOURNAL_OPEN`: an interrupted save is open (`doctor`'s `pendingApply`): offer to finish it, and run its command only after the user answers "Finish save" or "Finish update"; a refusal with `details.discard` (an open save of which nothing reached Hevy): offer "Discard it" and run that command only after that answer; `JOURNAL_NOT_DISCARDABLE`: part of it may be in Hevy, so it can only be finished (`details.command`), after the user's "Finish save" or "Finish update"; `KEY_FILE_EXISTS`: `docs/skills/api-key.md` |
+| 6 | partial write or a wait, the journal is open (`PARTIAL_APPLY`, `WRITE_BUDGET_WAIT`) | explain; never start a new preview instead. Run the same printed command (`details.command`) again only after the user's explicit "Finish save" or "Finish update" (in this conversation or a later one, even days later), and once `details.waitSec` has passed when it is given (section 3) |
 | 70 | internal error (a bug) | say so plainly, report only what the output shows was done, and stop |
 
-## 3. Paused reads
+An answer AskUserQuestion submitted on its timeout (it sends the highlighted option and marks the user away) never
+runs `apply`, whatever option it names: ask again in plain chat and wait for a typed reply.
+
+## 3. Paused reads and waits
 
 A read subcommand stopped by its 90-second deadline or by Hevy's request budget has not failed: it prints `ok: true`,
-exits 0, and its `data` holds `continue: true` and `waitSec`. Run the same command again while `continue` is true (after
-about `waitSec` seconds when it is above 0, telling the user why). A paused `recalc-sync` writes no run folder yet.
+exits 0, and its `data` holds `continue: true`, `waitSec` and, when known, `reason` (`deadline`, `window` or
+`rate-limited`). Run the same command again while `continue` is true: at once when `waitSec` is 0. When `waitSec`
+(or an exit-6 `details.waitSec`) is above 0, tell the user that Hevy's request limit needs a pause of about that
+long, ask them to reply (for example "go on") once it has passed, then run the command again. Never wait with `sleep`
+or any other command (section 1). A paused `recalc-sync` writes no run folder yet; a paused `plan-preview` stages
+nothing.
 
 ## 4. Subcommands
 
@@ -57,51 +67,55 @@ Every subcommand except `apply` is read-only towards Hevy.
 
 | Command | Use | `data` the skill reads |
 | --- | --- | --- |
-| `doctor` | first call of every run; deletes a stale key inbox | `node`, `data` (`taxonomy.ok`, `database.ok`, `rules.ok`, each with `version`; any `ok` false means a data file is broken even though the command itself prints `ok: true`: explain its `message` and stop), `key` (`source` env, file or none; `masked`; `problem` `FILE_NO_KEY_LINE`, `FILE_UNREADABLE` or null), `plans`, `pendingApply[]` (`planId`, `runId`, `written`, `remaining`, `command`), `cache` |
-| `key-file` | creates the `.secrets/hevy.env` template; never overwrites | `created`, `path` |
+| `doctor` | first call of every run; deletes a stale key inbox | `node`; `data` (in the document `data.data`): `taxonomy`, `database` and `rules`, each `{version, ok, problem, message}` (`database` also `entries`): any `ok` false means that data file is broken although the command prints `ok: true` and exits 0: explain its `message` and stop; `key` (`source` `env`, `file` or `none`; `masked`; `problem` `FILE_NO_KEY_LINE`, `FILE_UNREADABLE` or null); `plans` (how many); `pendingApply[]` (`planId`, `runId`, `written`, `remaining`, `command`; `damaged: true` and `file` when the save record cannot be read); `cache` (`catalogAgeDays`, `workouts` and `workoutsProblem`, each only when known); `staleKeyInboxRemoved`; warning `KEY_INBOX_NOT_REMOVED` |
+| `key-file` | creates the `.secrets/hevy.env` template; never overwrites | `created`, `path`, `staleKeyInboxRemoved`; warning `KEY_INBOX_NOT_REMOVED` |
 | `key-store [--replace]` | moves `.tmp/key-inbox.txt` into the key file and wipes the inbox on every outcome; `--replace` overwrites a stored key and asks the user | `stored`, `masked`; warning `KEY_ENV_OVERRIDES` |
-| `connect` | checks the key with Hevy | `mode`, `account` (`weightUnit`, `distanceUnit`, `isPro`), `key` (`source`, `masked`); warnings `HEVY_NOT_PRO`, `KEY_ENV_OVERRIDES`; on `HEVY_NO_KEY`, `details.keyProblem` |
+| `connect` | checks the key with Hevy (one read) | `mode` (`online`), `account` (`weightUnit`, `distanceUnit`, `isPro`), `key` (`source`, `masked`), `staleKeyInboxRemoved`; warnings `HEVY_NOT_PRO`, `KEY_ENV_OVERRIDES`, `KEY_INBOX_NOT_REMOVED`; on `HEVY_NO_KEY`, `details.keyProblem` |
+
+`KEY_INBOX_NOT_REMOVED`: a key pasted in an earlier session is still in `.tmp/key-inbox.txt` and could not be deleted.
+Never read it; ask the user to delete that file in the project folder themselves, and give `docs/skills/api-key.md`
+section 5's advice, since that key passed through a conversation.
 
 **Hevy reads and lookups**
 
 | Command | Use | `data` the skill reads |
 | --- | --- | --- |
 | `catalog-sync [--force]` | the user's exercise catalog | `refreshed`, `templates`, `builtIn`, `custom`, `available`, `unavailable[]` (`entryId`, `reason`), `titleDrift` |
-| `history-sync [--full]` | workouts and body weights | `workouts`, `new`, `amended`, `deleted`, `fullPull`, `complete`, `continue`, `waitSec`, `lastWorkoutDate` |
-| `history-summary [--as-of D]` | the interview's pre-fill (aggregates only) | `asOf`, `workouts` (`total`, `last84Days`, `lastDate`, `daysSinceLast`), `experience` (`returning`, `trainingWeeks`, `apparent`), `schedule` (`sessionsPerWeek`, `consistency`, `typicalMinutes`), `equipment` (`locationGuess`, `gymSessions`, `of`, `items`), `units` (`account`, `perEntry`), `dumbbellConvention`, `rpe` (`share`, `suggestTracking`), `favourites`, `bodyweight` |
+| `history-sync [--full]` | workouts and body weights | `workouts`, `new`, `amended`, `deleted`, `fullPull`, `complete`, `continue`, `waitSec`, `lastWorkoutDate` (absent with no workout) |
+| `history-summary [--as-of D]` | the interview's pre-fill (aggregates only) | `asOf`, `workouts` (`total`, `last84Days`, `lastDate`, `daysSinceLast`), `experience` (`returning`, `trainingWeeks`, `apparent`), `schedule` (`sessionsPerWeek`, `consistency`, `typicalMinutes`), `equipment` (`locationGuess`, `gymSessions`, `of`, `items`), `units` (`account`, `perEntry`), `dumbbellConvention`, `rpe` (`share`, `suggestTracking`), `favourites`, `bodyweight`; without workouts every estimate is null |
 | `taxonomy-terms --kind tags\|muscles\|patterns\|items\|focus` | map the user's words to ids | `terms[]` (`id`, `label`, `group`); focus terms also `words`, `muscles`, `preferEmphasis` |
-| `exercise-search --q <slug> [--pattern P] [--muscle M] [--class C] [--templates]` | find database entries, or with `--templates` the user's own templates | `hits[]` (`entryId`, `name`, `pattern`, `class`, `skill`, `available`; or `templateId`, `title`, `type`, `isCustom`, `inDatabase`) |
+| `exercise-search --q <slug> [--pattern P] [--muscle M] [--class C] [--templates]` | find database entries, or with `--templates` the user's own templates | `hits[]` (`entryId`, `name`, `pattern`, `class`, `skill`, `available`; or `templateId`, `title`, `type`, `isCustom`, `inDatabase`); `--templates` without a synced catalog: no hits and warning `CATALOG_MISSING` |
 
 **Building a plan**
 
 | Command | Use | `data` the skill reads |
 | --- | --- | --- |
-| `plan-new --profile plans/_inbox/profile.json [--on-clash replace\|version] [--plan <id>]` | stage the confirmed profile; `--plan` re-stages a plan under a new name | `created`, `planId`, `name`, `renamedFrom`, `clash`, `choices` |
+| `plan-new --profile plans/_inbox/profile.json [--on-clash replace\|version] [--plan <id>]` | stage the confirmed profile; `--plan` re-stages a plan under a new name | `created`, `planId`, `name`, `renamedFrom`, `clash` (`planId`, `name`), `choices`; `CONSERVATIVE_MISMATCH` carries `details.derived` |
 | `plan-generate --plan <id> [--profile F] [--phrasebook F] [--as-of D]` | build the draft | plan summary (section 5) |
-| `plan-evaluate --plan <id> --edits plans/_inbox/edits.json` | score the user's edits to the draft | plan summary |
-| `shortlist --plan <id> --slot <key> [--reason R]` | swap candidates for one slot; `--reason pain` lists only options no harsher than the current exercise | `slot`, `current`, `options[]` (`entryId`, `name`, `reasons`, `keyDiff`) |
-| `phrases --plan <id> [--lang L]` | the fixed note phrases to translate | `lang`, `phrases[]` (`key`, `en`, `placeholders`, `maxLength`) |
-| `plan-preview --plan <id> [--local-only] [--folder-clash same-name]` | validate and preview the save; issues the token | preview (section 5) |
+| `plan-evaluate --plan <id> --edits plans/_inbox/edits.json` | score the user's edits to the draft | plan summary; an edits file for another plan or an older draft is `INPUT_INVALID` |
+| `shortlist --plan <id> --slot <key> [--reason R]` | swap candidates for one slot (`R`: `pain`, `equipment`, `dislike` or `other`); `--reason pain` lists only options no harsher than the current exercise | `slot`, `current`, `options[]` (`entryId`, `name`, `reasons`, `keyDiff`); warnings `NO_PAIN_SWAP`, `NO_SWAP_FITS` |
+| `phrases --plan <id> [--lang L]` | the fixed note phrases to translate | `lang`, `source` (`draft`, `run` or `head`), `phrases[]` (`key`, `en`, `placeholders`, `maxLength`); English: an empty list; warning `LANGUAGE_NOT_PLAN` for a language other than the plan's |
+| `plan-preview --plan <id> [--local-only] [--folder-clash same-name]` | validate and preview the save; issues the token | preview (section 5); warning `NOTHING_TO_PREVIEW` for a saved plan with no rebuild staged |
 
 **Recalculation, plans and versions**
 
 | Command | Use | `data` the skill reads |
 | --- | --- | --- |
-| `plans-list` | which plans exist | `plans[]` (`planId`, `name`, `version`, `mode`, `lastRunAt`, `sessions`, `verification`, `pendingApply`) |
-| `recalc-sync --plan <id> [--as-of D]` | sync and reconcile; always writes the run folder once finished | `runId`, `nothingNew`, `pendingApply`, `questions[]`, `observations`, `info`, `verification`, `bodyWeight` (`latestDate`, `trendCovered`), `checkin.ask` (the check-in topics to ask), `checkin.painHolds` (the regions of active pain holds, always asked), `reentryDue` |
+| `plans-list` | which plans exist | `plans[]` (`planId`, `name`, `version`, `mode`, `lastRunAt`, `sessions`, `verification`, `pendingApply`); a plan whose file cannot be read is `{planId, problem: {code, message}}` |
+| `recalc-sync --plan <id> [--as-of D]` | sync and reconcile; always writes the run folder once finished | `runId`, `mode`, `nothingNew`, `pendingApply`, `workouts`, `routines[]` (`session`, `state`, `counts`, `unexplained`), `repairs`, `questions[]`, `observations`, `info`, `verification`, `bodyWeight` (`latestDate`, `trendCovered`), `checkin.ask` (the check-in topics to ask), `checkin.painHolds` (the regions of active pain holds, always asked), `reentryDue` (`tracks`, `gapDays`, `discountPct`, or null); an open save gives `runId` null, `pendingApply` and the `pending` question only |
 | `recalc-preview --plan <id> --run <run> --answers plans/_inbox/answers.json [--phrasebook F]` | recalculate from the answers and preview the diff | preview, plus `notesOutdated` |
-| `rollback-preview --plan <id> --to <version> [--scope all\|structure\|loads] [--track <trackId>]` | preview an undo to an earlier version | preview |
-| `plan-show --plan <id> [--version N] [--handover]` | the plan in the user's unit; `--handover` adds folder and routine titles and hand-over facts | sessions, prescriptions, open proposals, verification; with `--handover` also `rpe` (`share`, `suggestTracking`) |
-| `versions --plan <id> [--all]` | the version list for an undo | `versions[]` (`version`, `kind`, `source`, `createdAt`, `appliedAt`, `summary`) |
+| `rollback-preview --plan <id> --to <version> [--scope all\|structure\|loads] [--track <trackId>]` | preview an undo to an earlier version (`--track` only with `--scope loads`) | preview; warnings `NOTE_QUESTION_HELD`, `ROUTINE_DELETED` |
+| `plan-show --plan <id> [--version N] [--handover]` | the plan as the user trains it, in the user's unit | `planId`, `name`, `version`, `headVersion`, `mode`, `verification` (`status`, `routines`), `sessions[]` (`key`, `title`, `kind`, `exercises[]` with `slot`, `entryId`, `templateId`, `trackId`, `name` (the exact Hevy title), `managed`, `sets`, `reps`, `load`, `effort`, `restSec`, `warmups`, `backoff`, `superset`, `lighter`), `proposals`; with `--handover` also `folder` (`title`, `inHevy`), `routines[]` (`session`, `title`, `inHevy`), `retired`, `fullBody`, `supersets`, `files` (`plan`, `manualEntry`) and `rpe` (`share`, `suggestTracking`) |
+| `versions --plan <id> [--all]` | the version list for an undo | `versions[]` (`version`, `kind`, `source`, `createdAt`, `appliedAt`, `summary`; or `version` and `problem` for a damaged snapshot) |
 | `export --plan <id>` | rewrite `plan.md` and `hevy-entry.md` | `files` |
 
 **Writing (the only command that can change Hevy)**
 
 | Command | Use | `data` the skill reads |
 | --- | --- | --- |
-| `apply --plan <id> --run <run> --token <token>` | dry run: changes nothing, writes only `runs/<run>/writeplan.json` | `dryRun`, `writePlan`, `wouldWrite[]`, `localCommit` |
-| `apply --plan <id> --run <run> --token <token> --confirm` | the save, only after the user's explicit confirmation of this preview | `applied`, `version`, `verification`, `writes[]` (`op`, `kind`, `title`, `status`), `retired`, `partial` |
-| `apply --plan <id> --run <run> --token <token> --discard` | drop an interrupted save, only when nothing was written yet | `discarded` |
+| `apply --plan <id> --run <run> --token <token>` | dry run: changes nothing, writes only `runs/<run>/writeplan.json` | `dryRun`, `writePlan`, `wouldWrite[]` (`method`, `path`, `title`, `exercises`, `sets`, `payloadSha256`), `localCommit`, `mode` |
+| `apply --plan <id> --run <run> --token <token> --confirm` | the save, only after the user's explicit confirmation of this preview | `applied`, `version`, `verification`, `writes[]` (`op`, `kind`, `title`, `status`, `id`), `retired`, `partial`, `mode` (`hevy` or `local-only`), `files` (`plan.json` and `plan.md`, plus `hevy-entry.md` for a local-only plan) |
+| `apply --plan <id> --run <run> --token <token> --discard` | drop an interrupted save of which nothing reached Hevy, only after the user answers "Discard it" | `discarded: true` and `runId`; `discarded: false` and `reason` (exit 0) when no save of that run is open; `JOURNAL_NOT_DISCARDABLE` (exit 5) when part of it may be in Hevy |
 
 Run `apply` exactly as the preview's `command` prints it. Never type a token by hand or reuse one from another run.
 Every new preview, and so every new token, needs the user's new explicit confirmation before `--confirm`.
@@ -110,31 +124,49 @@ Every new preview, and so every new token, needs the user's new explicit confirm
 
 | Command | Use | `data` |
 | --- | --- | --- |
-| `db-validate [--catalog P --library P] [--checks V1:V3]` | the §5 database validation; exit 1 when it fails | `pass`, `errors[]`, `warnings`, `coverage`, `counts`, `ran` |
+| `db-validate [--catalog P --library P] [--checks V1:V3]` | the §5 database validation; exit 1 with `VALIDATION_FAILED` when it fails, still printing its report | `pass`, `release`, `status`, `errors[]`, `warnings` (a count), `pending`, `coverage` (null when check V6 did not run), `counts`, `ran` |
 
 ## 5. Output shapes
 
 - **Plan summary** (`plan-generate`, `plan-evaluate`): `status` (`ok`, `needsDecision`, `infeasible`, `error`),
-  `split`, `budget` (`capMin`, `budgetMin`), `sessions[]` (`key`, `title`, `estMin`, `exercises[]` with `slot`,
-  `entryId`, `name`, `sets`, `reps`, `warmups`, `load`, `effort`, `restSec`, `superset`, `because`, `alternatives`),
-  `weekly` (per muscle `sets`, `floor`, `target`, `ceiling`, `class`), `sides`, `balance`, `findings[]` (`code`,
-  `severity`, `scope`, `params`, `accepted`), `options[]` (`label`, `change`, `status`, `decisions`, `minutes`,
-  `recommended`), `loads[]` (`slot`, `value`, `basis`, `confidence`, `instruction`, `flags`, `setAside`,
-  `possibleTypos`), `needsInput[]` (`need` `bodyweight` or `dumbbell_convention`, `slots`), `translation`, `validation`
-  (`passed`, `blocking`), `draftHash`. A chosen option's `change` is written into the profile, then `plan-generate` runs
-  again. `draftHash` names the draft: copy it unchanged from the latest plan summary into `edits.json`.
+  `split` (`planType`, `kinds`), `budget` (`capMin`, `budgetMin`), `sessions[]` (`key`, `title`, `estMin`,
+  `exercises[]` with `slot`, `entryId`, `name`, `sets`, `reps`, `warmups`, `load`, `effort`, `restSec`, `superset`,
+  `because`, `alternatives`), `weekly` (per muscle `sets`, `floor`, `target`, `ceiling`, `class`), `sides`, `balance`,
+  `findings[]` (`code`, `severity`, `scope`, `params`, `accepted`), `options[]` (`label`, `change`, `status`,
+  `decisions`, `minutes`, `recommended`), `loads[]` (`slot`, `value`, `basis`, `confidence`, `instruction`, `flags`,
+  `setAside`, `possibleTypos`), `needsInput[]` (`need` `bodyweight` or `dumbbell_convention`, `slots`), `translation`
+  (`lang`, `missing`), `validation` (`passed`, `blocking`), `draftHash`.
+  - A finding's `severity` says what the user can do with it: `block` is never relaxed (change the inputs);
+    `decision` blocks the save until the user accepts it (its `code` and whole `scope`, copied exactly, recorded in
+    the profile's `acceptedDecisions`) or picks an option that removes it; `tradeoff` and `info` are shown and never
+    block. `accepted` true means the profile already holds that acceptance.
+  - A chosen option's `change` is written into the profile, then `plan-generate` runs again.
+  - `setAside` and `possibleTypos` list single logged sets (`workoutId`, `exerciseIndex`, `setIndex`, `date`,
+    `weightKg`, `reps`). `weightKg` is the kilograms Hevy stores, also for an account in pounds, and you never convert
+    it: name the set to the user by exercise, date and reps, and give the kilogram figure only labelled as Hevy's
+    stored value. The answers go into `strengthOverrides` as `{workoutId, exerciseIndex, setIndex}`.
+  - `draftHash` names the draft: copy it unchanged from the latest plan summary into `edits.json`.
 - **Preview** (`plan-preview`, `recalc-preview`, `rollback-preview`): `runId`, `token`, `mode` (`hevy` or
   `local-only`), `kind` (`create`, `replace`, `prescription`, `state` or `none`), `changes[]` (`slot`, `name`, `from`,
-  `to`, `reason`), `notes[]`, `proposals[]` (`id`, `kind`, `scope`, `reason`, `options[]` with `id`, `label`,
-  `validatorOk`, `blockedBy`; `recommended`; `held`), `questions[]`, `writes[]` (`op`, `kind`, `title`, `permanent`),
-  `retire`, `warnings[]` (among them `NOTE_AT_CAP`: a routine held back this run; `NOTE_REFRESH_SKIPPED`; and
-  `ROUTINE_CHANGED_SINCE_SYNC` with `session`: the user changed that routine in Hevy after the sync, so this run does
-  not write it and the next run reads the change), `validation`, `pendingApply`, `command`. There is no `token` or
-  `command` while questions are open, validation fails or a journal is open; `kind` `none` means nothing to change.
+  `to`, `reason`; in a recalculation also `kind`), `notes[]` (`slot`, `label`, `before`, `after`), `proposals[]`
+  (`id`, `kind`, `scope`, `slots`, `name`, `reason`, `options[]` with `id`, `label`, `validatorOk`, `blockedBy`,
+  `profile`, `decisions`; `recommended`; `held`), `questions[]`, `writes[]` (`op`, `kind`, `title`, `permanent`;
+  `session` in a recalculation), `retire`, `validation`, `pendingApply`, `command`. The document's `warnings` hold,
+  among others, `NOTE_AT_CAP` (a routine held back this run), `NOTE_REFRESH_SKIPPED`, `FOLDER_NAME_KEPT` and
+  `ROUTINE_CHANGED_SINCE_SYNC` with `session` (the user changed that routine in Hevy after the sync, so this run does
+  not write it and the next run reads the change). There is no `token` or `command` while questions are open,
+  validation fails or a save is open (`pendingApply` set, `kind` `none`: settle that save first); `kind` `none`
+  without `pendingApply` means nothing to change. A `permanent` write (a POST: a new folder, routine or custom
+  exercise) cannot be deleted through Hevy's API.
 - **Engine questions** (in `questions`, from `recalc-sync` and the previews): `id`, `kind`, `header` (at most 12
-  characters), `text`, 2 to 4 `options` (`id`, `label`, `description`), `recommended`. Ask them in the order given, at
-  most 4 per AskUserQuestion call, in the user's language, with the recommended option first; in a recalculation the
-  chosen option ids go into the answers file.
+  characters), `text`, `options` (`id`, `label`, `description`), `recommended`; the sync's questions also carry
+  `session`, `sessions` and `items`. Ask them in the order given, at most 4 per AskUserQuestion call, in the user's
+  language. `recommended` is the engine's suggestion; the skills' reference files say where none is shown (an
+  `injury-check` question is about an injury and carries none). The `pending` question (an interrupted save) can hold
+  a single option, "Finish update", when the save cannot be discarded: add "Not now", which runs nothing, because
+  AskUserQuestion needs at least 2 options. In a recalculation the chosen option ids go into the answers file:
+  `reconcile` for the reconciliation kinds (the sync's, `validator`, `injury-check` and the note kinds), `answers`
+  for progression's own (`TICKED_DEFAULTS`, `PROBABLE_TYPO`, `FIND_WORKING_WEIGHT`); proposals go into `decisions`.
 
 ## 6. Input files
 
@@ -146,6 +178,14 @@ Every new preview, and so every new token, needs the user's new explicit confirm
 | `plans/_inbox/phrasebook.json` | `plan-generate`, `recalc-preview` | `{schema: "phrasebook/1", lang, phrases}` |
 | `.tmp/key-inbox.txt` | `key-store` | a pasted key, one line (`docs/skills/api-key.md`) |
 
+`profileChanges` holds whole profile fields, and each one replaces the stored field whole; the engine merges nothing
+inside a field. So `injuries` lists every stored injury, unchanged, plus the new or changed one: an injury left out is
+dropped from the plan's protection, so remove one only when the user says that problem has gone. `health` is the
+whole object (`screen`, `flag`, `clearance`; the engine re-derives `flag` and `clearance`, `docs/skills/safety.md`
+section 8). No engine command prints the stored profile yet: take a field's current value from the `profile` object
+of `plans/<id>/plan.json`, which also holds the plan's logged sets (`runtime`): never quote, list or summarise
+anything else from that file.
+
 The engine copies each inbox file it uses into the run or draft folder. Never edit `plan.json`, `draft/` or `runs/` by
 hand: change the inputs and run the command again.
 
@@ -155,16 +195,18 @@ hand: change the inputs and run the command again.
 | --- | --- |
 | `HEVY_NO_KEY` | no API key is set up yet (`docs/skills/api-key.md`) |
 | `HEVY_KEY_INVALID` | Hevy rejected the key: wrong or revoked |
-| `HEVY_NOT_PRO` (warning) | no Hevy Pro: at most 4 routines and 7 custom exercises |
+| `HEVY_NOT_PRO` (warning) | no Hevy Pro: at most 4 routines in total (counting the account's existing ones) and 7 custom exercises |
 | `HEVY_ROUTINE_LIMIT`, `HEVY_CUSTOM_EXERCISE_LIMIT` | a free-account limit is reached |
 | `HEVY_FORBIDDEN` | Hevy refused the request; API keys need active Pro |
 | `HEVY_ROUTINE_NOT_FOUND` | the routine was probably deleted in the app |
 | `HEVY_NOT_FOUND` | Hevy has nothing with that id |
 | `HEVY_ENDPOINT_CHANGED` | Hevy's API changed; nothing was changed; the planner may need an update |
 | `HEVY_REQUEST_REJECTED` | Hevy rejected the request and saved nothing |
-| `HEVY_RATE_LIMITED` | Hevy is limiting requests: wait 5 minutes, then run the step again |
+| `HEVY_RATE_LIMITED` | Hevy is limiting requests: wait about 5 minutes, then run the step again |
 | `HEVY_SERVER_ERROR`, `HEVY_UNREACHABLE` | Hevy had a problem or could not be reached; on a read nothing changed, on a write the change may or may not be saved and nothing is sent again until the planner has checked |
 | `PLAN_NAME_PERSONAL`, `PLAN_NAME_MARKUP` | the plan name names something personal or holds a character Hevy notes cannot carry: propose a neutral name |
 | `PLAN_NAME_CLASH`, `PLAN_IN_HEVY` | another local plan has the name, or the plan is already in Hevy and cannot be re-staged |
 | `PHRASE_PERSONAL` | a translated phrase copies the user's own words: translate it again in general terms |
 | `PLAN_LOCKED` | another planner command is working on this plan: wait a minute and try once more |
+| `PLAN_HASH_MISMATCH` | a plan file was changed outside the planner: name it, say nothing was repaired, and that the earlier versions in `plans/<id>/history/` are untouched |
+| `CACHE_CORRUPT` | a stored Hevy cache cannot be read: `node engine/cli.mjs history-sync --full` rebuilds it |

@@ -119,10 +119,11 @@ export async function run(flags, ctx) {
   const fresh = I.local ? { changedSince: [] } : await freshReads(ctx, head, report);
   let candidate = candidate0;
   let staged = structuredClone(candidate.plan);
-  let step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc' });
+  const weekOne = listOf(candidate0.instructions);
+  let step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc', draftLoads: weekOneLoads(staged, weekOne) });
   if (step.noteModes.length > 0) {
     staged = withNoteModes(staged, step.noteModes);
-    step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc' });
+    step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc', draftLoads: weekOneLoads(staged, weekOne) });
   }
   const changedNotes = sessionsWithNewNotes(staged, step, report, rebased, I);
   if (candidate.kind === 'state' && changedNotes.length > 0) {
@@ -134,13 +135,13 @@ export async function run(flags, ctx) {
   let entries = writesNow([]);
   const unexplainedWritten = unexplainedSessions(report).filter((s) => entries.some((e) => e.session === s && e.kind !== 'retire'));
   if (unexplainedWritten.length > 0) {
-    step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc', writes: unexplainedWritten });
+    step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc', writes: unexplainedWritten, draftLoads: weekOneLoads(staged, weekOne) });
     routines = routinesAfterMerge(rebased.routines, step.merged);
     entries = writesNow([]);
   }
   const retiredCount = retiredCountOf(head, staged, entries, report);
   const vbase = { I, head, userOwned: step.userOwned, written: step.written, refreshNotes, retiredCount, runAt, mode: 'recalc' };
-  const first = validatePlan(staged, validationContext(staged, vbase));
+  const first = validatePlan(withDraftLoads(staged, weekOneLoads(staged, weekOne)), validationContext(staged, vbase));
   const held = [...new Set(first.findings.filter((f) => f.code === 'NOTE_AT_CAP' && typeof f.scope?.session === 'string').map((f) => f.scope.session))].sort();
   let heldTracks = [];
   let result = first;
@@ -161,7 +162,7 @@ export async function run(flags, ctx) {
     });
     staged = withheld.plan;
     heldTracks = withheld.tracks;
-    result = validatePlan(staged, validationContext(staged, { ...vbase, held }));
+    result = validatePlan(withDraftLoads(staged, weekOneLoads(staged, weekOne, held)), validationContext(staged, { ...vbase, held }));
   }
   const vQuestions = validatorQuestions(staged, report, rebased, first.findings, { profileChanges: answers.profileChanges ?? {} });
   try {
@@ -199,6 +200,7 @@ export async function run(flags, ctx) {
     phrasebook: step.phrasebook ?? null,
     userOwned: step.userOwned,
     written: step.written,
+    draftLoads: weekOneLoads(staged, weekOne, held),
     account: I.local ? null : { isPro: I.account?.isPro === true },
     retiredCount,
     refreshNotes,
@@ -262,6 +264,26 @@ export function validationContext(staged, x) {
   if (Array.isArray(x.held) && x.held.length > 0) v.held = [...x.held].sort();
   if (x.refreshNotes === true) v.refreshNotes = true;
   return v;
+}
+
+// 4.12, 4.17 `draftLoads`: the recalculation's week-one note instructions (`recalculate`'s `instructions`) whose slot
+// is still in an active session of `plan` that is not held back, on the same track.
+function weekOneLoads(plan, list, held = []) {
+  const holding = new Set(held);
+  const trackOf = new Map();
+  for (const s of activeSessions(plan)) {
+    if (holding.has(s.key)) continue;
+    for (const slot of listOf(s.slots)) if (isObject(slot) && typeof slot.key === 'string') trackOf.set(slot.key, slot.trackId);
+  }
+  return listOf(list)
+    .filter((l) => isObject(l) && isObject(l.instruction) && trackOf.has(l.slot) && trackOf.get(l.slot) === l.trackId)
+    .map((l) => ({ slot: l.slot, trackId: l.trackId, instruction: structuredClone(l.instruction) }));
+}
+
+// The plan as `validatePlan` reads a build's DraftPlan (4.12): `draft.loads` gives the DO and PROGRESS renders of C14
+// and C26 the slots' week-one instructions; the stamp covers the prescription alone.
+function withDraftLoads(plan, loads) {
+  return loads.length > 0 ? { ...plan, draft: { loads } } : plan;
 }
 
 function storedPhrasebook(paths, planId) {
@@ -496,8 +518,12 @@ function changedSinceWarnings(sessions) {
  * validator's C14 renders them (the same swaps, cautions, carried HOW and SWAP lines, phrasebook with its `dropped`
  * set and STOP placement); `mergeNotes` of this run's lines into Hevy's notes; and per session the `SessionNotes`
  * `stageRun` writes (notes, generated lines and their inputs, the unmanaged exercises as Hevy holds them).
+ * `draftLoads` are the run's week-one note instructions by slot (`weekOneLoads`): a slot listed there renders its DO
+ * and PROGRESS lines with its instruction (10.1, 4.6 `NoteInstruction`), as the validator does with them; every other
+ * slot renders without one.
  * @param {{plan: object, head: object, I: object, report: object, rebased: object, answers: object, refreshNotes:
- *   boolean, mode: 'recalc' | 'rollback', writes?: string[]}} x
+ *   boolean, mode: 'recalc' | 'rollback', writes?: string[], draftLoads?: {slot: string, trackId: string,
+ *   instruction: object}[]}} x
  * @returns {object}
  */
 export function notesAndMerge(x0) {
@@ -567,7 +593,8 @@ function noteStep(x) {
   const refreshableLabels = listOf(R.get('notes.refreshableLabels'));
   const safetyLabels = listOf(R.get('notes.safetyLabels'));
   const created = new Set(listOf(rebased?.adoptedSlots));
-  const env = { I, R, ix, pool, pb, overlays, bodyweightKg, profile, mode: x.mode, refreshNotes: x.refreshNotes === true };
+  const instructions = new Map(listOf(x.draftLoads).filter((l) => isObject(l) && typeof l.slot === 'string' && isObject(l.instruction)).map((l) => [l.slot, l.instruction]));
+  const env = { I, R, ix, pool, pb, overlays, bodyweightKg, profile, mode: x.mode, refreshNotes: x.refreshNotes === true, instructions };
   const out = { userOwned: {}, written: {}, lines: {}, refreshable: {}, sessions: {}, notesOutdated: 0, unmerged: new Set(), phrasebook: pb, names: {}, stored: {} };
 
   for (const session of activeSessions(plan)) {
@@ -711,7 +738,7 @@ function noteContext(env, session, it, track, rx, owned, pushed, head) {
     rx,
     unit: track.unit,
     swaps: swapsOf(env, session, it),
-    instruction: null,
+    instruction: env.instructions.get(slot.key) ?? null,
     cautionIds: listOf(slot.cautionIds).filter((id) => typeof id === 'string'),
     stressByRegion: entry === null ? {} : (env.pool.mods.get(entry.id)?.stressByRegion ?? injuryModification(entry, env.pool.injuries, env.R, env.ix).stressByRegion),
     safetyLine: false,
@@ -1284,7 +1311,8 @@ function sessionTitle(plan, head, key) {
  * (`generatePlan` on the given profile with the continuing managed slots pinned, assembled with starting loads by
  * `assembleDraft`, which validates each layout; for `SKIP`, `DROP_AND_REDISTRIBUTE` bans the track's exercise and
  * `MOVE` pins it to each other session in turn; `RESTRUCTURE_FEWER_DAYS` takes `days`, `RESTRUCTURE_SHORTER` one
- * exercise fewer per session).
+ * exercise fewer per session). Each laid-out option carries `instructions`, the week-one note instructions of its
+ * starting loads by slot key ([STR K3], `draft.loads`).
  *
  * With `x.profileEffects` (the caller applies an option's `effect.profile`, dropping an accepted `CAP_OVERRIDE` when
  * it sets `sessionCapMin` (section 9, C5), and records its `effect.decisions` in `acceptedDecisions` when it takes the
@@ -1486,6 +1514,7 @@ function layoutOf(I, S, profile, runAt, decide = false) {
     const blocking = listOf(draft.draft?.validation?.blocking);
     const laid = {
       prescription: { sessions: draft.prescription.sessions, tracks: draft.prescription.tracks },
+      instructions: layoutInstructions(draft),
       validatorOk: passed,
       ...(passed ? {} : { blockedBy: String(blocking[0] ?? 'VALIDATION').split(':')[0] }),
       effect: { sessions: draft.prescription.sessions.length, exercises: draft.prescription.sessions.map((s) => s.slots.length) },
@@ -1503,6 +1532,14 @@ function layoutOf(I, S, profile, runAt, decide = false) {
     added = [...added, ...open];
     current = { ...current, acceptedDecisions: [...listOf(current.acceptedDecisions), ...open.map((d) => ({ ...decisionOf(d), choice: 'accept', at: asOf }))] };
   }
+}
+
+// [STR K3]: the week-one note instructions the layout's starting loads came with, by slot key (`draft.loads`), which
+// `recalculate` keeps for the tracks the layout creates.
+function layoutInstructions(draft) {
+  const out = {};
+  for (const l of listOf(draft.draft?.loads)) if (isObject(l) && typeof l.slot === 'string' && isObject(l.instruction)) out[l.slot] = structuredClone(l.instruction);
+  return out;
 }
 
 // The validator's own findings on an assembled layout, in the context `assembleDraft` validates it in.

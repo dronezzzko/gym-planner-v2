@@ -32,8 +32,9 @@ labelled general practice where no verified claim states it.
 
 ## 2. The health screen
 
-`build-plan` asks it in interview batch (c); `recalculate-plan` asks it again when the user reports a health change.
-Two multi-select questions in one AskUserQuestion call (the tool adds "Other" itself):
+`build-plan` asks it in interview batch (c); `recalculate-plan`'s check-in asks about health changes with its pain
+question and asks the screen again when the user reports one (or says something in chat that touches it). Two
+multi-select questions in one AskUserQuestion call (the tool adds "Other" itself):
 
 | Header | Question | Options (label: description) |
 | --- | --- | --- |
@@ -46,8 +47,10 @@ Two multi-select questions in one AskUserQuestion call (the tool adds "Other" it
 - An item the user is not sure about (in "Other" or in chat) is `null`, never `false`: the plan stays conservative
   (`screen_declined`). Recommend a check with their doctor before starting, and update the answer when they know
   (in `recalculate-plan`, as a health change).
-- A timed-out or empty answer is asked again, never assumed "no". If the user declines, leave those answers `null`: the
-  plan then stays conservative (`screen_declined`).
+- A timed-out or empty answer is asked again, never assumed "no". So is an answer AskUserQuestion submitted on its
+  timeout (it sends whatever option is highlighted and marks the user away): it is not the user's answer, whichever
+  option it names, so ask again in plain chat. If the user declines, leave those answers `null`: the plan then stays
+  conservative (`screen_declined`).
 - An "Other" answer naming a condition the screen does not list (for example kidney disease or diabetes): recommend
   medical clearance before starting, the standard step for known heart, kidney or metabolic disease
   (SRC-riebe-2015#3), and ask whether a doctor has told them to limit exercise; only a yes is recorded as
@@ -61,7 +64,9 @@ A flag comes from any "yes" on the screen, an injury the user calls severe, the 
 professional's restriction the movement tags cannot express; the engine sets it (section 8).
 
 - Recommend clearance from a qualified professional before starting (their doctor; in pregnancy their midwife or
-  obstetric provider), in one or two plain sentences, then carry on with a conservative plan. Clearance is the
+  obstetric provider), in one or two plain sentences, then carry on with a conservative plan. Give this advice
+  yourself as soon as you record an answer that raises the flag, in `build-plan` and in `recalculate-plan` alike: no
+  engine output prints it, and `adviceUnmapped` raises the flag too. Clearance is the
   standard step for known heart, kidney or metabolic disease or its symptoms (SRC-riebe-2015#3; SRC-whitfield-2017#1),
   for the contraindications of resistance training (SRC-paluch-2024#2) and for new symptoms as activity rises
   (SRC-bull-2020#1).
@@ -86,6 +91,10 @@ professional's restriction the movement tags cannot express; the engine sets it 
 - The engine removes or modifies aggravating exercises, chooses the best-tolerated variation, lowers loads through
   extra reps in reserve and keeps training everything else (§6). Loading itself is not the enemy: in chronic low-back
   pain, resistance training reduced pain and disability (SRC-tataryn-2021#1; SRC-owen-2020#1).
+- In `recalculate-plan`, a new or changed injury reaches the plan only through `profileChanges.injuries`, which
+  replaces the stored list whole: write every stored injury unchanged plus the new or changed one, and remove one only
+  when the user says that problem has gone (`docs/skills/engine.md` section 6). An injury left out loses its
+  protection in the plan.
 
 ## 5. The pain rule
 
@@ -105,8 +114,9 @@ low confidence).
 
 ## 6. Red flags: stop and see a professional
 
-Name them in the hand-over, after any pain report in the check-in, and whenever the user mentions one. Plain words, no
-alarm, no diagnosis, with the words of the sign's group (general practice):
+Name them in the hand-over, after any pain report in the check-in, and whenever the user mentions one. A sign the user
+reports now comes first in your reply, before any other question or plan step. Plain words, no alarm, no diagnosis,
+with the words of the sign's group (general practice):
 
 - Urgent: "Stop now. If it is happening now, call your local emergency number; otherwise see a doctor promptly, before
   you train again."
@@ -158,8 +168,11 @@ range whenever the user may be under 18 or 65 or over.
 Record only the user's answers. `conservative`, `health.flag` and the `recommended` or `not_needed` value of
 `health.clearance` come from the engine, never from you; you record only `obtained`, when the user says they have been
 cleared (section 3). When `plan-new` answers `CONSERVATIVE_MISMATCH`, copy `error.details.derived` (its
-`conservative` and its `health.flag` and `health.clearance`) into the profile and run it again; recalculation
-re-derives them. Explain each reason in `conservative.reasons` in plain words:
+`conservative` and its `health.flag` and `health.clearance`) into the profile and run it again; the derived
+clearance keeps an `obtained` you recorded. In `recalculate-plan`, `profileChanges.health` is the whole object: the
+updated `screen`, with `flag` and `clearance` as stored (or `clearance` `obtained` when the user says they have been
+cleared); the engine re-derives both, and `conservative` is never written. Explain each reason in
+`conservative.reasons` in plain words:
 
 | Reason | Plain words |
 | --- | --- |

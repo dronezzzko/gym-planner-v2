@@ -164,14 +164,16 @@ export function journalSummary(planId, journal) {
 }
 
 /**
- * The command that confirms (or resumes) a run, in the D-001 form.
+ * The command that confirms (or resumes) a run, in the D-001 form; with `--discard`, the one that discards its open
+ * journal.
  * @param {string} planId
  * @param {string} runId
  * @param {string} token
+ * @param {'--confirm' | '--discard'} [flag]
  * @returns {string}
  */
-export function applyCommand(planId, runId, token) {
-  return `node engine/cli.mjs apply --plan ${planId} --run ${runId} --token ${token} --confirm`;
+export function applyCommand(planId, runId, token, flag = '--confirm') {
+  return `node engine/cli.mjs apply --plan ${planId} --run ${runId} --token ${token} ${flag}`;
 }
 
 /**
