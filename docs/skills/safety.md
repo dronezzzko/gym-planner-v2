@@ -1,0 +1,171 @@
+# Safety: disclaimer, health screen, injuries, pain rule, red flags, special populations
+
+Shared by `build-plan` and `recalculate-plan` (BRIEF §6 Injuries and §10 Safety, DESIGN 8.10, 8.12 and 11.7). Each
+recommendation cites verified claims of the evidence registry (`data/evidence/registry.json`, ids `SRC-...#n`) or is
+labelled general practice where no verified claim states it.
+
+## Contents
+
+1. Rules that always hold
+2. The health screen
+3. What a flag changes
+4. Injuries and pain areas
+5. The pain rule
+6. Red flags
+7. Special populations
+8. What the engine derives
+
+## 1. Rules that always hold
+
+- Say once, briefly, early in the conversation: "This is general fitness guidance, not medical advice." One sentence,
+  once; no further disclaimers.
+- Never diagnose, never guess a cause, never prescribe rehab. Work around pain and injuries and keep training
+  everything unaffected: most injured lifters modify training rather than stop (SRC-stromback-2018#3), and swapping to
+  the closest pain-free variation keeps training going (SRC-norton-2017-legion#2, expert opinion). Present a red flag
+  as a reason to get assessed, never as a diagnosis (SRC-finucane-2020#2).
+- Never decide on your own that someone may not train: the risks of inactivity outweigh the small, short-lived risks
+  of exercise (SRC-bredin-2013#3; SRC-currier-2026#33), and over-cautious screening mostly creates barriers
+  (SRC-bredin-2013#1; SRC-riebe-2015#2). When a professional's advice rules training out for now, follow it and build
+  nothing until the user is cleared.
+- Nothing personal reaches Hevy (D-012): injuries, pain areas and health answers stay in `plans/`; the engine writes
+  every Hevy title and note.
+
+## 2. The health screen
+
+`build-plan` asks it in interview batch (c); `recalculate-plan` asks it again when the user reports a health change.
+Two multi-select questions in one AskUserQuestion call (the tool adds "Other" itself):
+
+| Header | Question | Options (label: description) |
+| --- | --- | --- |
+| `Health` | "Do any of these apply to you right now?" | Heart condition: any heart condition a doctor has diagnosed. Chest pain or dizziness: with exertion or activity. Told to limit exercise: by a doctor or other health professional. None of these. |
+| `Health more` | "And do either of these apply?" | Pregnant: you are pregnant now. Recent surgery: an operation you are still recovering from. None of these. |
+
+- No option is marked recommended: only the user knows the answer, so never suggest "None of these".
+- Record each answer in `health.screen` (`heartCondition`, `chestPainOrDizziness`, `advisedToLimit`, `pregnancy`,
+  `recentSurgery`): `true` for each chosen item, `false` for the others once the question was answered.
+- An item the user is not sure about (in "Other" or in chat) is `null`, never `false`: the plan stays conservative
+  (`screen_declined`). Recommend a check with their doctor before starting, and update the answer when they know
+  (in `recalculate-plan`, as a health change).
+- A timed-out or empty answer is asked again, never assumed "no". If the user declines, leave those answers `null`: the
+  plan then stays conservative (`screen_declined`).
+- An "Other" answer naming a condition the screen does not list (for example kidney disease or diabetes): recommend
+  medical clearance before starting, the standard step for known heart, kidney or metabolic disease
+  (SRC-riebe-2015#3), and ask whether a doctor has told them to limit exercise; only a yes is recorded as
+  `advisedToLimit`. Never record an answer the user did not give.
+- This short screen is the brief's own list, not the PAR-Q+: never call it PAR-Q+ or copy that form's questions, whose
+  terms forbid changed or embedded versions (SRC-parqcollab-2025#5).
+
+## 3. What a flag changes
+
+A flag comes from any "yes" on the screen, an injury the user calls severe, the area of a recent surgery, or a
+professional's restriction the movement tags cannot express; the engine sets it (section 8).
+
+- Recommend clearance from a qualified professional before starting (their doctor; in pregnancy their midwife or
+  obstetric provider), in one or two plain sentences, then carry on with a conservative plan. Clearance is the
+  standard step for known heart, kidney or metabolic disease or its symptoms (SRC-riebe-2015#3; SRC-whitfield-2017#1),
+  for the contraindications of resistance training (SRC-paluch-2024#2) and for new symptoms as activity rises
+  (SRC-bull-2020#1).
+- The engine then builds conservatively: no high-skill or high-fatigue lifts, at least 2 reps in reserve, no failure
+  targets or sets, the beginner volume band with lower floors, one main set fewer. Explain this in plain words.
+- A "Chest pain or dizziness" yes is also an urgent red flag (section 6): say plainly that a doctor should check it
+  before any training, and that if it is happening now they should call their local emergency number. The plan can
+  still be built, conservatively.
+- When the user says they have been cleared, record `health.clearance` `obtained`.
+
+## 4. Injuries and pain areas
+
+- Ask in plain chat: where it hurts, which movements make it worse, and any restriction from a professional.
+- Record the region (shoulder, elbow, wrist, neck, lower back, hip, knee or ankle), the aggravating movements as
+  movement tags from `node engine/cli.mjs taxonomy-terms --kind tags` (confirm the mapping with the user), a
+  professional's restrictions as restriction tags, and the severity: mild, moderate (the default when the user gives
+  none) or severe. The area of a recent surgery is `excluded` until a professional clears it, so nothing that loads it
+  is planned.
+- A professional's restriction the tags cannot express (a load limit such as "nothing over 10 kg", a time frame such as
+  "no lifting for 6 weeks", a whole-body limit) sets `adviceUnmapped`: ask which movements are ruled out, build only
+  what the professional allowed, and build nothing while their advice rules training out.
+- The engine removes or modifies aggravating exercises, chooses the best-tolerated variation, lowers loads through
+  extra reps in reserve and keeps training everything else (§6). Loading itself is not the enemy: in chronic low-back
+  pain, resistance training reduced pain and disability (SRC-tataryn-2021#1; SRC-owen-2020#1).
+
+## 5. The pain rule
+
+Say it in these words (the routine note and each routine's STOP line carry the same rule):
+
+> Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and
+> use its swap.
+
+The routine note reads "Pain: mild and steady is OK; sharp, rising or lingering means stop and swap." and the STOP line
+"sharp, rising or lingering pain -> stop and swap." The rule is stricter than the pain-monitoring model used in trials,
+which allows pain up to 5 out of 10 during and after exercise if it settles by the next morning and does not rise week
+to week (SRC-silbernagel-2020#1; SRC-sprague-2021#1). On average, exercising into tolerable pain did no harm in people
+with chronic musculoskeletal pain (SRC-tran-2025#1; SRC-tran-2025#2; SRC-smith-2017#2). The planner keeps the simpler,
+stricter rule because its users train without a clinician watching (general practice; §1 puts safety first). Pain that
+keeps coming back for more than a couple of weeks is worth having assessed (SRC-norton-2017-legion#1, expert opinion,
+low confidence).
+
+## 6. Red flags: stop and see a professional
+
+Name them in the hand-over, after any pain report in the check-in, and whenever the user mentions one. Plain words, no
+alarm, no diagnosis, with the words of the sign's group (general practice):
+
+- Urgent: "Stop now. If it is happening now, call your local emergency number; otherwise see a doctor promptly, before
+  you train again."
+- Before training that area again: "That one needs a doctor or physio to look at it before you train that area again."
+- In pregnancy: "Stop, and call your midwife or maternity care provider now."
+
+The signs:
+
+- **Urgent, get medical help now:** chest pain or pressure, fainting or dizziness, breathlessness out of proportion to
+  the effort, palpitations (SRC-paluch-2024#1; SRC-whitfield-2017#3; SRC-izquierdo-2025#1); back pain with numbness
+  around the groin, new bladder or bowel problems, or weakness or numbness in both legs (SRC-nhs-2026-back-pain#1;
+  SRC-storari-2025#2). Chest symptoms are always urgent.
+- **See a professional before training that area again:** sudden sharp joint pain with swelling, locking or giving way
+  (SRC-nhs-2024-sprains#1; SRC-nhs-2024-sprains#2; SRC-storari-2025#4; "giving way" is general practice); numbness,
+  tingling or weakness spreading into a limb (SRC-nhs-2024-sprains#1; SRC-storari-2025#3); pain that wakes them at night
+  or keeps getting worse (SRC-nhs-2026-back-pain#2; SRC-storari-2025#2; night pain alone is a weak signal,
+  SRC-storari-2025#5, so it is a reason to get checked, not a cause for alarm).
+- **In pregnancy, stop and call their maternity care provider:** bleeding from the vagina, dizziness or feeling faint,
+  shortness of breath before starting, chest pain, headache, muscle weakness, calf pain or swelling, regular painful
+  contractions, fluid leaking from the vagina (SRC-acog-2024-faq#1).
+
+## 7. Special populations
+
+The engine derives the conservative rules from the profile (section 8); the skill gives the advice and asks the age
+range whenever the user may be under 18 or 65 or over.
+
+- **Minors (under 18).** Recommend a parent's or guardian's agreement and a qualified coach's supervision; technique
+  comes first (SRC-lloyd-2014#1; SRC-lloyd-2014#3; screening forms ask a guardian to sign for a minor,
+  SRC-parqcollab-2025#4). The engine plans technique-first work with no failure targets or sets, at least 2 reps in
+  reserve, no high-skill or high-fatigue lifts and conservative loads.
+- **Pregnancy.** Their healthcare provider's advice comes first: recommend they discuss the plan with them
+  (SRC-acog-2024-faq#2; SRC-paluch-2024#5). Without complications, activity and strength training are generally safe
+  and encouraged (SRC-acog-2020#1; SRC-mottola-2018#1; SRC-bull-2020#2). The plan is conservative (the screen sets the
+  flag). Tell her to stop on the warning signs above, and to change position if lying flat on her back makes her
+  light-headed or unwell (SRC-mottola-2018#3); offer to swap lying exercises if she prefers (`preferences.mustExclude`
+  or a swap). Nothing about the pregnancy goes into Hevy (D-012).
+- **Older beginners (65 or over, and beginner or returning).** Suggest a check with their doctor before starting; it
+  matters most with any heart, kidney or metabolic condition or its symptoms (SRC-izquierdo-2025#1;
+  SRC-riebe-2015#3). For healthy older adults who start gradually the evidence does not require clearance
+  (SRC-izquierdo-2025#1; SRC-bull-2020#1), so present it as a recommendation, not a gate. The engine plans
+  conservative starting loads, the beginner band with lower floors, and stable, low-skill exercises.
+- **Recent surgery.** Clearance from their surgeon or treating clinician first, and follow their instructions on what
+  and when (general practice; advice after surgery varies widely, SRC-loor-2021#1; SRC-herniasurge-2018#1). Record the
+  affected area as an `excluded` injury so nothing that loads it is planned until they are cleared. After a caesarean,
+  return gradually with their provider (SRC-bull-2020#4; SRC-davenport-2025#2).
+
+## 8. What the engine derives
+
+Record only the user's answers. `conservative`, `health.flag` and the `recommended` or `not_needed` value of
+`health.clearance` come from the engine, never from you; you record only `obtained`, when the user says they have been
+cleared (section 3). When `plan-new` answers `CONSERVATIVE_MISMATCH`, copy `error.details.derived` (its
+`conservative` and its `health.flag` and `health.clearance`) into the profile and run it again; recalculation
+re-derives them. Explain each reason in `conservative.reasons` in plain words:
+
+| Reason | Plain words |
+| --- | --- |
+| `returning` | coming back after a break, so the first block starts a little lighter |
+| `health_flag` | a health answer or injury that calls for clearance first (section 3) |
+| `pregnancy`, `recent_surgery`, `minor`, `older_beginner` | the special population of section 7 |
+| `physical_job` | a physically demanding job already takes recovery |
+| `poor_recovery` | poor sleep or high stress, so recovery comes first |
+| `screen_declined` | a health question left open or unsure; it stays careful until the answer is known |

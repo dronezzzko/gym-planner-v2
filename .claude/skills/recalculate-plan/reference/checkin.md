@@ -1,0 +1,223 @@
+# The check-in
+
+Read this before step 5. The check-in asks only what the logged workouts cannot show, in as few AskUserQuestion calls
+as the topics need (usually two), then short plain-chat follow-ups for what the user reports. Every question can be
+skipped; a skipped answer leaves the decision to the data. Never ask what the sync already showed (sessions done,
+weights lifted, dates).
+
+## Contents
+
+1. Which questions to ask
+2. The questions: pain and health, recovery, effort, swaps
+3. The questions: changes and body weight
+4. Follow-ups: pain and injuries
+5. Follow-ups: swaps
+6. Follow-ups: schedule, time, equipment, goals, experience and health
+7. Writing the answers
+
+## 1. Which questions to ask
+
+The sync report's `checkin` has two lists. `checkin.painHolds` holds the region of every active pain hold (lighter
+loads the plan put on exercises that load a painful area): ask each region's question, always, also after "All good"
+on a nothing-new run. `checkin.ask` holds the ids of the topics that apply this run: ask those, and no others.
+
+| Topic id | Question (sections 2 and 3) |
+| --- | --- |
+| `pain` | Pain and health |
+| `recovery` | Recovery |
+| `sessionsFelt` | Effort |
+| `swaps` | Swaps |
+| `profileChanges` | Changes |
+| `bodyWeightTrend` | Body weight (listed only for a lean goal whose trend Hevy's body measurements do not show) |
+
+Read the shared safety text (`docs/skills/safety.md`, named in SKILL.md) before asking.
+
+Keep each question to one line. Ask them in the order of sections 2 and 3, filling each AskUserQuestion call with up
+to 4 questions, so most runs need two calls (three when several pain holds are active). On a nothing-new run answered
+"All good", ask only the pain-hold region questions. When the user volunteers something in passing ("my knee was sore
+on Tuesday"), follow it up even if they skipped the question.
+
+Pain and health questions carry no recommended answer: their options are described neutrally and the answer that
+reports nothing is never listed first, so nobody under-reports pain by taking the first option.
+
+## 2. The questions: pain and health, recovery, effort, swaps
+
+Order: each active pain hold region, then Pain and health, Recovery, Effort, Swaps.
+
+**Each region in `checkin.painHolds`** (header: the region's name, for example "Shoulder" or "Lower back"): "How is
+your <region> now, compared with last time?" No option is recommended.
+
+| Label | Description | `status` |
+| --- | --- | --- |
+| Worse | It hurts more; I'll ask what it feels like. | `worse` |
+| About the same | No real change; the lighter loads stay on exercises that load it. | `same` |
+| Better | Easing off; the plan builds back up step by step. | `better` |
+| Gone | No pain at all now. | `gone` |
+
+Record each answer as a `checkin.pain` entry (`{"region", "status"}`, plus `quality` for `worse`). A timed-out or
+empty answer is asked again; the lighter loads stay in place meanwhile.
+
+**Pain and health** (header "Pain/health"; multiSelect on; no option recommended): "Any new pain, injury or health
+change since last time, or a change in an old one?"
+
+| Label | Description | Next |
+| --- | --- | --- |
+| Something new | A new ache, pain or injury. | section 4, new pain |
+| An old one changed | An area you told me about got better, worse or went away. | section 4, changed injury |
+| Health change | For example a pregnancy, a heart condition, chest pain or dizziness with exertion, an operation, or new advice from a doctor to limit exercise. | section 6, health |
+| Nothing new | No new pain, no injury change and no health change. | nothing |
+
+"Nothing new" together with another choice: follow up the other choice. A timed-out or empty answer is asked again;
+never record "no pain" or "no health change" for it.
+
+**Recovery** (header "Recovery"): "How have recovery, sleep and energy been lately?"
+
+| Label | Description | `recovery` |
+| --- | --- | --- |
+| About normal | Recommended: nothing stood out; your logged sessions decide. | `ok` |
+| Good | Well rested and recovering well between sessions. | `good` |
+| Poor | Tired, sleeping badly or sore for days; the plan may ease off. | `poor` |
+| Skip | Leave it to the logged data. | `skipped` |
+
+**Effort** (header "Effort"): "How did the sessions feel overall?"
+
+| Label | Description | `sessionsFelt` |
+| --- | --- | --- |
+| About right | Recommended: challenging but doable. | `about_right` |
+| Too easy | You could have done a lot more. | `too_easy` |
+| Too hard | Struggling to finish, or wiped out afterwards. | `too_hard` |
+| Skip | Leave it to the logged data. | `skipped` |
+
+**Swaps** (header "Swaps"): "Any exercise you'd like to swap?"
+
+| Label | Description | Next |
+| --- | --- | --- |
+| No swaps | Recommended: keep the current exercises. | nothing |
+| Swap something | Tell me which one and why. | section 5 |
+
+## 3. The questions: changes and body weight
+
+Order: Changes, then Body weight.
+
+**Changes** (header "Changes"; multiSelect on): "Has anything changed in your schedule, session time, equipment or
+goals?"
+
+| Label | Description | Next |
+| --- | --- | --- |
+| Nothing changed | Recommended: same days, time, equipment and goals. | nothing |
+| Days or time | Training days per week, or how long a session can be. | section 6 |
+| Equipment or gym | New gym, home setup, or something no longer available. | section 6 |
+| Goals or level | Goals (lean, strength, mass), focus, or experience. | section 6 |
+
+"Nothing changed" together with another choice: follow up the other choice.
+
+**Body weight** (header "Body weight"; only when the goals include lean and the topic is in `checkin.ask`): "Over the
+last few weeks, has your body weight gone down, stayed about flat or gone up?"
+
+| Label | Description | `bodyWeightTrend` |
+| --- | --- | --- |
+| Not sure | Recommended if you haven't weighed in; it changes nothing. | `skipped` |
+| Going down | Trending down. | `down` |
+| About flat | Roughly the same. | `flat` |
+| Going up | Trending up. | `up` |
+
+Say once, plainly: fat loss is driven by nutrition, which this planner does not plan; the trend helps read whether
+strength is holding while weight comes down.
+
+## 4. Follow-ups: pain and injuries
+
+**New pain.** Ask in plain chat, one short message, these four things: where it is; which movements or exercises bring
+it on; what it feels like (mild and steady, or sharp, getting worse, or lingering after training); and whether a
+doctor or physio has advised anything. Then:
+
+- **Red flags first.** Check what they describe against the full red-flag list of the safety text (its section 6:
+  the urgent ones, such as chest pain or pressure, and those that mean seeing a professional before training that area
+  again, such as sudden sharp joint pain with swelling, locking or giving way), and name the red flags after every pain
+  report, as that text says. For a red flag, follow it (stop, get assessed; chest symptoms are always urgent). If a
+  professional has ruled training out for now, follow that advice and change nothing until they are cleared.
+- **Region**: one of `shoulder`, `elbow`, `wrist`, `neck`, `lower_back`, `hip`, `knee`, `ankle`. Pain elsewhere that is
+  not a red flag: say the planner can only protect these joint areas, and record the nearest one only if the user
+  agrees it fits.
+- **Quality** (`quality`): `mild`, `sharp`, `increasing` or `lingering`, from their description.
+- **Exercises** (`exercises`): the template ids of the plan exercises they name, as `plan-show --plan <id>` lists them;
+  none when they name none.
+- **Movements**: run `node engine/cli.mjs taxonomy-terms --kind tags` and map the movements they describe to tag ids
+  whose `group` is that region (`aggravatingTags`); a professional's restriction maps the same way
+  (`restrictionTags`). Read the mapping back in plain words before writing the tags ("so: overhead pressing and
+  dips?") and adjust it until the user agrees. When the advice holds something tags cannot say (a load limit, a time
+  frame, a whole-body limit), set `adviceUnmapped` to true and ask which movements the professional ruled out; map
+  those as `restrictionTags` the same way.
+- **Severity**: `mild`, `moderate` or `severe` from their words; `moderate` when they give none; `excluded` for the
+  area of a recent surgery until a professional clears it.
+- **Clearance**: when the severity is `severe` or `excluded`, or `adviceUnmapped` is true, recommend clearance from a
+  qualified professional yourself, in one or two plain sentences, as the safety text's section 3 says; the preview
+  prints no such advice. The engine keeps the plan conservative from this answer. When the user says they have been
+  cleared, record it as section 6's health row says.
+
+Record it twice: in `checkin.pain` (`{"region", "status": "new", "quality", "exercises"}`) and as a new entry in
+`profileChanges.injuries` (section 7). The injury's `description` and `professionalAdvice` hold the user's own words
+(at most 300 characters each); they stay local and never reach Hevy.
+
+**Changed injury** (a problem area already in the profile, without an active hold): ask which area and how it changed
+(better, same, worse, gone), then record it in `checkin.pain` with that `status`. For `worse`, also ask what it feels
+like (`quality`) and run the red-flag check above. For `gone`, ask whether to remove it from their profile; on yes,
+write `profileChanges.injuries` without it.
+
+**Active pain hold answered "Worse"**: ask what it feels like (`quality`), run the red-flag check, and say plainly to
+stop any exercise that hurts and use its swap (the pain rule). The engine recommends a joint-friendlier swap.
+
+## 5. Follow-ups: swaps
+
+1. Ask in plain chat which exercise and why. The reason is `pain`, `equipment` (busy, missing or broken), `dislike`
+   or `other`.
+2. Find the exercise's slot key in `plan-show --plan <id>`.
+3. Run `node engine/cli.mjs shortlist --plan <id> --slot <key> --reason <reason>` with the user's reason (`pain`,
+   `equipment`, `dislike` or `other`); with `pain` it lists only options no harsher on that area. Offer up to three
+   of its options in the order listed, with a short reason from each option's `reasons`, plus "You choose" (the
+   planner takes the first eligible swap). Without a reason from the user, ask once more; if they still give none,
+   use `other`.
+4. Add `{"kind": "SWAP", "slot": "<key>", "reason": "<reason>", "entryId": "<picked entry>"}` to `requests`, leaving
+   out `entryId` for "You choose".
+5. An empty shortlist means no suitable substitute fits their equipment and injuries: say so plainly, and that the
+   exercise stays unless they would rather drop it or have the planner reduce it.
+
+A swap wanted because of pain is also a pain report: ask section 4's new-pain questions for it and record both, so the
+other exercises that load that area are protected too.
+
+## 6. Follow-ups: schedule, time, equipment, goals, experience and health
+
+Ask each with AskUserQuestion when it has a short list of answers, in plain chat otherwise. Each becomes a whole profile
+field in `profileChanges` (section 7).
+
+| Change | Ask | Field |
+| --- | --- | --- |
+| Days per week | how many days, and whether that is reliable week to week | `schedule` (`days`, `reliable`) |
+| Session length | the longest a session can be, in minutes | `sessionCapMin` (15 to 180) |
+| Exercises per session | a number from 3 to 12, or "you decide" | `exercisesPerSession` (a number or `"auto"`) |
+| Equipment or gym | location; what they have (run `taxonomy-terms --kind items`; items come grouped, so ask group by group, multiSelect); what is no longer available; the smallest plate and dumbbell steps; a new gym | `equipment` (`location`, `items`, `exclude`, `grids`, `gymChanged` true for a new gym) |
+| Goals | lean, strength, mass (multiSelect, at least one) | `goals` |
+| Focus | a muscle or a lift to prioritise (`taxonomy-terms --kind focus`, or `exercise-search` for a lift) | `focus` |
+| Experience | beginner, intermediate, advanced, or back after a break | `experience` |
+| Health | the health screen of the safety text (its section 2), asked again when the user reports a health change (the Pain and health question's "Health change", or in passing); or a professional's clearance obtained | `health` (`screen` answers as that section records them; `clearance` `obtained` when they report clearance) |
+| Plan type or supersets | only when the user asks for a different split or superset preference | `planType`, `supersets` |
+
+A health change: first check what the user describes against the red flags of the safety text (its section 6; chest
+pain or pressure, fainting or dizziness are urgent), then ask its health screen again. A health-screen "yes" or a new
+pregnancy, surgery or medical advice: follow the safety text (clearance from a qualified professional recommended, a
+more conservative plan, never a diagnosis); for a recent operation, also record the affected area as an `excluded`
+injury (section 4). A change of days, time or plan type can make
+the engine offer a restructure; it explains the options in the preview.
+
+## 7. Writing the answers
+
+- `checkin`: `{"pain": [...], "recovery": "...", "sessionsFelt": "...", "bodyWeightTrend": "..."}`, with `skipped` for
+  every question not asked or skipped, and `pain` empty when nothing hurts.
+- `profileChanges`: each present field replaces the stored field whole. Take the field's current value from the
+  `profile` object in `plans/<id>/plan.json` (read it; never edit that file and never show its content), change only
+  what the user reported, and write the whole field: for a new injury, every stored injury plus the new one. Field
+  shapes follow `schemas/profile.schema.json`. Never write `conservative`: the engine derives it. A `health` field
+  carries the screen answers as the safety text's section 2 records them, with `flag` and `clearance` set as its
+  section 8 derives them (the engine re-derives and checks both). Leave `profileChanges` empty when nothing changed.
+- An input error from `recalc-preview` (exit 2, `INPUT_SCHEMA` with a path such as `profileChanges.equipment.grids`):
+  fix that field in the answers file, asking the user again only for a value you lack, and run it again.
+- In the summary, mention answers that were skipped or not sure, so the user knows the data decided those.
