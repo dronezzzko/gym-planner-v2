@@ -54,6 +54,12 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
     full-suite loop; alternating-lunge timing rule chain (NEW-1 knee).
   - [ ] S4-16 CLI and write-gate hook; S4-19 end-to-end and persona tests; full-suite fix loop; follow-ups F-3 to F-5.
 - [ ] Stage 5: skills and docs. Exit: valid frontmatter, each SKILL.md under 500 lines, only existing files referenced, engine-only logic.
+  - [x] Written (wf_8980d49a-26e): build-plan (138 lines + 3 reference files), recalculate-plan (224 + 3), docs/skills/
+    (api-key, safety, local-only, engine), README, CLAUDE.md, settings draft `.tmp/stage5/settings.json`, test/skills/
+    (159 tests: 138 pass, 9 fail, 12 skipped until settings are installed). Reviews: 48 then 41 findings; round-2
+    fixes applied, not re-checked (`.tmp/stage5/result.json`).
+  - [ ] Close after stage4e: install `.claude/settings.json`, align skills with the real CLI, re-check and fix the open
+    findings (10 safety first), skill tests green.
 - [ ] Stage 6: persona validation. Exit: §12 item 4.
 - [ ] Stage 7: acceptance audit. Exit: every requirement met or listed as not met with the reason.
 - [ ] Live check (gate 5, only with the owner's consent).
