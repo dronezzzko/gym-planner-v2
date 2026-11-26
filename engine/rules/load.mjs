@@ -55,7 +55,7 @@ const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const CLAIM_ID = /^(.+)#([1-9][0-9]*)$/;
 
 /**
- * Exactly the 150 rules keys of DESIGN.md 6b, in its order.
+ * Exactly the 151 rules keys of DESIGN.md 6b, in its order.
  * @type {readonly string[]}
  */
 export const RULE_KEYS = Object.freeze([
@@ -125,6 +125,7 @@ export const RULE_KEYS = Object.freeze([
   'time.unilateralSwitchSec',
   'time.changeoverSec',
   'time.carrySecPerMetre',
+  'time.alternatingSecPerMetre',
   'time.margin',
   'balance.slack',
   'balance.ratios',

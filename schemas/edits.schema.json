@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gym-planner:schema:edits",
+  "title": "Draft edits (edits/1)",
+  "description": "What build-plan writes to plans/_inbox/edits.json for plan-evaluate (DESIGN.md 5.4, [GEN 2.14] route 2): the user's changes to the generated draft before it is saved. draftHash names the draft the edits were made on. The edits apply in order. Ids are checked here by form only: that a slot exists in the draft, that an entry is in the user's candidate pool (an entry outside it is refused with its safety reason), that a set count lies within the rules file's limit and that a pair stays within one session are checked by applyEdits (DESIGN.md 4.11).",
+  "type": "object",
+  "required": ["schema", "planId", "draftHash", "edits"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "Format tag.",
+      "const": "edits/1"
+    },
+    "planId": {
+      "description": "The plan whose draft is edited (plans/<plan-id>/draft/).",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "draftHash": {
+      "description": "The contentHash of the draft the edits were made on: \"sha256:\" plus 64 lowercase hex digits.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "edits": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": { "$ref": "#/$defs/edit" }
+    }
+  },
+  "$defs": {
+    "slotKey": {
+      "description": "Slot key: session key plus the slot's index (DESIGN.md 6c); a swap keeps the slot's key.",
+      "type": "string",
+      "pattern": "^[A-Z][0-9]{1,3}$"
+    },
+    "edit": {
+      "oneOf": [
+        {
+          "description": "Swap the slot's exercise for one of its alternatives or a shortlist hit.",
+          "type": "object",
+          "required": ["op", "slot", "entryId"],
+          "additionalProperties": false,
+          "properties": {
+            "op": { "const": "swap" },
+            "slot": { "$ref": "#/$defs/slotKey" },
+            "entryId": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,47}$" }
+          }
+        },
+        {
+          "description": "Change the slot's number of working sets.",
+          "type": "object",
+          "required": ["op", "slot", "sets"],
+          "additionalProperties": false,
+          "properties": {
+            "op": { "const": "sets" },
+            "slot": { "$ref": "#/$defs/slotKey" },
+            "sets": { "type": "integer", "minimum": 1, "maximum": 20 }
+          }
+        },
+        {
+          "description": "Move the slot to another position (0-based) within its session.",
+          "type": "object",
+          "required": ["op", "slot", "toIndex"],
+          "additionalProperties": false,
+          "properties": {
+            "op": { "const": "move" },
+            "slot": { "$ref": "#/$defs/slotKey" },
+            "toIndex": { "type": "integer", "minimum": 0, "maximum": 49 }
+          }
+        },
+        {
+          "description": "Pair two slots of one session as a superset.",
+          "type": "object",
+          "required": ["op", "slots"],
+          "additionalProperties": false,
+          "properties": {
+            "op": { "const": "pair" },
+            "slots": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/slotKey" }
+            }
+          }
+        },
+        {
+          "description": "Take the slot out of its superset.",
+          "type": "object",
+          "required": ["op", "slot"],
+          "additionalProperties": false,
+          "properties": {
+            "op": { "const": "unpair" },
+            "slot": { "$ref": "#/$defs/slotKey" }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -5,6 +5,7 @@ const MS_PER_MINUTE = 60_000;
 const SEC_PER_MINUTE = 60;
 const FLOAT_NOISE_DIGITS = 1e9;
 const CARRY_PACE_KEY = 'time.carrySecPerMetre';
+const ALTERNATING_PACE_KEY = 'time.alternatingSecPerMetre';
 
 /**
  * A rep, duration or distance range: `{start, end}` (the baseline plan, Hevy's `rep_range`) or `[lo, hi]` (a track's
@@ -23,14 +24,16 @@ const CARRY_PACE_KEY = 'time.carrySecPerMetre';
 
 /**
  * One exercise as the time model reads it (DESIGN.md 4.10): the baseline-plan exercise of generator.md 4.2 plus the
- * entry's `setup` and `unilateral` (DESIGN.md 6a). Working sets: `workingSets` sets, the first on the base range
- * (`repRange`, else `durationSec`, else `distanceM`) and the others on `backoff.repRange` when a back-off is given;
- * warm-up sets: `warmupSets`. Without `workingSets`, both come from `sets` (warm-ups are the sets typed `warmup`, each
- * other set is timed on its own range, else the base range). Ranges are the slot's base range, never a widened top
- * (DESIGN.md 8.3).
+ * entry's `setup`, `unilateral` and `alternating` (DESIGN.md 6a). Working sets: `workingSets` sets, the first on the
+ * base range (`repRange`, else `durationSec`, else `distanceM`) and the others on `backoff.repRange` when a back-off is
+ * given; warm-up sets: `warmupSets`. Without `workingSets`, both come from `sets` (warm-ups are the sets typed
+ * `warmup`, each other set is timed on its own range, else the base range). Ranges are the slot's base range, never a
+ * widened top (DESIGN.md 8.3).
  * @typedef {object} TimedExercise
  * @property {'low' | 'medium' | 'high'} setup the entry's setup class, a key of `time.transitionSec`
  * @property {boolean} [unilateral]
+ * @property {boolean} [alternating] absent means false; a walking lunge, never unilateral, whose sets timed by distance
+ *   use `time.alternatingSecPerMetre` instead of `time.carrySecPerMetre` (generator.md 2.8)
  * @property {number} [workingSets]
  * @property {number} [warmupSets]
  * @property {Range | null} [repRange]
@@ -84,22 +87,25 @@ export function snapRest(sec, R) {
 /**
  * The work time of one set at the exercise's base range (generator.md 2.8, DESIGN.md 8.3): `setOverheadSec + secPerRep
  * x mid(reps) x sides`, plus `unilateralSwitchSec` when unilateral; duration sets and carries by duration `mid(seconds)
- * x sides + setOverheadSec`; carries by distance `mid(metres) x time.carrySecPerMetre x sides + setOverheadSec`.
- * `sides` is 2 for a unilateral exercise, else 1. Every time constant must be a multiple of 0.5 s, so sums are exact in
- * any order (DESIGN.md 4.10).
+ * x sides + setOverheadSec`; carries by distance `mid(metres) x pace x sides + setOverheadSec`, the pace being
+ * `time.alternatingSecPerMetre` for an alternating exercise and `time.carrySecPerMetre` for every other one. `sides` is
+ * 2 for a unilateral exercise, else 1. Every time constant must be a multiple of 0.5 s, so sums are exact in any order
+ * (DESIGN.md 4.10).
  * @param {TimedExercise} x
  * @param {import('../rules/load.mjs').Rules} R
  * @returns {number} seconds
  * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID when the exercise has no rep, duration or distance
- *   range to time, or a range is malformed; RULES_INVALID (`details.key`) as `snapRest`, when a time constant (`time.*`
- *   in seconds, `superset.minRoundRestSec`) is not a number 0 or more in steps of 0.5, and, for a carry by distance,
- *   when `time.carrySecPerMetre` (DESIGN.md 6b) is missing or not a number 0 or more in steps of 0.5
+ *   range to time, a range is malformed, or `alternating` is not a boolean or is true on a unilateral exercise;
+ *   RULES_INVALID (`details.key`) as `snapRest`, when a time constant (`time.*` in seconds, `superset.minRoundRestSec`)
+ *   is not a number 0 or more in steps of 0.5, and, for a carry by distance, when its pace (`time.carrySecPerMetre`, or
+ *   `time.alternatingSecPerMetre` when alternating; DESIGN.md 6b) is missing or not a number 0 or more in steps of 0.5
  */
 export function workSec(x, R) {
   requireObject(x, 'An exercise to time');
+  const gait = gaitOf(x);
   const measure = measureOf(x, 'The exercise') ?? firstWorkingMeasure(x);
   if (measure === null) invalid('The exercise has no rep range, duration or distance to time.');
-  return setWork(measure, x.unilateral === true, timeParams(R));
+  return setWork(measure, gait, timeParams(R));
 }
 
 /**
@@ -109,7 +115,7 @@ export function workSec(x, R) {
  * @param {import('../rules/load.mjs').Rules} R
  * @returns {number} seconds
  * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID on an unknown setup class, a missing or malformed
- *   set count, range or rest; RULES_INVALID as `workSec` and `snapRest`
+ *   set count, range or rest, or an `alternating` that `workSec` refuses; RULES_INVALID as `workSec` and `snapRest`
  */
 export function singleSec(x, R) {
   const p = timeParams(R);
@@ -194,25 +200,25 @@ function timeParams(R) {
     changeoverSec: seconds('time.changeoverSec'),
     minRoundRestSec: seconds('superset.minRoundRestSec'),
     grid: restGrid(R),
-    // Read only when a carry by distance is timed, so rules without the pace still time every other exercise.
-    carrySecPerMetre: () => carryPace(R),
+    // Each read only when a carry by distance at that pace is timed, so rules without it time every other exercise.
+    carrySecPerMetre: () => paceOf(R, CARRY_PACE_KEY, 'A carry prescribed by distance'),
+    alternatingSecPerMetre: () => paceOf(R, ALTERNATING_PACE_KEY, 'An alternating carry prescribed by distance'),
   };
 }
 
-function carryPace(R) {
+function paceOf(R, key, what) {
   let pace;
   try {
-    pace = R.get(CARRY_PACE_KEY);
+    pace = R.get(key);
   } catch (error) {
     if (error instanceof EngineError) throw error;
     fail(
       'RULES_INVALID',
-      `A carry prescribed by distance cannot be timed: the rules define no ${CARRY_PACE_KEY}, the seconds per metre `
-        + 'that time it (DESIGN.md 6b and 8.3).',
-      { key: CARRY_PACE_KEY },
+      `${what} cannot be timed: the rules define no ${key}, the seconds per metre that time it (DESIGN.md 6b and 8.3).`,
+      { key },
     );
   }
-  return halfSteps(pace, CARRY_PACE_KEY, CARRY_PACE_KEY, 'seconds per metre');
+  return halfSteps(pace, key, key, 'seconds per metre');
 }
 
 function halfSteps(value, key, path = key, unit = 'seconds') {
@@ -261,9 +267,9 @@ function snapOnGrid(sec, grid) {
 
 function timing(x, p, restRequired) {
   requireObject(x, 'An exercise to time');
-  const unilateral = x.unilateral === true;
+  const gait = gaitOf(x);
   const { working, warmups } = setPlan(x);
-  const works = working.map((measure) => setWork(measure, unilateral, p));
+  const works = working.map((measure) => setWork(measure, gait, p));
   const rest = x.restSeconds ?? null;
   if (rest !== null && !(isFiniteNumber(rest) && rest >= 0)) {
     invalid(`An exercise's rest must be a number of seconds, 0 or more, not ${describe(rest)}.`);
@@ -271,7 +277,7 @@ function timing(x, p, restRequired) {
   if (rest === null && (restRequired || works.length > 1)) {
     invalid('An exercise with more than one set, or in a superset, needs its rest in seconds to be timed.');
   }
-  const base = works.length > 0 ? works[0] : baseWork(x, unilateral, p);
+  const base = works.length > 0 ? works[0] : baseWork(x, gait, p);
   return { transition: transitionOf(x, p), warmups, works, rest: rest ?? 0, base };
 }
 
@@ -331,9 +337,9 @@ function firstWorkingMeasure(x) {
   return isObject(set) ? measureOf(set, 'A set') : null;
 }
 
-function baseWork(x, unilateral, p) {
+function baseWork(x, gait, p) {
   const measure = measureOf(x, 'The exercise') ?? firstWorkingMeasure(x);
-  return measure === null ? 0 : setWork(measure, unilateral, p);
+  return measure === null ? 0 : setWork(measure, gait, p);
 }
 
 function measureOf(holder, what) {
@@ -343,15 +349,29 @@ function measureOf(holder, what) {
   return null;
 }
 
-function setWork(measure, unilateral, p) {
+function gaitOf(x) {
+  const unilateral = x.unilateral === true;
+  const { alternating = false } = x;
+  if (typeof alternating !== 'boolean') {
+    invalid(`An exercise's alternating must be true or false, not ${describe(alternating)}.`);
+  }
+  if (alternating && unilateral) {
+    invalid('An exercise cannot be both alternating and unilateral: an alternating carry covers its distance in '
+      + 'strides that alternate the legs within one set (DESIGN.md 6a).');
+  }
+  return { unilateral, alternating };
+}
+
+function setWork(measure, { unilateral, alternating }, p) {
   const sides = unilateral ? 2 : 1;
   const [lo, hi] = measure.range;
   const mid = (lo + hi) / 2;
   if (measure.kind === 'reps') {
     return p.setOverheadSec + p.secPerRep * mid * sides + (unilateral ? p.unilateralSwitchSec : 0);
   }
-  const seconds = measure.kind === 'metres' ? mid * p.carrySecPerMetre() : mid;
-  return seconds * sides + p.setOverheadSec;
+  if (measure.kind === 'seconds') return mid * sides + p.setOverheadSec;
+  const pace = alternating ? p.alternatingSecPerMetre() : p.carrySecPerMetre();
+  return mid * pace * sides + p.setOverheadSec;
 }
 
 function transitionOf(x, p) {

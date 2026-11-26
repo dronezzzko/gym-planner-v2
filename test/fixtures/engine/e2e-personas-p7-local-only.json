@@ -1,0 +1,33 @@
+{
+  "persona": "p7-local-only",
+  "about": "DESIGN.md 13.3 P7: local-only mode, no API key (BRIEF §10: no key, no Pro or Hevy unreachable). A beginner, 3 days, 45 minutes, full body, home gym with dumbbells, a bench and a pull-up bar; one known lift. Synthetic. Every Hevy subcommand reports HEVY_NO_KEY with local-only offered; the plan is saved as plan.json, plan.md and hevy-entry.md with zero requests to Hevy. Then one check-in-only recalculation (11.4 step 1: a new knee pain and a shorter cap), applied locally.",
+  "localOnly": true,
+  "fake": { "seed": "empty", "clock": "2026-11-23T08:00:00Z" },
+  "sentinels": ["Brindlecote", "Wexmoor"],
+  "profile": {
+    "planName": "Home Start 3x",
+    "unit": "kg",
+    "experience": { "stated": "beginner", "confirmed": "beginner", "returning": false },
+    "goals": ["mass"],
+    "schedule": { "days": 3, "reliable": true },
+    "sessionCapMin": 45,
+    "exercisesPerSession": "auto",
+    "planType": "full_body",
+    "equipment": {
+      "location": "home_gym", "items": ["dumbbells", "adjustable_bench", "pull_up_bar"], "confirmed": [],
+      "grids": { "dumbbell": { "unit": "kg", "min": 2.5, "step": 2.5, "max": 30 } },
+      "dumbbellConvention": "per_dumbbell"
+    },
+    "bodyweight": { "kg": 72, "source": "interview", "date": "2026-11-23" },
+    "knownLifts": [ { "entryId": "goblet_squat", "weightKg": 16, "reps": 10, "rpe": 7, "date": "2026-11-16" } ],
+    "supersets": "if_needed",
+    "population": { "ageRange": "18_39", "ageYears": null },
+    "lifestyle": { "sleepStress": "good", "physicalJob": false, "cardio": null },
+    "anythingElse": "Brindlecote flat, Wexmoor neighbours below"
+  },
+  "build": { "decisions": "accept" },
+  "checkin": {
+    "pain": [ { "region": "knee", "status": "new", "quality": "mild" } ],
+    "profileChanges": { "sessionCapMin": 40 }
+  }
+}

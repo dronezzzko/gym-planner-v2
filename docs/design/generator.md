@@ -450,7 +450,8 @@ only up to that limit.
 ```text
 work(x)    = 15 + 3 × mid(reps) × sides + (unilateral ? 10 : 0)     sides = 2 if unilateral, else 1
            = mid(seconds) × sides + 15                              (duration types, carries by duration)
-           = mid(metres) × time.carrySecPerMetre × sides + 15       (carries by distance; time.carrySecPerMetre is 1 s/m by default)
+           = mid(metres) × pace(x) × sides + 15                     (carries by distance)
+             pace(x) = time.alternatingSecPerMetre (3 s/m by default) when x is alternating, else time.carrySecPerMetre (1 s/m)
            top set and back-off sets use their own ranges
 single(x)  = transition(x) + 90 × warmupSets(x) + Σ work(x, i) + (sets − 1) × rest(x)
              transition by setup class: low 60, medium 90, high 120 (it also covers the rest after the previous exercise)
@@ -467,7 +468,13 @@ fits       ⇔ session ≤ budget
 validator's C5 ever sees a session grow because a range widened (`DESIGN.md` 8.3). A carry by distance is timed as a
 duration set of `mid(metres) × time.carrySecPerMetre` seconds (default 1 s per metre, a walking pace under load; an
 engineering constant to calibrate from logged session times like the others), so a 3 × 40 m farmer's walk works 40 +
-15 = 55 s per set.
+15 = 55 s per set. An `alternating` entry (`DESIGN.md` 6a: a walking lunge, which covers its distance in strides that
+alternate the legs and is never unilateral, so `sides` is 1) is timed at `time.alternatingSecPerMetre` instead, default
+3 s per metre: each stride is one rep of one leg at the model's own `time.secPerRep` (3 s), over the coached long stride
+of about 1 m (the long end of the knee slice's 0.8 to 1.0 m build estimate, unverified), with no
+`time.unilateralSwitchSec` because the legs alternate within the set. A 15 m set works 15 × 3 + 15 = 60 s and a 30 m
+set 105 s, where the walking pace gives 30 s and 45 s; the knee slice's two build readings (about 2 s a step, or its
+stride count timed as unilateral reps) put them at 49 to 76 s and 83 to 127 s (`DESIGN.md` 8.1 change 135).
 
 Each member of a pair still gets at least its own prescribed rest (its partner's set and the 15 s changeover count as
 rest) and never less than 60 s between its own sets. Hevy's web estimator (45 s per set plus `rest_seconds`, 90 s when
@@ -756,6 +763,7 @@ block. "Evidence-dependent" means: evidence-dependent, sourced in the rules file
 | `time.transitionSec` | low 60, medium 90, high 120 | s | Engineering | Database setup class |
 | `time.setOverheadSec`, `secPerRep`, `unilateralSwitchSec`, `changeoverSec` | 15, 3, 10, 15 | s | Engineering (calibrate later) | 45 s for an 8-12 set, matching Hevy's own estimator |
 | `time.carrySecPerMetre` | 1 | s/m | Engineering (calibrate later) | A loaded carry by distance as a duration set (2.8) |
+| `time.alternatingSecPerMetre` | 3 | s/m | Engineering (calibrate later) | An alternating carry by distance (a walking lunge): one `secPerRep` per stride over a long stride of about 1 m (2.8) |
 | `superset.minRoundRestSec` | 60 | s | Evidence-dependent | Floor on the rest between rounds |
 | `time.margin` | max(3 min, ceil(5 % of the cap)) | min | Engineering | §6 "a small margin" |
 | Rest grid | 0, 5-120 by 5, 135-300 by 15; max 300 | s | Platform fact (H-APP-8, 4.4) | Off-grid values show as "Off" in Hevy |
@@ -810,7 +818,8 @@ Hevy objects keep their snake_case names; engine objects use camelCase. Values b
 document), `joints{region: 0-3}`, `hevy.templateId`, `hevy.type`. For the database design to add: `setup`,
 `stability` and `fatigue` (1-3), `tier.hypertrophy`, `tier.strength`, `tags[]` (movement tags for injury matching),
 `cautions[{region, modificationId}]`, `failureLowRisk`, `portable`, `station`, `role` (`main` or `accessory`, the
-field the progression design reads), `assistance[]`, and optional per-goal coaching defaults. The fixture (Appendix A)
+field the progression design reads), `assistance[]`, the optional `alternating` (the carry pace of 2.8), and optional
+per-goal coaching defaults. The fixture (Appendix A)
 uses short names for the same fields.
 
 **Rules sections read:** `volume`, `frequency`, `kinds`, `anchorAccepts`, `splits`, `strength`, `perf`, `sets`, `rx`,
@@ -1030,6 +1039,7 @@ B C D, side delts A C). The slot-greedy draft's four-session example needs 7 und
 | Bulgarian Split Squat (Dumbbell), unilateral, 3 × 6-10 | work 15 + 3 × 8 × 2 + 10 = 73; 60 + 219 + 300 | 579 |
 | Plank, 3 × 30-45 s, rest 60 | 60 + 3 × (37.5 + 15) + 2 × 60 | 337.5 |
 | Farmers Walk (a toy carry by distance, setup low), 3 × 40 m, rest 90, `time.carrySecPerMetre` 1 | 60 + 3 × (40 × 1 + 15) + 2 × 90 | 405 |
+| Walking Lunge (Dumbbell) (an alternating carry by distance, setup low), 3 × 15 m, rest 90, `time.alternatingSecPerMetre` 3 | 60 + 3 × (15 × 3 + 15) + 2 × 90 | 420 |
 | Chest Supported Incline Row (Dumbbell), 3 × 6-10 | 60 + 3 × 39 + 2 × 150 | 477 |
 | Bicep Curl (Dumbbell), 3 × 10-15, rest 90 | 60 + 3 × 52.5 + 2 × 90 | 397.5 |
 | Bench Press (Barbell) with 2 warm-up sets | 537 + 2 × 90 | 717 |

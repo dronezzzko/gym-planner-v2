@@ -1,0 +1,121 @@
+{
+  "persona": "p4-pounds",
+  "about": "DESIGN.md 13.3 P4 (BRIEF §11 persona 4): a pounds user (the user-lbs seed's 10 workouts plus three simulated weeks repeating its push, pull and legs workouts, all in pounds, so the lifter keeps the strength its history shows, R-11-089) training at home with dumbbells (5 to 50 lb in 5 lb steps) and an adjustable bench, 3 days, 30 minutes, mass, intermediate. Synthetic. Weeks: progress, coarse dumbbell steps (widened ranges and a COARSE_STEP proposal), a stall on the seated dumbbell shoulder press (the rows, goblet squat and incline press start at the 50 lb top of the rack, so they reach PROGRESS_BEYOND instead), missed sessions (adherence 0.9), no RPE logged, pounds stored by both factors (alternate), and in-app edits: a swap of C's push-up for the incline dumbbell press (week 3) and a note added to A's first exercise (week 4).",
+  "fake": {
+    "seed": "user-lbs",
+    "clock": "2026-11-21T09:00:00Z"
+  },
+  "sentinels": [
+    "Gorsefield",
+    "Wimbleby"
+  ],
+  "preHistory": {
+    "startDate": "2026-11-23",
+    "weeks": 3,
+    "seed": 41,
+    "behaviour": {
+      "adherence": 1,
+      "trainingDays": [
+        1,
+        3,
+        5
+      ],
+      "progressPerWeekBp": 50,
+      "rpe": "none",
+      "unit": "lb",
+      "poundFactor": "divide"
+    }
+  },
+  "buildAt": "2026-12-14T08:00:00Z",
+  "profile": {
+    "planName": "Home Dumbbell 3x",
+    "experience": {
+      "stated": "intermediate",
+      "confirmed": "intermediate",
+      "returning": false
+    },
+    "goals": [
+      "mass"
+    ],
+    "schedule": {
+      "days": 3,
+      "reliable": true
+    },
+    "sessionCapMin": 30,
+    "exercisesPerSession": "auto",
+    "planType": "balanced",
+    "equipment": {
+      "location": "home_gym",
+      "items": [
+        "dumbbells",
+        "adjustable_bench"
+      ],
+      "confirmed": [],
+      "grids": {
+        "dumbbell": {
+          "unit": "lb",
+          "min": 5,
+          "step": 5,
+          "max": 50
+        }
+      },
+      "dumbbellConvention": "per_dumbbell"
+    },
+    "bodyweightFromHevy": true,
+    "supersets": "if_needed",
+    "population": {
+      "ageRange": "40_64",
+      "ageYears": null
+    },
+    "lifestyle": {
+      "sleepStress": "good",
+      "physicalJob": false,
+      "cardio": null
+    },
+    "preferences": {
+      "notes": "Gorsefield garage is small"
+    },
+    "anythingElse": "Wimbleby asks for quiet sessions"
+  },
+  "build": {
+    "decisions": "accept"
+  },
+  "weeks": {
+    "startDate": "2026-12-14",
+    "count": 8,
+    "seed": 4,
+    "behaviour": {
+      "adherence": 0.9,
+      "progressPerWeekBp": 120,
+      "rpe": "none",
+      "unit": "lb",
+      "poundFactor": "alternate",
+      "updateRoutineValues": true
+    },
+    "stall": {
+      "entryId": "seated_dumbbell_shoulder_press",
+      "fromWeek": 2,
+      "weeks": 7
+    },
+    "edits": [
+      {
+        "week": 3,
+        "op": {
+          "op": "swap",
+          "session": "C",
+          "exerciseEntry": "push_up",
+          "templateEntry": "incline_dumbbell_press"
+        }
+      },
+      {
+        "week": 4,
+        "op": {
+          "op": "appendNote",
+          "session": "A",
+          "exercise": 0,
+          "text": "Bench at the second notch."
+        }
+      }
+    ]
+  }
+}

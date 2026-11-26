@@ -17,6 +17,12 @@
 // (CARRY_PACE_KEY; DESIGN.md 6b, default 1 s per metre; 4.10, 8.3, 8.1 change 93), so the default rules time it. Rules
 // without that key make a carry by distance fail closed with RULES_INVALID naming the key: no key is filled with a
 // default (DESIGN.md 4.8), and the time constants change only through the rules file (8.3).
+//
+// An alternating carry by distance (DESIGN.md 6a `alternating`, a walking lunge; generator.md 2.8, 8.1 change 135) is
+// timed at mid(metres) x time.alternatingSecPerMetre (ALTERNATING_PACE_KEY, default 3 s per metre) instead, with sides
+// 1: it is never unilateral, so an exercise both alternating and unilateral, or with a non-boolean alternating, is
+// INPUT_INVALID. Absent means false, and the field changes only sets timed by distance. Each pace is read only when a
+// carry at that pace is timed, so rules without one still time every other exercise.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -63,9 +69,13 @@ function makeRules(overrides = {}, { omit = [] } = {}) {
 const CARRY_PACE_KEY = 'time.carrySecPerMetre';
 const paced = (secPerMetre, overrides = {}) => makeRules({ ...overrides, [CARRY_PACE_KEY]: secPerMetre });
 
+const ALTERNATING_PACE_KEY = 'time.alternatingSecPerMetre';
+const alternatingAt = (secPerMetre, overrides = {}) => makeRules({ ...overrides, [ALTERNATING_PACE_KEY]: secPerMetre });
+
 const R = makeRules();
 const P1 = paced(1);
 const NO_PACE = makeRules({}, { omit: [CARRY_PACE_KEY] });
+const NO_ALTERNATING_PACE = makeRules({}, { omit: [ALTERNATING_PACE_KEY] });
 const INPUT_INVALID = { name: 'EngineError', code: 'INPUT_INVALID' };
 
 function rulesInvalidAt(key, message = null) {
@@ -80,6 +90,7 @@ function rulesInvalidAt(key, message = null) {
 }
 
 const PACE_MISSING = rulesInvalidAt(CARRY_PACE_KEY, new RegExp(CARRY_PACE_KEY.replaceAll('.', '\\.')));
+const ALTERNATING_PACE_MISSING = rulesInvalidAt(ALTERNATING_PACE_KEY, new RegExp(ALTERNATING_PACE_KEY.replaceAll('.', '\\.')));
 
 // ---------------------------------------------------------------------------------------------------------------
 // Builders.
@@ -177,12 +188,13 @@ const CABLE_ROW = (sets) => exercise({ setup: 'medium', sets, reps: [8, 12], res
 const gen69A = (lp, bench, row) => session('A', [LEG_PRESS(lp), BENCH_DB(bench), CS_ROW_DB(row)]);
 const gen69B = (curl, incline, row) => session('B', [LEG_CURL_SEATED(curl), INCLINE_DB(incline), CABLE_ROW(row)]);
 
-function carry({ setup, sets = 3, metres = null, seconds = null, rest = 90, unilateral = false, group = null }) {
+function carry({ setup, sets = 3, metres = null, seconds = null, rest = 90, unilateral = false, alternating, group = null }) {
   const measure = () => (metres ? { distanceM: span(metres) } : { durationSec: span(seconds) });
   return {
     templateType: metres ? 'short_distance_weight' : 'weight_duration',
     setup,
     unilateral,
+    ...(alternating === undefined ? {} : { alternating }),
     workingSets: sets,
     warmupSets: 0,
     repRange: null,
@@ -199,6 +211,8 @@ function carry({ setup, sets = 3, metres = null, seconds = null, rest = 90, unil
 const FARMERS_WALK = (o = {}) => carry({ setup: 'medium', metres: [40, 40], ...o });
 const SUITCASE_CARRY = (o = {}) => carry({ setup: 'low', metres: [20, 20], unilateral: true, ...o });
 const CARRY_FOR_TIME = (o = {}) => carry({ setup: 'low', seconds: [30, 30], ...o });
+// generator.md 6.6: Walking Lunge (Dumbbell), an alternating carry by distance, setup low, 3 x 15 m, rest 90.
+const WALKING_LUNGE = (o = {}) => carry({ setup: 'low', metres: [15, 15], alternating: true, ...o });
 
 // ---------------------------------------------------------------------------------------------------------------
 
@@ -211,22 +225,25 @@ test('the rules fixture holds the section 6b defaults these expectations rest on
   assert.equal(R.get('time.unilateralSwitchSec'), 10);
   assert.equal(R.get('time.changeoverSec'), 15);
   assert.equal(R.get(CARRY_PACE_KEY), 1);
+  assert.equal(R.get(ALTERNATING_PACE_KEY), 3);
   assert.deepEqual(R.get('time.margin'), { minMinutes: 3, pct: 5 });
   assert.equal(R.get('superset.minRoundRestSec'), 60);
   assert.deepEqual(R.get('rest.grid'), { segments: [[0, 0, 0], [5, 120, 5], [135, 300, 15]], max: 300 });
 });
 
-test('the shipped rules file holds the same time defaults, the carry pace as 6b\'s engineering key in s/m (F-1)', () => {
+test('the shipped rules file holds the same time defaults, both carry paces as 6b\'s engineering keys in s/m (F-1)', () => {
   const shipped = JSON.parse(readFileSync(path.join(HERE, '..', '..', 'data', 'rules.json'), 'utf8')).parameters;
   const timeKeys = [
     'time.generalWarmupSec', 'time.warmupSetSec', 'time.transitionSec', 'time.setOverheadSec', 'time.secPerRep',
-    'time.unilateralSwitchSec', 'time.changeoverSec', CARRY_PACE_KEY, 'time.margin', 'superset.minRoundRestSec',
-    'rest.grid',
+    'time.unilateralSwitchSec', 'time.changeoverSec', CARRY_PACE_KEY, ALTERNATING_PACE_KEY, 'time.margin',
+    'superset.minRoundRestSec', 'rest.grid',
   ];
   for (const key of timeKeys) assert.deepEqual(shipped[key]?.value, R.get(key), key);
-  for (const record of [shipped[CARRY_PACE_KEY], R.meta(CARRY_PACE_KEY)]) {
-    assert.equal(record.unit, 's/m');
-    assert.equal(record.kind, 'engineering');
+  for (const key of [CARRY_PACE_KEY, ALTERNATING_PACE_KEY]) {
+    for (const record of [shipped[key], R.meta(key)]) {
+      assert.equal(record.unit, 's/m', key);
+      assert.equal(record.kind, 'engineering', key);
+    }
   }
 });
 
@@ -959,6 +976,122 @@ describe('carries (generator 2.7): by duration as 2.8 duration sets; by distance
   });
 });
 
+describe('an alternating carry by distance (6a, a walking lunge): mid(metres) x time.alternatingSecPerMetre + 15, sides 1', () => {
+  const straight = (setup, sets, rest, fields) => ({ setup, workingSets: sets, warmupSets: 0, restSeconds: rest, ...fields });
+  const rows = (distances) => distances.map((m) => ({ type: 'normal', repRange: null, distanceM: [m, m] }));
+
+  test('generator 6.6: Walking Lunge (Dumbbell) 3 x 15 m, rest 90, setup low, at 3 s/m: 15 x 3 + 15 = 60 a set -> 60 + 3 x 60 + 2 x 90 = 420', () => {
+    assert.equal(workSec(WALKING_LUNGE(), R), 60);
+    assert.equal(singleSec(WALKING_LUNGE(), R), 420);
+  });
+
+  test('8.1 change 135: a 15 m set works 60 s where the walking pace gives 30 s; a 30 m set 105 s where it gives 45 s', () => {
+    assert.equal(workSec(WALKING_LUNGE({ alternating: false }), R), 30);
+    assert.equal(workSec(WALKING_LUNGE({ metres: [30, 30] }), R), 105);
+    assert.equal(workSec(WALKING_LUNGE({ metres: [30, 30], alternating: false }), R), 45);
+    assert.equal(singleSec(WALKING_LUNGE({ metres: [30, 30] }), R), 60 + 3 * 105 + 2 * 90);
+  });
+
+  test('alternating false, or absent, is the walking pace: 3 x 15 m, setup low -> 30 a set, 60 + 90 + 180 = 330', () => {
+    assert.equal(singleSec(WALKING_LUNGE({ alternating: false }), R), 330);
+    const absent = carry({ setup: 'low', metres: [15, 15] });
+    assert.equal(Object.hasOwn(absent, 'alternating'), false);
+    assert.equal(singleSec(absent, R), 330);
+  });
+
+  test('ranges as elsewhere: 10-20 m as 15 m -> 60; 12-15 m as 13.5 m -> 55.5; [lo, hi] and a number as {start, end}', () => {
+    assert.equal(workSec(WALKING_LUNGE({ metres: [10, 20] }), R), 60);
+    assert.equal(singleSec(WALKING_LUNGE({ metres: [10, 20] }), R), 420);
+    assert.equal(workSec(WALKING_LUNGE({ metres: [12, 15] }), R), 55.5);
+    assert.equal(singleSec(WALKING_LUNGE({ metres: [12, 15] }), R), 60 + 3 * 55.5 + 2 * 90);
+    assert.equal(singleSec(straight('low', 3, 90, { distanceM: [15, 15], alternating: true }), R), 420);
+    assert.equal(workSec(straight('low', 3, 90, { distanceM: 15, alternating: true }), R), 60);
+    assert.equal(singleSec(straight('low', 3, 90, { distanceM: 15, alternating: true }), R), 420);
+  });
+
+  test('given by its sets, each set at its own distance and the alternating pace: 10, 15, 20 m -> 45 + 60 + 75; a warm-up set adds 90', () => {
+    const bySets = { setup: 'low', restSeconds: 90, alternating: true, sets: rows([10, 15, 20]) };
+    assert.equal(workSec(bySets, R), 45);
+    assert.equal(singleSec(bySets, R), 60 + 45 + 60 + 75 + 2 * 90);
+    const warmed = { ...bySets, sets: [{ type: 'warmup', repRange: null, distanceM: [10, 10] }, ...bySets.sets] };
+    assert.equal(singleSec(warmed, R), 510);
+  });
+
+  test('another set adds its work and one rest (R-06-079): 4 x 15 m -> 420 + 60 + 90 = 570', () => {
+    assert.equal(singleSec(WALKING_LUNGE({ sets: 4 }), R), 570);
+  });
+
+  test('alternating changes only sets timed by distance: reps, holds and a carry by duration time as before', () => {
+    assert.equal(workSec({ ...BENCH(), alternating: true }, R), 39);
+    assert.equal(singleSec({ ...BENCH(), alternating: true }, R), 537);
+    assert.equal(singleSec({ ...PLANK(), alternating: true }, R), 337.5);
+    assert.equal(singleSec(CARRY_FOR_TIME({ alternating: true }), R), 375);
+    assert.equal(workSec(straight('low', 3, 60, { repRange: [10, 15], distanceM: [15, 15], alternating: true }), R), 52.5);
+    for (const [label, rules] of [['no alternating pace', NO_ALTERNATING_PACE], ['alternating pace 5', alternatingAt(5)]]) {
+      assert.equal(singleSec({ ...BENCH(), alternating: true }, rules), 537, label);
+      assert.equal(singleSec(CARRY_FOR_TIME({ alternating: true }), rules), 375, label);
+    }
+  });
+
+  test('one side and no switch allowance: time.unilateralSwitchSec and time.secPerRep leave it at 420', () => {
+    assert.equal(singleSec(WALKING_LUNGE(), makeRules({ 'time.unilateralSwitchSec': 20 })), 420);
+    assert.equal(singleSec(WALKING_LUNGE(), makeRules({ 'time.secPerRep': 4 })), 420);
+  });
+
+  test('the pace comes from the rules file, separately from the walking pace', () => {
+    assert.equal(workSec(WALKING_LUNGE(), alternatingAt(2.5)), 52.5);
+    assert.equal(singleSec(WALKING_LUNGE(), alternatingAt(2.5)), 397.5);
+    assert.equal(singleSec(WALKING_LUNGE(), alternatingAt(2)), 375);
+    assert.equal(singleSec(WALKING_LUNGE(), paced(1.5)), 420);
+    assert.equal(singleSec(FARMERS_WALK(), alternatingAt(2)), 435);
+    assert.equal(singleSec(WALKING_LUNGE({ alternating: false }), alternatingAt(2)), 330);
+    assert.equal(workSec(WALKING_LUNGE(), alternatingAt(3, { 'time.setOverheadSec': 20 })), 65);
+    assert.equal(singleSec(WALKING_LUNGE(), alternatingAt(3, { 'time.transitionSec': { low: 30, medium: 45, high: 60 } })), 390);
+    for (let pace = 0; pace <= 4; pace += 0.5) {
+      const work = 15 * pace + 15;
+      assert.equal(workSec(WALKING_LUNGE(), alternatingAt(pace)), work, `${pace} s/m`);
+      assert.equal(singleSec(WALKING_LUNGE(), alternatingAt(pace)), 60 + 3 * work + 2 * 90, `${pace} s/m`);
+    }
+  });
+
+  test('sessions: bench, row and the lunge -> 300 + 537 + 477 + 420 = 1,734; bench, lunge and the walk, each at its pace -> 1,692', () => {
+    assert.equal(sessionSec(session('A', [BENCH(), CS_ROW(), WALKING_LUNGE()]), R), 1734);
+    assert.equal(sessionSec(session('A', [BENCH(), WALKING_LUNGE(), FARMERS_WALK()]), R), 300 + 537 + 420 + 435);
+  });
+
+  test('in a superset: bench + lunge, R = snap(max(60, 150 - (60 + 15), 90 - (39 + 15))) = 75 -> 672; laid out the same', () => {
+    // 120 + 60 + 3 x (39 + 15) + 3 x 60 + 2 x 75 = 672.
+    assert.deepEqual(pairOf(BENCH(), WALKING_LUNGE()), { sec: 672, roundRestSec: 75 });
+    assert.deepEqual(pairOf(WALKING_LUNGE(), BENCH()), { sec: 672, roundRestSec: 75 });
+    assert.deepEqual(pairOf(BENCH({ rest: 0 }), WALKING_LUNGE({ rest: 75 })), { sec: 672, roundRestSec: 75 });
+    assert.equal(sessionSec(session('A', [BENCH({ group: 0 }), WALKING_LUNGE({ group: 0 })]), R), 972);
+  });
+
+  test("the partner's work in the round rest is the lunge's own: at the walking pace R would be snap(150 - 45) = 105 -> 642", () => {
+    // 120 + 60 + 3 x (39 + 15) + 3 x 30 + 2 x 105 = 642.
+    assert.deepEqual(pairOf(BENCH(), WALKING_LUNGE({ alternating: false })), { sec: 642, roundRestSec: 105 });
+  });
+
+  test('the rules need only the pace they time with: no alternating pace still times the walk, no walking pace the lunge', () => {
+    assert.equal(singleSec(FARMERS_WALK(), NO_ALTERNATING_PACE), 435);
+    assert.equal(singleSec(SUITCASE_CARRY(), NO_ALTERNATING_PACE), 405);
+    assert.equal(sessionSec(session('A', [BENCH(), FARMERS_WALK()]), NO_ALTERNATING_PACE), 300 + 537 + 435);
+    assert.equal(singleSec(WALKING_LUNGE(), NO_PACE), 420);
+    assert.deepEqual(pairOf(BENCH(), WALKING_LUNGE(), NO_PACE), { sec: 672, roundRestSec: 75 });
+    assert.throws(() => singleSec(FARMERS_WALK(), NO_PACE), PACE_MISSING);
+  });
+
+  test('workSec, singleSec, pairSec and sessionSec leave the lunge unchanged', () => {
+    const x = WALKING_LUNGE();
+    const before = structuredClone(x);
+    workSec(x, R);
+    singleSec(x, R);
+    pairSec(BENCH(), x, R);
+    sessionSec(session('A', [x]), R);
+    assert.deepEqual(x, before);
+  });
+});
+
 describe('loggedMinutes: end - start in minutes; null when either is missing or does not parse, or the end is before the start', () => {
   test('a 47-minute workout', () => {
     assert.equal(loggedMinutes(workout('2026-11-26T18:00:00.000Z', '2026-11-26T18:47:00.000Z')), 47);
@@ -1109,6 +1242,7 @@ describe('failures: INPUT_INVALID for input that cannot be timed; RULES_INVALID 
       ['time.changeoverSec', () => CS_ROW(), (x, rules) => pairSec(x, LATERAL_RAISE(), rules)],
       ['superset.minRoundRestSec', () => CS_ROW(), (x, rules) => pairSec(x, LATERAL_RAISE(), rules)],
       [CARRY_PACE_KEY, () => FARMERS_WALK(), (x, rules) => workSec(x, rules)],
+      [ALTERNATING_PACE_KEY, () => WALKING_LUNGE(), (x, rules) => workSec(x, rules)],
     ];
     for (const [key, make, call] of where) {
       for (const value of bad) {
@@ -1141,5 +1275,55 @@ describe('failures: INPUT_INVALID for input that cannot be timed; RULES_INVALID 
     assert.equal(singleSec(BENCH(), NO_PACE), 537);
     assert.equal(singleSec(PLANK(), NO_PACE), 337.5);
     assert.equal(sessionSec(session('A', [BENCH({ group: 0 }), CS_ROW({ group: 0 })]), NO_PACE), 949);
+  });
+
+  test('INPUT_INVALID for an exercise both alternating and unilateral, wherever it is timed (DESIGN.md 4.10)', () => {
+    const both = [WALKING_LUNGE({ unilateral: true }), { ...BSS(), alternating: true }, CARRY_FOR_TIME({ unilateral: true, alternating: true })];
+    for (const x of both) {
+      const label = JSON.stringify(x.templateType);
+      assert.throws(() => workSec(x, R), INPUT_INVALID, label);
+      assert.throws(() => singleSec(x, R), INPUT_INVALID, label);
+      assert.throws(() => pairSec(BENCH(), x, R), INPUT_INVALID, label);
+      assert.throws(() => sessionSec(session('A', [x]), R), INPUT_INVALID, label);
+      assert.throws(() => sessionSec(session('A', [BENCH({ group: 0 }), { ...x, supersetGroup: 0 }]), R), INPUT_INVALID, label);
+    }
+    assert.equal(singleSec(WALKING_LUNGE({ unilateral: true, alternating: false }), R), 60 + 3 * (15 * 2 + 15) + 2 * 90);
+  });
+
+  test('INPUT_INVALID for an alternating that is not true or false, on any exercise (absent means false)', () => {
+    for (const value of ['true', 1, 0, null, {}, []]) {
+      const label = JSON.stringify(value);
+      const lunge = WALKING_LUNGE({ alternating: value });
+      assert.throws(() => workSec(lunge, R), INPUT_INVALID, label);
+      assert.throws(() => singleSec(lunge, R), INPUT_INVALID, label);
+      assert.throws(() => pairSec(BENCH(), lunge, R), INPUT_INVALID, label);
+      assert.throws(() => sessionSec(session('A', [lunge]), R), INPUT_INVALID, label);
+      assert.throws(() => singleSec({ ...BENCH(), alternating: value }, R), INPUT_INVALID, label);
+    }
+  });
+
+  test('a bad alternating pace fails only the alternating carry, naming its key', () => {
+    for (const value of [3.25, -3, Number.NaN, '3', null]) {
+      const rules = alternatingAt(value);
+      const label = String(value);
+      const atKey = rulesInvalidAt(ALTERNATING_PACE_KEY);
+      assert.throws(() => singleSec(WALKING_LUNGE(), rules), atKey, label);
+      assert.throws(() => pairSec(BENCH(), WALKING_LUNGE(), rules), atKey, label);
+      assert.throws(() => sessionSec(session('A', [BENCH(), WALKING_LUNGE()]), rules), atKey, label);
+      assert.equal(singleSec(FARMERS_WALK(), rules), 435, label);
+      assert.equal(singleSec(WALKING_LUNGE({ alternating: false }), rules), 330, label);
+    }
+  });
+
+  test('RULES_INVALID naming the alternating pace when the rules hold none: no default is filled in (DESIGN.md 4.8)', () => {
+    const calls = [
+      ['workSec', () => workSec(WALKING_LUNGE(), NO_ALTERNATING_PACE)],
+      ['singleSec', () => singleSec(WALKING_LUNGE(), NO_ALTERNATING_PACE)],
+      ['pairSec', () => pairSec(BENCH(), WALKING_LUNGE(), NO_ALTERNATING_PACE)],
+      ['pairSec, the lunge passed first', () => pairSec(WALKING_LUNGE(), BENCH(), NO_ALTERNATING_PACE)],
+      ['sessionSec', () => sessionSec(session('A', [BENCH(), WALKING_LUNGE()]), NO_ALTERNATING_PACE)],
+      ['sessionSec, paired', () => sessionSec(session('A', [BENCH({ group: 0 }), WALKING_LUNGE({ group: 0 })]), NO_ALTERNATING_PACE)],
+    ];
+    for (const [label, call] of calls) assert.throws(call, ALTERNATING_PACE_MISSING, label);
   });
 });

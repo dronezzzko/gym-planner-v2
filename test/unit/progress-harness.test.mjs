@@ -850,17 +850,20 @@ const shortId = (value) => `q-${contentHash(value).slice('sha256:'.length, 'sha2
  * for. For a value the user set in an earlier run, which no diff item raised, its `itemKeys` are its findings' `code +
  * ":" + canonical(scope)` strings, sorted; `itemKeys` gives the keys of the diff items of an adopted edit instead.
  * `options` (ids of ANSWER_OPTIONS, recommended first) defaults to the decision class's two: "Keep my change" first for
- * a rest or a competing or declined pair, "Put plan's back" first otherwise.
+ * a rest or a competing or declined pair, "Put plan's back" first otherwise. `slots` gives the slots of the adopted
+ * edits a finding of the whole session was raised for (`slot` too when there is one), as reconcile's question lists them.
  */
-export function answeredQuestion({ session, findings, option, routineId = `r-${session.toLowerCase()}`, itemKeys, options }) {
+export function answeredQuestion({ session, findings, option, routineId = `r-${session.toLowerCase()}`, itemKeys, options, slots }) {
   const keys = itemKeys ?? findings.map((f) => `${f.code}:${canonicalScope(f.scope)}`).sort();
   const putFirst = findings.some((f) => f.code !== 'REST_OUTSIDE_RANGE' && f.code !== 'SUPERSET_COMPETING' && f.code !== 'SUPERSET_DECLINED');
   const ids = options ?? (putFirst ? ['use-plan', 'keep-change'] : ['keep-change', 'use-plan']);
   const listed = ids.map((id) => ({ id, label: ANSWER_OPTIONS[id] }));
+  const slotFields = slots === undefined ? {} : { ...(slots.length === 1 ? { slot: slots[0] } : {}), slots: [...slots].sort() };
   return {
     question: {
       questionId: shortId({ kind: 'validator', routineId, itemKeys: keys, hash: null }),
-      kind: 'validator', header: 'Plan check', routineId, session, itemKeys: keys, findings: clone(findings), options: listed, recommended: ids[0],
+      kind: 'validator', header: 'Plan check', routineId, session, itemKeys: keys, ...slotFields, findings: clone(findings), options: listed,
+      recommended: ids[0],
     },
     option,
   };

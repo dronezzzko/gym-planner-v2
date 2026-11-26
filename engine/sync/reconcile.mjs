@@ -1,8 +1,10 @@
 import { cToKg } from '../load/grid.mjs';
 import { readSideType } from '../load/history.mjs';
 import { snapRest } from '../plan/time.mjs';
+import { vectorFor } from '../plan/volume.mjs';
 import { mergeNote, normText, noteWritten, userOwnedLabels } from '../notes/merge.mjs';
 import { canonicalJson, sha256Hex } from '../util/canonical.mjs';
+import { EngineError } from '../util/errors.mjs';
 import { parseInstant } from '../util/time.mjs';
 import { VALUE_FIELDS, align, assignKeys, diffItems, sameValue } from './align.mjs';
 import { canonRoutine } from './canonical.mjs';
@@ -133,6 +135,7 @@ const NOT_ASKED_CODES = new Set([
 const INJURY_KEY = 'INJURY_CHECK:';
 const SLOT_EDIT_KINDS = new Set(['swap', 'add', 'rest', 'superset', 'move', 'unmanage']);
 const TRACK_EDIT_KINDS = new Set(['sets', 'range', 'values']);
+const LOW_VOLUME_CODES = new Set(['VOLUME_BELOW_FLOOR', 'MUSCLE_ZERO']);
 
 const SAFETY_LINE = Object.freeze({ restore: 'restore-line', notNow: 'not-now' });
 const STOP_LABEL = 'STOP';
@@ -2935,17 +2938,23 @@ function linesRecord(value) {
  * The phase-4 `validator` and `injury-check` questions [SYN 2.3.10, 2.5 step 2; DESIGN.md 4.13, section 9 "At
  * recalculation", 8.11] from the validator's findings on the candidate. A blocking finding (a `block`, or a `decision`
  * no accepted decision relaxes) is asked about when this run's adopted app edits cause it (an adopted edit of
- * `rebased.adopted` on its slot, pair or track, or for a session-wide finding any adopted edit of its session's slots),
- * or when it is about a value the user set in an earlier run that no diff item of this run raised: a rest with
+ * `rebased.adopted` on its slot, pair or track, a reorder that changed a neighbour of a slot it names, an adopted set
+ * count, range or values of a track that one of its slots holds, whichever session the edit was made in (6c: a track
+ * that slots of several sessions share holds one prescription), for a session-wide finding any adopted edit of its
+ * session's slots or of a track the session holds, and for a finding of the whole week (a muscle's weekly sets, a
+ * group, a balance) an adopted set count, swap or addition that can move it: a raised count or an addition only past a
+ * ceiling, a lowered count only under a floor or to zero, and with `x.volume` only an exercise that credits the
+ * muscle), or when it is about a value the user set in an earlier run that no diff item of this run raised: a rest with
  * `restSource` `user` (C16) or a pair with `supersetSource` `user` (C17). Any other finding is not this function's
  * (the note step's C14 and C26, C20, or the head's own values, which the progression's re-fit already handles).
  *
  * One question per value, listing every code it fails: the findings an adopted edit causes are grouped by the diff
- * items that cause them (`itemKeys` those items' ids), and the findings of an earlier value by their scope (`itemKeys`
- * the sorted `code + ":" + canonical(scope)` strings). Its options follow the strictest class among its codes: a
- * safety code (C2, C3, C19) "Put plan's back" then "Drop it"; any other code that cannot be kept "Put plan's back" then
- * "Keep mine unmanaged" ("Drop it" when the exercise is already unmanaged); C17's `SUPERSET_HEAVY` "Put plan's back"
- * then "Keep my change"; only `REST_OUTSIDE_RANGE`, `SUPERSET_COMPETING` and `SUPERSET_DECLINED` "Keep my change"
+ * items that cause them (`itemKeys` those items' ids), one question per routine those items are in, so a finding an
+ * edit causes in another session is asked in the edit's routine and names that session; the findings of an earlier
+ * value are grouped by their scope (`itemKeys` the sorted `code + ":" + canonical(scope)` strings). Its options follow
+ * the strictest class among its codes: a safety code (C2, C3, C19) "Put plan's back" then "Drop it"; any other code
+ * that cannot be kept "Put plan's back" then "Keep mine unmanaged" ("Drop it" when the exercise is already
+ * unmanaged); C17's `SUPERSET_HEAVY` "Put plan's back" then "Keep my change"; only `REST_OUTSIDE_RANGE`, `SUPERSET_COMPETING` and `SUPERSET_DECLINED` "Keep my change"
  * then "Put plan's back", except that "Put plan's back" comes first for `SUPERSET_DECLINED` when this run's check-in
  * declined supersets (`x.profileChanges.supersets` `no`, else the candidate's `profile.supersets` `no` where the
  * head's, `rebased.plan`, is not). For the last managed exercise of a session "Not now" replaces "Drop it" and "Keep
@@ -2962,7 +2971,9 @@ function linesRecord(value) {
  * @param {object[] | {findings: object[]}} findings `validatePlan`'s findings (section 9's
  *   `{code, severity, scope, params, accepted}`), or its result
  * @param {{price?: (value: {session: string, slots: string[], codes: string[], findings: {code: string, scope:
- *   object}[], kind: 'rest' | 'pair'}) => boolean | {reshaped: boolean} | null, profileChanges?: object}} [x]
+ *   object}[], kind: 'rest' | 'pair'}) => boolean | {reshaped: boolean} | null, profileChanges?: object, volume?:
+ *   {db: object, taxonomy: object, rules: object, resolution?: object, links?: object, catalog?: object}}} [x]
+ *   `volume`: the context of 4.9's `vectorFor`, as the validator counts the week with it
  * @returns {Question[]} in asking order: `validator`, then `injury-check`, each by session and slot
  */
 export function validatorQuestions(plan, report, rebased, findings, x = {}) {
@@ -2978,13 +2989,13 @@ export function validatorQuestions(plan, report, rebased, findings, x = {}) {
       ? x.profileChanges.supersets === 'no'
       : plan?.profile?.supersets === 'no' && rebased?.plan?.profile?.supersets !== 'no',
   };
+  const causes = { plan, sessions, adopted, volume: isObject(x?.volume) ? x.volume : null };
   const values = new Map();
   const checks = new Map();
   for (const f of list) {
-    const session = findingSession(f, sessions, adopted);
-    if (session === null) continue;
     if (f.code === INJURY_CODE) {
-      const slot = arrayOf(session.slots).find((s) => s?.key === f.scope.slot);
+      const session = findingSession(f, sessions, adopted);
+      const slot = arrayOf(session?.slots).find((s) => s?.key === f.scope.slot);
       if (!isObject(slot)) continue;
       const key = `${session.key}|${slot.key}`;
       const at = checks.get(key) ?? { session, slot, regions: new Set() };
@@ -2992,12 +3003,12 @@ export function validatorQuestions(plan, report, rebased, findings, x = {}) {
       checks.set(key, at);
       continue;
     }
-    const value = findingValue(f, session, adopted);
-    if (value === null) continue;
-    const at = values.get(value.key) ?? { ...value, findings: [], slots: new Set() };
-    at.findings.push(f);
-    for (const k of value.slots) at.slots.add(k);
-    values.set(value.key, at);
+    for (const value of findingValues(f, causes)) {
+      const at = values.get(value.key) ?? { ...value, findings: [], slots: new Set() };
+      at.findings.push(f);
+      for (const k of value.slots) at.slots.add(k);
+      values.set(value.key, at);
+    }
   }
   const questions = [
     ...[...values.values()].map((v) => validatorQuestion(v, env)),
@@ -3027,25 +3038,31 @@ function findingSession(f, sessions, adopted) {
   return sessions.find((s) => arrayOf(s.slots).some((slot) => slot?.trackId === f.scope.trackId)) ?? null;
 }
 
-// The value a finding is about: the adopted edits of this run that cause it (by the slots, pair or track it names, and
-// the kinds of edit its code can come from), or an earlier value of the user's; null when it is neither.
-function findingValue(f, session, adopted) {
-  const slots = findingSlots(f.scope, session);
-  const sources = adopted.filter((a) => a.scope?.session === session.key && editCauses(a.kind, f) && editTouches(a, slots, f.scope.trackId));
+// The values a finding is about: the adopted edits of this run that cause it, one value per session they were made in
+// (its slots are the finding's own in that session, else the edits'), or an earlier value of the user's; none when it
+// is neither.
+function findingValues(f, c) {
+  const sources = c.adopted.filter((a) => typeof a.scope?.session === 'string' && editCauses(a, f, c));
   if (sources.length > 0) {
-    const itemKeys = [...new Set(sources.flatMap(sourceItems))].sort();
-    const sourceSlots = sources.flatMap((a) => [a.scope.slot, ...arrayOf(a.scope.slots)]).filter((k) => typeof k === 'string');
-    return { key: `adopted|${session.key}|${itemKeys.join('|')}`, session, slots: slots ?? sourceSlots, earlier: null, sources };
+    return c.sessions.filter((s) => sources.some((a) => a.scope.session === s.key)).map((session) => {
+      const own = sources.filter((a) => a.scope.session === session.key);
+      const itemKeys = [...new Set(own.flatMap(sourceItems))].sort();
+      const named = f.scope.session === session.key || (typeof f.scope.session !== 'string' && typeof f.scope.trackId === 'string');
+      const slots = named ? findingSlots(f.scope, session) : null;
+      return { key: `adopted|${session.key}|${itemKeys.join('|')}`, session, slots: slots?.length > 0 ? slots : own.flatMap(editSlots), earlier: null, sources: own };
+    });
   }
-  if (slots === null) return null;
+  const session = findingSession(f, c.sessions, c.adopted);
+  const slots = session === null ? null : findingSlots(f.scope, session);
+  if (slots === null) return [];
   const slotOfKey = (k) => arrayOf(session.slots).find((s) => s?.key === k) ?? null;
   if (REST_CODES.has(f.code) && slots.length === 1 && slotOfKey(slots[0])?.restSource === 'user') {
-    return { key: `earlier|${session.key}|${canonicalJson(f.scope)}`, session, slots, earlier: 'rest', sources: [] };
+    return [{ key: `earlier|${session.key}|${canonicalJson(f.scope)}`, session, slots, earlier: 'rest', sources: [] }];
   }
   if (f.code.startsWith(SUPERSET_PREFIX) && slots.length >= 2 && slots.every((k) => slotOfKey(k)?.supersetSource === 'user')) {
-    return { key: `earlier|${session.key}|${canonicalJson(f.scope)}`, session, slots, earlier: 'pair', sources: [] };
+    return [{ key: `earlier|${session.key}|${canonicalJson(f.scope)}`, session, slots, earlier: 'pair', sources: [] }];
   }
-  return null;
+  return [];
 }
 
 // The slots a finding's scope names: its slot, its pair's slots, or the session's slots of its track; null for a
@@ -3057,25 +3074,95 @@ function findingSlots(scope, session) {
   return null;
 }
 
+// Whether an adopted edit causes a finding: an edit of a kind its code can come from (`kindCauses`) on a slot, pair or
+// track it names, or a set count, range or values of a track one of its slots holds, made in whichever session (6c);
+// for a finding of a whole session, any such edit of its slots or of a track it holds; for a finding of the week,
+// `weekCauses`.
+function editCauses(a, f, c) {
+  const scope = f.scope;
+  if (typeof scope.session !== 'string' && typeof scope.trackId !== 'string') return weekCauses(a, f, c);
+  if (!kindCauses(a.kind, f)) return false;
+  const trackEdit = isTrackEdit(a.kind) && typeof a.scope.trackId === 'string';
+  if (typeof scope.session !== 'string') {
+    if (a.scope.trackId === scope.trackId) return true;
+    const session = c.sessions.find((s) => s.key === a.scope.session);
+    return session !== undefined && touchesSlots(a, findingSlots(scope, session));
+  }
+  const session = c.sessions.find((s) => s.key === scope.session);
+  if (session === undefined) return false;
+  const slots = findingSlots(scope, session);
+  const held = (k) => arrayOf(session.slots).some((s) => s?.trackId === a.scope.trackId && (k === null || s.key === k));
+  if (slots === null) return a.scope.session === session.key || (trackEdit && held(null));
+  return (a.scope.session === session.key && touchesSlots(a, slots))
+    || (trackEdit && slots.some(held))
+    || (typeof scope.trackId === 'string' && a.scope.trackId === scope.trackId);
+}
+
 // Which adopted edits can cause a code: a rest only through an adopted rest or the rest of an exercise swapped in or
 // added; a pair through an adopted pairing, a swapped-in or added member, a member's rest or a reorder; any other
 // slot or track code through the exercise swapped in or added, its adopted sets, range or values, or an unmanaged
 // slot; a finding of the whole session through any adopted edit of its slots.
-function editCauses(kind, f) {
-  const parts = String(kind).split('+');
-  const trackEdit = parts.some((p) => TRACK_EDIT_KINDS.has(p));
+function kindCauses(kind, f) {
   const scoped = typeof f.scope.slot === 'string' || Array.isArray(f.scope.slots) || typeof f.scope.trackId === 'string';
-  if (!scoped) return trackEdit || SLOT_EDIT_KINDS.has(kind);
+  if (!scoped) return isTrackEdit(kind) || SLOT_EDIT_KINDS.has(kind);
   if (REST_CODES.has(f.code)) return kind === 'rest' || kind === 'swap' || kind === 'add';
   if (f.code.startsWith(SUPERSET_PREFIX)) return kind === 'superset' || kind === 'swap' || kind === 'add' || kind === 'rest' || kind === 'move';
-  return trackEdit || kind === 'swap' || kind === 'add' || kind === 'unmanage';
+  return isTrackEdit(kind) || kind === 'swap' || kind === 'add' || kind === 'unmanage';
 }
 
-function editTouches(a, slots, trackId) {
-  if (slots === null) return true;
-  if (typeof a.scope?.slot === 'string' && slots.includes(a.scope.slot)) return true;
-  if (arrayOf(a.scope?.slots).some((k) => slots.includes(k))) return true;
-  return typeof trackId === 'string' && a.scope?.trackId === trackId;
+// A finding of the week (`{muscle}`, `{group}`, `{check}`, `{muscle, pair}`, `{entryId}` or `{}`) through an edit that
+// changes the sets the week holds: a set count, an exercise swapped in or added. A raised count or an addition can only
+// take a muscle past its ceiling, and a lowered count only under its floor or to zero; `COVERAGE_GAP` only through an
+// edit in one of its sessions; with `volume`, a muscle's finding only through an exercise that credits it (4.9
+// `vectorFor`: the one swapped in or added, the one it replaced, or the edited track's).
+function weekCauses(a, f, c) {
+  const sets = String(a.kind).split('+').includes('sets');
+  if (!sets && a.kind !== 'swap' && a.kind !== 'add') return false;
+  const delta = sets ? setDelta(a) : null;
+  if (f.code === 'VOLUME_ABOVE_CEILING' && delta !== null && delta <= 0) return false;
+  if (LOW_VOLUME_CODES.has(f.code) && (a.kind === 'add' || (delta !== null && delta >= 0))) return false;
+  if (Array.isArray(f.scope.pair) && !f.scope.pair.includes(a.scope.session)) return false;
+  if (typeof f.scope.muscle !== 'string' || c.volume === null) return true;
+  const exercises = a.kind === 'swap' || a.kind === 'add' ? [a.to, a.from].filter(isObject) : [c.plan?.prescription?.tracks?.[a.scope.trackId]].filter(isObject);
+  return exercises.length === 0 || exercises.some((x) => credits(x, f.scope.muscle, c.volume));
+}
+
+function setDelta(a) {
+  const from = a.from?.sets;
+  const to = a.to?.sets;
+  return typeof from === 'number' && typeof to === 'number' ? to - from : null;
+}
+
+// An exercise whose anatomy cannot be read counts as crediting the muscle, so its edit is still asked about.
+function credits(x, muscle, volume) {
+  try {
+    const vector = vectorFor({ entryId: typeof x.entryId === 'string' ? x.entryId : null, templateId: typeof x.templateId === 'string' ? x.templateId : '' }, volume);
+    return (vector.w?.[muscle] ?? 0) > 0;
+  } catch (error) {
+    if (error instanceof EngineError) return true;
+    throw error;
+  }
+}
+
+function isTrackEdit(kind) {
+  return String(kind).split('+').some((p) => TRACK_EDIT_KINDS.has(p));
+}
+
+function touchesSlots(a, slots) {
+  return slots !== null && editSlots(a).some((k) => slots.includes(k));
+}
+
+// The slots an adopted edit names: its slot or pair, and for a reorder each slot whose neighbour before or after it
+// changed (the reorder's scope is its session).
+function editSlots(a) {
+  const named = [a.scope?.slot, ...arrayOf(a.scope?.slots)];
+  if (a.kind === 'move') {
+    const from = arrayOf(a.from);
+    const to = arrayOf(a.to);
+    const around = (list, k) => { const i = list.indexOf(k); return `${list[i - 1] ?? ''}|${list[i + 1] ?? ''}`; };
+    named.push(...to.filter((k) => from.includes(k) && around(from, k) !== around(to, k)));
+  }
+  return named.filter((k) => typeof k === 'string');
 }
 
 function sourceItems(a) {
@@ -3116,7 +3203,7 @@ function validatorQuestion(v, env) {
     : v.earlier === 'pair'
       ? 'the superset you formed in the app earlier'
       : slots.length >= 2 ? 'your superset from the app' : `your change to ${nameOf(env, session.key, slots[0]) ?? 'an exercise'} in the app`;
-  const text = `In session ${session.key}, ${subject} does not pass the plan's checks: ${reasonText(codes)}.${reshaped ? ' Putting the plan\'s version back would make the session too long, so the plan would reshape it to fit.' : ''}`;
+  const text = `In session ${session.key}, ${subject} does not pass the plan's checks: ${reasonText(listed, session.key)}.${reshaped ? ' Putting the plan\'s version back would make the session too long, so the plan would reshape it to fit.' : ''}`;
   return {
     ...makeQuestion('validator', { session: session.key, routineId, items: itemKeys, current, text, options }),
     id,
@@ -3199,8 +3286,12 @@ function keepText(codes, declinedNow) {
     : 'This superset stays, and the plan allows supersets again where they fit.';
 }
 
-function reasonText(codes) {
-  const reasons = codes.map((code) => {
+// Each listed finding's reason, the question's own session first; another session, or a muscle, is named.
+function reasonText(findings, sessionKey) {
+  const away = (f) => typeof f.scope.session === 'string' && f.scope.session !== sessionKey;
+  const reasons = [...findings.filter((f) => !away(f)), ...findings.filter(away)].map(({ code, scope }) => {
+    const elsewhere = typeof scope.session === 'string' && scope.session !== sessionKey ? scope.session : null;
+    const muscle = typeof scope.muscle === 'string' ? scope.muscle.replace(/_/g, ' ') : null;
     if (code === 'REST_OUTSIDE_RANGE') return 'the rest is outside the plan\'s range for this kind of exercise';
     if (code === 'REST_OFF_GRID') return 'the rest is not one Hevy\'s timer offers';
     if (code === 'SUPERSET_COMPETING') return 'the superset\'s exercises work the same muscles or joints';
@@ -3208,7 +3299,10 @@ function reasonText(codes) {
     if (code === 'SUPERSET_DECLINED') return 'your answers say no supersets';
     if (code.startsWith(SUPERSET_PREFIX)) return 'the superset cannot stay laid out as it is';
     if (SAFETY_CODES.has(code)) return 'it conflicts with your injury or health answers';
-    if (code === 'CAP_TOO_SHORT' || code === 'SESSION_TIME_UNKNOWN') return 'the session no longer fits its time';
+    if (code === 'CAP_TOO_SHORT' || code === 'SESSION_TIME_UNKNOWN') return elsewhere === null ? 'the session no longer fits its time' : `session ${elsewhere}, which has the same exercise, no longer fits its time`;
+    if (code === 'VOLUME_ABOVE_CEILING' && muscle !== null) return `${muscle} get more sets a week than the plan's ceiling`;
+    if (code === 'VOLUME_BELOW_FLOOR' && muscle !== null) return `${muscle} get fewer sets a week than the plan's floor`;
+    if (code === 'MUSCLE_ZERO' && muscle !== null) return `${muscle} get no working sets in the week`;
     return 'the plan cannot keep it as it is';
   });
   return [...new Set(reasons)].join('; ');

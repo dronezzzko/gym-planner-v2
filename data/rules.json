@@ -3107,6 +3107,17 @@
         ]
       }
     },
+    "time.alternatingSecPerMetre": {
+      "value": 3,
+      "unit": "s/m",
+      "kind": "engineering",
+      "rationale": "Time model for an alternating carry by distance (a walking lunge): each stride is one rep of one leg at time.secPerRep, 3 s, over a long stride of about 1 m, so 3 s/m and 60 s for a 15 m set. A build estimate, kept to 0.5 s steps like the other time constants; to calibrate from logged session times.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
     "time.carrySecPerMetre": {
       "value": 1,
       "unit": "s/m",

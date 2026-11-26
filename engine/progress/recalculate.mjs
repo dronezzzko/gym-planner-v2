@@ -133,7 +133,10 @@ const NOTE_STEP_CODES = new Set([
  * RETURN_TO_LEVEL (the profile without `returning`) and SKIP's MOVE and DROP_AND_REDISTRIBUTE (`option`, `trackId`),
  * each with the continuing managed slots `pinned`; SKIP's DROP_AND_REDISTRIBUTE also lays out a safety swap's drop
  * that the validator needs the volume of elsewhere (`reason` SAFETY_SWAP, 2.22 step 3); an accepted option applies
- * exactly that option's prescription. `buildPool` is read for an equipment change without the taxonomy, and
+ * exactly that option's prescription. Every kind but SKIP is asked with `profileEffects`, so its options are laid out
+ * with the decisions the user may accept at build and list them in `effect.decisions`, with a priced option's profile
+ * fields in `effect.profile`; taking the option records both in the candidate's profile (`takeOptionEffects`).
+ * `buildPool` is read for an equipment change without the taxonomy, and
  * `selectForSlot` gives a safety swap the best pool entry for a slot.
  *
  * @param {object} x
@@ -551,7 +554,8 @@ function answeredItem(run, a) {
   for (const s of [q.slot, q.scope?.slot, injury?.slot, ...findings.map((f) => f.scope.slot)]) if (typeof s === 'string') slots.add(s);
   for (const list of [q.slots, q.scope?.slots, ...findings.map((f) => f.scope.slots)]) for (const s of strings(list)) slots.add(s);
   const regions = [...new Set([...strings(q.regions), ...strings(q.scope?.regions), ...strings(injury?.regions)])].sort();
-  return { id, kind, action, rank: ANSWER_RANK[action], findings, session, slots: [...slots].sort(), regions };
+  const items = strings(q.itemKeys ?? q.items).filter((k) => !k.startsWith(INJURY_KEY));
+  return { id, kind, action, rank: ANSWER_RANK[action], findings, session, slots: [...slots].sort(), regions, items };
 }
 
 const INJURY_KEY = 'INJURY_CHECK:';
@@ -628,7 +632,8 @@ function answerClear(run, it, found) {
 // "Put plan's back": in the run that adopts an edit, the head's value; for a value the user set in an earlier run,
 // the plan's: a rest snapped into its class's range (C16), a pair the user formed split by the split rule (C17), each
 // in a REFIT item of its own (`auto: false`); for any other code (a safety or other block on an exercise swapped in
-// or added in the app this run, or on a value an app edit pins), the head's exercise or values.
+// or added in the app this run, on a value an app edit pins, or on a set structure, range or rest adopted this run,
+// such as a set added in the app that takes the session past its cap), the head's exercise or values.
 function answerPutBack(run, it, found) {
   const checks = new Set(it.findings.map(checkOf));
   if (it.kind === 'injury-check' || [...checks].some((c) => c !== 'C16' && c !== 'C17')) {
@@ -685,7 +690,8 @@ function putPairBack(run, it, found) {
 
 function putSlotBack(run, it, { session, slot, index }) {
   const p = run.plan.prescription;
-  const adopted = arrayOf(run.rebased.adopted).find((a) => (a?.scope?.slot ?? a?.scope?.slotKey) === slot.key);
+  const own = arrayOf(run.rebased.adopted).filter((a) => isObject(a) && (a.scope?.slot ?? a.scope?.slotKey) === slot.key);
+  const adopted = own.find((a) => typeof a.replaces === 'string' || a.added === true || a.kind === 'add') ?? null;
   const headSlot = typeof adopted?.replaces === 'string' ? headSlotOf(run, session.key, adopted.replaces) : null;
   if (headSlot) {
     const standIn = p.tracks[slot.trackId] ?? null;
@@ -708,7 +714,53 @@ function putSlotBack(run, it, { session, slot, index }) {
     run.pinned.delete(slot.trackId);
     return;
   }
+  const head = headSlotOf(run, session.key, slot.key);
+  const track = p.tracks[slot.trackId];
+  const parts = new Set(own.filter((a) => answerLists(it, a)).flatMap((a) => String(a.kind).split('+')).filter((k) => UNPINNED_EDIT_PARTS.has(k)));
+  if (parts.size > 0 && head && headTrack && track) {
+    putEditBack(slot, track, head, headTrack, parts);
+    return;
+  }
   run.suggestions.push({ code: 'ANSWER_NOT_APPLIED', params: { questionId: it.id, slot: slot.key, cause: 'no_plan_value' } });
+}
+
+// The parts of 4.13's `adopted` kinds ([SYN 2.4] steps 3 and 4) that pin no track: an adopted set structure (the
+// working-set count and the warm-up sets), rep range or rest.
+const UNPINNED_EDIT_PARTS = new Set(['sets', 'range', 'rest']);
+
+// Whether an answered question was raised for an adopted edit: its diff items, or for an edit without items its
+// `kind:scope` key, are among the question's `itemKeys`, as [SYN 2.3.10] names a question's sources; a question that
+// lists no items is about every edit of its slots.
+function answerLists(it, a) {
+  if (it.items.length === 0) return true;
+  const items = strings(a.items);
+  return (items.length > 0 ? items : [`${a.kind}:${canonicalJson(a.scope ?? {})}`]).some((k) => it.items.includes(k));
+}
+
+// "Put plan's back" on an edit adopted this run that pins nothing: the head's set structure (working sets, back-off
+// sets and the slot's warm-up sets), rep ranges and target, or rest come back; the rest of the track (its load,
+// counters and state, a repair of this run) stays as the run has it.
+function putEditBack(slot, track, head, headTrack, parts) {
+  const rx = headTrack.rx;
+  if (parts.has('sets')) {
+    track.rx.sets = rx.sets;
+    track.base.sets = headTrack.base.sets;
+    if (isObject(track.rx.backoff) || isObject(rx.backoff)) {
+      track.rx.backoff = isObject(rx.backoff) ? { ...structuredClone(isObject(track.rx.backoff) ? track.rx.backoff : rx.backoff), sets: rx.backoff.sets } : null;
+    }
+    slot.warmups = structuredClone(head.warmups);
+  }
+  if (parts.has('range')) {
+    track.rx.repRange = structuredClone(rx.repRange);
+    track.base.repRange = structuredClone(headTrack.base.repRange);
+    track.rx.target = rx.target;
+    if (isObject(track.rx.topSet) && isObject(rx.topSet)) track.rx.topSet = { ...track.rx.topSet, repRange: structuredClone(rx.topSet.repRange), target: rx.topSet.target };
+    if (isObject(track.rx.backoff) && isObject(rx.backoff)) track.rx.backoff = { ...track.rx.backoff, repRange: structuredClone(rx.backoff.repRange) };
+  }
+  if (parts.has('rest')) {
+    slot.restSeconds = head.restSeconds;
+    slot.restSource = head.restSource ?? 'plan';
+  }
 }
 
 // Targets for an exercise the user swapped in or added in the app (`needsTargets`, [SYN 2.4] step 2; [PRO 2.22]: the
@@ -1034,7 +1086,7 @@ function restructureIfNeeded(run, mark, pending) {
   const reason = restructureReason(run, byFields, inputsAlone);
   const result = callGenerator(run, 'restructure', {
     plan: run.plan, profile: run.plan.profile, head: run.head, reason, kind: 'PROFILE_RESTRUCTURE', failing: failing.map(publicFailure),
-    pinned: pinnedSlots(run, { poolSafe: true }), runAt: run.runAt, db: run.db, rules: run.R, resolution: run.resolution, taxonomy: run.taxonomy,
+    pinned: pinnedSlots(run, { poolSafe: true }), profileEffects: true, runAt: run.runAt, db: run.db, rules: run.R, resolution: run.resolution, taxonomy: run.taxonomy,
   });
   const generated = generatedOptions(result);
   const options = generated.map((o) => option(o.id, { ...(isObject(o.effect) ? o.effect : {}), generated: true }, o.validatorOk === false ? (o.blockedBy ?? 'VALIDATION') : null));
@@ -1119,7 +1171,48 @@ function applyRestructureChoice(run, chosen, generated, reason) {
     return;
   }
   const picked = generated.find((o) => o.id === chosen.id);
-  if (picked) adoptPrescription(run, picked.prescription, reason, 'progression.restructure');
+  if (!picked) return;
+  takeOptionEffects(run, picked, reason, 'progression.restructure.profile');
+  adoptPrescription(run, picked.prescription, reason, 'progression.restructure');
+}
+
+// The profile fields a priced generator option changes ([GEN 2.12]; DESIGN.md 5.3, an option's `change`).
+const OPTION_PROFILE_FIELDS = Object.freeze(['exercisesPerSession', 'sessionCapMin', 'supersets']);
+
+// The profile side of a generator option the run takes (DESIGN.md 4.15 GeneratorApi, asked with `profileEffects`): the
+// priced fields of `effect.profile`, where a new cap drops an accepted CAP_OVERRIDE (C5), and the decisions of
+// `effect.decisions` that the option's layout relies on, accepted as the user may at build (11.3 step 6, section 9),
+// in one PROFILE_UPDATE item; a decision the profile already holds keeps its record. The preview lists both with the
+// option, so the user takes them with it. No option overrides the cap: a CAP_OVERRIDE among the decisions is not
+// recorded ([PRO 2.22] step 5, "never overridden").
+function takeOptionEffects(run, picked, reason, rule) {
+  const effect = isObject(picked?.effect) ? picked.effect : {};
+  const change = isObject(effect.profile) ? effect.profile : {};
+  const fields = OPTION_PROFILE_FIELDS.filter((k) => Object.hasOwn(change, k));
+  const decisions = arrayOf(effect.decisions).filter((d) => isObject(d) && typeof d.code === 'string' && d.code !== 'CAP_OVERRIDE');
+  if (fields.length === 0 && decisions.length === 0) return;
+  const before = run.plan.profile;
+  const profile = structuredClone(before);
+  for (const k of fields) profile[k] = structuredClone(change[k]);
+  const same = (a, b) => a?.code === b.code && canonicalJson(a?.scope ?? {}) === canonicalJson(b.scope ?? {});
+  const kept = arrayOf(profile.acceptedDecisions).filter((d) => !(fields.includes('sessionCapMin') && d?.code === 'CAP_OVERRIDE'));
+  const added = decisions.filter((d, i) => decisions.findIndex((x) => same(x, d)) === i && !kept.some((k) => same(k, d)));
+  if (added.length > 0 && !Number.isFinite(parseInstant(run.writeAt))) fail('INPUT_INVALID', 'Recording an accepted decision needs the instant of the run (runAt).');
+  const at = added.length > 0 ? isoDay(dayOf(run.writeAt)) : null;
+  profile.acceptedDecisions = [
+    ...kept,
+    ...added.map((d) => ({ code: d.code, scope: structuredClone(isObject(d.scope) ? d.scope : {}), choice: 'accept', ...(Number.isFinite(d.value) ? { value: d.value } : {}), at })),
+  ];
+  run.plan.profile = withFlags(profile);
+  const changed = changedProfileFields(before, run.plan.profile);
+  if (changed.length === 0) return;
+  run.profileChanged = true;
+  run.changedFields = [...new Set([...run.changedFields, ...changed])].sort();
+  addItem(run, {
+    kind: 'PROFILE_UPDATE', scope: { fields: changed }, paths: [], from: null, to: null,
+    reason: { code: reason.code, params: { ...(reason.params ?? {}), option: picked.id, fields: changed, decisions: [...new Set(added.map((d) => d.code))].sort() } },
+    rule, auto: false,
+  });
 }
 
 // KEEP_AS_IS [PRO 2.22] step 5: the accepted decisions that relax exactly the failing checks, as the user may at build
@@ -2586,6 +2679,7 @@ function callRestructure(run, x) {
   const result = callGenerator(run, 'restructure', {
     plan: run.plan, profile: x.profile ?? run.plan.profile, head: run.head, reason: x.reason ?? x.kind, kind: x.kind,
     ...(typeof x.option === 'string' ? { option: x.option } : {}), failing: [], pinned: pinnedSlots(run, { poolSafe: x.poolSafe === true }),
+    ...(x.kind !== 'SKIP' ? { profileEffects: true } : {}),
     ...(Number.isInteger(x.days) ? { days: x.days } : {}), ...(typeof x.trackId === 'string' ? { trackId: x.trackId } : {}),
     runAt: run.runAt, db: run.db, rules: run.R, resolution: run.resolution, taxonomy: run.taxonomy,
   });
@@ -3080,6 +3174,7 @@ function generatorOption(run, p, chosen, reason) {
     run.suggestions.push({ code: 'OPTION_BLOCKED', params: { proposalId: p.proposalId, option: chosen.id, blockedBy: 'NO_FITTING_RESTRUCTURE' } });
     return;
   }
+  if (p.kind !== 'SKIP') takeOptionEffects(run, picked, reason, `progression.${p.kind.toLowerCase()}.profile`);
   adoptPrescription(run, picked.prescription, reason, `progression.${p.kind.toLowerCase()}`);
 }
 

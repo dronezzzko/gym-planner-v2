@@ -1,0 +1,730 @@
+// Shared harness for the build-plan end-to-end tests (docs/DESIGN.md 13.3): it drives the real CLI against the local
+// fake Hevy API, and builds the request bodies a build must send from the design alone (7.4 body builder, 6c plan
+// file, 8.5 warm-ups, 10.1 to 10.3 notes, progression 2.2 top of the range). The expected bodies are computed from the
+// staged plan's prescription and the database entries; no engine module is imported, so the engine is never checked
+// against itself. Run directly, this file tests its own oracle against the design's worked examples.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { createFakeClock, startFakeHevy } from '../fake-hevy/server.mjs';
+import { runCli } from '../helpers/run-cli.mjs';
+import { makeTempState, REPO_ROOT } from '../helpers/temp-state.mjs';
+
+export const readRepoJson = (relPath) => JSON.parse(readFileSync(path.join(REPO_ROOT, relPath), 'utf8'));
+
+export const EXPECTED = readRepoJson('test/fixtures/engine/e2e-build-expected.json');
+export const PROFILES = readRepoJson('test/fixtures/engine/e2e-build-profiles.json');
+export const BUILD_START = '2026-11-26T09:00:00Z';
+export const HOUR_MS = 3_600_000;
+
+const NOTE = EXPECTED.exerciseNote;
+const SUPPORTED_TYPES = new Set([
+  'weight_reps', 'reps_only', 'bodyweight_weighted', 'bodyweight_assisted', 'duration', 'weight_duration',
+  'short_distance_weight',
+]);
+const LOADED_TYPES = new Set(['weight_reps', 'bodyweight_weighted', 'bodyweight_assisted', 'weight_duration', 'short_distance_weight']);
+const LEVELS = [0, 1, 2, 3];
+
+class OracleUnsupported extends Error {}
+
+function unsupported(what) {
+  throw new OracleUnsupported(`the test oracle does not model ${what}; choose a profile without it`);
+}
+
+function fill(template, values) {
+  return template.replace(/\{(\w+)\}/g, (_, name) => {
+    if (!Object.hasOwn(values, name)) throw new Error(`oracle: no value for {${name}} in "${template}"`);
+    return String(values[name]);
+  });
+}
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function mergePatch(target, patch) {
+  for (const [key, value] of Object.entries(patch)) {
+    target[key] = isPlainObject(value) && isPlainObject(target[key]) ? mergePatch(target[key], value) : structuredClone(value);
+  }
+  return target;
+}
+
+/** A complete profile/1: the fixture's base with a variant and an extra patch merged in. */
+export function makeProfile(variant, patch = {}) {
+  if (!Object.hasOwn(PROFILES.variants, variant)) throw new TypeError(`unknown profile variant ${variant}`);
+  return mergePatch(mergePatch(structuredClone(PROFILES.base), PROFILES.variants[variant]), patch);
+}
+
+/** Note length as DESIGN 10.2 measures it: the UTF-16 length of the NFC text with LF line breaks. */
+export function noteLength(text) {
+  return text.normalize('NFC').length;
+}
+
+/** Hevy's `weight_kg` for a load in hundredths of the display unit (DESIGN 8.4, STR J6). */
+export function cToKg(c, unit) {
+  if (c === null) return null;
+  if (unit === 'kg') return c / 100;
+  if (unit === 'lb') return c / 100 / EXPECTED.lbPerKg.value;
+  throw new TypeError(`unknown unit ${unit}`);
+}
+
+/** Rest as 10.1 writes it: "2 min", "1 min 30 s", "45 s". */
+export function formatRest(sec) {
+  if (sec < 60) return fill(NOTE.restSeconds, { sec });
+  const min = Math.floor(sec / 60);
+  const rest = sec % 60;
+  return rest === 0 ? fill(NOTE.restMinutes, { min }) : fill(NOTE.restMinutesSeconds, { min, sec: rest });
+}
+
+/** The DO line's effort phrase from the RIR target (10.1; level 2 uses the short form). */
+export function effortPhrase(effort, short = false) {
+  const { rirMin, rirMax } = effort;
+  if (rirMin === 0) return NOTE.effortFailure;
+  if (rirMin === 1 && rirMax === 1) return short ? NOTE.effortOneShort : NOTE.effortOne;
+  const rir = rirMin === rirMax ? `${rirMin}` : `${rirMin}-${rirMax}`;
+  return fill(short ? NOTE.effortRangeShort : NOTE.effortRange, { rir });
+}
+
+/** The routine-level note of DESIGN 10.3. */
+export function routineNoteText({ planName, noteVersion, fullBody, warmupSets }) {
+  const n = EXPECTED.routineNote;
+  return [
+    fill(n.title, { planName, noteVersion }),
+    warmupSets ? n.warmupSets : n.warmup,
+    fullBody ? n.missedFullBody : n.missedSplit,
+    n.pain,
+    n.disclaimer,
+  ].join('\n');
+}
+
+function gridValues(grid) {
+  if (grid.kind === 'list') return [...grid.loads].sort((a, b) => a - b);
+  return null;
+}
+
+/** The next grid load strictly above `loadC` (progression 2.2 `up(L, 1)`), or null past the top. */
+export function gridAbove(grid, loadC) {
+  const list = gridValues(grid);
+  if (list !== null) return list.find((v) => v > loadC) ?? null;
+  const next = loadC < grid.base ? grid.base : grid.base + (Math.floor((loadC - grid.base) / grid.step) + 1) * grid.step;
+  return grid.max !== null && grid.max !== undefined && next > grid.max ? null : next;
+}
+
+/** The largest grid load at or below `x` (8.5 `floorG`), or null below the lowest. */
+export function gridFloor(grid, x) {
+  const list = gridValues(grid);
+  if (list !== null) return [...list].reverse().find((v) => v <= x + 1e-9) ?? null;
+  if (x < grid.base - 1e-9) return null;
+  const value = grid.base + Math.floor((x - grid.base) / grid.step + 1e-9) * grid.step;
+  return grid.max !== null && grid.max !== undefined ? Math.min(value, grid.max) : value;
+}
+
+function gridMin(grid) {
+  const list = gridValues(grid);
+  return list !== null ? list[0] : grid.base;
+}
+
+/**
+ * The top of a double track's shown range (progression 2.2 and 2.10; DESIGN 8.1 change 134): an empty load shows
+ * `hi`, a `reps_only` track `[lo, cap]`, a load without a heavier grid load the cap, else max(hi, need) capped.
+ */
+export function topOfRange({ lo, hi, rirMin, loadC, grid, cap, type = 'weight_reps' }) {
+  if (type === 'reps_only') return cap;
+  if (loadC === null) return hi;
+  if (type !== 'weight_reps') unsupported(`the top of the range of a ${type} track with a load`);
+  const harder = gridAbove(grid, loadC);
+  if (harder === null) return cap;
+  const need = Math.ceil((harder * (30 + lo + rirMin) - loadC * (30 + rirMin)) / loadC);
+  return need > cap ? cap : Math.max(hi, need);
+}
+
+/** The database, taxonomy and rules values the oracle reads (data files, never engine code). */
+export function designData() {
+  const manifest = readRepoJson('data/exercises/manifest.json');
+  const entries = new Map();
+  for (const slice of manifest.slices) {
+    for (const entry of readRepoJson(`data/exercises/${slice}.json`).entries) entries.set(entry.id, entry);
+  }
+  return { entries, taxonomy: readRepoJson('data/taxonomy.json') };
+}
+
+/** [TAX T5] inventory: always and household items, the standard and confirmed items at a commercial gym or the listed ones, closed under `implies`, less the excluded ones. */
+export function inventoryOf(profile, taxonomy) {
+  const items = new Map(taxonomy.items.map((item) => [item.id, item]));
+  const eq = profile.equipment;
+  const start = taxonomy.items.filter((i) => i.status === 'always' || i.status === 'household').map((i) => i.id);
+  if (eq.location === 'commercial_gym') start.push(...taxonomy.items.filter((i) => i.status === 'standard').map((i) => i.id), ...eq.confirmed);
+  else start.push(...eq.items);
+  const inventory = new Set();
+  const queue = [...start];
+  while (queue.length > 0) {
+    const id = queue.pop();
+    if (!items.has(id)) throw new TypeError(`unknown taxonomy item ${id}`);
+    if (inventory.has(id)) continue;
+    inventory.add(id);
+    queue.push(...items.get(id).implies);
+  }
+  for (const id of eq.exclude) inventory.delete(id);
+  return inventory;
+}
+
+/**
+ * The oracle's view of one build: the database, the user's inventory and, in Hevy mode, the account's catalog
+ * (`catalog` null in local-only mode, where resolved entries are `available_unverified`, TAX T4).
+ * @param {{profile: object, catalog: object[] | null, design?: ReturnType<typeof designData>}} x
+ */
+export function oracleContext({ profile, catalog, design = designData() }) {
+  if (profile.injuries.length > 0) unsupported('injury cautions and filters');
+  return { ...design, profile, catalog, inventory: inventoryOf(profile, design.taxonomy) };
+}
+
+/** The template an entry resolves to in the account (by id, then by exact title), or null when it is unavailable. */
+export function resolvedTemplate(entry, ctx) {
+  if (entry.status !== 'active' || entry.hevy?.status !== 'resolved') return null;
+  if (ctx.catalog === null) return { id: entry.hevy.templateId, title: entry.hevy.title };
+  const byId = ctx.catalog.find((t) => t.id === entry.hevy.templateId);
+  if (byId) return { id: byId.id, title: byId.title };
+  const byTitle = ctx.catalog.filter((t) => t.title === entry.hevy.title);
+  return byTitle.length === 1 ? { id: byTitle[0].id, title: byTitle[0].title } : null;
+}
+
+/** [GEN 2.2] pool tests 1 to 8 for a profile without injuries. */
+export function inPool(entry, ctx) {
+  const p = ctx.profile;
+  if (!SUPPORTED_TYPES.has(entry.hevy?.type)) return false;
+  if (resolvedTemplate(entry, ctx) === null) return false;
+  if (p.preferences.mustExclude.includes(entry.id) || p.overrides.ban.includes(entry.id)) return false;
+  if (!entry.equipment.requires.every((clause) => clause.some((item) => ctx.inventory.has(item)))) return false;
+  const healthLimited = p.health.flag === true || p.conservative.reasons.includes('minor');
+  if (healthLimited && (entry.skill === 'high' || entry.fatigue === 'high')) return false;
+  if (p.experience.confirmed === 'beginner' && entry.skill === 'high' && !p.preferences.mustInclude.includes(entry.id)) return false;
+  return true;
+}
+
+/** 6a "Swap reasons": a shared primary muscle and no joint region above the entry's. */
+export function noHarsher(target, entry) {
+  if (!target.muscles.primary.some((m) => entry.muscles.primary.includes(m))) return false;
+  const regions = new Set([...Object.keys(entry.joints), ...Object.keys(target.joints)]);
+  return [...regions].every((r) => (target.joints[r] ?? 0) <= (entry.joints[r] ?? 0));
+}
+
+/** The SWAP line of 10.1 for one slot of one session. */
+export function swapLine(slot, session, ctx) {
+  const entry = ctx.entries.get(slot.entryId);
+  const inSession = new Set(session.slots.map((s) => s.entryId));
+  const ok = (id) => {
+    const target = ctx.entries.get(id);
+    return target !== undefined && id !== entry.id && !inSession.has(id) && inPool(target, ctx) && noHarsher(target, entry);
+  };
+  const candidates = entry.swaps.filter((s) => ok(s.entryId));
+  const first = candidates.find((s) => s.reasons.includes('same_stimulus_other_equipment')) ?? candidates[0];
+  const second = candidates.find((s) => s !== first && s.reasons.includes('joint_friendlier')) ?? candidates.find((s) => s !== first);
+  const ids = [first, second].filter(Boolean).map((s) => s.entryId);
+  for (const alt of slot.alternatives ?? []) {
+    if (ids.length >= 2) break;
+    if (!ids.includes(alt) && ok(alt)) ids.push(alt);
+  }
+  if (ids.length === 0) return NOTE.swapNone;
+  return fill(NOTE.swap, { names: ids.map((id) => resolvedTemplate(ctx.entries.get(id), ctx).title).join(' / ') });
+}
+
+function perDumbbell(entry) {
+  return entry.implements === 2 && entry.equipment.class === 'dumbbell' ? NOTE.perDumbbell : '';
+}
+
+function stepText(stepC, unit, entry) {
+  return `${stepC / 100} ${unit}${perDumbbell(entry)}`;
+}
+
+function repsText([lo, hi]) {
+  return lo === hi ? `${lo}` : `${lo}-${hi}`;
+}
+
+/**
+ * The week-one note instruction of STR K3 for a slot: `find_working_weight` whenever the weight is empty, `calibrate`
+ * when confidence is below high; at high confidence the strength module's fit and flags decide, so the draft's
+ * recorded kind is taken there (`draftKind`).
+ */
+function instructionFor(track, entry, draftKind) {
+  if (track.method === 'duration' || entry.hevy.type === 'reps_only') return { kind: draftKind ?? null };
+  if (track.rx.load === null) return { kind: 'find_working_weight' };
+  if (track.confidence !== 'high') return { kind: 'calibrate' };
+  return { kind: draftKind ?? null };
+}
+
+function doLine(slot, track, entry, level, instruction) {
+  const side = entry.unilateral ? NOTE.perSide : '';
+  const rest = formatRest(slot.restSeconds);
+  const [lo, hi] = track.base.repRange ?? [null, null];
+  let extra = '';
+  if (slot.extraRir > 0 && (track.method === 'duration' || track.method === 'carry')) unsupported('the injury reserve phrase');
+  if (instruction.kind === 'find_working_weight' && LOADED_TYPES.has(entry.hevy.type) && track.method !== 'duration') {
+    const values = { mid: Math.floor((lo + hi) / 2), rir: Math.max(1, track.rx.effort.rirMax) };
+    extra = fill(level >= 2 ? NOTE.extraFindWeightShort : NOTE.extraFindWeight, values);
+  }
+  if (track.method === 'duration') return fill(NOTE.doSeconds, { sets: track.rx.sets, seconds: track.rx.durationSec, perSide: side, rest, extra });
+  if (track.method === 'top_backoff' || track.method === 'carry') unsupported(`the ${track.method} DO line`);
+  return fill(NOTE.do, {
+    sets: track.rx.sets,
+    reps: repsText(track.rx.repRange),
+    perSide: side,
+    effort: effortPhrase(track.rx.effort, level >= 2),
+    rest,
+    extra,
+  });
+}
+
+function howLine(slot, entry, level) {
+  if (slot.cautionIds.length > 0) unsupported('HOW cautions');
+  const cues = level >= 1 ? entry.note.cues.slice(0, 2) : entry.note.cues;
+  return fill(NOTE.how, { setup: entry.note.setup, cues: cues.join('. ') });
+}
+
+function progressLine(track, entry, level, instruction) {
+  const load = track.rx.load;
+  if (track.method === 'duration') {
+    if (instruction.kind === 'calibrate') return fill(level >= 2 ? NOTE.progressCalibrateHoldShort : NOTE.progressCalibrateHold, { step: NOTE.holdStepSec });
+    if (entry.durationCapSec !== null && track.rx.durationSec >= entry.durationCapSec) unsupported('a hold at its cap');
+    return fill(NOTE.progressSeconds, { seconds: track.rx.durationSec });
+  }
+  if (instruction.kind === 'calibrate' && entry.hevy.type === 'reps_only') {
+    const [lo, hi] = track.base.repRange;
+    return fill(level >= 2 ? NOTE.progressCalibrateNoStepShort : NOTE.progressCalibrateNoStep, { hi, lo });
+  }
+  if (instruction.kind === 'calibrate') {
+    const step = gridAbove(track.grid, load);
+    if (step === null) unsupported('a calibration line without a heavier load');
+    const text = stepText(step - load, track.unit, entry);
+    const [lo, hi] = track.base.repRange;
+    return fill(level >= 2 ? NOTE.progressCalibrateShort : NOTE.progressCalibrate, { hi, lo, step: text });
+  }
+  const harder = load === null ? null : gridAbove(track.grid, load);
+  const change = load === null ? NOTE.changeSmallest : harder === null ? null : fill(NOTE.changeAdd, { step: stepText(harder - load, track.unit, entry) });
+  if (track.method === 'linear') {
+    if (change === null) unsupported('a linear track without a heavier load');
+    return fill(NOTE.progressLinear, { reps: track.rx.repRange[0], change });
+  }
+  if (track.method !== 'double') unsupported(`the ${track.method} PROGRESS line`);
+  const [lo, top] = track.rx.repRange;
+  if (entry.hevy.type === 'reps_only' || change === null) return fill(NOTE.progressAtTop, { top, change: NOTE.changeHarder });
+  return fill(NOTE.progressDouble, { top, change, lo });
+}
+
+/**
+ * Every managed note of one session as 10.1 and 10.2 render it at a build: the lowest compaction level at which the
+ * note fits the budget, and the STOP line on the first generated note that fits with it (else outside the budget on
+ * the first generated note). `asHeld` names the notes whose merge passes `notes.hardCapChars` on a rebuild (10.2):
+ * each is sent as Hevy holds it and takes the STOP line only when it already carries our intact copy (`hasStop`).
+ * @param {Record<string, {text: string, hasStop: boolean}>} [asHeld] slot key to Hevy's current note
+ * @returns {Map<string, string>} slot key to note text
+ */
+export function sessionNotes(plan, session, ctx, draftLoads = [], asHeld = {}) {
+  const budget = EXPECTED.noteBudgetChars.value;
+  const draftKind = new Map(draftLoads.map((l) => [l.slot, l.instruction?.kind ?? null]));
+  const managed = session.slots.filter((s) => s.managed);
+  const render = new Map();
+  for (const slot of managed) {
+    if (slot.noteMode !== 'generated') unsupported('a user-mode note at a build');
+    const track = plan.prescription.tracks[slot.trackId];
+    const entry = ctx.entries.get(slot.entryId);
+    const instruction = instructionFor(track, entry, draftKind.get(slot.key));
+    const swap = swapLine(slot, session, ctx);
+    render.set(slot.key, (level) => [doLine(slot, track, entry, level, instruction), howLine(slot, entry, level), progressLine(track, entry, level, instruction), swap]);
+  }
+  const fitting = (key, withStop) => {
+    for (const level of LEVELS) {
+      const lines = [...render.get(key)(level), ...(withStop ? [NOTE.stop] : [])];
+      if (noteLength(lines.join('\n')) <= budget) return lines.join('\n');
+    }
+    return null;
+  };
+  const held = (key) => Object.hasOwn(asHeld, key);
+  const stopKey = managed.find((s) => (held(s.key) ? asHeld[s.key].hasStop : fitting(s.key, true) !== null))?.key ?? null;
+  const notes = new Map();
+  for (const slot of managed) {
+    if (held(slot.key)) notes.set(slot.key, asHeld[slot.key].text);
+    else if (slot.key === stopKey) notes.set(slot.key, fitting(slot.key, true));
+    else if (stopKey === null && slot === managed[0]) notes.set(slot.key, [...render.get(slot.key)(3), NOTE.stop].join('\n'));
+    else notes.set(slot.key, fitting(slot.key, false) ?? render.get(slot.key)(3).join('\n'));
+  }
+  return notes;
+}
+
+function setRow(type, weightKg, range, durationSec = null) {
+  const row = { type, weight_kg: weightKg, reps: null, distance_meters: null, duration_seconds: durationSec, custom_metric: null };
+  if (range !== null) row.rep_range = { start: range[0], end: range[1] };
+  return row;
+}
+
+/** The set rows of one slot (7.4, 8.5, GEN 2.7): ramp sets typed `warmup` with `{n, n}`, then the working sets. */
+export function expectedSets(slot, track, entry, profile) {
+  const load = track.rx.load;
+  const factor = profile.equipment.dumbbellConvention === 'pair_total' && entry.implements === 2 ? 2 : 1;
+  const kg = (c) => (c === null ? null : cToKg(c * factor, track.unit));
+  const rows = [];
+  let last;
+  for (const ramp of slot.warmups) {
+    let rampLoad = null;
+    if (load !== null) {
+      rampLoad = Math.min(gridFloor(track.grid, (load * ramp.loadPct) / 100) ?? gridMin(track.grid), load);
+      if (rampLoad === load || rampLoad === last) continue;
+      last = rampLoad;
+    }
+    rows.push(setRow('warmup', kg(rampLoad), [ramp.reps, ramp.reps]));
+  }
+  if (track.method === 'duration') {
+    for (let i = 0; i < track.rx.sets; i += 1) rows.push(setRow('normal', kg(load), null, track.rx.durationSec));
+    return rows;
+  }
+  if (track.method !== 'double' && track.method !== 'linear') unsupported(`${track.method} set rows`);
+  for (let i = 0; i < track.rx.sets; i += 1) rows.push(setRow('normal', kg(load), track.rx.repRange));
+  return rows;
+}
+
+/**
+ * The routine body DESIGN 7.4 sends for one session of a build, from the plan file (6c).
+ * @param {object} plan the staged or committed plan/1
+ * @param {string} sessionKey
+ * @param {object} ctx `oracleContext`
+ * @param {{folderId: number | null, draftLoads?: object[], asHeld?: Record<string, {text: string, hasStop: boolean}>}} x
+ */
+export function expectedRoutineBody(plan, sessionKey, ctx, { folderId, draftLoads = [], asHeld = {} }) {
+  const session = plan.prescription.sessions.find((s) => s.key === sessionKey);
+  const notes = sessionNotes(plan, session, ctx, draftLoads, asHeld);
+  const groups = new Map();
+  const fullBody = plan.prescription.sessions.filter((s) => s.status === 'active').every((s) => s.kind === 'FB');
+  const routineNote = [
+    routineNoteText({ planName: plan.name, noteVersion: plan.header.noteVersion, fullBody, warmupSets: plan.profile.warmupSets }),
+    ...session.userRoutineLines,
+  ].join('\n');
+  return {
+    routine: {
+      title: session.title,
+      folder_id: folderId,
+      notes: routineNote,
+      exercises: session.slots.filter((s) => s.managed).map((slot) => {
+        const entry = ctx.entries.get(slot.entryId);
+        const track = plan.prescription.tracks[slot.trackId];
+        if (slot.supersetGroup !== null && !groups.has(slot.supersetGroup)) groups.set(slot.supersetGroup, groups.size);
+        return {
+          exercise_template_id: resolvedTemplate(entry, ctx).id,
+          superset_id: slot.supersetGroup === null ? null : groups.get(slot.supersetGroup),
+          rest_seconds: slot.restSeconds,
+          notes: notes.get(slot.key),
+          sets: expectedSets(slot, track, entry, plan.profile),
+        };
+      }),
+    },
+  };
+}
+
+/** `buildFolderBody` (7.4). */
+export function expectedFolderBody(title) {
+  return { routine_folder: { title } };
+}
+
+/**
+ * The independent checks of the stored prescription that the expected bodies rely on (progression 2.2 and 2.3,
+ * GEN 2.7 and 2.10): each double track's shown range is [lo, top(load)], every rest is on Hevy's picker grid, superset
+ * members are adjacent with the first at 0 s, and the slot's template is the one its entry resolves to.
+ * @returns {string[]} the problems found
+ */
+export function prescriptionProblems(plan, ctx) {
+  const problems = [];
+  const restGrid = (s) => s === 0 || (s >= 5 && s <= 120 && s % 5 === 0) || (s >= 135 && s <= 300 && s % 15 === 0);
+  for (const [trackId, track] of Object.entries(plan.prescription.tracks)) {
+    const entry = ctx.entries.get(track.entryId);
+    if (track.method === 'double') {
+      const [lo, hi] = track.base.repRange;
+      const top = topOfRange({ lo, hi, rirMin: track.rx.effort.rirMin, loadC: track.rx.load, grid: track.grid, cap: entry.repsCap, type: entry.hevy.type });
+      if (track.rx.repRange[0] !== lo || track.rx.repRange[1] !== top) {
+        problems.push(`${trackId}: shown range ${track.rx.repRange.join('-')}, the design gives ${lo}-${top}`);
+      }
+    }
+    if (track.method === 'linear' && track.rx.repRange[0] !== track.rx.repRange[1]) problems.push(`${trackId}: a linear range must be [R, R]`);
+    if (track.rx.load !== null && gridFloor(track.grid, track.rx.load) !== track.rx.load) problems.push(`${trackId}: load ${track.rx.load} is off its grid`);
+  }
+  for (const session of plan.prescription.sessions) {
+    const expectedTitle = `${session.key} - ${EXPECTED.sessionKindLabels[session.kind]}`;
+    if (session.title !== expectedTitle) problems.push(`${session.key}: title "${session.title}", 8.15 gives "${expectedTitle}"`);
+    session.slots.forEach((slot, i) => {
+      if (slot.key !== `${session.key}${i}`) problems.push(`${slot.key}: a build numbers slots by position`);
+      if (!restGrid(slot.restSeconds)) problems.push(`${slot.key}: rest ${slot.restSeconds} s is off Hevy's picker grid`);
+      const resolved = resolvedTemplate(ctx.entries.get(slot.entryId), ctx);
+      if (resolved === null || resolved.id !== slot.templateId) problems.push(`${slot.key}: template ${slot.templateId} is not the resolved template of ${slot.entryId}`);
+      if (slot.supersetGroup !== null) {
+        const members = session.slots.filter((s) => s.supersetGroup === slot.supersetGroup);
+        const first = session.slots.indexOf(members[0]);
+        if (members.length !== 2 || session.slots[first + 1] !== members[1]) problems.push(`${slot.key}: superset members must be two adjacent slots`);
+        if (members[0] === slot && slot.restSeconds !== 0) problems.push(`${slot.key}: the first superset member rests 0 s`);
+      }
+    });
+  }
+  return problems;
+}
+
+/**
+ * The requests a build's `apply --confirm` sends, in order (7.5 step 7: the folder, then one routine POST per active
+ * session in session order), as `writeplan.json` lists them (`folderId` null, each routine POST with its fill, 5.3) or
+ * as Hevy receives them (`folderId` the id the folder POST returned, no fills).
+ */
+export function expectedBuildRequests(plan, ctx, { folderId = null, draftLoads = [], withFills = folderId === null } = {}) {
+  const sessions = plan.prescription.sessions.filter((s) => s.status === 'active');
+  return [
+    { method: 'POST', path: '/v1/routine_folders', body: expectedFolderBody(plan.name) },
+    ...sessions.map((s) => ({
+      method: 'POST',
+      path: '/v1/routines',
+      body: expectedRoutineBody(plan, s.key, ctx, { folderId, draftLoads }),
+      ...(withFills ? { fills: [EXPECTED.writePlanFill.folderId] } : {}),
+    })),
+  ];
+}
+
+/** Every POST and PUT the fake received, in order, as `{method, path, body}`. */
+export function writesOf(requests) {
+  return requests.filter((r) => r.method !== 'GET').map((r) => ({ method: r.method, path: r.path, body: r.body }));
+}
+
+/** The requests the fake received after `mark` (an index into `fake.requests`). */
+export function requestsSince(fake, mark) {
+  return fake.requests.slice(mark);
+}
+
+/** The fake's folder ids and routine ids by title, read from its snapshot (the account as Hevy holds it). */
+export function accountObjects(fake) {
+  const snap = fake.control.snapshot();
+  return { folders: snap.folders, routines: snap.routines };
+}
+
+/** DESIGN 4.1 `canonicalJson`: keys sorted recursively by code units, no whitespace. */
+export function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map((v) => (v === undefined ? 'null' : canonicalJson(v))).join(',')}]`;
+  if (value !== null && typeof value === 'object') {
+    const keys = Object.keys(value).filter((k) => value[k] !== undefined).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(Object.is(value, -0) ? 0 : value);
+}
+
+/** DESIGN 4.1 `contentHash`. */
+export function contentHash(value) {
+  return `sha256:${createHash('sha256').update(canonicalJson(value), 'utf8').digest('hex')}`;
+}
+
+/** The stdout of every run and every file of the state folder, for the key check of 7.7. */
+export function leaksOf(runs, state, key) {
+  const found = runs.filter((r) => r.stdout.includes(key) || r.stderr.includes(key)).map((r) => r.args.join(' '));
+  for (const file of state.listFiles()) {
+    if (file.startsWith('.secrets/')) continue;
+    if (readFileSync(state.resolve(file)).toString('utf8').includes(key)) found.push(file);
+  }
+  return found;
+}
+
+/**
+ * A build harness: a fresh fake (synthetic seed, manual clock), a temporary state folder, and `cli(args)` running the
+ * CLI the way the skill does, with the engine's clock set to the fake's (DESIGN 4.19 `GYM_PLANNER_NOW`).
+ * @param {{seed?: string, start?: string, label?: string, withKey?: boolean, variants?: object}} [opts]
+ */
+export async function openBuild(opts = {}) {
+  const fake = await startFakeHevy({ seed: opts.seed ?? 'empty', clock: createFakeClock(opts.start ?? BUILD_START), variants: opts.variants });
+  const state = makeTempState({ label: opts.label ?? 'e2e-build' });
+  const withKey = opts.withKey ?? true;
+  const runs = [];
+  const cli = async (args, extra = {}) => {
+    const run = await runCli(args, {
+      state,
+      fake,
+      key: withKey ? fake.key : undefined,
+      env: { GYM_PLANNER_NOW: fake.control.clock.now(), ...(extra.env ?? {}) },
+    });
+    runs.push(run);
+    return run;
+  };
+  return {
+    fake,
+    state,
+    cli,
+    runs,
+    async close() {
+      state.cleanup();
+      await fake.close();
+    },
+  };
+}
+
+/** Asserts a CLI run's exit code and `ok`, and returns its `data`; the message carries the document on failure. */
+export function expectOk(run, code = 0) {
+  assert.equal(run.code, code, `${run.args.join(' ')} exited ${run.code}: ${run.stdout.slice(0, 1500)} ${run.stderr.slice(0, 500)}`);
+  assert.equal(run.json?.ok, true, `${run.args.join(' ')}: ${run.stdout.slice(0, 1500)}`);
+  return run.json.data;
+}
+
+/** Asserts a refused CLI run's exit code and error code, and returns the error. */
+export function expectError(run, code, errorCode) {
+  assert.equal(run.json?.ok, false, `${run.args.join(' ')} should fail with ${errorCode}: ${run.stdout.slice(0, 1500)}`);
+  assert.equal(run.json.error.code, errorCode, `${run.args.join(' ')}: ${run.stdout.slice(0, 1500)}`);
+  assert.equal(run.code, code, `${run.args.join(' ')} exited ${run.code}, expected ${code}`);
+  return run.json.error;
+}
+
+/**
+ * The read-first steps of 11.3 (connect, catalog-sync, history-sync, history-summary, each repeated while `continue`
+ * is true), then plan-new and plan-generate with the profile, as the skill runs them.
+ */
+export async function readAndGenerate(h, profile, { localOnly = false } = {}) {
+  const steps = {};
+  steps.doctor = expectOk(await h.cli(['doctor']));
+  if (!localOnly) {
+    steps.connect = expectOk(await h.cli(['connect']));
+    for (const sub of ['catalog-sync', 'history-sync']) {
+      let data;
+      do data = expectOk(await h.cli([sub]));
+      while (data.continue === true);
+      steps[sub] = data;
+    }
+  }
+  steps.summary = expectOk(await h.cli(['history-summary']));
+  h.state.writeInbox('profile.json', profile);
+  steps.planNew = expectOk(await h.cli(['plan-new', '--profile', 'plans/_inbox/profile.json']));
+  steps.generate = expectOk(await h.cli(['plan-generate', '--plan', steps.planNew.planId]));
+  return steps;
+}
+
+/** `plan-preview`, then the run folder it staged (`preview.json`, DESIGN 4.17 `RunFolder`). */
+export async function preview(h, planId, flags = []) {
+  const run = await h.cli(['plan-preview', '--plan', planId, ...flags]);
+  const data = expectOk(run);
+  const folder = data.runId ? h.state.readJson(`plans/${planId}/runs/${data.runId}/preview.json`) : null;
+  return { data, folder, staged: folder?.staged ?? null };
+}
+
+/** The command the preview prints for the confirmed write (5.3), split into CLI arguments. */
+export function applyArgs(planId, runId, token, ...flags) {
+  return ['apply', '--plan', planId, '--run', runId, '--token', token, ...flags];
+}
+
+/**
+ * The build up to a token: read first, plan-new, plan-generate (status `ok` required), plan-preview. `catalog` is
+ * the seed's template list the oracle resolves against (null in local-only mode).
+ */
+export async function stageBuild(h, profile, { catalog, previewFlags = [], localOnly = false } = {}) {
+  const steps = await readAndGenerate(h, profile, { localOnly });
+  assert.equal(steps.generate.status, 'ok', JSON.stringify(steps.generate.validation));
+  const planId = steps.planNew.planId;
+  const p = await preview(h, planId, previewFlags);
+  assert.ok(p.data.token, `plan-preview gave no token: ${JSON.stringify(p.data).slice(0, 800)}`);
+  const ctx = oracleContext({ profile: p.staged.profile, catalog });
+  return { steps, planId, runId: p.data.runId, token: p.data.token, previewData: p.data, runFolder: p.folder, staged: p.staged, ctx };
+}
+
+/**
+ * Where the plan summary the skill explains (5.3, 11.3 step 7) differs from the plan that is saved: each exercise's
+ * working sets, rep range (the track's shown range, 8.16 step 2, which `rep_range` carries), rest and superset group.
+ * @returns {string[]}
+ */
+export function summaryMismatches(summary, plan) {
+  const out = [];
+  for (const s of summary.sessions) {
+    const session = plan.prescription.sessions.find((x) => x.key === s.key);
+    for (const e of s.exercises) {
+      const slot = session.slots.find((x) => x.key === e.slot);
+      const track = plan.prescription.tracks[slot.trackId];
+      const saved = {
+        sets: track.rx.sets,
+        reps: track.method === 'duration' ? `${track.rx.durationSec} s` : repsText(track.rx.repRange),
+        restSec: slot.restSeconds,
+        superset: slot.supersetGroup ?? undefined,
+      };
+      for (const [field, value] of Object.entries(saved)) {
+        if (e[field] !== value) out.push(`${e.slot} ${e.name}: ${field} ${JSON.stringify(e[field])} in the summary, ${JSON.stringify(value)} saved`);
+      }
+    }
+  }
+  return out;
+}
+
+/** The full-body rule of §6 on the plan file: each full-body session holds a knee, hip, push and pull anchor. */
+export function missingAnchors(plan) {
+  const out = [];
+  for (const s of plan.prescription.sessions.filter((x) => x.kind === 'FB')) {
+    const anchors = new Set(s.slots.filter((slot) => slot.origin.slotType === 'anchor').map((slot) => slot.origin.anchor));
+    for (const a of ['knee', 'hip', 'push', 'pull']) if (!anchors.has(a)) out.push(`${s.key}:${a}`);
+  }
+  return out;
+}
+
+const isMain = process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMain) {
+  const ex = EXPECTED.designExamples;
+
+  test('oracle: the 10.1 example note measures 254 characters, 310 with the STOP line', () => {
+    const text = ex.exerciseNoteLines.join('\n');
+    assert.equal(noteLength(text), ex.exerciseNoteLength);
+    assert.equal(noteLength(`${text}\n${NOTE.stop}`), ex.exerciseNoteLengthWithStop);
+    assert.equal(ex.exerciseNoteLines[0], fill(NOTE.do, { sets: 3, reps: '8-12', perSide: '', effort: effortPhrase({ rirMin: 1, rirMax: 2 }), rest: formatRest(120), extra: '' }));
+    assert.equal(ex.exerciseNoteLines[2], fill(NOTE.progressDouble, { top: 12, change: fill(NOTE.changeAdd, { step: '2.5 kg' }), lo: 8 }));
+  });
+
+  test('oracle: the 10.3 routine note for "Full Body 3x" at version 2 measures 251 characters', () => {
+    const text = routineNoteText({ planName: ex.routineNotePlanName, noteVersion: ex.routineNoteVersion, fullBody: true, warmupSets: false });
+    assert.equal(noteLength(text), ex.routineNoteLength);
+    assert.equal(text.split('\n')[0], 'Full Body 3x v2.');
+  });
+
+  test('oracle: rests and effort phrases read as 10.1 writes them', () => {
+    assert.ok(ex.topSetDo.endsWith(` Rest ${formatRest(180)}.`));
+    assert.equal(`Rest ${formatRest(60)}.`, ex.durationDoRest);
+    assert.equal(`Rest ${formatRest(90)}.`, ex.carryDoRest);
+    assert.equal(formatRest(45), '45 s');
+    assert.equal(effortPhrase({ rirMin: 2, rirMax: 3 }), 'stop 2-3 reps before failure');
+    assert.equal(effortPhrase({ rirMin: 1, rirMax: 2 }, true), '1-2 reps short');
+    assert.equal(effortPhrase({ rirMin: 0, rirMax: 2 }), 'last set to failure');
+  });
+
+  test('oracle: top of the range follows progression 2.2 on its worked examples', () => {
+    for (const c of EXPECTED.topOfRangeExamples.cases) {
+      assert.equal(topOfRange({ ...c, type: 'weight_reps' }), c.top, JSON.stringify(c));
+    }
+    assert.equal(topOfRange({ lo: 12, hi: 15, rirMin: 2, loadC: null, grid: null, cap: 30, type: 'reps_only' }), 30);
+    assert.equal(topOfRange({ lo: 8, hi: 12, rirMin: 2, loadC: null, grid: null, cap: 15 }), 12);
+  });
+
+  test('oracle: pound storage is the unrounded quotient by 2.20462 (fixture README: 225 lb)', () => {
+    assert.equal(cToKg(22500, 'lb'), 102.05840462301894);
+    assert.equal(cToKg(6250, 'kg'), 62.5);
+    assert.equal(Math.round(cToKg(17500, 'lb') * EXPECTED.lbPerKg.value * 100) / 100, 175);
+  });
+
+  test('oracle: grids step and floor as progression 2.2 and 8.5 define them', () => {
+    const bar = { kind: 'linear', base: 2000, step: 250, max: null };
+    assert.equal(gridAbove(bar, 6000), 6250);
+    assert.equal(gridAbove(bar, 1000), 2000);
+    assert.equal(gridFloor(bar, 3125), 3000);
+    assert.equal(gridFloor(bar, 1500), null);
+    const dumbbells = { kind: 'list', loads: [500, 1000, 1500] };
+    assert.equal(gridAbove(dumbbells, 1500), null);
+    assert.equal(gridFloor(dumbbells, 1200), 1000);
+  });
+
+  test('oracle: the commercial-gym inventory holds the standard items closed under implies', () => {
+    const design = designData();
+    const inventory = inventoryOf(makeProfile('beginnerFullBodyKg'), design.taxonomy);
+    assert.ok(inventory.has('barbell') && inventory.has('weight_plates') && inventory.has('floor'));
+    assert.ok(!inventory.has('trap_bar'), 'a varies item needs a confirmation');
+    const home = inventoryOf(makeProfile('beginnerFullBodyKg', { equipment: { location: 'home_gym', items: ['dumbbells'] } }), design.taxonomy);
+    assert.ok(home.has('dumbbells') && !home.has('barbell'));
+  });
+
+  test('oracle: an injury profile is outside the modelled domain', () => {
+    const profile = makeProfile('beginnerFullBodyKg', {
+      injuries: [{ region: 'knee', severity: 'moderate', aggravatingTags: [], restrictionTags: [], adviceUnmapped: false, description: 'x', professionalAdvice: null }],
+    });
+    assert.throws(() => oracleContext({ profile, catalog: null }), OracleUnsupported);
+  });
+}

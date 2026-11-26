@@ -889,6 +889,17 @@
       "facts": [],
       "dissent": null
     },
+    "time.alternatingSecPerMetre": {
+      "value": 3,
+      "unit": "s/m",
+      "kind": "engineering",
+      "rationale": "Test fixture: the DESIGN.md 6b default for time.alternatingSecPerMetre.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
     "time.margin": {
       "value": {"minMinutes": 3, "pct": 5},
       "unit": "min, %",

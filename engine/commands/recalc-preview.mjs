@@ -1,0 +1,1612 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadCatalog } from '../catalog/sync.mjs';
+import { loadLinks } from '../catalog/links.mjs';
+import { resolveEntries } from '../catalog/resolve.mjs';
+import { indexTaxonomy, loadSchema } from '../db/load.mjs';
+import { buildRoutineBody } from '../hevy/payload.mjs';
+import { displayLoad, gridFor, kgToC } from '../load/grid.mjs';
+import { buildStrengthInput } from '../load/history.mjs';
+import { startingLoads } from '../load/start.mjs';
+import { normText, noteWritten, userOwnedLabels } from '../notes/merge.mjs';
+import { findPersonal, personalMarkers, phrasesNeeded, validatePhrasebook, withDroppedPhrases } from '../notes/phrasebook.mjs';
+import { placeStopLine, renderExerciseNote, renderRoutineNote } from '../notes/render.mjs';
+import { assembleDraft } from '../plan/assemble.mjs';
+import { buildGeneratorInput, generatePlan } from '../plan/generate.mjs';
+import {
+  analysePool, buildPool, compareKeys, injuryModification, isNoHarsher, noteSwapIds, rankCandidates, selectionKey,
+} from '../plan/select.mjs';
+import { validatePlan } from '../plan/validate.mjs';
+import { renderTrack } from '../progress/overlays.mjs';
+import { asPrescriptionVersion, recalculate } from '../progress/recalculate.mjs';
+import { withholdDecisions } from '../store/apply.mjs';
+import { applyCommand, journalSummary, readJournal } from '../store/journal.mjs';
+import { readPlan } from '../store/plan-store.mjs';
+import { PREVIEW_FILE, planDirOf, runDirOf } from '../store/versions.mjs';
+import { desiredRoutine, planWrites, stageRun } from '../store/writeplan.mjs';
+import { assignKeys } from '../sync/align.mjs';
+import { loadBodyWeights, loadWorkoutCache } from '../sync/cache.mjs';
+import { canonRoutine, writeDiffs } from '../sync/canonical.mjs';
+import { plannedRoutine } from '../sync/match.mjs';
+import { mergeNotes, questionId, rebase, validatorQuestions } from '../sync/reconcile.mjs';
+import { canonicalJson, contentHash } from '../util/canonical.mjs';
+import { EngineError, fail } from '../util/errors.mjs';
+import { readJson, writeJsonAtomic } from '../util/fsx.mjs';
+import { validateJson } from '../util/json-schema.mjs';
+import { inputLabel } from './_context.mjs';
+import { readAccount } from './_hevy.mjs';
+import { LIST_CAPS, capList, warning } from './_output.mjs';
+import { PLAN_PHRASEBOOK_FILE } from './plan-generate.mjs';
+import { readReport, runIdFor } from './recalc-sync.mjs';
+
+/**
+ * `recalc-preview --plan <id> --run <run> --answers plans/_inbox/answers.json [--phrasebook F]` (DESIGN.md 4.19, 5.2,
+ * 5.3 "preview", 11.4 step 6; [SYN 2.4, 2.5]; [PRO 2.16]): the rebase on the answers, `recalculate` with the generator
+ * entry points of 4.15 (`GeneratorApi`, built here on `generatePlan` and `assembleDraft`), the note step (each managed
+ * note's `userOwned` and `written` measured from the routines the sync read, the renders of 10.1, 10.2 and 10.6,
+ * `placeStopLine`, `mergeNotes`), `validatePlan` in mode `recalc`; when C14's `NOTE_AT_CAP` holds routines back, the plan
+ * in its committed form (`withholdDecisions`) validated again with that `held` set; the `validator` and
+ * `injury-check` questions; then `stageRun`, whose token comes only when no question is open. Read-only towards Hevy:
+ * one GET per routine the write plan touches, to see whether it changed since the sync. A routine that did is staged
+ * with the sync's state as its pre-write state, so `apply` skips it (`changed-during-run`) and the next run reconciles
+ * it (warning `ROUTINE_CHANGED_SINCE_SYNC`).
+ *
+ * `data` is 5.3's preview: `{runId, token?, mode, kind, changes, notes, proposals, questions, writes, retire, warnings,
+ * validation, command?, notesOutdated}`, or with an open journal `{runId, kind: "none", pendingApply}` and nothing
+ * written. Kind `none` (no token, no run record) when nothing changes; its `proposals` still list a due `REENTRY`.
+ * Errors: PLAN_NOT_FOUND, RUN_NOT_FOUND, INPUT_* (the answers or phrasebook), RUN_SUPERSEDED (exit 5: an apply
+ * moved the head since the sync), VALIDATION_FAILED (exit 1, `details.findings`), the loaders' and Hevy's codes.
+ * @param {{plan: string, run: string, answers: string, phrasebook?: string}} flags
+ * @param {import('./_context.mjs').CommandContext} ctx
+ */
+export async function run(flags, ctx) {
+  const { paths } = ctx;
+  const planId = flags.plan;
+  const runId = flags.run;
+  const head = readPlan(paths, planId);
+  const journal = readJournal(paths, planId);
+  if (journal !== null) return pendingResult(head, runId, journal);
+  const report = readReport(paths, planId, runId);
+  if (report.head.contentHash !== head.header.contentHash || runIdFor(head) !== runId) {
+    fail('RUN_SUPERSEDED', `The plan changed since ${runId} was synced, so this preview would be out of date. Run recalc-sync --plan ${planId} again.`, { planId, runId }, 5);
+  }
+  const answersFile = ctx.input(flags.answers);
+  const answers = ctx.readInput(flags.answers, { schema: 'answers' });
+  if (answers.planId !== planId || answers.runId !== runId) {
+    fail('INPUT_INVALID', `${inputLabel(paths, answersFile)} answers ${answers.planId} ${answers.runId}, not ${planId} ${runId}; write the answers of this run.`, { file: inputLabel(paths, answersFile), planId: answers.planId, runId: answers.runId });
+  }
+  const I = runInputs(ctx, head);
+  checkProfileChanges(head, answers, inputLabel(paths, answersFile), I.R);
+  const givenPhrasebook = typeof flags.phrasebook === 'string' ? ctx.readInput(flags.phrasebook, { schema: 'phrasebook' }) : null;
+  if (givenPhrasebook !== null) I.phrasebook = givenPhrasebook;
+  const runAt = ctx.nowIso();
+  const chosen = chosenAnswers(answers);
+  const earlier = runQuestions(paths, planId, runId);
+  const rebased = rebase(head, report, answers);
+  const strength = strengthInputs(ctx, I, head);
+  const account = I.local ? undefined : { isPro: I.account?.isPro === true, otherRoutines: otherRoutineCount(head, report) };
+  const candidate0 = recalculate({
+    plan: head,
+    rebased,
+    checkin: isObject(answers.checkin) ? answers.checkin : {},
+    profileChanges: isObject(answers.profileChanges) ? answers.profileChanges : {},
+    decisions: isObject(answers.decisions) ? answers.decisions : {},
+    answered: answeredQuestions(earlier, chosen),
+    answers: chosen,
+    freeText: isObject(answers.freeText) ? answers.freeText : {},
+    requests: Array.isArray(answers.requests) ? answers.requests : [],
+    bodyWeight: latestBodyWeight(strength.bodyWeights),
+    runAt,
+    db: I.db,
+    rules: I.R,
+    taxonomy: I.taxonomy,
+    resolution: I.resolution,
+    strength,
+    ...(account ? { account } : {}),
+    phrasebook: I.phrasebook,
+    ...(I.catalog ? { catalog: I.catalog } : {}),
+    pushed: head.runtime?.pushed ?? {},
+    generator: generatorApi(I, strength),
+  });
+  if (givenPhrasebook !== null) checkPhrasebook(givenPhrasebook, candidate0.plan, I, inputLabel(paths, ctx.input(flags.phrasebook)));
+  if (candidate0.kind === 'none') {
+    dropStalePreview(paths, planId, runId);
+    return noneResult(head, runId, candidate0, I);
+  }
+
+  const refreshNotes = answers.requests?.some?.((r) => r?.kind === 'REFRESH_NOTES') === true
+    || (typeof answers.profileChanges?.language === 'string' && answers.profileChanges.language !== head.profile?.language);
+  const fresh = I.local ? { changedSince: [] } : await freshReads(ctx, head, report);
+  let candidate = candidate0;
+  let staged = structuredClone(candidate.plan);
+  let step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc' });
+  if (step.noteModes.length > 0) {
+    staged = withNoteModes(staged, step.noteModes);
+    step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc' });
+  }
+  const changedNotes = sessionsWithNewNotes(staged, step, report, rebased, I);
+  if (candidate.kind === 'state' && changedNotes.length > 0) {
+    candidate = asPrescriptionVersion({ ...candidate, plan: staged });
+    staged = candidate.plan;
+  }
+  let routines = routinesAfterMerge(rebased.routines, step.merged);
+  const writesNow = (held) => planWrites(head, staged, fresh.deleted ?? [], { mode: I.mode, rules: I.R, resolution: I.resolution, isPro: I.account?.isPro, held, routines, changed: payloadChanges(staged, head, step, report, I) });
+  let entries = writesNow([]);
+  const unexplainedWritten = unexplainedSessions(report).filter((s) => entries.some((e) => e.session === s && e.kind !== 'retire'));
+  if (unexplainedWritten.length > 0) {
+    step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc', writes: unexplainedWritten });
+    routines = routinesAfterMerge(rebased.routines, step.merged);
+    entries = writesNow([]);
+  }
+  const retiredCount = retiredCountOf(head, staged, entries, report);
+  const vbase = { I, head, userOwned: step.userOwned, written: step.written, refreshNotes, retiredCount, runAt, mode: 'recalc' };
+  const first = validatePlan(staged, validationContext(staged, vbase));
+  const held = [...new Set(first.findings.filter((f) => f.code === 'NOTE_AT_CAP' && typeof f.scope?.session === 'string').map((f) => f.scope.session))].sort();
+  let heldTracks = [];
+  let result = first;
+  if (held.length > 0) {
+    const withheld = withholdDecisions(staged, head, {
+      sessions: held,
+      runId,
+      db: I.db,
+      rules: I.R,
+      resolution: I.resolution,
+      taxonomy: I.taxonomy,
+      phrasebook: I.phrasebook,
+      ...(I.local ? {} : { account: { isPro: I.account?.isPro === true } }),
+      ...(I.catalog ? { catalog: I.catalog } : {}),
+      runAt,
+      adoptedSlots: rebased.adoptedSlots,
+      pinned: rebased.pinned,
+    });
+    staged = withheld.plan;
+    heldTracks = withheld.tracks;
+    result = validatePlan(staged, validationContext(staged, { ...vbase, held }));
+  }
+  const vQuestions = validatorQuestions(staged, report, rebased, first.findings, { profileChanges: answers.profileChanges ?? {} });
+  try {
+    failUncovered(result, vQuestions);
+  } catch (error) {
+    dropStalePreview(paths, planId, runId);
+    throw error;
+  }
+  const questions = [...step.questions, ...vQuestions, ...candidate.questions.map(progressionQuestion)];
+  staged.validation = result.passed === true && questions.length === 0 ? result.stamp : null;
+  entries = writesNow(held);
+  const reads = await writeTargetReads(ctx, head, report, entries, fresh, I.local);
+  copyInputs(paths, planId, runId, answers, I.phrasebook);
+  keepRunQuestions(paths, planId, runId, earlier, vQuestions);
+  const staging = stageRun(paths, {
+    planId,
+    runId,
+    createdAt: runAt,
+    source: 'recalc',
+    kind: candidate.kind,
+    mode: I.mode,
+    head,
+    staged,
+    rules: I.R,
+    sessions: step.sessions,
+    reads,
+    deleted: fresh.deleted ?? [],
+    entries,
+    held,
+    routines,
+    adoptedSlots: rebased.adoptedSlots,
+    db: I.db,
+    taxonomy: I.taxonomy,
+    resolution: I.resolution,
+    phrasebook: step.phrasebook ?? null,
+    userOwned: step.userOwned,
+    written: step.written,
+    account: I.local ? null : { isPro: I.account?.isPro === true },
+    retiredCount,
+    refreshNotes,
+    questions,
+  });
+  const warnings = [...step.warnings, ...heldWarnings(first.findings, staged, I), ...changedSinceWarnings(fresh.changedSince)];
+  return previewResult({
+    staging, staged, head, I, step, candidate, entries, held, heldTracks, questions, result, warnings, notesOutdated: step.notesOutdated, recalc: true,
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Inputs shared with rollback-preview
+
+/**
+ * The current inputs of a preview, loaded as `apply` loads them for its re-check (DESIGN.md 4.14 `applyRun`), so the
+ * stamp the preview writes is the one `apply` recomputes: the taxonomy, database and rules; the catalog (none for a
+ * local-only plan) and the user's links; the resolution; the plan's stored phrasebook; the cached account.
+ * @param {import('./_context.mjs').CommandContext} ctx
+ * @param {object} head
+ * @returns {object}
+ */
+export function runInputs(ctx, head) {
+  const local = head.hevy?.mode === 'local-only';
+  const taxonomy = ctx.taxonomy();
+  const db = ctx.database();
+  const R = ctx.rules();
+  const catalog = local ? null : loadCatalog(ctx.paths);
+  const links = loadLinks(ctx.paths);
+  const resolution = resolveEntries(db, catalog, links, taxonomy);
+  const account = local ? null : readAccount(ctx.paths);
+  return { local, mode: local ? 'local-only' : 'hevy', taxonomy, db, R, catalog, links, resolution, account, phrasebook: storedPhrasebook(ctx.paths, head.planId) };
+}
+
+/**
+ * The validator context of a preview (DESIGN.md 4.12), built exactly as `apply` rebuilds it from the run folder.
+ * @param {object} staged
+ * @param {{I: object, head: object, userOwned: object, written: object, refreshNotes: boolean, retiredCount: number
+ *   | null, runAt: string, mode: 'recalc' | 'rollback', held?: string[]}} x
+ * @returns {object}
+ */
+export function validationContext(staged, x) {
+  const { I } = x;
+  const v = {
+    profile: staged.profile,
+    db: I.db,
+    rules: I.R,
+    taxonomy: I.taxonomy,
+    resolution: I.resolution,
+    phrasebook: I.phrasebook ?? null,
+    mode: x.mode,
+    runAt: x.runAt,
+    links: I.links,
+    pushed: x.head?.runtime?.pushed ?? {},
+    written: x.written,
+    userOwned: x.userOwned,
+  };
+  if (I.catalog) v.catalog = I.catalog;
+  if (!I.local && isObject(I.account)) v.account = { isPro: I.account.isPro === true };
+  if (Number.isInteger(x.retiredCount)) v.retiredCount = x.retiredCount;
+  if (Array.isArray(x.held) && x.held.length > 0) v.held = [...x.held].sort();
+  if (x.refreshNotes === true) v.refreshNotes = true;
+  return v;
+}
+
+function storedPhrasebook(paths, planId) {
+  try {
+    return readJson(path.join(planDirOf(paths, planId), PLAN_PHRASEBOOK_FILE));
+  } catch (error) {
+    if (error instanceof EngineError && error.code === 'INPUT_NOT_FOUND') return null;
+    throw error;
+  }
+}
+
+function strengthInputs(ctx, I, head) {
+  let history = null;
+  try {
+    const stored = readJson(path.join(ctx.paths.cache, 'hevy', 'history-summary.json'));
+    if (isObject(stored) && isObject(stored.experience)) history = stored;
+  } catch (error) {
+    if (!(error instanceof EngineError)) throw error;
+  }
+  return {
+    account: readAccount(ctx.paths),
+    cache: loadWorkoutCache(ctx.paths),
+    bodyWeights: loadBodyWeights(ctx.paths),
+    catalog: I.catalog,
+    history,
+    links: I.links,
+    overrides: isObject(head.profile?.strengthOverrides) ? head.profile.strengthOverrides : undefined,
+    taxonomy: I.taxonomy,
+  };
+}
+
+function latestBodyWeight(file) {
+  const last = Array.isArray(file?.entries) ? file.entries.at(-1) : null;
+  return isObject(last) && typeof last.date === 'string' && Number.isFinite(last.weightKg) ? { date: last.date, weightKg: last.weightKg } : null;
+}
+
+// 5.2: `profileChanges.equipment.grids` answers are checked as plan-new checks them, and the merged profile against
+// its schema, so a malformed check-in answer is an input error the skill fixes where it wrote it.
+function checkProfileChanges(head, answers, label, R) {
+  const changes = isObject(answers.profileChanges) ? answers.profileChanges : {};
+  const errors = validateJson(loadSchema('profile'), { ...head.profile, ...changes }, { rootPath: 'profileChanges' })
+    .filter((e) => Object.keys(changes).some((k) => e.path === `profileChanges.${k}` || e.path.startsWith(`profileChanges.${k}.`) || e.path.startsWith(`profileChanges.${k}[`)));
+  const grids = changes.equipment?.grids;
+  if (isObject(grids)) {
+    for (const [cls, answer] of Object.entries(grids)) {
+      if (!isObject(answer)) continue;
+      try {
+        gridFor(cls, answer.unit, grids, R);
+      } catch (error) {
+        if (!(error instanceof RangeError) && !(error instanceof EngineError && error.code === 'GRID_INVALID')) throw error;
+        errors.push({ path: `profileChanges.equipment.grids.${cls}`, message: error.message });
+      }
+    }
+  }
+  if (errors.length === 0) return;
+  fail('INPUT_SCHEMA', `${label} does not match its format (answers.schema.json): ${errors[0].path} ${errors[0].message}${errors.length > 1 ? ` (and ${errors.length - 1} more)` : ''}.`, {
+    file: label, schema: 'answers', count: errors.length, errors: errors.slice(0, LIST_CAPS.errors),
+  });
+}
+
+function checkPhrasebook(pb, plan, I, label) {
+  const requests = phrasesNeeded({ prescription: plan.prescription, profile: plan.profile }, I.db, null);
+  const problems = validatePhrasebook(pb, requests, { R: I.R, profile: plan.profile, taxonomy: I.taxonomy });
+  if (problems.length === 0) return;
+  const personal = problems.find((p) => p.code === 'PHRASE_PERSONAL');
+  const first = personal ?? problems[0];
+  fail(personal ? 'PHRASE_PERSONAL' : 'INPUT_INVALID', `${label}: ${first.message ?? first.code}`, {
+    file: label, count: problems.length, problems: problems.slice(0, LIST_CAPS.errors).map((p) => ({ code: p.code, key: p.key ?? p.phraseKey ?? null, message: p.message ?? null })),
+  });
+}
+
+function chosenAnswers(answers) {
+  const out = { ...(isObject(answers.reconcile) ? answers.reconcile : {}), ...(isObject(answers.answers) ? answers.answers : {}) };
+  for (const [k, v] of Object.entries(isObject(answers.decisions) ? answers.decisions : {})) {
+    if (!k.startsWith('q-')) continue;
+    if (typeof v === 'string') out[k] = v;
+    else if (isObject(v) && typeof v.option === 'string') out[k] = v.option;
+  }
+  return out;
+}
+
+// The `validator` and `injury-check` questions this run's previews raised (4.15 `answered`): the last preview's open
+// ones, and every one an earlier preview of the run raised, kept in `runs/<run>/questions.json`, so a question stays
+// answered when the preview runs again after the one that applied its answer (its own run record lists no open
+// question). A run's questions keep their ids: they are built from the sync's state, which the run never changes.
+function runQuestions(paths, planId, runId) {
+  const dir = runDirOf(paths, planId, runId);
+  const byId = new Map();
+  for (const file of [RUN_QUESTIONS_FILE, PREVIEW_FILE]) {
+    let doc = null;
+    try {
+      doc = readJson(path.join(dir, file));
+    } catch (error) {
+      if (!(error instanceof EngineError)) throw error;
+    }
+    if (file === PREVIEW_FILE && doc?.source !== 'recalc') continue;
+    for (const q of listOf(doc?.questions)) if (isAnswerable(q)) byId.set(q.id, q);
+  }
+  return [...byId.values()];
+}
+
+function keepRunQuestions(paths, planId, runId, earlier, raised) {
+  const byId = new Map(earlier.map((q) => [q.id, q]));
+  for (const q of raised) if (isAnswerable(q)) byId.set(q.id, q);
+  writeJsonAtomic(path.join(runDirOf(paths, planId, runId), RUN_QUESTIONS_FILE), { schema: 'run-questions/1', questions: [...byId.values()] });
+}
+
+function isAnswerable(q) {
+  return isObject(q) && typeof q.id === 'string' && (q.kind === 'validator' || q.kind === 'injury-check');
+}
+
+// 4.15 `answered`: the run's `validator` and `injury-check` questions that the answers file answers, each with the
+// option it gives.
+function answeredQuestions(earlier, chosen) {
+  const out = [];
+  for (const q of listOf(earlier)) {
+    if (!isObject(q) || (q.kind !== 'validator' && q.kind !== 'injury-check')) continue;
+    const option = chosen[q.id];
+    if (typeof option === 'string' && (q.options ?? []).some((o) => o?.id === option)) out.push({ question: q, option });
+  }
+  return out;
+}
+
+function otherRoutineCount(head, report) {
+  if (!Array.isArray(report.accountRoutineIds)) return 0;
+  const bound = new Set(activeSessions(head).map((s) => head.hevy?.bindings?.[s.key]?.routineId).filter((id) => typeof id === 'string'));
+  return report.accountRoutineIds.filter((id) => !bound.has(id)).length;
+}
+
+// C20's count (DESIGN.md 4.12 `retiredCount`): the account's routines that hold no active session of this plan after
+// the write (other plans', the user's own, and this plan's retired routines the write plan does not reuse).
+export function retiredCountOf(head, staged, entries, report) {
+  if (!Array.isArray(report?.accountRoutineIds)) return null;
+  const after = new Set();
+  const retiring = new Set(entries.filter((e) => e.kind === 'retire').map((e) => e.routineId));
+  for (const s of activeSessions(staged)) {
+    const taken = entries.find((e) => e.session === s.key && (e.kind === 'unretire' || e.kind === 'reuse'));
+    const bound = head.hevy?.bindings?.[s.key];
+    if (taken && typeof taken.routineId === 'string') after.add(taken.routineId);
+    else if (bound?.status === 'active' && typeof bound.routineId === 'string' && !retiring.has(bound.routineId)) after.add(bound.routineId);
+  }
+  return report.accountRoutineIds.filter((id) => !after.has(id)).length;
+}
+
+// The run's last preview is the one whose token works: one that stages nothing removes an earlier run record of the
+// same run, so its token cannot apply a plan the latest preview no longer proposes.
+function dropStalePreview(paths, planId, runId) {
+  fs.rmSync(path.join(runDirOf(paths, planId, runId), PREVIEW_FILE), { force: true });
+}
+
+function copyInputs(paths, planId, runId, answers, phrasebook) {
+  writeJsonAtomic(path.join(runDirOf(paths, planId, runId), 'answers.json'), answers);
+  writeRunPhrasebook(paths, planId, runId, phrasebook);
+}
+
+/**
+ * Keeps in the run folder the phrasebook the staged plan was validated and stamped with (`--phrasebook`'s, else the
+ * plan's stored one), for `apply` to re-validate with and commit beside `plan.json`: a preview changes nothing outside
+ * its run folder (5.2). A run staged without one keeps no copy an earlier preview of the same run left.
+ * @param {{plans: string}} paths
+ * @param {string} planId
+ * @param {string} runId
+ * @param {object | null} phrasebook
+ */
+export function writeRunPhrasebook(paths, planId, runId, phrasebook) {
+  const file = path.join(runDirOf(paths, planId, runId), PLAN_PHRASEBOOK_FILE);
+  if (isObject(phrasebook)) writeJsonAtomic(file, phrasebook);
+  else fs.rmSync(file, { force: true });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Fresh state
+
+async function freshReads(ctx, head, report) {
+  const client = ctx.hevy();
+  const reads = {};
+  const deleted = [];
+  const changedSince = [];
+  for (const s of activeSessions(head)) {
+    const b = head.hevy?.bindings?.[s.key];
+    if (!isObject(b) || b.status !== 'active' || typeof b.routineId !== 'string') continue;
+    const got = await client.getRoutine(b.routineId);
+    if (got?.status === 'deleted') {
+      deleted.push(b.routineId);
+      continue;
+    }
+    const synced = (report.routines ?? []).find((r) => r.routineId === b.routineId)?.current ?? null;
+    const now = canonRoutine(got.routine);
+    if (isObject(synced) && sameRoutine(now, synced)) reads[b.routineId] = got.routine;
+    else {
+      if (isObject(synced)) reads[b.routineId] = synced;
+      changedSince.push(s.key);
+    }
+  }
+  return { client, reads, deleted, changedSince };
+}
+
+function sameRoutine(a, b) {
+  return (a.updatedAt ?? null) === (b.updatedAt ?? null) && canonicalJson(stripKeys(a)) === canonicalJson(stripKeys(b));
+}
+
+function stripKeys(r) {
+  return { ...r, exercises: (r.exercises ?? []).map((e) => ({ ...e, trackKey: null })) };
+}
+
+async function writeTargetReads(ctx, head, report, entries, fresh, local) {
+  if (local) return {};
+  const reads = { ...(fresh.reads ?? {}) };
+  const client = fresh.client ?? null;
+  for (const e of entries) {
+    if (e.op !== 'PUT' || typeof e.routineId !== 'string' || isObject(reads[e.routineId])) continue;
+    const got = await (client ?? ctx.hevy()).getRoutine(e.routineId);
+    if (got?.status === 'present') reads[e.routineId] = got.routine;
+  }
+  return reads;
+}
+
+function changedSinceWarnings(sessions) {
+  return (sessions ?? []).map((session) => warning(
+    'ROUTINE_CHANGED_SINCE_SYNC',
+    `Session ${session}'s routine changed in Hevy after the sync, so it is not written this run; the next run reads the change.`,
+    { session },
+  ));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The note step [SYN 2.5 step 3; DESIGN.md 10.1, 10.2, 10.5, 10.6, 4.18]
+
+/**
+ * The note step of a recalculation or rollback preview, then the merge: every managed note's `userOwned`
+ * (`userOwnedLabels`) and `written` measure (`noteWritten`) from Hevy's current notes; the notes rendered as the
+ * validator's C14 renders them (the same swaps, cautions, carried HOW and SWAP lines, phrasebook with its `dropped`
+ * set and STOP placement); `mergeNotes` of this run's lines into Hevy's notes; and per session the `SessionNotes`
+ * `stageRun` writes (notes, generated lines and their inputs, the unmanaged exercises as Hevy holds them).
+ * @param {{plan: object, head: object, I: object, report: object, rebased: object, answers: object, refreshNotes:
+ *   boolean, mode: 'recalc' | 'rollback', writes?: string[]}} x
+ * @returns {object}
+ */
+export function notesAndMerge(x0) {
+  const x = { ...x0, rebased: withExerciseChanges(x0.plan, x0.head, x0.rebased) };
+  const step = noteStep(x);
+  const R = x.I.R;
+  const merged = mergeNotes(x.plan, x.report, x.rebased, {
+    lines: step.lines,
+    refreshable: step.refreshable,
+    writes: x.writes ?? [],
+    answers: x.answers ?? {},
+    rules: R,
+    written: step.written,
+  });
+  const sessions = {};
+  const warnings = [];
+  const noteModes = [];
+  for (const s of activeSessions(x.plan)) {
+    const m = merged.sessions[s.key];
+    const own = step.sessions[s.key];
+    if (!own) continue;
+    const out = { current: own.current, generatedInputs: own.inputs };
+    if (isObject(m) && m.status === 'merged') {
+      out.notes = Object.fromEntries(Object.entries(m.notes).map(([slot, n]) => [slot, n.note ?? null]));
+      out.generatedLines = structuredClone(m.generatedLines);
+      for (const [slot, n] of Object.entries(m.notes)) {
+        if (n.hardCap === true && Array.isArray(n.skipped) && n.skipped.length > 0) {
+          warnings.push(warning('NOTE_REFRESH_SKIPPED', `The note of ${own.names[slot] ?? slot} in session ${s.key} is at Hevy's note limit, so its ${n.skipped.join(', ')} line${n.skipped.length === 1 ? ' was' : 's were'} not refreshed; shorten it in the app.`, { session: s.key, slot, labels: [...n.skipped] }));
+          if (isObject(own.recorded[slot])) out.generatedInputs[slot] = structuredClone(own.recorded[slot]);
+        }
+      }
+      for (const [slot, mode] of Object.entries(m.noteModes ?? {})) if (mode === 'user') noteModes.push({ session: s.key, slot });
+      if (Array.isArray(m.userRoutineLines) && m.userRoutineLines.length > 0) Object.assign(out, pastedRoutineNote(x.plan, s, m.userRoutineLines, step, x.I));
+    } else if (!isObject(m) && step.unmerged.has(s.key)) {
+      out.notes = Object.fromEntries(Object.entries(step.lines[s.key] ?? {}).map(([slot, lines]) => [slot, joinLines(lines)]));
+      out.generatedLines = structuredClone(step.lines[s.key] ?? {});
+    }
+    sessions[s.key] = out;
+  }
+  return {
+    sessions,
+    merged: merged.sessions,
+    questions: merged.questions,
+    userOwned: step.userOwned,
+    written: step.written,
+    lines: step.lines,
+    notesOutdated: step.notesOutdated,
+    phrasebook: step.phrasebook,
+    names: step.names,
+    stored: step.stored,
+    warnings,
+    noteModes,
+  };
+}
+
+function noteStep(x) {
+  const { plan, head, I, report, rebased } = x;
+  const R = I.R;
+  const profile = plan.profile;
+  const ix = indexTaxonomy(I.taxonomy);
+  const pool = analysePool({ profile, db: I.db, rules: R, taxonomy: I.taxonomy, resolution: I.resolution });
+  const pb = notePhrasebook(I, plan, pool);
+  const pbHash = isObject(I.phrasebook?.phrases) && I.phrasebook.lang !== 'en' ? contentHash(I.phrasebook) : null;
+  const overlays = Object.values(plan.prescription.overlays ?? {});
+  const bodyweightKg = Number.isFinite(profile?.bodyweight?.kg) && profile.bodyweight.kg > 0 ? profile.bodyweight.kg : null;
+  const given = givenAnswers(x.answers);
+  const refreshableLabels = listOf(R.get('notes.refreshableLabels'));
+  const safetyLabels = listOf(R.get('notes.safetyLabels'));
+  const created = new Set(listOf(rebased?.adoptedSlots));
+  const env = { I, R, ix, pool, pb, overlays, bodyweightKg, profile, mode: x.mode, refreshNotes: x.refreshNotes === true };
+  const out = { userOwned: {}, written: {}, lines: {}, refreshable: {}, sessions: {}, notesOutdated: 0, unmerged: new Set(), phrasebook: pb, names: {}, stored: {} };
+
+  for (const session of activeSessions(plan)) {
+    const key = session.key;
+    const status = listOf(rebased?.routines).find((r) => r?.session === key) ?? null;
+    const rr = listOf(report?.routines).find((r) => r?.session === key) ?? null;
+    if (status === null) out.unmerged.add(key);
+    const C = status?.status === 'recreate' ? null : (isObject(rr?.current) ? rr.current : null);
+    const routineId = rr?.routineId ?? head?.hevy?.bindings?.[key]?.routineId ?? null;
+    const hevyNote = hevyNotesOf(plan, session, C, status, R);
+    const pushed = head?.runtime?.pushed?.[key] ?? {};
+    const stored = isObject(pushed.generatedLines) ? pushed.generatedLines : {};
+    const recorded = isObject(pushed.generatedInputs) ? pushed.generatedInputs : {};
+    const baselineNote = new Map(listOf(pushed.baseline?.exercises).filter((e) => typeof e?.trackKey === 'string').map((e) => [e.trackKey, e.note ?? null]));
+    const replacedOf = replacedSlots(plan, rebased, key);
+    const scoped = (slotKey, local) => questionId({ kind: local.split(':')[0], routineId, itemKeys: [`${slotKey}:${local}`], current: C });
+    const items = [];
+    const names = {};
+    for (const slot of listOf(session.slots)) {
+      if (!isObject(slot) || slot.managed === false) continue;
+      const replaced = replacedOf.get(slot.key) ?? null;
+      const fresh = created.has(slot.key) || replaced !== null;
+      const inHevy = hevyNote.has(slot.key) || (replaced !== null && hevyNote.has(replaced));
+      const current = hevyNote.has(slot.key) ? hevyNote.get(slot.key) : replaced !== null && hevyNote.has(replaced) ? hevyNote.get(replaced) : baselineNote.get(slot.key) ?? null;
+      let last = fresh ? linesRecord(replaced !== null ? stored[replaced] : null) : linesRecord(stored[slot.key]);
+      if (fresh && normText(current) === null) last = {};
+      const userMode = slot.noteMode === 'user';
+      if (!userMode && slot.noteMode !== 'generated') continue;
+      if (userMode) last = Object.fromEntries(Object.entries(last).filter(([label]) => safetyLabels.includes(label)));
+      const merging = inHevy || !fresh ? current : null;
+      const entry = typeof slot.entryId === 'string' ? (I.db.entries.get(slot.entryId) ?? null) : null;
+      names[slot.key] = entryTitle(I, entry) ?? slot.templateId ?? slot.key;
+      const answers = {};
+      const labels = new Set([...Object.keys(last), 'DO', 'HOW', 'PROGRESS', 'SWAP', 'STOP']);
+      for (const local of ['note-cleared', ...[...labels].flatMap((label) => [`note-line:${label}`, `note-safety:${label}`])]) {
+        const a = given[scoped(slot.key, local)];
+        if (typeof a === 'string') answers[local] = a;
+      }
+      items.push({ slot, entry, fresh, last, merging, userMode, answers });
+    }
+    out.names[key] = names;
+
+    const ownedRecord = {};
+    for (const it of items) {
+      if (it.userMode) continue;
+      ownedRecord[it.slot.key] = it.fresh ? [] : userOwnedLabels(linesRecord(stored[it.slot.key]), it.merging);
+    }
+    out.userOwned[key] = ownedRecord;
+
+    const rendered = new Map();
+    let stop = null;
+    for (const it of items) {
+      const track = plan.prescription.tracks?.[it.slot.trackId];
+      if (!usableTrack(track)) continue;
+      let rx;
+      try {
+        rx = renderTrack(track, overlays, R, { entry: it.entry, bodyweightC: bodyweightC(env, track.unit) });
+      } catch (error) {
+        if (error instanceof EngineError || error instanceof TypeError || error instanceof RangeError) continue;
+        throw error;
+      }
+      const nctx = noteContext(env, session, it, track, rx, ownedRecord[it.slot.key] ?? [], pushed, head);
+      try {
+        const without = renderExerciseNote(it.slot, nctx);
+        const withStop = renderExerciseNote(it.slot, { ...nctx, safetyLine: true });
+        if (stop === null && typeof withStop.lines.STOP === 'string') stop = withStop.lines.STOP;
+        if (!it.userMode) rendered.set(it.slot.key, { without, with: withStop });
+        it.nctx = nctx;
+      } catch (error) {
+        if (error instanceof EngineError || error instanceof TypeError || error instanceof RangeError) continue;
+        throw error;
+      }
+    }
+
+    const writtenRecord = {};
+    const refreshableRecord = {};
+    for (const it of items) {
+      const pair = rendered.get(it.slot.key);
+      if (it.userMode) {
+        writtenRecord[it.slot.key] = noteWritten({ last: it.last, current: it.merging, next: null, stop: stop ?? '', refreshable: [], safetyLabels, answers: it.answers }, R);
+        continue;
+      }
+      if (!pair) continue;
+      const again = new Set([...listOf(pair.without.renderedAgain), ...listOf(pair.with.renderedAgain)]);
+      const carried = it.nctx.carried;
+      const rendersAgain = ['HOW', 'SWAP'].filter((label) => carried[label] === undefined || again.has(label));
+      refreshableRecord[it.slot.key] = rendersAgain;
+      const refreshable = it.fresh ? Object.keys(pair.with.lines) : [...new Set([...refreshableLabels, ...rendersAgain])];
+      const without = Object.fromEntries(Object.entries(pair.without.lines).filter(([label]) => label !== 'STOP'));
+      writtenRecord[it.slot.key] = noteWritten({ last: it.last, current: it.merging, next: { without, with: pair.with.lines }, stop: stop ?? pair.with.lines.STOP, refreshable, safetyLabels, answers: it.answers }, R);
+    }
+    out.written[key] = writtenRecord;
+    out.refreshable[key] = refreshableRecord;
+
+    let placed = null;
+    try {
+      placed = placeStopLine(session, rendered, R, writtenRecord);
+    } catch (error) {
+      if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
+    }
+    const linesRecordOut = {};
+    const inputs = {};
+    const currentRecord = {};
+    for (const it of items) {
+      const here = placed !== null && placed.slot === it.slot.key;
+      if (it.userMode) {
+        linesRecordOut[it.slot.key] = here && typeof stop === 'string' ? { STOP: stop } : {};
+        continue;
+      }
+      const pair = rendered.get(it.slot.key);
+      if (!pair) continue;
+      let note = here ? pair.with : pair.without;
+      if (here && placed.mode === 'overBudget') note = renderExerciseNote(it.slot, { ...it.nctx, safetyLine: true, stopOutsideBudget: true });
+      linesRecordOut[it.slot.key] = { ...note.lines };
+      inputs[it.slot.key] = generatedInputsOf(it, note, recorded[it.slot.key], I, pbHash, pb);
+      if (outdated(it, note)) out.notesOutdated += 1;
+    }
+    for (const slot of listOf(session.slots)) {
+      if (!isObject(slot) || slot.managed !== false) continue;
+      currentRecord[slot.key] = unmanagedCurrent(slot, status, C, pushed);
+    }
+    if (items.every((it) => it.userMode || isObject(linesRecordOut[it.slot.key]))) out.lines[key] = linesRecordOut;
+    out.stored[key] = stored;
+    out.sessions[key] = { inputs, recorded: structuredClone(recorded), current: currentRecord, names };
+  }
+  return out;
+}
+
+// 10.7, 4.18 `dropped`, as the validator derives it in recalc and rollback mode.
+function notePhrasebook(I, plan, pool) {
+  const pb = I.phrasebook;
+  if (!isObject(pb?.phrases) || pool.injuries.length === 0) return pb ?? null;
+  const requests = phrasesNeeded({ prescription: plan.prescription, profile: plan.profile }, I.db, null);
+  return withDroppedPhrases(pb, requests, { markers: personalMarkers(plan.profile, I.taxonomy, pb, I.db) });
+}
+
+function noteContext(env, session, it, track, rx, owned, pushed, head) {
+  const { slot, entry } = it;
+  return {
+    entry,
+    rx,
+    unit: track.unit,
+    swaps: swapsOf(env, session, it),
+    instruction: null,
+    cautionIds: listOf(slot.cautionIds).filter((id) => typeof id === 'string'),
+    stressByRegion: entry === null ? {} : (env.pool.mods.get(entry.id)?.stressByRegion ?? injuryModification(entry, env.pool.injuries, env.R, env.ix).stressByRegion),
+    safetyLine: false,
+    carried: carriedOf(env, it, pushed),
+    userOwned: owned.filter((label) => label === 'HOW' || label === 'SWAP'),
+    phrasebook: env.pb,
+    R: env.R,
+  };
+}
+
+// 10.6, as C14 reads it: a stored HOW or SWAP stays unless the exercise changed, the slot's caution set differs from
+// the one HOW was rendered from, or a swap SWAP names no longer passes the pool or is now harsher than the entry.
+function carriedOf(env, it, pushed) {
+  if (env.refreshNotes) return {};
+  const stored = pushed?.generatedLines?.[it.slot.key];
+  const inputs = pushed?.generatedInputs?.[it.slot.key];
+  if (!isObject(stored) || !isObject(inputs)) return {};
+  const base = listOf(pushed?.baseline?.exercises).find((e) => isObject(e) && e.trackKey === it.slot.key);
+  if (!isObject(base) || base.templateId !== it.slot.templateId) return {};
+  const carried = {};
+  const recorded = listOf(inputs.cautionIds);
+  const current = listOf(it.slot.cautionIds);
+  if (typeof stored.HOW === 'string' && recorded.length === current.length && recorded.every((id) => current.includes(id))) carried.HOW = stored.HOW;
+  if (typeof stored.SWAP === 'string' && Array.isArray(inputs.swapIds) && inputs.swapIds.every((id) => swapSafe(env, it, id))) carried.SWAP = stored.SWAP;
+  return carried;
+}
+
+function swapSafe(env, it, id) {
+  if (!env.pool.byId.has(id)) return false;
+  return it.entry === null || isNoHarsher(env.I.db.entries.get(id), it.entry);
+}
+
+// 10.1 through the shared `noteSwapIds`, with a transient slot's pool-safe entries of its override's pattern.
+function swapsOf(env, session, it) {
+  const alternatives = [...listOf(it.slot.alternatives), ...(it.entry === null ? transientCandidates(env, it) : [])];
+  const ids = noteSwapIds(it.entry, {
+    selfId: typeof it.slot.entryId === 'string' ? it.slot.entryId : null,
+    alternatives,
+    sessionEntryIds: listOf(session.slots).map((s) => s?.entryId),
+    inPool: (id) => env.pool.byId.has(id),
+    db: env.I.db,
+  });
+  return ids.map((id) => ({ entryId: id, title: entryTitle(env.I, env.I.db.entries.get(id)) }));
+}
+
+function transientCandidates(env, it) {
+  const override = env.I.links?.overrides?.[it.slot.templateId];
+  if (!isObject(override) || typeof override.pattern !== 'string') return [];
+  const primary = new Set(listOf(override.primary));
+  const candidates = env.pool.pool.filter((e) => e.movementPattern === override.pattern && listOf(e.muscles?.primary).some((m) => primary.has(m)));
+  const keyCtx = selectionContext(env, env.profile);
+  const spec = { family: override.pattern, groups: [override.pattern] };
+  return candidates.map((e) => ({ id: e.id, key: selectionKey(e, spec, keyCtx) })).sort((a, b) => compareKeys(a.key, b.key)).map((c) => c.id);
+}
+
+function selectionContext(env, profile) {
+  const flags = env.pool.flags;
+  const beginner = profile?.experience?.confirmed === 'beginner';
+  const conservative = flags?.conservative?.value === true;
+  return {
+    rules: env.R,
+    ix: env.ix,
+    injuries: env.pool.injuries,
+    loved: new Set(listOf(profile?.preferences?.loved)),
+    disliked: new Set(listOf(profile?.preferences?.disliked)),
+    fit: beginner || conservative,
+    conservative,
+    history: new Map(),
+    usage: new Map(),
+    beginner,
+  };
+}
+
+// 10.6 `generatedInputs`: the caution ids and named swaps of the lines this run's note step gives, with this run's
+// database version and phrasebook hash when both were rendered here, else the ones already recorded.
+function generatedInputsOf(it, note, recorded, I, pbHash, pb) {
+  const again = new Set(listOf(note.renderedAgain));
+  const howCarried = it.nctx.carried.HOW !== undefined && !again.has('HOW');
+  const swapCarried = it.nctx.carried.SWAP !== undefined && !again.has('SWAP');
+  const old = isObject(recorded) ? recorded : null;
+  const keepOld = (howCarried || swapCarried) && old !== null;
+  return {
+    cautionIds: howCarried && old ? [...listOf(old.cautionIds)] : [...listOf(it.slot.cautionIds)],
+    swapIds: swapCarried && old ? [...listOf(old.swapIds)] : namedSwaps(note.lines.SWAP, it.nctx.swaps, pb),
+    databaseVersion: keepOld && typeof old.databaseVersion === 'string' ? old.databaseVersion : String(I.db.version),
+    phrasebookHash: keepOld && Object.hasOwn(old, 'phrasebookHash') ? old.phrasebookHash : pbHash,
+  };
+}
+
+function namedSwaps(line, swaps, pb) {
+  if (typeof line !== 'string') return [];
+  const out = [];
+  for (const s of listOf(swaps)) {
+    const shown = pb?.phrases?.[`name.${s.entryId}`] ?? s.title;
+    if (typeof shown === 'string' && shown !== '' && line.includes(shown)) out.push(s.entryId);
+    if (out.length === 2) break;
+  }
+  return out;
+}
+
+// `notesOutdated` (10.6): a carried HOW or SWAP that would read differently rendered from the current inputs.
+function outdated(it, note) {
+  const carried = it.nctx.carried;
+  if (carried.HOW === undefined && carried.SWAP === undefined) return false;
+  try {
+    const freshNote = renderExerciseNote(it.slot, { ...it.nctx, carried: {}, userOwned: [] });
+    return ['HOW', 'SWAP'].some((label) => carried[label] !== undefined && !listOf(note.renderedAgain).includes(label) && freshNote.lines[label] !== carried[label]);
+  } catch (error) {
+    if (error instanceof EngineError || error instanceof TypeError || error instanceof RangeError) return false;
+    throw error;
+  }
+}
+
+// Hevy's note of each managed slot, as `mergeNotes` reads it: through the rebase's acknowledged state, else by
+// aligning the routine with the plan's own version of the session.
+function hevyNotesOf(plan, session, C, status, R) {
+  const out = new Map();
+  if (!isObject(C)) return out;
+  const cx = listOf(C.exercises);
+  const ack = listOf(status?.acknowledge?.exercises);
+  if (ack.length === cx.length && ack.length > 0) {
+    ack.forEach((e, j) => {
+      if (typeof e?.trackKey === 'string' && !out.has(e.trackKey)) out.set(e.trackKey, cx[j]?.note ?? null);
+    });
+    return out;
+  }
+  const planned = listOf(plannedRoutine(plan, session, { rules: R }).exercises);
+  const { refKeys, otherKeys } = assignKeys(planned, cx);
+  otherKeys.forEach((k, j) => {
+    const i = refKeys.indexOf(k);
+    const slotKey = i < 0 ? null : planned[i].trackKey;
+    if (typeof slotKey === 'string' && !out.has(slotKey)) out.set(slotKey, cx[j]?.note ?? null);
+  });
+  return out;
+}
+
+// 10.6: a slot whose exercise changed regenerates every line, merged with the replaced exercise's lines. Beyond the
+// app swaps and swaps the rebase and the progression record, a restructure or a rollback can put another exercise
+// under a slot key the head used: such a slot is merged against the head's slot of the same session that held its
+// exercise (`replaces`), or as a new exercise when the head's session had none of it.
+function withExerciseChanges(plan, head, rebased) {
+  const adopted = [...listOf(rebased?.adopted)];
+  const adoptedSlots = new Set(listOf(rebased?.adoptedSlots));
+  const rekeys = new Map();
+  for (const session of activeSessions(plan)) {
+    const rekey = new Map();
+    rekeys.set(session.key, rekey);
+    const known = replacedSlots(plan, rebased, session.key);
+    const before = listOf(head?.runtime?.pushed?.[session.key]?.baseline?.exercises).filter((e) => typeof e?.trackKey === 'string');
+    if (before.length === 0) continue;
+    const templateAt = new Map(before.map((e) => [e.trackKey, e.templateId]));
+    const claimed = new Set();
+    const slots = listOf(session.slots).filter((slot) => isObject(slot) && slot.managed !== false);
+    for (const slot of slots) if (templateAt.get(slot.key) === slot.templateId) claimed.add(slot.key);
+    for (const slot of slots) {
+      if (known.has(slot.key) || adoptedSlots.has(slot.key) || templateAt.get(slot.key) === slot.templateId) continue;
+      const from = before.find((e) => e.templateId === slot.templateId && !claimed.has(e.trackKey));
+      if (templateAt.has(slot.key) && !rekey.has(slot.key)) rekey.set(slot.key, null);
+      if (from) {
+        claimed.add(from.trackKey);
+        adopted.push({ kind: 'NOTE_SOURCE', scope: { session: session.key, slot: slot.key }, replaces: from.trackKey });
+        rekey.set(from.trackKey, slot.key);
+      } else {
+        adoptedSlots.add(slot.key);
+      }
+    }
+  }
+  // Hevy's note of an exercise is read through the acknowledged state's slot keys, which are the head's: they follow
+  // the exercise to its slot here, and a head key whose exercise left it no longer names a note.
+  const routines = listOf(rebased?.routines).map((r) => {
+    const rekey = rekeys.get(r?.session);
+    if (!isObject(r?.acknowledge) || !rekey || rekey.size === 0) return r;
+    const exercises = listOf(r.acknowledge.exercises).map((e) => (typeof e?.trackKey === 'string' && rekey.has(e.trackKey) ? { ...e, trackKey: rekey.get(e.trackKey) } : e));
+    return { ...r, acknowledge: { ...r.acknowledge, exercises } };
+  });
+  return { ...(isObject(rebased) ? rebased : {}), adopted, adoptedSlots: [...adoptedSlots].sort(), routines };
+}
+
+function replacedSlots(plan, rebased, sessionKey) {
+  const out = new Map();
+  for (const a of listOf(rebased?.adopted)) {
+    if (a?.scope?.session === sessionKey && typeof a.replaces === 'string' && typeof a.scope.slot === 'string' && a.unmanaged !== true) out.set(a.scope.slot, a.replaces);
+  }
+  for (const c of listOf(plan?.changelog)) {
+    if (c?.kind === 'SWAP' && c.scope?.session === sessionKey && typeof c.scope.newSlot === 'string' && typeof c.scope.slot === 'string') out.set(c.scope.newSlot, c.scope.slot);
+  }
+  return out;
+}
+
+// An unmanaged exercise is copied from Hevy unchanged ([SYN 2.5] step 4): its form in Hevy's routine (by the
+// rebase's slot keys), else the last pushed baseline's.
+function unmanagedCurrent(slot, status, C, pushed) {
+  const ack = listOf(status?.acknowledge?.exercises);
+  const cx = listOf(C?.exercises);
+  const i = ack.findIndex((e) => e?.trackKey === slot.key);
+  if (i >= 0 && isObject(cx[i])) return structuredClone(cx[i]);
+  if (i >= 0) return structuredClone(ack[i]);
+  const kept = listOf(pushed?.baseline?.exercises).find((e) => e?.trackKey === slot.key);
+  if (isObject(kept)) return structuredClone(kept);
+  const byTemplate = cx.find((e) => e?.templateId === slot.templateId);
+  return isObject(byTemplate) ? structuredClone(byTemplate) : undefined;
+}
+
+// "Paste my note" (`session-note`): the generated routine note followed by the user's lines, rendered as the payload
+// builder renders it.
+function pastedRoutineNote(plan, session, userLines, step, I) {
+  const active = activeSessions(plan);
+  const note = renderRoutineNote({ ...session, userRoutineLines: [...userLines] }, {
+    planName: plan.profile?.planName ?? plan.name,
+    noteVersion: Number.isInteger(plan.header?.noteVersion) && plan.header.noteVersion >= 1 ? plan.header.noteVersion : 1,
+    fullBodyPlan: active.length > 0 && active.every((s) => s.kind === 'FB'),
+    warmupSets: plan.profile?.warmupSets === true,
+    phrasebook: step.phrasebook ?? null,
+    R: I.R,
+    markers: personalMarkers(plan.profile, I.taxonomy, I.phrasebook ?? null, I.db),
+    profile: plan.profile,
+    taxonomy: I.taxonomy,
+    db: I.db,
+  });
+  return { routineNote: note.text, routineNoteLines: [...note.lines] };
+}
+
+// "Leave it empty" (`note-cleared`) puts the slot in the user's note mode; the note step then runs again.
+function withNoteModes(plan, modes) {
+  const out = structuredClone(plan);
+  out.changelog = listOf(out.changelog);
+  let n = Math.max(0, ...out.changelog.map((c) => Number(/^c([1-9][0-9]*)$/.exec(c?.id ?? '')?.[1] ?? 0)));
+  for (const { session, slot } of modes) {
+    const s = activeSessions(out).find((x) => x.key === session);
+    const target = listOf(s?.slots).find((x) => x?.key === slot);
+    if (!isObject(target) || target.noteMode === 'user') continue;
+    target.noteMode = 'user';
+    n += 1;
+    out.changelog.push({
+      id: `c${n}`,
+      kind: 'ADOPTED_EDIT',
+      scope: { session, slot },
+      paths: [`/sessions/${session}/slots/${slot}/noteMode`],
+      from: { noteMode: 'generated' },
+      to: { noteMode: 'user' },
+      reason: { code: 'NOTE_CLEARED', params: {} },
+      rule: 'sync.noteCleared',
+      auto: false,
+    });
+  }
+  out.header = { ...out.header, contentHash: contentHash(out.prescription) };
+  return out;
+}
+
+function routinesAfterMerge(routines, merged) {
+  return listOf(routines).map((r) => {
+    const m = merged?.[r.session];
+    if (r.status !== 'skipped' && isObject(m) && m.status === 'skipped') return { session: r.session, routineId: r.routineId ?? null, status: 'skipped', questions: [...listOf(m.questions)] };
+    return r;
+  });
+}
+
+function unexplainedSessions(report) {
+  return listOf(report?.routines).filter((r) => r?.unexplained === true).map((r) => r.session);
+}
+
+// [SYN 2.5] step 5 `changed`: sessions whose desired routine differs from Hevy's (`writeDiffs(canon(D), C, B)`), a
+// session the last commit left pending a write included.
+function payloadChanges(staged, head, step, report, I) {
+  const out = new Set(listOf(head.runtime?.sync?.pendingWrites));
+  for (const s of activeSessions(staged)) {
+    const C = listOf(report?.routines).find((r) => r?.session === s.key)?.current;
+    const notes = step.sessions[s.key];
+    if (!isObject(C) || !isObject(notes) || !isObject(notes.notes)) continue;
+    try {
+      const { desired } = desiredRoutine(staged, s.key, { ...notes, R: I.R, db: I.db, taxonomy: I.taxonomy, phrasebook: step.phrasebook ?? null, resolution: I.resolution });
+      const canon = canonRoutine(buildRoutineBody(desired, 'put'));
+      if (writeDiffs(canon, C, head.runtime?.pushed?.[s.key]?.baseline ?? null).length > 0) out.add(s.key);
+    } catch (error) {
+      if (!(error instanceof TypeError || error instanceof EngineError)) throw error;
+    }
+  }
+  return [...out].filter((k) => activeSessions(staged).some((s) => s.key === k)).sort();
+}
+
+function sessionsWithNewNotes(staged, step, report, rebased, I) {
+  const out = [];
+  for (const s of activeSessions(staged)) {
+    const notes = step.sessions[s.key]?.notes;
+    if (!isObject(notes)) continue;
+    const C = listOf(report?.routines).find((r) => r?.session === s.key)?.current;
+    const status = listOf(rebased?.routines).find((r) => r?.session === s.key) ?? null;
+    const have = hevyNotesOf(staged, s, C, status, I.R);
+    if (Object.entries(notes).some(([slot, note]) => normText(note) !== normText(have.get(slot) ?? null))) out.push(s.key);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Results
+
+function failUncovered(result, questions) {
+  const covered = new Set(questions.flatMap((q) => listOf(q.findings).map((f) => `${f.code}|${canonicalJson(f.scope ?? {})}`)));
+  const blocking = listOf(result.findings).filter((f) => ((f.severity === 'block' && f.code !== 'NOTE_AT_CAP') || (f.severity === 'decision' && f.accepted !== true)) && !covered.has(`${f.code}|${canonicalJson(f.scope ?? {})}`));
+  if (blocking.length === 0) return;
+  const findings = blocking.map((f) => ({ code: f.code, severity: f.severity, scope: f.scope, params: f.params ?? {} }));
+  fail('VALIDATION_FAILED', `The new plan does not pass the plan check: ${findings.slice(0, 3).map((f) => f.code).join(', ')}${findings.length > 3 ? ` and ${findings.length - 3} more` : ''}. Nothing was staged.`, {
+    findings: findings.slice(0, LIST_CAPS.findings),
+    count: findings.length,
+  }, 1);
+}
+
+function heldWarnings(findings, staged, I) {
+  return listOf(findings).filter((f) => f.code === 'NOTE_AT_CAP').map((f) => {
+    const slot = activeSessions(staged).find((s) => s.key === f.scope.session)?.slots?.find((x) => x?.key === f.scope.slot);
+    const name = entryTitle(I, I.db.entries.get(slot?.entryId)) ?? f.scope.slot;
+    const labels = listOf(f.params?.labels);
+    return warning('NOTE_AT_CAP', `Session ${f.scope.session} is not updated this run: the note of ${name} is at Hevy's note limit, and its ${labels.join(', ')} line${labels.length === 1 ? ' carries' : 's carry'} a change for your safety. Shorten that note in the app; the next run writes the session.`, { session: f.scope.session, slot: f.scope.slot, labels });
+  });
+}
+
+/**
+ * The 5.3 preview of a staged run, shared with rollback-preview.
+ * @param {object} x
+ * @returns {{data: object, warnings: object[], truncated: object}}
+ */
+export function previewResult(x) {
+  const { staging, staged, head, I, step, entries } = x;
+  const truncated = {};
+  const token = staging.token ?? null;
+  const warnings = [...listOf(x.warnings), ...folderNameWarnings(staged, I, entries)];
+  const data = {
+    runId: staging.preview.runId,
+    ...(token ? { token } : {}),
+    mode: I.mode,
+    kind: staging.preview.kind,
+    changes: changesOf(staged, head, I),
+    notes: noteChanges(staged, step, entries, x.held),
+    proposals: proposalsOf(x.candidate?.proposals ?? [], staged, I, x.heldTracks ?? []),
+    questions: x.questions,
+    writes: entries.map((e) => ({ op: e.op, kind: e.kind, title: e.title ?? sessionTitle(staged, head, e.session), permanent: e.op === 'POST', ...(typeof e.session === 'string' ? { session: e.session } : {}) })),
+    retire: entries.filter((e) => e.kind === 'retire').map((e) => e.title ?? sessionTitle(head, head, e.session)),
+    warnings,
+    validation: { passed: x.result.passed === true, blocking: capList(listOf(x.result.blocking), LIST_CAPS.findings, 'validation.blocking', truncated) },
+    ...(token ? { command: applyCommand(staged.planId, staging.preview.runId, token) } : {}),
+    ...(x.recalc ? { notesOutdated: x.notesOutdated ?? 0 } : {}),
+  };
+  data.changes = capList(data.changes, LIST_CAPS.findings, 'changes', truncated);
+  return { data, warnings, truncated };
+}
+
+// 10.7: a name chosen before a later report is not checked again at recalculation or rollback, and Hevy cannot rename
+// a folder (H-RT-8), so the plan's folder keeps a name that now holds a personal marker of the current profile, while
+// the routine notes name the plan `Plan v{noteVersion}.` instead (10.3). A folder this run creates takes the same
+// title, so the preview names that one.
+function folderNameWarnings(staged, I, entries) {
+  const hevy = staged?.hevy;
+  if (I.local || !isObject(hevy) || !isObject(staged.profile)) return [];
+  const post = listOf(entries).find((e) => e?.op === 'POST' && e.kind === 'folder') ?? null;
+  if (post === null && !Number.isFinite(hevy.folderId)) return [];
+  const kept = typeof hevy.folderTitle === 'string' && hevy.folderTitle !== '' ? hevy.folderTitle : staged.name;
+  const title = post !== null && typeof post.title === 'string' && post.title !== '' ? post.title : kept;
+  if (typeof title !== 'string' || title === '') return [];
+  const markers = personalMarkers(staged.profile, I.taxonomy, I.phrasebook ?? null, I.db);
+  const words = findPersonal(title, markers, { name: true });
+  if (words.length === 0) return [];
+  const planName = staged.profile.planName ?? staged.name;
+  const noteVersion = Number.isInteger(staged.header?.noteVersion) && staged.header.noteVersion >= 1 ? staged.header.noteVersion : 1;
+  const notesRenamed = typeof planName === 'string' && findPersonal(planName, markers, { name: true }).length > 0;
+  const quoted = words.map((w) => `"${w}"`).join(', ');
+  const folder = post !== null
+    ? `The new Hevy folder this run creates is titled "${title}", the plan's name, which contains ${quoted}, matching what you reported; Hevy cannot rename or delete folders through the planner, and anyone you share the folder or its routines with can see the title.`
+    : `The Hevy folder "${title}" keeps its name, because Hevy cannot rename folders, and the name contains ${quoted}, matching what you reported; anyone you share the folder or its routines with can see it.`;
+  return [warning(
+    'FOLDER_NAME_KEPT',
+    `${folder}${notesRenamed ? ` The routine notes name the plan "Plan v${noteVersion}." instead.` : ''} You can rename the folder in the Hevy app.`,
+    { folderTitle: title, words, created: post !== null, ...(notesRenamed ? { noteVersion } : {}) },
+  )];
+}
+
+function pendingResult(head, runId, journal) {
+  return {
+    data: { runId, mode: head.hevy?.mode === 'local-only' ? 'local-only' : 'hevy', kind: 'none', pendingApply: journalSummary(head.planId, journal), changes: [], notes: [], proposals: [], questions: [], writes: [], retire: [], warnings: [], validation: null },
+  };
+}
+
+function noneResult(head, runId, candidate, I) {
+  return {
+    data: {
+      runId,
+      mode: I.mode,
+      kind: 'none',
+      changes: [],
+      notes: [],
+      proposals: proposalsOf(candidate.proposals ?? [], head, I, []),
+      questions: (candidate.questions ?? []).map(progressionQuestion),
+      writes: [],
+      retire: [],
+      warnings: [],
+      validation: null,
+      notesOutdated: 0,
+    },
+  };
+}
+
+function changesOf(staged, head, I) {
+  const out = [];
+  for (const c of listOf(staged.changelog)) {
+    const slots = slotsOfItem(staged, head, c);
+    const unit = trackOf(staged, head, c)?.unit ?? null;
+    const type = trackOf(staged, head, c)?.templateType ?? null;
+    const row = (slot) => ({
+      slot,
+      name: slot === null ? null : slotName(staged, head, slot, I),
+      kind: c.kind,
+      from: shownValue(c.from, unit, type),
+      to: shownValue(c.to, unit, type),
+      reason: c.reason?.code ?? c.kind,
+    });
+    if (slots.length === 0) out.push(row(null));
+    else for (const slot of slots) out.push(row(slot));
+  }
+  return out;
+}
+
+function slotsOfItem(staged, head, c) {
+  const s = c?.scope ?? {};
+  const out = new Set();
+  for (const k of listOf(s.slots)) if (typeof k === 'string') out.add(k);
+  if (typeof s.slot === 'string') out.add(s.slot);
+  if (typeof s.newSlot === 'string') out.add(s.newSlot);
+  if (out.size === 0 && typeof s.trackId === 'string') {
+    for (const plan of [staged, head]) {
+      for (const session of activeSessions(plan)) for (const slot of listOf(session.slots)) if (slot?.trackId === s.trackId) out.add(slot.key);
+      if (out.size > 0) break;
+    }
+  }
+  return [...out].sort();
+}
+
+function trackOf(staged, head, c) {
+  const id = c?.scope?.trackId;
+  if (typeof id !== 'string') return null;
+  return staged.prescription.tracks?.[id] ?? head.prescription.tracks?.[id] ?? null;
+}
+
+function slotName(staged, head, key, I) {
+  for (const plan of [staged, head]) {
+    for (const s of activeSessions(plan)) {
+      const slot = listOf(s.slots).find((x) => x?.key === key);
+      if (slot) return entryTitle(I, I.db.entries.get(slot.entryId)) ?? slot.templateId ?? key;
+    }
+  }
+  return key;
+}
+
+// Loads are whole numbers of C (hundredths of the unit); the preview shows them in the exercise's unit (5.3).
+function shownValue(value, unit, type) {
+  if (!isObject(value)) return value ?? null;
+  const field = type === 'bodyweight_weighted' ? 'added' : type === 'bodyweight_assisted' ? 'assistance' : 'load';
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    if ((k === 'load' || k === 'topLoad' || k === 'backoffLoad') && Number.isInteger(v) && (unit === 'kg' || unit === 'lb')) out[k] = displayLoad(v, unit, field);
+    else out[k] = structuredClone(v);
+  }
+  return out;
+}
+
+function noteChanges(staged, step, entries, held) {
+  const writes = new Set(entries.filter((e) => e.kind !== 'retire').map((e) => e.session));
+  const out = [];
+  for (const s of activeSessions(staged)) {
+    if (!writes.has(s.key) || listOf(held).includes(s.key)) continue;
+    const m = step.merged?.[s.key];
+    const lines = isObject(m) && m.status === 'merged' ? m.generatedLines : step.sessions[s.key]?.generatedLines;
+    if (!isObject(lines)) continue;
+    const stored = step.stored?.[s.key] ?? {};
+    for (const [slot, record] of Object.entries(lines)) {
+      if (isObject(m?.notes?.[slot]) && m.notes[slot].hardCap === true) continue;
+      for (const [label, after] of Object.entries(record ?? {})) {
+        const before = stored[slot]?.[label];
+        if (typeof after !== 'string' || after === before) continue;
+        out.push({ slot, label, ...(typeof before === 'string' ? { before } : {}), after });
+      }
+    }
+  }
+  return out;
+}
+
+function proposalsOf(proposals, plan, I, heldTracks) {
+  const held = new Set(heldTracks);
+  return listOf(proposals).map((p) => {
+    const trackId = p.scope?.trackId;
+    const slots = [];
+    let entryId = null;
+    if (typeof trackId === 'string') {
+      for (const s of activeSessions(plan)) {
+        for (const slot of listOf(s.slots)) {
+          if (slot?.trackId !== trackId) continue;
+          slots.push(slot.key);
+          entryId ??= slot.entryId ?? null;
+        }
+      }
+    }
+    return {
+      id: p.proposalId,
+      kind: p.kind,
+      scope: structuredClone(p.scope ?? {}),
+      ...(slots.length > 0 ? { slots, name: entryTitle(I, I.db.entries.get(entryId)) ?? null } : {}),
+      reason: structuredClone(p.reason ?? null),
+      options: listOf(p.options).map(optionView),
+      recommended: p.recommended ?? null,
+      ...(typeof trackId === 'string' && held.has(trackId) ? { held: true } : {}),
+    };
+  });
+}
+
+// A proposal option as the preview lists it (5.3); a generated option also names the profile fields it changes and
+// the decisions accepting it records, so the skill can say what the user gives up for it.
+function optionView(o) {
+  const label = typeof o.effect?.label === 'string' && o.effect.label !== '' ? o.effect.label[0].toUpperCase() + o.effect.label.slice(1) : labelOf(o.id);
+  return {
+    id: o.id,
+    label,
+    validatorOk: o.validatorOk !== false,
+    ...(o.blockedBy ? { blockedBy: o.blockedBy } : {}),
+    ...(isObject(o.effect?.profile) ? { profile: structuredClone(o.effect.profile) } : {}),
+    ...(o.effect?.generated === true && listOf(o.effect.decisions).length > 0 ? { decisions: o.effect.decisions.map(decisionOf) } : {}),
+  };
+}
+
+const RUN_QUESTIONS_FILE = 'questions.json';
+const PROGRESSION_QUESTIONS = Object.freeze({
+  TICKED_DEFAULTS: { header: 'Logged reps', text: 'Some sets were logged with exactly the numbers the app filled in. Were those the reps you did?' },
+  PROBABLE_TYPO: { header: 'Typo?', text: 'One logged weight is far from the others for this exercise. Was it a typo?' },
+  FIND_WORKING_WEIGHT: { header: 'Weight', text: 'This exercise has no working weight yet. Did you find one?' },
+});
+
+// A progression question [PRO 4.4] in the AskUserQuestion form of the other questions.
+function progressionQuestion(q) {
+  if (typeof q?.id === 'string' && Array.isArray(q.options) && isObject(q.options[0])) return q;
+  const known = PROGRESSION_QUESTIONS[q?.kind] ?? { header: labelOf(q?.kind ?? 'Question').slice(0, 12), text: labelOf(q?.kind ?? 'question') };
+  return {
+    id: q.questionId,
+    kind: q.kind,
+    header: known.header,
+    text: known.text,
+    options: listOf(q.options).map((id) => ({ id, label: labelOf(id), description: '' })),
+    recommended: q.default ?? listOf(q.options)[0] ?? null,
+    scope: structuredClone(q.scope ?? {}),
+  };
+}
+
+function labelOf(id) {
+  const words = String(id).toLowerCase().split(/[_\s-]+/).filter(Boolean);
+  if (words.length === 0) return String(id);
+  const text = words.join(' ');
+  return text[0].toUpperCase() + text.slice(1);
+}
+
+function sessionTitle(plan, head, key) {
+  for (const p of [plan, head]) {
+    const s = listOf(p?.prescription?.sessions).find((x) => x?.key === key);
+    if (typeof s?.title === 'string') return s.title;
+  }
+  return key ?? null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// GeneratorApi (DESIGN.md 4.15; [GEN 2.14]: generator runs with the continuing exercises pinned)
+
+/**
+ * The generator entry points `recalculate` is given: `buildPool` (the generator's own pool), `selectForSlot` (the
+ * best pool entry for a slot by [GEN 2.5]'s key, same pattern first, then a shared primary muscle) and `restructure`
+ * (`generatePlan` on the given profile with the continuing managed slots pinned, assembled with starting loads by
+ * `assembleDraft`, which validates each layout; for `SKIP`, `DROP_AND_REDISTRIBUTE` bans the track's exercise and
+ * `MOVE` pins it to each other session in turn; `RESTRUCTURE_FEWER_DAYS` takes `days`, `RESTRUCTURE_SHORTER` one
+ * exercise fewer per session).
+ *
+ * With `x.profileEffects` (the caller applies an option's `effect.profile`, dropping an accepted `CAP_OVERRIDE` when
+ * it sets `sessionCapMin` (section 9, C5), and records its `effect.decisions` in `acceptedDecisions` when it takes the
+ * option), every kind but `SKIP` decides as the user may at build (11.3 step 6, section 9): a layout that fails only
+ * on decision-class checks is generated again with those decisions accepted, never `CAP_TOO_SHORT` and never a block,
+ * and passes with them in `effect.decisions` when the validator then accepts it (BRIEF §6: the cap wins unless the
+ * user decides otherwise, and volume floors rank below it, §1); and the generated layout of a profile restructure
+ * (`PROFILE_RESTRUCTURE`, `RETURN_TO_LEVEL`) is followed by the generator's priced options ([GEN 2.12]: allow
+ * supersets, an exercise count, a longer cap), each laid out the same way with its change in `effect.profile`. The
+ * recommended option is the first that passes: the layout that keeps every input first, since the cap and the
+ * user's preferences rank above volume (§1). Without the flag a layout that needs a decision is blocked by it.
+ * @param {object} I the preview's inputs
+ * @param {object} S the strength inputs
+ * @returns {object}
+ */
+export function generatorApi(I, S) {
+  return {
+    buildPool: (x) => buildPool({ profile: x.profile, db: x.db ?? I.db, rules: x.rules ?? I.R, taxonomy: x.taxonomy ?? I.taxonomy, resolution: x.resolution ?? I.resolution }),
+    selectForSlot: (x) => selectForSlot(I, x),
+    restructure: (x) => restructure(I, S, x),
+  };
+}
+
+function selectForSlot(I, x) {
+  const entry = I.db.entries.get(x?.slot?.entryId);
+  if (!isObject(entry)) return null;
+  const pool = analysePool({ profile: x.profile, db: I.db, rules: I.R, taxonomy: I.taxonomy, resolution: x.resolution ?? I.resolution });
+  const exclude = new Set([...listOf(x.exclude), entry.id]);
+  const primary = new Set(listOf(entry.muscles?.primary));
+  const open = pool.pool.filter((e) => !exclude.has(e.id) && e.status !== 'retired');
+  const same = open.filter((e) => e.movementPattern === entry.movementPattern && listOf(e.muscles?.primary).some((m) => primary.has(m)));
+  const candidates = same.length > 0 ? same : open.filter((e) => listOf(e.muscles?.primary).some((m) => primary.has(m)));
+  if (candidates.length === 0) return null;
+  const env = { R: I.R, ix: indexTaxonomy(I.taxonomy), pool };
+  const ranked = rankCandidates(candidates, { family: entry.movementPattern, groups: [entry.movementPattern] }, selectionContext(env, x.profile));
+  return ranked[0]?.entry?.id ?? null;
+}
+
+function restructure(I, S, x) {
+  const decide = x.profileEffects === true && x.kind !== 'SKIP';
+  const options = [];
+  for (const variant of layoutVariants(x)) {
+    const laid = tryLayout(I, S, variant, x.runAt, decide);
+    options.push(laid.option);
+    if (!decide || variant.priced !== true) continue;
+    const priced = pricedVariant(variant, laid.priced, laid.option.blockedBy === 'INFEASIBLE');
+    if (priced && !options.some((o) => o.id === priced.id)) options.push(tryLayout(I, S, priced, x.runAt, priced.decide).option);
+  }
+  const recommended = options.find((o) => o.validatorOk === true)?.id ?? options[0]?.id ?? null;
+  return { options, recommended };
+}
+
+function tryLayout(I, S, variant, runAt, decide) {
+  try {
+    const { priced, ...laid } = layoutOf(I, S, variant.profile, runAt, decide);
+    const decisions = [...listOf(variant.effect?.decisions), ...listOf(laid.effect?.decisions)];
+    const effect = { ...(variant.effect ?? {}), ...laid.effect, ...(decisions.length > 0 ? { decisions } : {}) };
+    return { option: { id: variant.id, ...laid, effect }, priced };
+  } catch (error) {
+    if (!(error instanceof EngineError)) throw error;
+    return { option: { id: variant.id, prescription: { sessions: [], tracks: {} }, validatorOk: false, blockedBy: error.code }, priced: [] };
+  }
+}
+
+const PRICED_FIELDS = ['supersets', 'exercisesPerSession', 'sessionCapMin'];
+
+// The generator's own pick among [GEN 2.12]'s priced options of the generated layout, as a variant with its change
+// applied on top of the pinned profile: the recommended one (the `ok` option with the fewest changed inputs, then the
+// smallest cap), which needs no decision; with none recommended and a cap too short for the layout, the first option
+// that fits (status not `infeasible`: the shortest cap the generator found), laid out with its decisions. One at most,
+// so the skill's four choices keep room for keeping or undoing (`KEEP_CURRENT`, `UNDO_CHANGE`). An option that
+// changes another field (the "keep N" option that excludes muscles, which C7 leaves to the user's own confirmation at
+// build) is not offered.
+function pricedVariant(variant, priced, infeasible) {
+  const usable = listOf(priced).filter((o) => {
+    const fields = Object.keys(isObject(o?.change) ? o.change : {}).filter((k) => k !== 'acceptedDecisions');
+    return fields.length > 0 && fields.every((k) => PRICED_FIELDS.includes(k));
+  });
+  const recommended = usable.find((o) => o.recommended === true && o.status === 'ok');
+  const o = recommended ?? (infeasible ? usable.find((x) => x.status !== 'infeasible') : undefined);
+  if (!o) return null;
+  const change = o.change;
+  const fields = Object.keys(change).filter((k) => k !== 'acceptedDecisions').sort();
+  const had = listOf(variant.profile.acceptedDecisions);
+  const added = listOf(change.acceptedDecisions)
+    .filter((d) => d?.code !== 'CAP_OVERRIDE' && !had.some((h) => sameDecision(h, d)))
+    .map(decisionOf);
+  return {
+    id: pricedId(change, added.length > 0),
+    profile: { ...structuredClone(variant.profile), ...structuredClone(change) },
+    decide: !recommended,
+    effect: {
+      ...(typeof o.label === 'string' ? { label: o.label } : {}),
+      profile: Object.fromEntries(fields.map((k) => [k, structuredClone(change[k])])),
+      ...(added.length > 0 ? { decisions: added } : {}),
+    },
+  };
+}
+
+function pricedId(change, keeps) {
+  const parts = [];
+  if (change.supersets !== undefined) parts.push('ALLOW_SUPERSETS');
+  if (Number.isInteger(change.exercisesPerSession)) parts.push(`${keeps ? 'KEEP_' : ''}EXERCISES_${change.exercisesPerSession}`);
+  if (Number.isFinite(change.sessionCapMin)) parts.push(`CAP_${change.sessionCapMin}`);
+  return parts.join('_');
+}
+
+function sameDecision(a, b) {
+  return a?.code === b?.code && canonicalJson(a?.scope ?? {}) === canonicalJson(b?.scope ?? {});
+}
+
+function decisionOf(d) {
+  return { code: d.code, scope: structuredClone(d.scope ?? {}), ...(Number.isFinite(d.value) ? { value: d.value } : {}) };
+}
+
+function layoutVariants(x) {
+  const base = structuredClone(x.profile);
+  base.overrides = { ban: [], pin: [], setsDelta: [], forcePair: [], forbidPair: [], ...(isObject(base.overrides) ? base.overrides : {}) };
+  const pins = listOf(x.pinned).filter((p) => typeof p?.session === 'string' && typeof p?.entryId === 'string');
+  const withPins = (profile, list, bans = []) => {
+    const out = structuredClone(profile);
+    const days = Number.isInteger(out.schedule?.days) ? out.schedule.days : 7;
+    const keys = new Set(Array.from({ length: days }, (_, i) => String.fromCharCode(65 + i)));
+    const seen = new Set();
+    out.overrides.pin = [...listOf(out.overrides.pin), ...list].filter((p) => keys.has(p.session) && !seen.has(`${p.session}|${p.entryId}`) && seen.add(`${p.session}|${p.entryId}`)).map((p) => ({ session: p.session, entryId: p.entryId }));
+    out.overrides.ban = [...new Set([...listOf(out.overrides.ban), ...bans])].sort();
+    return out;
+  };
+  if (x.kind === 'SKIP') {
+    const slots = trackSlots(x.plan, x.trackId);
+    const entryId = x.plan?.prescription?.tracks?.[x.trackId]?.entryId ?? slots[0]?.entryId ?? null;
+    const others = pins.filter((p) => !slots.some((s) => s.slot === p.slot));
+    if (x.option === 'DROP_AND_REDISTRIBUTE') return [{ id: 'DROP_AND_REDISTRIBUTE', profile: withPins(base, others, entryId ? [entryId] : []) }];
+    if (x.option === 'MOVE' && typeof entryId === 'string') {
+      const own = new Set(slots.map((s) => s.session));
+      return activeSessions(x.plan).filter((s) => !own.has(s.key)).map((s) => ({ id: `MOVE_${s.key}`, profile: withPins(base, [...others, { session: s.key, entryId }]) }));
+    }
+    return [];
+  }
+  if (x.kind === 'RESTRUCTURE_FEWER_DAYS' && Number.isInteger(x.days)) {
+    const p = structuredClone(base);
+    p.schedule = { ...p.schedule, days: x.days };
+    return [{ id: 'FEWER_DAYS', profile: withPins(p, pins) }];
+  }
+  if (x.kind === 'RESTRUCTURE_SHORTER') {
+    const counts = activeSessions(x.plan).map((s) => listOf(s.slots).filter((slot) => slot?.managed !== false).length);
+    const fewer = Math.max(1, Math.min(...counts, Number.MAX_SAFE_INTEGER) - 1);
+    const out = [];
+    if (Number.isFinite(fewer) && counts.length > 0) out.push({ id: 'FEWER_EXERCISES', profile: withPins({ ...base, exercisesPerSession: fewer }, []) });
+    if (base.supersets === 'if_needed') out.push({ id: 'SUPERSETS', profile: withPins({ ...base, supersets: 'preferred' }, pins) });
+    return out;
+  }
+  return [{ id: 'GENERATED', profile: withPins(base, pins), priced: true }];
+}
+
+function trackSlots(plan, trackId) {
+  const out = [];
+  for (const s of activeSessions(plan)) for (const slot of listOf(s.slots)) if (slot?.trackId === trackId) out.push({ session: s.key, slot: slot.key, entryId: slot.entryId });
+  return out;
+}
+
+const MAX_DECISION_ROUNDS = 4;
+
+// One layout: `generatePlan` and `assembleDraft` under `profile`. With `decide`, a layout the validator blocks only on
+// decision-class findings is generated again with them accepted, as the build skill records them and runs the
+// generator again (11.3 step 6), until it passes or a round adds nothing; `effect.decisions` then lists the accepted
+// decisions the passing layout relies on. `priced` is the first round's [GEN 2.12] options.
+function layoutOf(I, S, profile, runAt, decide = false) {
+  const asOf = String(runAt).slice(0, 10);
+  let current = profile;
+  let added = [];
+  let priced = null;
+  for (let round = 0; ; round += 1) {
+    const input = buildGeneratorInput({
+      profile: current,
+      asOf,
+      resolution: I.resolution,
+      history: S.history ?? null,
+      versions: { database: I.db.version, rules: I.R.version, taxonomy: I.taxonomy.taxonomyVersion },
+    });
+    const baseline = generatePlan(input, I.db, I.R, I.taxonomy);
+    priced ??= listOf(baseline.options);
+    if (baseline.status === 'infeasible') return { prescription: { sessions: [], tracks: {} }, validatorOk: false, blockedBy: 'INFEASIBLE', priced };
+    const account = I.local ? null : { isPro: I.account?.isPro === true };
+    const draft = assembleDraft({
+      baseline,
+      loads: startingLoadsFor(I, S, current, baseline, asOf),
+      profile: current,
+      db: I.db,
+      rules: I.R,
+      taxonomy: I.taxonomy,
+      grids: gridsOf(current, I.R),
+      phrasebook: null,
+      asOf,
+      resolution: I.resolution,
+      ...(account ? { account } : {}),
+    });
+    const passed = draft.draft?.validation?.passed === true;
+    const blocking = listOf(draft.draft?.validation?.blocking);
+    const laid = {
+      prescription: { sessions: draft.prescription.sessions, tracks: draft.prescription.tracks },
+      validatorOk: passed,
+      ...(passed ? {} : { blockedBy: String(blocking[0] ?? 'VALIDATION').split(':')[0] }),
+      effect: { sessions: draft.prescription.sessions.length, exercises: draft.prescription.sessions.map((s) => s.slots.length) },
+      priced,
+    };
+    if (passed) {
+      if (added.length === 0) return laid;
+      const relied = draftFindings(I, current, draft, account).filter((f) => f.accepted === true && added.some((d) => sameDecision(d, f)));
+      return { ...laid, effect: { ...laid.effect, decisions: relied.map(decisionOf) } };
+    }
+    const open = decide && round < MAX_DECISION_ROUNDS
+      ? openDecisions(draftFindings(I, current, draft, account)).filter((f) => !added.some((d) => sameDecision(d, f)))
+      : [];
+    if (open.length === 0) return laid;
+    added = [...added, ...open];
+    current = { ...current, acceptedDecisions: [...listOf(current.acceptedDecisions), ...open.map((d) => ({ ...decisionOf(d), choice: 'accept', at: asOf }))] };
+  }
+}
+
+// The validator's own findings on an assembled layout, in the context `assembleDraft` validates it in.
+function draftFindings(I, profile, draft, account) {
+  const ctx = { profile, db: I.db, rules: I.R, taxonomy: I.taxonomy, resolution: I.resolution, phrasebook: null, mode: 'build', ...(account ? { account } : {}) };
+  return listOf(validatePlan({ prescription: draft.prescription, draft: { loads: draft.draft.loads } }, ctx).findings);
+}
+
+// The unaccepted decision-class findings, when they are all that blocks: none when a block-class finding or
+// `CAP_TOO_SHORT` (which no decision relaxes; only a cap option does, section 9 C5) is among the blockers.
+function openDecisions(findings) {
+  const blockers = findings.filter((f) => f.severity === 'block' || (f.severity === 'decision' && f.accepted !== true));
+  if (blockers.some((f) => f.severity === 'block' || f.code === 'CAP_TOO_SHORT')) return [];
+  return blockers;
+}
+
+function startingLoadsFor(I, S, profile, baseline, asOf) {
+  const prescriptions = [];
+  for (const s of listOf(baseline.sessions)) {
+    for (const e of listOf(s.exercises)) {
+      prescriptions.push({
+        key: e.key,
+        entryId: e.entryId,
+        templateId: e.templateId,
+        sets: e.workingSets,
+        repRange: e.repRange ?? null,
+        rir: e.rir ?? null,
+        durationSeconds: Number.isInteger(e.durationSec?.start) ? e.durationSec.start : (Number.isInteger(e.durationSec) ? e.durationSec : null),
+        distanceMeters: Number.isInteger(e.distanceM?.start) ? e.distanceM.start : null,
+      });
+    }
+  }
+  try {
+    const input = buildStrengthInput({
+      asOf, account: S.account ?? null, profile, cache: S.cache, bodyWeights: S.bodyWeights ?? null, catalog: S.catalog ?? null,
+      resolution: I.resolution, db: I.db, prescriptions, taxonomy: I.taxonomy, rules: I.R, history: S.history ?? null, links: S.links ?? null,
+      overrides: S.overrides,
+    });
+    return startingLoads(input, I.R);
+  } catch (error) {
+    if (error instanceof EngineError || error instanceof TypeError) return [];
+    throw error;
+  }
+}
+
+const GRID_CLASSES = ['barbell', 'ez_bar', 'plate_loaded', 'dumbbell', 'kettlebell', 'machine', 'added_load', 'assistance', 'plate_held'];
+
+function gridsOf(profile, R) {
+  const unit = profile?.units?.weight === 'lb' || profile?.units?.weight === 'lbs' ? 'lb' : 'kg';
+  const out = { none: null };
+  for (const c of GRID_CLASSES) {
+    try {
+      out[c] = gridFor(c, unit, profile?.equipment?.grids ?? null, R);
+    } catch (error) {
+      if (!(error instanceof EngineError || error instanceof RangeError)) throw error;
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Helpers
+
+function givenAnswers(answers) {
+  if (!isObject(answers)) return {};
+  return { ...(isObject(answers.answers) ? answers.answers : {}), ...(isObject(answers.reconcile) ? answers.reconcile : {}) };
+}
+
+function bodyweightC(env, unit) {
+  if (env.bodyweightKg === null || (unit !== 'kg' && unit !== 'lb')) return null;
+  return kgToC(env.bodyweightKg, unit, env.R);
+}
+
+function usableTrack(track) {
+  return isObject(track) && isObject(track.rx) && isObject(track.base);
+}
+
+function entryTitle(I, entry) {
+  if (!isObject(entry)) return null;
+  const live = I.resolution?.entries?.[entry.id]?.titleDrift?.live;
+  if (typeof live === 'string' && live !== '') return live;
+  if (entry.hevy?.status === 'resolved' && typeof entry.hevy.title === 'string') return entry.hevy.title;
+  if (typeof entry.hevy?.customTitle === 'string') return entry.hevy.customTitle;
+  return typeof entry.name === 'string' ? entry.name : entry.id;
+}
+
+function joinLines(lines) {
+  const text = Object.values(isObject(lines) ? lines : {}).filter((l) => typeof l === 'string').join('\n');
+  return text === '' ? null : text;
+}
+
+function linesRecord(value) {
+  if (!isObject(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter(([, line]) => typeof line === 'string'));
+}
+
+export function activeSessions(plan) {
+  return listOf(plan?.prescription?.sessions).filter((s) => isObject(s) && s.status !== 'retired');
+}
+
+function listOf(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}

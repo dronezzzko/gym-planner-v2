@@ -113,6 +113,7 @@ describe('E13: the time cap ranks above adherence under the one-proposal budget'
     const call = generator.calls.find((c) => c.member === 'restructure');
     assert.equal(call?.args.kind, 'RESTRUCTURE_FEWER_DAYS', 'the generator lays out the fewer-days options');
     assert.equal(call.args.days, 3);
+    assert.equal(call.args.profileEffects, true, 'its options carry the decisions the user may accept at build (DESIGN.md 4.15 GeneratorApi)');
     assert.ok(!candidate.changelog.some((c) => c.kind === 'RESTRUCTURE'), 'a proposal, nothing applied');
   });
 

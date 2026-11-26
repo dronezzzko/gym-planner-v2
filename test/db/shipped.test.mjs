@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 import { loadDatabase, loadTaxonomy } from '../../engine/db/load.mjs';
 import { validateDatabase } from '../../engine/db/validate.mjs';
+import { readJson } from '../../engine/util/fsx.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const readJsonFile = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -51,6 +52,7 @@ describe('the shipped database', () => {
       manifest,
       taxonomy,
       rules: await loadRules(paths),
+      rulesRaw: readJson(path.join(REPO, 'data', 'rules.json')),
       registry: readJsonFile(path.join(REPO, 'data', 'evidence', 'registry.json')),
       notesEn: readJsonFile(path.join(REPO, 'data', 'notes', 'en.json')),
     });

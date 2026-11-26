@@ -24,7 +24,9 @@ import {
   CUSTOM_TEMPLATE,
   CUSTOM_TEMPLATE_2,
   F_BASELINE_AT,
+  R,
   T,
+  TAXONOMY,
   answersFor,
   assertAskable,
   currentOf,
@@ -39,6 +41,7 @@ import {
   reconcileCtx,
   recommendedLabel,
   syncFn,
+  toyDb,
   withNoClock,
   workoutCache,
 } from './reconcile-fixtures.test.mjs';
@@ -410,6 +413,88 @@ describe('SUPERSET_DECLINED: which decline the pair is kept against (2.3.10; pro
     assert.equal(typeof keepNow.description, 'string');
     assert.equal(typeof keepEarlier.description, 'string');
     assert.notEqual(keepNow.description, keepEarlier.description);
+  });
+});
+
+describe('an adopted edit whose findings lie beyond its own slots: a track another session shares, a reorder, a muscle\'s weekly sets (2.3.10 "one question per value"; DESIGN.md section 9 "At recalculation", 6c)', () => {
+  /** Session C's first exercise on A0's Bench track: one track, two slots in two sessions (6c). */
+  const sharedBench = (spec) => { spec.sessions[2].slots[0] = { ...spec.sessions[0].slots[0], key: 'C0' }; };
+  const addSet = (c, templateId) => { const e = exOf(c, templateId); e.sets.push(structuredClone(e.sets.at(-1))); };
+  const benchSetAdded = (plan) => ({ A: currentOf(plan, 'A', LATER, (c) => addSet(c, T.BENCH)) });
+  const cap = (session) => finding('CAP_TOO_SHORT', 'decision', { session }, { estimatedSec: 2697, budgetSec: 2520, capMin: 45 });
+  const chestHigh = finding('VOLUME_ABOVE_CEILING', 'decision', { muscle: 'chest' }, { sets: 11, ceiling: 10 });
+  const hamstringsLow = finding('VOLUME_BELOW_FLOOR', 'decision', { muscle: 'hamstrings' }, { sets: 5, floor: 6 });
+
+  /** 4.9's volume context with anatomy for the two exercises the edits touch (the toy database has none). */
+  function volumeCtx() {
+    const db = toyDb();
+    db.entries.get('bench_press_barbell').muscles = { primary: ['chest'], secondary: ['front_delts', 'triceps'], emphasis: [] };
+    db.entries.get('lying_leg_curl_machine').muscles = { primary: ['hamstrings'], secondary: [], emphasis: [] };
+    return { db, taxonomy: TAXONOMY, rules: R };
+  }
+
+  test('a set added in A to a track C shares takes C past its cap: one question in A about the edit, naming session C; "Put plan\'s back" first', () => {
+    const s = scenario({ edit: sharedBench, changes: benchSetAdded });
+    assert.deepEqual(s.rebased.adopted.map((a) => [a.kind, a.scope]), [['sets', { session: 'A', slot: 'A0', trackId: 'tr-79D0BB3A-1' }]], 'the premise: one adopted set count on the shared track');
+    const q = only(ask(s, [cap('C')]), 'validator');
+    assert.deepEqual([q.session, q.routineId, q.slots], ['A', 'routine-A', ['A0']]);
+    assert.deepEqual(q.findings, [{ code: 'CAP_TOO_SHORT', scope: { session: 'C' } }]);
+    assert.deepEqual(labelsOf(q), [PUT_BACK, UNMANAGED]);
+    assert.match(q.text, /session C/);
+    assertAskable(q);
+  });
+
+  test('the edit\'s findings in A and in C, and a muscle it takes past its ceiling, form one question listing them all, with the id of the edit\'s diff item', () => {
+    const s = scenario({ edit: sharedBench, changes: benchSetAdded });
+    const alone = only(ask(s, [cap('A')]), 'validator');
+    const q = only(ask(s, [cap('A'), cap('C'), chestHigh]), 'validator');
+    assert.deepEqual(codesOf(q), ['CAP_TOO_SHORT', 'CAP_TOO_SHORT', 'VOLUME_ABOVE_CEILING']);
+    assert.equal(q.id, alone.id, 'one value, one question, whatever it fails');
+    assert.match(q.text, /the session no longer fits its time;.*session C\b/, 'its own session first, then the other session by name');
+    assert.match(q.text, /chest/, 'the muscle by name');
+    const C = currentOf(s.plan, 'A', LATER, (c) => addSet(c, T.BENCH));
+    assert.equal(q.id, designQuestionId({ kind: 'validator', routineId: 'routine-A', itemKeys: s.rebased.adopted[0].items, current: C }));
+  });
+
+  test('a session that holds no slot of the edited track is not the edit\'s: nothing is asked for B, nor for C when C0 has a track of its own', () => {
+    assert.deepEqual(ask(scenario({ edit: sharedBench, changes: benchSetAdded }), [cap('B')]), []);
+    assert.deepEqual(ask(scenario({ changes: benchSetAdded }), [cap('C')]), []);
+  });
+
+  test('a set added to Bench takes chest past its weekly ceiling: one question in A about that edit', () => {
+    const q = only(ask(scenario({ changes: benchSetAdded }), [chestHigh]), 'validator');
+    assert.deepEqual([q.session, q.routineId, q.slots], ['A', 'routine-A', ['A0']]);
+    assert.deepEqual(q.findings, [{ code: 'VOLUME_ABOVE_CEILING', scope: { muscle: 'chest' } }]);
+    assert.deepEqual(labelsOf(q), [PUT_BACK, UNMANAGED]);
+    assert.match(q.text, /chest/);
+    assertAskable(q);
+  });
+
+  test('a raised set count is never asked about for a floor, nor a lowered one for a ceiling', () => {
+    const s = scenario({ changes: (plan) => ({ ...benchSetAdded(plan), B: currentOf(plan, 'B', LATER, (c) => { exOf(c, T.LEG_CURL).sets.pop(); }) }) });
+    assert.deepEqual(s.rebased.adopted.map((a) => [a.kind, a.scope.slot, a.from.sets, a.to.sets]), [['sets', 'A0', 3, 4], ['sets', 'B3', 3, 2]], 'the premise');
+    assert.deepEqual(ask(s, [chestHigh]).map((q) => [q.session, q.slots]), [['A', ['A0']]]);
+    assert.deepEqual(ask(s, [hamstringsLow]).map((q) => [q.session, q.slots]), [['B', ['B3']]]);
+  });
+
+  test('sets added in A and in B: with x.volume only the exercise that credits the muscle is asked about; without it, both are', () => {
+    const s = scenario({ changes: (plan) => ({ ...benchSetAdded(plan), B: currentOf(plan, 'B', LATER, (c) => addSet(c, T.LEG_CURL)) }) });
+    assert.deepEqual(ask(s, [chestHigh], { volume: volumeCtx() }).map((q) => [q.session, q.slots]), [['A', ['A0']]]);
+    assert.deepEqual(ask(s, [chestHigh]).map((q) => [q.session, q.slots]), [['A', ['A0']], ['B', ['B3']]]);
+  });
+
+  test('a reorder that puts Incline Bench between the Lateral Raise and Curl pair fails C17\'s adjacency: one question about the reorder, for the pair\'s slots', () => {
+    const s = scenario({ changes: (plan) => ({ A: currentOf(plan, 'A', LATER, (c) => { const [incline] = c.exercises.splice(2, 1); c.exercises.splice(3, 0, incline); }) }) });
+    assert.deepEqual(s.rebased.adopted.map((a) => [a.kind, a.scope]), [['move', { session: 'A' }]], 'the premise: an adopted reorder, scoped to its session');
+    const q = only(ask(s, [finding('SUPERSET_NOT_ADJACENT', 'block', { session: 'A', slots: ['A3', 'A4'] })]), 'validator');
+    assert.deepEqual([q.session, q.slots, codesOf(q)], ['A', ['A3', 'A4'], ['SUPERSET_NOT_ADJACENT']]);
+    assert.deepEqual(labelsOf(q), [PUT_BACK, UNMANAGED]);
+    assertAskable(q);
+  });
+
+  test('a reorder that leaves the pair\'s neighbours as they were is not the cause of its finding', () => {
+    const s = scenario({ changes: (plan) => ({ A: currentOf(plan, 'A', LATER, (c) => { const [row] = c.exercises.splice(1, 1); c.exercises.splice(0, 0, row); }) }) });
+    assert.deepEqual(ask(s, [finding('SUPERSET_NOT_ADJACENT', 'block', { session: 'A', slots: ['A3', 'A4'] })]), []);
   });
 });
 

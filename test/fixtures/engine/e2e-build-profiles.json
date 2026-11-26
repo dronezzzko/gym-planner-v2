@@ -1,0 +1,68 @@
+{
+  "schema": "e2e-build-profiles/1",
+  "about": "Synthetic interview results (profile/1, DESIGN 6c) for the build-plan end-to-end tests. `base` is a complete profile; each variant is a patch merged into it (objects merge key by key, arrays and scalars replace). No real person's data.",
+  "base": {
+    "schema": "profile/1",
+    "planName": "Full Body 3x",
+    "language": "en",
+    "confirmedAt": "2026-11-26",
+    "experience": { "stated": "beginner", "confirmed": "beginner", "returning": false },
+    "goals": ["mass"],
+    "schedule": { "days": 3, "reliable": true },
+    "sessionCapMin": 55,
+    "exercisesPerSession": 7,
+    "focus": null,
+    "injuries": [],
+    "health": {
+      "screen": { "heartCondition": false, "chestPainOrDizziness": false, "advisedToLimit": false, "pregnancy": false, "recentSurgery": false },
+      "flag": false,
+      "clearance": "not_needed"
+    },
+    "population": { "ageRange": "18_39", "ageYears": null },
+    "conservative": { "value": false, "reasons": [] },
+    "planType": "full_body",
+    "customSessions": null,
+    "equipment": {
+      "location": "commercial_gym",
+      "items": [],
+      "confirmed": [],
+      "exclude": [],
+      "grids": {},
+      "dumbbellConvention": "per_dumbbell",
+      "gymChanged": false
+    },
+    "units": { "weight": "kg", "perEntry": {} },
+    "bodyweight": { "kg": null, "source": null, "date": null },
+    "preferences": { "loved": [], "disliked": [], "mustInclude": [], "mustExclude": [], "notes": "" },
+    "warmupSets": false,
+    "supersets": "if_needed",
+    "optOuts": [],
+    "excludedMuscles": [],
+    "knownLifts": [],
+    "lifestyle": { "sleepStress": null, "physicalJob": null, "cardio": null },
+    "anythingElse": "",
+    "acceptedDecisions": [],
+    "overrides": { "ban": [], "pin": [], "setsDelta": [], "forcePair": [], "forbidPair": [] },
+    "consents": { "customExercises": [] }
+  },
+  "variants": {
+    "beginnerFullBodyKg": {},
+    "intermediateUpperLowerKg": {
+      "planName": "Upper Lower 4x",
+      "experience": { "stated": "intermediate", "confirmed": "intermediate", "returning": false },
+      "schedule": { "days": 4, "reliable": true },
+      "sessionCapMin": 75,
+      "exercisesPerSession": "auto",
+      "planType": "upper_lower"
+    },
+    "intermediateUpperLowerLb": {
+      "planName": "Upper Lower 4x",
+      "experience": { "stated": "intermediate", "confirmed": "intermediate", "returning": false },
+      "schedule": { "days": 4, "reliable": true },
+      "sessionCapMin": 65,
+      "exercisesPerSession": "auto",
+      "planType": "upper_lower",
+      "units": { "weight": "lb", "perEntry": {} }
+    }
+  }
+}

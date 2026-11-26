@@ -1,0 +1,525 @@
+/**
+ * The persona harness's own reading of the design (docs/DESIGN.md 6c, 7.4, 8.5, 8.8, 8.10, 8.12, 10.1 to 10.3;
+ * progression-and-versions.md 2.2, 2.14; strength-and-starting-load.md J4 to J6). Nothing here imports the engine:
+ * the expectations are rebuilt from the plan file, the data files (database, taxonomy, rules, English note phrases) and
+ * the design's rules, so a persona run checks the engine against the design rather than against itself.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { REPO_ROOT } from '../../helpers/temp-state.mjs';
+
+const DATA = path.join(REPO_ROOT, 'data');
+const readJson = (...parts) => JSON.parse(fs.readFileSync(path.join(DATA, ...parts), 'utf8'));
+
+let cached = null;
+
+/** The shipped data files, read once: entries by id and by template id, taxonomy indexes, rules values, phrases. */
+export function designData() {
+  if (cached) return cached;
+  const manifest = readJson('exercises', 'manifest.json');
+  const entries = manifest.slices.flatMap((slice) => {
+    const file = readJson('exercises', `${slice}.json`);
+    return Array.isArray(file) ? file : file.entries;
+  });
+  const taxonomy = readJson('taxonomy.json');
+  const rules = readJson('rules.json').parameters;
+  const phrases = readJson('notes', 'en.json').phrases;
+  const value = (key) => {
+    if (!Object.hasOwn(rules, key)) throw new Error(`data/rules.json has no ${key}`);
+    return rules[key].value;
+  };
+  cached = Object.freeze({
+    entries: new Map(entries.map((e) => [e.id, e])),
+    byTemplate: new Map(entries.filter((e) => e.hevy?.templateId).map((e) => [e.hevy.templateId, e])),
+    byTitle: new Map(entries.filter((e) => e.hevy?.title).map((e) => [e.hevy.title, e])),
+    taxonomy,
+    patterns: new Map(taxonomy.patterns.map((p) => [p.id, p])),
+    muscles: new Map(taxonomy.muscles.map((m) => [m.id, m])),
+    items: new Map(taxonomy.items.map((i) => [i.id, i])),
+    tagLabels: new Map(taxonomy.movementTags.map((t) => [t.id, t.label])),
+    phrases,
+    value,
+    lbPerKg: value('startingLoad.lbPerKg'),
+  });
+  return cached;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Units and grids (DESIGN.md 4.7 cToKg, [STR] J4 to J6, [PRO 2.2])
+
+/** `cToKg` (DESIGN.md 4.7): kg c / 100; lb (c / 100) / lbPerKg, unrounded. */
+export function cToKg(c, unit) {
+  return unit === 'lb' ? c / 100 / designData().lbPerKg : c / 100;
+}
+
+/** The loads of a grid in C, ascending (a linear grid listed up to `upTo` when it has no max). */
+export function gridLoads(grid, upTo) {
+  if (!grid) return [];
+  if (grid.kind === 'list') return [...grid.loads].sort((a, b) => a - b);
+  const top = grid.max ?? Math.max(upTo ?? grid.base, grid.base);
+  const out = [];
+  for (let c = grid.base; c <= top; c += grid.step) out.push(c);
+  return out;
+}
+
+export function onGrid(grid, c) {
+  if (!grid) return false;
+  if (grid.kind === 'list') return grid.loads.includes(c);
+  return Number.isInteger(c) && c >= grid.base && (grid.max == null || c <= grid.max) && (c - grid.base) % grid.step === 0;
+}
+
+/** floor on the grid: the largest grid load at or below x, or null below the lowest. */
+export function floorGrid(grid, x) {
+  const loads = gridLoads(grid, Math.ceil(x));
+  let best = null;
+  for (const c of loads) if (c <= x + 1e-9) best = c;
+  return best;
+}
+
+/** [PRO 2.2] nearestNotAbove(x, cap): floor(x) or the next load above it when at most cap, nearer x, ties lighter. */
+export function nearestNotAbove(grid, x, cap) {
+  const loads = gridLoads(grid, cap);
+  const below = floorGrid(grid, x);
+  const above = loads.find((c) => c > x + 1e-9 && c <= cap);
+  if (below === null) return above ?? null;
+  if (above === undefined) return below;
+  return above - x < x - below ? above : below;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Rendering a track as the routine shows it ([PRO 2.14], DESIGN.md 7.4, 8.5)
+
+/** The overlays in force on a track: plan-scope ones and those naming the track. */
+export function overlaysOn(plan, trackId) {
+  return Object.values(plan.prescription.overlays ?? {})
+    .filter((o) => o.scope === 'plan' || (Array.isArray(o.scope?.tracks) && o.scope.tracks.includes(trackId)));
+}
+
+/**
+ * The rendered prescription of a track ([PRO 2.14]): sets max(1, ceil(sets x setsBp / 10000)), effort + rirAdd capped
+ * at effort.rirCap, and for a weight_reps load the scaled load on the grid (pain reduction: floor; otherwise
+ * nearestNotAbove). `loadKnown` is false where the design's scaling needs the body weight (bodyweight types under an
+ * overlay), so the caller checks direction only.
+ */
+export function renderTrack(plan, track) {
+  const overlays = overlaysOn(plan, track.trackId);
+  const rx = track.rx;
+  if (overlays.length === 0) {
+    return { sets: rx.sets, load: rx.load, effort: rx.effort, overlay: null, loadKnown: true };
+  }
+  const setsBp = Math.min(...overlays.map((o) => o.effects.setsBp));
+  const loadBp = Math.min(...overlays.map((o) => o.effects.loadBp));
+  const rirAdd = Math.max(...overlays.map((o) => o.effects.rirAdd));
+  const cap = designData().value('effort.rirCap');
+  const pain = overlays.some((o) => o.kind === 'PAIN_REDUCTION');
+  let load = rx.load;
+  let loadKnown = true;
+  if (rx.load !== null && rx.load !== undefined) {
+    if (track.templateType === 'weight_reps' && track.grid) {
+      const scaled = (rx.load * loadBp) / 10000;
+      load = pain ? (floorGrid(track.grid, scaled) ?? gridLoads(track.grid)[0]) : nearestNotAbove(track.grid, scaled, rx.load);
+    } else {
+      loadKnown = false;
+    }
+  }
+  return {
+    sets: Math.max(1, Math.ceil((rx.sets * setsBp) / 10000)),
+    load,
+    effort: { rirMin: Math.min(cap, rx.effort.rirMin + rirAdd), rirMax: Math.min(cap, rx.effort.rirMax + rirAdd) },
+    overlay: { setsBp, loadBp, rirAdd, pain },
+    loadKnown,
+  };
+}
+
+/** [STR] J5: the routine value of a load, the pair total for a two-implement entry under pair_total logging. */
+export function routineKg(c, track, profile) {
+  if (c === null || c === undefined) return null;
+  const entry = designData().entries.get(track.entryId);
+  const pair = profile.equipment.dumbbellConvention === 'pair_total' && entry?.implements === 2;
+  return cToKg(pair ? 2 * c : c, track.unit);
+}
+
+/** DESIGN.md 8.5: ramp loads on the working set's grid from the slot's warm-up scheme, merged and capped. */
+export function rampLoads(slot, track, workingC) {
+  const out = [];
+  for (const w of slot.warmups ?? []) {
+    if (workingC === null || workingC === undefined) {
+      out.push({ reps: w.reps, c: null });
+      continue;
+    }
+    const loads = gridLoads(track.grid, workingC);
+    let c = floorGrid(track.grid, (w.loadPct / 100) * workingC);
+    if (c === null) c = loads[0] ?? null;
+    if (c !== null && c > workingC) c = workingC;
+    if (c === workingC) continue;
+    if (out.length > 0 && out.at(-1).c === c) continue;
+    out.push({ reps: w.reps, c });
+  }
+  return out;
+}
+
+const set = (type, weightKg, extra) => ({
+  type, weight_kg: weightKg, reps: null, distance_meters: null, duration_seconds: null, custom_metric: null, ...extra,
+});
+
+/**
+ * The working and warm-up sets DESIGN.md 7.4 writes for one managed slot, or null where the design leaves the
+ * rendered values to the engine (a top-set track or a bodyweight type under an overlay).
+ */
+export function expectedSets(plan, slot) {
+  const track = plan.prescription.tracks[slot.trackId];
+  const r = renderTrack(plan, track);
+  const profile = plan.profile;
+  if (!r.loadKnown) return null;
+  if (track.method === 'top_backoff' && r.overlay) return null;
+  const rx = track.rx;
+  const sets = [];
+  const range = (lo, hi) => ({ rep_range: { start: lo, end: hi } });
+  for (const w of rampLoads(slot, track, r.load)) {
+    sets.push(set('warmup', routineKg(w.c, track, profile), range(w.reps, w.reps)));
+  }
+  if (track.method === 'top_backoff') {
+    sets.push(set('normal', routineKg(r.load, track, profile), range(rx.topSet.repRange[0], rx.topSet.repRange[1])));
+    for (let i = 0; i < rx.backoff.sets; i += 1) {
+      sets.push(set('normal', routineKg(rx.backoff.load, track, profile), range(rx.backoff.repRange[0], rx.backoff.repRange[1])));
+    }
+    return sets;
+  }
+  if (track.method === 'duration') {
+    for (let i = 0; i < r.sets; i += 1) {
+      sets.push(set('normal', routineKg(r.load, track, profile), { duration_seconds: rx.durationSec }));
+    }
+    return sets;
+  }
+  if (track.method === 'carry') return null;
+  for (let i = 0; i < r.sets; i += 1) {
+    sets.push(set('normal', track.templateType === 'reps_only' ? null : routineKg(r.load, track, profile),
+      range(rx.repRange[0], rx.repRange[1])));
+  }
+  return sets;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Notes (DESIGN.md 10.1 to 10.3)
+
+const ROUTINE_NOTE_LINES = Object.freeze({
+  warmup: 'Warm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.',
+  warmupSets: 'Warm-up: 5 min easy; ramp sets are in the routine.',
+  missedFullBody: 'Missed a day? Just do the next session.',
+  missedSplit: 'Missed a day? Do the next session in order.',
+  pain: 'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
+  disclaimer: 'General guidance, not medical advice.',
+});
+export const STOP_LINE = 'STOP: sharp, rising or lingering pain -> stop and swap.';
+
+/** DESIGN.md 8.8: every active session has kind FB. */
+export function isFullBodyPlan(plan) {
+  return activeSessions(plan).every((s) => s.kind === 'FB');
+}
+
+export function activeSessions(plan) {
+  return plan.prescription.sessions.filter((s) => s.status !== 'retired' && plan.hevy?.bindings?.[s.key]?.status !== 'retired');
+}
+
+/** DESIGN.md 10.3: the routine-level note for a plan at a note version (the name line as the plan name). */
+export function routineNote(plan, session, noteVersion) {
+  const lines = [
+    `${plan.name} v${noteVersion}.`,
+    plan.profile.warmupSets ? ROUTINE_NOTE_LINES.warmupSets : ROUTINE_NOTE_LINES.warmup,
+    isFullBodyPlan(plan) ? ROUTINE_NOTE_LINES.missedFullBody : ROUTINE_NOTE_LINES.missedSplit,
+    ROUTINE_NOTE_LINES.pain,
+    ROUTINE_NOTE_LINES.disclaimer,
+    ...(session.userRoutineLines ?? []),
+  ];
+  return lines.join('\n');
+}
+
+/** The rest text of 10.1 (`rest.seconds`, `rest.minutes`, `rest.minutesSeconds`). */
+export function restText(sec) {
+  if (sec < 60) return `${sec} s`;
+  const min = Math.floor(sec / 60);
+  const rem = sec % 60;
+  return rem === 0 ? `${min} min` : `${min} min ${rem} s`;
+}
+
+const noteLength = (text) => text.normalize('NFC').length;
+
+/**
+ * The layout and content checks of DESIGN.md 10.1 and 10.2 on one generated exercise note. `userLines` are lines
+ * the scenario put into the note in the app (they survive and are not counted). Returns a list of problems.
+ */
+export function checkExerciseNote(plan, slot, note, { userLines = [] } = {}) {
+  const problems = [];
+  const where = `${slot.key} (${slot.entryId})`;
+  if (typeof note !== 'string') return [`${where}: note is not a string`];
+  if (note.includes('@')) problems.push(`${where}: note contains "@" (H-LM-5)`);
+  if (slot.noteMode !== 'generated') return problems;
+  const lines = note.split('\n');
+  const ours = lines.filter((line) => !userLines.some((u) => line === u || line.includes(u)));
+  const labels = ['DO: ', 'HOW: ', 'PROGRESS: ', 'SWAP: '];
+  labels.forEach((label, i) => {
+    if (!ours[i]?.startsWith(label)) problems.push(`${where}: line ${i + 1} should start with "${label}", got ${JSON.stringify(ours[i])}`);
+  });
+  const extra = ours.slice(4);
+  if (extra.length > 1 || (extra.length === 1 && extra[0] !== STOP_LINE)) {
+    problems.push(`${where}: only the STOP line may follow SWAP, got ${JSON.stringify(extra)}`);
+  }
+  const track = plan.prescription.tracks[slot.trackId];
+  const r = renderTrack(plan, track);
+  const doLine = ours[0] ?? '';
+  const reps = (lo, hi) => (lo === hi ? `${lo}` : `${lo}-${hi}`);
+  let prefix = null;
+  if (track.method === 'top_backoff') prefix = `DO: 1 x ${reps(...track.rx.topSet.repRange)}`;
+  else if (track.method === 'duration') prefix = `DO: ${r.sets} x `;
+  else if (track.method !== 'carry') prefix = `DO: ${r.sets} x ${reps(...track.rx.repRange)}`;
+  if (prefix && !doLine.startsWith(prefix)) problems.push(`${where}: DO line should start with "${prefix}", got ${JSON.stringify(doLine)}`);
+  if (!doLine.includes(`Rest ${restText(slot.restSeconds)}.`)) {
+    problems.push(`${where}: DO line should state "Rest ${restText(slot.restSeconds)}." (R-08-009), got ${JSON.stringify(doLine)}`);
+  }
+  if (r.overlay && !doLine.includes('Lighter this week.')) problems.push(`${where}: DO line under an overlay lacks "Lighter this week."`);
+  if (!r.overlay && doLine.includes('Lighter this week.')) problems.push(`${where}: DO line says "Lighter this week." without an overlay`);
+  const budget = designData().value('notes.exerciseBudgetChars');
+  const generated = ours.slice(0, 4).join('\n');
+  const withStop = extra.length === 1 ? `${generated}\n${STOP_LINE}` : generated;
+  if (noteLength(withStop) > budget && noteLength(generated) > budget) {
+    problems.push(`${where}: generated note is ${noteLength(withStop)} characters, over the ${budget} budget (10.2)`);
+  }
+  problems.push(...checkSwapLine(plan, slot, ours[3] ?? ''));
+  return problems;
+}
+
+const NO_SWAP = 'SWAP: none fits your setup; ask when you run recalculate-plan.';
+
+/** 10.1 SWAP: exact Hevy titles of database entries that share a primary muscle and are no harsher than the entry. */
+export function checkSwapLine(plan, slot, line) {
+  if (line === NO_SWAP) return [];
+  const { entries, byTitle } = designData();
+  const entry = entries.get(slot.entryId);
+  const names = line.replace(/^SWAP: /, '').split(' / ');
+  const problems = [];
+  if (names.length > 2) problems.push(`${slot.key}: SWAP names more than two options`);
+  for (const name of names) {
+    const other = byTitle.get(name);
+    if (!other) {
+      problems.push(`${slot.key}: SWAP option ${JSON.stringify(name)} is not a database entry's exact Hevy title`);
+      continue;
+    }
+    if (!entry) continue;
+    const harsher = Object.entries(other.joints ?? {}).filter(([region, s]) => s > (entry.joints?.[region] ?? 0));
+    if (harsher.length > 0) problems.push(`${slot.key}: SWAP option ${name} is harsher than ${entry.id} at ${harsher.map(([r]) => r).join(', ')} (R-08-014)`);
+    const shared = other.muscles.primary.some((m) => entry.muscles.primary.includes(m));
+    if (!shared) problems.push(`${slot.key}: SWAP option ${name} shares no primary muscle with ${entry.id}`);
+  }
+  return problems;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Routine bodies (DESIGN.md 7.4)
+
+const ROUTINE_KEYS = ['title', 'folder_id', 'notes', 'exercises'];
+const EXERCISE_KEYS = ['exercise_template_id', 'superset_id', 'rest_seconds', 'notes', 'sets'];
+const SET_KEYS = ['type', 'weight_kg', 'reps', 'distance_meters', 'duration_seconds', 'custom_metric'];
+const sameKeys = (obj, keys, optional = []) => {
+  const got = Object.keys(obj).sort();
+  const allowed = new Set([...keys, ...optional]);
+  return keys.every((k) => got.includes(k)) && got.every((k) => allowed.has(k));
+};
+const close = (a, b) => (a === null || b === null ? a === b : Math.abs(a - b) <= 1e-9);
+
+/**
+ * Checks one routine body (POST or PUT) against the plan file it was rendered from (DESIGN.md 7.4, 8.5, 10.1, 10.3):
+ * the allow-listed keys, title, folder, routine note, every managed slot's template, superset id, rest and sets, and
+ * each generated note's layout. Unmanaged exercises (copied from Hevy) are only checked for the allow-list.
+ * @returns {string[]} problems
+ */
+export function checkRoutineBody(plan, sessionKey, body, { folderId, noteVersion, userNoteLines = {} } = {}) {
+  const problems = [];
+  const session = plan.prescription.sessions.find((s) => s.key === sessionKey);
+  if (!session) return [`no session ${sessionKey} in the plan`];
+  if (!body || typeof body !== 'object' || Object.keys(body).join() !== 'routine') return [`${sessionKey}: body must be {routine}`];
+  const r = body.routine;
+  if (!sameKeys(r, ROUTINE_KEYS)) problems.push(`${sessionKey}: routine keys ${Object.keys(r)} are not 7.4's allow-list`);
+  if (r.title !== session.title) problems.push(`${sessionKey}: title ${JSON.stringify(r.title)}, expected ${JSON.stringify(session.title)}`);
+  if (folderId !== undefined && r.folder_id !== folderId) problems.push(`${sessionKey}: folder_id ${r.folder_id}, expected ${folderId}`);
+  const expectedNote = routineNote(plan, session, noteVersion ?? plan.header.noteVersion);
+  if (r.notes !== expectedNote) problems.push(`${sessionKey}: routine note ${JSON.stringify(r.notes)} differs from 10.3's ${JSON.stringify(expectedNote)}`);
+  const managed = session.slots.filter((s) => s.managed);
+  const byTemplate = r.exercises.map((e) => e.exercise_template_id);
+  let cursor = 0;
+  const supersetMap = new Map();
+  let stops = 0;
+  for (const exercise of r.exercises) {
+    if (!sameKeys(exercise, EXERCISE_KEYS)) problems.push(`${sessionKey}: exercise keys ${Object.keys(exercise)} are not 7.4's allow-list`);
+    for (const s of exercise.sets ?? []) {
+      if (!sameKeys(s, SET_KEYS, ['rep_range'])) problems.push(`${sessionKey}: set keys ${Object.keys(s)} are not 7.4's allow-list`);
+      if ('rep_range' in s && (s.rep_range === null || s.reps !== null)) problems.push(`${sessionKey}: a ranged set must carry rep_range with reps null`);
+      if (!['warmup', 'normal', 'failure', 'dropset'].includes(s.type)) problems.push(`${sessionKey}: set type ${s.type}`);
+    }
+    const ranged = (exercise.sets ?? []).map((s) => 'rep_range' in s);
+    if (ranged.some(Boolean) && !ranged.every(Boolean)) problems.push(`${sessionKey}: ${exercise.exercise_template_id} mixes ranged and unranged sets (C18)`);
+    if (typeof exercise.notes === 'string' && exercise.notes.split('\n').includes(STOP_LINE)) stops += 1;
+  }
+  if (stops !== 1) problems.push(`${sessionKey}: ${stops} exercise notes carry the STOP line; exactly one must (10.1, D-016)`);
+  const totalSets = r.exercises.reduce((n, e) => n + (e.sets?.length ?? 0), 0);
+  if (totalSets > 150) problems.push(`${sessionKey}: ${totalSets} sets, over Hevy's 150 (C21)`);
+  for (const slot of managed) {
+    const at = byTemplate.indexOf(slot.templateId, cursor);
+    if (at === -1) {
+      problems.push(`${sessionKey}: managed slot ${slot.key} (${slot.templateId}) is missing or out of order`);
+      continue;
+    }
+    cursor = at + 1;
+    const exercise = r.exercises[at];
+    if (exercise.rest_seconds !== slot.restSeconds) problems.push(`${slot.key}: rest_seconds ${exercise.rest_seconds}, plan ${slot.restSeconds}`);
+    if (slot.supersetGroup === null) {
+      if (exercise.superset_id !== null) problems.push(`${slot.key}: superset_id ${exercise.superset_id} on a slot outside a pair`);
+    } else {
+      if (!supersetMap.has(slot.supersetGroup)) supersetMap.set(slot.supersetGroup, supersetMap.size);
+      if (exercise.superset_id !== supersetMap.get(slot.supersetGroup)) {
+        problems.push(`${slot.key}: superset_id ${exercise.superset_id}, expected ${supersetMap.get(slot.supersetGroup)} (numbered from 0 by first appearance)`);
+      }
+    }
+    const want = expectedSets(plan, slot);
+    if (want) {
+      const got = exercise.sets;
+      if (got.length !== want.length) {
+        problems.push(`${slot.key}: ${got.length} sets, expected ${want.length} (${JSON.stringify(want.map((s) => s.type))})`);
+      } else {
+        want.forEach((w, i) => {
+          const g = got[i];
+          const diff = Object.keys(w).filter((k) => (k === 'weight_kg' ? !close(g[k], w[k]) : JSON.stringify(g[k]) !== JSON.stringify(w[k])));
+          if (diff.length > 0) problems.push(`${slot.key} set ${i}: ${diff.map((k) => `${k} ${JSON.stringify(g[k])} != ${JSON.stringify(w[k])}`).join(', ')}`);
+        });
+      }
+    } else {
+      problems.push(...checkSetDirection(plan, slot, exercise.sets));
+    }
+    problems.push(...checkExerciseNote(plan, slot, exercise.notes, { userLines: userNoteLines[slot.key] ?? [] }));
+  }
+  return problems;
+}
+
+/** For a rendering the design leaves to the engine (bodyweight types or top sets under an overlay): never harder. */
+function checkSetDirection(plan, slot, sets) {
+  const track = plan.prescription.tracks[slot.trackId];
+  const base = routineKg(track.rx.load, track, plan.profile);
+  if (base === null) return [];
+  const problems = [];
+  for (const s of sets.filter((x) => x.type !== 'warmup')) {
+    if (s.weight_kg === null) continue;
+    const harder = track.templateType === 'bodyweight_assisted' ? s.weight_kg < base - 1e-9 : s.weight_kg > base + 1e-9;
+    if (harder && track.method !== 'top_backoff') problems.push(`${slot.key}: an overlay rendered ${s.weight_kg} kg, harder than the base ${base} kg ([PRO 2.14])`);
+  }
+  return problems;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Plan-level checks (DESIGN.md 8.8, 8.10, 8.12, section 9)
+
+/** [TAX T5]: the closed inventory of a profile. */
+export function inventory(profile) {
+  const { taxonomy, items } = designData();
+  const statuses = taxonomy.presets[profile.equipment.location].statuses;
+  const base = taxonomy.items.filter((i) => statuses.includes(i.status)).map((i) => i.id);
+  const plus = profile.equipment.location === 'commercial_gym' ? profile.equipment.confirmed : profile.equipment.items;
+  const out = new Set([...base, ...plus]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const id of [...out]) {
+      for (const implied of items.get(id)?.implies ?? []) {
+        if (!out.has(implied)) {
+          out.add(implied);
+          grew = true;
+        }
+      }
+    }
+  }
+  for (const id of profile.equipment.exclude) out.delete(id);
+  return out;
+}
+
+/**
+ * The pool rules every saved plan must keep (8.10, 8.12, [TAX T5], C2, C3, C19): equipment available, no aggravating
+ * or restricted tag, joint stress within injury.maxStress, the region's caution on HOW and the extra reserve at
+ * stress 2 or more, must-exclude and ban honoured, and under a health flag (or the reason minor) no high-skill or
+ * high-fatigue entry and RIR at least 2.
+ * @returns {string[]} problems
+ */
+export function checkPoolSafety(plan, { notes = {} } = {}) {
+  const { entries, value } = designData();
+  const profile = plan.profile;
+  const inv = inventory(profile);
+  const maxStress = value('injury.maxStress');
+  const extra = value('effort.injuryExtraRir');
+  const healthMin = value('effort.healthMinRir');
+  const restricted = profile.health.flag || profile.conservative.reasons.includes('minor');
+  const problems = [];
+  for (const session of activeSessions(plan)) {
+    for (const slot of session.slots.filter((s) => s.managed)) {
+      const entry = entries.get(slot.entryId);
+      const track = plan.prescription.tracks[slot.trackId];
+      if (!entry) continue;
+      const where = `${slot.key} ${entry.id}`;
+      const missing = entry.equipment.requires.filter((clause) => !clause.some((item) => inv.has(item)));
+      if (missing.length > 0) problems.push(`${where}: needs ${JSON.stringify(missing)}, not in the inventory`);
+      if (profile.preferences.mustExclude.includes(entry.id)) problems.push(`${where}: must-exclude entry in the plan`);
+      if (profile.overrides.ban.includes(entry.id)) problems.push(`${where}: banned entry in the plan`);
+      for (const inj of profile.injuries) {
+        const tags = [...inj.aggravatingTags, ...inj.restrictionTags].filter((t) => entry.tags.includes(t));
+        if (tags.length > 0) problems.push(`${where}: carries ${tags} aggravating the ${inj.region}`);
+        const stress = entry.joints[inj.region] ?? 0;
+        if (stress > maxStress[inj.severity]) problems.push(`${where}: ${inj.region} stress ${stress} above ${inj.severity}'s ${maxStress[inj.severity]}`);
+        const caution = entry.cautions.find((c) => c.region === inj.region);
+        if (stress >= extra.atStress && slot.extraRir < extra.add) problems.push(`${where}: ${inj.region} stress ${stress} without the extra reserve (8.10 step 4)`);
+        if (caution && stress >= 1 && slot.noteMode === 'generated' && !slot.cautionIds.includes(caution.id)) {
+          problems.push(`${where}: loads the ${inj.region} without its caution ${caution.id} (8.10 step 4)`);
+        }
+        const note = notes[session.key]?.[slot.key];
+        if (caution && stress >= 2 && typeof note === 'string' && slot.noteMode === 'generated') {
+          const how = note.split('\n').find((l) => l.startsWith('HOW: ')) ?? '';
+          if (!how.includes(caution.noteText)) problems.push(`${where}: HOW line lacks the ${inj.region} caution "${caution.noteText}"`);
+        }
+      }
+      if (restricted) {
+        if (entry.skill === 'high' || entry.fatigue === 'high') problems.push(`${where}: skill ${entry.skill}, fatigue ${entry.fatigue} under a health flag (8.12)`);
+        const efforts = [track.rx.effort, track.rx.backoff?.effort].filter(Boolean);
+        if (efforts.some((e) => e.rirMin < healthMin)) problems.push(`${where}: RIR below ${healthMin} under a health flag (C3)`);
+      }
+    }
+  }
+  return problems;
+}
+
+/** DESIGN.md 8.8: every session of a full-body plan holds the four anchor slots. */
+export function checkFullBody(plan) {
+  const { entries, taxonomy } = designData();
+  const problems = [];
+  for (const session of activeSessions(plan)) {
+    const held = new Set(session.slots.filter((s) => s.managed).map((s) => entries.get(s.entryId)?.movementPattern).filter(Boolean));
+    for (const [need, patternIds] of Object.entries(taxonomy.fullBodySlots)) {
+      if (!patternIds.some((id) => held.has(id))) problems.push(`${session.key}: no ${need} exercise in a full-body session (8.8)`);
+    }
+  }
+  return problems;
+}
+
+/** Loads round in the user's unit: every prescribed load is a grid load (C24, [PRO 2.2]). */
+export function checkLoadsOnGrid(plan) {
+  const problems = [];
+  for (const track of Object.values(plan.prescription.tracks)) {
+    if (track.state === 'RETIRED') continue;
+    for (const [what, c] of [['load', track.rx.load], ['backoff', track.rx.backoff?.load]]) {
+      if (c === null || c === undefined) continue;
+      if (!Number.isInteger(c)) problems.push(`${track.trackId}: ${what} ${c} is not an integer in C`);
+      else if (track.grid && !onGrid(track.grid, c)) problems.push(`${track.trackId}: ${what} ${c} is not on its grid ${JSON.stringify(track.grid)}`);
+    }
+  }
+  return problems;
+}
+
+/** A Hevy weight shown in pounds: round2(kg x lbPerKg) ([STR] J6). */
+export function shownLb(kg) {
+  return Math.round(kg * designData().lbPerKg * 100) / 100;
+}

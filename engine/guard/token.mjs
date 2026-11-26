@@ -80,7 +80,9 @@ export function tokenInputOf(preview) {
  * Checks a run folder against the token the user gives `apply` (DESIGN.md 4.17, 5.2). The token is recomputed from
  * the run folder's inputs, so an edited folder or a mistyped or foreign token never matches. A run whose journal is
  * open is exempt from the head and age checks: its writes were confirmed when the apply started, the journal pins
- * their payloads, and the resume checks every remaining entry against Hevy before writing (R-07-152).
+ * their payloads, and the resume checks every remaining entry against Hevy before writing (R-07-152). The journal is
+ * itself checked against this run's preview before it is used (engine/store/apply.mjs `pinnedJournal`), so the
+ * exemption covers only a journal that holds this preview's writes and started within its 24 hours.
  * @param {RunFolder} run
  * @param {string} token the `--token` flag
  * @param {object | null} head the current head plan, or null before the first version

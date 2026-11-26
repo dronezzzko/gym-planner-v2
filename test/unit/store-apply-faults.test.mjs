@@ -22,6 +22,10 @@
 //   open (exit 6) and the resume reads the routine back instead of deciding its outcome again.
 // - "A head changed outside the planner" (4.14) is a plan.json whose content is not the head the open journal's
 //   staged version follows: hand-edited (its hash no longer matches) or another valid head put in its place.
+// - "The journal pins their payloads" (4.17) holds only if the journal itself is pinned (CSR-01): a resume, dry run or
+//   discard uses an open journal only where it holds what the apply derived from the token-verified preview, and
+//   started within the run's 24 hours; any other edit is TOKEN_MISMATCH (exit 5, `details.reason: "journal"`) before
+//   any request or write-enabled client. Key order and spacing are not edits.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -349,6 +353,140 @@ describe('a head changed outside the planner while a journal is open (DESIGN.md 
     await assert.rejects(() => apply(), engineError('PLAN_HASH_MISMATCH', 3));
     assert.equal(w.writes().length, writes, 'nothing sent');
     assert.ok(w.journal() !== null);
+  });
+});
+
+describe('an open journal edited outside the planner sends nothing (DESIGN.md 4.17 "the journal pins their payloads"; CSR-01)', () => {
+  const B_FAILS = { method: 'POST', path: '/v1/routines', after: 1, outcome: { status: 500, body: { error: 'Internal Server Error' } } };
+
+  /** A build whose POST of routine B failed: the folder and A are in Hevy, B and C still to send, the journal open. */
+  async function interruptedBuild(t, label) {
+    const w = await world(t, label);
+    const { token } = w.stageBuild('run-0001');
+    w.fake.control.inject(B_FAILS);
+    await assert.rejects(() => w.apply({ token }), engineError('PARTIAL_APPLY', 6));
+    w.fake.control.clearFaults();
+    return { w, token };
+  }
+
+  function rewriteJournal(w, edit) {
+    const j = w.journal();
+    edit(j);
+    fs.writeFileSync(w.journalFile, `${JSON.stringify(j, null, 2)}\n`, 'utf8');
+    return fs.readFileSync(w.journalFile);
+  }
+
+  const routineEntry = (j, title) => j.entries.find((e) => e.title === title);
+  const journalEdited = (error) => {
+    engineError('TOKEN_MISMATCH', 5)(error);
+    assert.equal(error.details?.reason, 'journal', JSON.stringify(error.details));
+    assert.match(errorText(error), /journal\.json/, 'the message names the journal');
+    return true;
+  };
+
+  async function assertNothingSent(w, run, bytes, field = /./) {
+    const writes = w.writes().length;
+    const clients = w.writeEnabledClients();
+    await assert.rejects(run, (error) => {
+      journalEdited(error);
+      assert.match(String(error.details?.field), field, 'the details name the field that differs');
+      return true;
+    });
+    assert.equal(w.writes().length, writes, 'no write request reached Hevy');
+    assert.equal(w.writeEnabledClients(), clients, 'no write-enabled client was made (7.5 step 1)');
+    assert.deepEqual(fs.readFileSync(w.journalFile), bytes, 'the journal is left as it was');
+  }
+
+  const EDITS = [
+    ['the body of a routine still to send (personal text in its title and notes)', /^entries\/\d+\/body$/, (j) => {
+      const e = routineEntry(j, TITLE.B);
+      e.body.routine.title = 'TAMPERED Knee rehab';
+      e.body.routine.notes = 'TAMPERED: the user has a knee injury';
+    }],
+    ['an appended entry', /^entries$/, (j) => {
+      const extra = structuredClone(routineEntry(j, TITLE.C));
+      extra.index = j.entries.length;
+      extra.title = 'EXTRA routine';
+      extra.body.routine.title = 'EXTRA routine';
+      j.entries.push(extra);
+    }],
+    ['a removed entry', /^entries$/, (j) => {
+      j.entries.pop();
+    }],
+    ['the endpoint of an entry', /^entries\/\d+\/path$/, (j) => {
+      routineEntry(j, TITLE.C).path = '/v1/routine_folders';
+    }],
+    ['the folder id filled into a body already sent', /^entries\/\d+\/body$/, (j) => {
+      routineEntry(j, TITLE.A).body.routine.folder_id = 999_999;
+    }],
+    ['the staged plan', /^staged$/, (j) => {
+      j.staged.prescription.sessions[0].title = 'A - Edited in the journal';
+    }],
+    ['the version it commits', /^toVersion$/, (j) => {
+      j.toVersion = 7;
+    }],
+    ['its start, 30 hours after the preview (a journal planted for a stale run)', /^startedAt$/, (j) => {
+      j.startedAt = new Date(Date.parse(j.startedAt) + 30 * HOUR_MS).toISOString();
+    }],
+  ];
+
+  for (const [what, field, edit] of EDITS) {
+    test(`a resume with ${what} is TOKEN_MISMATCH (exit 5), also 30 hours later: nothing sent, the journal kept`, async (t) => {
+      const { w, token } = await interruptedBuild(t, 'journal-edited');
+      const bytes = rewriteJournal(w, edit);
+      w.advance(30 * HOUR_MS);
+      await assertNothingSent(w, () => w.apply({ token }), bytes, field);
+      assert.equal(w.head(), null, 'nothing committed');
+    });
+  }
+
+  test('a recalculation PUT pointed at another routine is TOKEN_MISMATCH (exit 5): nothing sent, the journal kept', async (t) => {
+    const { w, ids, apply } = await staged2(t, 'journal-edited-put');
+    w.fake.control.inject({ method: 'PUT', path: `/v1/routines/${ids.A}`, outcome: { status: 500, body: { error: 'Internal Server Error' } } });
+    await assert.rejects(() => apply(), engineError('PARTIAL_APPLY', 6));
+    w.fake.control.clearFaults();
+    const bytes = rewriteJournal(w, (j) => {
+      routineEntry(j, TITLE.B).routineId = ids.C;
+    });
+    await assertNothingSent(w, () => apply(), bytes, /^entries\/\d+\/routineId$/);
+    assert.equal(w.head().header.version, 1, 'nothing committed');
+  });
+
+  test('a dry run of an edited journal is TOKEN_MISMATCH (exit 5) and writes no writeplan.json', async (t) => {
+    const { w, token } = await interruptedBuild(t, 'journal-edited-dry');
+    const writePlan = path.join(w.ts.planDir(PLAN_ID), 'runs', 'run-0001', 'writeplan.json');
+    const bytes = rewriteJournal(w, (j) => {
+      routineEntry(j, TITLE.B).body.routine.title = 'TAMPERED';
+    });
+    await assertNothingSent(w, () => w.apply({ token, confirm: false }), bytes, /^entries\/\d+\/body$/);
+    assert.ok(!fs.existsSync(writePlan), 'no writeplan.json');
+  });
+
+  test('a discard of an edited journal is TOKEN_MISMATCH (exit 5): the journal is not deleted', async (t) => {
+    const { w, ids, apply } = await staged2(t, 'journal-edited-discard');
+    w.fake.control.inject({ method: 'PUT', path: `/v1/routines/${ids.A}`, outcome: { status: 500, body: { error: 'Internal Server Error' } } });
+    await assert.rejects(() => apply(), engineError('PARTIAL_APPLY', 6));
+    w.fake.control.clearFaults();
+    const bytes = rewriteJournal(w, (j) => {
+      j.entries.push({ ...structuredClone(j.entries.at(-1)), index: j.entries.length });
+    });
+    await assertNothingSent(w, () => apply({ confirm: false, discard: true }), bytes, /^entries$/);
+  });
+
+  test('the same journal rewritten with its keys in another order and other spacing still resumes: each write once', async (t) => {
+    const { w, token } = await interruptedBuild(t, 'journal-reordered');
+    const reorder = (value) => {
+      if (Array.isArray(value)) return value.map(reorder);
+      if (value === null || typeof value !== 'object') return value;
+      return Object.fromEntries(Object.keys(value).reverse().map((key) => [key, reorder(value[key])]));
+    };
+    fs.writeFileSync(w.journalFile, JSON.stringify(reorder(w.journal()), null, 4), 'utf8');
+    w.advance(30 * HOUR_MS);
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true, JSON.stringify(result));
+    assert.equal(folderPosts(w).length, 1, 'the folder is not sent again');
+    assert.equal(postsTitled(w, TITLE.A).length, 1, 'routine A is not sent again');
+    assert.deepEqual(titles(w), SESSIONS.map((s) => s.title).sort());
   });
 });
 

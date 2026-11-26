@@ -84,6 +84,7 @@
         "time.unilateralSwitchSec",
         "time.changeoverSec",
         "time.carrySecPerMetre",
+        "time.alternatingSecPerMetre",
         "time.margin",
         "balance.slack",
         "balance.ratios",
@@ -1569,6 +1570,17 @@
           "properties": {
             "value": {
               "description": "Value of time.carrySecPerMetre; shape fixed by DESIGN.md 6b. 0 or more in steps of 0.5, like every time constant (the step is checked in code, engine/plan/time.mjs).",
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "time.alternatingSecPerMetre": {
+          "description": "Unit: s/m. Kind letter G: engineering. Note: an alternating carry by distance (exercise field alternating, a walking lunge) is timed as a duration set of mid(metres) x this many seconds instead of time.carrySecPerMetre (DESIGN.md 8.3, generator 2.8).",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of time.alternatingSecPerMetre; shape fixed by DESIGN.md 6b. 0 or more in steps of 0.5, like every time constant (the step is checked in code, engine/plan/time.mjs).",
               "type": "number",
               "minimum": 0
             }

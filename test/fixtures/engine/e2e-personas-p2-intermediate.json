@@ -1,0 +1,136 @@
+{
+  "persona": "p2-intermediate",
+  "about": "DESIGN.md 13.3 P2 (BRIEF §11 persona 2): an intermediate with a rich history (the user-kg seed plus 28 simulated weeks on the account's own routines, four days a week, RPE on some sets), mass plus strength, a bench press performance focus, a cranky shoulder (moderate, overhead pressing aggravates it), 4 days, upper/lower, 60 minutes, warm-up sets written into the routines. Synthetic. Weeks: progress, a stall on one lift, missed sessions (adherence 0.93), and in-app edits: a note added to the bench press (week 2), the seated leg curl swapped for the lying leg curl (week 3), a set added to the curls in C (week 6; every session sits near its 57-minute budget, so the added set takes C over the cap and the run asks the validator question, recommended \"Put plan's back\") and an Update Routine result that adds a set to D's first exercise, the back squat, whose track B shares (week 7). The stalled lift is the back squat (top set and back-off, twice a week in B and D).",
+  "fake": {
+    "seed": "user-kg",
+    "clock": "2026-11-21T09:00:00Z"
+  },
+  "sentinels": [
+    "Pemberly",
+    "Orrinwhistle"
+  ],
+  "preHistory": {
+    "startDate": "2026-11-23",
+    "weeks": 28,
+    "seed": 21,
+    "behaviour": {
+      "adherence": 0.9,
+      "trainingDays": [
+        1,
+        2,
+        4,
+        5
+      ],
+      "progressPerWeekBp": 60,
+      "rpe": "some",
+      "typoRate": 0.005
+    }
+  },
+  "buildAt": "2027-06-07T08:00:00Z",
+  "profile": {
+    "planName": "Upper Lower 4x",
+    "experience": {
+      "stated": "intermediate",
+      "confirmed": "intermediate",
+      "returning": false
+    },
+    "goals": [
+      "mass",
+      "strength"
+    ],
+    "schedule": {
+      "days": 4,
+      "reliable": true
+    },
+    "sessionCapMin": 60,
+    "exercisesPerSession": "auto",
+    "focus": {
+      "kind": "performance",
+      "entryId": "barbell_bench_press"
+    },
+    "planType": "upper_lower",
+    "injuries": [
+      {
+        "region": "shoulder",
+        "severity": "moderate",
+        "aggravatingTags": [
+          "overhead_press"
+        ],
+        "description": "Pemberly shoulder gets cranky with overhead pressing",
+        "professionalAdvice": null
+      }
+    ],
+    "equipment": {
+      "location": "commercial_gym",
+      "confirmed": [],
+      "dumbbellConvention": "per_dumbbell"
+    },
+    "bodyweightFromHevy": true,
+    "warmupSets": true,
+    "supersets": "if_needed",
+    "population": {
+      "ageRange": "18_39",
+      "ageYears": null
+    },
+    "lifestyle": {
+      "sleepStress": "good",
+      "physicalJob": false,
+      "cardio": "none"
+    },
+    "anythingElse": "Orrinwhistle wants a bigger bench"
+  },
+  "build": {
+    "decisions": "accept"
+  },
+  "weeks": {
+    "startDate": "2027-06-07",
+    "count": 8,
+    "seed": 2,
+    "behaviour": {
+      "adherence": 0.93,
+      "progressPerWeekBp": 80,
+      "rpe": "some",
+      "updateRoutineValues": true
+    },
+    "stall": {
+      "entryId": "barbell_back_squat",
+      "fromWeek": 2,
+      "weeks": 7
+    },
+    "edits": [
+      {
+        "week": 2,
+        "op": {
+          "op": "appendNote",
+          "session": "A",
+          "exerciseEntry": "barbell_bench_press",
+          "text": "Grip one finger wider."
+        }
+      },
+      {
+        "week": 3,
+        "op": {
+          "op": "swap",
+          "session": "B",
+          "exerciseEntry": "seated_leg_curl",
+          "templateEntry": "lying_leg_curl"
+        }
+      },
+      {
+        "week": 6,
+        "op": {
+          "op": "addSet",
+          "session": "C",
+          "exerciseEntry": "dumbbell_curl"
+        }
+      },
+      {
+        "week": 7,
+        "op": {
+          "op": "updateRoutine",
+          "session": "D"
+        }
+      }
+    ]
+  }
+}

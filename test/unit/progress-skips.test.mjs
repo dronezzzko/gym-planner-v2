@@ -163,6 +163,7 @@ describe('answers to SKIP ([PRO 2.12] SKIP and "Declines", T13, edge case 46)', 
     assert.ok(call, 'the generator is asked for the SKIP option');
     assert.equal(call.args.option, 'MOVE');
     assert.equal(call.args.trackId, INCLINE);
+    assert.ok(!Object.hasOwn(call.args, 'profileEffects'), 'SKIP\'s layouts decide nothing for the user (DESIGN.md 4.15 GeneratorApi)');
     const counts = Object.fromEntries(moved.plan.prescription.sessions.map((s) => [s.key, s.agreedCount]));
     assert.deepEqual(counts, { A: 2, B: 3, C: 4 });
     assert.deepEqual(uncoveredPaths(first.plan.prescription, moved.plan.prescription, moved.changelog), []);

@@ -425,6 +425,47 @@ describe('loadKey: sources and their order (DESIGN 4.2, D-002, R-10-003, R-10-00
     assertLoaded(load({ HEVY_API_KEY: `  ${KEY_A}\t\r\n` }, s), { key: KEY_A, source: 'env', problem: null });
   });
 
+  const quotedEnv = [
+    ['double quotes (a Windows set HEVY_API_KEY="...")', `"${KEY_A}"`],
+    ['single quotes', `'${KEY_A}'`],
+    ['quotes with whitespace outside them', ` \t"${KEY_A}"\r\n`],
+    ['quotes with whitespace inside them', `"  ${KEY_A}\t"`],
+  ];
+  for (const [label, value] of quotedEnv) {
+    test(`removes one pair of matching surrounding quotes from HEVY_API_KEY: ${label}`, () => {
+      const s = freshState();
+      writeText(s.secretsFile, `HEVY_API_KEY=${KEY_B}\n`);
+      assertLoaded(load({ HEVY_API_KEY: value }, s), { key: KEY_A, source: 'env', problem: null }, `loadKey with ${label}`);
+    });
+  }
+
+  const keptQuotes = [
+    ['only one pair of quotes is removed', `""${KEY_A}""`, `"${KEY_A}"`],
+    ['only the outer pair of mixed quotes is removed', `'"${KEY_A}"'`, `"${KEY_A}"`],
+    ['an unmatched leading quote is kept', `"${KEY_A}`, `"${KEY_A}`],
+    ['an unmatched trailing quote is kept', `${KEY_A}'`, `${KEY_A}'`],
+    ['different opening and closing quotes are kept', `"${KEY_A}'`, `"${KEY_A}'`],
+    ['an internal quote is kept', `${KEY_A.slice(0, 8)}"${KEY_A.slice(8)}`, `${KEY_A.slice(0, 8)}"${KEY_A.slice(8)}`],
+    ['a lone quote is kept', '"', '"'],
+  ];
+  for (const [label, value, expected] of keptQuotes) {
+    test(`HEVY_API_KEY quote removal: ${label}`, () => {
+      const s = freshState();
+      const loaded = load({ HEVY_API_KEY: value }, s);
+      assert.equal(loaded.source, 'env', `${label}: source`);
+      assert.equal(loaded.problem, null, `${label}: problem`);
+      assert.ok(loaded.key === expected, `${label}: the key is not the expected text (length ${loaded.key?.length})`);
+    });
+  }
+
+  for (const [label, value] of [['empty double quotes', '""'], ['empty single quotes', "''"], ['quoted whitespace', '" \t "']]) {
+    test(`a HEVY_API_KEY of ${label} is treated as missing, so the secrets file is used`, () => {
+      const s = freshState();
+      writeText(s.secretsFile, `HEVY_API_KEY=${KEY_B}\n`);
+      assertLoaded(load({ HEVY_API_KEY: value }, s), { key: KEY_B, source: 'file', problem: null }, `loadKey with ${label}`);
+    });
+  }
+
   test('HEVY_API_KEY wins over a key in .secrets/hevy.env', () => {
     const s = freshState();
     writeText(s.secretsFile, `HEVY_API_KEY=${KEY_B}\n`);
@@ -975,6 +1016,63 @@ describe('storeKeyFromInbox: success (DESIGN 4.2, 11.6 "paste it here", R-10-012
     assert.deepEqual(store(s, true), { stored: true, masked: MASK_A });
     assertLoaded(load({}, s), { key: KEY_A, source: 'file', problem: null });
   });
+
+  test('without replace, fills key-file\'s empty template (FILE_NO_KEY_LINE), owner-only, and wipes the inbox', () => {
+    const s = freshState({ secretsDir: false });
+    assert.equal(create(s).created, true);
+    assertLoaded(load({}, s), { key: null, source: 'none', problem: 'FILE_NO_KEY_LINE' });
+    if (checkModes) fs.chmodSync(s.secretsFile, 0o644);
+    writeText(s.keyInbox, `${KEY_A}\n`);
+    const witness = plantWitness(s, s.keyInbox);
+    assert.deepEqual(store(s, false), { stored: true, masked: MASK_A });
+    assert.ok(readText(s.secretsFile).split('\n').includes(`HEVY_API_KEY=${KEY_A}`));
+    assertWrittenText(s.secretsFile, 'storeKeyFromInbox filling the template');
+    assertOwnerOnly(s.secretsFile, 'storeKeyFromInbox filling the template');
+    assert.deepEqual(listDir(s.paths.secrets), ['hevy.env'], 'no temporary file is left in .secrets');
+    assert.equal(fs.existsSync(s.keyInbox), false, 'the inbox is deleted');
+    assertZeroed(witness, 'filling the template');
+    assertLoaded(load({}, s), { key: KEY_A, source: 'file', problem: null });
+    assert.deepEqual(filesContaining(s.dir, KEY_A), [s.secretsFile]);
+  });
+
+  const keyless = [
+    ['an empty file', ''],
+    ['comments and blank lines only', '# only a comment\n\n'],
+    ['HEVY_API_KEY= with empty quotes', 'HEVY_API_KEY=""\n'],
+    ['a key only inside a comment', `# HEVY_API_KEY=${KEY_B}\n`],
+  ];
+  for (const [label, content] of keyless) {
+    test(`without replace, replaces a readable key file that holds no key: ${label}`, () => {
+      const s = freshState();
+      writeText(s.secretsFile, content);
+      writeText(s.keyInbox, `${KEY_A}\n`);
+      assert.deepEqual(store(s, false), { stored: true, masked: MASK_A });
+      assertLoaded(load({}, s), { key: KEY_A, source: 'file', problem: null }, `loadKey after filling ${label}`);
+      assert.equal(fs.existsSync(s.keyInbox), false, 'the inbox is deleted');
+      assert.deepEqual(listDir(s.paths.secrets), ['hevy.env']);
+    });
+  }
+
+  test('without replace, a keyless key file that is a symbolic link is replaced, never written through', (t) => {
+    const s = freshState();
+    const target = path.join(s.dir, 'outside', 'hevy.env');
+    writeText(target, 'HEVY_API_KEY=\n');
+    try {
+      fs.symlinkSync(target, s.secretsFile, 'file');
+    } catch (err) {
+      if (err.code === 'EPERM' || err.code === 'EACCES') return t.skip('symbolic links cannot be created here');
+      throw err;
+    }
+    assertLoaded(load({}, s), { key: null, source: 'none', problem: 'FILE_NO_KEY_LINE' });
+    writeText(s.keyInbox, `${KEY_A}\n`);
+    assert.deepEqual(store(s, false), { stored: true, masked: MASK_A });
+    assert.equal(readText(target), 'HEVY_API_KEY=\n', 'the link\'s target is byte-identical');
+    assert.ok(fs.lstatSync(s.secretsFile).isFile(), 'the key file is now a regular file');
+    assertOwnerOnly(s.secretsFile, 'storeKeyFromInbox replacing a link');
+    assertLoaded(load({}, s), { key: KEY_A, source: 'file', problem: null });
+    assert.deepEqual(filesContaining(s.dir, KEY_A), [s.secretsFile]);
+    return undefined;
+  });
 });
 
 describe('storeKeyFromInbox: refusals, each wiping the inbox (DESIGN 4.2, 5.1)', () => {
@@ -1048,6 +1146,60 @@ describe('storeKeyFromInbox: refusals, each wiping the inbox (DESIGN 4.2, 5.1)',
     assertLoaded(load({}, s), { key: KEY_B, source: 'file', problem: null });
     assert.deepEqual(filesContaining(s.dir, KEY_A), [], 'the refused key is left nowhere');
   });
+
+  const keyHolders = [
+    ['a bare plausible key', `# mine\n${KEY_B}\n`],
+    ['an export line with a quoted key', `export HEVY_API_KEY="${KEY_B}"\n`],
+    ['an assigned value that is not a plausible key', 'HEVY_API_KEY=not a key\n'],
+  ];
+  for (const [label, content] of keyHolders) {
+    test(`KEY_FILE_EXISTS without replace for a key file that holds ${label}: file unchanged, inbox wiped`, () => {
+      const s = freshState();
+      writeText(s.secretsFile, content);
+      const before = fs.readFileSync(s.secretsFile);
+      writeText(s.keyInbox, `${KEY_A}\n`);
+      const witness = plantWitness(s, s.keyInbox);
+      assertEngineError(thrown(() => store(s, false), 'storeKeyFromInbox'), 'KEY_FILE_EXISTS', { exit: 5, secrets: [KEY_A, KEY_B] });
+      assert.deepEqual(fs.readFileSync(s.secretsFile), before, `${label}: the key file is byte-identical`);
+      assert.deepEqual(listDir(s.paths.secrets), ['hevy.env']);
+      assert.equal(fs.existsSync(s.keyInbox), false, 'the inbox is deleted');
+      assertZeroed(witness, `KEY_FILE_EXISTS (${label})`);
+      assert.deepEqual(filesContaining(s.dir, KEY_A), [], 'the refused key is left nowhere');
+    });
+  }
+
+  test('KEY_FILE_EXISTS without replace for a key file that cannot be read as a regular file (a folder)', () => {
+    const s = freshState();
+    const inside = path.join(s.secretsFile, 'notes.txt');
+    writeText(inside, 'mine\n');
+    writeText(s.keyInbox, `${KEY_A}\n`);
+    assertEngineError(thrown(() => store(s, false), 'storeKeyFromInbox'), 'KEY_FILE_EXISTS', { exit: 5, secrets: [KEY_A] });
+    assert.ok(fs.lstatSync(s.secretsFile).isDirectory(), 'the folder is kept');
+    assert.equal(readText(inside), 'mine\n');
+    assert.equal(fs.existsSync(s.keyInbox), false, 'the inbox is deleted');
+    assert.deepEqual(filesContaining(s.dir, KEY_A), [], 'the refused key is left nowhere');
+  });
+
+  test(
+    'KEY_FILE_EXISTS without replace for a key file without read permission: file unchanged, inbox wiped',
+    { skip: process.platform === 'win32' || process.getuid?.() === 0 ? 'needs POSIX permissions and a non-root user' : false },
+    () => {
+      const s = freshState();
+      writeText(s.secretsFile, 'HEVY_API_KEY=\n');
+      fs.chmodSync(s.secretsFile, 0o000);
+      writeText(s.keyInbox, `${KEY_A}\n`);
+      let err;
+      try {
+        err = thrown(() => store(s, false), 'storeKeyFromInbox');
+      } finally {
+        fs.chmodSync(s.secretsFile, 0o600);
+      }
+      assertEngineError(err, 'KEY_FILE_EXISTS', { exit: 5, secrets: [KEY_A] });
+      assert.equal(readText(s.secretsFile), 'HEVY_API_KEY=\n');
+      assert.equal(fs.existsSync(s.keyInbox), false, 'the inbox is deleted');
+      assert.deepEqual(filesContaining(s.dir, KEY_A), [], 'the refused key is left nowhere');
+    },
+  );
 
   test('a write failure still wipes and deletes the inbox and leaks no key', () => {
     const s = freshState({ secretsDir: false });
@@ -1302,6 +1454,18 @@ describe('the three ways to provide a key, end to end (DESIGN 11.6)', () => {
     writeText(s.secretsFile, readText(s.secretsFile).replace(/^HEVY_API_KEY=$/m, `HEVY_API_KEY=${KEY_A}`));
     assertLoaded(load({}, s), { key: KEY_A, source: 'file', problem: null });
     assertLoaded(load({ HEVY_API_KEY: KEY_B }, s), { key: KEY_B, source: 'env', problem: null });
+  });
+
+  test('store it yourself, then paste it here instead: the template is filled by a bare key-store', () => {
+    const s = freshState({ secretsDir: false });
+    assert.equal(create(s).created, true);
+    writeText(s.keyInbox, `${KEY_A}\n`);
+    assert.deepEqual(store(s, false), { stored: true, masked: MASK_A });
+    assertLoaded(load({}, s), { key: KEY_A, source: 'file', problem: null });
+    writeText(s.keyInbox, `${KEY_B}\n`);
+    assertEngineError(thrown(() => store(s, false), 'second paste'), 'KEY_FILE_EXISTS', { exit: 5, secrets: [KEY_A, KEY_B] });
+    assertLoaded(load({}, s), { key: KEY_A, source: 'file', problem: null });
+    assert.deepEqual(filesContaining(s.dir, KEY_B), []);
   });
 
   test('paste it here: stored, then a replacement is refused without replace and accepted with it', () => {

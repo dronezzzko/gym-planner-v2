@@ -562,7 +562,7 @@ progression decisions (4.15), which read only this object.
 | Export | Signature |
 | --- | --- |
 | `loadRules` | `(paths, opts?: {file?: string}) => Rules` — `version` = `rulesVersion`, `hash` = `contentHash(file)` |
-| `RULE_KEYS` | `readonly string[]` — exactly the 150 keys of section 6b |
+| `RULE_KEYS` | `readonly string[]` — exactly the 151 keys of section 6b |
 | `checkRuleSources` | `(raw: object, registry: object) => Problem[]` — against the registry version the file names (`registryVersion`; a registry of another version is reported first, `REGISTRY_VERSION`, and the ids are still checked against it): every cited id, in `sources` and in a dissent's `sources`, is a registry source or claim id (`SOURCE_UNKNOWN`); an `evidence` parameter cites at least one verified claim (`EVIDENCE_UNVERIFIED`, R-03-002, 6b) and no claim that is unverified or refuted (`SOURCE_NOT_VERIFIED`), while a whole-source id may stand beside its verified claims but never alone; every dissent cites at least one id (`DISSENT_UNSOURCED`); other kinds may cite claims of any status, so a heuristic may cite a verified claim for an effect's direction (used by `db-validate` V10) |
 
 `Rules` holds exactly `{version, hash, get, meta}` (shared types); `get` and `meta` throw `RangeError` for a key
@@ -638,27 +638,30 @@ the budget and margin; actual minutes from logged workouts for recalculation's t
 | --- | --- |
 | `budgetSec` | `(capMin: number, R) => number` — `(cap − max(3, ceil(5 % × cap))) × 60` |
 | `snapRest` | `(sec: number, R) => number` — grid 0, 5 to 120 by 5, 135 to 300 by 15; nearest, ties to the lower, at most 300 |
-| `workSec`, `singleSec` | `(x: TimedExercise, R) => number` — a carry by distance works `mid(metres) × time.carrySecPerMetre` seconds, timed as a duration set (8.3) |
+| `workSec`, `singleSec` | `(x: TimedExercise, R) => number` — a carry by distance works `mid(metres) × time.carrySecPerMetre` seconds, or `mid(metres) × time.alternatingSecPerMetre` when `x.alternating`, timed as a duration set (8.3) |
 | `pairSec` | `(a: TimedExercise, b: TimedExercise, R) => {sec: number, roundRestSec: number}` — `work(x)` in the round-rest formula is the member's first working set (the top set of a `top_backoff` exercise); a pair already laid out ([GEN 2.10]: rest 0 on the first member and the round rest on the other, so exactly one member has a non-zero rest) is timed on that rest, snapped, so a plan read back from its slots gives the estimate of the prescription it was laid out from, and C5 agrees with the generator |
 | `sessionSec` | `(session: TimedSession, R) => number` — includes `time.generalWarmupSec` and warm-up sets; reps are the middle of each slot's base range (8.3), never a widened top. A superset group of three or more members (an adopted app edit; C17 needs only two) is timed by the same model: members sorted by fewest sets, a changeover after every member but the last, and `R = snapRest(max(superset.minRoundRestSec, rest_i − (the other members' work + (k − 1) × time.changeoverSec)))` over its members, which is the pair formula at k = 2; a group of one is timed as straight sets |
 | `loggedMinutes` | `(w: NWorkout) => number?` — `end − start` in minutes; null when either time is missing or does not parse, or the end lies before the start (instants compared with `parseInstant`, never as text) |
 
-`TimedExercise` = the baseline-plan exercise of [GEN 4.2] plus the entry's `setup` (a key of `time.transitionSec`) and
-`unilateral` (6a): `{setup, unilateral?, workingSets?, warmupSets?, repRange?, backoff?: {repRange}, durationSec?,
-distanceM?, restSeconds?, supersetGroup?, sets?}`; ranges are `{start, end}`, `[lo, hi]` or a number, always the slot's
-base range (8.3). With `workingSets`, the first working set is timed on `repRange` (else `durationSec`, else
-`distanceM`) and the others on `backoff.repRange` when given; without it, each set of `sets` is timed on its own range,
-warm-ups being the sets typed `warmup`. `TimedSession` = `{key?, exercises: TimedExercise[]}` in session order. C5
-builds them from slot, track and entry: `setup` and `unilateral` from the entry, `workingSets` and the base range from
-the track (seconds or metres for duration and carry tracks), `warmupSets` the slot's warm-up count, `restSeconds` and
+`TimedExercise` = the baseline-plan exercise of [GEN 4.2] plus the entry's `setup` (a key of `time.transitionSec`),
+`unilateral` and `alternating` (6a): `{setup, unilateral?, alternating?, workingSets?, warmupSets?, repRange?, backoff?:
+{repRange}, durationSec?, distanceM?, restSeconds?, supersetGroup?, sets?}`; ranges are `{start, end}`, `[lo, hi]` or a
+number, always the slot's base range (8.3). `alternating` (absent means false) changes only sets timed by distance.
+With `workingSets`, the first working set is timed on `repRange` (else `durationSec`, else `distanceM`) and the others
+on `backoff.repRange` when given; without it, each set of `sets` is timed on its own range, warm-ups being the sets
+typed `warmup`. `TimedSession` = `{key?, exercises: TimedExercise[]}` in session order. C5 builds them from slot, track
+and entry: `setup`, `unilateral` and `alternating` from the entry, `workingSets` and the base range from the track
+(seconds or metres for duration and carry tracks), `warmupSets` the slot's warm-up count, `restSeconds` and
 `supersetGroup` as the slot stores them.
 
 **Throws:** `INPUT_INVALID` (exit 2): a cap that is not a positive number; an unknown setup class; a missing or
-malformed set count, range or rest (a rest is required on a multi-set or superset exercise); `RULES_INVALID` (exit 3,
-`details.key`): a time constant (`time.*` in seconds, `superset.minRoundRestSec`, `time.carrySecPerMetre`) that is not a
+malformed set count, range or rest (a rest is required on a multi-set or superset exercise); an exercise both
+`alternating` and `unilateral`, or with a non-boolean `alternating`; `RULES_INVALID` (exit 3,
+`details.key`): a time constant (`time.*` in seconds, `superset.minRoundRestSec`, `time.carrySecPerMetre`,
+`time.alternatingSecPerMetre`) that is not a
 number 0 or more in steps of 0.5, or a `rest.grid` without a value at or below its `max`. **Never:** use a constant
 that is not a multiple of 0.5 s; read the clock. **Tests:** `test/unit/time.test.mjs` (every
-row of [GEN 6.6], the distance carry among them, the budgets and the snapping list).
+row of [GEN 6.6], the distance carry and the alternating walking lunge among them, the budgets and the snapping list).
 
 ### 4.11 Plan generator (`engine/plan/select.mjs`, `structure.mjs`, `allocate.mjs`, `layout.mjs`, `options.mjs`, `generate.mjs`, `assemble.mjs`)
 
@@ -1340,6 +1343,7 @@ tags are the ids of `data/taxonomy.json`; the schema may enumerate them or the c
 | `muscles` | `{primary: string[1..3], secondary: string[], emphasis: string[]}` | §5 fine-grain anatomy [TAX E1 to E3] |
 | `movementPattern` | pattern id | §5 movement pattern [TAX E2] |
 | `unilateral` | boolean | §5 bilateral or unilateral |
+| `alternating` | optional boolean, default `false`; `true` only on a `short_distance_weight` entry with `unilateral: false` whose set covers its distance in strides that alternate the legs (a walking lunge) rather than in walking steps (V3) | time model [GEN 2.8]: a set works `mid(metres) × time.alternatingSecPerMetre` seconds instead of the walking pace `time.carrySecPerMetre`; the distance is the whole set's, both legs alternating, so the DO line shows it without "per side" (8.1 change 135) |
 | `liftFamily` | family id or `null` | performance focus [TAX E4] |
 | `role` | `"main"` or `"accessory"`; `main` only on compound patterns | linear and top-set methods [GEN 2.7], [PRO 2.3] (top set: a `main` entry of type `weight_reps`, whatever its equipment) |
 | `assistance` | muscle ids (may be empty) | muscles a performance focus on this lift raises [GEN 2.1] |
@@ -1476,7 +1480,7 @@ slice whose file does not exist yet, and a swap target that may lie in it, as `p
 | --- | --- |
 | V1 | `manifest.schema.json`, `exercise.schema.json` per entry, slice/pattern consistency, no stray files in `data/exercises/`; under `--checks`, a slice the manifest lists but whose file does not exist yet is `pending` |
 | V2 | taxonomy self-check [TAX T1], including the movement-tag list |
-| V3 | entry checks [TAX T2 E1 to E8] plus: `main` only on compound patterns; `bodyweightFraction`, `durationKind`, `durationCapSec`, `distanceCapM` and `smallestStep` consistent with type and load class; `repsCap` at most `progression.repsCap` of the entry's rep class (so never above C18's limit); `coaching.defaults` and `rangeAlternatives` inside the rules limits for the rep class (`loadReps.maxReps`, `loadReps.smallIsolationMaxReps`, `main` strength ranges inside `loadReps.strengthReps`), `rir` within 0 to 4, `restSec` on Hevy's grid; each default range and range alternative ends at most at the entry's `repsCap` (so [GEN 2.7]'s rule for a `double` track and [PRO 2.12]'s `CHANGE_REP_RANGE` never pass the cap); `tags` and `cautions[].region` known; every region with stress 2 or more has a caution for that region (R-05-036); caution ids unique within the entry; a proxy names no `nominal` entry and sits on none, and joins an entry of type `bodyweight_assisted` and class `machine` only with an entry of the same `station` in either direction (a counterweight's number is not the kilograms of support it gives, so it converts to the system load only against its own machine; 8.1 change 127) |
+| V3 | entry checks [TAX T2 E1 to E8] plus: `main` only on compound patterns; `bodyweightFraction`, `durationKind`, `durationCapSec`, `distanceCapM` and `smallestStep` consistent with type and load class; `alternating` true only on a `short_distance_weight` entry with `unilateral` false; `repsCap` at most `progression.repsCap` of the entry's rep class (so never above C18's limit); `coaching.defaults` and `rangeAlternatives` inside the rules limits for the rep class (`loadReps.maxReps`, `loadReps.smallIsolationMaxReps`, `main` strength ranges inside `loadReps.strengthReps`), `rir` within 0 to 4, `restSec` on Hevy's grid; each default range and range alternative ends at most at the entry's `repsCap` (so [GEN 2.7]'s rule for a `double` track and [PRO 2.12]'s `CHANGE_REP_RANGE` never pass the cap); `tags` and `cautions[].region` known; every region with stress 2 or more has a caution for that region (R-05-036); caution ids unique within the entry; a proxy names no `nominal` entry and sits on none, and joins an entry of type `bodyweight_assisted` and class `machine` only with an entry of the same `station` in either direction (a counterweight's number is not the kilograms of support it gives, so it converts to the system load only against its own machine; 8.1 change 127) |
 | V4 | swaps: every target is an active entry (under `--checks`, a target not among the loaded entries while a listed slice is `pending` is `pending`, not an error), no self-swap or duplicate; no swap from an entry whose sets are hard sets to one with `hardSets: false` (`SWAP_HARD_SETS`); every reason means what "Swap reasons" above says ("shares a primary muscle" as defined there), an error naming the swap otherwise: `same_stimulus_other_equipment` targets share a primary muscle and differ in equipment class or, within one class, have both `station` values set and different (`SWAP_SAME_STIMULUS`); `joint_friendlier` targets are no harsher than the entry and have a lower total, unless the entry's highest region is at most 1 (`SWAP_JOINT_FRIENDLIER`); `home_minimal` targets are available with the minimal kit [TAX 2.3] (`SWAP_HOME_MINIMAL`); `easier` targets need no more skill, are no less stable and have no region above the entry's (`SWAP_EASIER`); `harder` targets need no less skill and are no more stable (`SWAP_HARDER`); every active entry that is not a floor entry has at least one `joint_friendlier` swap (`NO_JOINT_FRIENDLIER`); a floor entry needs none (no other active entry sharing a primary muscle has no region above its own and a lower total). Whether an entry is a floor entry is decided on every active entry of the database, so under `--checks` an entry without a valid `joint_friendlier` swap that is a floor entry among the loaded entries is `pending` (`JOINT_FRIENDLIER_PENDING`) while a listed slice is `pending` |
 | V5 | sources: every id exists in the registry; every tier cites at least one source (R-05-033), and every top or upper tier and every caution at least one `verified` claim; every attribution names a verified claim from a source whose `expert` is that person (D-017); `basis` is `named_expert` exactly when `attributions` is non-empty (R-03-024); every dissent cites an existing id (R-03-020); `unverified` and `refuted` claims back nothing |
 | V6 | coverage [TAX T11]: 46 units, C1 to C4, scope S1 and S2 |
@@ -1518,10 +1522,10 @@ listed with their values and reasons in section 7.3, so no threshold exists only
 
 **Keys and defaults.** Kind letters: **E** evidence-dependent: sourced in the rules file (the rules author sets `evidence`
 or, failing a verified source, `heuristic`); **G** engineering; **P** platform; **B** brief. Values in basis points
-(bp) are integers out of 10,000. 150 keys: 80 E, 55 G, 8 B, 7 P. Every coaching rule is E or B, so it carries sources
+(bp) are integers out of 10,000. 151 keys: 80 E, 56 G, 8 B, 7 P. Every coaching rule is E or B, so it carries sources
 and a confidence (R-03-010); the G keys are build choices (the time model's constants, generator internals, sync and
 budget values), each with a rationale and its brief clause or PLATFORM-FACTS ids instead of sources (D-019, which
-settled 16.1 question 12 for those 55 engineering keys).
+settled 16.1 question 12 for those 56 engineering keys).
 
 | Key | Default value | Unit | Kind |
 | --- | --- | --- | --- |
@@ -1588,6 +1592,7 @@ settled 16.1 question 12 for those 55 engineering keys).
 | `time.transitionSec` | `{"low": 60, "medium": 90, "high": 120}` | s | G |
 | `time.setOverheadSec`, `time.secPerRep`, `time.unilateralSwitchSec`, `time.changeoverSec` | `15`, `3`, `10`, `15` | s | G |
 | `time.carrySecPerMetre` | `1` (a number 0 or more in steps of 0.5; a carry by distance works `mid(metres)` × it seconds, 8.3) | s/m | G |
+| `time.alternatingSecPerMetre` | `3` (a number 0 or more in steps of 0.5; an `alternating` carry by distance (6a, a walking lunge) works `mid(metres)` × it seconds, 8.3: one `time.secPerRep` per stride over a long stride of about 1 m) | s/m | G |
 | `time.margin` | `{"minMinutes": 3, "pct": 5}` | min, % | G |
 | `balance.slack` | `2` | working sets / week | G |
 | `balance.ratios` | `{"pushOverPull": [5, 4], "pullOverPush": [2, 1], "kneeOverHip": [5, 4], "hipOverKnee": [2, 1]}` | ratio | G |
@@ -2240,6 +2245,7 @@ design-level safety items of the Stage 4 re-reviews; each change names the packa
 | 132 | `phrasesNeeded` takes `{prescription, profile}` and an optional `base` (4.18), the shape every caller passes (the plan commands and `validatePlan`, which passes `base` null), and throws `TypeError` when the profile or its `injuries` array is missing, so no caller silently gets no `region.<id>` request. Packages: S4-12 (tests S4-12T); S4-16's `phrases --plan` passes the plan's profile | S4-12-RR-04; re-check RC-13 |
 | 133 | A hold or a carry at a reported region at stress 2 or more shows its injury reserve to the lifter: its DO line carries the reserve phrase "Keep every set short of your limit." (10.1), set by the slot's `extraRir`, which C2 requires and C14's render check holds; V8's worst case includes it. The track's stored effort stays as before, and so do its load and its distance or duration: the start is already (1 − d) × (1 − mCal) of the heaviest proving load, and no rep target exists for the shared relation that turns one more rep in reserve into a lighter load, so the reserve is the lifter's to keep, in words (16.4 #33); C14's `NOTE_AT_CAP` rule (DO alone carries the effort target) now holds for holds and carries too (8.10, C2, V8; [GEN 2.7]; [PRO 2.23]). Packages: S4-12 (`render.mjs` and the phrases `extra.reserve` and `extra.reserve.short` in `data/notes/en.json`), S4-11 (C2), S3-02 (V8), tests S4-12T, S4-11T and S4-10T (a carry at a mild knee report assembles with the phrase and no finding) | NEW-5 (knee); re-check RC-15 |
 | 134 | On a `double` track an entry's default range narrows the category's range to their overlap, but when the overlap holds fewer than two rep counts (disjoint, or meeting at one end) the entry's own default is the base range ([GEN 2.7]). A `reps_only` track shows `[lo, cap]` ([PRO 2.2, 2.10]), so the Nordic curl (base `[5, 8]`) prescribes 5-8 once the hip slice sets `nordic_hamstring_curl`'s `repsCap` to 8 (`DO: 2 x 5-8`, `PROGRESS: all sets at 8 -> ask for a harder variation.`), with its range alternative `[6, 10]` brought within 8, instead of a fixed 10, and the glute-ham raise (base `[6, 10]`, `repsCap` 12) 6-12 instead of 10-12. The build and a recalculation swap-in (the new track of [PRO 2.22] steps 3 and 6) use the same rule, the re-fit keeps a continuing track's range clamped to its `repsCap` (2.22 step 4), and V3 keeps every default range and range alternative at most at the entry's `repsCap`. Packages: S4-10 (`structure.mjs`; tests S4-10T), S4-14 (`recalculate.mjs`; tests S4-14T), S3-02 (V3; tests S3-03); slice hip | B4-HIP-M7-01, B3-HIP7-02; re-check RC-12 |
+| 135 | A carry by distance whose set covers its distance in strides that alternate the legs (a walking lunge) is marked `alternating: true` (6a; V3 allows it only on a `short_distance_weight` entry with `unilateral: false`) and is timed at the engineering key `time.alternatingSecPerMetre` (default 3 s per metre) instead of the walking pace `time.carrySecPerMetre` (1 s per metre): each stride is one rep of one leg, timed at the model's own `time.secPerRep` (3 s), over the coached long stride of about 1 m, with no `time.unilateralSwitchSec` because the legs alternate within the set. A 15 m set works 15 × 3 + 15 = 60 s instead of 30 s and a 30 m set 105 s instead of 45 s, near the middle of the knee slice's two build readings (about 2 s a step: 49 s and 83 s; its 8 to 9 and 15 to 19 strides a leg timed as unilateral reps: 76 s and 127 s). The entry stays `unilateral: false`, so its distance is the whole set's and the DO line keeps no "per side"; only the time model and V3 read the field, so volume, notes and progression are unchanged ([GEN 2.8, 3, 4.1, 6.6]; 4.10, 6b, 8.3). Packages: the schemas and `data/rules.json` (this change); S4-08 (`RULE_KEYS` in `engine/rules/load.mjs` after `time.carrySecPerMetre`, with that key's per-key spec, in the same integration step as the schema, since `loadRules` refuses a schema whose keys differ from `RULE_KEYS`; the 6b defaults fixture `test/fixtures/engine/rules-defaults.json` and `rules-load.test.mjs`, S4-08T), S4-09 (`time.mjs` `workSec` and `setWork` read `x.alternating`; tests S4-09T with the 6.6 row), S4-10 (`layout.mjs` times sets the same way and passes `alternating` from the entry; tests S4-10T), S4-11 (C5 builds `alternating` from the entry; tests S4-11T), S3-02 (V3; tests S3-03), S4-01T (the schema field in `json-schema.test.mjs`), S4-18 (the simulator's set time); slice knee sets it on `dumbbell_walking_lunge` | NEW-1 (knee), B2-KR7-01 |
 
 ### 8.2 Fractional volume counting
 
@@ -2258,8 +2264,10 @@ against it (PLATFORM-FACTS 4.3).
 ### 8.3 Time estimation
 
 [GEN 2.8] exactly: per set `15 + 3 × mid(reps) × sides (+ 10 unilateral)` seconds (duration types and carries by
-duration: `mid(seconds) × sides + 15`; a carry by distance works `mid(metres) × time.carrySecPerMetre` seconds, so
-`mid(metres) × time.carrySecPerMetre × sides + 15`), transitions 60, 90 or 120 s by setup class, 90 s per warm-up set,
+duration: `mid(seconds) × sides + 15`; a carry by distance works `mid(metres) × pace` seconds, so
+`mid(metres) × pace × sides + 15`, where `pace` is `time.alternatingSecPerMetre` (3 s/m) for an `alternating` entry
+(6a: a walking lunge, never unilateral, so `sides` is 1) and `time.carrySecPerMetre` (1 s/m) for every other carry by
+distance), transitions 60, 90 or 120 s by setup class, 90 s per warm-up set,
 rest between sets, supersets as pairs
 with a round rest that counts the partner's work, plus 300 s of general warm-up per session. `mid(reps)` is the middle of
 the slot's **base** range (the track's `base.repRange`), never the widened top that progression shows for light loads

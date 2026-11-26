@@ -88,6 +88,7 @@ time.secPerRep G
 time.unilateralSwitchSec G
 time.changeoverSec G
 time.carrySecPerMetre G
+time.alternatingSecPerMetre G
 time.margin G
 balance.slack G
 balance.ratios G
@@ -404,11 +405,11 @@ function expectNoProblems(raw, registry = syntheticRegistry()) {
 const param = (raw, key) => raw.parameters[key];
 
 describe('RULE_KEYS', () => {
-  test('is exactly the 150 keys of DESIGN.md 6b, in its order', () => {
-    assert.equal(KEYS_6B.length, 150);
+  test('is exactly the 151 keys of DESIGN.md 6b, in its order', () => {
+    assert.equal(KEYS_6B.length, 151);
     assert.ok(Array.isArray(RULE_KEYS));
-    assert.equal(RULE_KEYS.length, 150);
-    assert.equal(new Set(RULE_KEYS).size, 150);
+    assert.equal(RULE_KEYS.length, 151);
+    assert.equal(new Set(RULE_KEYS).size, 151);
     for (const key of RULE_KEYS) assert.equal(typeof key, 'string');
     assert.deepEqual([...RULE_KEYS], KEYS_6B);
   });
@@ -422,7 +423,7 @@ describe('RULE_KEYS', () => {
 });
 
 describe('the 6b defaults fixture', () => {
-  test('holds exactly the 6b keys, each a full record of its kind letter: 80 E, 55 G, 8 B, 7 P', () => {
+  test('holds exactly the 6b keys, each a full record of its kind letter: 80 E, 56 G, 8 B, 7 P', () => {
     assert.deepEqual(Object.keys(FIXTURE.parameters).sort(), [...KEYS_6B].sort());
     const counts = { E: 0, G: 0, B: 0, P: 0 };
     for (const [key, letter] of SECTION_6B) {
@@ -432,7 +433,7 @@ describe('the 6b defaults fixture', () => {
       assert.equal(SCHEMA.properties.parameters.properties[key].$ref, `#/$defs/record${letter}`, key);
       counts[letter] += 1;
     }
-    assert.deepEqual(counts, { E: 80, G: 55, B: 8, P: 7 });
+    assert.deepEqual(counts, { E: 80, G: 56, B: 8, P: 7 });
   });
 
   test('the keys 6b added or changed carry its units', () => {
@@ -440,6 +441,7 @@ describe('the 6b defaults fixture', () => {
       'superset.excludedMainClasses': 'equipment classes',
       'superset.beginnerCompoundPairs': 'rule',
       'time.carrySecPerMetre': 's/m',
+      'time.alternatingSecPerMetre': 's/m',
       'startingLoad.unitSlipRatio': 'ratio',
       'progression.topSet': 'exposures, steps',
       'volume.sessionDirectCap': 'direct sets / muscle / session',
@@ -519,6 +521,7 @@ describe('loadRules on the 6b defaults', () => {
       'time.unilateralSwitchSec': 10,
       'time.changeoverSec': 15,
       'time.carrySecPerMetre': 1,
+      'time.alternatingSecPerMetre': 3,
       'balance.waiver': true,
       'health.exclude': { skill: 'high', fatigue: 'high', failureTargets: false },
       'progression.loadDownBp': 9000,
@@ -767,6 +770,7 @@ const INVALID = [
   ['the last key is missing', 'versions.retirePrefix', (r) => delete r.parameters['versions.retirePrefix'], [MISSING]],
   ['the superset class exclusion is missing', 'superset.excludedMainClasses', (r) => delete r.parameters['superset.excludedMainClasses'], [MISSING]],
   ['the carry pace is missing', 'time.carrySecPerMetre', (r) => delete r.parameters['time.carrySecPerMetre'], [MISSING]],
+  ['the alternating pace is missing', 'time.alternatingSecPerMetre', (r) => delete r.parameters['time.alternatingSecPerMetre'], [MISSING]],
   ['the unit-slip ratio is missing', 'startingLoad.unitSlipRatio', (r) => delete r.parameters['startingLoad.unitSlipRatio'], [MISSING]],
   ['an unknown key', 'volume.extraBand', (r) => {
     r.parameters['volume.extraBand'] = structuredClone(param(r, 'volume.bands'));
@@ -931,6 +935,22 @@ const INVALID = [
   }, ['confidence']],
   ['a carry pace marked evidence', 'time.carrySecPerMetre', (r) => {
     Object.assign(param(r, 'time.carrySecPerMetre'), { kind: 'evidence', sources: [VERIFIED], confidence: 'moderate' });
+  }],
+  // time.alternatingSecPerMetre (6b: seconds per metre of an alternating carry, 0 or more), an engineering key.
+  ['a negative alternating pace', 'time.alternatingSecPerMetre', (r) => {
+    param(r, 'time.alternatingSecPerMetre').value = -3;
+  }, [/\b0\b/]],
+  ['an alternating pace written as a string', 'time.alternatingSecPerMetre', (r) => {
+    param(r, 'time.alternatingSecPerMetre').value = '3';
+  }, [/number/i]],
+  ['an alternating pace written as an object', 'time.alternatingSecPerMetre', (r) => {
+    param(r, 'time.alternatingSecPerMetre').value = { secPerStride: 3, strideM: 1 };
+  }, [/number/i]],
+  ['an alternating pace with a confidence', 'time.alternatingSecPerMetre', (r) => {
+    param(r, 'time.alternatingSecPerMetre').confidence = 'low';
+  }, ['confidence']],
+  ['an alternating pace marked evidence', 'time.alternatingSecPerMetre', (r) => {
+    Object.assign(param(r, 'time.alternatingSecPerMetre'), { kind: 'evidence', sources: [VERIFIED], confidence: 'moderate' });
   }],
   // startingLoad.unitSlipRatio (6b: a ratio above 1, like startingLoad.typoRatio), an engineering key.
   ['a unit-slip ratio of 1', 'startingLoad.unitSlipRatio', (r) => {
@@ -1503,6 +1523,12 @@ describe('loadRules: valid edge values load', () => {
     ['a carry pace of 1.5 s per metre', (r) => {
       param(r, 'time.carrySecPerMetre').value = 1.5;
     }, (rules) => assert.equal(rules.get('time.carrySecPerMetre'), 1.5)],
+    ['an alternating pace of 0', (r) => {
+      param(r, 'time.alternatingSecPerMetre').value = 0;
+    }, (rules) => assert.equal(rules.get('time.alternatingSecPerMetre'), 0)],
+    ['an alternating pace of 2.5 s per metre, beside the carry pace unchanged', (r) => {
+      param(r, 'time.alternatingSecPerMetre').value = 2.5;
+    }, (rules) => assert.deepEqual([rules.get('time.alternatingSecPerMetre'), rules.get('time.carrySecPerMetre')], [2.5, 1])],
     ['exactly three gap knots', (r) => {
       param(r, 'startingLoad.gapKnots').value = [[21, 0], [56, 0.1], [182, 0.2]];
     }, (rules) => assert.deepEqual(rules.get('startingLoad.gapKnots'), [[21, 0], [56, 0.1], [182, 0.2]])],

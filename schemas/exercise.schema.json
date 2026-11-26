@@ -69,6 +69,11 @@
       "description": "true for one-side-at-a-time work (per-side sets count once).",
       "type": "boolean"
     },
+    "alternating": {
+      "description": "true only for a carry by distance whose set covers its distance in strides that alternate the legs (a walking lunge): the time model times a set at time.alternatingSecPerMetre instead of time.carrySecPerMetre [GEN 2.8], and the distance is the whole set's, both legs alternating (DESIGN.md 6a, 8.1 change 135). Only on a short_distance_weight entry with unilateral false (checked in code, V3). Optional; absent means false.",
+      "type": "boolean",
+      "default": false
+    },
     "liftFamily": {
       "description": "Lift-family id of data/taxonomy.json whose pattern equals movementPattern (performance focus) [TAX E4], or null.",
       "type": ["string", "null"],

@@ -104,6 +104,49 @@ describe('RETURN_TO_LEVEL is offered 28 days into a returning profile with adher
   });
 });
 
+describe('RETURN_TO_LEVEL decides as the user may at build (DESIGN.md 4.15 GeneratorApi, 11.3 step 6, section 9; BRIEF §1, §6)', () => {
+  // The confirmed level's band can sit above what two or three days and the cap give a muscle, so the generator lays
+  // the option out with the volume decisions accepted (`profileEffects`) and lists them in `effect.decisions`: taking
+  // the option accepts them, as the user may at build, and the band ends.
+  const BELOW = [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'biceps' } }, { code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'triceps' } }];
+  const deciding = () => recordingGenerator({
+    restructure: (args) => {
+      const p = clone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+      for (const t of Object.values(p.tracks)) { t.rx.sets = 4; t.base.sets = 4; }
+      return { options: [{ id: 'GENERATED', prescription: p, validatorOk: true, effect: { sessions: 3, decisions: clone(BELOW) } }], recommended: 'GENERATED' };
+    },
+  });
+
+  test('the generator is asked to decide (profileEffects), and the offer records nothing', () => {
+    const gen = deciding();
+    const candidate = runRecalc({ plan: returningPlan(), exposures: [squatWorkout()], runAt: RUN_AT, generator: gen });
+    const call = gen.calls.find((c) => c.member === 'restructure' && c.args.kind === 'RETURN_TO_LEVEL');
+    assert.equal(call?.args.profileEffects, true, 'RETURN_TO_LEVEL lays out its options with the decisions the user may accept');
+    const [p] = returnOf(candidate);
+    assert.deepEqual(p.options.find((o) => o.id === 'GENERATED').effect.decisions, BELOW, 'the option lists the decisions it relies on');
+    assert.deepEqual(candidate.plan.profile.acceptedDecisions, returningPlan().profile.acceptedDecisions, 'nothing is accepted before the user answers');
+  });
+
+  test('accepted: the option\'s new decisions are recorded (choice accept, the run\'s day) with the profile change, so the band can end; one already held keeps its record', () => {
+    const head = returningPlan();
+    const held = head.profile.acceptedDecisions.find((d) => d.code === 'VOLUME_BELOW_FLOOR' && d.scope.muscle === 'biceps');
+    assert.ok(held && held.at !== '2026-11-24', 'the head already holds the biceps decision');
+    assert.ok(!head.profile.acceptedDecisions.some((d) => d.code === 'VOLUME_BELOW_FLOOR' && d.scope.muscle === 'triceps'));
+    const offer = runRecalc({ plan: head, exposures: [squatWorkout()], runAt: RUN_AT, generator: deciding() });
+    const [p] = returnOf(offer);
+    const accepted = runRecalc({
+      plan: head, exposures: [squatWorkout()], runAt: RUN_AT, generator: deciding(), decisions: { [p.proposalId]: { action: 'accept', option: 'GENERATED' } },
+    });
+    assert.equal(accepted.plan.profile.experience.returning, false);
+    assert.deepEqual(accepted.plan.profile.acceptedDecisions, [...head.profile.acceptedDecisions, { ...BELOW[1], choice: 'accept', at: '2026-11-24' }]);
+    const item = accepted.changelog.find((c) => c.kind === 'PROFILE_UPDATE' && c.scope.fields.includes('acceptedDecisions'));
+    assert.ok(item, `a PROFILE_UPDATE names acceptedDecisions: ${JSON.stringify(accepted.changelog.filter((c) => c.kind === 'PROFILE_UPDATE'))}`);
+    assert.deepEqual(item.reason.params.decisions, ['VOLUME_BELOW_FLOOR']);
+    assert.equal(item.auto, false);
+    for (const t of Object.values(accepted.plan.prescription.tracks)) assert.equal(t.rx.sets, 4, `${t.trackId} holds the option`);
+  });
+});
+
 describe('RETURN_TO_LEVEL is not offered before its conditions hold ([PRO 2.13])', () => {
   test('27 days after the first apply: not yet', () => {
     const candidate = runRecalc({ plan: returningPlan({ activeFrom: '2026-10-28T09:00:00Z' }), exposures: [squatWorkout()], runAt: RUN_AT, generator: generator() });

@@ -22,6 +22,7 @@ const MASK_TAIL_LENGTH = 4;
 const FRAGMENT_MIN_LENGTH = 32;
 const LINE_BREAK = /\r\n|\r|\n/;
 const KEY_ASSIGNMENT = /^(?:export\s+)?HEVY_API_KEY\s*=(.*)$/;
+const MATCHING_QUOTES = /^(["'])(.*)\1$/s;
 const TRAILING_COMMENT = /(?:^|\s+)#.*$/;
 const UPPER_CASE_ESCAPE = /%[0-9A-F]{2}/g;
 const SECRETS_DIR_MODE = 0o700;
@@ -46,7 +47,8 @@ const KEY_FILE_HEADER = [
 let tempSequence = 0;
 
 /**
- * Finds the API key (D-002): `HEVY_API_KEY` of `env` first (trimmed; empty or blank counts as unset), then
+ * Finds the API key (D-002): `HEVY_API_KEY` of `env` first (trimmed, one pair of matching surrounding `"` or `'`
+ * removed and trimmed again, so a Windows `set HEVY_API_KEY="..."` works; what is then empty counts as unset), then
  * `<paths.secrets>/hevy.env`. In that file the first `HEVY_API_KEY=` line with a value wins (optional `export`,
  * optional quotes, an optional trailing `# comment`); without one, the first line that is a bare plausible key.
  * Blank lines and `#` comment lines are skipped, a byte-order mark and CRLF are tolerated. Reads nothing else: not
@@ -56,10 +58,8 @@ let tempSequence = 0;
  * @returns {LoadedKey} `problem` explains a `none` result when the secrets file exists but gave no key
  */
 export function loadKey(env, paths) {
-  const fromEnv = env?.[KEY_VARIABLE];
-  if (typeof fromEnv === 'string' && fromEnv.trim() !== '') {
-    return { key: fromEnv.trim(), source: 'env', problem: null };
-  }
+  const fromEnv = envKeyValue(env?.[KEY_VARIABLE]);
+  if (fromEnv !== '') return { key: fromEnv, source: 'env', problem: null };
   const file = readSecretsFile(path.join(paths.secrets, SECRETS_FILE));
   if (file.status === 'missing') return { key: null, source: 'none', problem: null };
   if (file.status === 'unreadable') return { key: null, source: 'none', problem: 'FILE_UNREADABLE' };
@@ -126,15 +126,16 @@ export function createKeyFile(paths) {
 
 /**
  * Moves a pasted key from `<paths.tmp>/key-inbox.txt` into `<paths.secrets>/hevy.env`, mode 0600. The inbox must be
- * a regular file holding one plausible key (surrounding whitespace is ignored). Any existing entry at the key file's
- * path is refused unless `replace`: without it the key file is created the way `createKeyFile` creates it, so one
- * that appears meanwhile is refused too; with it, the file is atomically replaced. On every outcome, success or any
- * error (a write failure included), the inbox is overwritten in place with zeros (made owner-writable first if it is
- * read-only) and deleted before this returns or throws; the overwrite also clears every other hard link to the
- * inbox's data, so the pasted key is left nowhere. A symbolic link is only unlinked, never written through; a folder
- * is left alone; an inbox that is a hard link to the stored key file is refused and only unlinked, so the stored key
- * survives. If the overwrite or the deletion fails after a refusal, the refusal is thrown; after a success, that
- * failure is (an inbox that could not be overwritten is still deleted).
+ * a regular file holding one plausible key (surrounding whitespace is ignored). Without `replace`, a key file that
+ * holds a key (as `loadKey` reads it) or cannot be read as a regular file is refused, a readable one that holds no key
+ * (`key-file`'s template, `FILE_NO_KEY_LINE`) is atomically replaced, and a missing one is created the way
+ * `createKeyFile` creates it, so one that appears meanwhile is refused; with `replace`, the file is atomically
+ * replaced. On every outcome, success or any error (a write failure included), the inbox is overwritten in place with
+ * zeros (made owner-writable first if it is read-only) and deleted before this returns or throws; the overwrite also
+ * clears every other hard link to the inbox's data, so the pasted key is left nowhere. A symbolic link is only
+ * unlinked, never written through; a folder is left alone; an inbox that is a hard link to the stored key file is
+ * refused and only unlinked, so the stored key survives. If the overwrite or the deletion fails after a refusal, the
+ * refusal is thrown; after a success, that failure is (an inbox that could not be overwritten is still deleted).
  * @param {StatePaths} paths
  * @param {{replace?: boolean}} [opts]
  * @returns {{stored: boolean, masked: string}} `masked` is `maskKey` of the stored key, never the key
@@ -175,6 +176,13 @@ export function storeKeyFromInbox(paths, opts = {}) {
  */
 export function wipeStaleInbox(paths) {
   return { removed: destroyInbox(path.join(paths.tmp, INBOX_FILE), path.join(paths.secrets, SECRETS_FILE)) };
+}
+
+function envKeyValue(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  const quoted = MATCHING_QUOTES.exec(trimmed);
+  return quoted === null ? trimmed : quoted[2].trim();
 }
 
 function readSecretsFile(file) {
@@ -368,10 +376,20 @@ function keyImplausible(paths) {
 
 function writeKeyFile(paths, key, replace) {
   const file = path.join(paths.secrets, SECRETS_FILE);
-  if (!replace && lstatOrNull(file) !== null) keyFileExists(paths);
+  const state = replace ? null : keyFileState(file);
+  if (state === 'key' || state === 'unreadable') keyFileExists(paths);
   fs.mkdirSync(paths.secrets, { recursive: true, mode: SECRETS_DIR_MODE });
-  if (replace) writeTextAtomic(file, keyFileText(key), { mode: SECRETS_FILE_MODE });
+  if (replace || state === 'no-key') writeTextAtomic(file, keyFileText(key), { mode: SECRETS_FILE_MODE });
   else if (!createExclusive(file, keyFileText(key))) keyFileExists(paths);
+}
+
+// Reads the key file as loadKey does. 'missing' covers an entry that stat cannot find (a dangling link): it goes to the
+// exclusive create, which keeps any entry it finds.
+function keyFileState(file) {
+  if (lstatOrNull(file) === null) return 'missing';
+  const read = readSecretsFile(file);
+  if (read.status !== 'read') return read.status;
+  return keyFromFileText(read.text) === null ? 'no-key' : 'key';
 }
 
 function keyFileExists(paths) {

@@ -1,0 +1,168 @@
+{
+  "persona": "p3-advanced",
+  "about": "DESIGN.md 13.3 P3 (BRIEF §11 persona 3): an advanced lifter (stated and confirmed advanced; the history reads intermediate, so loading uses the more conservative level), goal lean, 5 days, 60 minutes, knee pain (moderate; deep knee flexion and lunges aggravate it). History: the user-kg seed plus 30 simulated weeks, five days a week, RPE on all sets. Synthetic. Weeks: progress, a stall on the dumbbell lateral raise (two sessions a week; lean: four exposures, [PRO 2.11]), missed sessions (adherence 0.9), a new lower-back pain report in week 3 (the hinges and rows load the lower back at stress 3, so [PRO 2.3] T14 covers them) whose PAIN proposal the lifter leaves open (the pain hold stays), reported the same in week 4 and better in week 5 (build-back), sessions over the cap in weeks 4 to 6 (the time-cap restructure proposal, declined), and in-app edits: a removed set (week 2; the next workout follows it, so it reads as an Update Routine result and asks the removal question, answered \"Keep them out\") and a reorder (week 6).",
+  "fake": {
+    "seed": "user-kg",
+    "clock": "2026-11-21T09:00:00Z"
+  },
+  "sentinels": [
+    "Thistlewick",
+    "Marrowgate"
+  ],
+  "preHistory": {
+    "startDate": "2026-11-23",
+    "weeks": 30,
+    "seed": 31,
+    "behaviour": {
+      "adherence": 0.92,
+      "trainingDays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "progressPerWeekBp": 40,
+      "rpe": "all"
+    }
+  },
+  "buildAt": "2027-06-21T08:00:00Z",
+  "profile": {
+    "planName": "Five Day Lean",
+    "experience": {
+      "stated": "advanced",
+      "confirmed": "advanced",
+      "returning": false
+    },
+    "goals": [
+      "lean"
+    ],
+    "schedule": {
+      "days": 5,
+      "reliable": true
+    },
+    "sessionCapMin": 60,
+    "exercisesPerSession": "auto",
+    "planType": "balanced",
+    "injuries": [
+      {
+        "region": "knee",
+        "severity": "moderate",
+        "aggravatingTags": [
+          "deep_knee_flexion",
+          "lunge"
+        ],
+        "description": "Thistlewick knee aches after deep squats",
+        "professionalAdvice": null
+      }
+    ],
+    "equipment": {
+      "location": "commercial_gym",
+      "confirmed": [],
+      "dumbbellConvention": "per_dumbbell"
+    },
+    "bodyweightFromHevy": true,
+    "supersets": "if_needed",
+    "population": {
+      "ageRange": "18_39",
+      "ageYears": null
+    },
+    "lifestyle": {
+      "sleepStress": "ok",
+      "physicalJob": false,
+      "cardio": "some"
+    },
+    "anythingElse": "Marrowgate cutting phase until autumn"
+  },
+  "build": {
+    "decisions": "accept"
+  },
+  "weeks": {
+    "startDate": "2027-06-21",
+    "count": 8,
+    "seed": 3,
+    "behaviour": {
+      "adherence": 0.9,
+      "progressPerWeekBp": 30,
+      "rpe": "all",
+      "updateRoutineValues": true,
+      "minutesNoiseBp": 500
+    },
+    "overCapWeeks": [
+      4,
+      5,
+      6
+    ],
+    "stall": {
+      "entryId": "dumbbell_lateral_raise",
+      "fromWeek": 2,
+      "weeks": 7
+    },
+    "painReports": [
+      {
+        "week": 3,
+        "region": "lower_back",
+        "quality": "mild"
+      }
+    ],
+    "edits": [
+      {
+        "week": 2,
+        "op": {
+          "op": "removeSet",
+          "session": "A",
+          "exercise": 1,
+          "set": 0
+        }
+      },
+      {
+        "week": 6,
+        "op": {
+          "op": "moveExercise",
+          "session": "B",
+          "from": 2,
+          "to": 1
+        }
+      }
+    ],
+    "proposals": [
+      {
+        "kind": "PAIN",
+        "action": "defer"
+      },
+      {
+        "kind": "RESTRUCTURE_SHORTER",
+        "action": "decline"
+      }
+    ],
+    "byWeek": {
+      "4": {
+        "checkin": {
+          "pain": [
+            {
+              "region": "lower_back",
+              "status": "same",
+              "quality": "mild"
+            }
+          ]
+        }
+      },
+      "5": {
+        "checkin": {
+          "pain": [
+            {
+              "region": "lower_back",
+              "status": "better"
+            }
+          ]
+        }
+      }
+    },
+    "reconcile": [
+      {
+        "kind": "removal",
+        "label": "Keep them out"
+      }
+    ]
+  }
+}

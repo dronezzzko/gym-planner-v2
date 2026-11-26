@@ -376,6 +376,66 @@ describe('PROFILE_RESTRUCTURE options ([PRO 2.22] step 5, edge cases 59, 65, 67)
     assert.ok(p, 'a PROFILE_RESTRUCTURE proposal');
     assert.ok(!optionIds(p).includes('KEEP_AS_IS'));
   });
+
+  // The cap wins unless the user decides otherwise (BRIEF §1, §6): the generator lays an option out with the volume
+  // decisions accepted that the shorter cap forces (DESIGN.md 4.15 GeneratorApi, `profileEffects`) and lists them in
+  // `effect.decisions`, and a priced option names the profile fields it changes in `effect.profile` ([GEN 2.12]).
+  // Taking an option records both in the candidate's profile, as the user may at build (11.3 step 6, section 9).
+  const BELOW = [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'biceps' } }];
+  const effectsGenerator = (options, recommended) => recordingGenerator({
+    restructure: (args) => ({
+      options: options.map(([id, mutate, effect]) => ({ id, prescription: layout(args, ['A', 'B', 'C'], mutate), validatorOk: true, effect: clone(effect) })),
+      recommended,
+    }),
+  });
+
+  test('a shorter cap (60 -> 20 min) whose layout needs a volume decision: the generator decides, the candidate holds the option within the cap and records the decision', () => {
+    const head = plan();
+    const generator = effectsGenerator([['GENERATED', twoSets, { sessions: 3, decisions: BELOW }]], 'GENERATED');
+    const candidate = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, generator, profileChanges: { sessionCapMin: 20 } });
+    assert.equal(generator.calls.find((c) => c.member === 'restructure')?.args.profileEffects, true, 'PROFILE_RESTRUCTURE decides as at build');
+    const [p] = proposalsOf(candidate, 'PROFILE_RESTRUCTURE');
+    assert.equal(p.recommended, 'GENERATED');
+    assert.equal(candidate.plan.profile.sessionCapMin, 20, 'the cap the user asked for is kept');
+    assert.deepEqual(candidate.plan.profile.acceptedDecisions, [...head.profile.acceptedDecisions, { ...BELOW[0], choice: 'accept', at: '2026-11-24' }]);
+    const item = candidate.changelog.find((c) => c.kind === 'PROFILE_UPDATE' && c.scope.fields.includes('acceptedDecisions'));
+    assert.ok(item, 'a PROFILE_UPDATE names acceptedDecisions');
+    assert.deepEqual(item.reason.params.decisions, ['VOLUME_BELOW_FLOOR']);
+    for (const t of Object.values(candidate.plan.prescription.tracks)) assert.equal(t.rx.sets, 2, `${t.trackId} holds the option`);
+    covered(head, candidate);
+  });
+
+  test('UNDO_CHANGE after such an option was recommended: no decision is recorded', () => {
+    const head = plan();
+    const options = [['GENERATED', twoSets, { sessions: 3, decisions: BELOW }]];
+    const first = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, generator: effectsGenerator(options, 'GENERATED'), profileChanges: { sessionCapMin: 20 } });
+    const id = proposalsOf(first, 'PROFILE_RESTRUCTURE')[0].proposalId;
+    const undone = runRecalc({
+      plan: head, exposures: [], runAt: RUN_AT, generator: effectsGenerator(options, 'GENERATED'), profileChanges: { sessionCapMin: 20 },
+      decisions: { [id]: { action: 'accept', option: 'UNDO_CHANGE' } },
+    });
+    assert.equal(undone.plan.profile.sessionCapMin, 60);
+    assert.deepEqual(undone.plan.profile.acceptedDecisions, head.profile.acceptedDecisions);
+  });
+
+  test('a priced option that sets the cap, taken: the profile takes its cap and drops the accepted CAP_OVERRIDE (DESIGN.md C5, 11.3)', () => {
+    const override = { code: 'CAP_OVERRIDE', scope: {}, choice: 'keep', value: 65, at: '2026-11-01' };
+    const head = plan({ profile: { acceptedDecisions: [override] } });
+    const options = [['GENERATED', twoSets, { sessions: 3, decisions: BELOW }], ['CAP_25', () => {}, { label: '25-minute sessions', profile: { sessionCapMin: 25 } }]];
+    const first = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, generator: effectsGenerator(options, 'GENERATED'), profileChanges: { sessionCapMin: 20 } });
+    const id = proposalsOf(first, 'PROFILE_RESTRUCTURE')[0].proposalId;
+    const taken = runRecalc({
+      plan: head, exposures: [], runAt: RUN_AT, generator: effectsGenerator(options, 'GENERATED'), profileChanges: { sessionCapMin: 20 },
+      decisions: { [id]: { action: 'accept', option: 'CAP_25' } },
+    });
+    assert.equal(taken.plan.profile.sessionCapMin, 25);
+    assert.ok(head.profile.acceptedDecisions.some((d) => d.code === 'CAP_OVERRIDE'), 'the head holds the override');
+    assert.deepEqual(taken.plan.profile.acceptedDecisions, head.profile.acceptedDecisions.filter((d) => d.code !== 'CAP_OVERRIDE'),
+      'the override goes with the new cap, and the other option\'s decision is not recorded');
+    const item = taken.changelog.find((c) => c.kind === 'PROFILE_UPDATE' && c.reason.code === 'PROFILE_CHANGE' && c.rule === 'progression.restructure.profile');
+    assert.deepEqual(item?.scope.fields, ['acceptedDecisions', 'sessionCapMin']);
+    for (const t of Object.values(taken.plan.prescription.tracks)) assert.equal(t.rx.sets, 3, `${t.trackId} holds CAP_25's layout`);
+  });
 });
 
 describe('swap requests ([PRO 2.22] step 6, edge case 60)', () => {

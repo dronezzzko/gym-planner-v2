@@ -18,6 +18,7 @@ const CODES_BY_EXIT = {
     'PLAN_NOT_FOUND',
     'RUN_NOT_FOUND',
     'PLAN_NAME_PERSONAL',
+    'PLAN_NAME_MARKUP',
     'PLAN_NAME_CLASH',
     'PLAN_IN_HEVY',
     'PHRASE_PERSONAL',
@@ -41,6 +42,7 @@ const CODES_BY_EXIT = {
     'BASE_URL_REFUSED',
     'TEST_MODE_REAL_HOST',
     'STATE_DIR_INVALID',
+    'TEST_CLOCK_INVALID',
   ],
   4: [
     'HEVY_NO_KEY',

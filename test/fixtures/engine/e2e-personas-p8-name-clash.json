@@ -1,0 +1,23 @@
+{
+  "persona": "p8-name-clash",
+  "about": "DESIGN.md 13.3 P8 and 8.15: a plan-name clash. A plan named \"Upper Lower 4x\" is built and saved; the same name is then chosen three more times and answered each way the skill offers: replace (a rebuild of the existing plan, its routines updated in place by PUT, no new folder), version (\"Upper Lower 4x (2)\", a new plan id and a new folder, created only after the preview's confirmation) and rename (a new name, a new plan id and folder); a re-stage of the saved plan under a new name is refused with PLAN_IN_HEVY. An intermediate with no history, 4 days, upper/lower, 60 minutes, commercial gym. Synthetic.",
+  "fake": { "seed": "empty", "clock": "2026-11-23T08:00:00Z" },
+  "sentinels": ["Cobblemere", "Yarrowby"],
+  "profile": {
+    "planName": "Upper Lower 4x",
+    "experience": { "stated": "intermediate", "confirmed": "intermediate", "returning": false },
+    "goals": ["mass"],
+    "schedule": { "days": 4, "reliable": true },
+    "sessionCapMin": 60,
+    "exercisesPerSession": "auto",
+    "planType": "upper_lower",
+    "equipment": { "location": "commercial_gym", "confirmed": [], "dumbbellConvention": "per_dumbbell" },
+    "supersets": "if_needed",
+    "population": { "ageRange": "18_39", "ageYears": null },
+    "lifestyle": { "sleepStress": "good", "physicalJob": false, "cardio": null },
+    "anythingElse": "Cobblemere gym, Yarrowby"
+  },
+  "replace": { "sessionCapMin": 50 },
+  "rename": "Strength Base 4x",
+  "build": { "decisions": "accept" }
+}

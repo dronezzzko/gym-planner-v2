@@ -4,7 +4,7 @@ import { loadCatalog } from '../catalog/sync.mjs';
 import { loadLinks, saveLinks } from '../catalog/links.mjs';
 import { normType, resolveEntries } from '../catalog/resolve.mjs';
 import { loadDatabase, loadTaxonomy } from '../db/load.mjs';
-import { tokenInputOf, verifyRun } from '../guard/token.mjs';
+import { RUN_MAX_AGE_HOURS, tokenInputOf, verifyRun } from '../guard/token.mjs';
 import { stampMatches, validatePlan } from '../plan/validate.mjs';
 import { ALWAYS_SHOWN } from '../progress/proposals.mjs';
 import { refitPlan } from '../progress/recalculate.mjs';
@@ -32,6 +32,7 @@ import {
 import { renderPlanMarkdown } from './markdown.mjs';
 import { commitPlan, findNameClash, pruneRuns } from './plan-store.mjs';
 import {
+  JOURNAL_FILE,
   PLAN_FILE,
   PLAN_MARKDOWN_FILE,
   PREVIEW_FILE,
@@ -111,6 +112,12 @@ const PHRASEBOOK_FILE = 'phrasebook.json';
 const USER_CACHE = ['hevy', 'user.json'];
 const WRITEPLAN_SCHEMA = 'writeplan/1';
 const CREATED_TEMPLATE_RULE = 'apply.customTemplate';
+const HOUR_MS = 3_600_000;
+// What `newJournal` takes from the preview, which an open journal must hold as it was derived (`pinnedJournal`).
+const PINNED_HEADER = ['schema', 'planId', 'runId', 'token', 'fromVersion', 'toVersion', 'mode', 'staged', 'manual'];
+const PINNED_ENTRY = ['index', 'op', 'kind', 'session', 'routineId', 'entryId', 'consent', 'method', 'path', 'title', 'fill', 'trackKeys', 'preUpdatedAt', 'preHash', 'pushed'];
+// What an apply learns from Hevy, the only part of an entry taken from the journal file.
+const LEARNED_ENTRY = ['existingIds', 'status', 'sentAt', 'answered', 'newId', 'readBack', 'fields', 'error', 'at'];
 
 /**
  * Applies a previewed run (DESIGN.md 4.14). Without `confirm` it is a dry run: after the same checks a confirmed
@@ -136,14 +143,16 @@ const CREATED_TEMPLATE_RULE = 'apply.customTemplate';
  * wait (the re-fit of each decision's `stateBefore`, its exposures open) and the result is validated with those
  * sessions held and stamped when it passes. `runtime.sync.pendingWrites` lists the held and unwritten sessions.
  * Otherwise the journal stays open and the same command resumes it, even after the 24-hour limit, without writing
- * anything twice.
+ * anything twice. A resume, a dry run and a discard first check the open journal against the preview the token
+ * verified and take from it only what the apply learned from Hevy (`pinnedJournal`), so every request is the preview's.
  * @param {ApplyContext} ctx
  * @returns {Promise<object>} dry run: `{dryRun: true, writePlan, wouldWrite, localCommit}`; confirmed: `{applied:
  *   true, version, verification, writes, retired, partial}`; discard: `{discarded}`
  * @throws {EngineError} PLAN_NOT_FOUND, RUN_NOT_FOUND, PLAN_NAME_CLASH (a first version named like another local
  *   plan; exit 2); PLAN_HASH_MISMATCH (also a head changed outside the planner while a journal is open), PLAN_LOCKED
  *   (exit 3);
- *   TOKEN_MISMATCH, RUN_SUPERSEDED, RUN_STALE, QUESTIONS_OPEN, VALIDATION_STAMP_MISSING, VALIDATION_FAILED, WRITE_GUARD,
+ *   TOKEN_MISMATCH (also an open journal of the run that no longer matches its preview, `details.reason: "journal"`),
+ *   RUN_SUPERSEDED, RUN_STALE, QUESTIONS_OPEN, VALIDATION_STAMP_MISSING, VALIDATION_FAILED, WRITE_GUARD,
  *   JOURNAL_OPEN, JOURNAL_NOT_DISCARDABLE (exit 5; nothing written); PARTIAL_APPLY, WRITE_BUDGET_WAIT (exit 6: the
  *   journal is open); SILENT_CHANGE, INTERNAL (exit 70); the loaders' DB_INVALID, TAXONOMY_INVALID
  */
@@ -197,13 +206,15 @@ export function loadRun(paths, planId, runId, journal = undefined) {
 
 async function applyLocked(c) {
   const head = readHeadOrNull(c.paths, c.planId);
-  const journal = readJournal(c.paths, c.planId);
-  if (journal !== null && journal.runId !== c.runId) journalOpen(c.planId, journal, c.runId);
-  const run = loadRun(c.paths, c.planId, c.runId, journal);
-  if (c.discard) return discardRun(c, run, journal, head);
+  const found = readJournal(c.paths, c.planId);
+  if (found !== null && found.runId !== c.runId) journalOpen(c.planId, found, c.runId);
+  const run = loadRun(c.paths, c.planId, c.runId, found);
+  if (c.discard && found === null) return { discarded: false, reason: 'no open apply for this run' };
   verifyRun(run, c.token, head, c.nowMs, c.R);
-  if (journal !== null && journal.token !== c.token) tokenMismatch(c);
+  if (found !== null && found.token !== c.token) tokenMismatch(c);
   const preview = usablePreview(c, run.preview);
+  const journal = found === null ? null : pinnedJournal(c, preview, found);
+  if (c.discard) return discardRun(c, journal);
   if (listOf(preview.questions).length > 0) {
     fail('QUESTIONS_OPEN', 'This preview still has open questions, so it cannot be applied. Answer them and run the preview again.', { runId: c.runId, questions: preview.questions.length }, 5);
   }
@@ -417,10 +428,7 @@ function fillNotes(fill) {
   return out;
 }
 
-async function discardRun(c, run, journal, head) {
-  if (journal === null) return { discarded: false, reason: 'no open apply for this run' };
-  verifyRun(run, c.token, head, c.nowMs, c.R);
-  if (journal.token !== c.token) tokenMismatch(c);
+async function discardRun(c, journal) {
   const client = clientOf(c, false);
   if (client !== null) {
     for (const e of journal.entries) {
@@ -508,6 +516,53 @@ function newJournal(c, preview) {
       };
     }),
   };
+}
+
+/**
+ * The open journal of this run as a resume, a dry run or a discard uses it (DESIGN.md 4.17, 7.5): rebuilt by
+ * `newJournal` from the preview `verifyRun` accepted, with only what the apply learned from Hevy taken from the file
+ * (`LEARNED_ENTRY`, the start and the committed hash). The file must hold everything else as `newJournal` derived it
+ * (`PINNED_HEADER`, `PINNED_ENTRY`, the same entries, and each body as previewed or as its fill completed it with the
+ * ids recorded for earlier entries), and its start must lie within the run's 24 hours, as a confirmed apply's does.
+ * Otherwise the file was edited or planted outside the planner, and nothing is sent: no body, endpoint or target of a
+ * request comes from the file.
+ * @throws {EngineError} TOKEN_MISMATCH (exit 5, `details.reason: "journal"`)
+ */
+function pinnedJournal(c, preview, found) {
+  const edited = (field) =>
+    fail(
+      'TOKEN_MISMATCH',
+      `${planFileLabel(c.planId, JOURNAL_FILE)}, the record of the open apply of ${c.runId}, no longer matches the preview ` +
+        'the apply was confirmed with: it was changed outside the planner, so nothing was sent. Restore the file as the ' +
+        'planner wrote it, then run the same command again.',
+      { runId: c.runId, reason: 'journal', file: planFileLabel(c.planId, JOURNAL_FILE), field },
+    );
+  const startedMs = parseInstant(found.startedAt);
+  if (!(startedMs - parseInstant(preview.createdAt) <= RUN_MAX_AGE_HOURS * HOUR_MS)) edited('startedAt');
+  const expected = newJournal({ ...c, nowMs: startedMs }, preview);
+  for (const key of PINNED_HEADER) if (!sameJson(found[key], expected[key])) edited(key);
+  if (!Array.isArray(found.entries) || found.entries.length !== expected.entries.length) edited('entries');
+  const jr = { ...expected, startedAt: found.startedAt };
+  if (typeof found.committedHash === 'string') jr.committedHash = found.committedHash;
+  jr.entries = expected.entries.map((want, i) => {
+    const got = found.entries[i];
+    if (!isObject(got)) edited(`entries/${i}`);
+    for (const key of PINNED_ENTRY) if (!sameJson(got[key], want[key])) edited(`entries/${i}/${key}`);
+    const e = { ...want };
+    for (const key of LEARNED_ENTRY) if (Object.hasOwn(got, key)) e[key] = got[key];
+    return e;
+  });
+  jr.entries.forEach((e, i) => {
+    const sent = found.entries[i].body;
+    if (sameJson(sent, e.body)) return;
+    if (isObject(e.fill)) fillBody(e, jr);
+    if (!sameJson(sent, e.body)) edited(`entries/${i}/body`);
+  });
+  return jr;
+}
+
+function sameJson(a, b) {
+  return canonicalJson(a ?? null) === canonicalJson(b ?? null);
 }
 
 async function executeEntries(c, jr, client, resumed) {
