@@ -40,9 +40,13 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
     continuation wf_4733d463-ef8). Lead full-suite run: 6,476 tests, 6,321 pass, 154 fail: 151 in progress-*.test.mjs
     (the plan schema's new required slot field supersetSource, a design delta), 2 shipped-database (release and CLI
     pending), 1 reconcile-canonical.
-  - [ ] Design delta: owners align code and tests with the closing rounds' design changes
-    (`.tmp/design-close-3/affected-packages.json` plus stage2-close-3's), then an independent re-review of every
-    package whose post-review fixes were not re-reviewed (S4-10, S4-11, S4-13, S4-14, S4-15; S4-12 N01 design gap).
+  - [x] Design sync and delta (wf_1b94aac4-0e5, committed 30d1976): 148 readings and 3 patches folded into DESIGN.md,
+    every package aligned and re-reviewed twice. Lead full-suite run: 7,294 tests, 7,292 pass (the 2 are the
+    shipped-database tests). 49 findings left after two re-review rounds (bounded-loop rule): the 7 safety ones are
+    fixed in stage4d; the other 42 are reported unless later runs expose them (`.tmp/stage4d/engine-open.json`).
+  - [ ] Stage 4d (wf_9f57d0c4-683): design owner settles database rule questions and design-level safety items;
+    engine owners fix 7 safety findings, the plan-build crash and database-surfaced engine gaps; validator, registry
+    (EMG claim) and slice owners close the database; release validation and full suite.
   - [ ] S4-16 CLI and write-gate hook; S4-19 end-to-end and persona tests; full-suite fix loop; follow-ups F-3 to F-5.
 - [ ] Stage 5: skills and docs. Exit: valid frontmatter, each SKILL.md under 500 lines, only existing files referenced, engine-only logic.
 - [ ] Stage 6: persona validation. Exit: §12 item 4.
@@ -56,8 +60,8 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
   built from the journal instead of a resume; linear workflows are resumed.
 - Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
-- Done: stage2-close-2 and stage2-close-3. Running: `wf_1b94aac4-0e5` stage4c (task wlgwssx18): triage of 376 hand-backs,
-  design sync (C3-NEW-3/4/5 plus accepted readings), then per-package design delta and re-review in dependency order.
+- Running: `wf_9f57d0c4-683` stage4d (task w8w93vbfe). Next: stage4e (S4-16 CLI and hook, S4-19 e2e and persona
+  tests, full-suite loop) in parallel with Stage 5 (skills, settings, README, CLAUDE.md).
 - Done: `wf_af74c343-117` stage3b-slices. Running: `wf_0817b67f-962` stage3c-db-close (task wofia0uhz).
 - Done: `wf_4733d463-ef8` stage4b2-engine-continue (see Stage 4 above).
 
