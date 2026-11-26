@@ -23,7 +23,8 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   - [x] Final scoped round (wf_390e697e-9b9): C2-NEW-11 to -16 fixed, 3 regressions fixed; 3 left (C3-NEW-3/4/5,
     with specified fixes) applied in stage4c's design sync. Committed a50bf5a.
   - [x] Proposed decisions consolidated as D-021 to D-027 and D-029 to D-034.
-- [ ] Stage 3: exercise database. Exit: the §5 validation script exits 0 on the whole database.
+- [x] Stage 3: exercise database. Exit met 2026-11-26 (lead run): runDbValidate all 12 checks pass, 0 errors, 193 entries in 8 slices,
+  coverage 46/46 units; the CLI form `node engine/cli.mjs db-validate` is confirmed once S4-16 lands.
   - [x] Candidate list (182), pilot slice, registry addendum 1.1.0 (48 sources, 65 claims: 62 verified), 8 slices with
     193 entries (committed 8244407). Lead check: `runDbValidate` all 12 checks: V1-V11 pass, V12 (release bookkeeping)
     fails as expected before the manifest is finalised. Slice reviews: 199 findings, 29 left after 3 rounds each.
@@ -48,8 +49,9 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
     "every entry offers a joint-friendlier swap" for floor entries: report as a deviation for the owner), safety
     fixes, registry 1.2.0. Full suite 7508/7522: 12 failures from D-040's kit grid (gridFor's owner S4-07 was not in
     the workflow), 2 shipped-database; DB V3 fails on the taxonomy item D-043 adds (S3-01 not in the workflow).
-  - [ ] Stage 4f integration close (wf_c4fae05a-96f): every owner checks its routed items (`.tmp/stage4d/close-*.json`),
-    slices close re-check items, release, full-suite fix loop.
+  - [x] Stage 4f integration close (wf_c4fae05a-96f, committed 85ae123): full suite 7557/7559, DB validation passes.
+  - [ ] Stage 4e (wf_a7d170a0-83a): CLI core and hook, four command groups, CLI reviews, e2e and persona harness,
+    full-suite loop; alternating-lunge timing rule chain (NEW-1 knee).
   - [ ] S4-16 CLI and write-gate hook; S4-19 end-to-end and persona tests; full-suite fix loop; follow-ups F-3 to F-5.
 - [ ] Stage 5: skills and docs. Exit: valid frontmatter, each SKILL.md under 500 lines, only existing files referenced, engine-only logic.
 - [ ] Stage 6: persona validation. Exit: §12 item 4.
@@ -63,7 +65,9 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
   built from the journal instead of a resume; linear workflows are resumed.
 - Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
-- Running: `wf_c4fae05a-96f` stage4f (task wxz4qa8k6). Next: stage4e (S4-16 CLI and hook, S4-19 e2e and persona
+- Running: `wf_a7d170a0-83a` stage4e (task wjfkfgix4) and `wf_8980d49a-26e` stage5 (task w30d426h2). The project
+  `.claude/settings.json` is drafted in `.tmp/stage5/settings.json` and installed by the lead after stage4e (its ask
+  rule and hook would otherwise stall agents exercising apply against the fake). Next: stage4e (S4-16 CLI and hook, S4-19 e2e and persona
   tests, full-suite loop) in parallel with Stage 5 (skills, settings, README, CLAUDE.md).
 - Done: `wf_af74c343-117` stage3b-slices. Running: `wf_0817b67f-962` stage3c-db-close (task wofia0uhz).
 - Done: `wf_4733d463-ef8` stage4b2-engine-continue (see Stage 4 above).
