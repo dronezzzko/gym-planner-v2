@@ -44,9 +44,12 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
     every package aligned and re-reviewed twice. Lead full-suite run: 7,294 tests, 7,292 pass (the 2 are the
     shipped-database tests). 49 findings left after two re-review rounds (bounded-loop rule): the 7 safety ones are
     fixed in stage4d; the other 42 are reported unless later runs expose them (`.tmp/stage4d/engine-open.json`).
-  - [ ] Stage 4d (wf_9f57d0c4-683): design owner settles database rule questions and design-level safety items;
-    engine owners fix 7 safety findings, the plan-build crash and database-surfaced engine gaps; validator, registry
-    (EMG claim) and slice owners close the database; release validation and full suite.
+  - [x] Stage 4d (wf_9f57d0c4-683, committed d666bc4): 20 design items settled (D-035 to D-049; D-037 narrows §5's
+    "every entry offers a joint-friendlier swap" for floor entries: report as a deviation for the owner), safety
+    fixes, registry 1.2.0. Full suite 7508/7522: 12 failures from D-040's kit grid (gridFor's owner S4-07 was not in
+    the workflow), 2 shipped-database; DB V3 fails on the taxonomy item D-043 adds (S3-01 not in the workflow).
+  - [ ] Stage 4f integration close (wf_c4fae05a-96f): every owner checks its routed items (`.tmp/stage4d/close-*.json`),
+    slices close re-check items, release, full-suite fix loop.
   - [ ] S4-16 CLI and write-gate hook; S4-19 end-to-end and persona tests; full-suite fix loop; follow-ups F-3 to F-5.
 - [ ] Stage 5: skills and docs. Exit: valid frontmatter, each SKILL.md under 500 lines, only existing files referenced, engine-only logic.
 - [ ] Stage 6: persona validation. Exit: §12 item 4.
@@ -60,7 +63,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
   built from the journal instead of a resume; linear workflows are resumed.
 - Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
-- Running: `wf_9f57d0c4-683` stage4d (task w8w93vbfe). Next: stage4e (S4-16 CLI and hook, S4-19 e2e and persona
+- Running: `wf_c4fae05a-96f` stage4f (task wxz4qa8k6). Next: stage4e (S4-16 CLI and hook, S4-19 e2e and persona
   tests, full-suite loop) in parallel with Stage 5 (skills, settings, README, CLAUDE.md).
 - Done: `wf_af74c343-117` stage3b-slices. Running: `wf_0817b67f-962` stage3c-db-close (task wofia0uhz).
 - Done: `wf_4733d463-ef8` stage4b2-engine-continue (see Stage 4 above).
