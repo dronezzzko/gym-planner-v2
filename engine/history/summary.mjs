@@ -43,6 +43,7 @@ import {
 
 const RECENT_DAYS = 84;
 const MIN_SCHEDULE_WEEKS = 4;
+const CONSISTENCY_TOLERANCE_SESSIONS = 1;
 const MIN_DAYS_PER_WEEK = 1;
 const MAX_DAYS_PER_WEEK = 7;
 const MIN_LOGGED_MINUTES = 10;
@@ -149,7 +150,7 @@ function scheduleOf(workouts, asOfDay, prefill) {
   const m = median(perWeek);
   return {
     sessionsPerWeek: Math.min(MAX_DAYS_PER_WEEK, Math.max(MIN_DAYS_PER_WEEK, Math.round(m))),
-    consistency: round4(perWeek.filter((n) => Math.abs(n - m) <= 1 + SAME_VALUE).length / perWeek.length),
+    consistency: round4(perWeek.filter((n) => Math.abs(n - m) <= CONSISTENCY_TOLERANCE_SESSIONS + SAME_VALUE).length / perWeek.length),
   };
 }
 

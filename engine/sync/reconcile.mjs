@@ -1,7 +1,7 @@
 import { cToKg } from '../load/grid.mjs';
 import { readSideType } from '../load/history.mjs';
 import { snapRest } from '../plan/time.mjs';
-import { mergeNote, normText, userOwnedLabels } from '../notes/merge.mjs';
+import { mergeNote, normText, noteWritten, userOwnedLabels } from '../notes/merge.mjs';
 import { canonicalJson, sha256Hex } from '../util/canonical.mjs';
 import { parseInstant } from '../util/time.mjs';
 import { VALUE_FIELDS, align, assignKeys, diffItems, sameValue } from './align.mjs';
@@ -14,8 +14,9 @@ import { exposureForSlot, matchWorkout, plannedRoutine, transitions, versionAt, 
  * the plan, the shared workout cache and this run's routine reads (transitions, matching, classified drift per
  * routine, questions, observations and the run's ledger bookkeeping), the exactly-once repairs of consumed decisions
  * through the injected progression `decide`, and the rebase of the plan on the user's answers; and phase 4's
- * exercise-note merge of this run's lines into Hevy's notes with its questions (`mergeNotes`, [SYN 2.3.8]). Pure: no
- * clock, no I/O, no random source; inputs are never modified.
+ * exercise-note merge of this run's lines into Hevy's notes with its questions (`mergeNotes`, [SYN 2.3.8]) and the
+ * `validator` and `injury-check` questions from the validator's findings (`validatorQuestions`, [SYN 2.3.10, 2.5 step
+ * 2]). Pure: no clock, no I/O, no random source; inputs are never modified.
  *
  * @typedef {import('./canonical.mjs').NRoutine} NRoutine
  * @typedef {import('./match.mjs').Transition} Transition
@@ -26,9 +27,13 @@ import { exposureForSlot, matchWorkout, plannedRoutine, transitions, versionAt, 
  * @typedef {Map<number, object> | Record<string, object>} PlanVersionIndex plans by version number (`history/`)
  * @typedef {{id: string, label: string, description: string}} QuestionOption
  * @typedef {{id: string, kind: string, header: string, text: string, options: QuestionOption[], recommended: string,
- *   session: string | null, routineId: string | null, sessions: string[], items: string[]}} Question
+ *   session: string | null, routineId: string | null, sessions: string[], items: string[], questionId?: string,
+ *   itemKeys?: string[], slot?: string, slots?: string[], codes?: string[], findings?: {code: string, scope: object}[],
+ *   regions?: string[]}} Question
  *   AskUserQuestion-ready [SYN 2.3.10]: the recommended option first; `sessions` are the routines it touches and
- *   `items` the ids of the items it decides
+ *   `items` the ids of the items it decides. A `validator` or `injury-check` question (`validatorQuestions`) also
+ *   carries what recalculation's `answered` applies (DESIGN.md 4.15): `questionId` (its id), `itemKeys`, the slots it
+ *   touches, the listed codes with each finding's code and scope, and for an injury check the regions it names
  * @typedef {{decisionId: string, trackId: string, result: 'superseded' | 'not-rule-based' | 'unverifiable' | 'kept'
  *   | 'corrected' | 'repaired', reason: {code: string, params: object}, workouts: string[], basis?: string[],
  *   from?: object, to?: object, outcome?: object, stateAfter?: object}} Repair
@@ -38,9 +43,10 @@ import { exposureForSlot, matchWorkout, plannedRoutine, transitions, versionAt, 
 export const REPORT_SCHEMA = 'reconcile-report/1';
 
 /**
- * The order questions are asked in [SYN 2.3.10]; `baseline` is the re-baseline question of a routine without one, and
- * `set-type` asks about set types the plan file cannot hold (an adopted failure or drop set, or a warm-up set after a
- * working set), next to the other questions about the routine's layout.
+ * The order questions are asked in [SYN 2.3.10] (DESIGN.md 5.3); `baseline` is the re-baseline question of a routine
+ * without one, `injury-check` goes with `validator`, and `set-type` asks about sets the plan file cannot hold (a
+ * failure or drop set retyped, added or brought by an exercise swapped in or added, a warm-up set after a working set,
+ * or a warm-up on an assisted or timed exercise), next to the other questions about the routine's layout.
  */
 export const QUESTION_ORDER = Object.freeze([
   'pending',
@@ -48,6 +54,7 @@ export const QUESTION_ORDER = Object.freeze([
   'baseline',
   'folder',
   'validator',
+  'injury-check',
   'stale',
   'removal',
   'set-type',
@@ -60,9 +67,12 @@ export const QUESTION_ORDER = Object.freeze([
 ]);
 
 const HEADERS = Object.freeze({
+  pending: 'Update',
   deleted: 'Session',
   baseline: 'Baseline',
   folder: 'Folder',
+  validator: 'Plan check',
+  'injury-check': 'Injury',
   stale: 'Old layout',
   removal: 'Removed',
   'set-type': 'Set types',
@@ -80,7 +90,7 @@ const OPTIONS = Object.freeze({
   retireDeleted: { id: 'retire', label: 'Retire session', description: 'The session leaves the plan; its history is kept.' },
   usePlanVersion: { id: 'use-plan', label: 'Use plan version', description: 'The plan writes its own version of this session to Hevy.' },
   keepHevyVersion: { id: 'keep-hevy', label: 'Keep Hevy\'s version', description: 'The session as Hevy holds it becomes the plan\'s: your changes are kept as your targets.' },
-  putPlanTypes: { id: 'use-plan', label: 'Put plan\'s back', description: 'The plan\'s set types go back into Hevy; the exercise stays in the plan.' },
+  putPlanTypes: { id: 'use-plan', label: 'Put plan\'s back', description: 'The plan\'s set types go back into Hevy: a set you retyped is a plan set again, and a set the plan cannot keep that you added is left out; the exercise stays in the plan.' },
   keepUnmanaged: { id: 'keep-unmanaged', label: 'Keep mine unmanaged', description: 'Your sets stay exactly as they are, and the plan stops managing this exercise.' },
   resendNote: { id: 'resend', label: 'Re-send plan note', description: 'The plan\'s session note is written again; a note you changed in the app is replaced.' },
   skipSession: { id: 'skip', label: 'Skip session', description: 'This session is not updated this time, and you are asked again next time.' },
@@ -96,9 +106,36 @@ const OPTIONS = Object.freeze({
   planNumbers: { id: 'use-plan', label: 'Use plan numbers', description: 'The plan\'s targets go back into Hevy.' },
   restoreRanges: { id: 'restore', label: 'Restore ranges', description: 'Rep ranges go back on these sets, now and whenever this happens again.' },
   fixedReps: { id: 'adopt', label: 'Keep fixed reps', description: 'The sets keep fixed reps, now and whenever this happens again.' },
+  putPlanBack: { id: 'use-plan', label: 'Put plan\'s back', description: 'The plan\'s version goes back into Hevy.' },
+  keepChange: { id: 'keep-change', label: 'Keep my change', description: 'Your change stays, and the plan keeps managing the exercise with it.' },
+  dropIt: { id: 'drop', label: 'Drop it', description: 'The exercise leaves this session; its history is kept.' },
+  doesntBother: { id: 'doesnt-bother', label: 'Doesn\'t bother it', description: 'You confirm the exercise does not bother these problem areas, and the plan keeps it.' },
 });
 
+// The validator's codes by the option class of [SYN 2.3.10] (DESIGN.md section 9 "At recalculation"): the safety
+// checks C2, C3 and C19, C17's safety condition, and the decision rules on how the user trains that "Keep my change"
+// may keep; every other blocking code cannot be kept. INJURY_NOT_CLEARED becomes the slot's `injury-check` question.
+const SAFETY_CODES = new Set(['INJURY_EXCLUDED', 'INJURY_NOT_CLEARED', 'INJURY_CAUTION_MISSING', 'INJURY_RESERVE_MISSING', 'CAUTION_UNKNOWN', 'HEALTH_EXCLUDED', 'HEALTH_EFFORT', 'EFFORT']);
+const HEAVY_CODES = new Set(['SUPERSET_HEAVY']);
+const KEEPABLE_CODES = new Set(['REST_OUTSIDE_RANGE', 'SUPERSET_COMPETING', 'SUPERSET_DECLINED']);
+const INJURY_CODE = 'INJURY_NOT_CLEARED';
+const CLASS_RANK = Object.freeze({ safety: 0, other: 1, heavy: 2, keepable: 3 });
+const REST_CODES = new Set(['REST_OUTSIDE_RANGE', 'REST_OFF_GRID']);
+const SUPERSET_PREFIX = 'SUPERSET_';
+// Findings that never become a reconciliation question: the note step's (C14, C26), and the checks that fail the
+// preview or hold back a routine on their own ([SYN 2.5 step 2]: C20; C25 and C27 hold by construction).
+const NOT_ASKED_CODES = new Set([
+  'NOTE_OVER_BUDGET', 'NOTE_LAYOUT', 'NOTE_MARKUP', 'NOTE_RENDER_FAILED', 'NOTE_AT_CAP', 'ROUTINE_NOTE_OVER_BUDGET',
+  'ROUTINE_NOTE_MARKUP', 'ROUTINE_NOTE_RENDER_FAILED', 'TITLE_MARKUP', 'PLAN_NAME_MARKUP', 'PLAN_NAME_PERSONAL',
+  'PHRASE_PERSONAL', 'SWAP_NONE', 'STOP_LINE_MISSING', 'FREE_ACCOUNT_LIMIT', 'SESSIONS_EXCEED_DAYS',
+  'CUSTOM_SESSIONS_EXCEED_DAYS', 'CONSERVATIVE_MISMATCH',
+]);
+const INJURY_KEY = 'INJURY_CHECK:';
+const SLOT_EDIT_KINDS = new Set(['swap', 'add', 'rest', 'superset', 'move', 'unmanage']);
+const TRACK_EDIT_KINDS = new Set(['sets', 'range', 'values']);
+
 const SAFETY_LINE = Object.freeze({ restore: 'restore-line', notNow: 'not-now' });
+const STOP_LABEL = 'STOP';
 const CALM_TRANSITIONS = new Set(['SAME', 'PRE_PLAN', 'DELETED_IGNORED', 'DELETED_UNSEEN']);
 const CALM_STATES = new Set(['unchanged', 'touched', 'unexplained-update']);
 const READABLE_CLASSES = new Set(['edit', 'ambiguous', 'display', 'note', 'unmanaged']);
@@ -107,14 +144,18 @@ const ADOPTABLE_CLASSES = new Set(['edit', 'mirror', 'stale']);
 const TIMED_TYPES = new Set(['duration', 'weight_duration', 'short_distance_weight']);
 // The plannable read-side types of the taxonomy design (TAX 4.1 `plannableTypes`); any other type is never planned.
 const PLANNABLE_TYPES = new Set(['weight_reps', 'reps_only', 'bodyweight_weighted', 'bodyweight_assisted', 'duration', 'short_distance_weight', 'weight_duration']);
+// The read-side types a slot or track may record (plan.schema.json `readSideType`).
+const STORABLE_TYPES = new Set([...PLANNABLE_TYPES, 'distance_duration']);
 const ASSISTANCE_TYPES = new Set(['bodyweight_assisted']);
 const PLAN_SET_TYPES = new Set(['warmup', 'normal']);
+const NO_WARMUP_TYPES = new Set([...ASSISTANCE_TYPES, ...TIMED_TYPES, 'distance_duration']);
+// The pattern kinds whose straight sets rest in the isolation class of `rest.ranges` (DESIGN.md C16).
+const ISOLATION_REST_KINDS = new Set(['isolation', 'trunk', 'carry']);
 const RUN_NUMBER = /^run-(\d+)$/;
 const SLOT_INDEX = /^([A-Z])(\d{1,3})$/;
 const TRACK_ID = /^tr-(.+)-([1-9]\d*)$/;
 const C_PER_UNIT = 100;
 const PERCENT = 100;
-const BP_ONE = 10_000;
 const REPS_MIN = 1;
 const REPS_MAX = 30;
 const ZERO_OBSERVATIONS = Object.freeze({ rangedUpdated: 0, rangedKept: 0, fixedUpdated: 0, fixedKept: 0 });
@@ -128,8 +169,10 @@ const ZERO_OBSERVATIONS = Object.freeze({ rangedUpdated: 0, rangedKept: 0, fixed
  * (classification only; `mergeNotes` merges this run's lines in phase 4), the questions in asking order (2.3.10:
  * `deleted`, `baseline`, `folder`, `stale`, `removal`, `set-type`, `value`, `range-cleared`; the validator questions
  * belong to phase 4, and `mergeNotes` raises the note and session-note questions), the observations for H-APP-9,
- * information codes and `nothingNew` (2.8, as far as reconciliation can tell: the command layer adds the journal and
- * the progression's due state).
+ * information codes and `nothingNew` (2.8, as far as reconciliation can tell: every transition calm or a new workout
+ * without an exposure, every routine `unchanged`, `touched` or `unexplained-update`, no question, no open exposure and
+ * no active session pending a write, `runtime.sync.pendingWrites` [SYN 2.7]; the command layer adds the journal and the
+ * progression's due state).
  *
  * A routine without a baseline is compared with the session's prescription instead (`routines[].reference`): its items
  * are what keeping Hevy's version would adopt, and only the `baseline` question is raised for it. The template type of
@@ -140,18 +183,24 @@ const ZERO_OBSERVATIONS = Object.freeze({ rangedUpdated: 0, rangedKept: 0, fixed
  * `routines[].current` (`C`), `routines[].reference`, `params` (the rules values the rebase needs) and `runtime` (the
  * run's ledger entries, exposure changes and re-attached bases, the decisions whose basis a workout change touched,
  * the performed exercises a second matching pass may give new slots, the exposures logged under an older, different
- * prescription, the skips and the plan workouts).
+ * prescription, the skips, and the recent plan workouts with their start and end times, this run's and earlier
+ * ones, for the time-cap signal).
  * @param {object} plan the head plan (DESIGN.md 6c)
  * @param {object} cache the shared WorkoutCache (DESIGN.md 6d)
  * @param {Map<string, RoutineRead> | Record<string, RoutineRead>} reads every active plan routine's read, by id
  * @param {{runId: string, rules: {version: string, get(key: string): any}, versions: PlanVersionIndex,
  *   decide?: Function, engineVersion?: string, folderDeleted?: boolean, catalog?: {templates: object[]},
- *   db?: {byTemplate: Map<string, string>, entries?: Map<string, object>}}} ctx optional: `decide` and
+ *   db?: {byTemplate: Map<string, string>, entries?: Map<string, object>}, taxonomy?: object,
+ *   links?: {overrides?: Record<string, {pattern?: string}>}}} ctx optional: `decide` and
  *   `engineVersion` (the report's `repairs` then hold 2.3.9's results; else they are empty and `rebase` needs the
  *   result of `repairs` whenever `runtime.touched` is not empty), `folderDeleted` (the plan folder's read was a JSON
  *   404, so a recreation asks `folder`), `catalog` and `db` (template types and entry ids of exercises swapped in or
  *   added in the app; the command layer passes both, since without them a template the plan does not hold has no
- *   known type and is planned without a load, flagged `typeUnknown`)
+ *   known type and is planned without a load, flagged `typeUnknown`), and `taxonomy` with `db` and `links` (the
+ *   movement pattern's kind of each superset member, from its entry or its anatomy override, for C16's rest class in
+ *   the split rule of an app ungroup: a member whose class one of them would give, and that is neither a strength nor
+ *   a carry or timed track, gets a rest on the grid inside both the compound and the isolation range without it, and
+ *   where those share none `rebase` refuses to split it)
  * @returns {object} the ReconcileReport
  * @throws {import('../util/errors.mjs').EngineError} PLAN_VERSION_MISSING when a version needed for matching is gone
  * @throws {TypeError} when an active routine has no read, or a read has a status other than present or deleted
@@ -201,11 +250,13 @@ export function reconcile(plan, cache, reads, ctx) {
   const observations = { ...ZERO_OBSERVATIONS };
   for (const r of routines) for (const k of Object.keys(observations)) observations[k] += r.observations[k];
   const merged = mergedExposures(rt.exposures, book.view);
+  const pendingWrites = pendingWritesOf(plan);
   const nothingNew = trans.every((t) => CALM_TRANSITIONS.has(t.kind) || (t.kind === 'NEW' && matches.get(t.id).result.exposures.length === 0))
     && routines.every((r) => CALM_STATES.has(r.state))
     && questions.length === 0
-    && !Object.values(merged).some((e) => isObject(e) && e.decisionId === null);
-  const info = infoLines(plan, trans, routines, nothingNew, ctx);
+    && !Object.values(merged).some((e) => isObject(e) && e.decisionId === null)
+    && pendingWrites.length === 0;
+  const info = infoLines(plan, trans, routines, nothingNew, ctx, pendingWrites);
   const repairList = typeof ctx?.decide === 'function' ? redecide(plan, book, ctx.decide, ctx) : [];
 
   const report = {
@@ -220,7 +271,7 @@ export function reconcile(plan, cache, reads, ctx) {
     observations,
     info,
     params: paramsOf(rules),
-    runtime: runtimeOf(plan, trans, matches, book, versions, earlierPending),
+    runtime: runtimeOf(plan, trans, matches, book, versions, earlierPending, { cache, rules }),
   };
   if (ctx?.folderDeleted === true) report.folderDeleted = true;
   return report;
@@ -543,7 +594,7 @@ function reconcileRoutine(session, binding, read, env) {
     observations: changed ? observe(B, C, K, classified) : { ...ZERO_OBSERVATIONS },
     current: C,
   };
-  if (classified.some((x) => x.kind === 'superset' && x.class === 'edit')) entry.splitRests = splitRests(plan, session, rules);
+  if (classified.some((x) => x.kind === 'superset' && x.class === 'edit')) entry.splitRests = splitRests(plan, session, env);
   const questions = [];
   const stale = classified.filter((x) => x.class === 'stale');
   if (stale.length > 0) questions.push(staleQuestion(entry, stale));
@@ -555,7 +606,8 @@ function reconcileRoutine(session, binding, read, env) {
   if (removals.length > 0) questions.push(removalQuestion(entry, removals, left > 0));
   const typeItems = unheldSetTypes(B, C, slots, classified);
   if (typeItems.length > 0) questions.push(setTypeQuestion(entry, typeItems, left));
-  const ambiguous = classified.filter((x) => x.class === 'ambiguous');
+  const retypedBack = retypedSets(typeItems);
+  const ambiguous = classified.filter((x) => x.class === 'ambiguous' && !retypedBack.has(setKey(x)));
   for (const key of [...new Set(ambiguous.map((x) => x.key))]) {
     questions.push(valueQuestion(entry, ambiguous.filter((x) => x.key === key), B, slots));
   }
@@ -563,35 +615,90 @@ function reconcileRoutine(session, binding, read, env) {
   return { entry, questions, autoRange, pending: earlierPending(env, Kall, classified) };
 }
 
-// The plan's straight-set rest of each managed superset member, for the split rule of [SYN 2.4] step 4: a member the
-// user's edit takes out of its pair, other than the pair's last, had a rest that served only the pair (0 s for the
-// first). The rest is on Hevy's grid inside the range of its class (DESIGN.md C16). Reconciliation knows the track's
-// method, not its movement category, so the rest lies inside the range of every class the method allows (a top set
-// with back-off sets, or a linear track at strength reps: heavyStrength; any other: compound or isolation): the
-// category's default rest when one lies there, else the grid value nearest the middle of the shared range.
-function splitRests(plan, session, rules) {
-  const out = {};
+// The split rule's rest of each managed superset member of the head, for an app edit that ungroups it [SYN 2.4 step
+// 4; DESIGN.md 6c, C16]: the member's rest served only the pair (0 s for the first, the round rest for the last), so
+// it becomes the plan's straight-set rest, snapped into its class's `rest.ranges` on `rest.grid` as the re-fit snaps
+// the plan's own rests (clamped into the range, put on the grid, clamped again): 0 s and a round rest below the range
+// become the range's low end. The class is C16's one rule (`restClassOf`). A member whose class an input left out of
+// `ctx` hides gets the rest snapped into the part of the ranges that compound and isolation share, so C16 passes it
+// whichever its class is; where they share no rest on the grid it gets null, which the rebase refuses to write,
+// since any other rest could be a plan rest that C16 rejects.
+function splitRests(plan, session, env) {
+  const rules = env.rules;
   const ranges = rules.get('rest.ranges');
-  const strengthReps = rules.get('rx.linear').repsStrength;
-  const defaults = {
-    heavyStrength: rules.get('rx.topBackoff').restSec[0],
-    compound: rules.get('rx.doubleCompound').restSec[0],
-    isolation: rules.get('rx.doubleIsolation').restSec[0],
-  };
+  const out = {};
   for (const slot of arrayOf(session.slots)) {
     if (!Number.isInteger(slot?.supersetGroup) || slot.managed === false) continue;
     const track = plan.prescription?.tracks?.[slot.trackId];
-    const strength = track?.method === 'top_backoff' || (track?.method === 'linear' && arrayOf(track?.base?.repRange)[0] === strengthReps);
-    const classes = (strength ? ['heavyStrength'] : ['compound', 'isolation']).filter((c) => Array.isArray(ranges?.[c]));
-    if (classes.length === 0) continue;
-    const lo = Math.max(...classes.map((c) => ranges[c][0]));
-    const hi = Math.min(...classes.map((c) => ranges[c][1]));
-    const inside = (v) => v >= lo && v <= hi;
-    const tries = [...classes.map((c) => defaults[c]), (lo + hi) / 2, lo, hi].filter((v) => typeof v === 'number').map((v) => snapRest(v, rules));
-    const [clo, chi] = ranges[classes[0]];
-    out[slot.key] = lo <= hi && tries.some(inside) ? tries.find(inside) : Math.min(Math.max(snapRest(defaults[classes[0]] ?? clo, rules), clo), chi);
+    if (!isObject(track)) continue;
+    const rest = Number.isInteger(slot.restSeconds) ? slot.restSeconds : 0;
+    const cls = restClassOf(track, slot, env);
+    if (cls === null) {
+      out[slot.key] = eitherClassRest(rest, ranges, rules);
+      continue;
+    }
+    const range = rangeOf(ranges, cls);
+    if (range !== null) out[slot.key] = snapInto(rest, range, rules);
   }
   return out;
+}
+
+// C16's straight-set rest class, read from the plan file (DESIGN.md section 9) as the validator reads it:
+// heavyStrength for a top_backoff track and a linear track whose base range is [R, R] with R =
+// `rx.linear.repsStrength`; isolation for a carry or duration track and for an entry (outside the database, its
+// anatomy override, 8.11) whose pattern kind is isolation, trunk or carry; compound otherwise, an exercise outside the
+// database without an override included. Null when the class depends on an input `ctx` lacks: the taxonomy for a
+// pattern's kind, the database for an entry, the links for an override.
+function restClassOf(track, slot, env) {
+  if (track.method === 'top_backoff') return 'heavyStrength';
+  if (track.method === 'linear') {
+    const base = arrayOf(track.base?.repRange);
+    if (base.length === 2 && base[0] === base[1] && base[0] === env.rules.get('rx.linear')?.repsStrength) return 'heavyStrength';
+  }
+  if (track.method === 'carry' || track.method === 'duration') return 'isolation';
+  const pattern = memberPattern(env.ctx, slot);
+  if (pattern === undefined) return null;
+  if (pattern === null) return 'compound';
+  const taxonomy = env.ctx?.taxonomy;
+  if (!isObject(taxonomy)) return null;
+  const found = typeof taxonomy.pattern === 'function' ? taxonomy.pattern(pattern) : arrayOf(taxonomy.patterns).find((p) => p?.id === pattern);
+  return ISOLATION_REST_KINDS.has(found?.kind) ? 'isolation' : 'compound';
+}
+
+// A member's movement pattern: its database entry's, else (an exercise outside the database) its anatomy override's
+// (DESIGN.md 8.11); null when it has neither, undefined when the database or the links that would give it are missing.
+function memberPattern(ctx, slot) {
+  if (typeof slot.entryId === 'string') {
+    const entries = ctx?.db?.entries;
+    if (!(entries instanceof Map)) return undefined;
+    const entry = entries.get(slot.entryId);
+    if (isObject(entry)) return typeof entry.movementPattern === 'string' ? entry.movementPattern : null;
+  }
+  const links = ctx?.links;
+  if (!isObject(links)) return undefined;
+  const overrides = isObject(links.overrides) ? links.overrides : {};
+  const override = typeof slot.templateId === 'string' && Object.hasOwn(overrides, slot.templateId) ? overrides[slot.templateId] : null;
+  return typeof override?.pattern === 'string' ? override.pattern : null;
+}
+
+function rangeOf(ranges, cls) {
+  return Array.isArray(ranges?.[cls]) && ranges[cls].length === 2 ? ranges[cls] : null;
+}
+
+function snapInto(rest, range, rules) {
+  return clamp(snapRest(clamp(rest, range[0], range[1]), rules), range[0], range[1]);
+}
+
+// The split rest of a member whose class is unknown, compound or isolation (a strength, carry or timed track has its
+// class from the plan file): the rest snapped into the range both classes share, or null when it holds no grid rest.
+function eitherClassRest(rest, ranges, rules) {
+  const compound = rangeOf(ranges, 'compound');
+  const isolation = rangeOf(ranges, 'isolation');
+  if (compound === null || isolation === null) return null;
+  const shared = [Math.max(compound[0], isolation[0]), Math.min(compound[1], isolation[1])];
+  if (shared[0] > shared[1]) return null;
+  const value = snapInto(rest, shared, rules);
+  return snapRest(value, rules) === value ? value : null;
 }
 
 // A routine without a baseline (an older plan file, or `pushed` lost): re-baseline mode [SYN 5]. Hevy's routine is
@@ -605,7 +712,7 @@ function withoutBaseline(session, base, C, raw, slots, env) {
   const counts = {};
   for (const x of classified) counts[x.class] = (counts[x.class] ?? 0) + 1;
   const entry = { ...quietEntry(base, 'no-baseline', C), counts, items: classified, reference: P };
-  if (classified.some((x) => x.kind === 'superset' && x.class === 'edit')) entry.splitRests = splitRests(env.plan, session, env.rules);
+  if (classified.some((x) => x.kind === 'superset' && x.class === 'edit')) entry.splitRests = splitRests(env.plan, session, env);
   const keepable = managedLeft(P, C, slots, classified) > 0 && unheldSetTypes(P, C, slots, classified).length === 0;
   return { entry, questions: [baselineQuestion(entry, keepable)], autoRange: [], pending: [] };
 }
@@ -632,40 +739,116 @@ function managedLeft(B, C, slots, classified) {
 // when no input gives the type, its sets carry reps or a duration the plan can prescribe without a load (newSlot).
 function plannableNew(x, C) {
   if (!isObject(x)) return false;
-  const type = x.kind === 'swap' ? x.toType : x.templateType;
-  if (typeof type === 'string') return PLANNABLE_TYPES.has(type);
-  return unloadedType(arrayOf(C.exercises)[x.cIndex]?.sets) !== null;
+  const type = plannedNewType(x, C);
+  return type !== null && PLANNABLE_TYPES.has(type);
 }
 
-// Set-type items on managed exercises whose resulting set types the plan file cannot hold: a slot stores ramp sets
-// before its working sets and no per-set type, so a failure or drop set, or a warm-up after a working set, would be
-// written back as normal sets (or moved to the front) at the next write instead of being kept.
+// The type a slot made for an exercise swapped in or added would be planned with: the one reconciliation found, else
+// the load-free reading of its sets (newSlot).
+function plannedNewType(x, C) {
+  const type = x.kind === 'swap' ? x.toType : x.templateType;
+  return typeof type === 'string' ? type : unloadedType(arrayOf(C.exercises)[x.cIndex]?.sets);
+}
+
+// The items whose sets the plan file cannot hold (DESIGN.md 16.4 #27, 5.3): a slot stores ramp sets before its working
+// sets and no per-set type, so a failure or drop set, or a warm-up after a working set, would be written back as a
+// normal set (or moved to the front) at the next write instead of being kept. On a managed exercise of `B` these are
+// the adoptable `setType` and `setAdded` items that leave such a set in its final list, whether retyped in place or
+// added, in the editor or by "Update Routine" (`unheldSetItems`); on an exercise swapped in or added that the plan
+// would manage, its `swap` or `added` item when any of its sets is such a set.
 function unheldSetTypes(B, C, slots, classified) {
   const bx = arrayOf(B.exercises);
   const cx = arrayOf(C.exercises);
   const al = align(bx, cx);
-  const cIndex = new Map();
-  al.otherKeys.forEach((k, j) => cIndex.set(k, j));
+  const cIndex = new Map(al.otherKeys.map((k, j) => [k, j]));
   const bIndex = new Map(al.refKeys.map((k, i) => [k, i]));
-  const out = [];
+  const slotOfKey = (key) => {
+    const slotKey = bx[bIndex.get(key)]?.trackKey ?? null;
+    return slotKey !== null && Object.hasOwn(slots, slotKey) && slots[slotKey].managed !== false ? slots[slotKey] : null;
+  };
+  const held = new Set();
+  const byKey = new Map();
   for (const x of classified) {
-    if (x.kind !== 'setType' || !ADOPTABLE_CLASSES.has(x.class)) continue;
-    const slotKey = bx[bIndex.get(x.key)]?.trackKey ?? null;
-    if (slotKey === null || !Object.hasOwn(slots, slotKey) || slots[slotKey].managed === false) continue;
-    if (!holdsSetTypes(arrayOf(cx[cIndex.get(x.key)]?.sets))) out.push(x);
+    if (!ADOPTABLE_CLASSES.has(x.class)) continue;
+    if (x.kind === 'swap' || x.kind === 'added') {
+      if (plannableNew(x, C) && !holdsSetTypes(arrayOf(cx[x.cIndex]?.sets), plannedNewType(x, C))) held.add(x);
+    } else if ((x.kind === 'setType' || x.kind === 'setAdded') && slotOfKey(x.key) !== null) {
+      if (!byKey.has(x.key)) byKey.set(x.key, []);
+      byKey.get(x.key).push(x);
+    }
   }
-  return out;
+  for (const [key, list] of byKey) {
+    const sets = { b: arrayOf(bx[bIndex.get(key)]?.sets), c: arrayOf(cx[cIndex.get(key)]?.sets) };
+    for (const x of unheldSetItems(sets.b, sets.c, list, holdsWarmups(slotOfKey(key).templateType))) held.add(x);
+  }
+  return classified.filter((x) => held.has(x));
 }
 
-function holdsSetTypes(sets) {
-  let working = false;
-  for (const s of sets) {
-    const type = s?.type ?? null;
-    if (!PLAN_SET_TYPES.has(type)) return false;
-    if (type === 'warmup' && working) return false;
-    if (type !== 'warmup') working = true;
+// The `setType` and `setAdded` items of one exercise that are not adopted, so that its final list holds: not adopting
+// a `setType` item gives the set back its baseline type and not adopting a `setAdded` item leaves the set out (finalSets).
+// An item is held back when its own set cannot be held (a failure or drop set, a warm-up the exercise's type cannot
+// carry, or a warm-up after a working set); and when a warm-up the list keeps (the baseline's own, or one given back)
+// comes after a working set, so is every item that made a working set of a set before it, until nothing changes.
+function unheldSetItems(bs, cs, items, warmupsHeld) {
+  const at = new Map(items.map((x) => [x.set, x]));
+  const held = new Set();
+  let grew = true;
+  const hold = (x) => {
+    if (x === null || held.has(x)) return;
+    held.add(x);
+    grew = true;
+  };
+  while (grew) {
+    grew = false;
+    const working = [];
+    cs.forEach((s, j) => {
+      const x = at.get(j) ?? null;
+      const back = x !== null && held.has(x);
+      if (back && x.kind === 'setAdded') return;
+      const type = back ? bs[j]?.type ?? null : s?.type ?? null;
+      const own = back ? null : x;
+      if (!PLAN_SET_TYPES.has(type) || (type === 'warmup' && !warmupsHeld)) hold(own);
+      else if (type !== 'warmup') working.push(own);
+      else if (working.length > 0 && own !== null) hold(own);
+      else working.forEach(hold);
+    });
   }
-  return true;
+  return items.filter((x) => held.has(x));
+}
+
+// The sets whose type change the set-type question holds back, as `setKey`s: "Put plan's back" gives such a set back
+// whole, so a value or range typed on it is not adopted either, and no `value` question asks about it.
+function retypedSets(typeItems) {
+  return new Set(typeItems.filter((x) => x.kind === 'setType').map(setKey));
+}
+
+function setKey(x) {
+  return Number.isInteger(x?.set) ? `${x.key}|${x.set}` : null;
+}
+
+// Whether the plan file can hold a routine's sets for an exercise of a type: only warm-up and normal sets, every
+// warm-up before the first working set, and warm-ups only where the type allows them (`holdsWarmups`).
+function holdsSetTypes(sets, templateType) {
+  return holdableSets(sets, templateType).length === arrayOf(sets).length;
+}
+
+// The sets of `sets` the plan file can hold, in order: the normal sets, and the warm-ups before the first of them
+// when the exercise's type allows warm-ups. A failure or drop set, or a later warm-up, is left out.
+function holdableSets(sets, templateType) {
+  const warmups = holdsWarmups(templateType);
+  let working = false;
+  return arrayOf(sets).filter((s) => {
+    const type = s?.type ?? null;
+    if (type === 'normal') working = true;
+    return type === 'normal' || (type === 'warmup' && warmups && !working);
+  });
+}
+
+// A slot's ramp sets are written as a share of the working load (DESIGN.md 8.5, `rampLoads`), so an assisted
+// exercise cannot carry one (a share of the assistance is a harder set than the working sets), and the validator
+// allows no warm-up on a timed exercise (C18 `REP_SCHEME` `mixed_sets`).
+function holdsWarmups(templateType) {
+  return !NO_WARMUP_TYPES.has(templateType ?? '');
 }
 
 // Performed exercises of workouts an earlier run processed that a slot created in this run may receive [SYN 2.3.3
@@ -968,19 +1151,21 @@ function removalQuestion(entry, items, managedKept) {
 }
 
 // "Put plan's back" first, as for a validator rule an adopted edit fails; "Not now" replaces "Keep mine unmanaged"
-// when that would leave the session without a managed exercise (C6, C26).
+// when that would leave the session without a managed exercise (C6, C26). An exercise swapped in or added stays
+// adopted either way: "Put plan's back" keeps only the sets the plan can hold, "Keep mine unmanaged" makes it the
+// user's.
 function setTypeQuestion(entry, items, managedKept) {
   const exercises = new Set(items.map((x) => x.key)).size;
   const unmanage = managedKept - exercises > 0;
   const ask = unmanage
-    ? 'Should the plan\'s sets go back, or should the plan stop managing those exercises?'
-    : 'Should the plan\'s sets go back? The session needs at least one exercise the plan manages, so it cannot let go of them.';
+    ? 'Should the plan\'s set types go back, or should the plan stop managing those exercises?'
+    : 'Should the plan\'s set types go back? The session needs at least one exercise the plan manages, so it cannot let go of them.';
   return makeQuestion('set-type', {
     session: entry.session,
     routineId: entry.routineId,
     items: items.map((x) => x.id),
     current: entry.current,
-    text: `Session ${entry.session} has set types the plan cannot keep on ${exercises} exercise(s) (a failure or drop set, or a warm-up after a working set). ${ask}`,
+    text: `Session ${entry.session} has sets the plan cannot keep on ${exercises} exercise(s): a failure or drop set, a warm-up after a working set, or a warm-up on an assisted or timed exercise. ${ask}`,
     options: [OPTIONS.putPlanTypes, unmanage ? OPTIONS.keepUnmanaged : NOT_NOW],
   });
 }
@@ -1045,8 +1230,9 @@ function workoutLines(plan, trans, matches, book) {
   return out;
 }
 
-function infoLines(plan, trans, routines, nothingNew, ctx) {
+function infoLines(plan, trans, routines, nothingNew, ctx, pendingWrites) {
   const info = [];
+  if (pendingWrites.length > 0) info.push({ code: 'PENDING_WRITES', params: { sessions: [...pendingWrites] } });
   for (const r of routines) {
     const auto = r.items.filter((x) => x.class === 'auto');
     if (auto.length > 0) info.push({ code: 'AUTO_RESTORED', params: { session: r.session, count: auto.length, source: auto.find((x) => x.source)?.source ?? null } });
@@ -1060,6 +1246,12 @@ function infoLines(plan, trans, routines, nothingNew, ctx) {
   if (ctx?.folderDeleted === true) info.push({ code: 'FOLDER_DELETED', params: {} });
   if (nothingNew) info.push({ code: 'NOTHING_NEW', params: { lastWorkoutAt: latestProcessed(plan) } });
   return info;
+}
+
+// The active sessions the last commit left unwritten [SYN 2.7]; absent means none.
+function pendingWritesOf(plan) {
+  const active = new Set(activeSessions(plan).map((s) => s.key));
+  return [...new Set(arrayOf(plan?.runtime?.sync?.pendingWrites))].filter((key) => typeof key === 'string' && active.has(key));
 }
 
 function latestProcessed(plan) {
@@ -1092,7 +1284,7 @@ function checkParams(params) {
   return params;
 }
 
-function runtimeOf(plan, trans, matches, book, versions, earlier) {
+function runtimeOf(plan, trans, matches, book, versions, earlier, { cache, rules }) {
   const exposures = {};
   for (const k of [...book.view.keys()].sort()) exposures[k] = book.view.get(k) === null ? null : structuredClone(book.view.get(k));
   const basis = {};
@@ -1103,7 +1295,6 @@ function runtimeOf(plan, trans, matches, book, versions, earlier) {
   }
   const pending = [];
   const skipped = [];
-  const workouts = [];
   let lastWorkoutAt = null;
   for (const t of trans) {
     const match = matches.get(t.id) ?? book.fresh.get(t.id) ?? null;
@@ -1111,9 +1302,8 @@ function runtimeOf(plan, trans, matches, book, versions, earlier) {
     if (laterThan(t.workout.startTime, lastWorkoutAt)) lastWorkoutAt = t.workout.startTime;
     const { result, version } = match;
     pending.push(...pendingOf(plan, t.workout, version, result));
-    if (t.kind === 'NEW' && result.session !== null) {
-      workouts.push({ id: t.id, startTime: t.workout.startTime, endTime: t.workout.endTime ?? null, routineId: t.workout.routineId ?? null });
-      if (result.skipped.length > 0) skipped.push({ workoutId: t.id, startTime: t.workout.startTime, slots: [...result.skipped] });
+    if (t.kind === 'NEW' && result.session !== null && result.skipped.length > 0) {
+      skipped.push({ workoutId: t.id, startTime: t.workout.startTime, slots: [...result.skipped] });
     }
   }
   const seen = new Set(pending.map((p) => `${p.workoutId}|${p.templateId}`));
@@ -1123,6 +1313,8 @@ function runtimeOf(plan, trans, matches, book, versions, earlier) {
     seen.add(key);
     pending.push(p);
   }
+  const ledger = { ...(isObject(plan?.runtime?.ledger) ? plan.runtime.ledger : {}), ...book.ledger };
+  const workouts = recentPlanWorkouts(plan, cache, ledger, new Set(pending.map((p) => p.workoutId)), rules.get('signals.timeCap')?.lastSessions);
   return {
     ledger: structuredClone(book.ledger),
     exposures,
@@ -1134,6 +1326,43 @@ function runtimeOf(plan, trans, matches, book, versions, earlier) {
     workouts,
     lastWorkoutAt,
   };
+}
+
+// The recent plan workouts of [PRO 2.13]'s time-cap signal (DESIGN.md 4.13 `Rebased.workouts`), from the cache,
+// since only reconciliation reads it and the ledger keeps no end time: every live workout since the plan's first
+// apply that came from one of the plan's routines (a binding's current or earlier id, or a retired routine), that the
+// ledger records as matched, or whose sets wait for this run's second matching pass, newest first. The list runs to
+// the `lastSessions`-th workout of a plan routine, which the signal always counts, so it holds every workout among
+// the last `lastSessions` plan sessions whichever of the others the signal counts as one by their overlap.
+function recentPlanWorkouts(plan, cache, ledger, pendingIds, lastSessions) {
+  const routines = new Set(Object.keys(isObject(plan?.hevy?.retired) ? plan.hevy.retired : {}));
+  for (const b of Object.values(plan?.hevy?.bindings ?? {})) {
+    if (typeof b?.routineId === 'string') routines.add(b.routineId);
+    for (const id of arrayOf(b?.routineIdHistory)) routines.add(id);
+  }
+  const fromMs = parseInstant(plan?.runtime?.activeFrom);
+  const found = [];
+  for (const [id, entry] of Object.entries(isObject(cache?.workouts) ? cache.workouts : {})) {
+    if (!isObject(entry) || (entry.deleted !== null && entry.deleted !== undefined) || !isObject(entry.body)) continue;
+    const body = entry.body;
+    const ms = parseInstant(body.startTime);
+    if (!Number.isFinite(ms) || !(ms >= fromMs)) continue;
+    const routineId = typeof body.routineId === 'string' ? body.routineId : null;
+    const byRoutine = routineId !== null && routines.has(routineId);
+    const matched = Object.hasOwn(ledger, id) && ledger[id]?.status === 'matched';
+    if (!byRoutine && !matched && !pendingIds.has(id)) continue;
+    found.push({ ms, byRoutine, workout: { id, startTime: body.startTime, endTime: body.endTime ?? null, routineId } });
+  }
+  found.sort((a, b) => b.ms - a.ms || (a.workout.id < b.workout.id ? -1 : a.workout.id > b.workout.id ? 1 : 0));
+  const limit = Number.isInteger(lastSessions) && lastSessions > 0 ? lastSessions : Infinity;
+  const out = [];
+  let counted = 0;
+  for (const x of found) {
+    if (counted >= limit) break;
+    out.push(x.workout);
+    if (x.byRoutine) counted += 1;
+  }
+  return out;
 }
 
 // The performed exercises a workout's match left to the second pass (unplanned, or substituted for a planned one)
@@ -1211,13 +1440,27 @@ function mergedExposures(stored, view) {
  * "Re-apply plan"; "Put them back" re-inserts each removed exercise after its nearest preceding baseline neighbour and
  * re-appends removed sets; exercises keyed to the baseline keep their slots and tracks; an exercise swapped in or
  * added in the app becomes a new slot (the next free index of its session) and a new calibrating track, listed in
- * `adopted` with `needsTargets: true` (and `replaces` for a swap) so the progression gives it targets from history;
- * an adopted removal retires its track. Adopted values (V5, or "Keep Hevy's numbers") become the track's targets and
- * pin it; adopted set structure, ranges, rest (`restSource: "user"`), supersets and the title are taken over; every
- * other value stays the plan's. Deleted routines are recreated, retired or skipped by their answer. A routine with an
- * unanswered question is left out: nothing of it changes and its tracks' open exposures are not decided this run. The
- * run's ledger bookkeeping and the repairs are applied for every routine, and the second matching pass gives new
- * slots this run's unplanned or substituted sets (and those of the routine's earlier workouts that no exposure took).
+ * `adopted` with `needsTargets: true` (and `replaces` for a swap) so the progression gives it targets from history,
+ * or, when the plan cannot manage it (an unplannable type, or a swap of the user's own exercise), an unmanaged slot
+ * with a retired stand-in track (`unmanaged: true`), copied from Hevy into every write; an adopted removal retires
+ * its track. Adopted values (V5, or "Keep Hevy's numbers") become the track's targets and pin it (DESIGN.md 16.4 #27:
+ * the easiest adopted value of the working sets); the `set-type` question's "Put plan's back" adopts none of the sets
+ * the plan cannot hold (a retyped set gets its baseline type back, an added one is left out, an exercise swapped in or
+ * added keeps only the sets the plan can hold) and "Keep mine unmanaged" makes the exercise the user's; adopted set
+ * structure, ranges, rest (`restSource: "user"`), supersets (`supersetSource: "user"` on a pair the user formed or
+ * whose partners changed, `plan` outside pairs) and the title are taken over, and an ungrouped pair's members whose
+ * rest the edit left get the split rule's plan rest (`report.routines[].splitRests`); every other value stays the
+ * plan's. Deleted routines are recreated, retired or skipped by their answer. A routine with an unanswered question,
+ * or one answered "Not now", is left out (`skipped`, listing those questions): nothing of it changes and its tracks'
+ * open exposures are not decided this run. The run's ledger bookkeeping and the repairs are applied for every
+ * routine, and the second matching pass gives new managed slots this run's unplanned or substituted sets (and those
+ * of the routine's earlier workouts that no exposure took).
+ *
+ * Every `adopted` item names the paths it changes [PRO 2.17; DESIGN.md 4.14]: the session's keyed paths
+ * (`/sessions/<key>/slots/<slotKey>` for an added, removed, swapped or changed slot, `/sessions/<key>/slots` for a
+ * reorder or regrouping, `/sessions/<key>/title`, `/status` and `/agreedCount`, the tracks it changes) and their
+ * index form (`/sessions/<i>/...`), never `/sessions` alone; and `items`, the ids of the diff items it adopts (2.3.5),
+ * which `validatorQuestions` groups a value's findings by.
  *
  * A repair changes a track only where the re-decision differs from the decision it repairs and nothing has changed
  * that field since (a three-way merge of the decision's recorded state, the re-decided state and the head's track), so
@@ -1233,8 +1476,10 @@ function mergedExposures(stored, view) {
  *   workouts: object[], questions: object[], routines: object[], policy: object}} the input of the progression's
  *   `recalculate` (`rebased`), plus `routines` (per session: `resolved`, `skipped`, `recreate` or `retired`, with the
  *   state to acknowledge as the baseline of a routine the run does not write) for the write planning
- * @throws {TypeError} when the report is not one `reconcile` built (its `params` are missing), or when a decision the
- *   report lists in `runtime.touched` has no repair (neither the report nor `options.repairs` holds 2.3.9's result)
+ * @throws {TypeError} when the report is not one `reconcile` built (its `params` are missing), when a decision the
+ *   report lists in `runtime.touched` has no repair (neither the report nor `options.repairs` holds 2.3.9's result),
+ *   or when an adopted ungroup leaves a member a plan rest that `reconcile` could not compute (its `splitRests` entry
+ *   is null: C16's class needed the taxonomy, database or links, and no rest lies in both classes' ranges)
  */
 export function rebase(plan, report, answers, options = {}) {
   const out = structuredClone(plan);
@@ -1258,6 +1503,7 @@ export function rebase(plan, report, answers, options = {}) {
     pinned: new Set(),
     adoptedSlots: [],
     newSlots: [],
+    trackEdits: new Map(),
   };
 
   applyRuntime(out, report?.runtime);
@@ -1273,6 +1519,7 @@ export function rebase(plan, report, answers, options = {}) {
       for (const slot of arrayOf(session?.slots)) frozen.add(slot.trackId);
     }
   }
+  finishTrackEdits(ctx);
 
   const rangeQ = questions.find((q) => q.kind === 'range-cleared');
   const rangeAnswer = rangeQ ? chosen.get(rangeQ.id) : undefined;
@@ -1406,21 +1653,22 @@ function resolveRoutine(rr, ctx) {
     const q = questionOf(kind);
     return q === undefined ? undefined : chosen.get(q.id) ?? null;
   };
-  const unanswered = (list) => list.filter((q) => !chosen.has(q.id)).map((q) => q.id);
+  // The questions a skipped routine waits on [DESIGN.md 4.13 Rebased]: those left unanswered or answered "Not now".
+  const waiting = (list) => list.filter((q) => !chosen.has(q.id) || chosen.get(q.id) === NOT_NOW.id).map((q) => q.id);
   const skip = (ids) => ({ ...base, status: 'skipped', questions: ids });
 
   if (rr.state === 'deleted') {
     const answer = answerOf('deleted');
     if (answer === 'retire') {
-      retireSession(ctx, rr.session, { routineDeleted: true });
+      retireSession(ctx, rr.session, { routineDeleted: true, items: [] });
       return { ...base, status: 'retired' };
     }
     if (answer === 'recreate') {
       const folder = answerOf('folder');
-      if (folder === null || folder === 'not-now') return skip(unanswered(mine.filter((q) => q.kind === 'folder')));
+      if (folder === null || folder === NOT_NOW.id) return skip(waiting(mine.filter((q) => q.kind === 'folder')));
       return { ...base, status: 'recreate', folder: folder === undefined ? 'plan' : folder };
     }
-    return skip(unanswered(mine.filter((q) => q.kind === 'deleted')));
+    return skip(waiting(mine.filter((q) => q.kind === 'deleted')));
   }
   if (rr.state === 'no-baseline') {
     const answer = answerOf('baseline');
@@ -1429,15 +1677,13 @@ function resolveRoutine(rr, ctx) {
     if (answer === 'keep-hevy' && isObject(session) && isObject(rr.reference) && isObject(rr.current)) {
       return { ...applyRoutine(ctx, session, rr.reference, rr, { answerOf, questionOf }), layout: 'current' };
     }
-    return skip(unanswered(mine));
+    return skip(waiting(mine));
   }
   const relevant = mine.filter((q) => q.kind !== 'folder');
-  const open = unanswered(relevant);
+  const open = waiting(relevant);
   if (open.length > 0) return skip(open);
-  const later = relevant.filter((q) => chosen.get(q.id) === NOT_NOW.id).map((q) => q.id);
-  if (later.length > 0) return skip(later);
   if (answerOf('removal') === 'retire') {
-    retireSession(ctx, rr.session, { routineDeleted: false });
+    retireSession(ctx, rr.session, { routineDeleted: false, items: arrayOf(questionOf('removal')?.items) });
     return { ...base, status: 'retired' };
   }
   const session = out.prescription.sessions.find((s) => s.key === rr.session);
@@ -1446,7 +1692,7 @@ function resolveRoutine(rr, ctx) {
   return applyRoutine(ctx, session, B, rr, { answerOf, questionOf });
 }
 
-function retireSession(ctx, key, { routineDeleted }) {
+function retireSession(ctx, key, { routineDeleted, items }) {
   const session = ctx.out.prescription.sessions.find((s) => s.key === key);
   if (!isObject(session)) return;
   session.status = 'retired';
@@ -1456,11 +1702,34 @@ function retireSession(ctx, key, { routineDeleted }) {
   ctx.adopted.push({
     kind: 'retire-session',
     scope: { session: key },
-    paths: ['/sessions', ...trackIds.map((id) => `/tracks/${id}`)],
+    paths: [...sessionPaths(ctx, key, '/status'), ...trackIds.map((id) => `/tracks/${id}`)],
     from: { status: 'active' },
     to: { status: 'retired' },
     reason: { code: routineDeleted ? 'ROUTINE_DELETED' : 'SESSION_EMPTIED', params: { session: key } },
+    items: [...items],
   });
+}
+
+// The changelog paths of an adopted edit [PRO 2.17; DESIGN.md 4.14]: the session's keyed paths
+// (`/sessions/<key>/...`, which the store's diff uses) and their index form (`/sessions/<i>/...`, which a diff over the
+// session list uses), never `/sessions` alone, which would cover every session change of the run. Sessions keep their
+// order in the rebase.
+function sessionPaths(ctx, sessionKey, tail) {
+  const i = ctx.out.prescription.sessions.findIndex((s) => s.key === sessionKey);
+  return [`/sessions/${sessionKey}${tail}`, ...(i < 0 ? [] : [`/sessions/${i}${tail}`])];
+}
+
+// A slot's paths: keyed, and indexed by its place in the rebased session (in the head's for a slot that left it). An
+// edit that changes which slots a session holds, or their order, also names the session's slot list in index form,
+// since every slot after the change moves to another index.
+function slotPaths(ctx, session, slotKey, { list = false } = {}) {
+  const i = ctx.out.prescription.sessions.indexOf(session);
+  let j = arrayOf(session.slots).findIndex((s) => s?.key === slotKey);
+  if (j < 0) j = arrayOf(ctx.plan.prescription.sessions.find((s) => s.key === session.key)?.slots).findIndex((s) => s?.key === slotKey);
+  const out = [`/sessions/${session.key}/slots/${slotKey}`];
+  if (i >= 0 && list) out.push(`/sessions/${i}/slots`);
+  else if (i >= 0 && j >= 0) out.push(`/sessions/${i}/slots/${j}`);
+  return out;
 }
 
 function applyRoutine(ctx, session, B, rr, { answerOf, questionOf }) {
@@ -1473,8 +1742,15 @@ function applyRoutine(ctx, session, B, rr, { answerOf, questionOf }) {
   const reapply = answerOf('stale') === 'reapply';
   const removal = answerOf('removal');
   const askedRemoval = new Set(arrayOf(questionOf('removal')?.items));
+  // The set-type question's items: on a kept exercise, the set changes it holds back, which "Put plan's back" does not
+  // adopt (nor a value or range typed on a set it gives back its type); on an exercise swapped in or added, which
+  // stays adopted, its answer decides whether the new slot keeps only the sets the plan can hold or is the user's.
   const heldBack = new Set(arrayOf(questionOf('set-type')?.items));
-  const unmanage = new Set(answerOf('set-type') === OPTIONS.keepUnmanaged.id ? items.filter((x) => heldBack.has(x.id)).map((x) => x.key) : []);
+  const keepUnmanaged = answerOf('set-type') === OPTIONS.keepUnmanaged.id;
+  const questioned = (x) => heldBack.has(x.id) && SET_STRUCTURE_KINDS.has(x.kind);
+  const retypedBack = retypedSets(items.filter(questioned));
+  const heldSet = (x) => questioned(x) || retypedBack.has(setKey(x));
+  const unmanage = new Set(keepUnmanaged ? items.filter(questioned).map((x) => x.key) : []);
   const rangeQ = ctx.questions.find((q) => q.kind === 'range-cleared');
   const rangeAnswer = rangeQ ? ctx.chosen.get(rangeQ.id) : undefined;
   const valueAnswer = new Map();
@@ -1484,7 +1760,7 @@ function applyRoutine(ctx, session, B, rr, { answerOf, questionOf }) {
   const adopts = (x) => {
     if (x === undefined) return false;
     if (askedRemoval.has(x.id)) return removal === OPTIONS.keepOut.id;
-    if (heldBack.has(x.id)) return false;
+    if (heldSet(x)) return false;
     switch (x.class) {
       case 'edit':
         return true;
@@ -1516,7 +1792,10 @@ function applyRoutine(ctx, session, B, rr, { answerOf, questionOf }) {
     cx.forEach((_, j) => {
       if (swapOfC.has(j)) {
         const i = swapOfC.get(j);
-        entries.push(adopts(itemOf('swap', al.refKeys[i])) ? { type: 'swap', b: i, c: j } : { type: 'kept', b: i, c: null });
+        const swap = itemOf('swap', al.refKeys[i]);
+        // U1: the user's own exercise swapped for another is kept as Hevy has it, the new one the user's too.
+        if (swap?.class === 'unmanaged') entries.push({ type: 'swap', b: i, c: j });
+        else entries.push(adopts(swap) ? { type: 'swap', b: i, c: j } : { type: 'kept', b: i, c: null });
       } else if (addedSet.has(j)) {
         if (adopts(itemOf('added', al.otherKeys[j]))) entries.push({ type: 'added', c: j });
       } else if (refPos.has(al.otherKeys[j])) {
@@ -1543,7 +1822,6 @@ function applyRoutine(ctx, session, B, rr, { answerOf, questionOf }) {
   const placed = [];
   const used = new Set();
   const retired = [];
-  const unplanned = [];
   for (const entry of entries) {
     if (entry.type === 'kept') {
       const key = keyOfB(entry.b);
@@ -1553,16 +1831,15 @@ function applyRoutine(ctx, session, B, rr, { answerOf, questionOf }) {
       continue;
     }
     const replaced = entry.type === 'swap' ? oldSlots.get(keyOfB(entry.b) ?? '') ?? null : null;
-    if (entry.type === 'swap' && (replaced === null || replaced.managed === false)) continue;
+    if (entry.type === 'swap' && replaced === null) continue;
     const item = entry.type === 'swap' ? itemOf('swap', al.refKeys[entry.b]) : itemOf('added', al.otherKeys[entry.c]);
-    const created = newSlot(ctx, session, cx[entry.c], item, replaced, nextKey);
+    const created = newSlot(ctx, session, cx[entry.c], item, replaced, nextKey, { unmanage: isObject(item) && heldBack.has(item.id) && keepUnmanaged });
     if (created === null) continue;
     if (replaced !== null) {
       used.add(replaced.key);
       retired.push(replaced);
     }
-    if (created.slot === null) unplanned.push(created);
-    else placed.push({ slot: created.slot, entry, created });
+    placed.push({ slot: created.slot, entry, created });
   }
   const before = arrayOf(session.slots).map((s) => s.key);
   for (const slot of arrayOf(session.slots)) {
@@ -1576,43 +1853,58 @@ function applyRoutine(ctx, session, B, rr, { answerOf, questionOf }) {
     const at = earlier.map((k) => placed.findIndex((p) => p.slot.key === k)).find((i) => i >= 0);
     placed.splice(at === undefined ? 0 : at + 1, 0, { slot: structuredClone(slot), entry: null });
   }
+  session.slots = placed.map((p) => p.slot);
+  const after = session.slots.map((s) => s.key);
+  const listChanged = after.join(',') !== before.join(',');
+  const countPaths = sessionPaths(ctx, session.key, '/agreedCount');
 
   for (const p of placed) {
     if (p.entry === null || p.created || !unmanage.has(al.refKeys[p.entry.b])) continue;
     p.slot.managed = false;
     retired.push({ ...p.slot, unmanaged: true });
+    const typeItems = items.filter((x) => questioned(x) && x.key === al.refKeys[p.entry.b]).map((x) => x.id);
     ctx.adopted.push({
       kind: 'unmanage',
       scope: { session: session.key, slot: p.slot.key, trackId: p.slot.trackId },
-      paths: ['/sessions', `/tracks/${p.slot.trackId}`],
+      paths: [...slotPaths(ctx, session, p.slot.key), ...countPaths, `/tracks/${p.slot.trackId}`],
       from: { managed: true },
       to: { managed: false },
-      reason: { code: 'APP_SET_TYPES', params: { items: items.filter((x) => heldBack.has(x.id) && x.key === al.refKeys[p.entry.b]).map((x) => x.id) } },
+      reason: { code: 'APP_SET_TYPES', params: { items: typeItems } },
+      items: typeItems,
     });
   }
-  session.slots = placed.map((p) => p.slot);
   for (const slot of retired) retireIfUnused(ctx, slot.trackId, slot.unmanaged ? null : slot.key);
-  for (const u of unplanned) ctx.adopted.push(u.adopted);
-  const replacedKeys = new Set([...placed.map((p) => p.created?.replaces), ...unplanned.map((u) => u.replaces)].filter((k) => typeof k === 'string'));
+  const replacedKeys = new Set(placed.map((p) => p.created?.replaces).filter((k) => typeof k === 'string'));
   for (const slot of retired.filter((s) => !s.unmanaged && !replacedKeys.has(s.key))) {
+    const gone = itemOf('removed', refKeyOf(slot.key));
     ctx.adopted.push({
       kind: 'remove',
       scope: { session: session.key, slot: slot.key, trackId: slot.trackId },
-      paths: ['/sessions', `/tracks/${slot.trackId}`],
+      paths: [...slotPaths(ctx, session, slot.key, { list: true }), ...countPaths, `/tracks/${slot.trackId}`],
       from: { slot: slot.key, templateId: slot.templateId },
       to: null,
-      reason: { code: 'APP_REMOVAL', params: { class: itemOf('removed', refKeyOf(slot.key))?.class ?? null } },
+      reason: { code: 'APP_REMOVAL', params: { class: gone?.class ?? null } },
+      items: gone ? [gone.id] : [],
     });
   }
   for (const p of placed.filter((x) => x.created)) {
+    const extra = p.created.replaces === null ? [] : [`/sessions/${session.key}/slots/${p.created.replaces}`];
+    p.created.adopted.paths = [...slotPaths(ctx, session, p.slot.key, { list: true }), ...extra, ...countPaths, ...p.created.adopted.paths];
     ctx.adopted.push(p.created.adopted);
     ctx.adoptedSlots.push(p.slot.key);
-    ctx.newSlots.push({ session: session.key, slotKey: p.slot.key, trackId: p.slot.trackId, templateId: p.slot.templateId });
+    if (p.slot.managed !== false) ctx.newSlots.push({ session: session.key, slotKey: p.slot.key, trackId: p.slot.trackId, templateId: p.slot.templateId });
   }
-  const after = session.slots.map((s) => s.key);
   const keptOrder = after.filter((k) => before.includes(k));
   if (keptOrder.join(',') !== before.filter((k) => after.includes(k)).join(',')) {
-    ctx.adopted.push({ kind: 'move', scope: { session: session.key }, paths: ['/sessions'], from: before, to: after, reason: { code: 'APP_REORDER', params: {} } });
+    ctx.adopted.push({
+      kind: 'move',
+      scope: { session: session.key },
+      paths: sessionPaths(ctx, session.key, '/slots'),
+      from: before,
+      to: after,
+      reason: { code: 'APP_REORDER', params: {} },
+      items: items.filter((x) => x.kind === 'moved' && adopts(x)).map((x) => x.id),
+    });
   }
   const managedCount = session.slots.filter((s) => s.managed !== false).length;
   const managedBefore = arrayOf(ctx.plan.prescription.sessions.find((s) => s.key === session.key)?.slots).filter((s) => s.managed !== false).length;
@@ -1622,35 +1914,41 @@ function applyRoutine(ctx, session, B, rr, { answerOf, questionOf }) {
     if (p.entry === null || p.entry.type !== 'kept' || p.created || p.slot.managed === false) continue;
     adoptSlotFields(ctx, session, p, { bx, cx, al, items, adopts, itemOf, reapply, params });
   }
-  const layoutChanged = after.join(',') !== before.join(',') || items.some((x) => x.kind === 'superset' && adopts(x));
+  const supersetItems = items.filter((x) => x.kind === 'superset' && adopts(x));
+  const layoutChanged = listChanged || supersetItems.length > 0;
   if (layoutChanged && !reapply) {
-    const groupsBefore = Object.fromEntries(arrayOf(ctx.plan.prescription.sessions.find((s) => s.key === session.key)?.slots).map((s) => [s.key, s.supersetGroup ?? null]));
-    regroupSupersets(session, placed, bx, cx);
-    const groupsAfter = Object.fromEntries(session.slots.map((s) => [s.key, s.supersetGroup ?? null]));
-    const changedSlots = session.slots.filter((s) => Object.hasOwn(groupsBefore, s.key) && groupsBefore[s.key] !== groupsAfter[s.key]).map((s) => s.key);
+    const headSlots = arrayOf(ctx.plan.prescription.sessions.find((s) => s.key === session.key)?.slots);
+    const groupsBefore = Object.fromEntries(headSlots.map((s) => [s.key, s.supersetGroup ?? null]));
+    const sourcesBefore = Object.fromEntries(headSlots.map((s) => [s.key, s.supersetSource ?? 'plan']));
+    regroupSupersets(session, placed, bx, cx, headSlots);
+    const changedSlots = session.slots
+      .filter((s) => Object.hasOwn(groupsBefore, s.key) && (groupsBefore[s.key] !== (s.supersetGroup ?? null) || sourcesBefore[s.key] !== s.supersetSource))
+      .map((s) => s.key);
     if (changedSlots.length > 0) {
       ctx.adopted.push({
         kind: 'superset',
         scope: { session: session.key, slots: changedSlots },
-        paths: ['/sessions'],
+        paths: sessionPaths(ctx, session.key, '/slots'),
         from: Object.fromEntries(changedSlots.map((k) => [k, groupsBefore[k]])),
-        to: Object.fromEntries(changedSlots.map((k) => [k, groupsAfter[k]])),
+        to: Object.fromEntries(changedSlots.map((k) => [k, session.slots.find((s) => s.key === k).supersetGroup ?? null])),
         reason: { code: 'APP_SUPERSET', params: {} },
+        items: supersetItems.map((x) => x.id),
       });
     }
     const restChanged = new Set(items.filter((x) => x.kind === 'rest' && adopts(x)).map((x) => keyOfB(refPos.get(x.key))));
-    splitPairRests(ctx, session, groupsBefore, restChanged, rr.splitRests);
+    const supersetOf = (slotKey) => supersetItems.filter((x) => keyOfB(refPos.get(x.key)) === slotKey).map((x) => x.id);
+    splitPairRests(ctx, session, groupsBefore, restChanged, rr.splitRests, supersetOf);
   }
 
   const titleItem = itemOf('title');
   if (adopts(titleItem) && typeof C.title === 'string' && C.title !== '') {
-    ctx.adopted.push({ kind: 'title', scope: { session: session.key }, paths: ['/sessions'], from: session.title, to: C.title, reason: { code: 'APP_RENAME', params: {} } });
+    ctx.adopted.push({ kind: 'title', scope: { session: session.key }, paths: sessionPaths(ctx, session.key, '/title'), from: session.title, to: C.title, reason: { code: 'APP_RENAME', params: {} }, items: [titleItem.id] });
     session.title = C.title;
   }
   const folderItem = itemOf('folder');
   const folderId = adopts(folderItem) ? C.folderId ?? null : null;
   if (adopts(folderItem)) {
-    ctx.adopted.push({ kind: 'folder', scope: { session: session.key }, paths: [], from: B.folderId ?? null, to: folderId, reason: { code: 'APP_FOLDER', params: {} } });
+    ctx.adopted.push({ kind: 'folder', scope: { session: session.key }, paths: [], from: B.folderId ?? null, to: folderId, reason: { code: 'APP_FOLDER', params: {} }, items: [folderItem.id] });
   }
   return {
     session: session.key,
@@ -1663,34 +1961,37 @@ function applyRoutine(ctx, session, B, rr, { answerOf, questionOf }) {
   };
 }
 
-// The split rule of [SYN 2.4] step 4: a former superset member that now stands alone, other than the last member of
-// its former pair, and whose rest the same edit did not change, gets the plan's straight-set rest (`restSource`
-// `plan`), never its pair rest (0 s for the first member) for C16 to ask about; the last member's round rest stays
-// its straight-set rest, and a rest the user changed in the edit is theirs.
-function splitPairRests(ctx, session, groupsBefore, restChanged, rests) {
-  const head = ctx.plan.prescription.sessions.find((s) => s.key === session.key);
-  const lastOf = new Map();
-  for (const s of arrayOf(head?.slots)) if (Number.isInteger(s?.supersetGroup)) lastOf.set(s.supersetGroup, s.key);
+// The split rule of [SYN 2.4] step 4 (DESIGN.md 6c): every former superset member that now stands alone, the last one
+// included, and whose rest the same edit did not change, gets the plan's straight-set rest (its rest snapped into its
+// class's range, `splitRests`, with `restSource` `plan`), never its pair rest (0 s for the first member, the round rest
+// for the last) for C16 to ask about; a rest the user changed in the same edit is theirs. A member whose split rest is
+// null (`splitRests`: its class unknown, and no rest that either class passes) is refused rather than given a guess.
+function splitPairRests(ctx, session, groupsBefore, restChanged, rests, supersetOf) {
   for (const slot of session.slots) {
     const group = groupsBefore[slot.key];
     if (!Number.isInteger(group) || Number.isInteger(slot.supersetGroup) || slot.managed === false) continue;
-    if (lastOf.get(group) === slot.key || restChanged.has(slot.key) || !Number.isInteger(rests?.[slot.key])) continue;
+    if (restChanged.has(slot.key) || !isObject(rests) || !Object.hasOwn(rests, slot.key)) continue;
+    if (!Number.isInteger(rests[slot.key])) {
+      throw new TypeError(`rebase: slot ${slot.key} of session ${session.key} leaves its superset, and its plan rest needs C16's rest class, which reconcile could not read (no taxonomy, database or links in its ctx) while no rest lies in both the compound and the isolation range`);
+    }
     const from = { restSeconds: slot.restSeconds, restSource: slot.restSource };
     slot.restSeconds = rests[slot.key];
     slot.restSource = 'plan';
+    if (from.restSeconds === slot.restSeconds && from.restSource === slot.restSource) continue;
     ctx.adopted.push({
       kind: 'rest',
       scope: { session: session.key, slot: slot.key, trackId: slot.trackId },
-      paths: ['/sessions'],
+      paths: slotPaths(ctx, session, slot.key),
       from,
       to: { restSeconds: slot.restSeconds, restSource: 'plan' },
       reason: { code: 'APP_SUPERSET_SPLIT', params: { group } },
+      items: supersetOf(slot.key),
     });
   }
 }
 
 function adoptSlotFields(ctx, session, p, env) {
-  const { bx, cx, al, adopts, itemOf, reapply, params } = env;
+  const { bx, cx, al, adopts, itemOf, reapply } = env;
   const { out } = ctx;
   const slot = p.slot;
   const track = out.prescription.tracks[slot.trackId];
@@ -1700,71 +2001,128 @@ function adoptSlotFields(ctx, session, p, env) {
   const cEx = p.entry.c === null ? null : cx[p.entry.c];
   const bEx = bx[bi];
   const scope = { session: session.key, slot: slot.key, trackId: track.trackId };
-  const trackPaths = ['/sessions', `/tracks/${track.trackId}/rx`, `/tracks/${track.trackId}/base`];
+  const trackPaths = [...slotPaths(ctx, session, slot.key), `/tracks/${track.trackId}/rx`, `/tracks/${track.trackId}/base`];
 
   const rest = itemOf('rest', key);
   if (cEx !== null && adopts(rest)) {
     const seconds = Math.round(cEx.restSeconds ?? 0);
-    ctx.adopted.push({ kind: 'rest', scope, paths: ['/sessions'], from: { restSeconds: slot.restSeconds, restSource: slot.restSource }, to: { restSeconds: seconds, restSource: 'user' }, reason: { code: 'APP_REST', params: { rest: cEx.restSeconds ?? 0 } } });
+    ctx.adopted.push({
+      kind: 'rest',
+      scope,
+      paths: slotPaths(ctx, session, slot.key),
+      from: { restSeconds: slot.restSeconds, restSource: slot.restSource },
+      to: { restSeconds: seconds, restSource: 'user' },
+      reason: { code: 'APP_REST', params: { rest: cEx.restSeconds ?? 0 } },
+      items: [rest.id],
+    });
     slot.restSeconds = seconds;
     slot.restSource = 'user';
   }
 
-  const sets = finalSets(bEx, cEx, reapply, (s) => adopts(itemOf('setRemoved', key, s)), (s) => adopts(itemOf('setType', key, s)));
-  const structure = !reapply && cEx !== null
-    && env.items.some((x) => SET_STRUCTURE_KINDS.has(x.kind) && x.key === key && adopts(x));
+  const sets = finalSets(bEx, cEx, reapply, {
+    removed: (s) => adopts(itemOf('setRemoved', key, s)),
+    retyped: (s) => adopts(itemOf('setType', key, s)),
+    added: (s) => adopts(itemOf('setAdded', key, s)),
+  });
+  const structureItems = reapply || cEx === null ? [] : env.items.filter((x) => SET_STRUCTURE_KINDS.has(x.kind) && x.key === key && adopts(x));
+  const structure = structureItems.length > 0;
   const rangeItems = cEx === null ? [] : env.items.filter((x) => x.kind === 'repRange' && x.key === key && adopts(x));
   const valueItems = cEx === null ? [] : env.items.filter((x) => x.kind === 'value' && x.key === key && adopts(x));
   if (!structure && rangeItems.length === 0 && valueItems.length === 0) return;
-  const before = rxView(track);
-  const warmBefore = structuredClone(slot.warmups);
+  let edit = ctx.trackEdits.get(track.trackId);
+  if (edit === undefined) {
+    edit = { before: rxView(track), parts: [] };
+    ctx.trackEdits.set(track.trackId, edit);
+  }
 
-  if (structure) {
-    const working = Math.max(1, sets.filter((s) => s.type !== 'warmup').length);
-    if (track.method === 'top_backoff' && isObject(track.rx.backoff)) track.rx.backoff.sets = Math.max(1, working - 1);
-    else {
-      track.rx.sets = working;
-      track.base.sets = working;
-    }
-  }
-  if (rangeItems.length > 0) {
-    const first = rangeItems.map((x) => arrayOf(cEx.sets)[x.set]).find((s) => isObject(s) && s.type !== 'warmup') ?? null;
-    const range = rangeFromSet(first);
-    if (range !== null) {
-      if (track.method === 'top_backoff' && isObject(track.rx.topSet)) track.rx.topSet.repRange = [...range];
-      if (Array.isArray(track.base.repRange) || track.base.repRange === null) track.base.repRange = [...range];
-      track.rx.repRange = [...range];
-      if (typeof track.rx.target === 'number') track.rx.target = clamp(track.rx.target, range[0], range[1]);
-      if (isObject(track.rx.topSet)) track.rx.topSet.target = clamp(track.rx.topSet.target, range[0], range[1]);
-    }
-  }
-  const pinnedValues = valueItems.length > 0 && applyValues(track, sets, valueItems, params, ctx.nextVersion);
-  if (structure || valueItems.some((x) => sets[x.set]?.type === 'warmup')) {
-    slot.warmups = adoptWarmups(slot.warmups, sets, valueItems, track, params);
-  }
-  if (pinnedValues) ctx.pinned.add(track.trackId);
-  const after = rxView(track);
+  if (structure) adoptSetCount(track, sets);
+  if (rangeItems.length > 0) adoptRanges(track, sets, rangeItems, cEx);
+  // The values and ramp sets wait for every routine of the run (`finishTrackEdits`), so the from and to are set there.
   const kinds = [structure ? 'sets' : null, rangeItems.length > 0 ? 'range' : null, valueItems.length > 0 ? 'values' : null].filter(Boolean);
-  ctx.adopted.push({
+  const record = {
     kind: kinds.join('+'),
     scope,
     paths: trackPaths,
-    from: { ...before, warmups: warmBefore },
-    to: { ...after, warmups: structuredClone(slot.warmups) },
+    from: null,
+    to: null,
     reason: { code: 'APP_EDIT', params: { items: [...valueItems, ...rangeItems].map((x) => x.id), classes: [...new Set([...valueItems, ...rangeItems].map((x) => x.class))].sort() } },
-  });
+    items: [...structureItems, ...rangeItems, ...valueItems].map((x) => x.id),
+  };
+  ctx.adopted.push(record);
+  edit.parts.push({ slot, sets, valueItems, structure, record, warmBefore: structuredClone(slot.warmups) });
+}
+
+// Adopted values become the track's or its ramp sets' targets and pin the track for this run [SYN 2.4 step 3; T17],
+// once per track over every slot of the run that prescribes it: a track that slots of several sessions share holds one
+// load (DESIGN.md 16.4 #27), so it takes the easiest value the user set in any of them and no session is written
+// heavier than the user set it there. Ramp sets are then taken against the track's final load. Each slot's adopted
+// item shows the track as this run's first adopted edit found it and as the run leaves it.
+function finishTrackEdits(ctx) {
+  for (const [trackId, edit] of ctx.trackEdits) {
+    const track = ctx.out.prescription.tracks[trackId];
+    const valued = edit.parts.filter((p) => p.valueItems.length > 0);
+    const workingValues = valued.length > 0 && applyValues(track, valued, ctx.params, ctx.nextVersion);
+    let warmupValues = false;
+    for (const p of edit.parts) {
+      const ramp = p.valueItems.some((x) => p.sets[x.set]?.type === 'warmup');
+      if (p.structure || ramp) p.slot.warmups = adoptWarmups(p.slot.warmups, p.sets, p.valueItems, track, ctx.params);
+      warmupValues ||= ramp;
+    }
+    if (workingValues || warmupValues) ctx.pinned.add(trackId);
+    const after = rxView(track);
+    for (const p of edit.parts) {
+      p.record.from = { ...structuredClone(edit.before), warmups: p.warmBefore };
+      p.record.to = { ...structuredClone(after), warmups: structuredClone(p.slot.warmups) };
+    }
+  }
+}
+
+// An adopted set count [SYN 2.4 step 3]: `rx.sets` and `base.sets` count every working set, a top set's back-off sets
+// included, and a `top_backoff` track keeps `rx.backoff.sets` = `rx.sets` − 1, with no back-off for a lone top set,
+// as the generator lays it out (assemble.mjs; [PRO 2.9]).
+function adoptSetCount(track, sets) {
+  const working = Math.max(1, sets.filter((s) => s.type !== 'warmup').length);
+  track.rx.sets = working;
+  track.base.sets = working;
+  if (track.method !== 'top_backoff' || !isObject(track.rx.backoff)) return;
+  if (working > 1) track.rx.backoff.sets = working - 1;
+  else track.rx.backoff = null;
+}
+
+// Adopted rep ranges [SYN 2.4 step 3], mapped onto the track as its values are (DESIGN.md 16.4 #27): on a
+// `top_backoff` track the top set's range becomes the top set's, shown and base range, and the first adopted back-off
+// range the back-off sets'; on any other track the first adopted working-set range becomes the track's.
+function adoptRanges(track, sets, rangeItems, cEx) {
+  const working = sets.flatMap((s, j) => (s?.type === 'warmup' ? [] : [j]));
+  const rangeAt = (indexes) => {
+    const j = indexes.find((i) => rangeItems.some((x) => x.set === i));
+    return j === undefined ? null : rangeFromSet(arrayOf(cEx.sets)[j]);
+  };
+  const split = track.method === 'top_backoff' && isObject(track.rx.backoff);
+  const range = rangeAt(split ? working.slice(0, 1) : working);
+  if (range !== null) {
+    if (track.method === 'top_backoff' && isObject(track.rx.topSet)) track.rx.topSet.repRange = [...range];
+    if (Array.isArray(track.base.repRange) || track.base.repRange === null) track.base.repRange = [...range];
+    track.rx.repRange = [...range];
+    if (typeof track.rx.target === 'number') track.rx.target = clamp(track.rx.target, range[0], range[1]);
+    if (isObject(track.rx.topSet)) track.rx.topSet.target = clamp(track.rx.topSet.target, range[0], range[1]);
+  }
+  const backoffRange = split ? rangeAt(working.slice(1)) : null;
+  if (backoffRange !== null) track.rx.backoff.repRange = [...backoffRange];
 }
 
 // The exercise's sets after the rebase: `C`'s, with a set type the user's change is not adopted for back at the
-// baseline's type and removed sets put back unless their removal is adopted; the baseline's on "Re-apply plan".
-function finalSets(bEx, cEx, reapply, removedAdopted, typeAdopted) {
+// baseline's type, an added set left out unless its addition is adopted (a set the set-type question holds back), and
+// removed sets put back unless their removal is adopted; the baseline's on "Re-apply plan". Added sets come after the
+// baseline's length, so every other set keeps its index in `C`.
+function finalSets(bEx, cEx, reapply, adopted) {
   const bs = arrayOf(bEx?.sets);
   if (reapply || cEx === null) return bs.map((s) => structuredClone(s));
-  const out = arrayOf(cEx.sets).map((s) => structuredClone(s));
+  const out = arrayOf(cEx.sets).map((s) => structuredClone(s)).filter((_, s) => s < bs.length || adopted.added(s));
   for (let s = 0; s < Math.min(out.length, bs.length); s += 1) {
-    if ((out[s]?.type ?? null) !== (bs[s]?.type ?? null) && !typeAdopted(s)) out[s] = { ...out[s], type: bs[s]?.type ?? null };
+    if ((out[s]?.type ?? null) !== (bs[s]?.type ?? null) && !adopted.retyped(s)) out[s] = { ...out[s], type: bs[s]?.type ?? null };
   }
-  for (let s = out.length; s < bs.length; s += 1) if (!removedAdopted(s)) out.push(structuredClone(bs[s]));
+  for (let s = out.length; s < bs.length; s += 1) if (!adopted.removed(s)) out.push(structuredClone(bs[s]));
   return out;
 }
 
@@ -1780,65 +2138,84 @@ function rangeFromSet(set) {
   return null;
 }
 
-function applyValues(track, sets, valueItems, params, nextVersion) {
+// The track's one value from the adopted values of its working sets in every slot of `parts` (`{sets, valueItems}`
+// per slot, DESIGN.md 16.4 #27): the easiest adopted weight (the lowest; the most assistance for
+// `bodyweight_assisted`), for a `top_backoff` track the easiest of the top sets' own adopted weights as the top load
+// and the easiest adopted back-off weight as the back-off load, and the lowest adopted fixed reps (a back-off set's
+// for the back-off range), duration or distance. Only adopted values count, so a value typed on one set applies to
+// every working set (E6) and a set the user left alone never holds the track at the plan's value. A weight the user
+// cleared (kept on `value-cleared`) counts only where no adopted weight is a number: the load becomes empty and the
+// track calibrates. Returns whether an adopted value became the track's.
+function applyValues(track, parts, params, nextVersion) {
   const assisted = ASSISTANCE_TYPES.has(track.templateType ?? '');
-  const adopted = adoptedValues(valueItems);
-  const workingIdx = sets.flatMap((s, j) => (s.type === 'warmup' ? [] : [j]));
-  const planKg = toKg(track.rx.load, track.unit, params);
+  const top = track.method === 'top_backoff' && isObject(track.rx.backoff);
+  const weights = { main: [], backoff: [] };
+  const reps = { main: [], backoff: [] };
+  const seconds = [];
+  const metres = [];
+  for (const { sets, valueItems } of parts) {
+    const adopted = adoptedValues(valueItems);
+    sets.flatMap((s, j) => (s.type === 'warmup' ? [] : [j])).forEach((j, n) => {
+      const own = adopted.get(j);
+      if (own === undefined) return;
+      const role = top && n > 0 ? 'backoff' : 'main';
+      if (Object.hasOwn(own, 'weightKg')) weights[role].push(own.weightKg);
+      if ((sets[j]?.repRange ?? null) === null && Number.isInteger(own.reps) && own.reps >= REPS_MIN) reps[role].push(own.reps);
+      if (Number.isInteger(own.durationSeconds) && own.durationSeconds > 0) seconds.push(own.durationSeconds);
+      if (Number.isInteger(own.distanceMeters) && own.distanceMeters > 0) metres.push(own.distanceMeters);
+    });
+  }
   let changed = false;
-  const weightsAt = (indexes, planValue) => indexes.map((j) => (adopted.get(j) && Object.hasOwn(adopted.get(j), 'weightKg') ? adopted.get(j).weightKg : planValue));
-  const easiest = (list) => {
-    const numbers = list.filter((v) => typeof v === 'number');
+  const easiestWeight = (values) => {
+    if (values.length === 0) return undefined;
+    const numbers = values.filter((v) => typeof v === 'number' && Number.isFinite(v));
     if (numbers.length === 0) return null;
     return assisted ? Math.max(...numbers) : Math.min(...numbers);
   };
-  const anyWeight = workingIdx.some((j) => adopted.get(j) && Object.hasOwn(adopted.get(j), 'weightKg'));
-  if (anyWeight) {
-    if (track.method === 'top_backoff' && isObject(track.rx.backoff)) {
-      const [top, ...backoff] = workingIdx;
-      const topKg = weightsAt([top], planKg)[0];
-      track.rx.load = toC(topKg, track.unit, params);
-      const backKg = easiest(weightsAt(backoff, toKg(track.rx.backoff.load, track.unit, params)));
-      if (backoff.length > 0) {
-        track.rx.backoff.load = toC(backKg, track.unit, params);
-        if (track.rx.load !== null && track.rx.load > 0 && track.rx.backoff.load !== null) {
-          track.rx.backoff.bp = clamp(Math.round((track.rx.backoff.load / track.rx.load) * BP_ONE), 0, BP_ONE);
-        }
-      }
-    } else {
-      track.rx.load = toC(easiest(weightsAt(workingIdx, planKg)), track.unit, params);
-    }
-    if (track.rx.load === null && track.state !== 'CALIBRATING') {
+  const setLoad = (holder, kg) => {
+    if (kg === undefined) return false;
+    holder.load = toC(kg, track.unit, params);
+    changed = true;
+    return true;
+  };
+  const loadSet = setLoad(track.rx, easiestWeight(weights.main));
+  if (top) setLoad(track.rx.backoff, easiestWeight(weights.backoff));
+  if (loadSet && track.rx.load === null) {
+    if (top) track.rx.backoff.load = null;
+    if (track.state !== 'CALIBRATING') {
       track.state = 'CALIBRATING';
       track.stateSince = nextVersion;
     }
-    changed = true;
   }
-  const fixed = workingIdx.filter((j) => (sets[j]?.repRange ?? null) === null);
-  const reps = fixed.map((j) => adopted.get(j)?.reps).filter((r) => Number.isInteger(r) && r >= REPS_MIN);
-  if (reps.length > 0) {
-    const r = Math.min(...reps);
+  if (reps.main.length > 0) {
+    const r = Math.min(...reps.main);
     const range = Array.isArray(track.rx.repRange) ? track.rx.repRange : null;
     if (range === null || range[0] === range[1]) {
       track.rx.repRange = [r, r];
       track.base.repRange = [r, r];
       track.rx.target = r;
+      if (track.method === 'top_backoff' && isObject(track.rx.topSet)) track.rx.topSet.repRange = [r, r];
     } else {
       track.rx.target = clamp(r, range[0], range[1]);
     }
+    if (isObject(track.rx.topSet)) track.rx.topSet.target = track.rx.target;
     changed = true;
   }
-  const seconds = workingIdx.map((j) => adopted.get(j)?.durationSeconds).filter((v) => Number.isInteger(v) && v > 0);
+  if (reps.backoff.length > 0) {
+    const r = Math.min(...reps.backoff);
+    const range = track.rx.backoff.repRange;
+    if (!Array.isArray(range) || range[0] === range[1]) track.rx.backoff.repRange = [r, r];
+    changed = true;
+  }
   if (seconds.length > 0) {
     track.rx.durationSec = Math.min(...seconds);
     changed = true;
   }
-  const metres = workingIdx.map((j) => adopted.get(j)?.distanceMeters).filter((v) => Number.isInteger(v) && v > 0);
   if (metres.length > 0) {
     track.rx.distanceM = Math.min(...metres);
     changed = true;
   }
-  return changed || [...adopted.keys()].length > 0;
+  return changed;
 }
 
 // The value fields each adopted item takes over, by set index: the residual of V4 and V5 (never the automatic or
@@ -1884,41 +2261,36 @@ function adoptWarmups(current, sets, valueItems, track, params) {
   return out;
 }
 
-// A new slot and calibrating track for an exercise swapped in or added in the app [SYN 2.4 step 2]. Its type is the
-// one reconciliation found (catalog, database or plan); without one, the exercise is planned without a load
-// (`reps_only`, or `duration` for timed sets), so no load is ever moved in a direction its type would reverse, and the
-// adoption is flagged `typeUnknown`. An exercise of an unplannable type, or one with neither reps nor a duration,
-// stays the user's: no slot (`slot: null`), copied unchanged from Hevy (an unmanaged exercise, DESIGN.md 8.11).
-function newSlot(ctx, session, cEx, item, replaced, nextKey) {
+// A new slot and track for an exercise swapped in or added in the app [SYN 2.4 step 2]. Its type is the one
+// reconciliation found (catalog, database or plan); without one, the exercise is planned without a load (`reps_only`,
+// or `duration` for timed sets), so no load is ever moved in a direction its type would reverse, and the adoption is
+// flagged `typeUnknown`. A plannable exercise gets a managed slot and a calibrating stand-in track, whose targets the
+// progression gives it (`needsTargets`); its set count, warm-up sets and range come from Hevy's sets [SYN 2.4 step 3],
+// leaving out the sets the plan cannot hold (DESIGN.md 16.4 #27: the set-type question's "Put plan's back"). An
+// exercise of an unplannable type, one with neither reps nor a duration, one swapped in for an exercise that was
+// already the user's (U1: kept as Hevy has it), and one the set-type question's "Keep mine unmanaged" leaves to the
+// user (`opts.unmanage`) stay the user's: an unmanaged slot (DESIGN.md 8.11), copied unchanged from Hevy into every
+// write and never prescribed, with a retired stand-in track for the time and volume its sets count toward; its slot
+// records a type the plan file can hold.
+function newSlot(ctx, session, cEx, item, replaced, nextKey, opts = {}) {
   const { out, params, nextVersion } = ctx;
   const templateId = cEx?.templateId ?? null;
   if (typeof templateId !== 'string' || templateId === '') return null;
   const declared = item?.kind === 'swap' ? item.toType : item?.templateType;
   const known = typeof declared === 'string';
-  const templateType = known ? declared : unloadedType(cEx.sets);
-  const working = arrayOf(cEx.sets).filter((s) => s?.type !== 'warmup');
+  const planned = known ? declared : unloadedType(cEx.sets);
+  const plannable = replaced?.managed !== false && planned !== null && PLANNABLE_TYPES.has(planned);
+  const managed = plannable && opts.unmanage !== true;
+  const templateType = managed ? planned : storableType(declared, cEx.sets);
+  const taken = managed ? holdableSets(cEx.sets, templateType) : arrayOf(cEx.sets);
+  const working = taken.filter((s) => s?.type !== 'warmup');
   const title = (item?.kind === 'swap' ? item.toTitle : item?.title) ?? null;
-  const reason = { code: replaced ? 'APP_SWAP' : 'APP_ADDITION', params: { class: item?.class ?? null, source: item?.source ?? null } };
-  if (templateType === null || !PLANNABLE_TYPES.has(templateType)) {
-    return {
-      slot: null,
-      replaces: replaced?.key ?? null,
-      adopted: {
-        kind: replaced ? 'swap' : 'add',
-        scope: replaced ? { session: session.key, slot: replaced.key, trackId: replaced.trackId } : { session: session.key, templateId },
-        paths: ['/sessions', ...(replaced ? [`/tracks/${replaced.trackId}`] : [])],
-        from: replaced ? { slot: replaced.key, templateId: replaced.templateId, entryId: replaced.entryId } : null,
-        to: { templateId, title, templateType: known ? declared : null, managed: false },
-        reason: { ...reason, params: { ...reason.params, unmanaged: true } },
-        unmanaged: true,
-        ...(known ? {} : { typeUnknown: true }),
-      },
-    };
-  }
+  const why = managed ? {} : plannable ? { unmanaged: true, setTypes: true } : { unmanaged: true };
+  const reason = { code: replaced ? 'APP_SWAP' : 'APP_ADDITION', params: { class: item?.class ?? null, source: item?.source ?? null, ...why } };
   const key = nextKey();
   const entryId = item?.kind === 'swap' ? item.toEntryId ?? null : item?.entryId ?? null;
   const oldTrack = replaced ? out.prescription.tracks[replaced.trackId] ?? null : null;
-  const timed = TIMED_TYPES.has(templateType);
+  const timed = TIMED_TYPES.has(templateType) || templateType === 'distance_duration';
   const firstRange = rangeFromSet(working.find((s) => isObject(s?.repRange)) ?? null);
   const fixedReps = working.map((s) => s?.reps).filter((r) => Number.isInteger(r) && r >= REPS_MIN);
   let repRange = null;
@@ -1928,7 +2300,7 @@ function newSlot(ctx, session, cEx, item, replaced, nextKey) {
       ?? (fixedReps.length > 0 ? [Math.min(...fixedReps), Math.max(...fixedReps)] : null)
       ?? [...params.addedRange];
   }
-  const method = timed ? (templateType === 'duration' ? 'duration' : 'carry') : repRange !== null && repRange[0] === repRange[1] ? 'linear' : 'double';
+  const method = timed ? (templateType === 'duration' || templateType === 'distance_duration' ? 'duration' : 'carry') : repRange !== null && repRange[0] === repRange[1] ? 'linear' : 'double';
   const effort = isObject(oldTrack?.base?.effort) ? structuredClone(oldTrack.base.effort) : { ...params.effort };
   const sets = Math.max(1, working.length);
   const unit = oldTrack?.unit ?? (out.profile?.units?.weight === 'lb' ? 'lb' : 'kg');
@@ -1953,7 +2325,7 @@ function newSlot(ctx, session, cEx, item, replaced, nextKey) {
     role: 'accessory',
     unilateral: false,
     confidence: null,
-    state: 'CALIBRATING',
+    state: managed ? 'CALIBRATING' : 'RETIRED',
     stateSince: nextVersion,
     base: { sets, repRange: repRange === null ? null : [...repRange], effort: { ...effort } },
     rx,
@@ -1987,14 +2359,15 @@ function newSlot(ctx, session, cEx, item, replaced, nextKey) {
     templateId,
     templateType,
     trackId,
-    managed: true,
-    noteMode: 'generated',
+    managed,
+    noteMode: managed ? 'generated' : 'user',
     origin: { slotType: 'adopted' },
     scheme: method,
-    warmups: [],
+    warmups: adoptWarmups([], taken, [], out.prescription.tracks[trackId], params),
     restSeconds: Math.round(cEx.restSeconds ?? 0),
     restSource: 'user',
     supersetGroup: null,
+    supersetSource: 'plan',
     cautionIds: [],
     extraRir: 0,
     alternatives: [],
@@ -2004,9 +2377,9 @@ function newSlot(ctx, session, cEx, item, replaced, nextKey) {
   const adopted = {
     kind: replaced ? 'swap' : 'add',
     scope: { session: session.key, slot: key, trackId },
-    paths: ['/sessions', `/tracks/${trackId}`, ...(replaced ? [`/tracks/${replaced.trackId}`] : [])],
+    paths: [`/tracks/${trackId}`, ...(replaced ? [`/tracks/${replaced.trackId}`] : [])],
     from: replaced ? { slot: replaced.key, templateId: replaced.templateId, entryId: replaced.entryId } : null,
-    to: { slot: key, templateId, entryId, title, templateType },
+    to: { slot: key, templateId, entryId, title, templateType, ...(managed ? {} : { managed: false }) },
     reason,
     needsTargets: true,
     prefill: working.map((s) => ({
@@ -2015,6 +2388,7 @@ function newSlot(ctx, session, cEx, item, replaced, nextKey) {
       durationSeconds: s?.durationSeconds ?? null,
       distanceMeters: s?.distanceMeters ?? null,
     })),
+    items: typeof item?.id === 'string' ? [item.id] : [],
   };
   if (replaced) {
     adopted.swapped = true;
@@ -2023,7 +2397,18 @@ function newSlot(ctx, session, cEx, item, replaced, nextKey) {
     adopted.added = true;
   }
   if (!known) adopted.typeUnknown = true;
+  if (!managed) adopted.unmanaged = true;
   return { slot, adopted, replaces: replaced?.key ?? null };
+}
+
+// The read-side type an unmanaged slot records (plan.schema.json `readSideType`): the template's own type when the plan
+// file can hold it, else the load-free reading of the sets (a distance gives `distance_duration`).
+function storableType(declared, sets) {
+  if (typeof declared === 'string' && STORABLE_TYPES.has(declared)) return declared;
+  const loadFree = unloadedType(sets);
+  if (loadFree !== null) return loadFree;
+  const distance = arrayOf(sets).some((s) => isObject(s) && s.type !== 'warmup' && typeof s.distanceMeters === 'number' && s.distanceMeters > 0);
+  return distance ? 'distance_duration' : 'duration';
 }
 
 // The load-free reading of an exercise whose type no input gives: reps (or a rep range) on a working set give
@@ -2035,7 +2420,12 @@ function unloadedType(sets) {
   return null;
 }
 
-function regroupSupersets(session, placed, bx, cx) {
+// The pairs after an adopted layout: Hevy's grouping, numbered 0, 1, ... in order of appearance, with each slot's
+// `supersetSource` [SYN 2.4 step 4; DESIGN.md 6c]: a pair whose members are exactly those of a pair of the head (a
+// swapped-in exercise standing for the slot it replaced, so it takes that slot's partners and source) keeps that
+// pair's source; any other pair is one the user formed or whose partners the user changed (`user`); a slot outside
+// every pair is `plan`.
+function regroupSupersets(session, placed, bx, cx, headSlots) {
   const labels = new Map();
   const raw = placed.map((p) => {
     if (p.created) return p.entry.c === null ? null : labelOf('c', cx[p.entry.c]?.supersetId);
@@ -2054,6 +2444,27 @@ function regroupSupersets(session, placed, bx, cx) {
     if (!labels.has(label)) labels.set(label, labels.size);
     p.slot.supersetGroup = labels.get(label);
   });
+  const headPairs = new Map();
+  for (const s of arrayOf(headSlots)) {
+    if (!Number.isInteger(s?.supersetGroup)) continue;
+    if (!headPairs.has(s.supersetGroup)) headPairs.set(s.supersetGroup, { keys: [], source: s.supersetSource ?? 'plan' });
+    headPairs.get(s.supersetGroup).keys.push(s.key);
+  }
+  const sourceOf = new Map([...headPairs.values()].map((g) => [[...g.keys].sort().join(','), g.source]));
+  const pairs = new Map();
+  for (const p of placed) {
+    if (!Number.isInteger(p.slot.supersetGroup)) {
+      p.slot.supersetSource = 'plan';
+      continue;
+    }
+    if (!pairs.has(p.slot.supersetGroup)) pairs.set(p.slot.supersetGroup, []);
+    pairs.get(p.slot.supersetGroup).push(p);
+  }
+  for (const members of pairs.values()) {
+    const id = members.map((p) => p.created?.replaces ?? p.slot.key).sort().join(',');
+    const source = sourceOf.get(id) ?? 'user';
+    for (const p of members) p.slot.supersetSource = source;
+  }
   session.slots = placed.map((p) => p.slot);
 }
 
@@ -2182,9 +2593,14 @@ function unmanagedKeys(bx, session, baselineKeys) {
  * by the prescription for a routine written in the plan's version); an exercise `C` lacks (put back, or a recreated
  * routine) is merged against the baseline's note, so the user's lines in it survive. A note in the user's mode merges
  * only its safety lines (the STOP line placed after the user's text, or taken away); an unmanaged exercise is never
- * touched. A merged note above `notes.hardCapChars` keeps Hevy's text, apart from the STOP line added where the note
- * step put it or removed from a note it left, and stores the lines of its intact labels unchanged. Everywhere else the
- * commit stores, per label, this run's line, whether or not the merge wrote it (E11f, E11i to k).
+ * touched (the payload builder removes our intact STOP line from its note, 2.5 step 4). A note whose refresh the hard
+ * cap skips (`written[session][slot].capped`, DESIGN.md 4.18 `NoteWritten`, the measure the preview records and the
+ * validator gets; measured here the same way when `written` does not name the note) is sent as Hevy holds it: nothing
+ * of ours is added to it or changed in it, our intact STOP line is removed only when `placeStopLine` moved it to
+ * another note, no question is raised for it, the commit keeps the stored line of every label still intact in Hevy
+ * and stores this run's line only for a label the user edited or deleted, and `skipped` lists the labels whose new
+ * lines were not written (the preview warning `NOTE_REFRESH_SKIPPED`, DESIGN.md 5.3). Everywhere else the commit
+ * stores, per label, this run's line, whether or not the merge wrote it (E11f, E11i to k).
  *
  * A routine with an open note question, a safety line answered "Not now" or `session-note` answered "Skip session" is
  * skipped (`status: "skipped"`): nothing of it is written, its stored lines stay. "Leave it empty" sets the slot's
@@ -2196,18 +2612,21 @@ function unmanagedKeys(bx, session, baselineKeys) {
  * @param {object} report this run's `reconcile(...)`
  * @param {object} rebased this run's `rebase(...)`
  * @param {{lines: Record<string, Record<string, Record<string, string>>>, refreshable?: Record<string, Record<string,
- *   string[]>>, writes?: string[], answers?: object, rules: {get(key: string): any}}} x `lines[session][slot]`: the
+ *   string[]>>, writes?: string[], answers?: object, rules: {get(key: string): any},
+ *   written?: Record<string, Record<string, {capped: boolean, hasStop: boolean, withStop: number}>> | Map<string,
+ *   Map<string, object>>}} x `lines[session][slot]`: the
  *   note step's lines of every managed slot of each routine it rendered, as they will be written (DO, HOW, PROGRESS,
  *   SWAP, and STOP on the slot `placeStopLine` names; a slot in the user's mode has only the STOP line when it carries
  *   it); a routine `lines` does not name is not merged and keeps its stored lines;
  *   `refreshable[session][slot]`: HOW or SWAP where a trigger of DESIGN.md 10.6 renders it again (DO and PROGRESS are
  *   always refreshable, `notes.refreshableLabels`); `writes`: the sessions this run writes (`needWrite`, 2.5 step 5);
- *   `answers`: the `answers/1` file
+ *   `answers`: the `answers/1` file; `written`: the preview's `NoteWritten` of every managed note (4.18 `noteWritten`)
  * @returns {{sessions: Record<string, {status: 'merged' | 'skipped', notes: Record<string, {note: string | null,
- *   status: string, hardCap: boolean}>, generatedLines: Record<string, Record<string, string>>,
+ *   status: string, hardCap: boolean, skipped?: string[]}>, generatedLines: Record<string, Record<string, string>>,
  *   noteModes: Record<string, 'user'>, userRoutineLines: string[] | null, questions: string[]}>,
- *   questions: Question[]}} `notes[slot].note` is the exercise note to write (null leaves it empty), `generatedLines`
- *   what the commit stores for a merged routine; `questions` are in asking order
+ *   questions: Question[]}} `notes[slot].note` is the exercise note to write (null leaves it empty; `hardCap` with
+ *   `skipped` for a note the cap sends as Hevy holds it), `generatedLines` what the commit stores for a merged routine;
+ *   `questions` are in asking order
  * @throws {TypeError} when `x.lines` or the rules are missing, or a managed slot in the generated mode of a routine
  *   `lines` names has no lines
  */
@@ -2242,7 +2661,7 @@ function givenAnswers(answers) {
   return { ...(isObject(answers.answers) ? answers.answers : {}), ...(isObject(answers.reconcile) ? answers.reconcile : {}) };
 }
 
-function mergeSessionNotes(plan, session, rr, status, rebased, x, env, written) {
+function mergeSessionNotes(plan, session, rr, status, rebased, x, env, writing) {
   const key = session.key;
   const pushed = plan.runtime?.pushed?.[key] ?? {};
   const stored = isObject(pushed.generatedLines) ? pushed.generatedLines : {};
@@ -2260,6 +2679,7 @@ function mergeSessionNotes(plan, session, rr, status, rebased, x, env, written) 
   const managed = arrayOf(session.slots).filter((s) => isObject(s) && s.managed !== false);
   const kept = managed.filter((s) => s.noteMode !== 'user' && !created.has(s.key) && !replacedOf.has(s.key) && hevyNote.has(s.key) && Object.keys(linesRecord(stored[s.key])).length > 0);
   const routineCleared = kept.length > 0 && kept.every((s) => normText(hevyNote.get(s.key)) === null);
+  const sessionStop = managed.map((s) => linesRecord(x.lines?.[key]?.[s.key])[STOP_LABEL]).find((line) => typeof line === 'string') ?? null;
 
   for (const slot of managed) {
     if (slot.noteMode !== 'user' && !isObject(x.lines?.[key]?.[slot.key])) {
@@ -2281,11 +2701,26 @@ function mergeSessionNotes(plan, session, rr, status, rebased, x, env, written) 
       const a = env.given[scoped(slot.key, local)];
       if (typeof a === 'string') answers[local] = a;
     }
+    const merging = inHevy || !fresh ? current : null;
+    const slotRefreshable = userMode ? [] : refreshable;
+    const sendCapped = () => {
+      const sent = cappedNote(merging, last, next, slotRefreshable, env.safetyLabels);
+      result.notes[slot.key] = { note: sent.note, status: 'hard-cap', hardCap: true, skipped: sent.skipped };
+      result.generatedLines[slot.key] = sent.lines;
+    };
+    const measure = writtenOf(x.written, key, slot.key);
+    const capped = normText(merging) !== null && (measure !== null
+      ? measure.capped === true
+      : measuredCap({ last, current: merging, next, refreshable: slotRefreshable, answers, userMode, stop: sessionStop }, env, x.rules));
+    if (capped) {
+      sendCapped();
+      continue;
+    }
     let m;
     if (userMode && normText(current) === null && Object.keys(last).length > 0) {
       m = userModeCleared(last, next, answers, env);
     } else {
-      m = mergeNote({ last, current: inHevy || !fresh ? current : null, next, refreshable: userMode ? [] : refreshable, safetyLabels: env.safetyLabels, answers, routineCleared });
+      m = mergeNote({ last, current: merging, next, refreshable: slotRefreshable, safetyLabels: env.safetyLabels, answers, routineCleared });
     }
     for (const q of m.questions) asked.push(noteQuestion(q, slot.key, session.key, routineId, C, scoped));
     if (m.status === 'asked') {
@@ -2302,18 +2737,17 @@ function mergeSessionNotes(plan, session, rr, status, rebased, x, env, written) 
       result.generatedLines[slot.key] = next;
       continue;
     }
-    const tooLong = typeof m.note === 'string' && typeof env.hardCap === 'number' && m.note.length > env.hardCap && normText(current) !== null;
-    if (tooLong) {
-      const capped = cappedNote(current, last, next, env.safetyLabels);
-      result.notes[slot.key] = { note: capped.note, status: 'hard-cap', hardCap: true };
-      result.generatedLines[slot.key] = capped.lines;
+    // Only lines that put the STOP line where it takes the note over the cap, which `placeStopLine` given `written`
+    // never does, can bring a note not capped by its measure past the cap: nothing over the cap is ever sent.
+    if (typeof m.note === 'string' && typeof env.hardCap === 'number' && m.note.length > env.hardCap && normText(merging) !== null) {
+      sendCapped();
       continue;
     }
     result.notes[slot.key] = { note: m.note ?? null, status: m.status, hardCap: false };
     result.generatedLines[slot.key] = next;
   }
 
-  if (rr.unexplained === true && written) {
+  if (rr.unexplained === true && writing) {
     const q = sessionNoteQuestion(session.key, routineId, C);
     const answer = env.given[q.id];
     const pasted = typeof env.freeText[q.id] === 'string' ? env.freeText[q.id] : null;
@@ -2395,25 +2829,62 @@ function safetyLineQuestion(label, planned) {
   };
 }
 
-// The hard cap (2.3.8): Hevy's text stays, our safety lines follow the note step (added after our last intact line,
-// or removed from a note they left), and the commit keeps the stored line of every label still intact in Hevy.
-function cappedNote(current, last, next, safetyLabels) {
+// A note whose refresh the hard cap skips [SYN 2.3.8; DESIGN.md 4.18, C14]: Hevy's text is sent as it is, apart from our
+// intact safety line, which leaves the note when the note step placed it on another one (it is never added here). The
+// commit keeps the stored line of every label still intact in Hevy, stores this run's line for a label whose line is
+// the user's (edited or deleted in the app), and stores nothing for a label that moved away or that this run would have
+// added; `skipped` lists, in the note step's order, the labels whose new lines were not written.
+function cappedNote(current, last, next, refreshable, safetyLabels) {
   const lines = (normText(current) ?? '').split('\n');
-  const intact = (label) => typeof last[label] === 'string' && lines.includes(normText(last[label]));
+  const removed = new Set();
   for (const label of safetyLabels) {
-    const at = typeof last[label] === 'string' ? lines.indexOf(normText(last[label])) : -1;
-    if (next[label] === undefined && at >= 0) lines.splice(at, 1);
-    if (next[label] !== undefined && at < 0 && !lines.includes(next[label])) {
-      const ours = lines.map((line, i) => (Object.values(last).some((l) => normText(l) === line) ? i : -1)).filter((i) => i >= 0);
-      lines.splice(ours.length > 0 ? ours[ours.length - 1] + 1 : lines.length, 0, next[label]);
+    if (next[label] !== undefined || typeof last[label] !== 'string') continue;
+    const at = lines.indexOf(normText(last[label]));
+    if (at >= 0) {
+      lines.splice(at, 1);
+      removed.add(label);
     }
   }
+  const present = new Set(lines);
   const kept = {};
-  for (const label of new Set([...Object.keys(last), ...Object.keys(next)])) {
-    if (!safetyLabels.includes(label) && intact(label)) kept[label] = last[label];
-    else if (next[label] !== undefined) kept[label] = next[label];
+  const skipped = [];
+  for (const label of new Set([...Object.keys(next), ...Object.keys(last)])) {
+    if (removed.has(label)) continue;
+    const stored = typeof last[label] === 'string' ? normText(last[label]) : null;
+    const line = typeof next[label] === 'string' ? normText(next[label]) : null;
+    if (stored !== null && present.has(stored)) {
+      kept[label] = last[label];
+      if (line !== null && line !== stored && (refreshable.includes(label) || safetyLabels.includes(label))) skipped.push(label);
+    } else if (stored !== null) {
+      if (line !== null) kept[label] = next[label];
+    } else if (line !== null && present.has(line)) {
+      kept[label] = next[label];
+    } else if (line !== null) {
+      skipped.push(label);
+    }
   }
-  return { note: normText(lines.join('\n')), lines: kept };
+  return { note: normText(lines.join('\n')), lines: kept, skipped };
+}
+
+// The preview's `NoteWritten` of one note (DESIGN.md 4.18), from a Record or a Map by session and slot; null when absent.
+function writtenOf(written, sessionKey, slotKey) {
+  const forSession = written instanceof Map ? written.get(sessionKey) : isObject(written) ? written[sessionKey] : undefined;
+  const w = forSession instanceof Map ? forSession.get(slotKey) : isObject(forSession) ? forSession[slotKey] : undefined;
+  return isObject(w) && typeof w.capped === 'boolean' ? w : null;
+}
+
+// `NoteWritten.capped` for a note the caller gave no measure of: 4.18's `noteWritten` on this run's lines without the
+// STOP line (our intact copy kept where it is, none added), with the session's STOP line as written; without any STOP
+// line, the merge of this run's lines alone against `notes.hardCapChars`.
+function measuredCap(n, env, rules) {
+  const stop = typeof n.next[STOP_LABEL] === 'string' ? n.next[STOP_LABEL] : n.stop ?? (typeof n.last[STOP_LABEL] === 'string' ? n.last[STOP_LABEL] : null);
+  if (stop === null) {
+    const m = mergeNote({ last: n.last, current: n.current, next: n.next, refreshable: n.refreshable, safetyLabels: env.safetyLabels, answers: n.answers });
+    return typeof m.note === 'string' && typeof env.hardCap === 'number' && m.note.length > env.hardCap;
+  }
+  const without = Object.fromEntries(Object.entries(n.next).filter(([label]) => label !== STOP_LABEL));
+  const next = n.userMode ? null : { without, with: { ...n.next, [STOP_LABEL]: stop } };
+  return noteWritten({ last: n.last, current: n.current, next, stop, refreshable: n.refreshable, safetyLabels: env.safetyLabels, answers: n.answers }, rules).capped;
 }
 
 function noteQuestion(q, slotKey, sessionKey, routineId, C, scoped) {
@@ -2458,6 +2929,292 @@ function linesRecord(value) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Phase 4: the validator's questions [SYN 2.3.10, 2.5 step 2]
+
+/**
+ * The phase-4 `validator` and `injury-check` questions [SYN 2.3.10, 2.5 step 2; DESIGN.md 4.13, section 9 "At
+ * recalculation", 8.11] from the validator's findings on the candidate. A blocking finding (a `block`, or a `decision`
+ * no accepted decision relaxes) is asked about when this run's adopted app edits cause it (an adopted edit of
+ * `rebased.adopted` on its slot, pair or track, or for a session-wide finding any adopted edit of its session's slots),
+ * or when it is about a value the user set in an earlier run that no diff item of this run raised: a rest with
+ * `restSource` `user` (C16) or a pair with `supersetSource` `user` (C17). Any other finding is not this function's
+ * (the note step's C14 and C26, C20, or the head's own values, which the progression's re-fit already handles).
+ *
+ * One question per value, listing every code it fails: the findings an adopted edit causes are grouped by the diff
+ * items that cause them (`itemKeys` those items' ids), and the findings of an earlier value by their scope (`itemKeys`
+ * the sorted `code + ":" + canonical(scope)` strings). Its options follow the strictest class among its codes: a
+ * safety code (C2, C3, C19) "Put plan's back" then "Drop it"; any other code that cannot be kept "Put plan's back" then
+ * "Keep mine unmanaged" ("Drop it" when the exercise is already unmanaged); C17's `SUPERSET_HEAVY` "Put plan's back"
+ * then "Keep my change"; only `REST_OUTSIDE_RANGE`, `SUPERSET_COMPETING` and `SUPERSET_DECLINED` "Keep my change"
+ * then "Put plan's back", except that "Put plan's back" comes first for `SUPERSET_DECLINED` when this run's check-in
+ * declined supersets (`x.profileChanges.supersets` `no`, else the candidate's `profile.supersets` `no` where the
+ * head's, `rebased.plan`, is not). For the last managed exercise of a session "Not now" replaces "Drop it" and "Keep
+ * mine unmanaged". A slot outside the database that is not cleared for every reported region (C2's
+ * `INJURY_NOT_CLEARED`) gets one `injury-check` naming those regions, `itemKeys` the one string `"INJURY_CHECK:" +
+ * canonical({regions, slot})`: "Doesn't bother it", "Put plan's back" when this run's app swap replaced a plan exercise
+ * there, and "Drop it" (or "Not now"). Ids follow 2.3.10's rule over the session's routine and `C` (`questionId`).
+ * `x.price`, the caller's trial of 2.22 step 5, prices "Put plan's back" on an earlier value: when it says the
+ * session would then be reshaped to fit, the question and the option say so (progression design edge case 79).
+ * Pure: inputs are never modified.
+ * @param {object} plan the candidate the validator checked (its `profile'` and final sessions)
+ * @param {object} report this run's `reconcile(...)`
+ * @param {object} rebased this run's `rebase(...)`
+ * @param {object[] | {findings: object[]}} findings `validatePlan`'s findings (section 9's
+ *   `{code, severity, scope, params, accepted}`), or its result
+ * @param {{price?: (value: {session: string, slots: string[], codes: string[], findings: {code: string, scope:
+ *   object}[], kind: 'rest' | 'pair'}) => boolean | {reshaped: boolean} | null, profileChanges?: object}} [x]
+ * @returns {Question[]} in asking order: `validator`, then `injury-check`, each by session and slot
+ */
+export function validatorQuestions(plan, report, rebased, findings, x = {}) {
+  const list = (Array.isArray(findings) ? findings : arrayOf(findings?.findings)).filter(askedFinding);
+  const sessions = activeSessions(plan);
+  const adopted = arrayOf(rebased?.adopted).filter(isObject);
+  const env = {
+    plan,
+    report,
+    adopted,
+    price: typeof x?.price === 'function' ? x.price : null,
+    declinedNow: isObject(x?.profileChanges) && Object.hasOwn(x.profileChanges, 'supersets')
+      ? x.profileChanges.supersets === 'no'
+      : plan?.profile?.supersets === 'no' && rebased?.plan?.profile?.supersets !== 'no',
+  };
+  const values = new Map();
+  const checks = new Map();
+  for (const f of list) {
+    const session = findingSession(f, sessions, adopted);
+    if (session === null) continue;
+    if (f.code === INJURY_CODE) {
+      const slot = arrayOf(session.slots).find((s) => s?.key === f.scope.slot);
+      if (!isObject(slot)) continue;
+      const key = `${session.key}|${slot.key}`;
+      const at = checks.get(key) ?? { session, slot, regions: new Set() };
+      for (const region of notClearedRegions(f, slot, plan)) at.regions.add(region);
+      checks.set(key, at);
+      continue;
+    }
+    const value = findingValue(f, session, adopted);
+    if (value === null) continue;
+    const at = values.get(value.key) ?? { ...value, findings: [], slots: new Set() };
+    at.findings.push(f);
+    for (const k of value.slots) at.slots.add(k);
+    values.set(value.key, at);
+  }
+  const questions = [
+    ...[...values.values()].map((v) => validatorQuestion(v, env)),
+    ...[...checks.values()].filter((c) => c.regions.size > 0).map((c) => injuryQuestion(c, env)),
+  ];
+  const sessionIndex = (key) => sessions.findIndex((s) => s.key === key);
+  const slotIndex = (q) => Math.min(...arrayOf(q.slots).map((k) => arrayOf(sessions[sessionIndex(q.session)]?.slots).findIndex((s) => s?.key === k)).filter((i) => i >= 0), Infinity);
+  return questions.sort((a, b) => QUESTION_ORDER.indexOf(a.kind) - QUESTION_ORDER.indexOf(b.kind)
+    || sessionIndex(a.session) - sessionIndex(b.session)
+    || slotIndex(a) - slotIndex(b)
+    || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+function askedFinding(f) {
+  if (!isObject(f) || typeof f.code !== 'string' || !isObject(f.scope) || NOT_ASKED_CODES.has(f.code)) return false;
+  return f.severity === 'block' || (f.severity === 'decision' && f.accepted !== true);
+}
+
+// The session a finding is about: its scope's session, else (a track-scoped finding) the session of an adopted edit of
+// that track, else the first active session holding it.
+function findingSession(f, sessions, adopted) {
+  const byKey = (key) => sessions.find((s) => s.key === key) ?? null;
+  if (typeof f.scope.session === 'string') return byKey(f.scope.session);
+  if (typeof f.scope.trackId !== 'string') return null;
+  const source = adopted.find((a) => a.scope?.trackId === f.scope.trackId && typeof a.scope?.session === 'string');
+  if (source) return byKey(source.scope.session);
+  return sessions.find((s) => arrayOf(s.slots).some((slot) => slot?.trackId === f.scope.trackId)) ?? null;
+}
+
+// The value a finding is about: the adopted edits of this run that cause it (by the slots, pair or track it names, and
+// the kinds of edit its code can come from), or an earlier value of the user's; null when it is neither.
+function findingValue(f, session, adopted) {
+  const slots = findingSlots(f.scope, session);
+  const sources = adopted.filter((a) => a.scope?.session === session.key && editCauses(a.kind, f) && editTouches(a, slots, f.scope.trackId));
+  if (sources.length > 0) {
+    const itemKeys = [...new Set(sources.flatMap(sourceItems))].sort();
+    const sourceSlots = sources.flatMap((a) => [a.scope.slot, ...arrayOf(a.scope.slots)]).filter((k) => typeof k === 'string');
+    return { key: `adopted|${session.key}|${itemKeys.join('|')}`, session, slots: slots ?? sourceSlots, earlier: null, sources };
+  }
+  if (slots === null) return null;
+  const slotOfKey = (k) => arrayOf(session.slots).find((s) => s?.key === k) ?? null;
+  if (REST_CODES.has(f.code) && slots.length === 1 && slotOfKey(slots[0])?.restSource === 'user') {
+    return { key: `earlier|${session.key}|${canonicalJson(f.scope)}`, session, slots, earlier: 'rest', sources: [] };
+  }
+  if (f.code.startsWith(SUPERSET_PREFIX) && slots.length >= 2 && slots.every((k) => slotOfKey(k)?.supersetSource === 'user')) {
+    return { key: `earlier|${session.key}|${canonicalJson(f.scope)}`, session, slots, earlier: 'pair', sources: [] };
+  }
+  return null;
+}
+
+// The slots a finding's scope names: its slot, its pair's slots, or the session's slots of its track; null for a
+// finding of the whole session.
+function findingSlots(scope, session) {
+  if (typeof scope.slot === 'string') return [scope.slot];
+  if (Array.isArray(scope.slots)) return scope.slots.filter((k) => typeof k === 'string');
+  if (typeof scope.trackId === 'string') return arrayOf(session.slots).filter((s) => s?.trackId === scope.trackId).map((s) => s.key);
+  return null;
+}
+
+// Which adopted edits can cause a code: a rest only through an adopted rest or the rest of an exercise swapped in or
+// added; a pair through an adopted pairing, a swapped-in or added member, a member's rest or a reorder; any other
+// slot or track code through the exercise swapped in or added, its adopted sets, range or values, or an unmanaged
+// slot; a finding of the whole session through any adopted edit of its slots.
+function editCauses(kind, f) {
+  const parts = String(kind).split('+');
+  const trackEdit = parts.some((p) => TRACK_EDIT_KINDS.has(p));
+  const scoped = typeof f.scope.slot === 'string' || Array.isArray(f.scope.slots) || typeof f.scope.trackId === 'string';
+  if (!scoped) return trackEdit || SLOT_EDIT_KINDS.has(kind);
+  if (REST_CODES.has(f.code)) return kind === 'rest' || kind === 'swap' || kind === 'add';
+  if (f.code.startsWith(SUPERSET_PREFIX)) return kind === 'superset' || kind === 'swap' || kind === 'add' || kind === 'rest' || kind === 'move';
+  return trackEdit || kind === 'swap' || kind === 'add' || kind === 'unmanage';
+}
+
+function editTouches(a, slots, trackId) {
+  if (slots === null) return true;
+  if (typeof a.scope?.slot === 'string' && slots.includes(a.scope.slot)) return true;
+  if (arrayOf(a.scope?.slots).some((k) => slots.includes(k))) return true;
+  return typeof trackId === 'string' && a.scope?.trackId === trackId;
+}
+
+function sourceItems(a) {
+  const items = arrayOf(a.items).filter((id) => typeof id === 'string');
+  return items.length > 0 ? items : [`${a.kind}:${canonicalJson(a.scope ?? {})}`];
+}
+
+function notClearedRegions(f, slot, plan) {
+  const named = arrayOf(f.params?.regions).filter((r) => typeof r === 'string');
+  if (named.length > 0) return named;
+  const cleared = new Set(arrayOf(slot.clearedRegions));
+  return arrayOf(plan?.profile?.injuries).map((i) => i?.region).filter((r) => typeof r === 'string' && !cleared.has(r));
+}
+
+function validatorQuestion(v, env) {
+  const { session } = v;
+  const listed = uniqueFindings(v.findings);
+  const codes = [...new Set(listed.map((f) => f.code))].sort();
+  const slots = [...v.slots].sort();
+  const itemKeys = v.earlier === null ? [...new Set(v.sources.flatMap(sourceItems))].sort() : listed.map((f) => `${f.code}:${canonicalJson(f.scope)}`).sort();
+  const { routineId, current } = routineOf(env, session.key);
+  const id = questionId({ kind: 'validator', routineId, itemKeys, current });
+  const rank = Math.min(...codes.map(codeClass));
+  const managed = arrayOf(session.slots).filter((s) => isObject(s) && s.managed !== false).map((s) => s.key);
+  const last = managed.length > 0 && managed.filter((k) => !slots.includes(k)).length === 0;
+  const allUnmanaged = slots.length > 0 && slots.every((k) => !managed.includes(k));
+  const priced = v.earlier !== null && env.price !== null ? env.price({ session: session.key, slots, codes, findings: listed, kind: v.earlier }) : null;
+  const reshaped = priced === true || (isObject(priced) && priced.reshaped === true);
+  const putBack = { ...OPTIONS.putPlanBack, description: putBackText(v, reshaped) };
+  const keep = { ...OPTIONS.keepChange, description: keepText(codes, env.declinedNow) };
+  const giveUp = last ? NOT_NOW : allUnmanaged || rank === CLASS_RANK.safety ? OPTIONS.dropIt : OPTIONS.keepUnmanaged;
+  let options;
+  if (rank === CLASS_RANK.safety || rank === CLASS_RANK.other) options = [putBack, giveUp];
+  else if (rank === CLASS_RANK.heavy) options = [putBack, keep];
+  else options = codes.includes('SUPERSET_DECLINED') && env.declinedNow ? [putBack, keep] : [keep, putBack];
+  const subject = v.earlier === 'rest'
+    ? `the rest you set earlier for ${nameOf(env, session.key, slots[0]) ?? 'an exercise'}`
+    : v.earlier === 'pair'
+      ? 'the superset you formed in the app earlier'
+      : slots.length >= 2 ? 'your superset from the app' : `your change to ${nameOf(env, session.key, slots[0]) ?? 'an exercise'} in the app`;
+  const text = `In session ${session.key}, ${subject} does not pass the plan's checks: ${reasonText(codes)}.${reshaped ? ' Putting the plan\'s version back would make the session too long, so the plan would reshape it to fit.' : ''}`;
+  return {
+    ...makeQuestion('validator', { session: session.key, routineId, items: itemKeys, current, text, options }),
+    id,
+    questionId: id,
+    itemKeys,
+    ...(slots.length === 1 ? { slot: slots[0] } : {}),
+    slots,
+    codes,
+    findings: listed,
+  };
+}
+
+function injuryQuestion(c, env) {
+  const { session, slot } = c;
+  const regions = [...c.regions].sort();
+  const itemKeys = [`${INJURY_KEY}${canonicalJson({ regions, slot: slot.key })}`];
+  const { routineId, current } = routineOf(env, session.key);
+  const id = questionId({ kind: 'injury-check', routineId, itemKeys, current });
+  const managed = arrayOf(session.slots).filter((s) => isObject(s) && s.managed !== false).map((s) => s.key);
+  const last = slot.managed !== false && managed.length === 1 && managed[0] === slot.key;
+  const swappedIn = env.adopted.some((a) => a.scope?.session === session.key && a.scope?.slot === slot.key && typeof a.replaces === 'string');
+  const options = [OPTIONS.doesntBother, ...(swappedIn ? [OPTIONS.putPlanBack] : []), last ? NOT_NOW : OPTIONS.dropIt];
+  const name = nameOf(env, session.key, slot.key) ?? 'an exercise';
+  const text = `In session ${session.key}, ${name} is not in the planner's exercise database, so the plan cannot check it against the problem areas you reported (${regions.map((r) => r.replace(/_/g, ' ')).join(' and ')}). Does it bother them?`;
+  return {
+    ...makeQuestion('injury-check', { session: session.key, routineId, items: itemKeys, current, text, options }),
+    id,
+    questionId: id,
+    itemKeys,
+    slot: slot.key,
+    slots: [slot.key],
+    codes: [INJURY_CODE],
+    findings: [{ code: INJURY_CODE, scope: { session: session.key, slot: slot.key } }],
+    regions,
+  };
+}
+
+function codeClass(code) {
+  if (SAFETY_CODES.has(code)) return CLASS_RANK.safety;
+  if (HEAVY_CODES.has(code)) return CLASS_RANK.heavy;
+  if (KEEPABLE_CODES.has(code)) return CLASS_RANK.keepable;
+  return CLASS_RANK.other;
+}
+
+function uniqueFindings(list) {
+  const seen = new Map();
+  for (const f of list) {
+    const key = `${f.code}:${canonicalJson(f.scope)}`;
+    if (!seen.has(key)) seen.set(key, { code: f.code, scope: structuredClone(f.scope) });
+  }
+  return [...seen.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, f]) => f);
+}
+
+function routineOf(env, sessionKey) {
+  const rr = arrayOf(env.report?.routines).find((r) => r?.session === sessionKey);
+  const routineId = rr?.routineId ?? env.plan?.hevy?.bindings?.[sessionKey]?.routineId ?? null;
+  return { routineId, current: isObject(rr?.current) ? rr.current : null };
+}
+
+// The title Hevy gave an exercise this run swapped in or added in the app; null for any other slot.
+function nameOf(env, sessionKey, slotKey) {
+  const a = env.adopted.find((x) => x.scope?.session === sessionKey && x.scope?.slot === slotKey && typeof x.to?.title === 'string');
+  return a ? a.to.title : null;
+}
+
+function putBackText(v, reshaped) {
+  const kinds = new Set(v.sources.map((a) => a.kind));
+  let text = 'The plan\'s version goes back into Hevy.';
+  if (v.earlier === 'rest') text = 'The plan\'s rest for this exercise is used again.';
+  else if (v.earlier === 'pair') text = 'The superset is split, and each exercise gets the plan\'s rest.';
+  else if (kinds.has('add') && !kinds.has('swap')) text = 'The exercise you added leaves this session.';
+  else if (kinds.has('swap')) text = 'The plan\'s exercise goes back in its place.';
+  return reshaped ? `${text} The session would then be reshaped to fit its time.` : text;
+}
+
+function keepText(codes, declinedNow) {
+  if (!codes.includes('SUPERSET_DECLINED')) return OPTIONS.keepChange.description;
+  return declinedNow
+    ? 'Only this superset stays as you made it; supersets stay off everywhere else in the plan.'
+    : 'This superset stays, and the plan allows supersets again where they fit.';
+}
+
+function reasonText(codes) {
+  const reasons = codes.map((code) => {
+    if (code === 'REST_OUTSIDE_RANGE') return 'the rest is outside the plan\'s range for this kind of exercise';
+    if (code === 'REST_OFF_GRID') return 'the rest is not one Hevy\'s timer offers';
+    if (code === 'SUPERSET_COMPETING') return 'the superset\'s exercises work the same muscles or joints';
+    if (code === 'SUPERSET_HEAVY') return 'the safety rules keep one of its exercises out of supersets';
+    if (code === 'SUPERSET_DECLINED') return 'your answers say no supersets';
+    if (code.startsWith(SUPERSET_PREFIX)) return 'the superset cannot stay laid out as it is';
+    if (SAFETY_CODES.has(code)) return 'it conflicts with your injury or health answers';
+    if (code === 'CAP_TOO_SHORT' || code === 'SESSION_TIME_UNKNOWN') return 'the session no longer fits its time';
+    return 'the plan cannot keep it as it is';
+  });
+  return [...new Set(reasons)].join('; ');
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Small helpers
 
 function rxView(track) {
@@ -2467,7 +3224,8 @@ function rxView(track) {
     sets: rx.sets ?? null,
     repRange: structuredClone(rx.repRange ?? null),
     target: rx.target ?? null,
-    backoff: isObject(rx.backoff) ? { sets: rx.backoff.sets, load: rx.backoff.load, bp: rx.backoff.bp } : null,
+    topSet: isObject(rx.topSet) ? structuredClone(rx.topSet) : null,
+    backoff: isObject(rx.backoff) ? { sets: rx.backoff.sets, repRange: structuredClone(rx.backoff.repRange ?? null), load: rx.backoff.load } : null,
     durationSec: rx.durationSec ?? null,
     distanceM: rx.distanceM ?? null,
   };

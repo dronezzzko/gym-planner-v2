@@ -13,8 +13,11 @@ import path from 'node:path';
 import { canonicalJson } from '../../engine/util/canonical.mjs';
 import { validateJson } from '../../engine/util/json-schema.mjs';
 import {
+  CUSTOM_TEMPLATE,
+  CUSTOM_TEMPLATE_2,
   ROOT,
   T,
+  TAXONOMY,
   canonRoutineForTest,
   currentOf,
   exOf,
@@ -27,6 +30,8 @@ import {
   syncFn,
   tags,
   toRawRoutine,
+  toyCatalog,
+  toyDb,
   workout,
   ws,
   wx,
@@ -233,6 +238,35 @@ describe('fixtures of the reconcile tests', () => {
     assert.equal(w.createdAt, '2026-11-17T19:02:38.440Z');
     assert.equal(w.startTime, '2026-11-17T18:05:31.000Z');
     assert.equal(new Date('2026-11-17T19:02:38.748Z') - new Date(w.createdAt), 308, 'E1: the routine changed 308 ms after the save');
+  });
+
+  test('every fixture-F slot is the plan\'s: restSource and supersetSource plan, the Lateral Raise and Curl pair included (DESIGN.md 6c)', () => {
+    const plan = fixtureF();
+    for (const session of plan.prescription.sessions) {
+      for (const slot of session.slots) assert.deepEqual([slot.restSource, slot.supersetSource], ['plan', 'plan'], slot.key);
+    }
+    assert.deepEqual(plan.prescription.sessions[0].slots.map((x) => x.supersetGroup), [null, null, null, 0, 0]);
+  });
+
+  test('the toy catalog and database hold every fixture-F template with the slot\'s type and entry; the custom templates are in the catalog only', () => {
+    const plan = fixtureF();
+    const catalog = toyCatalog();
+    const db = toyDb();
+    const byId = new Map(catalog.templates.map((t) => [t.id, t]));
+    assert.deepEqual(catalog.templates.map((t) => t.id), [...catalog.templates.map((t) => t.id)].sort(), 'templates sorted by id');
+    for (const slot of plan.prescription.sessions.flatMap((x) => x.slots)) {
+      assert.equal(byId.get(slot.templateId)?.type, slot.templateType, `${slot.key} in the catalog`);
+      assert.equal(db.byTemplate.get(slot.templateId), slot.entryId, `${slot.key} in the database`);
+      assert.equal(db.entries.get(slot.entryId).hevy.type, slot.templateType);
+    }
+    for (const id of [CUSTOM_TEMPLATE, CUSTOM_TEMPLATE_2]) {
+      assert.equal(byId.get(id).is_custom, true);
+      assert.ok(!db.byTemplate.has(id), `${id} is outside the database`);
+    }
+    for (const entry of db.entries.values()) {
+      assert.ok(byId.has(entry.hevy.templateId), `${entry.id}'s template is in the catalog`);
+      assert.ok(TAXONOMY.patterns.some((x) => x.id === entry.movementPattern), `${entry.id}'s pattern is a taxonomy pattern`);
+    }
   });
 
   test('toRawRoutine is the inverse of canonicalisation on every fixture-F routine', () => {

@@ -1,19 +1,20 @@
 // Tests for engine/guard/token.mjs (package S4-15; DESIGN.md 4.17, 5.1, 5.2 "apply", 7.3 "run age", 16.3; 8.1
 // changes 15 and 24; REQUIREMENTS R-07-152). Expected tokens are SHA-256 digests of hand-written canonical JSON,
-// computed with node:crypto as a calculator, never by running the implementation.
+// computed with node:crypto as a calculator, never by running the implementation. The token inputs of a preview.json
+// record follow 4.17's formula, with contentHash (DESIGN.md 4.1) as the calculator of each hash.
 //
-// Reading of a point the design leaves open (listed in the package's test report): DESIGN.md 4.17 names the type
-// RunFolder without defining it. verifyRun recomputes previewToken from the run folder, so the run object built here
-// carries the seven previewToken inputs (planId, runId, fromVersion, headHash, entries, payloadHashes,
-// localCommitHash) at its top level and again as `tokenInput`, the preview time as `createdAt` (ISO) and `createdAtMs`,
-// and the journal state as `journalOpen` plus `journal` (the open journal, or null). runFolder() below is the only
-// place that shapes it.
+// Reading of a point the design leaves open (listed in the package's test report): DESIGN.md 4.17 defines RunFolder
+// as preview.json (`schema: "preview/1"`), read by loadRun (4.14), but not how loadRun hands verifyRun the journal
+// state or the recomputed inputs. The run object of the verifyRun tests carries the seven previewToken inputs
+// (planId, runId, fromVersion, headHash, entries, payloadHashes, localCommitHash) at its top level and again as
+// `tokenInput`, the preview time as `createdAt` (ISO) and `createdAtMs`, and the journal state as `journalOpen` plus
+// `journal` (the open journal, or null). runFolder() below is the only place that shapes it.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
-import { canonicalJson, sha256Hex } from '../../engine/util/canonical.mjs';
+import { canonicalJson, contentHash, sha256Hex } from '../../engine/util/canonical.mjs';
 import { clone, deepFreeze, engineError, fixture, makeRules, token } from './store-harness.test.mjs';
 
 const R = makeRules();
@@ -135,6 +136,219 @@ describe('previewToken (DESIGN.md 4.17)', () => {
 
   test('a non-finite number in the input is refused with NON_FINITE_NUMBER (canonical JSON, DESIGN.md 4.1)', () => {
     assert.throws(() => token('previewToken')({ ...clone(X), fromVersion: Number.NaN }), engineError('NON_FINITE_NUMBER'));
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// tokenInputOf: the token's inputs from a preview.json record (DESIGN.md 4.17 RunFolder, section 3 run-folder row).
+
+const routineBody = (title, kg) => ({
+  routine: {
+    title,
+    folder_id: 4242,
+    notes: 'Full Body 3x v8.',
+    exercises: [
+      {
+        exercise_template_id: '79D0BB3A',
+        superset_id: null,
+        rest_seconds: 150,
+        notes: 'DO: 3 x 6-10, stop 1-2 reps before failure. Rest 2 min 30 s.',
+        sets: [0, 1, 2].map(() => ({ type: 'normal', weight_kg: kg, reps: null, distance_meters: null, duration_seconds: null, custom_metric: null, rep_range: { start: 6, end: 10 } })),
+      },
+    ],
+  },
+});
+
+const TOKEN_INPUT_FIELDS = ['planId', 'runId', 'fromVersion', 'headHash', 'entries', 'payloadHashes', 'localCommitHash'];
+
+/** A preview/1 record with every field 4.17 lists, written out by hand (values synthetic). */
+const PREVIEW = Object.freeze({
+  schema: 'preview/1',
+  planId: 'full-body-3x',
+  runId: 'run-0008',
+  createdAt: '2026-11-24T10:00:00.000Z',
+  source: 'recalc',
+  kind: 'prescription',
+  mode: 'hevy',
+  validationMode: 'recalc',
+  fromVersion: 7,
+  headHash: H('a'),
+  entries: [
+    { op: 'PUT', kind: 'content', session: 'A', routineId: 'r-a' },
+    { op: 'PUT', kind: 'content', session: 'B', routineId: 'r-b' },
+  ],
+  requests: [
+    {
+      method: 'PUT',
+      path: '/v1/routines/{id}',
+      routineId: 'r-a',
+      entryId: null,
+      title: 'A - Full Body',
+      body: routineBody('A - Full Body', 62.5),
+      fill: null,
+      trackKeys: ['A0'],
+      preUpdatedAt: '2026-11-24T09:58:00.000Z',
+      preHash: H('1'),
+      pushed: { routineNote: 'Full Body 3x v8.', routineNoteLines: ['Full Body 3x v8.'], generatedLines: {}, generatedInputs: {} },
+    },
+    {
+      method: 'PUT',
+      path: '/v1/routines/{id}',
+      routineId: 'r-b',
+      entryId: null,
+      title: 'B - Full Body',
+      body: routineBody('B - Full Body', 80),
+      fill: null,
+      trackKeys: ['B0'],
+      preUpdatedAt: '2026-11-24T09:58:30.000Z',
+      preHash: H('2'),
+      pushed: { routineNote: 'Full Body 3x v8.', routineNoteLines: ['Full Body 3x v8.'], generatedLines: {}, generatedInputs: {} },
+    },
+  ],
+  manual: null,
+  staged: { planId: 'full-body-3x', header: { version: 8, contentHash: H('c') } },
+  held: ['C'],
+  routines: [
+    { session: 'A', routineId: 'r-a', status: 'resolved' },
+    { session: 'B', routineId: 'r-b', status: 'resolved' },
+    { session: 'C', routineId: 'r-c', status: 'resolved' },
+  ],
+  userOwned: { A: { A0: ['HOW'] } },
+  written: { A: { A0: { capped: false, hasStop: true, withStop: 310 } } },
+  draftLoads: null,
+  account: { isPro: true },
+  retiredCount: 0,
+  refreshNotes: false,
+  folderClash: null,
+  questions: [],
+  token: '0123456789abcdef',
+});
+
+/** 4.17's formula, by hand: the rest of the record is everything but `token`, `entries` and the request bodies. */
+function expectedInputs(preview) {
+  const { token: _token, entries: _entries, ...rest } = clone(preview);
+  rest.requests = preview.requests.map(({ body: _body, ...request }) => clone(request));
+  return {
+    planId: preview.planId,
+    runId: preview.runId,
+    fromVersion: preview.fromVersion,
+    headHash: preview.headHash,
+    entries: clone(preview.entries),
+    payloadHashes: preview.requests.map((request) => contentHash(request.body)),
+    localCommitHash: contentHash(rest),
+  };
+}
+
+describe('tokenInputOf: the token inputs of a preview.json record (DESIGN.md 4.17)', () => {
+  test('plan, run, version, head hash and entries as stored; each body hashed in order; the rest hashed without the token, the entries and the bodies', () => {
+    const inputs = token('tokenInputOf')(clone(PREVIEW));
+    const expected = expectedInputs(PREVIEW);
+    assert.deepEqual(
+      Object.fromEntries(TOKEN_INPUT_FIELDS.map((key) => [key, inputs[key]])),
+      expected,
+    );
+    assert.equal(token('previewToken')(inputs), sha(canonicalJson(expected)).slice(0, 16), 'the printed token is previewToken over those inputs');
+  });
+
+  test('the token field itself is not an input: any value of it gives the same inputs', () => {
+    const tokenInputOf = token('tokenInputOf');
+    const base = tokenInputOf({ ...clone(PREVIEW), token: null });
+    assert.deepEqual(tokenInputOf({ ...clone(PREVIEW), token: 'ffffffffffffffff' }), base);
+  });
+
+  test('every other byte of the record is covered: editing any field changes the token', () => {
+    const edits = {
+      createdAt: (p) => {
+        p.createdAt = '2026-11-24T11:00:00.000Z';
+      },
+      source: (p) => {
+        p.source = 'rollback';
+      },
+      kind: (p) => {
+        p.kind = 'state';
+      },
+      validationMode: (p) => {
+        p.validationMode = 'rollback';
+      },
+      body: (p) => {
+        p.requests[1].body.routine.exercises[0].sets[2].weight_kg = 82.5;
+      },
+      bodyOrder: (p) => {
+        p.requests.reverse();
+      },
+      preUpdatedAt: (p) => {
+        p.requests[0].preUpdatedAt = '2026-11-24T09:59:00.000Z';
+      },
+      preHash: (p) => {
+        p.requests[0].preHash = H('3');
+      },
+      fill: (p) => {
+        p.requests[0].fill = { folder: true };
+      },
+      trackKeys: (p) => {
+        p.requests[0].trackKeys = ['A1'];
+      },
+      pushed: (p) => {
+        p.requests[1].pushed.routineNote = 'Full Body 3x v9.';
+      },
+      staged: (p) => {
+        p.staged.header.contentHash = H('d');
+      },
+      held: (p) => {
+        p.held = [];
+      },
+      routines: (p) => {
+        p.routines[2].status = 'skipped';
+      },
+      userOwned: (p) => {
+        p.userOwned = {};
+      },
+      written: (p) => {
+        p.written.A.A0.capped = true;
+      },
+      draftLoads: (p) => {
+        p.draftLoads = [{ slot: 'A0', instruction: null }];
+      },
+      account: (p) => {
+        p.account.isPro = false;
+      },
+      retiredCount: (p) => {
+        p.retiredCount = 2;
+      },
+      refreshNotes: (p) => {
+        p.refreshNotes = true;
+      },
+      folderClash: (p) => {
+        p.folderClash = { choice: 'same-name', folderIds: [9001] };
+      },
+      questions: (p) => {
+        p.questions = [{ id: 'q-0123456789ab' }];
+      },
+      manual: (p) => {
+        p.manual = {};
+      },
+      entries: (p) => {
+        p.entries[1].routineId = 'r-x';
+      },
+      fromVersion: (p) => {
+        p.fromVersion = 6;
+      },
+    };
+    const tokenOf = (p) => token('previewToken')(token('tokenInputOf')(p));
+    const seen = new Map([[tokenOf(clone(PREVIEW)), 'original']]);
+    for (const [label, edit] of Object.entries(edits)) {
+      const p = clone(PREVIEW);
+      edit(p);
+      const value = tokenOf(p);
+      assert.ok(!seen.has(value), `${label} gives the same token as ${seen.get(value)}`);
+      seen.set(value, label);
+    }
+  });
+
+  test('does not modify the record', () => {
+    const frozen = deepFreeze(clone(PREVIEW));
+    assert.doesNotThrow(() => token('tokenInputOf')(frozen));
+    assert.deepEqual(frozen, PREVIEW);
   });
 });
 

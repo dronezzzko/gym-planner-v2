@@ -1,8 +1,10 @@
-// The public interface of package S4-15 (DESIGN.md 4.14 and 4.17, 14.2): the eighteen exports of engine/store/ across
-// plan-store.mjs, versions.mjs, writeplan.mjs, journal.mjs, apply.mjs, rollback.mjs and markdown.mjs, and the two of
-// engine/guard/token.mjs. The design does not say which store module holds which export, so this file requires only
-// that each is a function somewhere in the package and that a name exported by two modules is one function (a
-// re-export), never two implementations that could disagree.
+// The public interface of package S4-15 (DESIGN.md 4.14 and 4.17, 14.2): the twenty-four exports of engine/store/
+// across plan-store.mjs, versions.mjs, writeplan.mjs, journal.mjs, apply.mjs, rollback.mjs and markdown.mjs (4.14's
+// table, `withholdDecisions`, `desiredRoutine`, `slotSets`, `retiredRoutine`, `stageRun` and `loadRun` included), and
+// the three of engine/guard/token.mjs (`previewToken`, `verifyRun`, and `tokenInputOf`, which 4.17 names as the
+// function that gives the token's inputs from preview.json). The design does not say which store module holds which
+// export, so this file requires only that each is a function somewhere in the package and that a name exported by two
+// modules is one function (a re-export), never two implementations that could disagree.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';

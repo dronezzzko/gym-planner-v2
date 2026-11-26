@@ -464,6 +464,46 @@ describe('the rebase applies the repairs to decisions and tracks (2.3.9, 2.7)', 
   });
 });
 
+describe('the repairs reach the rebase through the report or through options.repairs (DESIGN.md 4.13 reconcile and rebase)', () => {
+  function answersOf(plan, report) {
+    return { schema: 'answers/1', planId: plan.planId, runId: report.runId, reconcile: {}, freeText: {}, checkin: {}, profileChanges: {}, decisions: {}, answers: {}, requests: [] };
+  }
+
+  const holdDecide = () => decideSpy((stateBefore) => ({ outcome: OUT.benchHold, stateAfter: withLoad(stateBefore, 8000), rule: 'test', reason: { code: 'IN_RANGE', params: {} } }));
+
+  test('without decide and engineVersion the report\'s repairs are empty, and rebase refuses a touched decision that no repair covers (TypeError)', () => {
+    const s = e9a();
+    const report = reconcile(s.plan, s.cache, readsFor(s.plan), reconcileCtx(s.plan, { runId: 'run-0004' }));
+    assert.deepEqual(report.repairs, []);
+    assert.throws(() => rebase(s.plan, report, answersOf(s.plan, report)), TypeError);
+  });
+
+  test('options.repairs carries the result of repairs(...) instead: run-0003 is corrected and A0 goes back to 80 kg', () => {
+    const s = e9a();
+    const report = reconcile(s.plan, s.cache, readsFor(s.plan), reconcileCtx(s.plan, { runId: 'run-0004' }));
+    const list = runRepairs(s, holdDecide());
+    const rebased = rebase(s.plan, report, answersOf(s.plan, report), { repairs: list });
+    assert.deepEqual(rebased.plan.runtime.decisions[s.id].outcome, OUT.benchHold);
+    assert.deepEqual(rebased.plan.runtime.decisions[s.id].repairs.map((r) => [r.runId, r.result]), [['run-0004', 'corrected']]);
+    assert.equal(rebased.plan.prescription.tracks['tr-79D0BB3A-1'].rx.load, 8000);
+    assert.deepEqual(rebased.repairs.map((r) => [repairDecisionId(r), r.result]), [[s.id, 'corrected']]);
+  });
+
+  test('a correction never reverts a later edit (Rebased.plan: a three-way merge): with this run\'s adopted range edit on Bench (8-12), the corrected A0 is 80 kg in 8-12', () => {
+    const s = e9a();
+    const C = currentOf(s.plan, 'A', '2026-11-28T09:00:00.000Z', (c) => {
+      for (const x of c.exercises[0].sets) x.repRange = { start: 8, end: 12 };
+    });
+    const report = reconcile(s.plan, s.cache, readsFor(s.plan, { A: C }), reconcileCtx(s.plan, { runId: 'run-0004', decide: holdDecide(), engineVersion: ENGINE_VERSION }));
+    assert.deepEqual(report.questions, [], 'a changed range is an edit (R2)');
+    assert.equal(repairFor(report.repairs, s.id).result, 'corrected');
+    const rebased = rebase(s.plan, report, answersOf(s.plan, report));
+    const track = rebased.plan.prescription.tracks['tr-79D0BB3A-1'];
+    assert.equal(track.rx.load, 8000, 'the correction applies');
+    assert.deepEqual(track.rx.repRange, [8, 12], 'the adopted range stays');
+  });
+});
+
 describe('nothing new (2.8, E10)', () => {
   /** E10: run-0006 committed; w-205 is deleted (ledger deleted) and w-206 was matched and decided. */
   function e10() {
@@ -507,6 +547,20 @@ describe('nothing new (2.8, E10)', () => {
     });
     assert.equal(routineReport(r, plan, 'C').state, 'unexplained-update');
     assert.equal(r.nothingNew, true);
+  });
+
+  test('not nothing new: a session the last commit left pending a write (runtime.sync.pendingWrites, 2.7), with nothing else new', () => {
+    const { plan, entries } = e10();
+    plan.runtime.sync.pendingWrites = ['A'];
+    const r = report(plan, entries);
+    for (const key of ['A', 'B', 'C']) assert.equal(routineReport(r, plan, key).state, 'unchanged');
+    assert.equal(r.nothingNew, false);
+  });
+
+  test('still nothing new: an empty pendingWrites list, as absent', () => {
+    const { plan, entries } = e10();
+    plan.runtime.sync.pendingWrites = [];
+    assert.equal(report(plan, entries).nothingNew, true);
   });
 
   test('not nothing new: an open exposure from an earlier run that did not commit its decision', () => {

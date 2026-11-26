@@ -11,6 +11,9 @@
 // - T12's gymSessions and of describe the workouts the location guess looked at: the last 12 of the 90-day window.
 // - With no workouts there is no location guess (null), as R-07-015 claims nothing from data.
 // - The cache is the 6d workout cache with NWorkout bodies; tombstoned workouts and earlier versions are not history.
+// - ctx.links is the Links of DESIGN.md 4.5 ({entries, aliases, overrides}). The resolution is built the way [TAX T4]
+//   builds it, from the database and those links (a user alias joins templateToEntry unless an entry holds that
+//   template), since DESIGN.md 4.9 makes a given resolution's templateToEntry the only map from templates to entries.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -72,7 +75,7 @@ function databaseOf(entries) {
   };
 }
 
-function resolutionFor(db) {
+function resolutionFor(db, links = null) {
   const entries = {};
   const templateToEntry = {};
   for (const entry of db.entries.values()) {
@@ -83,6 +86,9 @@ function resolutionFor(db) {
   }
   for (const entry of db.entries.values()) {
     for (const alias of entry.hevy.aliases ?? []) if (!Object.hasOwn(templateToEntry, alias)) templateToEntry[alias] = entry.id;
+  }
+  for (const [templateId, entryId] of Object.entries(links?.aliases ?? {})) {
+    if (!Object.hasOwn(templateToEntry, templateId) && db.entries.has(entryId)) templateToEntry[templateId] = entryId;
   }
   return { taxonomyVersion: '1.0.0', dbVersion: db.version, catalogFetchedAt: '2026-11-20T08:00:00.000Z', entries, templateToEntry };
 }
@@ -114,17 +120,19 @@ function bodyWeightList(entries) {
   return list;
 }
 
-function ctxFor({ asOf, weightUnit = 'kg', db = TOY_DB, catalog = KG_CATALOG, bodyWeights = [] }) {
-  return {
+function ctxFor({ asOf, weightUnit = 'kg', db = TOY_DB, catalog = KG_CATALOG, bodyWeights = [], links }) {
+  const ctx = {
     asOf,
     user: { schema: 'user/1', fetchedAt: `${asOf}T08:00:00.000Z`, weightUnit, distanceUnit: 'kilometers', isPro: true },
     catalog,
-    resolution: resolutionFor(db),
+    resolution: resolutionFor(db, links),
     db,
     taxonomy: TAXONOMY,
     rules: R,
     bodyWeights: bodyWeightList(bodyWeights),
   };
+  if (links !== undefined) ctx.links = links;
+  return ctx;
 }
 
 // [SYN 2.3.1] canonical workout: ids and times kept, titles kept per exercise, timestamps re-serialised.
@@ -272,10 +280,11 @@ describe('summarizeHistory on the user-kg fixture (8.13)', () => {
   });
 
   test('schedule: the 66-day break leaves six empty weeks in the 12-week window; median minutes 55', () => {
+    // Weeks from 11-16 back: 2, 3, 4, 2, 2, 3, then six empty weeks. The middle two of the sorted twelve are 0 and 2,
+    // so the median is 1; the six empty weeks and the three weeks of two lie within one session of it (DESIGN 4.6).
     assert.equal(summary.schedule.sessionsPerWeek, 1);
+    near(summary.schedule.consistency, 9 / 12, 1e-9, 'consistency');
     assert.equal(summary.schedule.typicalMinutes, 55);
-    const { consistency } = summary.schedule;
-    assert.ok(typeof consistency === 'number' && consistency >= 0 && consistency <= 1, `consistency ${consistency}`);
   });
 
   test('apparent experience: 11 distinct training weeks read as beginner', () => {
@@ -304,6 +313,7 @@ describe('summarizeHistory on the user-kg fixture (8.13)', () => {
   test('RPE share of the working sets of the last 84 days (92 of 286 non-warm-up sets; 282 without the drop sets)', () => {
     const { share } = summary.rpe;
     assert.ok(typeof share === 'number' && share >= 0.32 && share <= 0.33, `rpe.share ${share}`);
+    assert.equal(summary.rpe.suggestTracking, true, 'below history.prefill.rpeLoggedShare (0.5)');
   });
 
   test('favourites: database entries by sessions in the last 84 days, top 8, ties by entry id', () => {
@@ -378,8 +388,9 @@ describe('summarizeHistory on the user-lbs fixture (8.13)', () => {
     assert.equal(summary.dumbbellConvention, 'per_dumbbell');
   });
 
-  test('no RPE anywhere gives a share of 0', () => {
+  test('no RPE anywhere gives a share of 0, and the hand-over suggests turning RPE tracking on (R-07-180)', () => {
     assert.equal(summary.rpe.share, 0);
+    assert.equal(summary.rpe.suggestTracking, true);
   });
 
   test('equipment [TAX T12]: pull days have no gym signal (the pulldown clause has two items), push and leg days do', () => {
@@ -509,7 +520,8 @@ describe('summarizeHistory: apparent training age (R-07-012, history.apparent)',
     assert.deepEqual(s.favourites, []);
     assert.deepEqual(s.units, { account: 'kg', perEntry: {} });
     assert.equal(s.dumbbellConvention, 'unknown');
-    assert.ok(s.rpe.share === null || s.rpe.share === 0, `rpe.share ${s.rpe.share}`);
+    assert.equal(s.rpe.share, null, 'no working sets in the last 84 days (DESIGN 4.6)');
+    assert.equal(s.rpe.suggestTracking, true);
     assert.equal(s.bodyweight ?? null, null);
     assert.deepEqual(s.byEntry, {});
   });
@@ -705,5 +717,116 @@ describe('summarizeHistory: body weight (R-07-004, R-07-005)', () => {
   test('no measurement: null', () => {
     assert.equal(bw([]) ?? null, null);
     assert.equal(bw([{ date: '2026-11-30', weightKg: 80 }]) ?? null, null);
+  });
+});
+
+describe('summarizeHistory: the HistorySummary contract of DESIGN.md 4.6 (R-07-180)', () => {
+  test('rpe.suggestTracking is true unless the share reaches history.prefill.rpeLoggedShare (0.5)', () => {
+    const logged = (count) => [nWorkout(addDays(SUNDAY, -2), [X(T.bench, [0, 1, 2, 3].map((k) => S(60, 8, k < count ? { rpe: 8 } : {})))])];
+    const rpeOf = (count, rules = R) => summarize(logged(count), { ...ctxFor({ asOf: SUNDAY }), rules }).rpe;
+    near(rpeOf(2).share, 0.5, 1e-9, 'two of four');
+    assert.equal(rpeOf(2).suggestTracking, false);
+    near(rpeOf(1).share, 0.25, 1e-9, 'one of four');
+    assert.equal(rpeOf(1).suggestTracking, true);
+    const lower = makeRules({ 'history.prefill': { ...R.get('history.prefill'), rpeLoggedShare: 0.25 } });
+    assert.equal(rpeOf(1, lower).suggestTracking, false, 'the threshold comes from the rules file');
+  });
+
+  test('rpe.share is null without working sets in the last 84 days: warm-ups and older sets do not count', () => {
+    const s = summarize([
+      nWorkout(addDays(SUNDAY, -100), [X(T.bench, [S(60, 8, { rpe: 8 }), S(60, 8, { rpe: 8 })])]),
+      nWorkout(addDays(SUNDAY, -3), [X(T.bench, [S(40, 10, { type: 'warmup', rpe: 6 })])]),
+    ], ctxFor({ asOf: SUNDAY }));
+    assert.equal(s.rpe.share, null);
+    assert.equal(s.rpe.suggestTracking, true);
+  });
+
+  test('favourites and byEntry count a workout for an entry only when the entry has a working set in it', () => {
+    const warmUpsOnly = X(T.squat, [S(40, 10, { type: 'warmup' }), S(60, 5, { type: 'warmup' })]);
+    const bodies = [
+      nWorkout(addDays(SUNDAY, -2), [THREE_SETS(T.bench), warmUpsOnly]),
+      nWorkout(addDays(SUNDAY, -5), [THREE_SETS(T.bench), warmUpsOnly]),
+      nWorkout(addDays(SUNDAY, -9), [THREE_SETS(T.bench), THREE_SETS(T.squat)]),
+    ];
+    const s = summarize(bodies, ctxFor({ asOf: SUNDAY }));
+    assert.deepEqual(s.favourites.map((f) => [f.entryId, f.sessions]), [['bench_press_barbell', 3], ['squat_barbell', 1]]);
+    assert.deepEqual(s.byEntry.bench_press_barbell, { sessions12w: 3, lastDate: addDays(SUNDAY, -2) });
+    assert.deepEqual(s.byEntry.squat_barbell, { sessions12w: 1, lastDate: addDays(SUNDAY, -9) });
+  });
+
+  test('the last 84 days are asOf and the 83 days before it: a workout 84 days back is outside', () => {
+    const bodies = [
+      nWorkout(addDays(SUNDAY, -83), [X(T.bench, [S(60, 8, { rpe: 8 }), S(60, 8, { rpe: 8 })])]),
+      nWorkout(addDays(SUNDAY, -84), [X(T.squat, [S(100, 5), S(100, 5)])]),
+      nWorkout(addDays(SUNDAY, -2), [X(T.bench, [S(60, 8), S(60, 8)])]),
+    ];
+    const s = summarize(bodies, ctxFor({ asOf: SUNDAY }));
+    assert.equal(s.workouts.total, 3);
+    assert.equal(s.workouts.last84Days, 2);
+    assert.deepEqual(s.favourites.map((f) => [f.entryId, f.sessions]), [['bench_press_barbell', 2]]);
+    near(s.rpe.share, 0.5, 1e-9, 'two of the four working sets of the last 84 days');
+  });
+
+  test('the unit vote reads the last 365 days (364 days back votes, 365 does not); the dumbbell vote shares that window (16.4 #21)', () => {
+    const benchAt = (days) => days.map((d) => nWorkout(addDays(SUNDAY, -d), [X(T.bench, [S(9.0718, 8)])], { id: `u-${d}` }));
+    assert.deepEqual(summarize(benchAt([364, 300]), ctxFor({ asOf: SUNDAY })).units.perEntry, { bench_press_barbell: 'lb' });
+    assert.deepEqual(summarize(benchAt([365, 300]), ctxFor({ asOf: SUNDAY })).units.perEntry, {}, 'one vote is not enough');
+    const raises = (pairTotalDays) => [
+      nWorkout(addDays(SUNDAY, -300), [X(T.lateral, [S(22.5, 10)])], { id: 'r-per' }),
+      ...pairTotalDays.map((d) => nWorkout(addDays(SUNDAY, -d), [X(T.lateral, [S(55, 10)])], { id: `r-${d}` })),
+    ];
+    assert.equal(summarize(raises([365, 366]), ctxFor({ asOf: SUNDAY })).dumbbellConvention, 'per_dumbbell');
+    assert.equal(summarize(raises([364, 363]), ctxFor({ asOf: SUNDAY })).dumbbellConvention, 'pair_total');
+  });
+
+  test('training weeks count the last 1,095 days: a week 1,094 days back counts, 1,095 does not', () => {
+    const weekly = Array.from({ length: 8 }, (_, k) => nWorkout(addDays(mondayOfWeek(k), 2), [THREE_SETS()]));
+    const weeksWith = (back) => summarize([...weekly, nWorkout(addDays(SUNDAY, -back), [THREE_SETS()])], ctxFor({ asOf: SUNDAY })).experience.trainingWeeks;
+    assert.equal(weeksWith(1094), 9);
+    assert.equal(weeksWith(1095), 8);
+  });
+
+  test("with fewer than 4 weeks of history the calendar weeks from the first workout's week count", () => {
+    const base = ['2026-11-03', '2026-11-05', '2026-11-10', '2026-11-12', '2026-11-17', '2026-11-19'];
+    const scheduleFrom = (first) => summarize([first, ...base].map((d) => nWorkout(d, [THREE_SETS()])), ctxFor({ asOf: SUNDAY })).schedule;
+    const sunday = scheduleFrom('2026-11-01');
+    assert.equal(sunday.sessionsPerWeek, 2, 'a Sunday start: the weeks of 10-26, 11-02, 11-09 and 11-16 hold 1, 2, 2 and 2');
+    near(sunday.consistency, 1, 1e-9, 'consistency');
+    assert.equal(scheduleFrom('2026-11-02').sessionsPerWeek, null, 'a Monday start: three calendar weeks');
+  });
+
+  test('an even count takes the mean of the middle two: weeks of 2 and 4 give 3 a week; workouts of 50 and 70 minutes give 60', () => {
+    const bodies = [];
+    for (let k = 0; k < 12; k += 1) {
+      for (const d of k % 2 === 0 ? [0, 2] : [0, 1, 3, 4]) bodies.push(nWorkout(addDays(mondayOfWeek(k), d), [THREE_SETS()]));
+    }
+    const s = summarize(bodies, ctxFor({ asOf: SUNDAY })).schedule;
+    assert.equal(s.sessionsPerWeek, 3);
+    near(s.consistency, 1, 1e-9, 'every week lies within one session of 3');
+    const timed = Array.from({ length: 20 }, (_, i) => nWorkout(addDays(SUNDAY, -2 * (i + 1)), [THREE_SETS()], { minutes: i % 2 === 0 ? 50 : 70 }));
+    assert.equal(summarize(timed, ctxFor({ asOf: SUNDAY })).schedule.typicalMinutes, 60);
+  });
+
+  test('consistency compares each week with the unrounded median: weeks of 1 and 4 (median 2.5) give 0', () => {
+    const bodies = [];
+    for (let k = 0; k < 12; k += 1) {
+      for (const d of k % 2 === 0 ? [2] : [0, 1, 3, 4]) bodies.push(nWorkout(addDays(mondayOfWeek(k), d), [THREE_SETS()]));
+    }
+    near(summarize(bodies, ctxFor({ asOf: SUNDAY })).schedule.consistency, 0, 1e-9, 'no week lies within one session of 2.5');
+  });
+
+  test('links: workouts under a user alias count as that entry', () => {
+    const catalog = catalogOf([...hevyTemplates('user-kg'), { id: 'c-my-bench', title: 'My Bench', type: 'weight_reps', primary_muscle_group: 'chest', equipment: 'barbell', is_custom: true }]);
+    const bodies = [
+      nWorkout(addDays(SUNDAY, -2), [THREE_SETS(T.bench)]),
+      nWorkout(addDays(SUNDAY, -5), [THREE_SETS('c-my-bench')]),
+      nWorkout(addDays(SUNDAY, -9), [THREE_SETS('c-my-bench')]),
+    ];
+    const links = { entries: {}, aliases: { 'c-my-bench': 'bench_press_barbell' }, overrides: {} };
+    const s = summarize(bodies, ctxFor({ asOf: SUNDAY, catalog, links }));
+    assert.deepEqual(s.favourites, [{ entryId: 'bench_press_barbell', name: 'Bench Press (Barbell)', sessions: 3 }]);
+    assert.deepEqual(s.byEntry.bench_press_barbell, { sessions12w: 3, lastDate: addDays(SUNDAY, -2) });
+    const without = summarize(bodies, ctxFor({ asOf: SUNDAY, catalog }));
+    assert.deepEqual(without.favourites, [{ entryId: 'bench_press_barbell', name: 'Bench Press (Barbell)', sessions: 1 }]);
   });
 });

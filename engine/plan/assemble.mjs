@@ -48,7 +48,7 @@ export function assembleDraft(x) {
   const ix = indexTaxonomy(taxonomy);
   const asOf = x.asOf;
   const loadsByKey = new Map(listOf(x.loads).map((l) => [l.key, l]));
-  const resolution = x.resolution ?? rebuiltResolution(baseline, db);
+  const resolution = x.resolution ?? rebuiltResolution(baseline, db, profile);
   const pool = analysePool({ profile, db, rules: R, taxonomy, resolution });
   const bodyweightKg = Number.isFinite(profile?.bodyweight?.kg) ? profile.bodyweight.kg : null;
   const reasons = pool.flags.conservative.reasons;
@@ -308,9 +308,20 @@ function rampLoads(warmups, track) {
   return out;
 }
 
-function rebuiltResolution(baseline, db) {
+/**
+ * The catalog resolution rebuilt from the baseline's `templates` map and `removed` list when the caller passes none
+ * (DESIGN.md 4.11). A plan entry recorded `unavailable` is one the pool admitted by consent, so its reason is
+ * `not_found`; an entry removed for its template whose custom exercise the user consented to was removed for another
+ * reason, which the baseline does not record (null), so the consent never admits it here either.
+ * @param {object} baseline
+ * @param {object} db
+ * @param {object} profile
+ * @returns {object} Resolution
+ */
+function rebuiltResolution(baseline, db, profile) {
   const templates = baseline?.templates ?? {};
   const removed = new Map(listOf(baseline?.removed).map((r) => [r.entryId, r.reason]));
+  const consented = new Set(listOf(profile?.consents?.customExercises));
   const entries = {};
   const templateToEntry = {};
   for (const [id, entry] of db.entries) {
@@ -318,7 +329,8 @@ function rebuiltResolution(baseline, db) {
     const unavailable = removed.get(id) === 'template_unavailable';
     const status = known?.status ?? (unavailable ? 'unavailable' : 'available');
     const templateId = status === 'unavailable' ? null : (known?.templateId ?? entry.hevy?.templateId ?? null);
-    entries[id] = { status, via: status === 'unavailable' ? null : 'id', templateId, reason: status === 'unavailable' ? 'not_found' : null, titleDrift: null, candidates: [], keptBy: null };
+    const reason = status !== 'unavailable' ? null : known === undefined && consented.has(id) ? null : 'not_found';
+    entries[id] = { status, via: status === 'unavailable' ? null : 'id', templateId, reason, titleDrift: null, candidates: [], keptBy: null };
     if (templateId !== null && !Object.hasOwn(templateToEntry, templateId)) templateToEntry[templateId] = id;
   }
   return { taxonomyVersion: null, dbVersion: db.version ?? null, catalogFetchedAt: null, entries, templateToEntry };

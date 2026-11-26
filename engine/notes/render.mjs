@@ -16,9 +16,11 @@ import { contextMarkers, findPersonal, phraseKey } from './phrasebook.mjs';
  *   base prescription, {distanceM} or {durationSec}), `next` ([PRO 4.8] {allSetsAt, load, restartAt}, loads in C;
  *   null when no heavier load exists), `grid` (the track's grid), `restSeconds` (used when the slot has none), and
  *   `lighter: true` or a non-empty `overlays` list under an overlay
- * @typedef {{kind: 'find_working_weight', reps: number | null, rir: number | null}
+ * @typedef {{kind: 'find_working_weight', reps: number | null, rir: number | null, seconds?: number | null}
  *   | {kind: 'calibrate', upIfRepsAbove: number | null, downIfRepsBelow: number | null, rir: number | null,
- *   step: number}} NoteInstruction [STR K3]; `step` in the display unit
+ *   step: number | null, unit?: 'kg' | 'lb' | 's' | null}} NoteInstruction [STR K3], DESIGN.md 4.6: `step` in `unit`
+ *   (the display unit of a load, seconds for a hold), null without a load step (a `reps_only` capacity, a carried
+ *   nominal load)
  * @typedef {{lines: Partial<Record<Label, string>>, text: string, length: number, level: 0 | 1 | 2 | 3,
  *   overBudget: boolean, renderedAgain: ('HOW' | 'SWAP')[]}} RenderedNote `text` holds the counted lines joined by
  *   LF and `length` its UTF-16 length; a carried line the user owns stays in `lines` but is not counted
@@ -39,6 +41,7 @@ const COMPACT_CUES = 2;
 const MAX_SWAPS = 2;
 const SWAP_SEPARATOR = ' / ';
 const SECONDS_PER_MINUTE = 60;
+const SECONDS_UNIT = 's';
 const C_PER_UNIT = 100;
 const IMPLEMENT_PAIR = 2;
 const SAFETY_PLACEMENT = 'first_fitting_generated';
@@ -91,8 +94,8 @@ const SENTENCE_END = /\p{Sentence_Terminal}$/u;
  * @param {Rules} ctx.R
  * @returns {RenderedNote}
  * @throws {TypeError | RangeError} for input that cannot be rendered: no rx or rules, a rest, set count or range that
- *   is not a whole number, an entry without note text, a caution id the entry lacks, a calibrate instruction without
- *   its step, or a load step without a unit of kg or lb
+ *   is not a whole number, an entry without note text, a caution id the entry lacks, a calibrate instruction whose
+ *   step is neither null nor a positive number, or a load step without a unit of kg or lb
  */
 export function renderExerciseNote(slot, ctx) {
   const input = noteInput(slot, ctx);
@@ -141,17 +144,25 @@ export function renderExerciseNote(slot, ctx) {
  * The managed slot that carries the STOP line (DESIGN.md 10.1, `notes.safetyLinePlacement`), in session order: the
  * first slot with `noteMode: "generated"` whose note rendered with the STOP line fits the budget (measured as
  * written); else the first generated slot, its note at level 3 with STOP outside the budget; else the first managed
- * slot in the user's note mode, STOP appended after the user's text.
+ * slot in the user's note mode, STOP appended after the user's text. With `written`, at every step, the third
+ * included, a slot qualifies only when its note can carry the line within `notes.hardCapChars`: it already carries our
+ * intact STOP line (`hasStop`, which stays there at no cost, capped or not), or it is not `capped` and its `withStop`
+ * is at most the cap, so a capped note without our copy never qualifies (10.2, C26). Without `written` (a build that
+ * creates its routines, V8's trial render) every note qualifies, as no note holds user text; a slot `written` gives no
+ * measure for is treated the same way, since the measure covers every note Hevy holds.
  * @param {object} session the SessionPrescription (`slots` in routine order)
  * @param {Map<string, {without: RenderedNote, with: RenderedNote}> | Record<string, {without: RenderedNote,
  *   with: RenderedNote}>} rendered each managed generated note by slot key, rendered without and with the STOP line
  * @param {Rules} R
- * @returns {{slot: string, mode: 'fits' | 'overBudget' | 'appended'} | null} null only for a session without a managed
- *   exercise
+ * @param {Map<string, import('./merge.mjs').NoteWritten> | Record<string, import('./merge.mjs').NoteWritten> | null}
+ *   [written] the merge's measure (`noteWritten`) of every managed note of the session by slot key, generated and user
+ *   mode alike: at recalculation, at rollback and at a build that replaces a plan in place
+ * @returns {{slot: string, mode: 'fits' | 'overBudget' | 'appended'} | null} null for a session without a managed
+ *   exercise or, with `written`, when no managed note qualifies (C26 then blocks)
  * @throws {TypeError} without a session or rules
  * @throws {RangeError} for a `notes.safetyLinePlacement` other than "first_fitting_generated"
  */
-export function placeStopLine(session, rendered, R) {
+export function placeStopLine(session, rendered, R, written = null) {
   if (!isObject(session) || !Array.isArray(session.slots)) throw new TypeError('placeStopLine needs the session with its slots.');
   if (!isObject(R) || typeof R.get !== 'function') throw new TypeError('placeStopLine needs the Rules object.');
   const placement = R.get('notes.safetyLinePlacement');
@@ -159,16 +170,39 @@ export function placeStopLine(session, rendered, R) {
     throw new RangeError(`notes.safetyLinePlacement ${JSON.stringify(placement)} is not supported; this engine places the STOP line by "${SAFETY_PLACEMENT}".`);
   }
   const budget = positiveInteger(R.get('notes.exerciseBudgetChars'), 'notes.exerciseBudgetChars');
-  const renderedFor = (key) => (rendered instanceof Map ? rendered.get(key) : isObject(rendered) ? rendered[key] : undefined);
+  const renderedFor = (key) => keyed(rendered, key);
+  const qualifies = capQualifier(written, R);
   const managed = session.slots.filter((slot) => isObject(slot) && slot.managed === true);
-  const generated = managed.filter((slot) => slot.noteMode === 'generated');
+  const generated = managed.filter((slot) => slot.noteMode === 'generated' && qualifies(slot.key));
   for (const slot of generated) {
     const withStop = renderedFor(slot.key)?.with;
     if (isObject(withStop) && withStop.overBudget !== true && measured(withStop) <= budget) return { slot: slot.key, mode: 'fits' };
   }
   if (generated.length > 0) return { slot: generated[0].key, mode: 'overBudget' };
-  const userMode = managed.find((slot) => slot.noteMode === 'user');
+  const userMode = managed.find((slot) => slot.noteMode === 'user' && qualifies(slot.key));
   return userMode === undefined ? null : { slot: userMode.key, mode: 'appended' };
+}
+
+// The hard-cap rule of 10.1 and 10.2 for placeStopLine: a note qualifies when it carries our intact STOP line, or when
+// it is not capped and can take the line within notes.hardCapChars. A capped note is sent as Hevy holds it, so it never
+// takes a new line, even when its `withStop` is within the cap (the render with STOP can be compacted deeper than the
+// one `capped` is measured with). A measure that is present but unreadable never qualifies (fail closed).
+function capQualifier(written, R) {
+  if (written === null || written === undefined) return () => true;
+  if (!(written instanceof Map) && !isObject(written)) throw new TypeError('placeStopLine needs written as a map of NoteWritten by slot key.');
+  const cap = positiveInteger(R.get('notes.hardCapChars'), 'notes.hardCapChars');
+  return (key) => {
+    const measure = keyed(written, key);
+    if (measure === undefined) return true;
+    if (!isObject(measure)) return false;
+    if (measure.hasStop === true) return true;
+    return measure.capped === false && Number.isFinite(measure.withStop) && measure.withStop <= cap;
+  };
+}
+
+function keyed(map, key) {
+  if (map instanceof Map) return map.get(key);
+  return isObject(map) && Object.hasOwn(map, key) ? map[key] : undefined;
 }
 
 /**
@@ -186,11 +220,13 @@ export function placeStopLine(session, rendered, R) {
  * @param {boolean} ctx.warmupSets whether ramp sets are written into the routine
  * @param {Phrasebook} ctx.phrasebook its `region.<id>` labels join the markers
  * @param {Rules} ctx.R
- * @param {Markers} [ctx.markers] the current profile's markers (`personalMarkers`); 4.18 lists no field for them, yet
- *   the name check cannot run without them, so the call is refused without them or `ctx.profile` and `ctx.taxonomy`
+ * @param {Markers} [ctx.markers] the current profile's markers (`personalMarkers`, built with the database); the name
+ *   check cannot run without them, so the call is refused without them or `ctx.profile` and `ctx.taxonomy` (4.18)
  * @param {object} [ctx.profile] with `ctx.taxonomy`, the current profile the markers are built from when
  *   `ctx.markers` is absent
  * @param {object} [ctx.taxonomy]
+ * @param {object} [ctx.db] with `ctx.profile`, the Database whose English text joins the markers' allow-list, as in
+ *   the markers C14 checks the name with (4.18 `personalMarkers`)
  * @returns {{lines: string[], text: string, length: number, overBudget: boolean}} `lines` and `length` cover the
  *   generated lines only; `overBudget` compares them with `notes.routineBudgetChars`
  * @throws {TypeError} without a session, rules, plan name, a whole note version of 1 or more, or the current
@@ -226,6 +262,19 @@ export function renderRoutineNote(session, ctx) {
     length: generated.length,
     overBudget: generated.length > budget,
   };
+}
+
+/**
+ * The routine-level note of a retired routine ([PRO 2.18]: "Retired by recalculate-plan. Delete this routine in the
+ * Hevy app."), from the template `routine.retired` in the plan's language (10.4): the English text when the
+ * phrasebook lacks the phrase, dropped it, or holds a translation the current character rules reject.
+ * @param {{phrasebook?: Phrasebook | null, R: Rules}} ctx
+ * @returns {string}
+ * @throws {TypeError} without the Rules object
+ */
+export function renderRetiredNote(ctx) {
+  if (!isObject(ctx) || !isObject(ctx.R) || typeof ctx.R.get !== 'function') throw new TypeError('renderRetiredNote needs ctx.R, the Rules object.');
+  return oneLine(phraseSource(ctx.phrasebook, textRules(ctx.R)).template('routine.retired'));
 }
 
 function noteInput(slot, ctx) {
@@ -370,23 +419,39 @@ function doExtras(input, P, short) {
   return extras;
 }
 
-// R-08-010: an empty weight always comes with the find-your-working-weight instruction.
+// R-08-010: an empty weight always comes with the find-your-working-weight instruction, on every loaded type (10.1:
+// external, added and assistance loads alike); a type without a weight (reps_only, duration) has none to find, whatever
+// its instruction says. Without an instruction, the reps and reserve are week one's [STR 2.10, K3]: the middle of the
+// range and max(startingLoad.weekOne.minRir, rirMax).
 function findWeightText(input, P, short) {
   const { instruction, rx } = input;
+  if (input.loadKind === null) return null;
   const suffix = short ? '.short' : '';
   let reps = null;
   let rir = null;
   if (instruction?.kind === 'find_working_weight') {
     reps = instruction.reps;
     rir = instruction.rir;
-  } else if (input.loadKind === 'external' && !Number.isFinite(rx.load)) {
-    if (isRange(rx.repRange)) reps = Math.floor((rx.repRange[0] + rx.repRange[1]) / 2);
-    rir = Number.isInteger(rx.effort?.rirMax) ? rx.effort.rirMax : null;
+  } else if (!Number.isFinite(rx.load)) {
+    if (isRange(rx.repRange)) {
+      reps = Math.floor((rx.repRange[0] + rx.repRange[1]) / 2);
+      rir = weekOneReserve(input);
+    }
   } else {
     return null;
   }
   if (Number.isInteger(reps) && Number.isInteger(rir)) return fill(P.template(`extra.findWeight${suffix}`), { mid: reps, rir });
   return P.template(`extra.findWeightAny${suffix}`);
+}
+
+function weekOneReserve(input) {
+  const weekOne = input.R.get('startingLoad.weekOne');
+  const minRir = wholeNumber(weekOne?.minRir, 'The rules value startingLoad.weekOne.minRir', 0);
+  const { effort } = input.rx;
+  if (isObject(effort) && Number.isInteger(effort.rirMax)) {
+    return Math.max(minRir, Number.isInteger(effort.rirMin) ? Math.max(effort.rirMin, effort.rirMax) : effort.rirMax);
+  }
+  return Math.max(minRir, wholeNumber(weekOne?.defaultTargetRir, 'The rules value startingLoad.weekOne.defaultTargetRir', 0));
 }
 
 function effortText(effort, P, short) {
@@ -532,20 +597,39 @@ function carryBody(input, P) {
 
 function calibrateBody(input, P, short) {
   const { instruction } = input;
-  if (!Number.isFinite(instruction.step) || instruction.step <= 0) throw new TypeError('A calibrate instruction needs its step in the display unit [STR K3].');
   const suffix = short ? '.short' : '';
-  const assisted = input.loadKind === 'assistance';
-  const step = loadText(input, P, instruction.step);
-  const up = fill(P.template(`${assisted ? 'change.less' : 'change.add'}${suffix}`), { step });
-  const down = fill(P.template(`${assisted ? 'change.more' : 'change.drop'}${suffix}`), { step });
+  const { up, down } = calibrationChanges(input, P, suffix);
   if (Number.isInteger(instruction.upIfRepsAbove) && Number.isInteger(instruction.downIfRepsBelow)) {
     return fill(P.template(`progress.calibrate${suffix}`), { hi: instruction.upIfRepsAbove, lo: instruction.downIfRepsBelow, up, down });
   }
   return fill(P.template(`progress.calibrateAny${suffix}`), { up, down });
 }
 
+// [STR K3] and 4.6: without a load step (`step` null, a carried nominal load; a reps_only exercise, which has no weight
+// whatever its instruction says) set 1 picks the variation; a hold's step is in seconds (`unit` "s", or a duration
+// exercise, which has no weight either); a load step is in the instruction's unit, else the exercise's.
+function calibrationChanges(input, P, suffix) {
+  const { step, unit } = input.instruction;
+  const hold = unit === SECONDS_UNIT || (input.loadKind === null && input.scheme === 'duration');
+  if (step === null || (input.loadKind === null && !hold)) return { up: P.template(`change.harder${suffix}`), down: P.template(`change.easier${suffix}`) };
+  if (!Number.isFinite(step) || step <= 0) {
+    throw new TypeError('A calibrate instruction needs its step [STR K3]: a positive number in its unit, or null when there is no load step.');
+  }
+  if (hold) {
+    const seconds = fill(P.template('rest.seconds'), { sec: step });
+    return { up: fill(P.template(`change.add${suffix}`), { step: seconds }), down: fill(P.template(`change.drop${suffix}`), { step: seconds }) };
+  }
+  const assisted = input.loadKind === 'assistance';
+  const text = loadText(input, P, step, UNITS.has(unit) ? unit : input.unit);
+  return {
+    up: fill(P.template(`${assisted ? 'change.less' : 'change.add'}${suffix}`), { step: text }),
+    down: fill(P.template(`${assisted ? 'change.more' : 'change.drop'}${suffix}`), { step: text }),
+  };
+}
+
 // The real next step [PRO 4.8]: one grid step of load (less assistance for assisted work), the smallest step when the
-// load is still empty and no grid tells it, or a harder variation when no heavier load exists.
+// load is still empty and no grid tells it (an empty added load too: it means 0, and harder is one step more, [PRO
+// 2.10]), or a harder variation when no heavier load exists.
 function loadChange(input, P) {
   const kind = input.loadKind;
   const harder = { kind: 'harder', text: P.template('change.harder') };
@@ -555,7 +639,7 @@ function loadChange(input, P) {
   if (next !== null && Number.isFinite(next.load)) {
     const stepC = nextStepC(input, next.load);
     if (stepC !== null) return { kind: 'step', text: fill(P.template(kind === 'assistance' ? 'change.less' : 'change.add'), { step: loadText(input, P, stepC / C_PER_UNIT) }) };
-  } else if (next !== null || Number.isFinite(rx.load) || kind === 'added') {
+  } else if (next !== null || Number.isFinite(rx.load)) {
     return harder;
   }
   return { kind: 'smallest', text: P.template(kind === 'assistance' ? 'change.lessSmallest' : 'change.smallest') };
@@ -580,11 +664,11 @@ function nextStepC(input, nextLoad) {
   return step !== null && step > 0 ? step : null;
 }
 
-function loadText(input, P, value) {
-  if (input.unit === null) throw new TypeError('A load step needs the exercise\'s unit, kg or lb.');
+function loadText(input, P, value, unit = input.unit) {
+  if (unit === null) throw new TypeError('A load step needs the exercise\'s unit, kg or lb.');
   const amount = Math.round(value * C_PER_UNIT) / C_PER_UNIT;
   const perImplement = input.perImplement === null ? '' : ` ${P.template(input.perImplement)}`;
-  return `${Object.is(amount, -0) ? 0 : amount} ${input.unit}${perImplement}`;
+  return `${Object.is(amount, -0) ? 0 : amount} ${unit}${perImplement}`;
 }
 
 function byDistance(input) {

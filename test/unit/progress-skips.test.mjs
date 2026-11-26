@@ -17,7 +17,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GRID, TAXONOMY, api, at, makeExposure, makePlan, makeSession, makeSlot, makeTrack, recordingGenerator, runRecalc,
+  GRID, TAXONOMY, api, at, commit, makeExposure, makePlan, makeSession, makeSlot, makeTrack, recordingGenerator, runRecalc,
   uncoveredPaths,
 } from './progress-harness.test.mjs';
 
@@ -54,9 +54,18 @@ function workout(id, k, date) {
     skipped: { workoutId: id, startTime, slots: [`${k}2`] },
   };
 }
+// SKIP's MOVE and DROP_AND_REDISTRIBUTE options are laid out by the generator when the proposal is offered (DESIGN.md
+// 4.15 GeneratorApi.restructure, kind SKIP with the option and the track): this double answers with the current layout.
+const skipGenerator = () => recordingGenerator({
+  restructure: (args) => ({
+    options: [{ id: args.option ?? 'MOVE', prescription: structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks }), validatorOk: true }],
+    recommended: args.option ?? 'MOVE',
+  }),
+});
 function run(plan, workouts, runAt, extra = {}) {
   return runRecalc({
-    plan, exposures: workouts.flatMap((w) => w.exposures), rebased: { skipped: workouts.map((w) => w.skipped) }, runAt, taxonomy: TAXONOMY, ...extra,
+    plan, exposures: workouts.flatMap((w) => w.exposures), rebased: { skipped: workouts.map((w) => w.skipped) }, runAt, taxonomy: TAXONOMY,
+    generator: skipGenerator(), ...extra,
   });
 }
 const skipsOf = (candidate) => candidate.proposals.filter((p) => p.kind === 'SKIP' && p.scope?.trackId === INCLINE);
@@ -118,7 +127,7 @@ describe('answers to SKIP ([PRO 2.12] SKIP and "Declines", T13, edge case 46)', 
     const { candidate: first, id } = opened();
     assert.ok(first.proposals.find((p) => p.proposalId === id).options.some((o) => o.id === 'DROP' && o.validatorOk), 'DROP is offered: chest keeps 12 sets');
     const dropped = runRecalc({
-      plan: first.plan, exposures: [], runAt: '2026-11-21T09:00:00Z', taxonomy: TAXONOMY, decisions: { [id]: { action: 'accept', option: 'DROP' } },
+      plan: commit(first), exposures: [], runAt: '2026-11-21T09:00:00Z', taxonomy: TAXONOMY, generator: skipGenerator(), decisions: { [id]: { action: 'accept', option: 'DROP' } },
     });
     for (const s of dropped.plan.prescription.sessions) {
       assert.ok(!s.slots.some((x) => x.entryId === 'incline_press_dumbbell'), `session ${s.key} no longer holds the incline press`);
@@ -148,10 +157,10 @@ describe('answers to SKIP ([PRO 2.12] SKIP and "Declines", T13, edge case 46)', 
       },
     });
     const moved = runRecalc({
-      plan: first.plan, exposures: [], runAt: '2026-11-21T09:00:00Z', generator, taxonomy: TAXONOMY, decisions: { [id]: { action: 'accept', option: 'MOVE' } },
+      plan: commit(first), exposures: [], runAt: '2026-11-21T09:00:00Z', generator, taxonomy: TAXONOMY, decisions: { [id]: { action: 'accept', option: 'MOVE' } },
     });
-    const call = generator.calls.find((c) => c.member === 'restructure');
-    assert.ok(call, 'the generator is asked');
+    const call = generator.calls.find((c) => c.member === 'restructure' && c.args.kind === 'SKIP');
+    assert.ok(call, 'the generator is asked for the SKIP option');
     assert.equal(call.args.option, 'MOVE');
     assert.equal(call.args.trackId, INCLINE);
     const counts = Object.fromEntries(moved.plan.prescription.sessions.map((s) => [s.key, s.agreedCount]));
@@ -161,11 +170,11 @@ describe('answers to SKIP ([PRO 2.12] SKIP and "Declines", T13, edge case 46)', 
 
   test('a decline snoozes SKIP for 21 days: two more skips inside it open nothing; skips after it bring SKIP back with a new id', () => {
     const { candidate: first, id } = opened();
-    const declined = runRecalc({ plan: first.plan, exposures: [], runAt: '2026-11-21T09:00:00Z', taxonomy: TAXONOMY, decisions: { [id]: { action: 'decline' } } });
+    const declined = runRecalc({ plan: commit(first), exposures: [], runAt: '2026-11-21T09:00:00Z', taxonomy: TAXONOMY, generator: skipGenerator(), decisions: { [id]: { action: 'decline' } } });
     assert.notEqual(incline(declined).state, 'SKIP_REVIEW');
-    const inside = run(declined.plan, [workout('w-3', 'A', '2026-11-24'), workout('w-4', 'B', '2026-11-26')], '2026-11-27T09:00:00Z');
+    const inside = run(commit(declined), [workout('w-3', 'A', '2026-11-24'), workout('w-4', 'B', '2026-11-26')], '2026-11-27T09:00:00Z');
     assert.equal(skipsOf(inside).filter((p) => p.status === 'open').length, 0, 'snoozed until 2026-12-12');
-    const after = run(inside.plan, [workout('w-5', 'A', '2026-12-14'), workout('w-6', 'B', '2026-12-16')], '2026-12-17T09:00:00Z');
+    const after = run(commit(inside), [workout('w-5', 'A', '2026-12-14'), workout('w-6', 'B', '2026-12-16')], '2026-12-17T09:00:00Z');
     const back = skipsOf(after).filter((p) => p.status === 'open');
     assert.equal(back.length, 1, 'the snooze is over and the lifter still skips: SKIP is back');
     assert.notEqual(back[0].proposalId, id, 'the declined id stays declined; this is a new episode');

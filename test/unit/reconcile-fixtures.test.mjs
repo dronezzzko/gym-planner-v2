@@ -6,7 +6,10 @@
  *   DESIGN.md 6c (sessions, slots, tracks, Hevy bindings and read-back baselines);
  * - the `test/fixtures/hevy/routine-states/` series in canonical form, with a plan for its routine (E1 to E3);
  * - workout, workout-cache, ledger, exposure and decision builders (DESIGN.md 6c, 6d), the E16 fingerprint;
- * - accessors for the output fields the design names only by example, and AskUserQuestion checks.
+ * - the `reconcile` context of DESIGN.md 4.13 (`catalog` and `db` from test/fixtures/engine/reconcile-catalog.json,
+ *   and the shipped taxonomy for the rest class of C16's one rule, which the split rule of [SYN 2.4] step 4 needs);
+ * - accessors for the output fields the design names only by example, the question id rule of [SYN 2.3.10] computed
+ *   from the design, and AskUserQuestion checks.
  *
  * reconcile-canonical.test.mjs checks these fixtures against `schemas/plan.schema.json` and the E16 test vector.
  * Expected values in the tests come from the design documents, never from running the implementation.
@@ -17,6 +20,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { canonicalJson, contentHash, sha256Hex } from '../../engine/util/canonical.mjs';
+import { validateJson } from '../../engine/util/json-schema.mjs';
+import { loadTaxonomy } from '../../engine/db/load.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.join(HERE, '..', '..');
@@ -26,7 +31,7 @@ export function readRepoJson(...parts) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// The package under test. DESIGN.md 4.13 names four files and nine exports without saying which file exports which,
+// The package under test. DESIGN.md 4.13 names four files and their exports without saying which file exports which,
 // so every export is looked up across the four files.
 
 const SYNC_FILES = ['match.mjs', 'align.mjs', 'classify.mjs', 'reconcile.mjs'];
@@ -53,6 +58,15 @@ export function syncFn(name) {
     throw new Error(`No module of engine/sync (${SYNC_FILES.join(', ')}) exports a function named ${name}.${why}`);
   }
   return fn;
+}
+
+/** A DESIGN.md 4.13 export that is not a function (`QUESTION_ORDER`), from whichever package file exports it. */
+export function syncValue(name) {
+  if (!(name in SYNC_EXPORTS)) {
+    const why = SYNC_PROBLEMS.length > 0 ? ` Import problems: ${SYNC_PROBLEMS.join(' | ')}` : '';
+    throw new Error(`No module of engine/sync (${SYNC_FILES.join(', ')}) exports ${name}.${why}`);
+  }
+  return SYNC_EXPORTS[name];
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -111,6 +125,7 @@ export const T = Object.freeze({
   RUNNING: 'AC1BB830',
   SEATED_LEG_CURL: '11A123F3',
   DUMBBELL_ROW: 'F1E57334',
+  PLANK: 'C6C9B8A0',
 });
 
 export const TITLES = Object.freeze({
@@ -134,6 +149,7 @@ export const TITLES = Object.freeze({
   [T.RUNNING]: 'Running',
   [T.SEATED_LEG_CURL]: 'Seated Leg Curl (Machine)',
   [T.DUMBBELL_ROW]: 'Dumbbell Row',
+  [T.PLANK]: 'Plank',
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -525,7 +541,11 @@ export function makeTrack({ trackId, slots, entryId, templateId, templateType, u
   };
 }
 
-export function makeSlot({ key, entryId, templateId, templateType, trackId, rest, ss = null, warmups = [] }) {
+/**
+ * A slot of DESIGN.md 6c. `restSource` and `supersetSource` default to `plan` (the generator laid the plan out); a
+ * test of a value the user set in an earlier run passes `user`.
+ */
+export function makeSlot({ key, entryId, templateId, templateType, trackId, rest, ss = null, warmups = [], restSource = 'plan', supersetSource = 'plan', method = 'double' }) {
   return {
     key,
     entryId,
@@ -535,11 +555,12 @@ export function makeSlot({ key, entryId, templateId, templateType, trackId, rest
     managed: true,
     noteMode: 'generated',
     origin: { slotType: 'count' },
-    scheme: 'double',
+    scheme: method,
     warmups,
     restSeconds: rest,
-    restSource: 'plan',
+    restSource,
     supersetGroup: ss,
+    supersetSource,
     cautionIds: [],
     extraRir: 0,
     alternatives: [],
@@ -551,7 +572,8 @@ export function makeSlot({ key, entryId, templateId, templateType, trackId, rest
 /**
  * Builds a plan from a compact spec: each session `{key, title, kind, routineId, slots: [...]}`; each slot
  * `{key, t, entryId, type?, kg, range, sets?, rest, stepKg, ss?, warmup?: {kg, reps}, trackN?, unit?, loadC?,
- * weightKg?, how?, swap?, method?, repsCap?}`.
+ * weightKg?, how?, swap?, method?, repsCap?, restSource?, ssSource?}` (`restSource` and `ssSource`, the slot's
+ * `supersetSource`, default to `plan`).
  */
 export function buildPlan({ planId, name, folderId, activeFrom, baselineAt, version = 1, appliedAt = activeFrom, sessions }) {
   const tracks = {};
@@ -590,7 +612,19 @@ export function buildPlan({ planId, name, folderId, activeFrom, baselineAt, vers
       }
       const warmups = spec.warmup ? [{ reps: spec.warmup.reps, loadPct: Math.round((spec.warmup.kg / spec.kg) * 100) }] : [];
       slots.push(
-        makeSlot({ key: spec.key, entryId: spec.entryId, templateId: spec.t, templateType: type, trackId, rest: spec.rest, ss: spec.ss ?? null, warmups }),
+        makeSlot({
+          key: spec.key,
+          entryId: spec.entryId,
+          templateId: spec.t,
+          templateType: type,
+          trackId,
+          rest: spec.rest,
+          ss: spec.ss ?? null,
+          warmups,
+          restSource: spec.restSource ?? 'plan',
+          supersetSource: spec.ssSource ?? 'plan',
+          method: tracks[trackId].method,
+        }),
       );
       const lines = spec.lines ?? noteLinesFor({ ...spec, sets }, position === 0);
       generatedLines[spec.key] = lines;
@@ -839,8 +873,98 @@ export function versionsOf(...plans) {
   return new Map(plans.map((p) => [p.header.version, p]));
 }
 
+/** A routine exercise as the user puts it into a routine in the app: no plan slot key and no note. */
+export function appExercise(templateId, sets, { restSeconds = 90, supersetId = null } = {}) {
+  return { templateId, trackKey: null, supersetId, restSeconds, note: null, sets };
+}
+
+/** A timed routine set (a duration exercise's): seconds, no weight, reps or range. */
+export function tset(type, durationSeconds) {
+  return nset(type, null, null, null, { durationSeconds });
+}
+
+/**
+ * Fixture F with Squat (B0) on the 6b default ramp `warmup.ramp.default`: two ramp sets, 8 reps at 50 % and 5 at 70 % of
+ * its 100 kg, before its three working sets, in the slot and in the read-back baseline.
+ */
+export function twoRampSquatPlan() {
+  const plan = fixtureF();
+  const slot = plan.prescription.sessions.find((s) => s.key === 'B').slots.find((s) => s.key === 'B0');
+  slot.warmups = R.get('warmup.ramp').default.map(([reps, loadPct]) => ({ reps, loadPct }));
+  const workingKg = plan.prescription.tracks[slot.trackId].rx.load / 100;
+  const squat = plan.runtime.pushed.B.baseline.exercises.find((e) => e.trackKey === 'B0');
+  squat.sets.splice(0, 1, ...slot.warmups.map((w) => nset('warmup', (workingKg * w.loadPct) / 100, null, [w.reps, w.reps])));
+  return plan;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The catalog and database DESIGN.md 4.13 gives `reconcile` (test/fixtures/engine/reconcile-catalog.json), and the
+// shipped taxonomy: the split rule of [SYN 2.4] step 4 snaps a member's rest into its class's range, and C16's one
+// class rule reads an entry's pattern kind from the taxonomy (4.13's ctx names no taxonomy: a design gap these tests
+// read as the taxonomy travelling with the database, as it does for every other module that classes a rest).
+
+const RAW_CATALOG = readRepoJson('test', 'fixtures', 'engine', 'reconcile-catalog.json');
+
+/** The custom templates of the toy catalog that the toy database does not hold (exercises outside the database). */
+export const CUSTOM_TEMPLATE = 'CUSTOM-PRESS-1';
+export const CUSTOM_TEMPLATE_2 = 'CUSTOM-ROW-2';
+
+/** A Catalog (DESIGN.md section 4 shared types): `{fetchedAt, templates}`, the templates sorted by id. */
+export function toyCatalog() {
+  const { fetchedAt, templates } = structuredClone(RAW_CATALOG.catalog);
+  return { fetchedAt, templates: templates.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) };
+}
+
+/** A Database (DESIGN.md section 4 shared types) of the toy entries. */
+export function toyDb() {
+  const raw = structuredClone(RAW_CATALOG.db);
+  const entries = new Map();
+  const byTemplate = new Map();
+  for (const entry of raw.entries) {
+    entries.set(entry.id, entry);
+    byTemplate.set(entry.hevy.templateId, entry.id);
+  }
+  return { version: raw.version, hash: contentHash(raw.entries), taxonomyVersion: raw.taxonomyVersion, entries, byTemplate, slices: [] };
+}
+
+export const TAXONOMY = loadTaxonomy({ root: ROOT });
+
+/** DESIGN.md 4.13's reconcile ctx `{runId, rules, versions, catalog, db}` plus the taxonomy (see above). */
 export function reconcileCtx(plan, extra = {}) {
-  return { runId: 'run-0007', rules: R, versions: versionsOf(plan), ...extra };
+  return { runId: 'run-0007', rules: R, versions: versionsOf(plan), catalog: toyCatalog(), db: toyDb(), taxonomy: TAXONOMY, ...extra };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Answers (DESIGN.md 5.4 `answers/1`, reconciliation answers under `reconcile`).
+
+export function answersFor(plan, report, reconcileAnswers = {}, extra = {}) {
+  return {
+    schema: 'answers/1',
+    planId: plan.planId,
+    runId: report.runId,
+    reconcile: reconcileAnswers,
+    freeText: {},
+    checkin: {},
+    profileChanges: {},
+    decisions: {},
+    answers: {},
+    requests: [],
+    ...extra,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// schemas/plan.schema.json, part by part (the builders' `profile` is the minimal `{schema, planName}`, which
+// profile.schema.json, a file of its own, does not accept).
+
+const PLAN_SCHEMA = readRepoJson('schemas', 'plan.schema.json');
+const PLAN_PARTS = ['header', 'versions', 'prescription', 'hevy', 'notes', 'runtime', 'validation'];
+
+/** The schema problems of a plan's parts, each `{part, path, message}`; empty when it conforms. */
+export function planProblems(plan) {
+  return PLAN_PARTS.flatMap((part) =>
+    validateJson({ $defs: PLAN_SCHEMA.$defs, ...PLAN_SCHEMA.properties[part] }, plan[part]).map((problem) => ({ part, ...problem })),
+  );
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1030,13 +1154,19 @@ export function assertAskable(q) {
   assert.equal(q.recommended, q.options[0].id, 'the recommended option comes first');
 }
 
+/**
+ * The asking order of DESIGN.md 5.3 (`QUESTION_ORDER`, 4.13): [SYN 2.3.10]'s order with 5.3's two added kinds,
+ * `baseline` after `deleted` and `set-type` after `removal`; `injury-check` is asked with `validator`.
+ */
 export const QUESTION_ORDER = Object.freeze([
   'pending',
   'deleted',
+  'baseline',
   'folder',
   'validator',
   'stale',
   'removal',
+  'set-type',
   'value',
   'range-cleared',
   'note-line',
@@ -1044,6 +1174,26 @@ export const QUESTION_ORDER = Object.freeze([
   'note-safety',
   'session-note',
 ]);
+
+/** A question kind's place in QUESTION_ORDER (`injury-check` shares `validator`'s); -1 for a kind 5.3 does not list. */
+export function questionRank(kind) {
+  return QUESTION_ORDER.indexOf(kind === 'injury-check' ? 'validator' : kind);
+}
+
+/**
+ * [SYN 2.3.10]'s question id, computed from the design (DESIGN.md 4.13 `questionId`): `"q-"` plus the first 12 hex
+ * digits of the SHA-256 of the canonical `{kind, routineId, itemKeys, hash}`, `hash` the SHA-256 of the canonical
+ * `current` (Hevy's routine `C`), or null without one.
+ */
+export function designQuestionId({ kind, routineId, itemKeys, current = null }) {
+  const hash = current === null ? null : sha256Hex(canonicalJson(current));
+  return `q-${sha256Hex(canonicalJson({ kind, routineId, itemKeys, hash })).slice(0, 12)}`;
+}
+
+/** A finding's `code + ":" + canonical(scope)` string, the `itemKeys` of a question no diff item raised ([SYN 2.3.10]). */
+export function findingKey(finding) {
+  return `${finding.code}:${canonicalJson(finding.scope)}`;
+}
 
 /** A spy for the injected `decide` (DESIGN.md 4.13 `repairs`), answering from a function of the call. */
 export function decideSpy(answer) {

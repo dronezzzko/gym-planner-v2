@@ -36,6 +36,8 @@ import { JOURNAL_FILE, planDirOf, planFileLabel } from './versions.mjs';
  * @property {EntryStatus} status
  * @property {string | null} sentAt when the request was sent (an entry with `sentAt` and no outcome may have
  *   reached Hevy)
+ * @property {boolean} [answered] Hevy answered the request with a 2xx, so the object exists: a POST whose id is still
+ *   unknown is looked up, never sent again, and a lookup that misses it leaves it `unknown` (DESIGN.md 7.5 step 5)
  * @property {string | number | null} newId the id Hevy returned (folder, routine or template)
  * @property {object | null} readBack the canonical read-back, with `trackKeys`
  * @property {string[]} fields the read-back fields that differed (mismatch, unknown)
@@ -50,6 +52,9 @@ import { JOURNAL_FILE, planDirOf, planFileLabel } from './versions.mjs';
  * @property {number} toVersion
  * @property {string} startedAt
  * @property {object} staged the next plan file as the preview staged it
+ * @property {string} [committedHash] the content hash of the plan the commit writes when it differs from the staged
+ *   one (the routines left unwritten took the form of [SYN 2.7]), recorded before `plan.json` is replaced, so a resume
+ *   after a crash between that replace and the journal's deletion recognises the committed head
  * @property {JournalEntry[]} entries
  * @typedef {{index: number, op: string, kind: string, session: string | null, routineId: string | null,
  *   status: EntryStatus | 'deleted', previous: EntryStatus, id: string | number | null, fields: string[],
@@ -149,7 +154,7 @@ export function journalSummary(planId, journal) {
     return { runId: null, written: 0, remaining: 0, command: null, damaged: true, file: planFileLabel(planId, JOURNAL_FILE) };
   }
   const entries = Array.isArray(journal.entries) ? journal.entries : [];
-  const written = entries.filter((e) => WRITTEN_STATUSES.includes(e?.status)).length;
+  const written = entries.filter((e) => WRITTEN_STATUSES.includes(e?.status) || e?.answered === true).length;
   const remaining = entries.filter((e) => !FINAL_STATUSES.includes(e?.status)).length;
   const command =
     typeof journal.runId === 'string' && typeof journal.token === 'string'
@@ -175,11 +180,12 @@ export function applyCommand(planId, runId, token) {
  * by its folder, exact title and a `created_at` after `sentAt`, H-RT-3; a folder by exact title and `created_at`; a
  * custom template by exact title among the custom templates). The result `X` is then `written` when the write's
  * desired form matches it (and, for a PUT, its `updated_at` moved past the pre-write one), `not-written` when it is
- * still the pre-write state (`preUpdatedAt` and `preHash`, or no object for a POST), `deleted` for a routine Hevy no
- * longer has, else `unknown`, which is never resolved silently. An entry already `written` (Hevy answered 2xx, or an
- * earlier read showed the write) stays `written` with its read-back and the fields that differ from what was sent:
- * the write happened, so the read-back is its baseline [SYN 2.6]. Entries already verified, mismatched, skipped or
- * refused are not read.
+ * still the pre-write state (`preUpdatedAt` and `preHash`, or no object for a POST Hevy never answered), `deleted` for
+ * a routine Hevy no longer has, else `unknown`, which is never resolved silently. An entry already `written` (Hevy
+ * answered 2xx, or an earlier read showed the write) stays `written` with its read-back and the fields that differ
+ * from what was sent: the write happened, so the read-back is its baseline [SYN 2.6]. So does a POST Hevy answered
+ * without an id (`answered`) that the lookup finds; one the lookup misses stays `unknown`, never `not-written`, so it is
+ * never sent again (DESIGN.md 7.5 step 5). Entries already verified, mismatched, skipped or refused are not read.
  * @param {import('../hevy/client.mjs').HevyClient} client
  * @param {Journal} journal
  * @returns {Promise<RecoveryReport>}
@@ -237,10 +243,9 @@ export async function classifyEntry(client, entry, journal) {
     if (read?.status === 'deleted') return { ...none, id: routineId, status: 'deleted' };
     raw = read?.routine ?? null;
   } else {
-    if (entry.sentAt === null || entry.sentAt === undefined) return { ...none, status: 'not-written' };
+    if (neverSent(entry)) return { ...none, status: 'not-written' };
     const hits = await findRoutines(client, entry, journal);
-    if (hits === null || hits.length > 1) return { ...none, status: 'unknown', fields: hits === null ? ['lookup'] : ['ambiguous'] };
-    if (hits.length === 0) return { ...none, status: 'not-written' };
+    if (hits === null || hits.length !== 1) return missed(entry, hits, none);
     raw = hits[0];
   }
   if (!isObject(raw)) return { ...none, id: routineId, status: entry.status === 'written' ? 'written' : 'unknown' };
@@ -251,7 +256,7 @@ export async function classifyEntry(client, entry, journal) {
   const moved = !isPut(entry) || later(X.updatedAt, entry.preUpdatedAt);
   const fields = diffs.map((d) => d.path);
   if (!moved) fields.push('updated_at');
-  if (entry.status === 'written') return { id, fields, readBack: X, status: 'written' };
+  if (entry.status === 'written' || entry.answered === true) return { id, fields, readBack: X, status: 'written' };
   if (isPut(entry) && preState(entry, X)) return { id, fields: [], readBack: X, status: 'not-written' };
   if (fields.length === 0) return { id, fields: [], readBack: X, status: 'written' };
   return { id, fields, readBack: X, status: 'unknown' };
@@ -269,7 +274,7 @@ export function preState(entry, X) {
 }
 
 /**
- * The routines of the plan's folder created by a POST entry's request: exact title, the folder the body names, and a
+ * The routines a POST entry's request may have created: exact title, the folder the request was sent with, and a
  * `created_at` no earlier than `sentAt` less the timestamp skew margin. Null when the list could not be read whole.
  * @param {import('../hevy/client.mjs').HevyClient} client
  * @param {JournalEntry} entry
@@ -280,23 +285,47 @@ export async function findRoutines(client, entry, journal) {
   const listed = await client.listAll('routines');
   if (!isObject(listed) || listed.complete !== true || !Array.isArray(listed.items)) return null;
   const want = canonRoutine(entry.body ?? {});
-  const folderId = want.folderId ?? folderOfJournal(journal);
+  const folderId = sentFolderOf(entry, want, journal);
   const since = parseInstant(entry.sentAt) - SKEW_MS;
   return listed.items.filter((r) => {
     if (!isObject(r)) return false;
     const c = canonRoutine(r);
     const created = parseInstant(r.created_at);
-    return c.title === want.title && (folderId === null || c.folderId === folderId) && (!Number.isFinite(since) || !Number.isFinite(created) || created >= since);
+    return c.title === want.title && (folderId === undefined || c.folderId === folderId) && (!Number.isFinite(since) || !Number.isFinite(created) || created >= since);
   });
+}
+
+// The folder a routine POST was sent with: its body's `folder_id`, since `apply` writes a folder fill into the body
+// before it records `sentAt`, and null there is Hevy's default folder, My Routines (H-RT-1; a recreation answered "Use My
+// Routines", DESIGN.md 7.4). Only a body whose folder fill is still to be made, which was never sent, takes the plan's
+// folder from the journal; undefined (no folder known) matches every folder.
+function sentFolderOf(entry, want, journal) {
+  const routine = isObject(entry.body?.routine) ? entry.body.routine : null;
+  const unfilled = entry.fill?.folder === true && want.folderId === null;
+  if (routine !== null && Object.hasOwn(routine, 'folder_id') && !unfilled) return want.folderId;
+  return folderOfJournal(journal) ?? undefined;
 }
 
 async function classifyFolder(client, entry, none) {
   if (entry.newId !== null && entry.newId !== undefined) return { ...none, id: entry.newId, status: 'written' };
-  if (entry.sentAt === null || entry.sentAt === undefined) return { ...none, status: 'not-written' };
+  if (neverSent(entry)) return { ...none, status: 'not-written' };
   const hits = await findFolders(client, entry);
-  if (hits === null || hits.length > 1) return { ...none, status: 'unknown', fields: hits === null ? ['lookup'] : ['ambiguous'] };
-  if (hits.length === 0) return { ...none, status: 'not-written' };
+  if (hits === null || hits.length !== 1) return missed(entry, hits, none);
   return { ...none, id: hits[0].id, status: 'written' };
+}
+
+// A POST that was never sent, and Hevy never answered, wrote nothing.
+function neverSent(entry) {
+  return entry.answered !== true && (entry.sentAt === null || entry.sentAt === undefined);
+}
+
+// The outcome of a POST lookup without exactly one hit: no hit means nothing was written, unless Hevy answered the
+// POST with a 2xx (`answered`), whose object exists although the lookup missed it, so the entry stays `unknown` with
+// its id missing and is never sent again (DESIGN.md 7.5 step 5).
+function missed(entry, hits, none) {
+  if (hits === null) return { ...none, status: 'unknown', fields: ['lookup'] };
+  if (hits.length > 1) return { ...none, status: 'unknown', fields: ['ambiguous'] };
+  return entry.answered === true ? { ...none, status: 'unknown', fields: ['id'] } : { ...none, status: 'not-written' };
 }
 
 /**
@@ -319,10 +348,9 @@ export async function findFolders(client, entry) {
 
 async function classifyTemplate(client, entry, none) {
   if (entry.newId !== null && entry.newId !== undefined) return { ...none, id: entry.newId, status: 'written' };
-  if (entry.sentAt === null || entry.sentAt === undefined) return { ...none, status: 'not-written' };
+  if (neverSent(entry)) return { ...none, status: 'not-written' };
   const hits = await findCustomTemplates(client, entry);
-  if (hits === null || hits.length > 1) return { ...none, status: 'unknown', fields: hits === null ? ['lookup'] : ['ambiguous'] };
-  if (hits.length === 0) return { ...none, status: 'not-written' };
+  if (hits === null || hits.length !== 1) return missed(entry, hits, none);
   return { ...none, id: hits[0].id, status: 'written' };
 }
 

@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 
 import { contentHash } from '../../engine/util/canonical.mjs';
 import {
-  GRID, R, api, clone, deepFreeze, makePlan, makeRules, makeSession, makeSlot, makeTrack, runRecalc,
+  GRID, R, api, clone, commit, deepFreeze, makePlan, makeRules, makeSession, makeSlot, makeTrack, runRecalc,
 } from './progress-harness.test.mjs';
 
 function easyWeek(spec = {}) {
@@ -159,7 +159,7 @@ describe('E10 through recalculate: the reversal restores the pre-overlay prescri
 
   test('the first run after it expires (7 days, nothing new) reverses it: sessions, rx and rendered prescription hash equal to the pre-overlay head', () => {
     const { head, applied } = easyWeekApplied();
-    const reversed = runRecalc({ plan: applied.plan, exposures: [], runAt: '2026-12-02T09:00:00Z' });
+    const reversed = runRecalc({ plan: commit(applied), exposures: [], runAt: '2026-12-02T09:00:00Z' });
     assert.ok(reversed.changelog.some((c) => c.kind === 'OVERLAY_REVERSED' && c.auto === true));
     assert.deepEqual(reversed.plan.prescription.overlays, {});
     assert.deepEqual(reversed.plan.prescription.sessions, head.prescription.sessions);

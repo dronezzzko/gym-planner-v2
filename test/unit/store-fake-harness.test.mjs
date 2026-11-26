@@ -11,14 +11,17 @@
 // input, not an expected value: every expectation in the test files comes from the design.
 //
 // Readings of points the design leaves open (each is listed in the package's test report):
-// - A preview's run folder (DESIGN.md section 3, 4.17: `runs/<run-id>/preview.json`) is staged with
-//   engine/store/writeplan.mjs's `stageRun`, the preview's own staging step, which DESIGN.md 4.14 does not list. The
-//   CLI previews (S4-16) do not exist yet.
+// - A preview's run folder (DESIGN.md section 3, 4.17 `RunFolder`: `runs/<run-id>/preview.json`) is staged with
+//   `stageRun` (4.14), as every preview stages it; the CLI previews (S4-16) are not used. stageRun's input names
+//   that 4.14 does not spell (`sessions` for the note step's output per session, `reads` for the routines a preview
+//   read, `userOwned`, `written`, `draftLoads`, `folderClash`) are the fields of the run record they fill (4.17).
+// - A build preview records the draft's per-slot week-one note instructions (`draftLoads`, 4.12, 4.17): the toy
+//   draft's `draft.loads`.
 // - applyRun loads the current inputs from the state folders (DESIGN.md 4.14); unit tests may not read the real
-//   database, so the toy inputs are given as `ctx.inputs` (the implementation's ApplyContext field for them).
+//   database, so the toy inputs are given as `ctx.inputs` (4.14's `inputs`).
 // - DESIGN.md 7.5 step 1 lets only `apply` build a write-enabled client, after verifyRun: the client is given as a
-//   factory `({allowWrites}) => HevyClient` (the implementation's ApplyContext form of `client`), and every call is
-//   recorded so a test can check that no write-enabled client exists before the token was accepted.
+//   factory `({allowWrites}) => HevyClient` (4.14's form of `client`), and every call is recorded so a test can check
+//   that no write-enabled client exists before the token was accepted.
 // - The client's 30-second timeout (DESIGN.md 7.3) is shortened by a fetch wrapper for the one request a fault holds
 //   open ("timeout", "applyThenTimeout" faults of 12.1), and the client's clock is virtual: its sleeps advance it, so
 //   the 250 ms gaps and the read retries cost no real time.
@@ -246,6 +249,12 @@ export function buildSessions(mode = 'hevy') {
   return out;
 }
 
+/** The draft's per-slot week-one note instructions (`draft.loads`), which a build preview records (DESIGN.md 4.12, 4.17). */
+export function buildDraftLoads(mode = 'hevy') {
+  if (!DRAFTS.has(mode)) DRAFTS.set(mode, draftOf(mode));
+  return structuredClone(DRAFTS.get(mode).draft.draft.loads ?? []);
+}
+
 /** The validator context `apply` re-checks a staged version with (DESIGN.md 4.12, 4.14): recalc mode for a version 2+. */
 export function validationContext(plan, head, mode = 'recalc', over = {}) {
   const ctx = { profile: plan.profile, db: DB, rules: RULES, taxonomy: TAXONOMY, resolution: RESOLUTION, phrasebook: null, mode, runAt: plan.header.createdAt, links: structuredClone(LINKS) };
@@ -382,7 +391,7 @@ export async function world(t, label, { seed = 'empty', variants, start = PREVIE
   /** The build preview of version 1 (DESIGN.md 5.2 `plan-preview`). */
   w.stageBuild = (runId = 'run-0001', over = {}) => {
     const mode = over.mode ?? 'hevy';
-    return w.stage({ runId, source: 'build', kind: 'create', head: null, staged: buildVersion(mode), sessions: buildSessions(mode), ...over });
+    return w.stage({ runId, source: 'build', kind: 'create', head: null, staged: buildVersion(mode), sessions: buildSessions(mode), draftLoads: buildDraftLoads(mode), ...over });
   };
   /** applyRun with the world's client factory, clock and toy inputs. */
   w.apply = (over = {}) =>
@@ -481,6 +490,78 @@ export function calibrated(head, trackId = loadedTrack(head).trackId) {
   return nextVersion(head, (n) => {
     n.prescription.tracks[trackId].rx.load = load;
   }, [item('CALIBRATED', [`/tracks/${trackId}/rx`], { trackId, slots: track.slots })]);
+}
+
+/** The routine id of each session of `plan`. */
+export function idsOf(plan) {
+  return Object.fromEntries(plan.prescription.sessions.map((s) => [s.key, plan.hevy.bindings[s.key]?.routineId ?? null]));
+}
+
+/** `runtime.sync.pendingWrites` of a committed plan, sorted; absent means empty ([SYN] 2.7, plan.schema.json). */
+export function pendingOf(plan) {
+  return [...(plan?.runtime?.sync?.pendingWrites ?? [])].sort();
+}
+
+export const WORKOUT_AT = '2026-11-23T18:00:00.000Z';
+
+/**
+ * A next version of `head` whose run (`runId`, from the head's runCounter) decided each of `trackIds` ([PRO] 2.16 step
+ * 6, 4.2; DESIGN.md 6c `runtime.decisions` and `exposures`): one workout's exposure on every slot of the track,
+ * consumed by the decision `<runId>/<trackId>`, whose `stateBefore` is the head's track and whose `stateAfter` is the
+ * track with a first working load (grid base plus four steps, or the fifth load of a list grid), with a CALIBRATED
+ * item. The track's sessions each get a label PUT, as in every `prescription` version. Set-up input, as a
+ * recalculation would hand it to its preview.
+ */
+export function decidedVersion(head, trackIds) {
+  const runId = `run-${String(head.runtime.runCounter + 1).padStart(4, '0')}`;
+  const after = {};
+  const decisions = {};
+  const exposures = {};
+  const items = [];
+  trackIds.forEach((trackId, i) => {
+    const before = head.prescription.tracks[trackId];
+    const track = structuredClone(before);
+    track.rx.load = before.grid.kind === 'linear' ? before.grid.base + 4 * before.grid.step : before.grid.loads[4];
+    track.state = 'PROGRESSING';
+    track.stateSince = head.header.version + 1;
+    track.lastExposureAt = WORKOUT_AT;
+    after[trackId] = track;
+    const decisionId = `${runId}/${trackId}`;
+    for (const slot of before.slots) {
+      exposures[`w-0001@${slot}`] = {
+        workoutId: 'w-0001',
+        slotKey: slot,
+        trackId,
+        matchedBy: 'routine',
+        startTime: WORKOUT_AT,
+        sets: [{ type: 'normal', weightKg: track.rx.load / 100, reps: 8, rpe: null }],
+        extras: [],
+        droppedSets: 0,
+        possiblePlaceholder: false,
+        decisionId,
+      };
+    }
+    decisions[decisionId] = {
+      trackId,
+      runId,
+      source: 'rule',
+      rulesVersion: RULES.version,
+      engineVersion: '1.0.0',
+      context: {},
+      stateBefore: structuredClone(before),
+      basis: before.slots.map((slot) => `w-0001@${slot}`),
+      outcome: { kind: 'CALIBRATED', load: track.rx.load },
+      stateAfter: structuredClone(track),
+      reason: { code: 'CALIBRATED', params: {} },
+      repairs: [],
+    };
+    items.push({ ...item('CALIBRATED', [`/tracks/${trackId}`], { trackId, slots: before.slots }, i + 1), auto: true, rule: 'progression.calibration' });
+  });
+  return nextVersion(head, (n) => {
+    Object.assign(n.prescription.tracks, structuredClone(after));
+    Object.assign(n.runtime.decisions, structuredClone(decisions));
+    Object.assign(n.runtime.exposures, structuredClone(exposures));
+  }, items);
 }
 
 /** The sessions whose slots use `trackId`, in session order. */

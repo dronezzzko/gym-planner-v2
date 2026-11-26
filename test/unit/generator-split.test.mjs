@@ -1,8 +1,9 @@
 // The split G2 (generator.md 2.3, 6.3, test list items 3 and 47; DESIGN.md 8.8 and 8.15; REQUIREMENTS R-07-048,
 // R-07-054): every plan type for 1 to 7 days, reliable and unreliable, read through generatePlan's split and sessions,
 // with the DAYS_CAPPED and SPLIT_DOES_NOT_FIT findings, routine titles, custom layouts, the frequency findings a split
-// causes, and the session kinds' muscle lists read from the rules file (a PULL session takes trapezius and forearm
-// work, which no other kind of a push/pull/legs week allows).
+// causes (FREQUENCY_ONCE's "may train" count of 2.11 and C9), MUSCLE_ZERO beside MUSCLE_NOT_SCHEDULED (C7), and the
+// session kinds' muscle lists read from the rules file (a PULL session takes trapezius and forearm work, which no other
+// kind of a push/pull/legs week allows).
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +11,7 @@ import assert from 'node:assert/strict';
 import {
   FIXTURE_ENTRIES,
   RULES,
+  accepted,
   entryOf,
   expectInputInvalid,
   findingsOf,
@@ -156,6 +158,38 @@ describe('custom layouts (generator.md 2.3, DESIGN.md 6c customSessions)', () =>
     assert.deepEqual(unscheduled.map((f) => scopeOf(f).muscle).sort(), ['calves', 'glutes', 'hamstrings', 'quads']);
     for (const f of unscheduled) assert.equal(f.severity, 'decision');
     assert.equal(plan.status, 'needsDecision');
+  });
+
+  test('each unscheduled muscle that nothing else trains stays at zero: MUSCLE_ZERO (block) beside its MUSCLE_NOT_SCHEDULED, which no acceptance relaxes (DESIGN.md C7; 2.11)', () => {
+    const o = { level: 'intermediate', days: 2, planType: 'custom', customSessions: [{ kind: 'U' }, { kind: 'U' }], cap: 60 };
+    const lower = ['calves', 'glutes', 'hamstrings', 'quads'];
+    const plan = generate(o).plan;
+    const zero = findingsOf(plan, 'MUSCLE_ZERO');
+    assert.deepEqual(zero.map((f) => scopeOf(f).muscle).sort(), lower);
+    for (const f of zero) {
+      assert.equal(f.severity, 'block');
+      assert.equal(f.accepted, false);
+    }
+    const accepting = lower.flatMap((m) => [accepted('MUSCLE_NOT_SCHEDULED', { muscle: m }), accepted('MUSCLE_ZERO', { muscle: m })]);
+    const still = generate({ ...o, acceptedDecisions: accepting }).plan;
+    for (const m of lower) assert.equal(findingsWith(still, 'MUSCLE_NOT_SCHEDULED', { muscle: m })[0]?.accepted, true, m);
+    assert.deepEqual(findingsOf(still, 'MUSCLE_ZERO').map((f) => [scopeOf(f).muscle, f.accepted]).sort(), lower.map((m) => [m, false]));
+    assert.equal(still.status, 'needsDecision', 'accepting MUSCLE_NOT_SCHEDULED alone never makes such a plan savable');
+    const excluded = generate({ ...o, excludedMuscles: lower }).plan;
+    assert.equal(findingsOf(excluded, 'MUSCLE_ZERO').length, 0, 'excluding the muscles (the user confirms) removes both findings');
+    assert.equal(findingsOf(excluded, 'MUSCLE_NOT_SCHEDULED').length, 0);
+  });
+
+  test('FREQUENCY_ONCE counts only the sessions where a pool entry with the muscle as primary is eligible: a trade-off when a listed muscle has one such session (2.11, C9)', () => {
+    // Two custom sessions both list lats, but the only lats entries left, the cable row and the dumbbell row, also have
+    // upper back as a primary, which the second session does not allow (2.3: eligible only when every primary is
+    // allowed). Lats may therefore be trained in one session, so training them once is the split's trade-off.
+    const db = makeDb(FIXTURE_ENTRIES.filter((e) => ['cs_row_db', 'cable_row', 'db_row', 'bench_db'].includes(e.id)));
+    const { plan } = generate({ level: 'intermediate', days: 2, planType: 'custom', customSessions: [{ muscles: ['lats', 'upper_back'] }, { muscles: ['lats', 'chest'] }], cap: 60 }, { db });
+    const lats = findingsWith(plan, 'FREQUENCY_ONCE', { muscle: 'lats' });
+    assert.equal(lats.length, 1, 'lats are trained in one session only');
+    assert.equal(lats[0].severity, 'tradeoff');
+    for (const x of plan.sessions[1].exercises) assert.ok(!entryOf(x.entryId, db).muscles.primary.includes('upper_back'), `${x.entryId} in the second session`);
   });
 
   test('a session given as a muscle list holds only entries whose primary muscles it lists', () => {

@@ -297,8 +297,9 @@ week). An entry is eligible in a session when all its primary muscles are allowe
    catalog, exclusions: the user chooses), with `reason` `injury` or `no_exercise`.
 6. **Rotation needs.** Every anchor starts at its initial sets (G5). For each planned muscle `m` (2.1) that is not
    excluded or excused: `T` = sessions where `m` is trained, `D` = sessions with an exercise that has `m` as primary,
-   `E` = sessions whose kind allows `m` and offers at least one candidate for it. `E` empty: `MUSCLE_NOT_SCHEDULED`
-   (decision; custom layouts). Then
+   `E` = sessions whose kind allows `m` and offers at least one candidate for it. `E` empty and `m` untrained in every
+   session: `MUSCLE_NOT_SCHEDULED` (decision; custom layouts); `E` leaves out entries already in a session, so a muscle
+   that its anchor trains in every session (a bodyweight push-up's chest) is not reported (`DESIGN.md` 16.4 #24). Then
    - `need = (S == 1 ? 1 : S − 1)` for full-body plans, else 1; with 2 or more days, `need = max(need, min(2, |E|))`;
      `need = min(need, |E|)`. A **full-body plan** is one whose every session has kind FB: `full_body`, `balanced`
      whenever its split is all FB (every unreliable schedule, and 1 to 3 reliable days), and `custom` with only FB
@@ -404,10 +405,12 @@ only up to that limit.
 | `double` or `duration`, trunk | 10-15, or 30-45 s | beginner 2-3, others 1-2 | 60 / 60 |
 | `carry` | a distance (`short_distance_weight`) or duration (`weight_duration`) per set, starting at half the entry's database cap rounded down to `progression.carry`'s step; no reps and no RIR | — | 90 / 60 |
 
-- **Rest class** (the validator's C16 checks straight-set rests against `rest.ranges` by class, `DESIGN.md` 6b): the
-  `strengthMain` category rests in `heavyStrength` [180, 300], `compound` in `compound` [120, 180], and `isolation`,
-  `small`, `trunk` and every `carry` in `isolation` [60, 120], so every default and low rest above lies in its class's
-  range.
+- **Rest class** (the validator's C16 checks straight-set rests against `rest.ranges` by class, read from the plan
+  file by one rule, `DESIGN.md` 6b and C16): `strengthMain` on a `top_backoff` or `linear` track rests in
+  `heavyStrength` [180, 300], on a `double` track in `compound` [120, 180] (the plan file records no lock, and its
+  180 s lies in both), `compound` in `compound`, and `isolation`, `small`, `trunk` and every `carry` in `isolation`
+  [60, 120], so every default and low rest above lies in its class's range (the rules loader checks this, `DESIGN.md`
+  4.8).
 - The progression module creates its tracks from these prescriptions unchanged (its T1). A database entry's per-goal
   defaults (§5 "default rep ranges, effort target and rest by goal") may narrow a range or tighten an effort target but
   never leave the rules limits (strength 1-6, compounds at most 15, nothing above 30, R-06-019).
@@ -483,13 +486,17 @@ For each mode, on a fresh copy of the structure:
    lift above 2 (`MAIN_SETS_REDUCED`, tradeoff: §6's "fewer sets"); else drop one rotation or flex exercise, choosing
    by (reason: volume and count 0, focus 1, frequency 2, coverage 3, neglected 4; then the largest time saving; then the
    latest created), never one whose removal would leave a major muscle at zero (`COUNT_REDUCED`, decision: "fewer
-   exercises"); else `CAP_TOO_SHORT` (decision; the plan is infeasible at this cap).
+   exercises"); else `CAP_TOO_SHORT` (decision; the plan is infeasible at this cap). A session it cannot make fit is
+   restored to its structure (its drops and main-set cuts undone) and reports `CAP_TOO_SHORT {session}` for that
+   session alone, so a hopeless session's drops never thin the other sessions or the cap options.
 3. **Water-filling.** Levels in order: **L0** every planned major muscle to its floor; **LB** balance repair; **L1**
    focus muscles to their target; **L2** every muscle to its target. A level repeats passes until one makes no
    progress; a pass visits muscles focus first, then in the rules file's priority order, and gives each muscle below
    the level's goal one action:
    - **Grow:** add one set to the candidate with the smallest key `[primary ? 0 : 1, the muscle's half-sets in that
-     session, the exercise's sets, session index, position]` among exercises that train the muscle (directly first;
+     session, the exercise's sets, session index, position]` (`position` here and in LB is the exercise's place in its
+     session's order-key order, 2.10's key, which no set count changes, not creation order) among exercises that train
+     the muscle (directly first;
      indirect growth is allowed: rows do train biceps). A candidate is refused for `sets` (fixed, or at the maximum),
      `ceiling` (any banded muscle of the exercise would pass its ceiling), `session_cap` (a primary muscle would exceed
      `sessionDirectCap`: 6, 10 or 10 direct sets per session), `time` (the session would no longer fit) or, in L1 and L2
@@ -500,8 +507,11 @@ For each mode, on a fresh copy of the structure:
      least of the muscle, then the fewest exercises, then index. It must pass the **admission test**, which every
      exercise added after the structure passes (focus room, open, top-up): every banded muscle it trains stays within
      its ceiling, none of its primary muscles exceeds `sessionDirectCap` in that session, and the session still fits.
-   - Otherwise the muscle is **stuck**, and the refusal reasons give the `cause`, the first in the order `time`,
-     `balance`, `ceiling`, `session_cap`, `sets` (`no_exercise` when nothing trains it). `session_cap` is the cause of a
+     Open, focus room and top-up add the selection key's top candidate and apply the admission test to it; on refusal
+     Open tries the next session in its preference order and the top-up the next muscle, never a lower candidate.
+   - Otherwise the muscle is **stuck**: each of its candidates records its first failing guard, checked in the order
+     `sets`, `ceiling`, `session_cap`, `time`, `balance`, and the muscle's `cause` is the first of `time`, `balance`,
+     `ceiling`, `session_cap`, `sets` among them (`no_exercise` when nothing trains it). `session_cap` is the cause of a
      muscle whose sessions are all at `sessionDirectCap` and that no other session can open for, such as a beginner's
      mass target of 8 sets on a muscle trained once a week (cap 6): more training days, not more time, would raise it.
    **LB:** while a T9 check fails and is steerable, add one set to an exercise of its deficient side (the side with
@@ -515,12 +525,17 @@ For each mode, on a fresh copy of the structure:
    `COUNT_REDUCED` (decision, cause `limits`, or `no_exercise` when there is no candidate). The top-up does not apply
    the balance guard: the agreed count is a stated preference, which §1 ranks above balance, and any imbalance it
    leaves is reported. The fill then runs again without opening.
-5. **Score** the mode by `[infeasible, decisions, half-sets below floors, half-sets below targets]`. The first mode
-   with no decision and no floor shortfall wins at once (supersets only "when time is short", §6); otherwise the lowest
-   score wins, ties to the earlier mode.
+5. **Score** the mode by `[infeasible, decisions, half-sets below floors, half-sets below targets]`, where `decisions`
+   counts only decisions a time mode can change, leaving out `SPLIT_DOES_NOT_FIT`, `PATTERN_WAIVED`, `MUST_INCLUDE_*`,
+   `FOCUS_UNAVAILABLE`, `MUSCLE_NOT_SCHEDULED`, `COUNT_TOO_SMALL` and a balance failure whose deficient side has no pool
+   entry, so such a decision never stops a mode from winning at once. The first mode with no decision and no floor
+   shortfall wins at once (supersets only "when time is short", §6); otherwise the lowest score wins, ties to the
+   earlier mode.
 
 **Relax** (on the chosen plan): unpair supersets, smallest saving first, while the session still fits; then restore
-default rest, largest restoration first, while it fits. No superset or short rest survives that the cap does not need.
+default rests in order of (default − current rest) × (sets − 1), largest first, ties by creation order, each kept
+only while the session still fits. No superset or short rest survives that the cap does not need. These readings of 2.4
+step 6 and of this section reproduce 6.10, 6.11 and 6.16 (`DESIGN.md` 16.4 #24).
 
 ### 2.10 G7: order and layout
 
@@ -555,7 +570,7 @@ warm-ups.
 | `VOLUME_BELOW_FLOOR` | decision | a planned major muscle below its floor; carries `cause` (`time`, `balance`, `ceiling`, `session_cap`, `sets` or `no_exercise`, 2.9) |
 | `VOLUME_ABOVE_CEILING` | decision | a planned major muscle above its ceiling; only the structure or a pinned override can cause it (cause `structure`), since every set and exercise the fill adds is admitted within the ceilings |
 | `VOLUME_BELOW_TARGET` | tradeoff | at least one set below target; carries `cause` (the values of `VOLUME_BELOW_FLOOR`) |
-| `FREQUENCY_ONCE` | tradeoff when fewer than two sessions may train the muscle (the split causes it, §6 "warn"); decision otherwise | trained in fewer than two sessions with two or more days |
+| `FREQUENCY_ONCE` | tradeoff when fewer than `frequency.minSessions` (two) active sessions may train the muscle (the split causes it, §6 "warn"): sessions whose kind allows it (`split.kinds`; a custom session's muscle list) and in which a pool entry with the muscle as a primary is eligible (all its primary muscles allowed there), the count the validator's C9 uses; decision otherwise | trained in fewer than `frequency.minSessions` sessions with two or more days |
 | `COVERAGE_GAP` | decision | full body: a pair of sessions leaves a major muscle untrained |
 | `NEGLECTED_MISSING` | decision | a neglected area, not opted out, has fewer than `neglectedDirectMin` (2) direct sets (T10) |
 | `BALANCE_OUT_OF_TOLERANCE` | decision | a T9 check fails and its deficient side is not restricted; `cause` `no_exercise` when that side has no pool entry, else `limits` |
@@ -563,7 +578,7 @@ warm-ups.
 | `COUNT_TOO_SMALL`, `COUNT_REDUCED`, `CAP_TOO_SHORT` | decision | 2.6, 2.9 |
 | `PATTERN_WAIVED` | decision (full body, slot not injury-restricted) or tradeoff | 2.4 step 5 |
 | `MUST_INCLUDE_UNAVAILABLE` (scope `{entryId}`), `MUST_INCLUDE_NO_SLOT` (`{entryId}`), `MUST_INCLUDE_OVER_COUNT` (`{session}`), `FOCUS_UNAVAILABLE`, `SPLIT_DOES_NOT_FIT`, `MUSCLE_NOT_SCHEDULED` (`{muscle}`) | decision | 2.2 to 2.6 |
-| `MUSCLE_ZERO` | block | a checked major muscle at zero in a skill-edited plan (`plan-evaluate`); the generator's guards never produce it |
+| `MUSCLE_ZERO` | block | a checked major muscle at zero in a skill-edited plan (`plan-evaluate`), or beside `MUSCLE_NOT_SCHEDULED` for a checked major that a custom layout cannot schedule and nothing else trains (the self-check excuses only that pair, and no decision relaxes it, `DESIGN.md` C7); otherwise the generator's guards never produce it |
 | `SUPERSETS_USED`, `REST_SHORTENED`, `MAIN_SETS_REDUCED`, `MUSCLE_EXCUSED`, `FOCUS_LIMITED` | tradeoff | the plan uses them |
 | `CARDIO_LIMITED` | tradeoff | high lower-body cardio capped a muscle's goal-anchor position, so its target is lower than the goal alone would set (2.1 step 3) |
 | `INJURY_MODIFIED`, `DISLIKED_USED`, `LOVED_NOT_USED`, `DAYS_CAPPED`, `AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`, `FREQUENCY_SCHEDULE_ONCE` | info | shown, nothing to decide |

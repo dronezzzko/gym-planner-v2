@@ -1,6 +1,7 @@
 // The candidate pool G1 (generator.md 2.2, 6.2, test list items 2, 31 and 38; DESIGN.md 4.11 buildPool, 8.10, 8.11):
 // first failing reason per entry, cautions and extra reserve on kept entries, excused muscles, restricted and empty
-// balance sides, must-include and must-exclude. Mostly read through generatePlan's `removed` list and its exercises
+// balance sides, must-include and must-exclude, a consented custom exercise (DESIGN.md 4.11 buildPool, C1) and a
+// must-include the database lacks (16.4 #26). Mostly read through generatePlan's `removed` list and its exercises
 // (generator.md 4.2); buildPool is also called directly with the validator's context (its `ctx` is not specified:
 // read as {profile, db, rules, taxonomy, resolution}, what validatePlan holds, since the validator recomputes the pool).
 //
@@ -29,6 +30,7 @@ import {
   poolReasons,
   rangeOf,
   scopeOf,
+  toyEntry,
   weeklyOf,
 } from './generator-harness.test.mjs';
 
@@ -121,6 +123,59 @@ describe('generator.md 6.2: the pool, read through generatePlan', () => {
     assert.deepEqual(paramOf(f[0], 'alternatives'), ['lat_raise_cable', 'lat_raise_db']);
     assert.equal(usedIds(plan).has('ohp_bb'), false);
     assert.equal(plan.status, 'needsDecision');
+  });
+});
+
+describe('a consented custom exercise passes the template test (DESIGN.md 4.11 buildPool, C1)', () => {
+  // A toy unresolved entry (exercise.schema.json hevyUnresolved: no built-in fits, planned under its custom title), a
+  // copy of the dumbbell curl. Its resolution is unavailable not_found when no template of its custom title exists;
+  // with the user's consent (consents.customExercises) apply creates the template, and the slot holds custom:<entryId>
+  // until then. Consent covers only not_found: ambiguous_title, type_mismatch or local-only mode's no_catalog still
+  // remove it (template_unavailable).
+  const custom = toyEntry('curl_db', { id: 'toy_custom_curl', templateId: 'F000000A', title: 'Toy Custom Curl' }, (e) => {
+    e.hevy = { status: 'unresolved', customTitle: 'Toy Custom Curl', type: 'weight_reps', reason: 'synthetic test entry' };
+  });
+  const db = makeDb([...FIXTURE_ENTRIES, custom]);
+  const run = (reason, consented) =>
+    generate(
+      { level: 'beginner', days: 3, cap: 60, mustInclude: ['toy_custom_curl'], customConsents: consented ? ['toy_custom_curl'] : [] },
+      { db, resolution: makeResolution(db, { unavailable: { toy_custom_curl: reason } }) },
+    );
+
+  test('consented and not_found: kept in the pool and planned with the template id custom:toy_custom_curl', () => {
+    const { plan } = run('not_found', true);
+    assert.equal(removedMap(plan).toy_custom_curl, undefined);
+    const x = exercisesOf(plan).find((y) => y.entryId === 'toy_custom_curl');
+    assert.ok(x, 'the must-include is placed');
+    assert.equal(x.templateId, 'custom:toy_custom_curl');
+    assert.equal(x.templateType, 'weight_reps');
+    assert.equal(findingsOf(plan, 'MUST_INCLUDE_UNAVAILABLE').length, 0);
+  });
+
+  test('not consented, or unavailable for another reason: removed as template_unavailable, the must-include reported', () => {
+    for (const [reason, consented] of [['not_found', false], ['ambiguous_title', true], ['type_mismatch', true], ['no_catalog', true]]) {
+      const { plan } = run(reason, consented);
+      assert.equal(removedMap(plan).toy_custom_curl, 'template_unavailable', `${reason}, consent ${consented}`);
+      assert.equal(exercisesOf(plan).some((y) => y.entryId === 'toy_custom_curl'), false, reason);
+      assert.deepEqual(findingsOf(plan, 'MUST_INCLUDE_UNAVAILABLE').map((f) => scopeOf(f)), [{ entryId: 'toy_custom_curl' }], reason);
+    }
+  });
+
+  test('buildPool keeps the consented entry, as the validator recomputes it', () => {
+    const profile = makeProfile({ ...INTERMEDIATE, customConsents: ['toy_custom_curl'] });
+    const out = fn('buildPool')({ profile, db, rules: RULES, taxonomy: TAXONOMY, resolution: makeResolution(db, { unavailable: { toy_custom_curl: 'not_found' } }) });
+    assert.ok(out.pool.some((e) => (typeof e === 'string' ? e : e.id) === 'toy_custom_curl'));
+    assert.equal(out.removed.some((r) => r.entryId === 'toy_custom_curl'), false);
+  });
+});
+
+describe('a must-include the database lacks (DESIGN.md 16.4 #26)', () => {
+  test('MUST_INCLUDE_UNAVAILABLE {entryId} with reason not_in_database; the plan is still built', () => {
+    const { plan } = generate({ ...INTERMEDIATE, mustInclude: ['zz_not_in_the_database'] });
+    const f = findingsOf(plan, 'MUST_INCLUDE_UNAVAILABLE');
+    assert.deepEqual(f.map((x) => [scopeOf(x), x.severity, paramOf(x, 'reason')]), [[{ entryId: 'zz_not_in_the_database' }, 'decision', 'not_in_database']]);
+    assert.equal(plan.status, 'needsDecision');
+    assert.ok(plan.sessions.length === 3 && plan.sessions.every((s) => s.exercises.length > 0));
   });
 });
 
@@ -234,6 +289,8 @@ describe('excused muscles (2.2): a major with no pool entry listing it as primar
     for (const m of excused) {
       assert.equal(findingsWith(plan, 'VOLUME_BELOW_FLOOR', { muscle: m }).length, 0, `${m}: an excused muscle has no floor`);
       assert.equal(findingsWith(plan, 'COVERAGE_GAP', { muscle: m }).length, 0, `${m}: and no coverage demand`);
+      const w = weeklyOf(plan, m);
+      assert.deepEqual([w.class, w.floor, w.target, w.ceiling], ['excused', 0, 0, null], `${m}: DESIGN.md 5.3's excused band`);
     }
   });
 

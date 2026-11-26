@@ -2,9 +2,11 @@
 // plus the checks of the harness's own inputs. The other generator-*.test.mjs files and assemble.test.mjs import it;
 // its own tests register only when node runs this file itself.
 //
-// Sources: DESIGN.md 4.11 (exports), 6a, 6c, 8.12, section 9 (finding scopes); docs/design/generator.md 2.0 to 2.13,
-// 4.1, 4.2, section 6 and Appendix A; docs/design/taxonomy-and-mapping.md T4, T5, T7 to T10. Expected values in the
-// test files come from those documents and from hand calculation, never from running the implementation.
+// Sources: DESIGN.md 4.11 (exports), 5.3 (weekly classes), 6a, 6c (the split rule), 8.12, section 9 (finding scopes;
+// C5, C7, C9, C16's plan-file rest class), 16.4 #24 (the generator's readings of 2.4 step 6 and 2.9);
+// docs/design/generator.md 2.0 to 2.13, 4.1, 4.2, section 6 and Appendix A; docs/design/taxonomy-and-mapping.md T4,
+// T5, T7 to T10. Expected values in the test files come from those documents and from hand calculation, never from
+// running the implementation.
 //
 // Readings of shapes the design leaves open (each listed in the package report):
 // - Which of the seven modules holds an export is not fixed, so the exports of all seven are merged by name.
@@ -367,7 +369,7 @@ export function makeProfile(o = {}) {
     anythingElse: '',
     acceptedDecisions: structuredClone(o.acceptedDecisions ?? []),
     overrides: { ban: [], pin: [], setsDelta: [], forcePair: [], forbidPair: [], ...structuredClone(o.overrides ?? {}) },
-    consents: { customExercises: [] },
+    consents: { customExercises: [...(o.customConsents ?? [])] },
   };
   const derived = expectedFlags(p);
   p.conservative = derived.conservative;
@@ -494,27 +496,87 @@ function workingRanges(x) {
   return Array.from({ length: n }, () => base);
 }
 
-/** generator.md 2.8 applied to a session as the plan prints it (pairs: first member a, last member b, R its rest). */
-export function oracleSessionSec(session, R = RULES, db = DB) {
-  const T = R.get('time.transitionSec');
+/** generator.md 2.8 for one exercise: its transition, warm-up count, the work of each working set and its rest. */
+function timedInfo(x, R, db) {
   const overhead = R.get('time.setOverheadSec');
   const perRep = R.get('time.secPerRep');
   const switchSec = R.get('time.unilateralSwitchSec');
+  const perMetre = R.get('time.carrySecPerMetre');
+  const e = entryOf(x.entryId, db);
+  const sides = e.unilateral ? 2 : 1;
+  const unit = timedUnitOf(x);
+  const works = workingRanges(x).map(([lo, hi]) => {
+    const mid = (lo + hi) / 2;
+    if (unit === 'metres') return mid * perMetre * sides + overhead;
+    if (unit === 'seconds') return mid * sides + overhead;
+    return overhead + perRep * mid * sides + (e.unilateral ? switchSec : 0);
+  });
+  return { transition: R.get('time.transitionSec')[e.setup], warm: warmupCountOf(x), works, rest: x.restSeconds };
+}
+
+/** The rules' rest grid (PLATFORM-FACTS 4.4, rules `rest.grid`) as a sorted list of values. */
+export function restGridOf(R = RULES) {
+  const grid = R.get('rest.grid');
+  const out = new Set();
+  for (const [from, to, step] of grid.segments) {
+    if (step === 0) out.add(from);
+    else for (let v = from; v <= to; v += step) out.add(v);
+  }
+  return [...out].filter((v) => v <= grid.max).sort((a, b) => a - b);
+}
+
+/** generator.md 2.7 / DESIGN.md 4.10 snapRest: the nearest grid value, ties to the lower, at most the grid's max. */
+export function oracleSnapRest(sec, R = RULES) {
+  let best = null;
+  for (const v of restGridOf(R)) if (best === null || Math.abs(v - sec) < Math.abs(best - sec)) best = v;
+  return best;
+}
+
+/**
+ * DESIGN.md C16's rest class, read from the plan file by its one rule: heavyStrength for a top_backoff track and a
+ * linear track at [R, R] with R = rx.linear.repsStrength; isolation for a carry or duration track and for an entry whose
+ * pattern kind is isolation, trunk or carry; compound for every other track (a strengthMain slot on a double track too).
+ */
+export function restClassOf(x, entry, R = RULES) {
+  const strength = R.get('rx.linear').repsStrength;
+  const range = rangeOf(x.repRange);
+  if (x.scheme === 'top_backoff') return 'heavyStrength';
+  if (x.scheme === 'linear' && range !== null && range[0] === strength && range[1] === strength) return 'heavyStrength';
+  if (x.scheme === 'carry' || x.scheme === 'duration') return 'isolation';
+  if (['isolation', 'trunk', 'carry'].includes(TAXONOMY.pattern(entry.movementPattern).kind)) return 'isolation';
+  return 'compound';
+}
+
+/**
+ * DESIGN.md 6c's split rule: a pair member's rest (0 s for the first, the round rest for the last) becomes the plan's
+ * straight-set rest, that rest snapped into its class's rest.ranges on rest.grid (the nearest grid value inside the
+ * range to the rest clamped into it, ties to the lower): 120 s for a compound's 0 s or 90 s under [120, 180].
+ */
+export function splitRuleRest(x, entry, R = RULES) {
+  const [lo, hi] = R.get('rest.ranges')[restClassOf(x, entry, R)];
+  const clamped = Math.min(Math.max(x.restSeconds, lo), hi);
+  let best = null;
+  for (const v of restGridOf(R).filter((g) => g >= lo && g <= hi)) if (best === null || Math.abs(v - clamped) < Math.abs(best - clamped)) best = v;
+  return best;
+}
+
+/**
+ * generator.md 2.8's round rest of a pair laid out from two straight exercises: `a` the first member (fewer sets), `b`
+ * the last, each at its own straight-set rest; work(x) is the member's first working set (the top set of a top_backoff
+ * exercise, DESIGN.md 4.10 pairSec).
+ */
+export function oracleRoundRest(a, b, R = RULES, db = DB) {
+  const ia = timedInfo(a, R, db);
+  const ib = timedInfo(b, R, db);
+  const changeover = R.get('time.changeoverSec');
+  return oracleSnapRest(Math.max(R.get('superset.minRoundRestSec'), ia.rest - (ib.works[0] + changeover), ib.rest - (ia.works[0] + changeover)), R);
+}
+
+/** generator.md 2.8 applied to a session as the plan prints it (pairs: first member a, last member b, R its rest). */
+export function oracleSessionSec(session, R = RULES, db = DB) {
   const changeover = R.get('time.changeoverSec');
   const warmSet = R.get('time.warmupSetSec');
-  const perMetre = R.get('time.carrySecPerMetre');
-  const info = (x) => {
-    const e = entryOf(x.entryId, db);
-    const sides = e.unilateral ? 2 : 1;
-    const unit = timedUnitOf(x);
-    const works = workingRanges(x).map(([lo, hi]) => {
-      const mid = (lo + hi) / 2;
-      if (unit === 'metres') return mid * perMetre * sides + overhead;
-      if (unit === 'seconds') return mid * sides + overhead;
-      return overhead + perRep * mid * sides + (e.unilateral ? switchSec : 0);
-    });
-    return { transition: T[e.setup], warm: warmupCountOf(x), works, rest: x.restSeconds };
-  };
+  const info = (x) => timedInfo(x, R, db);
   let total = R.get('time.generalWarmupSec');
   const xs = session.exercises;
   for (let i = 0; i < xs.length; i += 1) {
@@ -594,6 +656,14 @@ export function inventoryOf(profile) {
 const PLANNABLE = new Set(['weight_reps', 'reps_only', 'bodyweight_weighted', 'bodyweight_assisted', 'duration', 'weight_duration', 'short_distance_weight']);
 
 /**
+ * DESIGN.md 4.11 buildPool and C1: an entry the profile lists in `consents.customExercises` whose resolution is
+ * `unavailable` with reason `not_found` passes the template test (its slot holds `custom:<entryId>` until apply creates
+ * the template); consent covers only `not_found`.
+ */
+export const passesByConsent = (entry, profile, res) =>
+  res?.status === 'unavailable' && res.reason === 'not_found' && (profile.consents?.customExercises ?? []).includes(entry.id);
+
+/**
  * generator.md 2.2's tests 1 to 8 for one entry, in order; returns the reasons it fails (empty: in the pool). The
  * beginner test uses the confirmed level, its narrowest reading, so the oracle never removes more than the design does.
  */
@@ -601,7 +671,8 @@ export function poolReasons(entry, profile, resolution, R = RULES) {
   const reasons = [];
   if (!PLANNABLE.has(entry.hevy?.type)) reasons.push('type_unsupported');
   const res = resolution.entries[entry.id];
-  if (!res || (res.status !== 'available' && res.status !== 'available_unverified')) reasons.push('template_unavailable');
+  const resolves = res && (res.status === 'available' || res.status === 'available_unverified');
+  if (!resolves && !passesByConsent(entry, profile, res)) reasons.push('template_unavailable');
   if (profile.preferences.mustExclude.includes(entry.id) || profile.overrides.ban.includes(entry.id)) reasons.push('must_exclude');
   const inv = inventoryOf(profile);
   if (!entry.equipment.requires.every((clause) => clause.some((item) => inv.has(item)))) reasons.push('equipment');
@@ -710,8 +781,30 @@ const SCOPE_KEYS_BY_CODE = {
   MUSCLE_EXCUSED: ['muscle'], MUSCLE_ZERO: ['muscle'], MUSCLE_NOT_SCHEDULED: ['muscle'], CARDIO_LIMITED: ['muscle'],
   NEGLECTED_MISSING: ['group'], BALANCE_OUT_OF_TOLERANCE: ['check'], BALANCE_WAIVED: ['check'], PATTERN_WAIVED: ['anchor', 'session'],
   COVERAGE_GAP: ['muscle', 'pair'], COUNT_REDUCED: ['session'], MUST_INCLUDE_OVER_COUNT: ['session'], MUST_INCLUDE_UNAVAILABLE: ['entryId'],
-  MUST_INCLUDE_NO_SLOT: ['entryId'], COUNT_TOO_SMALL: [],
+  MUST_INCLUDE_NO_SLOT: ['entryId'], COUNT_TOO_SMALL: [], CAP_TOO_SHORT: ['session'], FREQUENCY_SCHEDULE_ONCE: [],
+  SUPERSET_COMPETING: ['session', 'slots'], SUPERSET_HEAVY: ['session', 'slots'], SUPERSET_DECLINED: ['session', 'slots'],
 };
+
+/**
+ * The sessions that "may train" a muscle (generator.md 2.11 FREQUENCY_ONCE, DESIGN.md C9): active sessions whose kind
+ * allows it (rules split.kinds; a custom session given as a muscle list, that list, profile.customSessions by position)
+ * and in which a pool entry with the muscle as a primary is eligible (all its primary muscles allowed there).
+ */
+export function maySessions(plan, profile, pool, muscle, R = RULES) {
+  const kinds = R.get('split.kinds');
+  const allowedIn = (s, i) => {
+    const custom = profile.planType === 'custom' ? profile.customSessions?.[i] : null;
+    if (custom && Array.isArray(custom.muscles)) return (m) => custom.muscles.includes(m);
+    const kind = kinds[custom?.kind ?? s.kind];
+    return (m) => kind.muscles === 'all' || kind.muscles.includes(m);
+  };
+  return plan.sessions
+    .filter((s, i) => {
+      const allows = allowedIn(s, i);
+      return allows(muscle) && pool.some((e) => e.muscles.primary.includes(muscle) && e.muscles.primary.every(allows));
+    })
+    .map((s) => s.key);
+}
 const STUCK_CAUSES = ['time', 'balance', 'ceiling', 'session_cap', 'sets', 'no_exercise'];
 /** Slots added after the structure, which pass the admission test (2.9: focus room, open, agreed-count top-up). */
 export const ADDED_SLOT_TYPES = ['focus', 'volume', 'count'];
@@ -731,9 +824,16 @@ export function checkPlanInvariants(o, out, label = JSON.stringify(o)) {
   assert.ok(nSessions >= 1 && nSessions <= profile.schedule.days, `${label}: sessions within the training days (C25)`);
 
   const open = (f) => f.severity === 'block' || (f.severity === 'decision' && f.accepted !== true);
-  const capShort = findingsOf(plan, 'CAP_TOO_SHORT').some((f) => f.accepted !== true);
-  assert.equal(plan.status, capShort ? 'infeasible' : plan.findings.some(open) ? 'needsDecision' : 'ok', `${label}: status follows the findings (2.11)`);
-  assert.deepEqual(plan.findings.filter((f) => f.severity === 'block').map((f) => f.code), [], `${label}: the generator's guards never produce a block finding`);
+  // DESIGN.md C5: accepting CAP_TOO_SHORT relaxes nothing, in the generator too, so any one makes the plan infeasible.
+  const capShort = findingsOf(plan, 'CAP_TOO_SHORT');
+  for (const f of capShort) assert.equal(f.accepted, false, `${label}: CAP_TOO_SHORT ${scopeOf(f).session} is never accepted (C5)`);
+  assert.equal(plan.status, capShort.length > 0 ? 'infeasible' : plan.findings.some(open) ? 'needsDecision' : 'ok', `${label}: status follows the findings (2.11)`);
+  // generator.md 2.11 MUSCLE_ZERO row, DESIGN.md C7: the generator's only block is MUSCLE_ZERO beside MUSCLE_NOT_SCHEDULED.
+  for (const f of plan.findings.filter((x) => x.severity === 'block')) {
+    const m = scopeOf(f).muscle;
+    assert.ok(f.code === 'MUSCLE_ZERO' && findingsWith(plan, 'MUSCLE_NOT_SCHEDULED', { muscle: m }).length === 1, `${label}: the generator's guards never produce a block finding but MUSCLE_ZERO beside MUSCLE_NOT_SCHEDULED (${f.code} ${canonical(scopeOf(f))})`);
+    assert.equal(f.accepted, false, `${label}: a block finding is never accepted`);
+  }
   for (const f of plan.findings) {
     const want = SCOPE_KEYS_BY_CODE[f.code];
     if (want !== undefined) assert.deepEqual(Object.keys(scopeOf(f)).sort(), want, `${label}: ${f.code} scope ${canonical(scopeOf(f))}`);
@@ -778,6 +878,12 @@ export function checkPlanInvariants(o, out, label = JSON.stringify(o)) {
     }
   }
   const banded = Object.keys(plan.weekly.muscles ?? {}).filter((m) => isBanded(plan, m));
+  // DESIGN.md 5.3: excused majors floor 0, target 0, ceiling null; excluded and minor muscles have no band (null).
+  for (const [m, w] of Object.entries(plan.weekly.muscles ?? {})) {
+    if (w.class === 'excused') assert.deepEqual([w.floor, w.target, w.ceiling], [0, 0, null], `${label}: excused ${m}`);
+    if (w.class === 'excluded' || w.class === 'minor') assert.deepEqual([w.floor, w.target, w.ceiling], [null, null, null], `${label}: ${w.class} ${m}`);
+    assert.ok(['focus', 'maintenance', 'assist', 'normal', 'excluded', 'excused', 'minor'].includes(w.class), `${label}: ${m} class ${w.class}`);
+  }
   for (const m of MAJORS) {
     if (weeklyOf(plan, m)?.class === 'excluded' || profile.excludedMuscles.includes(m) || findingsWith(plan, 'MUSCLE_EXCUSED', { muscle: m }).length > 0) continue;
     if (!pool.some((e) => e.muscles.primary.includes(m))) assert.fail(`${label}: ${m} has no pool entry listing it as primary but is not excused`);
@@ -789,12 +895,20 @@ export function checkPlanInvariants(o, out, label = JSON.stringify(o)) {
     assert.equal(one('VOLUME_ABOVE_CEILING'), w.sets > w.ceiling ? 1 : 0, `${label}: ${m} ${w.sets} against ceiling ${w.ceiling}`);
     assert.equal(one('VOLUME_BELOW_FLOOR'), w.sets < w.floor ? 1 : 0, `${label}: ${m} ${w.sets} against floor ${w.floor}`);
     if (one('VOLUME_BELOW_TARGET') > 0) assert.ok(w.target - w.sets >= 1, `${label}: ${m} below target by at least one set (${w.sets} of ${w.target})`);
+    if (w.sets < w.floor) assert.equal(one('VOLUME_BELOW_TARGET'), 0, `${label}: ${m} below its floor gets VOLUME_BELOW_FLOOR only (2.11, 6.11)`);
     if (w.sets >= w.floor && w.target - w.sets >= 1) assert.equal(one('VOLUME_BELOW_TARGET'), 1, `${label}: ${m} ${w.sets} of target ${w.target}`);
-    if (nSessions >= 2) assert.equal(one('FREQUENCY_ONCE'), w.trainedIn.length < R.get('frequency.minSessions') ? 1 : 0, `${label}: ${m} trained in ${w.trainedIn}`);
+    if (nSessions >= 2) {
+      const minSessions = R.get('frequency.minSessions');
+      assert.equal(one('FREQUENCY_ONCE'), w.trainedIn.length < minSessions ? 1 : 0, `${label}: ${m} trained in ${w.trainedIn}`);
+      const may = maySessions(plan, profile, pool, m, R);
+      for (const f of findingsWith(plan, 'FREQUENCY_ONCE', { muscle: m })) {
+        assert.equal(f.severity, may.length < minSessions ? 'tradeoff' : 'decision', `${label}: FREQUENCY_ONCE ${m} with ${may.length} session(s) that may train it (${may}; 2.11, C9)`);
+      }
+    }
   }
   if (nSessions === 1) {
     assert.equal(findingsOf(plan, 'FREQUENCY_ONCE').length, 0, `${label}: one session gives no FREQUENCY_ONCE`);
-    if (banded.length > 0) assert.ok(findingsOf(plan, 'FREQUENCY_SCHEDULE_ONCE').length > 0, `${label}: one session gives FREQUENCY_SCHEDULE_ONCE (R-06-015)`);
+    if (banded.length > 0) assert.equal(findingsOf(plan, 'FREQUENCY_SCHEDULE_ONCE').length, 1, `${label}: one session gives one FREQUENCY_SCHEDULE_ONCE (R-06-015)`);
   }
   for (const g of R.get('volume.neglectedGroups')) {
     if (profile.optOuts.includes(g)) {
@@ -842,7 +956,11 @@ export function checkPlanInvariants(o, out, label = JSON.stringify(o)) {
     const where = `${label} ${s.key}`;
     assert.deepEqual(s.exercises.map((x) => x.key), s.exercises.map((_, i) => `${s.key}${i}`), `${where}: keys`);
     assert.equal(plan.exerciseCount.perSession[s.key], s.exercises.length, `${where}: perSession`);
-    if (plan.status !== 'infeasible') assert.ok(s.estimatedSec <= plan.budget.budgetSec, `${where}: ${s.estimatedSec} within ${plan.budget.budgetSec}`);
+    // generator.md 2.9 step 2 (DESIGN.md 16.4 #24 (d)): only a session that cannot be made to fit reports CAP_TOO_SHORT,
+    // for itself alone; every other session fits its budget, also in an infeasible plan.
+    const shortHere = findingsWith(plan, 'CAP_TOO_SHORT', { session: s.key }).length > 0;
+    if (shortHere) assert.ok(s.estimatedSec > plan.budget.budgetSec, `${where}: CAP_TOO_SHORT although ${s.estimatedSec} is within ${plan.budget.budgetSec}`);
+    else assert.ok(s.estimatedSec <= plan.budget.budgetSec, `${where}: ${s.estimatedSec} within ${plan.budget.budgetSec}`);
     assert.equal(s.estimatedSec, oracleSessionSec(s, R, db), `${where}: the 2.8 time model`);
     if (N !== null) {
       const want = Math.max(N, plan.exerciseCount.smallestCount);
@@ -875,10 +993,15 @@ export function checkPlanInvariants(o, out, label = JSON.stringify(o)) {
       const n = workingSetsOf(x);
       assert.ok(n >= 2 && n <= (beginner ? 4 : 5), `${at}: ${n} sets`);
       total += n + warmupCountOf(x);
-      const kind = TAXONOMY.pattern(e.movementPattern).kind;
       if (x.supersetGroup === null) {
-        const cls = isStrengthMain(x, R) ? 'heavyStrength' : kind === 'compound' ? 'compound' : 'isolation';
-        assert.ok(x.restSeconds >= restRanges[cls][0] && x.restSeconds <= restRanges[cls][1], `${at}: straight rest ${x.restSeconds} inside ${cls} ${restRanges[cls]} (C16)`);
+        const cls = restClassOf(x, e, R);
+        assert.ok(x.restSeconds >= restRanges[cls][0] && x.restSeconds <= restRanges[cls][1], `${at}: straight rest ${x.restSeconds} inside ${cls} ${restRanges[cls]} (C16's plan-file rule)`);
+        // generator.md 2.9 Relax (DESIGN.md 16.4 #24 (e)): each default-rest restoration is kept while the session still
+        // fits, so a straight-set rest left below its default would not fit restored.
+        if (!shortHere && x.restSeconds < x.restDefault) {
+          const restored = s.estimatedSec + (x.restDefault - x.restSeconds) * (n - 1);
+          assert.ok(restored > plan.budget.budgetSec, `${at}: rest ${x.restSeconds} below its default ${x.restDefault} although restoring it fits (${restored} <= ${plan.budget.budgetSec})`);
+        }
       }
       const unit = timedUnitOf(x);
       for (const set of x.sets.filter((y) => y.type !== 'warmup')) {
@@ -1325,6 +1448,52 @@ if (IS_MAIN) {
       assert.equal(pairBreaks(x('squat_bb'), x('lat_pulldown'), intermediate, open), 'fatigue above superset.maxFatigue');
       assert.equal(pairBreaks(x('bench_db'), x('cs_row_db'), intermediate, rulesWith({ 'superset.maxFatigue': 'low' })), 'fatigue above superset.maxFatigue');
       assert.equal(pairBreaks(x('bench_db'), x('cs_row_db'), beginner, rulesWith({ 'superset.beginnerCompoundPairs': 'push_pull_only' })), null);
+    });
+
+    test('the rest oracles: generator.md 6.6\'s snapping list, C16\'s plan-file classes and 6c\'s split rule', () => {
+      const snaps = [[3, 5], [62, 60], [117, 115], [127, 120], [128, 135], [140, 135], [142.5, 135], [157, 150], [310, 300]];
+      for (const [sec, want] of snaps) assert.equal(oracleSnapRest(sec), want, `snap ${sec}`);
+      const x = (scheme, extra = {}) => ({ scheme, repRange: { start: 6, end: 10 }, restSeconds: 0, ...extra });
+      const classes = [
+        [x('top_backoff', { repRange: { start: 3, end: 5 } }), 'bench_bb', 'heavyStrength'],
+        [x('linear', { repRange: { start: 5, end: 5 } }), 'squat_bb', 'heavyStrength'],
+        [x('linear', { repRange: { start: 8, end: 8 } }), 'rdl_bb', 'compound'],
+        [x('double', { restDefault: 180 }), 'close_grip_bench', 'compound'],
+        [x('double'), 'incline_db', 'compound'],
+        [x('double', { repRange: { start: 12, end: 20 } }), 'face_pull', 'isolation'],
+        [x('double', { repRange: { start: 10, end: 15 } }), 'dead_bug', 'isolation'],
+        [x('duration', { repRange: null, durationSec: { start: 30, end: 45 } }), 'plank', 'isolation'],
+      ];
+      for (const [ex, id, want] of classes) assert.equal(restClassOf(ex, entryOf(id)), want, `${id} ${ex.scheme}`);
+      const split = [
+        [x('double', { restSeconds: 0 }), 'cs_row_db', 120],
+        [x('double', { restSeconds: 90 }), 'chest_press_m', 120],
+        [x('double', { restSeconds: 128 }), 'incline_db', 135],
+        [x('double', { restSeconds: 195 }), 'incline_db', 180],
+        [x('double', { restSeconds: 0, repRange: { start: 12, end: 20 } }), 'face_pull', 60],
+        [x('double', { restSeconds: 60, repRange: { start: 10, end: 15 } }), 'cable_crunch', 60],
+        [x('top_backoff', { restSeconds: 0, repRange: { start: 3, end: 5 } }), 'bench_bb', 180],
+      ];
+      for (const [ex, id, want] of split) assert.equal(splitRuleRest(ex, entryOf(id)), want, `${id} rest ${ex.restSeconds}`);
+    });
+
+    test('the round-rest oracle reproduces generator.md 6.6\'s pairs (R 70, 60 at low rest, 95 for bench + row, 60 for raise + curl)', () => {
+      const x = (entryId, n, lo, hi, rest) => ({ entryId, templateType: 'weight_reps', workingSets: n, warmupSets: 0, repRange: { start: lo, end: hi }, restSeconds: rest, supersetGroup: null });
+      assert.equal(oracleRoundRest(x('cs_row_db', 3, 6, 10, 150), x('lat_raise_db', 3, 12, 20, 75)), 70);
+      assert.equal(oracleRoundRest(x('cs_row_db', 3, 6, 10, 120), x('lat_raise_db', 3, 12, 20, 60)), 60);
+      assert.equal(oracleRoundRest(x('bench_bb', 3, 6, 10, 150), x('cs_row_db', 3, 6, 10, 150)), 95);
+      assert.equal(oracleRoundRest(x('lat_raise_db', 3, 12, 20, 75), x('curl_db', 3, 10, 15, 90)), 60);
+    });
+
+    test('maySessions counts the sessions whose kind allows a muscle and that a pool entry with it as primary may enter', () => {
+      const plan = { sessions: [{ key: 'A', kind: 'PUSH' }, { key: 'B', kind: 'PULL' }, { key: 'C', kind: 'LEGS' }] };
+      const profile = makeProfile({ level: 'intermediate', days: 3, planType: 'push_pull_legs' });
+      const pool = FIXTURE_ENTRIES;
+      assert.deepEqual(maySessions(plan, profile, pool, 'chest'), ['A']);
+      assert.deepEqual(maySessions(plan, profile, pool, 'abs'), ['A', 'B', 'C']);
+      const custom = makeProfile({ level: 'intermediate', days: 2, planType: 'custom', customSessions: [{ muscles: ['lats', 'upper_back'] }, { muscles: ['lats', 'chest'] }] });
+      const twoRows = FIXTURE_ENTRIES.filter((e) => ['cable_row', 'db_row', 'bench_db'].includes(e.id));
+      assert.deepEqual(maySessions({ sessions: [{ key: 'A' }, { key: 'B' }] }, custom, twoRows, 'lats'), ['A'], 'both rows need upper back, which B does not allow');
     });
 
     test('rulesShuffled loads the same values with every object\'s keys in another order', () => {

@@ -535,9 +535,44 @@
           "$ref": "#/$defs/entryIds"
         }
       }
+    },
+    "strengthOverrides": {
+      "description": "Optional: the user's answers when a starting load listed sets under possible_typo or set aside [STR 2.6]: the workouts and sets the user called wrong, or confirmed as real (DESIGN.md 6c; passed to buildStrengthInput as overrides, 4.6). Absent means empty lists.",
+      "type": "object",
+      "required": ["excludeWorkoutIds", "excludeSets", "keepSets"],
+      "additionalProperties": false,
+      "properties": {
+        "excludeWorkoutIds": {
+          "description": "Workouts left out of every estimate.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "description": "Hevy workout id.", "type": "string", "minLength": 1 }
+        },
+        "excludeSets": {
+          "description": "Sets left out of the estimate.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/setRef" }
+        },
+        "keepSets": {
+          "description": "Sets confirmed as real, which the typo guard never sets aside.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/setRef" }
+        }
+      }
     }
   },
   "$defs": {
+    "setRef": {
+      "description": "One logged set as the user can name it (DESIGN.md 4.6 SetRef): the workout and the exercise's and set's index in the cached workout (DESIGN.md 6d NWorkout).",
+      "type": "object",
+      "required": ["workoutId", "exerciseIndex", "setIndex"],
+      "additionalProperties": false,
+      "properties": {
+        "workoutId": { "description": "Hevy workout id.", "type": "string", "minLength": 1 },
+        "exerciseIndex": { "description": "Index of the exercise in the workout.", "type": "integer", "minimum": 0 },
+        "setIndex": { "description": "Index of the set in the exercise.", "type": "integer", "minimum": 0 }
+      }
+    },
     "date": {
       "description": "Calendar date YYYY-MM-DD.",
       "type": "string",
@@ -595,17 +630,16 @@
         "session": { "description": "Session key.", "$ref": "#/$defs/sessionKey" },
         "slot": { "description": "Slot key.", "type": "string", "pattern": "^[A-Z][0-9]{1,3}$" },
         "slots": {
-          "description": "Two slot keys, for example a superset pair.",
+          "description": "The slot keys of a superset's members in session order: two for a pair, more for a group of three or more the user formed in the app (DESIGN.md section 9, 4.10).",
           "type": "array",
           "minItems": 2,
-          "maxItems": 2,
           "uniqueItems": true,
           "items": { "description": "Slot key.", "type": "string", "pattern": "^[A-Z][0-9]{1,3}$" }
         },
         "pair": {
-          "description": "Two session keys, for full-body pair coverage.",
+          "description": "The session keys of a full-body coverage check: two for a pair of sessions, one for a one-session full-body plan (DESIGN.md section 9, 4.9 fullBodyCheck).",
           "type": "array",
-          "minItems": 2,
+          "minItems": 1,
           "maxItems": 2,
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/sessionKey" }

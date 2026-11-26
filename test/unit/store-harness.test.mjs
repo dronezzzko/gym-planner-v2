@@ -36,13 +36,19 @@ export const STORE_EXPORTS = [
   'applyDiff',
   'uncoveredPaths',
   'planWrites',
+  'withholdDecisions',
+  'desiredRoutine',
+  'slotSets',
+  'retiredRoutine',
+  'stageRun',
+  'loadRun',
   'applyRun',
   'recoverJournal',
   'buildRollbackCandidate',
   'renderPlanMarkdown',
   'renderManualEntry',
 ];
-export const TOKEN_EXPORTS = ['previewToken', 'verifyRun'];
+export const TOKEN_EXPORTS = ['previewToken', 'tokenInputOf', 'verifyRun'];
 
 async function importAll(dir, names) {
   const modules = {};

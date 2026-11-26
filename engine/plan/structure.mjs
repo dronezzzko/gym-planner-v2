@@ -18,6 +18,7 @@ const ANCHOR_ORDER = ['knee', 'hip', 'push', 'pull'];
 const SPLIT_TYPES = new Set(['upper_lower', 'push_pull_legs']);
 const LOCK_FIXED = new Set(['strengthMain', 'perfHeavy']);
 const SMALL_PRIMARIES = new Set(['side_delts', 'rear_delts', 'calves']);
+const ISOLATION_REST_ROWS = new Set(['isolation', 'small', 'trunk']);
 const PAIRED_PATTERNS = { push: ['push_horizontal', 'push_vertical'], pull: ['pull_horizontal', 'pull_vertical'] };
 // generator.md 2.4 step 3 and DESIGN.md 6b list `strength.mainLiftsPerWeek` in this order, lower body first, so the
 // deadlift avoids a session the squat already loads; a rules value's key order is not part of the rules hash, so it
@@ -592,7 +593,9 @@ export function prescribeSlot(G, entry, spec) {
     rest = iso.restSec;
   } else {
     const tableRest = { compound: comp.restSec, isolation: iso.restSec, small: small.restSec, trunk: trunk.restSec, strengthMain: comp.strengthMainRestSec };
-    rest = tableRest[category];
+    // C16 rests every duration track in the isolation class, whatever its pattern, so a hold on a compound pattern
+    // takes the isolation row (DESIGN.md 4.8 ties the isolation, small and trunk rows to that class).
+    rest = scheme === 'duration' && !ISOLATION_REST_ROWS.has(category) ? iso.restSec : tableRest[category];
     if (category === 'trunk') rir = beginner ? [...trunk.rirBeginner] : [...trunk.rirOther];
     else if (category === 'isolation' || category === 'small') rir = [...isoRir()];
     else rir = beginner ? [...comp.rirBeginner] : [...comp.rirOther];

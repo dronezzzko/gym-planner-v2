@@ -23,7 +23,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GRID, TAXONOMY, api, at, ledgerEntry, makeDatabase, makeExposure, makePlan, makeSession, makeSlot, makeTrack, rpeAt,
+  GRID, GRID_ANSWERS, TAXONOMY, api, at, clone, ledgerEntry, makeDatabase, makeExposure, makePlan, makeSession, makeSlot, makeTrack, rpeAt,
   runRecalc, toyEntry,
 } from './progress-harness.test.mjs';
 
@@ -60,7 +60,7 @@ function latPlan(spec = {}) {
   // Resistance bands are a "varies" item in a commercial gym ([TAX T5]); this lifter confirmed them, so the pulldown's
   // database swap (Lat Pulldown (Band)) is in the pool.
   const equipment = {
-    location: 'commercial_gym', items: [], confirmed: ['resistance_bands'], exclude: [], grids: {}, dumbbellConvention: 'per_dumbbell', gymChanged: false,
+    location: 'commercial_gym', items: [], confirmed: ['resistance_bands'], exclude: [], grids: clone(GRID_ANSWERS), dumbbellConvention: 'per_dumbbell', gymChanged: false,
   };
   return makePlan({
     tracks, sessions, db: DB, profile: { equipment }, planState: { lastEasyWeekEnd: spec.lastEasyWeekEnd ?? '2026-10-01T09:00:00Z' },
@@ -114,15 +114,18 @@ describe('stall ranking rows ([PRO 2.12])', () => {
     assert.equal(p.options.find((o) => o.id === 'SET_COUNT').effect.sets, 4);
   });
 
+  // The row at 3 sets keeps upper back inside its band after the pulldown drops a set (9 + 0.5 x 6 = 12 of the floor
+  // 10, against 9 + 4.5 = 13.5 before; lats 15 after), so SET_COUNT -1 passes the validator (C8) and can be the
+  // recommendation; with the row at 2 sets upper back would fall to 6 + 3 = 9 and the option would be blocked.
   test('fatigue: two harder-than-target exposures (RPE 10 on the last set, RIR 0 < rirMin 1): SET_COUNT -1 (3 -> 2 sets)', () => {
     const hard = (i) => (i < 2 ? rpeAt(55, [10, 7], [9, 8], [8, 10]) : at(55, 10, 9, 8));
-    const { p } = stall({}, latStreak(hard));
+    const { p } = stall({ row: { sets: 3 } }, latStreak(hard));
     assert.equal(p.recommended, 'SET_COUNT');
     assert.equal(p.options.find((o) => o.id === 'SET_COUNT').effect.sets, 2);
   });
 
   test('fatigue: check-in recovery "poor" (an easy week ended 5 days ago, so no plan easy week): SET_COUNT -1', () => {
-    const { p } = stall({ lastEasyWeekEnd: '2026-11-12T09:00:00Z' }, latStreak(), { checkin: { recovery: 'poor' } });
+    const { p } = stall({ lastEasyWeekEnd: '2026-11-12T09:00:00Z', row: { sets: 3 } }, latStreak(), { checkin: { recovery: 'poor' } });
     assert.equal(p.recommended, 'SET_COUNT');
     assert.equal(p.options.find((o) => o.id === 'SET_COUNT').effect.sets, 2);
   });
@@ -174,13 +177,20 @@ describe('track-proposal budgets ([PRO 2.12] "Budgets", edge case 45)', () => {
   };
   const STATE = { bench: 'STALLED', incline: 'STALLED', chest: 'STALLED', lateral: 'STALLED', lat: 'SKIP_REVIEW', curl: 'PAIN_HOLD', row: 'PROGRESSING', squat: 'PROGRESSING' };
 
+  // Each track's load is on its equipment's grid and its shown range is [8, top(L)] at RIR 1 ([PRO 2.2]), so the head
+  // passes the validator (C15, C23): bench 80 kg and squat 100 kg on the bar, the incline press 20 kg, the row 24 kg
+  // and the curl 12 kg per dumbbell, the chest press 50 kg and the pulldown 55 kg on a stack. need is
+  // ceil((E(harder) x 39 - E x 31) / E): 10, 9, 12, 12, 12 and 12 for those six (top 12), 15 for the curl (14 kg next,
+  // top 15 under its rep-class cap 30) and 18 for the 8 kg lateral raise (10 kg next).
+  const LOADS = { bench: [8000, GRID.BAR, 12], incline: [2000, GRID.DB, 12], chest: [5000, GRID.STACK, 12], lateral: [800, GRID.DB, 18],
+    lat: [5500, GRID.STACK, 12], curl: [1200, GRID.DB, 15], row: [2400, GRID.DB, 12], squat: [10000, GRID.BAR, 12] };
   function budgetPlan() {
     const names = Object.keys(T);
     const tracks = names.map((name, i) => makeTrack({
-      templateId: T[name][0], entryId: T[name][1], grid: name === 'lateral' || name === 'curl' || name === 'row' || name === 'incline' ? GRID.DB : GRID.BAR,
-      range: [8, 12], load: name === 'lateral' ? 800 : 2000, target: 10, slots: [`A${i}`], state: STATE[name], pending: waiting[name]?.proposalId ?? null,
-      lastExposureAt: '2026-11-10T17:00:00Z', role: name === 'squat' || name === 'bench' ? 'main' : 'accessory', repsCap: name === 'lateral' ? 30 : 15,
-      shownTop: name === 'lateral' ? 21 : undefined,
+      templateId: T[name][0], entryId: T[name][1], grid: LOADS[name][1],
+      range: [8, 12], load: LOADS[name][0], target: 10, slots: [`A${i}`], state: STATE[name], pending: waiting[name]?.proposalId ?? null,
+      lastExposureAt: '2026-11-10T17:00:00Z', role: name === 'squat' || name === 'bench' ? 'main' : 'accessory', repsCap: name === 'lateral' || name === 'curl' ? 30 : 15,
+      shownTop: LOADS[name][2],
     }));
     const sessions = [makeSession('A', names.map((name, i) => makeSlot({ key: `A${i}`, entryId: T[name][1], templateId: T[name][0] })))];
     const overlays = {
@@ -199,7 +209,7 @@ describe('track-proposal budgets ([PRO 2.12] "Budgets", edge case 45)', () => {
 
   test('every PAIN is shown; then at most 3: REPEATED_REDUCTIONS first, then the STALLs by track id; COARSE_STEP and SKIP wait with their ids', () => {
     const squatIndex = Object.keys(T).indexOf('squat');
-    const exposure = makeExposure({ id: 'w-1116', slot: `A${squatIndex}`, trackId: tid('squat'), at: '2026-11-16T17:00:00Z', sets: at(20, 10, 10, 10) });
+    const exposure = makeExposure({ id: 'w-1116', slot: `A${squatIndex}`, trackId: tid('squat'), at: '2026-11-16T17:00:00Z', sets: at(100, 10, 10, 10) });
     const candidate = runRecalc({ plan: budgetPlan(), exposures: [exposure], runAt: RUN_AT });
     const shown = candidate.proposals.map((p) => p.proposalId);
     assert.ok(shown.includes(waiting.curl.proposalId), 'PAIN is always shown');

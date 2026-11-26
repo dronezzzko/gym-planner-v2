@@ -1,35 +1,24 @@
-// Unit tests for the merge half of engine/notes/ (package S4-12): mergeNote, userOwnedLabels and normText (DESIGN.md
-// 4.18, 10.1, 10.3, 10.5, 10.6; reconciliation-and-sync.md 2.3.8, 2.3.10, E2, E11a to k and test list item 7;
-// REQUIREMENTS R-08-028 to R-08-032). Every expected note and length comes from those sections or from hand calculation
-// (node used as a calculator), never from running the implementation.
+// Unit tests for the merge half of engine/notes/ (package S4-12): mergeNote, noteWritten, userOwnedLabels and normText
+// (DESIGN.md 4.18, 10.1, 10.2, 10.3, 10.5, 10.6; reconciliation-and-sync.md 2.3.8, 2.3.10, 4.5, E2, E11a to k and test
+// list item 7; REQUIREMENTS R-08-028 to R-08-032). Every expected note and length comes from those sections or from
+// hand calculation (node used as a calculator), never from running the implementation.
 //
-// Readings where the design leaves the shape open (each is also reported to the lead):
-// - mergeNote's questions use the reconcile-report form [SYN 4.5] {id, kind, header, text, options: [{id, label}],
-//   recommended}. A question is identified by its kind (`note-line`, `note-cleared`, `note-safety`; a code-style
-//   NOTE_LINE is accepted too) and the label it is about ([SYN E11] writes `note-line:DO`). Answers go in under the
-//   2.3.8 pseudo-code key `note-line:<label>` (and under the question's own id when it has one), with the id of the
-//   option whose label 2.3.10 names ("Keep mine + new", "Use new line", "Keep mine only").
+// Readings where the design leaves a detail open:
 // - The exports are looked up across engine/notes/render.mjs, merge.mjs and phrasebook.mjs, because 4.18 names the
 //   package's exports without assigning them to files.
-// - The other answers go in under `note-cleared` and `note-safety:<label>` (2.3.8's `ask(\`note-safety:${L}\`)`), with
-//   the id of the option 2.3.10 names. "Restore note" writes every line of `next` (10.2, 4.18 `userOwnedLabels`);
-//   "Leave it empty" keeps the note empty and writes nothing (status `cleared`, the caller sets `noteMode: "user"`);
-//   "Restore line" puts the STOP line back where 10.5 puts a new label, after our last generated line; "Not now" skips
-//   the routine this run (2.3.10), which the merge reports as status `asked` with no note to write and without asking
-//   again in the same run.
-// - "Every managed note in the routine was cleared at once" (2.3.8) is routine-level knowledge that 4.18's mergeNote
-//   input does not carry; the module documents the input `routineCleared: true` for it.
-// - Input the merge cannot work on (no `next`, a note that is not text) throws the module's documented TypeError.
-// - The merge also reports how the user changed our stored lines (2.3.8 "others: reported only", E11g "SWAP reported as
-//   deleted", E11i "reported only"; R-08-031 "the preview shows the edit"), which 4.18's return shape lacks: the result's
-//   label lists `edited` (a line starting with the label stands where our stored line was, 2.3.8 rule 2) and `deleted`
-//   (found neither way, 2.3.8's `deletedLabels`, safety labels included), the names the module documents, compared
-//   as sets. They describe Hevy's note against `last` whatever the answers, so an asked merge carries them too; a
-//   cleared note returns before its lines are classified (2.3.8's pseudo-code), so both are empty for it.
+// - A question has the reconcile-report form of [SYN 4.5] ({id, kind, header, text, options: [{id, label}],
+//   recommended}) with 4.18's ids and option ids, 2.3.10's headers and option labels, and the recommended option first.
+// - "Restore note" writes every line of `next`; "Leave it empty" writes nothing (status `cleared`); "Restore line" puts
+//   the STOP line where 10.5 puts a new label, after our last generated line.
 // - An intact STOP line whose text changed (a new wording, or a new `language`, 10.4) is our generated line (10.5), so
-//   this run's STOP line replaces it, as for a refreshable label. 10.5 and 10.6 leave this open (reported to the lead),
-//   but keeping the old text would leave a second pain rule after a later move or raise a false `note-safety` question
-//   once the stored line is the new text (10.1: exactly one STOP line per routine).
+//   this run's STOP line replaces it: keeping the old text would leave a second pain rule after a later move (10.1:
+//   exactly one STOP line per routine).
+// - noteWritten: "passes the cap" is a length above notes.hardCapChars (10.2 "a merged note above"); a cleared note
+//   measures as "Restore note" writes it, every line of `next` (10.2: "Restore note" writes every line); a user-mode
+//   note's `last` holds at most our STOP line.
+// - A pasted routine note merges under the keys R1 to R5, one per generated line (10.3); they are neither note labels
+//   nor safety labels.
+// - Input the merge cannot work on throws the module's documented TypeError (or a RangeError).
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -54,14 +43,44 @@ function exported(name) {
   return value;
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Rules (the 6b defaults of the test fixture, with per-test overrides).
+
+const RULE_PARAMETERS = JSON.parse(readFileSync(new URL('../fixtures/engine/rules-defaults.json', import.meta.url), 'utf8')).parameters;
+
+function makeRules(overrides = {}) {
+  const values = new Map(Object.entries(RULE_PARAMETERS).map(([key, record]) => [key, record.value]));
+  for (const [key, value] of Object.entries(overrides)) {
+    if (!values.has(key)) throw new Error(`test override names an unknown rules key: ${key}`);
+    values.set(key, value);
+  }
+  return Object.freeze({
+    version: 'test-defaults',
+    hash: 'sha256:test-defaults',
+    get(key) {
+      if (!values.has(key)) throw new Error(`rules key not defined: ${key}`);
+      return structuredClone(values.get(key));
+    },
+    meta(key) {
+      if (!values.has(key)) throw new Error(`rules key not defined: ${key}`);
+      const { value: _value, ...record } = RULE_PARAMETERS[key];
+      return structuredClone(record);
+    },
+  });
+}
+
+const R = makeRules();
+const HARD_CAP = 10000;
+
 const mergeNote = (x) => exported('mergeNote')(x);
+const noteWritten = (x, rules = R) => exported('noteWritten')(x, rules);
 const userOwnedLabels = (last, current) => exported('userOwnedLabels')(last, current);
 const normText = (s) => exported('normText')(s);
+const argumentError = (error) => error instanceof TypeError || error instanceof RangeError;
 
 const REFRESHABLE = ['DO', 'PROGRESS'];
-const SAFETY = ['STOP'];
+const SAFETY_LABELS = ['STOP'];
 const STOP = 'STOP: sharp, rising or lingering pain -> stop and swap.';
-const NOTE_LINE_OPTIONS = ['Keep mine + new', 'Use new line', 'Keep mine only'];
 
 // ---------------------------------------------------------------------------------------------------------------
 // Fixtures: the recorded routine states of test/fixtures/hevy/routine-states (synthetic, D-010).
@@ -88,6 +107,22 @@ function labelled(text) {
 
 const join = (...lines) => lines.join('\n');
 
+// The user's own text of a given length: whole lines of a diary sentence, then a shorter last line; no blank at either
+// end, so normText keeps every character.
+const DIARY = 'Slow tempo, clean bar path, no pain today.';
+function userText(length) {
+  const lines = [];
+  let used = -1;
+  while (used + 1 + DIARY.length <= length) {
+    lines.push(DIARY);
+    used += 1 + DIARY.length;
+  }
+  const rest = length - used - 1;
+  if (rest > 0) lines.push('u'.repeat(rest));
+  else if (rest === 0) lines[lines.length - 1] += 'u';
+  return lines.join('\n');
+}
+
 // [SYN E11]: `last` is the Squat note of a-planner-written (250 characters).
 const SQUAT_NOTE = fixtureNote('a-planner-written', 'Squat (Barbell)');
 const LAST = Object.freeze(labelled(SQUAT_NOTE));
@@ -105,79 +140,53 @@ function merge(overrides) {
     current: SQUAT_NOTE,
     next: NEXT,
     refreshable: REFRESHABLE,
-    safetyLabels: SAFETY,
+    safetyLabels: SAFETY_LABELS,
     answers: {},
     ...overrides,
   });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Question helpers (see the header for the reading).
+// Questions: 4.18's ids and option ids, [SYN 2.3.10]'s headers and labels, recommended first.
 
-const kindText = (value) => String(value).toLowerCase().replaceAll('_', '-');
-
-function isQuestion(q, kind, label) {
-  const text = JSON.stringify(q);
-  if (!kindText(text).includes(kind)) return false;
-  if (label === undefined) return true;
-  return (
-    text.includes(`${kind}:${label}`) ||
-    q?.label === label ||
-    q?.scope?.label === label ||
-    text.includes(`"${label}"`)
-  );
-}
+const NOTE_LINE = Object.freeze({ keepBoth: 'keep-mine-add-new', useNew: 'use-new', keepMine: 'keep-mine-only' });
+const CLEARED = Object.freeze({ leave: 'leave-empty', restore: 'restore-note' });
+const SAFETY = Object.freeze({ restore: 'restore-line', notNow: 'not-now' });
+const HEADERS = Object.freeze({ 'note-line': 'Note line', 'note-cleared': 'Note', 'note-safety': 'Safety line' });
+const NOTE_LINE_OPTIONS = [
+  [NOTE_LINE.keepBoth, 'Keep mine + new'],
+  [NOTE_LINE.useNew, 'Use new line'],
+  [NOTE_LINE.keepMine, 'Keep mine only'],
+];
+const SAFETY_OPTIONS = [
+  [SAFETY.restore, 'Restore line'],
+  [SAFETY.notNow, 'Not now'],
+];
+const LEAVE_FIRST = [
+  [CLEARED.leave, 'Leave it empty'],
+  [CLEARED.restore, 'Restore note'],
+];
+const RESTORE_FIRST = [LEAVE_FIRST[1], LEAVE_FIRST[0]];
 
 function questionsOf(result) {
   assert.ok(Array.isArray(result.questions), `questions must be an array, got ${JSON.stringify(result.questions)}`);
   return result.questions;
 }
 
-function onlyQuestion(result, kind, label) {
+function onlyQuestion(result, id, options) {
   const questions = questionsOf(result);
   assert.equal(questions.length, 1, `expected exactly one question, got ${JSON.stringify(questions)}`);
-  assert.ok(isQuestion(questions[0], kind, label), `expected a ${kind} question about ${label}, got ${JSON.stringify(questions[0])}`);
-  return questions[0];
+  const q = questions[0];
+  const kind = id.split(':')[0];
+  assert.equal(q.id, id, 'the question id of 4.18');
+  assert.equal(q.kind, kind);
+  assert.equal(q.header, HEADERS[kind], 'the header of [SYN 2.3.10]');
+  assert.ok(typeof q.text === 'string' && q.text.length > 0, 'a question text');
+  assert.ok(Array.isArray(q.options), `options must be an array: ${JSON.stringify(q)}`);
+  assert.deepEqual(q.options.map((o) => [o.id, o.label]), options, 'the options of [SYN 2.3.10], recommended first');
+  assert.equal(q.recommended, options[0][0], 'the first option is the recommended one');
+  return q;
 }
-
-function options(q) {
-  assert.ok(Array.isArray(q.options), `question options must be an array: ${JSON.stringify(q)}`);
-  return q.options.map((o) => (typeof o === 'string' ? { id: o, label: null } : { id: o.id ?? o.value ?? o.label, label: o.label ?? null }));
-}
-
-function optionLabels(q) {
-  return options(q).map((o) => o.label);
-}
-
-function optionId(q, label, fallbackIndex) {
-  const list = options(q);
-  const byLabel = list.find((o) => o.label === label);
-  if (byLabel) return byLabel.id;
-  if (list.every((o) => o.label === null) && list[fallbackIndex] !== undefined) return list[fallbackIndex].id;
-  return assert.fail(`question ${JSON.stringify(q)} has no option labelled ${JSON.stringify(label)}`);
-}
-
-function recommendedLabel(q) {
-  const id = q.recommended ?? q.default;
-  const option = options(q).find((o) => o.id === id);
-  return option?.label ?? id;
-}
-
-function answerNoteLine(q, label, choice) {
-  return answerAs(q, `note-line:${label}`, choice, NOTE_LINE_OPTIONS.indexOf(choice));
-}
-
-function answerAs(q, key, choice, fallbackIndex) {
-  const id = optionId(q, choice, fallbackIndex);
-  const answers = { [key]: id };
-  for (const questionKey of [q.id, q.questionId]) if (typeof questionKey === 'string') answers[questionKey] = id;
-  return answers;
-}
-
-const CLEARED_OPTIONS = ['Leave it empty', 'Restore note'];
-const SAFETY_OPTIONS = ['Restore line', 'Not now'];
-const answerCleared = (q, choice) => answerAs(q, 'note-cleared', choice, CLEARED_OPTIONS.indexOf(choice));
-const answerSafety = (q, label, choice) => answerAs(q, `note-safety:${label}`, choice, SAFETY_OPTIONS.indexOf(choice));
 
 function assertNoQuestions(result) {
   assert.deepEqual(questionsOf(result), [], `expected no question, got ${JSON.stringify(result.questions)}`);
@@ -189,13 +198,24 @@ function assertUnchanged(result, current) {
   if (result.note !== null && result.note !== undefined) assert.equal(result.note, current);
 }
 
+function labelSet(labels, what) {
+  assert.ok(Array.isArray(labels), `${what} must be an array of labels, got ${JSON.stringify(labels)}`);
+  return [...labels].sort();
+}
+
+const changes = (result) => ({ edited: labelSet(result.edited, 'edited'), deleted: labelSet(result.deleted, 'deleted') });
+
 // ---------------------------------------------------------------------------------------------------------------
 
 describe('engine/notes exports (DESIGN.md 4.18)', () => {
-  test('mergeNote, userOwnedLabels and normText are exported functions', () => {
-    for (const name of ['mergeNote', 'userOwnedLabels', 'normText']) {
+  test('mergeNote, noteWritten, userOwnedLabels and normText are exported functions', () => {
+    for (const name of ['mergeNote', 'noteWritten', 'userOwnedLabels', 'normText']) {
       assert.equal(typeof api[name], 'function', `${name} missing${loadErrors.length > 0 ? `: ${loadErrors.join('; ')}` : ''}`);
     }
+  });
+
+  test('the fixture rules hold the 6b hard cap of 10,000 characters', () => {
+    assert.equal(R.get('notes.hardCapChars'), HARD_CAP);
   });
 });
 
@@ -221,8 +241,8 @@ describe('normText (DESIGN.md 4.18: NFC, LF, trailing blanks removed, trimmed, e
   });
 
   test('NFC: a decomposed accent equals its composed form', () => {
-    assert.equal(normText('Kniebeuge mit Gewichtsweste: Fu\u0308\u00dfe fest'), 'Kniebeuge mit Gewichtsweste: F\u00fc\u00dfe fest');
-    assert.equal(normText('cafe\u0301'), 'caf\u00e9');
+    assert.equal(normText('Kniebeuge mit Gewichtsweste: Füße fest'), 'Kniebeuge mit Gewichtsweste: Füße fest');
+    assert.equal(normText('café'), 'café');
   });
 
   test('is idempotent and leaves a canonical note as it is', () => {
@@ -247,23 +267,17 @@ describe('mergeNote: [SYN E11] a to k (the Squat note of a-planner-written)', ()
     assertNoQuestions(result);
   });
 
-  test('b. a user-modified DO line while the plan changes DO asks note-line:DO with the three options, "Keep mine + new" first', () => {
+  test('b. a user-modified DO line while the plan changes DO asks note-line:DO, "Keep mine + new" first and recommended', () => {
     const current = join(USER_DO, LAST.HOW, LAST.PROGRESS, LAST.SWAP);
     const result = merge({ current });
     assert.equal(result.status, 'asked');
-    const q = onlyQuestion(result, 'note-line', 'DO');
-    const labels = optionLabels(q);
-    assert.equal(labels.length, 3);
-    if (labels.every((label) => label !== null)) {
-      assert.deepEqual(labels, NOTE_LINE_OPTIONS);
-      assert.equal(recommendedLabel(q), 'Keep mine + new');
-    }
+    assert.equal(result.note ?? null, null, 'nothing is written until the question is answered');
+    onlyQuestion(result, 'note-line:DO', NOTE_LINE_OPTIONS);
   });
 
   test('b. answered "Keep mine + new": the user\'s DO, then the new DO, then HOW, PROGRESS, SWAP (346 characters)', () => {
     const current = join(USER_DO, LAST.HOW, LAST.PROGRESS, LAST.SWAP);
-    const q = onlyQuestion(merge({ current }), 'note-line', 'DO');
-    const result = merge({ current, answers: answerNoteLine(q, 'DO', 'Keep mine + new') });
+    const result = merge({ current, answers: { 'note-line:DO': NOTE_LINE.keepBoth } });
     assert.equal(result.status, 'refreshed');
     assert.equal(result.note, join(USER_DO, NEW_DO, LAST.HOW, LAST.PROGRESS, LAST.SWAP));
     assert.equal(result.note.length, 346);
@@ -272,8 +286,7 @@ describe('mergeNote: [SYN E11] a to k (the Squat note of a-planner-written)', ()
 
   test('b. answered "Use new line": the new DO replaces the user\'s version (262 characters)', () => {
     const current = join(USER_DO, LAST.HOW, LAST.PROGRESS, LAST.SWAP);
-    const q = onlyQuestion(merge({ current }), 'note-line', 'DO');
-    const result = merge({ current, answers: answerNoteLine(q, 'DO', 'Use new line') });
+    const result = merge({ current, answers: { 'note-line:DO': NOTE_LINE.useNew } });
     assert.equal(result.status, 'refreshed');
     assert.equal(result.note, GENERATED);
     assertNoQuestions(result);
@@ -281,8 +294,7 @@ describe('mergeNote: [SYN E11] a to k (the Squat note of a-planner-written)', ()
 
   test('b. answered "Keep mine only": the user\'s DO stays alone and nothing of ours is written (278 characters, unchanged)', () => {
     const current = join(USER_DO, LAST.HOW, LAST.PROGRESS, LAST.SWAP);
-    const q = onlyQuestion(merge({ current }), 'note-line', 'DO');
-    const result = merge({ current, answers: answerNoteLine(q, 'DO', 'Keep mine only') });
+    const result = merge({ current, answers: { 'note-line:DO': NOTE_LINE.keepMine } });
     assert.equal(current.length, 278);
     assertUnchanged(result, current);
   });
@@ -301,24 +313,14 @@ describe('mergeNote: [SYN E11] a to k (the Squat note of a-planner-written)', ()
   test('d. only spaces and a newline: cleared, one note-cleared question, "Leave it empty" recommended (no safety line)', () => {
     const result = merge({ current: '   \n ' });
     assert.equal(result.status, 'cleared');
-    const q = onlyQuestion(result, 'note-cleared');
-    const labels = optionLabels(q);
-    if (labels.every((label) => label !== null)) {
-      assert.deepEqual([...labels].sort(), ['Leave it empty', 'Restore note']);
-      assert.equal(recommendedLabel(q), 'Leave it empty');
-      assert.equal(labels[0], 'Leave it empty', 'the recommended option comes first (2.3.10)');
-    }
+    assert.equal(result.note ?? null, null);
+    onlyQuestion(result, 'note-cleared', LEAVE_FIRST);
   });
 
   test('d. a cleared note that held the STOP line recommends "Restore note"', () => {
-    const last = { ...LAST, STOP };
-    const result = merge({ last, next: { ...NEXT, STOP }, current: null });
+    const result = merge({ last: { ...LAST, STOP }, next: { ...NEXT, STOP }, current: null });
     assert.equal(result.status, 'cleared');
-    const q = onlyQuestion(result, 'note-cleared');
-    if (optionLabels(q).every((label) => label !== null)) {
-      assert.equal(recommendedLabel(q), 'Restore note');
-      assert.equal(optionLabels(q)[0], 'Restore note');
-    }
+    onlyQuestion(result, 'note-cleared', RESTORE_FIRST);
   });
 
   test('e. the same note with CRLF and two trailing spaces per line is ours: refreshed to the new note (262 characters)', () => {
@@ -351,24 +353,14 @@ describe('mergeNote: [SYN E11] a to k (the Squat note of a-planner-written)', ()
     const last = { ...LAST, PAIN: pain };
     const result = merge({ last, next: { ...NEXT, PAIN: pain }, safetyLabels: ['PAIN'], current: SQUAT_NOTE });
     assert.equal(result.status, 'asked');
-    const q = onlyQuestion(result, 'note-safety', 'PAIN');
-    const labels = optionLabels(q);
-    if (labels.every((label) => label !== null)) {
-      assert.deepEqual(labels, ['Restore line', 'Not now']);
-      assert.equal(recommendedLabel(q), 'Restore line');
-    }
+    onlyQuestion(result, 'note-safety:PAIN', SAFETY_OPTIONS);
   });
 
   test('h. the same with the plan\'s STOP label: a deleted STOP line asks note-safety:STOP', () => {
-    const last = { ...LAST, STOP };
-    const result = merge({ last, next: { ...NEXT, STOP }, current: SQUAT_NOTE });
+    const result = merge({ last: { ...LAST, STOP }, next: { ...NEXT, STOP }, current: SQUAT_NOTE });
     assert.equal(result.status, 'asked');
-    const q = onlyQuestion(result, 'note-safety', 'STOP');
-    const labels = optionLabels(q);
-    if (labels.every((label) => label !== null)) {
-      assert.ok(!labels.includes('Leave it out'), 'no "Leave it out" for the pain rule (D-016)');
-      assert.equal(recommendedLabel(q), 'Restore line');
-    }
+    const q = onlyQuestion(result, 'note-safety:STOP', SAFETY_OPTIONS);
+    assert.ok(!q.options.some((o) => o.label === 'Leave it out'), 'no "Leave it out" for the pain rule (D-016)');
   });
 
   test('i. after g, a trigger renders SWAP again (a named swap left the pool): not re-added, no question', () => {
@@ -396,7 +388,7 @@ describe('mergeNote: [SYN E11] a to k (the Squat note of a-planner-written)', ()
     const current = join(NEW_DO, USER_HOW, LAST.PROGRESS, LAST.SWAP);
     const result = merge({ last, current, next: { ...last, HOW: KNEE_HOW }, refreshable: [...REFRESHABLE, 'HOW'] });
     assert.equal(result.status, 'asked');
-    onlyQuestion(result, 'note-line', 'HOW');
+    onlyQuestion(result, 'note-line:HOW', NOTE_LINE_OPTIONS);
   });
 
   test('k. answered "Keep mine only": the user\'s HOW stays alone; the next run with nothing new asks nothing and adds no HOW', () => {
@@ -404,8 +396,7 @@ describe('mergeNote: [SYN E11] a to k (the Squat note of a-planner-written)', ()
     const current = join(NEW_DO, USER_HOW, LAST.PROGRESS, LAST.SWAP);
     const next = { ...last, HOW: KNEE_HOW };
     const refreshable = [...REFRESHABLE, 'HOW'];
-    const q = onlyQuestion(merge({ last, current, next, refreshable }), 'note-line', 'HOW');
-    const answered = merge({ last, current, next, refreshable, answers: answerNoteLine(q, 'HOW', 'Keep mine only') });
+    const answered = merge({ last, current, next, refreshable, answers: { 'note-line:HOW': NOTE_LINE.keepMine } });
     assertUnchanged(answered, current);
 
     // The commit stores the render (10.5): lastGenerated.HOW is KNEE_HOW although Hevy's note lacks it.
@@ -420,21 +411,18 @@ describe('mergeNote: [SYN E11] a to k (the Squat note of a-planner-written)', ()
     const last = { ...LAST, DO: NEW_DO };
     const current = join(NEW_DO, USER_HOW, LAST.PROGRESS, LAST.SWAP);
     const next = { ...last, HOW: KNEE_HOW };
-    const refreshable = [...REFRESHABLE, 'HOW'];
-    const q = onlyQuestion(merge({ last, current, next, refreshable }), 'note-line', 'HOW');
-    const result = merge({ last, current, next, refreshable, answers: answerNoteLine(q, 'HOW', 'Keep mine + new') });
+    const result = merge({ last, current, next, refreshable: [...REFRESHABLE, 'HOW'], answers: { 'note-line:HOW': NOTE_LINE.keepBoth } });
     assert.equal(result.status, 'refreshed');
     assert.equal(result.note, join(NEW_DO, USER_HOW, KNEE_HOW, LAST.PROGRESS, LAST.SWAP));
     assertNoQuestions(result);
   });
 });
 
-describe('mergeNote: the answered note-cleared and note-safety questions (reconciliation-and-sync.md 2.3.8, 2.3.10; DESIGN.md 10.2, 10.5)', () => {
-  const CLEARED = '   \n ';
+describe('mergeNote: the answered note-cleared and note-safety questions (reconciliation-and-sync.md 2.3.8, 2.3.10; DESIGN.md 4.18, 10.2, 10.5)', () => {
+  const CLEARED_NOTE = '   \n ';
 
   test('E11d answered "Restore note": every line of next is written, the new generated note (262 characters)', () => {
-    const q = onlyQuestion(merge({ current: CLEARED }), 'note-cleared');
-    const result = merge({ current: CLEARED, answers: answerCleared(q, 'Restore note') });
+    const result = merge({ current: CLEARED_NOTE, answers: { 'note-cleared': CLEARED.restore } });
     assert.equal(result.status, 'refreshed');
     assert.equal(result.note, GENERATED);
     assert.equal(result.note.length, 262);
@@ -442,10 +430,7 @@ describe('mergeNote: the answered note-cleared and note-safety questions (reconc
   });
 
   test('"Restore note" on a cleared note that held the STOP line writes it back as well, last (318 characters)', () => {
-    const last = { ...LAST, STOP };
-    const next = { ...NEXT, STOP };
-    const q = onlyQuestion(merge({ last, next, current: null }), 'note-cleared');
-    const result = merge({ last, next, current: null, answers: answerCleared(q, 'Restore note') });
+    const result = merge({ last: { ...LAST, STOP }, next: { ...NEXT, STOP }, current: null, answers: { 'note-cleared': CLEARED.restore } });
     assert.equal(result.status, 'refreshed');
     assert.equal(result.note, join(NEW_DO, LAST.HOW, LAST.PROGRESS, LAST.SWAP, STOP));
     assert.equal(result.note.length, 318);
@@ -453,48 +438,39 @@ describe('mergeNote: the answered note-cleared and note-safety questions (reconc
   });
 
   test('E11d answered "Leave it empty": the note stays empty, nothing is written and nothing is asked again', () => {
-    const q = onlyQuestion(merge({ current: CLEARED }), 'note-cleared');
-    const result = merge({ current: CLEARED, answers: answerCleared(q, 'Leave it empty') });
+    const result = merge({ current: CLEARED_NOTE, answers: { 'note-cleared': CLEARED.leave } });
     assert.equal(result.status, 'cleared');
     assert.equal(result.note ?? null, null, 'no note to write');
     assertNoQuestions(result);
   });
 
   test('every managed note of the routine cleared at once (routineCleared): "Restore note" is recommended and first, with no safety line', () => {
-    const result = merge({ current: CLEARED, routineCleared: true });
+    const result = merge({ current: CLEARED_NOTE, routineCleared: true });
     assert.equal(result.status, 'cleared');
-    const q = onlyQuestion(result, 'note-cleared');
-    if (optionLabels(q).every((label) => label !== null)) {
-      assert.deepEqual(optionLabels(q), ['Restore note', 'Leave it empty']);
-      assert.equal(recommendedLabel(q), 'Restore note');
-    }
+    onlyQuestion(result, 'note-cleared', RESTORE_FIRST);
   });
 
   test('a deleted STOP line answered "Restore line": STOP goes back after our last generated line, before the user\'s line, and DO is refreshed (335 characters)', () => {
-    const last = { ...LAST, STOP };
-    const next = { ...NEXT, STOP };
     const current = join(SQUAT_NOTE, 'Belt from set 2.');
-    const q = onlyQuestion(merge({ last, next, current }), 'note-safety', 'STOP');
-    const result = merge({ last, next, current, answers: answerSafety(q, 'STOP', 'Restore line') });
+    const result = merge({ last: { ...LAST, STOP }, next: { ...NEXT, STOP }, current, answers: { 'note-safety:STOP': SAFETY.restore } });
     assert.equal(result.status, 'refreshed');
     assert.equal(result.note, join(NEW_DO, LAST.HOW, LAST.PROGRESS, LAST.SWAP, STOP, 'Belt from set 2.'));
     assert.equal(result.note.length, 335);
     assertNoQuestions(result);
   });
 
-  test('a deleted STOP line answered "Not now": nothing is written for the routine this run and the question is not repeated in it; the next run asks again', () => {
+  test('a deleted STOP line answered "Not now": status asked with no question, so nothing of the routine is written this run; the next run asks again', () => {
     const last = { ...LAST, STOP };
     const next = { ...NEXT, STOP };
     const current = join(SQUAT_NOTE, 'Belt from set 2.');
-    const q = onlyQuestion(merge({ last, next, current }), 'note-safety', 'STOP');
-    const result = merge({ last, next, current, answers: answerSafety(q, 'STOP', 'Not now') });
+    const result = merge({ last, next, current, answers: { 'note-safety:STOP': SAFETY.notNow } });
     assert.equal(result.status, 'asked', 'the routine waits: nothing of it is written (2.3.10)');
     assert.equal(result.note ?? null, null, 'no note to write, neither the STOP line nor the new DO');
-    assert.ok(!questionsOf(result).some((question) => isQuestion(question, 'note-safety', 'STOP')), 'not asked again in this run');
+    assertNoQuestions(result);
 
     const nextRun = merge({ last, next, current });
     assert.equal(nextRun.status, 'asked');
-    onlyQuestion(nextRun, 'note-safety', 'STOP');
+    onlyQuestion(nextRun, 'note-safety:STOP', SAFETY_OPTIONS);
   });
 });
 
@@ -504,7 +480,7 @@ describe('mergeNote: further cases of [SYN] test list item 7 and DESIGN.md 10.5'
     const current = fixtureNote('c-after-app-edit', 'Lat Pulldown (Cable)');
     const last = labelled(lastText);
     const next = { ...last, DO: 'DO: 3 x 10-15, stop 1-2 reps before failure. Rest 2 min.' };
-    const result = mergeNote({ last, current, next, refreshable: REFRESHABLE, safetyLabels: SAFETY, answers: {} });
+    const result = mergeNote({ last, current, next, refreshable: REFRESHABLE, safetyLabels: SAFETY_LABELS, answers: {} });
     const expected = join(next.DO, last.HOW, last.PROGRESS, last.SWAP, 'Use the V handle, not the wide bar.');
     assert.equal(result.status, 'refreshed');
     assert.equal(result.note, expected);
@@ -556,6 +532,16 @@ describe('mergeNote: further cases of [SYN] test list item 7 and DESIGN.md 10.5'
     assertNoQuestions(result);
   });
 
+  test('a label new in this run whose exact line is already in Hevy\'s note (an apply whose commit did not store it) is ours where it stands and is not inserted again', () => {
+    const current = join(STOP, SQUAT_NOTE, 'Belt from set 2.');
+    const result = merge({ next: { ...NEXT, STOP }, current });
+    assert.equal(result.status, 'refreshed');
+    assert.equal(result.note, join(STOP, NEW_DO, LAST.HOW, LAST.PROGRESS, LAST.SWAP, 'Belt from set 2.'));
+    assert.equal(result.note.split('\n').filter((line) => line === STOP).length, 1, 'one STOP line, never doubled');
+    assertNoQuestions(result);
+    assert.deepEqual(changes(result), { edited: [], deleted: [] });
+  });
+
   test('a HOW line that a 10.6 trigger renders again replaces our intact HOW without a question (10.6)', () => {
     const result = merge({ next: { ...NEXT, HOW: KNEE_HOW }, refreshable: [...REFRESHABLE, 'HOW'] });
     assert.equal(result.status, 'refreshed');
@@ -572,14 +558,14 @@ describe('mergeNote: further cases of [SYN] test list item 7 and DESIGN.md 10.5'
 
   test('an added exercise whose note holds the user\'s own text: the generated lines are appended after it', () => {
     const own = 'Use the blue band for the first set.';
-    const result = mergeNote({ last: {}, current: own, next: NEXT, refreshable: Object.keys(NEXT), safetyLabels: SAFETY, answers: {} });
+    const result = mergeNote({ last: {}, current: own, next: NEXT, refreshable: Object.keys(NEXT), safetyLabels: SAFETY_LABELS, answers: {} });
     assert.equal(result.status, 'refreshed');
     assert.equal(result.note, join(own, GENERATED));
     assertNoQuestions(result);
   });
 
   test('an added exercise with an empty note gets the generated note', () => {
-    const result = mergeNote({ last: {}, current: null, next: NEXT, refreshable: Object.keys(NEXT), safetyLabels: SAFETY, answers: {} });
+    const result = mergeNote({ last: {}, current: null, next: NEXT, refreshable: Object.keys(NEXT), safetyLabels: SAFETY_LABELS, answers: {} });
     assert.equal(result.status, 'refreshed');
     assert.equal(result.note, GENERATED);
     assertNoQuestions(result);
@@ -594,23 +580,21 @@ describe('mergeNote: further cases of [SYN] test list item 7 and DESIGN.md 10.5'
       SWAP: 'SWAP: Incline Bench Press (Barbell) / Chest Press (Machine)',
     };
     const current = fixtureNote('a-planner-written', 'Bench Press (Barbell)');
-    const result = mergeNote({ last: benchLast, current, next: incline, refreshable: Object.keys(incline), safetyLabels: SAFETY, answers: {} });
+    const result = mergeNote({ last: benchLast, current, next: incline, refreshable: Object.keys(incline), safetyLabels: SAFETY_LABELS, answers: {} });
     assert.equal(result.status, 'refreshed');
     assert.equal(result.note, join(incline.DO, incline.HOW, incline.PROGRESS, incline.SWAP));
     assertNoQuestions(result);
   });
 
   test('the STOP line moving after a reorder: our intact copy leaves the old note, the new note gets it after SWAP', () => {
-    const oldLast = { ...LAST, STOP };
-    const oldCurrent = join(SQUAT_NOTE, STOP);
-    const old = mergeNote({ last: oldLast, current: oldCurrent, next: { ...LAST }, refreshable: REFRESHABLE, safetyLabels: SAFETY, answers: {} });
+    const old = mergeNote({ last: { ...LAST, STOP }, current: join(SQUAT_NOTE, STOP), next: { ...LAST }, refreshable: REFRESHABLE, safetyLabels: SAFETY_LABELS, answers: {} });
     assert.equal(old.status, 'refreshed');
     assert.equal(old.note, SQUAT_NOTE);
     assertNoQuestions(old);
 
     const benchText = fixtureNote('a-planner-written', 'Bench Press (Barbell)');
     const benchLast = labelled(benchText);
-    const moved = mergeNote({ last: benchLast, current: benchText, next: { ...benchLast, STOP }, refreshable: REFRESHABLE, safetyLabels: SAFETY, answers: {} });
+    const moved = mergeNote({ last: benchLast, current: benchText, next: { ...benchLast, STOP }, refreshable: REFRESHABLE, safetyLabels: SAFETY_LABELS, answers: {} });
     assert.equal(moved.status, 'refreshed');
     assert.equal(moved.note, join(benchText, STOP));
     assertNoQuestions(moved);
@@ -619,7 +603,7 @@ describe('mergeNote: further cases of [SYN] test list item 7 and DESIGN.md 10.5'
   test('a STOP line the user edited stays in the old note as their line when the STOP place moves', () => {
     const userStop = 'STOP: sharp pain -> stop, then the leg press.';
     const current = join(SQUAT_NOTE, userStop);
-    const result = mergeNote({ last: { ...LAST, STOP }, current, next: { ...LAST }, refreshable: REFRESHABLE, safetyLabels: SAFETY, answers: {} });
+    const result = mergeNote({ last: { ...LAST, STOP }, current, next: { ...LAST }, refreshable: REFRESHABLE, safetyLabels: SAFETY_LABELS, answers: {} });
     assert.ok(['unchanged', 'refreshed'].includes(result.status), `status ${result.status}`);
     assert.equal(result.note ?? normText(current), current);
     assertNoQuestions(result);
@@ -627,12 +611,12 @@ describe('mergeNote: further cases of [SYN] test list item 7 and DESIGN.md 10.5'
 
   test('every note of a routine cleared and left empty: STOP appended to the first user-mode note, its text byte-identical', () => {
     const own = 'Slow tempo today.\nSeat at notch 4.';
-    const result = mergeNote({ last: {}, current: own, next: { STOP }, refreshable: [], safetyLabels: SAFETY, answers: {} });
+    const result = mergeNote({ last: {}, current: own, next: { STOP }, refreshable: [], safetyLabels: SAFETY_LABELS, answers: {} });
     assert.equal(result.status, 'refreshed');
     assert.equal(result.note, `${own}\n${STOP}`);
     assert.ok(result.note.startsWith(own));
 
-    const empty = mergeNote({ last: {}, current: null, next: { STOP }, refreshable: [], safetyLabels: SAFETY, answers: {} });
+    const empty = mergeNote({ last: {}, current: null, next: { STOP }, refreshable: [], safetyLabels: SAFETY_LABELS, answers: {} });
     assert.equal(empty.note, STOP);
   });
 
@@ -661,7 +645,7 @@ describe('mergeNote: further cases of [SYN] test list item 7 and DESIGN.md 10.5'
     const next = structuredClone(NEXT);
     const answers = {};
     const refreshable = [...REFRESHABLE];
-    mergeNote({ last, current: `${SQUAT_NOTE}\nBelt from set 2.`, next, refreshable, safetyLabels: [...SAFETY], answers });
+    mergeNote({ last, current: `${SQUAT_NOTE}\nBelt from set 2.`, next, refreshable, safetyLabels: [...SAFETY_LABELS], answers });
     assert.deepEqual(last, LAST);
     assert.deepEqual(next, NEXT);
     assert.deepEqual(answers, {});
@@ -674,13 +658,52 @@ describe('mergeNote: further cases of [SYN] test list item 7 and DESIGN.md 10.5'
   });
 });
 
-describe('mergeNote reports how the user changed our lines ([SYN 2.3.8] "others: reported only", E11g, E11i; R-08-031)', () => {
-  const labelSet = (labels, what) => {
-    assert.ok(Array.isArray(labels), `${what} must be an array of labels, got ${JSON.stringify(labels)}`);
-    return [...labels].sort();
-  };
-  const changes = (result) => ({ edited: labelSet(result.edited, 'edited'), deleted: labelSet(result.deleted, 'deleted') });
+describe('mergeNote: labels read from the stored lines (DESIGN.md 10.5: a translated label is the stored line\'s prefix up to its first ":", for the note and safety labels only)', () => {
+  const GERMAN = Object.freeze({
+    DO: 'TUN: 3 x 6-10, 1-2 Wdh. vor dem Versagen aufhören. Pause 3 min.',
+    HOW: 'WIE: Stange auf dem oberen Rücken, vor jeder Wdh. anspannen. Zwischen die Hüften setzen, Knie über den Zehen.',
+    PROGRESS: 'FORTSCHRITT: alle Sätze bei 10 -> 2,5 kg mehr, wieder bei 6 beginnen.',
+    SWAP: 'TAUSCH: Leg Press (Machine) / Goblet Squat',
+  });
+  const USER_WIE = 'WIE: Stange tief, Knie raus.';
+  const german = (overrides) => mergeNote({ last: GERMAN, current: join(GERMAN.DO, USER_WIE, GERMAN.PROGRESS, GERMAN.SWAP), next: GERMAN, refreshable: REFRESHABLE, safetyLabels: SAFETY_LABELS, answers: {}, ...overrides });
 
+  test('a German HOW the user rewrote under the stored label "WIE:" is their edit of HOW: kept in place, reported as edited (not deleted), nothing asked', () => {
+    const current = join(GERMAN.DO, USER_WIE, GERMAN.PROGRESS, GERMAN.SWAP);
+    const result = german({});
+    assertUnchanged(result, current);
+    assert.deepEqual(changes(result), { edited: ['HOW'], deleted: [] });
+    assert.deepEqual(userOwnedLabels(GERMAN, current), ['HOW']);
+  });
+
+  test('when a 10.6 trigger renders that HOW again, the German edit raises note-line:HOW', () => {
+    const newHow = 'WIE: Kastentiefe, langsam ab. Stange auf dem oberen Rücken, vor jeder Wdh. anspannen.';
+    const result = german({ next: { ...GERMAN, HOW: newHow }, refreshable: [...REFRESHABLE, 'HOW'] });
+    assert.equal(result.status, 'asked');
+    onlyQuestion(result, 'note-line:HOW', NOTE_LINE_OPTIONS);
+    assert.deepEqual(changes(result), { edited: ['HOW'], deleted: [] });
+  });
+
+  test('a pasted routine note: the user\'s own version of a routine line that starts like it ("Warm-up:") is a user line, never an edited one, so nothing is asked', () => {
+    const pushed = {
+      R1: 'Full Body 3x v2.',
+      R2: 'Warm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.',
+      R3: 'Missed a day? Just do the next session.',
+      R4: 'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
+      R5: 'General guidance, not medical advice.',
+    };
+    const next = { ...pushed, R1: 'Full Body 3x v3.', R2: 'Warm-up: 5 min easy; ramp sets are in the routine.' };
+    const own = 'Warm-up: 10 min on the bike first.';
+    const pasted = join(pushed.R1, own, pushed.R3, pushed.R4, pushed.R5);
+    const result = mergeNote({ last: pushed, current: pasted, next, refreshable: Object.keys(pushed), safetyLabels: [], answers: {} });
+    assertNoQuestions(result);
+    assert.equal(result.status, 'refreshed');
+    assert.equal(result.note, join(next.R1, own, pushed.R3, pushed.R4, pushed.R5), 'the user\'s line stays in place; our deleted line is not re-added');
+    assert.deepEqual(labelSet(result.edited, 'edited'), [], 'a routine-note line is never an edited line');
+  });
+});
+
+describe('mergeNote reports how the user changed our lines ([SYN 2.3.8] "others: reported only", E11g, E11i; R-08-031)', () => {
   test('E11g: the deleted SWAP line is reported as deleted, nothing as edited', () => {
     const result = merge({ current: join(LAST.DO, LAST.HOW, LAST.PROGRESS) });
     assert.equal(result.status, 'refreshed');
@@ -706,8 +729,7 @@ describe('mergeNote reports how the user changed our lines ([SYN 2.3.8] "others:
     const asked = merge({ current });
     assert.equal(asked.status, 'asked');
     assert.deepEqual(changes(asked), { edited: ['DO'], deleted: [] });
-    const q = onlyQuestion(asked, 'note-line', 'DO');
-    const answered = merge({ current, answers: answerNoteLine(q, 'DO', 'Keep mine + new') });
+    const answered = merge({ current, answers: { 'note-line:DO': NOTE_LINE.keepBoth } });
     assert.equal(answered.status, 'refreshed');
     assert.deepEqual(changes(answered), { edited: ['DO'], deleted: [] });
   });
@@ -732,7 +754,7 @@ describe('mergeNote reports how the user changed our lines ([SYN 2.3.8] "others:
   test('a deleted STOP line is asked about (note-safety:STOP) and reported as deleted', () => {
     const result = merge({ last: { ...LAST, STOP }, next: { ...NEXT, STOP } });
     assert.equal(result.status, 'asked');
-    onlyQuestion(result, 'note-safety', 'STOP');
+    onlyQuestion(result, 'note-safety:STOP', SAFETY_OPTIONS);
     assert.deepEqual(changes(result), { edited: [], deleted: ['STOP'] });
   });
 
@@ -784,7 +806,119 @@ describe('mergeNote: a new wording or language of our intact STOP line (DESIGN.m
 
     const second = merge({ last: GERMAN, current: first.note, next: GERMAN });
     assertUnchanged(second, first.note);
-    assert.ok(!questionsOf(second).some((q) => isQuestion(q, 'note-safety')), 'no note-safety question about a pain rule that is there');
+  });
+});
+
+describe('noteWritten: the merge\'s measure of one managed note against notes.hardCapChars (DESIGN.md 4.18, 10.1, 10.2; [SYN 2.3.8], test list item 7)', () => {
+  // This run's PROGRESS line grows by 60 characters; DO, HOW and SWAP stay, so the skipped refresh hides no safety
+  // change (10.2, NOTE_AT_CAP).
+  const PROGRESS_GROWN = `${LAST.PROGRESS} Keep the load until every set reaches 10 reps in good form.`;
+  const WITHOUT = Object.freeze({ ...LAST, PROGRESS: PROGRESS_GROWN });
+  const WITH = Object.freeze({ ...WITHOUT, STOP });
+  const CAPPED_WITH_STOP = join(SQUAT_NOTE, STOP, userText(9643));
+  const CAPPED_WITHOUT_STOP = join(SQUAT_NOTE, userText(9699));
+  const measure = (overrides, rules = R) =>
+    noteWritten({ last: LAST, current: SQUAT_NOTE, next: { without: WITHOUT, with: WITH }, stop: STOP, refreshable: REFRESHABLE, safetyLabels: SAFETY_LABELS, answers: {}, ...overrides }, rules);
+
+  test('the fixtures: PROGRESS grows by 60 characters; both Hevy notes are 9,950 characters, the user-mode note 9,990', () => {
+    assert.equal(PROGRESS_GROWN.length - LAST.PROGRESS.length, 60);
+    assert.equal(CAPPED_WITH_STOP.length, 9950);
+    assert.equal(CAPPED_WITHOUT_STOP.length, 9950);
+    assert.equal(normText(CAPPED_WITH_STOP), CAPPED_WITH_STOP);
+    assert.equal(userText(9990).length, 9990);
+  });
+
+  test('a 9,950-character note carrying our intact STOP line: 10,010 with the line kept, so capped; hasStop; withStop 9,950, the note as Hevy holds it', () => {
+    assert.deepEqual(measure({ last: { ...LAST, STOP }, current: CAPPED_WITH_STOP }), { capped: true, hasStop: true, withStop: 9950 });
+  });
+
+  test('the same note without our STOP line: capped (10,010), and withStop 10,066 with the line added, over the cap, so it never qualifies', () => {
+    assert.deepEqual(measure({ current: CAPPED_WITHOUT_STOP }), { capped: true, hasStop: false, withStop: 10066 });
+  });
+
+  test('the cap is the rules file\'s notes.hardCapChars: under a cap of 10,010 the note with our STOP line is not capped and measures 10,010 with it; under 10,009 it is', () => {
+    const x = { last: { ...LAST, STOP }, current: CAPPED_WITH_STOP };
+    assert.deepEqual(measure(x, makeRules({ 'notes.hardCapChars': 10010 })), { capped: false, hasStop: true, withStop: 10010 });
+    assert.deepEqual(measure(x, makeRules({ 'notes.hardCapChars': 10009 })), { capped: true, hasStop: true, withStop: 9950 });
+  });
+
+  test('a user-mode note of 9,990 characters (next null): its text alone is within the cap, and 10,046 with the STOP line appended after it, over the cap', () => {
+    assert.deepEqual(measure({ last: {}, current: userText(9990), next: null }), { capped: false, hasStop: false, withStop: 10046 });
+  });
+
+  test('a user-mode note that already carries our intact STOP line after the user\'s text: hasStop, measured with the line where it is', () => {
+    const own = join('Slow tempo today.', 'Seat at notch 4.', STOP);
+    assert.deepEqual(measure({ last: { STOP }, current: own, next: null }), { capped: false, hasStop: true, withStop: own.length });
+  });
+
+  test('a cleared note measures as the merge writes it, every line restored: 318 with the STOP line, not capped, and no STOP line in Hevy', () => {
+    for (const current of ['   \n ', null]) {
+      const result = measure({ last: { ...LAST, STOP }, current, next: { without: NEXT, with: { ...NEXT, STOP } } });
+      assert.deepEqual(result, { capped: false, hasStop: false, withStop: 318 }, JSON.stringify(current));
+    }
+  });
+
+  test('a short note: 318 with the STOP line added after SWAP; with our intact copy already there, 318 with it where it is', () => {
+    const next = { without: NEXT, with: { ...NEXT, STOP } };
+    assert.deepEqual(measure({ next }), { capped: false, hasStop: false, withStop: 318 });
+    assert.deepEqual(measure({ last: { ...LAST, STOP }, current: join(SQUAT_NOTE, STOP), next }), { capped: false, hasStop: true, withStop: 318 });
+  });
+
+  test('a STOP line the user edited is not our intact copy (hasStop false)', () => {
+    const userStop = 'STOP: sharp pain -> stop, then the leg press.';
+    const result = measure({ last: { ...LAST, STOP }, current: join(SQUAT_NOTE, userStop), next: { without: NEXT, with: { ...NEXT, STOP } } });
+    assert.equal(result.hasStop, false);
+    assert.equal(result.capped, false);
+  });
+
+  test('an open note-line question counts its longer outcome, "Keep mine + new" (10.2: every line the merge may write counts, so the measure is never below what is sent): [SYN E11b]\'s edited DO in a note of 9,990 measures 10,058, capped, and 10,114 with the STOP line', () => {
+    const current = join(USER_DO, LAST.HOW, LAST.PROGRESS, LAST.SWAP, userText(9711));
+    assert.equal(current.length, 9990);
+    const asked = { last: LAST, current, next: NEXT, refreshable: REFRESHABLE, safetyLabels: SAFETY_LABELS, answers: {} };
+    onlyQuestion(mergeNote(asked), 'note-line:DO', NOTE_LINE_OPTIONS);
+    const keepBoth = mergeNote({ ...asked, answers: { 'note-line:DO': NOTE_LINE.keepBoth } });
+    assert.equal(keepBoth.note, join(USER_DO, NEW_DO, LAST.HOW, LAST.PROGRESS, LAST.SWAP, userText(9711)));
+    assert.equal(keepBoth.note.length, 10058);
+
+    const x = { current, next: { without: NEXT, with: { ...NEXT, STOP } } };
+    const open = measure(x);
+    assert.deepEqual(open, { capped: true, hasStop: false, withStop: 10114 });
+    assert.deepEqual(measure({ ...x, answers: { 'note-line:DO': NOTE_LINE.keepBoth } }), open);
+    assert.deepEqual(measure({ ...x, answers: { 'note-line:DO': NOTE_LINE.useNew } }), { capped: false, hasStop: false, withStop: 10030 });
+    assert.deepEqual(measure({ ...x, answers: { 'note-line:DO': NOTE_LINE.keepMine } }), { capped: false, hasStop: false, withStop: 10046 });
+  });
+
+  test('an open note-safety question counts its longer outcome, "Restore line": [SYN E11h]\'s PAIN line, a safety label, deleted from a note of 9,950 measures 10,006, capped, and 10,062 with the STOP line', () => {
+    // withStop counts this run's STOP line whether or not the merge restores it, so the 6b default safety label (STOP
+    // alone) cannot show the outcome; another label of notes.safetyLabels does.
+    const pain = 'PAIN: sharp or worsening pain -> stop and use the swap.';
+    const last = { ...LAST, PAIN: pain };
+    const safetyLabels = [...SAFETY_LABELS, 'PAIN'];
+    const asked = { last, current: CAPPED_WITHOUT_STOP, next: last, refreshable: REFRESHABLE, safetyLabels, answers: {} };
+    onlyQuestion(mergeNote(asked), 'note-safety:PAIN', SAFETY_OPTIONS);
+    const restored = mergeNote({ ...asked, answers: { 'note-safety:PAIN': SAFETY.restore } });
+    assert.equal(restored.note, join(SQUAT_NOTE, pain, userText(9699)));
+    assert.equal(restored.note.length, 10006);
+
+    const x = { last, current: CAPPED_WITHOUT_STOP, next: { without: last, with: { ...last, STOP } }, safetyLabels };
+    const open = measure(x);
+    assert.deepEqual(open, { capped: true, hasStop: false, withStop: 10062 });
+    assert.deepEqual(measure({ ...x, answers: { 'note-safety:PAIN': SAFETY.restore } }), open);
+  });
+
+  test('mergeNote applies no length cap: the merge of the capped note is the whole 10,010 characters; only noteWritten measures it against the cap', () => {
+    const result = mergeNote({ last: { ...LAST, STOP }, current: CAPPED_WITH_STOP, next: WITH, refreshable: REFRESHABLE, safetyLabels: SAFETY_LABELS, answers: {} });
+    assert.equal(result.status, 'refreshed');
+    assert.equal(result.note, join(LAST.DO, LAST.HOW, PROGRESS_GROWN, LAST.SWAP, STOP, userText(9643)));
+    assert.equal(result.note.length, 10010);
+    assert.ok(result.note.length > HARD_CAP);
+  });
+
+  test('reads its arguments only and is deterministic', () => {
+    const x = { last: { ...LAST, STOP }, current: CAPPED_WITH_STOP, next: { without: { ...WITHOUT }, with: { ...WITH } }, stop: STOP, refreshable: [...REFRESHABLE], safetyLabels: [...SAFETY_LABELS], answers: {} };
+    const before = structuredClone(x);
+    assert.deepEqual(noteWritten(x), noteWritten(x));
+    assert.deepEqual(x, before);
   });
 });
 
@@ -813,9 +947,8 @@ describe('userOwnedLabels (DESIGN.md 4.18, 10.2, 10.5)', () => {
   });
 
   test('only HOW and SWAP are ever named: edited or deleted DO, PROGRESS and STOP lines are not', () => {
-    const last = { ...LAST, STOP };
     const current = join(USER_DO, LAST.HOW, LAST.SWAP);
-    assert.deepEqual(userOwnedLabels(last, current), []);
+    assert.deepEqual(userOwnedLabels({ ...LAST, STOP }, current), []);
   });
 
   test('a copy that differs only by CRLF and trailing blanks is intact', () => {
@@ -839,9 +972,16 @@ describe('input the merge cannot work on is refused (the module\'s documented Ty
   test('mergeNote without its input object or without next, this run\'s lines', () => {
     assert.throws(() => mergeNote(undefined), TypeError);
     assert.throws(() => mergeNote(null), TypeError);
-    assert.throws(() => mergeNote({ last: LAST, current: SQUAT_NOTE, refreshable: REFRESHABLE, safetyLabels: SAFETY, answers: {} }), TypeError);
-    assert.throws(() => mergeNote({ last: LAST, current: SQUAT_NOTE, next: GENERATED, refreshable: REFRESHABLE, safetyLabels: SAFETY, answers: {} }), TypeError);
-    assert.throws(() => mergeNote({ last: LAST, current: SQUAT_NOTE, next: null, refreshable: REFRESHABLE, safetyLabels: SAFETY, answers: {} }), TypeError);
+    assert.throws(() => mergeNote({ last: LAST, current: SQUAT_NOTE, refreshable: REFRESHABLE, safetyLabels: SAFETY_LABELS, answers: {} }), TypeError);
+    assert.throws(() => mergeNote({ last: LAST, current: SQUAT_NOTE, next: GENERATED, refreshable: REFRESHABLE, safetyLabels: SAFETY_LABELS, answers: {} }), TypeError);
+    assert.throws(() => mergeNote({ last: LAST, current: SQUAT_NOTE, next: null, refreshable: REFRESHABLE, safetyLabels: SAFETY_LABELS, answers: {} }), TypeError);
+  });
+
+  test('noteWritten without its input or without the rules that hold the cap', () => {
+    const x = { last: LAST, current: SQUAT_NOTE, next: { without: NEXT, with: { ...NEXT, STOP } }, stop: STOP, refreshable: REFRESHABLE, safetyLabels: SAFETY_LABELS, answers: {} };
+    assert.throws(() => exported('noteWritten')(undefined, R), argumentError);
+    assert.throws(() => exported('noteWritten')(x, undefined), argumentError);
+    assert.throws(() => exported('noteWritten')(x, { version: 'x' }), argumentError);
   });
 
   test('normText of a value that is neither text nor null', () => {

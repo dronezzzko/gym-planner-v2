@@ -11,6 +11,9 @@
 // - "Each exercise's note exactly as written to Hevy" is the note of runtime.pushed[<session>].baseline (the read-back),
 //   checked line by line; the routine note is runtime.pushed[<session>].routineNote.
 // - A pounds user's guide shows no load in kilograms, and an empty load reads "empty" (6c).
+// - "Weekly sets per muscle against the band" (6c) is read as a line per checked muscle, naming it by its taxonomy
+//   label or id, with the floor and the ceiling of `volumeBands` (4.12), the validator's own band, which 4.12 makes the
+//   one source of those numbers for plan.md.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,6 +22,7 @@ import path from 'node:path';
 
 import { contentHash } from '../../engine/util/canonical.mjs';
 import { loadTaxonomy } from '../../engine/db/load.mjs';
+import { volumeBands } from '../../engine/plan/validate.mjs';
 import { REPO, clone, deepFreeze, fixture, makeRules, seal, store } from './store-harness.test.mjs';
 
 const MD = fixture('markdown');
@@ -130,6 +134,19 @@ describe('renderPlanMarkdown, the readable twin (DESIGN.md 6c)', () => {
     };
     assert.equal(supersetCell(slots[0]), supersetCell(slots[1]), 'both members show the same pair');
     assert.notEqual(supersetCell(slots[0]), supersetCell(slots[2]), 'an exercise outside the pair shows none');
+  });
+
+  test("shows the weekly sets of every checked muscle against the validator's band, its floor and its ceiling (6c; 4.12 volumeBands; S415-R09)", () => {
+    const bands = volumeBands(clone(MD.hevyPlan.profile), { rules: R, taxonomy: TAXONOMY });
+    assert.ok(Object.keys(bands).length > 0, 'test setup: the profile has checked muscles');
+    const lines = render(MD.hevyPlan).split('\n');
+    const number = (n) => new RegExp(`(^|[^0-9.])${String(n).replace('.', '\\.')}([^0-9.]|$)`);
+    for (const [muscle, band] of Object.entries(bands)) {
+      const label = TAXONOMY.muscle(muscle)?.label ?? muscle;
+      const names = [label, muscle, muscle.replaceAll('_', ' ')].map((n) => n.toLowerCase());
+      const line = lines.find((l) => names.some((n) => l.toLowerCase().includes(n)) && number(band.floor).test(l) && number(band.ceiling).test(l));
+      assert.ok(line, `${label}: a line gives its weekly sets with the band ${band.floor} to ${band.ceiling}`);
+    }
   });
 
   test('reports an unverified read-back', () => {

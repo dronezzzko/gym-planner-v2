@@ -17,12 +17,18 @@
 //   "nothing is recomputed, so progression cannot be applied twice") and no write.
 // - `--discard` takes the run's token like `--confirm` (5.2 gives both the same command).
 // - The phase-0 report is read as in store-apply.test.mjs (`outcomeOf`).
+// - A write Hevy answered with a 2xx is written; when its read-back cannot be made (every GET of it fails), the apply
+//   cannot record the baseline ([SYN] 2.6 step 3: "the read-back becomes the baseline"), so it stops with the journal
+//   open (exit 6) and the resume reads the routine back instead of deciding its outcome again.
+// - "A head changed outside the planner" (4.14) is a plan.json whose content is not the head the open journal's
+//   staged version follows: hand-edited (its hash no longer matches) or another valid head put in its place.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { contentHash } from '../../engine/util/canonical.mjs';
 import { engineError, errorText, outcomeOf, store } from './store-harness.test.mjs';
 import {
   HOUR_MS,
@@ -160,6 +166,41 @@ describe('PUTs whose outcome is open are decided by a GET (DESIGN.md 7.5 step 5;
     assert.equal(result.verification, 'verified');
   });
 
+  test('a PUT Hevy confirmed whose read-back failed is read back on the resume: never re-classified, never sent again, its read-back the baseline (S415-R01)', async (t) => {
+    const { w, ids, apply } = await staged2(t, 'fault-readback');
+    w.fake.control.inject({ method: 'GET', path: `/v1/routines/${ids.B}`, after: 1, times: Infinity, outcome: { status: 500, body: { error: 'Internal Server Error' } } });
+    await assert.rejects(() => apply(), engineError('PARTIAL_APPLY', 6));
+    assert.equal(putsTo(w, ids.B).length, 1, 'test setup: the PUT reached Hevy once');
+    assert.ok(w.journal() !== null, 'the journal stays open');
+    w.fake.control.clearFaults();
+    w.fake.control.appEdit(ids.B, [{ op: 'rename', title: `${TITLE.B} (mine)` }]);
+    const result = await apply();
+    assert.equal(result.applied, true, JSON.stringify(result));
+    assert.equal(putsTo(w, ids.B).length, 1, 'a confirmed write is never sent again');
+    const b = result.writes.find((x) => x.title === TITLE.B);
+    assert.equal(b.status, 'mismatch', `read back, the routine differs from what was sent: ${JSON.stringify(b)}`);
+    assert.ok((b.fields ?? []).includes('title'), 'the differing field is named (writeDiffs path)');
+    assert.equal(w.head().runtime.pushed.B.baseline.title, `${TITLE.B} (mine)`, 'the read-back is the baseline');
+    assert.equal(putsTo(w, ids.C).length, 1, 'the remaining entry is finished');
+    assert.equal(w.journal(), null);
+  });
+
+  test('a dry run of an open apply lists only its unsettled entries, with resumes true, and sends nothing (5.3)', async (t) => {
+    const { w, ids, token, apply } = await staged2(t, 'fault-dry-resume');
+    w.fake.control.inject({ method: 'PUT', path: `/v1/routines/${ids.B}`, outcome: { status: 500, body: { error: 'Internal Server Error' } } });
+    await assert.rejects(() => apply(), partial(1, 2, 'run-0002', token));
+    w.fake.control.clearFaults();
+    const lines = w.lines().length;
+    const result = await apply({ confirm: false });
+    assert.equal(result.dryRun, true);
+    const doc = JSON.parse(fs.readFileSync(path.join(w.ts.planDir(PLAN_ID), 'runs', 'run-0002', 'writeplan.json'), 'utf8'));
+    assert.equal(doc.schema, 'writeplan/1');
+    assert.equal(doc.resumes, true);
+    assert.deepEqual(doc.requests.map((r) => `${r.method} ${r.path}`), [`PUT /v1/routines/${ids.B}`, `PUT /v1/routines/${ids.C}`], 'A is written; B and C remain');
+    assert.equal(w.lines().length, lines, 'a dry run sends no request');
+    assert.ok(w.journal() !== null, 'the journal stays open');
+  });
+
   test('a PUT whose outcome is unknown (the user changed the routine meanwhile) stops the apply; the resume never resends it', async (t) => {
     const { w, ids, token, head, apply } = await staged2(t, 'fault-put-unknown');
     w.hold = putOf(ids.B);
@@ -273,6 +314,41 @@ describe('--discard (DESIGN.md 4.14: only when no entry is written or unknown)',
     await assert.rejects(() => apply({ confirm: false, discard: true }), engineError('JOURNAL_NOT_DISCARDABLE', 5));
     assert.ok(w.journal() !== null);
     assert.equal(putsTo(w, ids.A).length, 1);
+  });
+});
+
+describe('a head changed outside the planner while a journal is open (DESIGN.md 4.14 applyRun, 5.1 exit 3)', () => {
+  async function interruptedOnA(t, label) {
+    const s = await staged2(t, label);
+    s.w.fake.control.inject({ method: 'PUT', path: `/v1/routines/${s.ids.A}`, outcome: { status: 500, body: { error: 'Internal Server Error' } } });
+    await assert.rejects(() => s.apply(), partial(0, 3, 'run-0002', s.token));
+    s.w.fake.control.clearFaults();
+    return s;
+  }
+
+  test('a hand-edited plan.json is PLAN_HASH_MISMATCH (exit 3) naming the file, before any write; the journal stays open', async (t) => {
+    const { w, apply } = await interruptedOnA(t, 'fault-head-edited');
+    const file = w.ts.planFile(PLAN_ID);
+    const edited = JSON.parse(fs.readFileSync(file, 'utf8'));
+    edited.prescription.sessions[0].title = 'A - Edited by hand';
+    fs.writeFileSync(file, `${JSON.stringify(edited, null, 2)}\n`, 'utf8');
+    const writes = w.writes().length;
+    await assert.rejects(() => apply(), (error) => engineError('PLAN_HASH_MISMATCH', 3)(error) && /plan\.json/.test(errorText(error)));
+    assert.equal(w.writes().length, writes, 'nothing sent');
+    assert.ok(w.journal() !== null);
+  });
+
+  test('another valid head put in its place (content changed, hash fixed) is PLAN_HASH_MISMATCH (exit 3) too, before any write', async (t) => {
+    const { w, apply } = await interruptedOnA(t, 'fault-head-replaced');
+    const file = w.ts.planFile(PLAN_ID);
+    const other = JSON.parse(fs.readFileSync(file, 'utf8'));
+    other.prescription.sessions[0].title = 'A - Edited by hand';
+    other.header.contentHash = contentHash(other.prescription);
+    fs.writeFileSync(file, `${JSON.stringify(other, null, 2)}\n`, 'utf8');
+    const writes = w.writes().length;
+    await assert.rejects(() => apply(), engineError('PLAN_HASH_MISMATCH', 3));
+    assert.equal(w.writes().length, writes, 'nothing sent');
+    assert.ok(w.journal() !== null);
   });
 });
 

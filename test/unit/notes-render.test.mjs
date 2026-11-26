@@ -1,25 +1,19 @@
-// Unit tests for the rendering half of engine/notes/ (package S4-12): renderExerciseNote, placeStopLine and
-// renderRoutineNote (DESIGN.md 4.18, 10.1 to 10.3, 10.6, 8.11; progression-and-versions.md 2.14, 2.23 and edge case
-// 73; reconciliation-and-sync.md test list item 24; strength-and-starting-load.md K3; REQUIREMENTS R-08-001 to
-// R-08-022). Every expected line and length comes from those sections or from hand calculation (node used as a
-// calculator), never from running the implementation. Toy entries only; the rules are
-// test/fixtures/engine/rules-defaults.json; the English phrasebook is the package's own data/notes/en.json.
+// Unit tests for the rendering half of engine/notes/ (package S4-12): renderExerciseNote, placeStopLine,
+// renderRoutineNote and renderRetiredNote (DESIGN.md 4.6 NoteInstruction, 4.15 renderTrack, 4.18, 10.1 to 10.4, 10.6,
+// 10.7, 8.11; generator.md 6.2 and Appendix A; progression-and-versions.md 2.10, 2.14, 2.18, 2.23 and edge case 73;
+// reconciliation-and-sync.md 2.3.8 and test list items 7 and 24; strength-and-starting-load.md K3; REQUIREMENTS
+// R-08-001 to R-08-022 and R-08-033). Every expected line and length comes from those sections or from hand
+// calculation (node used as a calculator), never from running the implementation. Toy entries only: the SWAP
+// availability cases use the generator's fixture database (test/fixtures/db/generator-fixture.json, generator.md
+// Appendix A: public built-in titles, synthetic swaps) with the shipped taxonomy, whose equipment items its
+// requirements name. The rules are test/fixtures/engine/rules-defaults.json; the English phrasebook is the package's
+// own data/notes/en.json.
 //
-// Readings where the design leaves an input shape open (each is also reported to the lead):
-// - RenderedRx is [PRO 4.1]'s rx ({load, sets, repRange, target, effort: {rirMin, rirMax}, topSet, backoff,
-//   durationSec, distanceM}) plus [PRO 4.8]'s `next` ({allSetsAt, load, restartAt}, loads in C) and the track's
-//   `grid`, as db-validate's V8 trial render passes it; the rest comes from the slot's restSeconds (also copied onto
-//   rx). An overlay is marked on the rendered rx by `overlays` (the overlays applied) and `lighter: true`.
-// - NoteInstruction is [STR K3]: {kind: "find_working_weight", reps, rir} or {kind: "calibrate", upIfRepsAbove,
-//   downIfRepsBelow, rir, step} with `step` in the display unit.
-// - `phrasebook` is the English phrasebook object (data/notes/en.json), as V8 passes it. A phrase dropped after a
-//   later report (10.7) is listed by key in the phrasebook's `dropped` array.
+// Readings where the design leaves a detail open:
+// - RenderedRx is 4.15's renderTrack result (the rx fields plus `next`, `grid`, `base`, `lighter` and `overlays`, the
+//   covering overlay ids); it carries no rest, so the rest is the slot's restSeconds (6c).
 // - A caution's noteText ends with its own full stop, so HOW reads "HOW: <noteText> <setup>. <cue>. <cue>."; with
 //   several cautions they follow the slot's cautionIds (the tests keep that order equal to the region order).
-// - renderRoutineNote returns the generated lines in `lines`; the session's userRoutineLines follow them in `text`. Its
-//   first line depends on the current profile's markers (10.3, 10.7), which 4.18's ctx does not list: the tests pass
-//   `markers` (of a profile with nothing personal unless a test says otherwise), and a call without them must not name
-//   the plan (it refuses, or reads "Plan").
 // - A duration is fixed per set ([PRO 2.10]), so its DO reads "3 x 30 s" (10.1's example "30-45 s" has no source in a
 //   single `durationSec`); the duration PROGRESS line is 10.1's template with the seconds as its top and no restart.
 // - The top-set PROGRESS line's {rir} is the target's rirMin: a top set loads up unless its RIR is below rirMin
@@ -28,18 +22,35 @@
 //   PROGRESS_BEYOND"); a carry at its cap states the load step and the reset to its base ([PRO 2.23]); a two-implement
 //   carry that is not a dumbbell exercise states its step "per hand" ([PRO 2.10] and 2.23 "load per hand or
 //   implement", [STR] E14 "27.5 kg per hand").
+// - 10.1 gives the week-one calibration without a load step and the hold's calibration "for example", in
+//   data/notes/en.json's wording, so their long forms are checked as 10.1 writes them; the short forms and the carry's
+//   and the assisted lines, which 10.1 does not write out, as data/notes/en.json's templates give them (filled by
+//   hand). Whole lines are checked so that each outcome keeps its direction: set 1 over the range or easy makes the
+//   work harder, under it or not finished easier, and for assisted work harder is less assistance ([PRO 2.10]).
+// - A calibrate instruction without 4.6's `unit` (K3's shape as written) on a duration exercise, which has no weight
+//   (10.1), steps in seconds.
+// - With an empty load on a loaded type (10.1: weight_reps, bodyweight_weighted, bodyweight_assisted, carries) and no
+//   NoteInstruction, the find-your-working-weight phrase still comes (R-08-010: a null weight always comes with it),
+//   with [STR K3]'s values: {mid} floor((lo + hi) / 2) and {rir} max(startingLoad.weekOne.minRir, rirMax).
+// - The routine note of a retired routine is [PRO 2.18]'s sentence, data/notes/en.json's routine.retired. 4.18 lists no
+//   export for it; the module's is renderRetiredNote({phrasebook, R}). Like the routine note's templates (10.3, 10.4)
+//   it reads in the plan's language where the phrasebook holds a translation the current character rules accept, and
+//   in English where the phrase is missing, dropped or rejected.
 // - Input a note cannot be rendered from throws the module's documented argument errors (TypeError or RangeError;
 //   section 4: anything but an EngineError is a bug, exit 70) instead of yielding a partial note.
 // - A stored translation that the current character rules reject (a character of notes.forbiddenChars or a marker of
 //   notes.markupMarkers; the rules file may have tightened since the phrasebook was validated) is not used: that phrase
 //   reads in English, as a missing or dropped one does (10.4, 10.7), since generated text never holds such a character
 //   (4.18 "Never") and a carried line rendered again for it (10.6's fourth trigger) must come out acceptable. Phrase
-//   keys are those schemas/phrasebook.schema.json documents (entry.<id>.setup, entry.<id>.cue.<n>,
-//   caution.<id>.<cautionId>, the template keys of data/notes/en.json).
-// Not covered here: 4.18's "SWAP availability for a dumbbells-and-bench profile" (R-08-033) and R-08-014's second,
-// joint-friendlier swap: renderExerciseNote receives `swaps` already chosen (`string[]`, which cannot carry the entry
-// ids or swap reasons 10.1's choice needs) and no 4.18 export or section 14 package makes that choice (reported to the
-// lead as a design gap); and the C14 halves of the 4.18 cases (validator, S4-11).
+//   keys are those schemas/phrasebook.schema.json documents.
+// - A phrase dropped with its text (`dropped` as key to text, 4.18) renders a carried line again only when the line
+//   holds that text; with keys only, whenever the line could have used the key.
+// - SWAP availability (4.18's dumbbells-and-bench case, R-08-033) and the choice of the two names (R-08-014) are
+//   checked as the note step produces them (10.1: "noteSwapIds computes the list, assembleDraft and the note step at
+//   recalculation call it"): the current profile's pool (4.11 buildPool), noteSwapIds over it with the parameters its
+//   module documents and assembleDraft passes ({selfId, alternatives, sessionEntryIds, inPool}), and
+//   renderExerciseNote naming each pick by its Hevy title.
+// Not covered here: the C14 halves of the 4.18 cases (the validator's tests).
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -60,6 +71,22 @@ function exported(name) {
   const value = api[name];
   if (typeof value !== 'function') {
     assert.fail(`engine/notes/ exports no function ${name}${loadErrors.length > 0 ? ` (${loadErrors.join('; ')})` : ''}`);
+  }
+  return value;
+}
+
+const planSelect = {};
+let planSelectError = null;
+try {
+  Object.assign(planSelect, await import(new URL('../../engine/plan/select.mjs', import.meta.url)));
+} catch (error) {
+  planSelectError = `engine/plan/select.mjs: ${error.message}`;
+}
+
+function selectExport(name) {
+  const value = planSelect[name];
+  if (typeof value !== 'function') {
+    assert.fail(`engine/plan/select.mjs exports no function ${name}${planSelectError === null ? '' : ` (${planSelectError})`}`);
   }
   return value;
 }
@@ -100,6 +127,7 @@ function makeRules(overrides = {}) {
 
 const R = makeRules();
 const withBudget = (chars) => makeRules({ 'notes.exerciseBudgetChars': chars });
+const HARD_CAP = 10000;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Builders (toy data, D-010).
@@ -191,6 +219,7 @@ function makeEntry({
   };
 }
 
+// A slot in the plan file's shape (plan.schema.json $defs.slot: every required field).
 function makeSlot({ key = 'A0', entry = null, scheme = 'double', restSeconds = 120, cautionIds = [], noteMode = 'generated', managed = true, templateType } = {}) {
   const templateId = entry?.hevy?.templateId ?? 'C0FFEE01';
   return {
@@ -207,6 +236,7 @@ function makeSlot({ key = 'A0', entry = null, scheme = 'double', restSeconds = 1
     restSeconds,
     restSource: 'plan',
     supersetGroup: null,
+    supersetSource: 'plan',
     cautionIds,
     extraRir: 0,
     alternatives: [],
@@ -217,7 +247,7 @@ function makeSlot({ key = 'A0', entry = null, scheme = 'double', restSeconds = 1
 
 const LINEAR_KG = { kind: 'linear', unit: 'kg', base: 2000, step: 250, max: null };
 
-function straightRx({ sets = 3, lo = 8, hi = 12, rirMin = 1, rirMax = 2, load = 6000, stepC = 250, grid = LINEAR_KG, restSeconds = 120, next } = {}) {
+function straightRx({ sets = 3, lo = 8, hi = 12, rirMin = 1, rirMax = 2, load = 6000, stepC = 250, grid = LINEAR_KG, next } = {}) {
   return {
     load,
     sets,
@@ -230,12 +260,11 @@ function straightRx({ sets = 3, lo = 8, hi = 12, rirMin = 1, rirMax = 2, load = 
     distanceM: null,
     next: next !== undefined ? next : { allSetsAt: hi, load: load === null ? null : load + stepC, restartAt: lo },
     grid,
-    restSeconds,
   };
 }
 
 function withOverlay(rx) {
-  return { ...rx, overlays: [{ id: 'ov-0003', kind: 'EASY_WEEK' }], lighter: true };
+  return { ...rx, overlays: ['ov-0003'], lighter: true };
 }
 
 function render(slot, ctx) {
@@ -254,18 +283,31 @@ function render(slot, ctx) {
   });
 }
 
-const placeStopLine = (session, rendered, rules = R) => exported('placeStopLine')(session, rendered, rules);
+function placeStopLine(session, rendered, rules = R, written) {
+  const fn = exported('placeStopLine');
+  return written === undefined ? fn(session, rendered, rules) : fn(session, rendered, rules, written);
+}
+const noteWritten = (x, rules = R) => exported('noteWritten')(x, rules);
 // The current profile's markers (10.7): a profile with no injury and no free text marks nothing as personal.
 const NEUTRAL_PROFILE = Object.freeze({ injuries: [], preferences: { notes: '' }, anythingElse: '' });
 const NEUTRAL_TAXONOMY = Object.freeze({ movementTags: [] });
+const KNEE_PROFILE = Object.freeze({
+  injuries: [{ region: 'knee', severity: 'mild', aggravatingTags: [], restrictionTags: [], adviceUnmapped: false, description: '', professionalAdvice: null }],
+  preferences: { notes: '' },
+  anythingElse: '',
+});
 const neutralMarkers = () => exported('personalMarkers')(NEUTRAL_PROFILE, NEUTRAL_TAXONOMY);
 const renderRoutineNote = (session, ctx) => exported('renderRoutineNote')(session, { phrasebook: EN(), R, markers: neutralMarkers(), ...ctx });
+const argumentError = (error) => error instanceof TypeError || error instanceof RangeError;
 
-function expectNote(result, { lines, level, overBudget = false, renderedAgain = [], userOwned = [] }) {
+// `uncounted` labels stay in `lines` but are left out of `text` and `length`: a carried line the user owns
+// (`userOwned`) and the STOP line of 10.1's second step (`stopOutsideBudget`).
+function expectNote(result, { lines, level, overBudget = false, renderedAgain = [], userOwned = [], stopOutside = false }) {
   assert.deepEqual(Object.keys(result.lines), Object.keys(lines), 'the labels in the fixed layout order (10.1)');
   assert.deepEqual(result.lines, lines);
+  const uncounted = new Set([...userOwned, ...(stopOutside ? ['STOP'] : [])]);
   const text = Object.entries(lines)
-    .filter(([label]) => !userOwned.includes(label))
+    .filter(([label]) => !uncounted.has(label))
     .map(([, line]) => line)
     .join('\n');
   assert.equal(result.text, text, 'text holds the counted lines, joined by LF');
@@ -274,6 +316,22 @@ function expectNote(result, { lines, level, overBudget = false, renderedAgain = 
   assert.equal(result.overBudget, overBudget, 'overBudget');
   assert.ok(Array.isArray(result.renderedAgain), 'renderedAgain is an array');
   assert.deepEqual([...result.renderedAgain].sort(), [...renderedAgain].sort(), 'renderedAgain');
+}
+
+// The user's own text of a given length: whole lines of a diary sentence, then a shorter last line; no blank at either
+// end, so normText keeps every character.
+const DIARY = 'Slow tempo, clean bar path, no pain today.';
+function userText(length) {
+  const lines = [];
+  let used = -1;
+  while (used + 1 + DIARY.length <= length) {
+    lines.push(DIARY);
+    used += 1 + DIARY.length;
+  }
+  const rest = length - used - 1;
+  if (rest > 0) lines.push('u'.repeat(rest));
+  else if (rest === 0) lines[lines.length - 1] += 'u';
+  return lines.join('\n');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -295,6 +353,11 @@ const EXAMPLE_LINES = {
 };
 const STOP = 'STOP: sharp, rising or lingering pain -> stop and swap.';
 const EXAMPLE_SWAPS = ['Bench Press (Dumbbell)', 'Chest Press (Machine)'];
+const EXAMPLE_KEYS = Object.freeze({
+  setup: 'entry.bench_press_barbell.setup',
+  cue1: 'entry.bench_press_barbell.cue.1',
+  cue2: 'entry.bench_press_barbell.cue.2',
+});
 
 // The toy entry of the measured-as-written cases: two cautions, a 38-character setup and three cues.
 const BENCH = makeEntry({
@@ -354,7 +417,7 @@ const PLANK = makeEntry({
 const plankSlot = () => makeSlot({ entry: PLANK, scheme: 'duration', restSeconds: 60, templateType: 'duration' });
 
 function plankRx(durationSec) {
-  return { load: null, sets: 3, repRange: null, target: null, effort: { rirMin: 1, rirMax: 2 }, topSet: null, backoff: null, durationSec, distanceM: null, next: null, grid: null, restSeconds: 60 };
+  return { load: null, sets: 3, repRange: null, target: null, effort: { rirMin: 1, rirMax: 2 }, topSet: null, backoff: null, durationSec, distanceM: null, next: null, grid: null };
 }
 
 function carryEntry({ id, title, type = 'short_distance_weight', equipmentClass = 'barbell', implementsCount = 1, distanceCapM = null, durationCapSec = null }) {
@@ -387,17 +450,49 @@ function carryRx({ load = 3000, nextLoad = 3250, distanceM = null, durationSec =
     base,
     next: nextLoad === null ? null : { allSetsAt: null, load: nextLoad, restartAt: null },
     grid,
-    restSeconds: 90,
   };
 }
 
 const carrySlot = (entry) => makeSlot({ entry, scheme: 'carry', restSeconds: 90, templateType: entry.hevy.type });
 
+// Unloaded and bodyweight entries (D-015: reps_only has no load; bodyweight_weighted's load is the added weight;
+// bodyweight_assisted's the assistance).
+const PUSH_UP = makeEntry({
+  id: 'toy_push_up',
+  title: 'Push Up',
+  type: 'reps_only',
+  equipmentClass: 'none',
+  role: 'accessory',
+  setup: 'Hands under the shoulders',
+  cues: ['Body in one straight line', 'Chest to the floor'],
+});
+const pushUpSlot = () => makeSlot({ entry: PUSH_UP, templateType: 'reps_only' });
+const pushUpRx = () => straightRx({ load: null, grid: null, next: null });
+const WEIGHTED_DIP = makeEntry({
+  id: 'toy_weighted_dip',
+  title: 'Chest Dip (Weighted)',
+  type: 'bodyweight_weighted',
+  equipmentClass: 'other',
+  role: 'accessory',
+  setup: 'Belt on, lean slightly forward',
+  cues: ['Only as deep as you control', 'Shoulders down and back'],
+});
+const ASSISTED_PULL_UP = makeEntry({
+  id: 'toy_assisted_pull_up',
+  title: 'Pull Up (Assisted)',
+  type: 'bodyweight_assisted',
+  equipmentClass: 'machine',
+  role: 'accessory',
+  setup: 'Set the assistance, knees on the pad',
+  cues: ['Chest up to the bar', 'Lower all the way'],
+});
+const ASSIST_KG = { kind: 'linear', unit: 'kg', base: 0, step: 500, max: 5000 };
+
 // ---------------------------------------------------------------------------------------------------------------
 
 describe('engine/notes exports (DESIGN.md 4.18)', () => {
   test('every export of 4.18 is a function', () => {
-    const names = ['renderExerciseNote', 'placeStopLine', 'renderRoutineNote', 'personalMarkers', 'findPersonal', 'phrasesNeeded', 'validatePhrasebook', 'mergeNote', 'userOwnedLabels', 'normText'];
+    const names = ['renderExerciseNote', 'placeStopLine', 'renderRoutineNote', 'personalMarkers', 'findPersonal', 'phrasesNeeded', 'validatePhrasebook', 'mergeNote', 'noteWritten', 'userOwnedLabels', 'normText'];
     const missing = names.filter((name) => typeof api[name] !== 'function');
     assert.deepEqual(missing, [], `missing exports${loadErrors.length > 0 ? ` (${loadErrors.join('; ')})` : ''}`);
   });
@@ -405,6 +500,12 @@ describe('engine/notes exports (DESIGN.md 4.18)', () => {
   test('the English phrasebook data/notes/en.json exists and parses', () => {
     assert.equal(typeof EN(), 'object');
     assert.notEqual(EN(), null);
+  });
+
+  test('the fixture rules hold the 6b values these cases rest on: budget 400, hard cap 10,000, week-one minimum RIR 1', () => {
+    assert.equal(R.get('notes.exerciseBudgetChars'), 400);
+    assert.equal(R.get('notes.hardCapChars'), HARD_CAP);
+    assert.equal(R.get('startingLoad.weekOne').minRir, 1);
   });
 });
 
@@ -462,7 +563,7 @@ describe('renderExerciseNote: the templates of DESIGN.md 10.1', () => {
     assert.equal(short.length, 237);
   });
 
-  test('DO always states the rest (R-08-009): 90 s, 60 s, 150 s, 180 s and 45 s', () => {
+  test('DO always states the rest (R-08-009), read from the slot: 90 s, 60 s, 150 s, 180 s and 45 s', () => {
     const cases = [
       [90, 'Rest 1 min 30 s.'],
       [60, 'Rest 1 min.'],
@@ -472,7 +573,7 @@ describe('renderExerciseNote: the templates of DESIGN.md 10.1', () => {
     ];
     for (const [restSeconds, phrase] of cases) {
       const slot = makeSlot({ entry: BENCH_EXAMPLE, restSeconds });
-      const result = render(slot, { entry: BENCH_EXAMPLE, rx: straightRx({ restSeconds }), swaps: EXAMPLE_SWAPS });
+      const result = render(slot, { entry: BENCH_EXAMPLE, rx: straightRx(), swaps: EXAMPLE_SWAPS });
       assert.equal(result.lines.DO, `DO: 3 x 8-12, stop 1-2 reps before failure. ${phrase}`, `rest ${restSeconds} s`);
     }
   });
@@ -486,13 +587,13 @@ describe('renderExerciseNote: the templates of DESIGN.md 10.1', () => {
       cues: ['Front shin near vertical', 'Drive through the front heel'],
     });
     const slot = makeSlot({ entry: lunge, restSeconds: 90 });
-    const result = render(slot, { entry: lunge, rx: straightRx({ restSeconds: 90 }), swaps: ['Lunge (Dumbbell)'] });
+    const result = render(slot, { entry: lunge, rx: straightRx(), swaps: ['Lunge (Dumbbell)'] });
     assert.equal(result.lines.DO, 'DO: 3 x 8-12 per side, stop 1-2 reps before failure. Rest 1 min 30 s.');
   });
 
   test('a fixed range reads as one number in DO and in the linear PROGRESS line', () => {
     const slot = makeSlot({ entry: BENCH_EXAMPLE, scheme: 'linear', restSeconds: 180 });
-    const rx = straightRx({ lo: 5, hi: 5, restSeconds: 180 });
+    const rx = straightRx({ lo: 5, hi: 5 });
     const result = render(slot, { entry: BENCH_EXAMPLE, rx, swaps: EXAMPLE_SWAPS });
     assert.equal(result.lines.DO, 'DO: 3 x 5, stop 1-2 reps before failure. Rest 3 min.');
     assert.equal(result.lines.PROGRESS, 'PROGRESS: all sets at 5 -> add 2.5 kg next time.');
@@ -501,10 +602,10 @@ describe('renderExerciseNote: the templates of DESIGN.md 10.1', () => {
   test('top set plus back-off: "DO: 1 x 3-5 top set, then 3 x 5-6 lighter, stop 1-2 reps before failure. Rest 3 min." and "PROGRESS: top set at 5 with 1+ left -> add 2.5 kg." (rirMin 1)', () => {
     const slot = makeSlot({ entry: BENCH_EXAMPLE, scheme: 'top_backoff', restSeconds: 180 });
     const rx = {
-      ...straightRx({ sets: 4, lo: 3, hi: 5, load: 10000, restSeconds: 180 }),
+      ...straightRx({ sets: 4, lo: 3, hi: 5, load: 10000 }),
       target: 4,
       topSet: { repRange: [3, 5], target: 4 },
-      backoff: { sets: 3, repRange: [5, 6], bp: 9000, load: 9000 },
+      backoff: { sets: 3, repRange: [5, 6], load: 9000 },
       next: { allSetsAt: 5, load: 10250, restartAt: 3 },
     };
     const result = render(slot, { entry: BENCH_EXAMPLE, rx, swaps: EXAMPLE_SWAPS });
@@ -515,10 +616,10 @@ describe('renderExerciseNote: the templates of DESIGN.md 10.1', () => {
   test('a top set whose target is RIR 2-3 loads up with 2 or more left: "PROGRESS: top set at 5 with 2+ left -> add 2.5 kg."', () => {
     const slot = makeSlot({ entry: BENCH_EXAMPLE, scheme: 'top_backoff', restSeconds: 180 });
     const rx = {
-      ...straightRx({ sets: 4, lo: 3, hi: 5, rirMin: 2, rirMax: 3, load: 10000, restSeconds: 180 }),
+      ...straightRx({ sets: 4, lo: 3, hi: 5, rirMin: 2, rirMax: 3, load: 10000 }),
       target: 4,
       topSet: { repRange: [3, 5], target: 4 },
-      backoff: { sets: 3, repRange: [5, 6], bp: 9000, load: 9000 },
+      backoff: { sets: 3, repRange: [5, 6], load: 9000 },
       next: { allSetsAt: 5, load: 10250, restartAt: 3 },
     };
     const result = render(slot, { entry: BENCH_EXAMPLE, rx, swaps: EXAMPLE_SWAPS });
@@ -560,8 +661,7 @@ describe('renderExerciseNote: the templates of DESIGN.md 10.1', () => {
       setup: 'Set assistance, lean forward',
       cues: ['Only as deep as you control', 'Shoulders down and back'],
     });
-    const grid = { kind: 'linear', unit: 'kg', base: 0, step: 500, max: 5000 };
-    const rx = straightRx({ lo: 6, hi: 10, load: 2000, grid, next: { allSetsAt: 10, load: 1500, restartAt: 6 } });
+    const rx = straightRx({ lo: 6, hi: 10, load: 2000, grid: ASSIST_KG, next: { allSetsAt: 10, load: 1500, restartAt: 6 } });
     const result = render(makeSlot({ entry: dip, templateType: 'bodyweight_assisted' }), { entry: dip, rx, swaps: ['Chest Press (Machine)'] });
     assert.equal(result.lines.PROGRESS, 'PROGRESS: all sets at 10 -> use 5 kg less assistance, restart at 6.');
   });
@@ -587,35 +687,8 @@ describe('renderExerciseNote: the templates of DESIGN.md 10.1', () => {
   });
 
   test('a carry: "DO: 3 x 40 m. Rest 1 min 30 s." and "PROGRESS: all sets done -> add 5 m; at 60 m -> add 2.5 kg, back to 40 m." [PRO 2.23]', () => {
-    const carry = makeEntry({
-      id: 'toy_trap_bar_carry',
-      title: 'Trap Bar Carry',
-      type: 'short_distance_weight',
-      equipmentClass: 'barbell',
-      implementsCount: 1,
-      role: 'accessory',
-      progression: 'carry',
-      distanceCapM: 60,
-      setup: 'Tall posture, handles centred',
-      cues: ['Short quick steps', 'Shoulders packed down'],
-    });
-    const rx = {
-      load: 3000,
-      sets: 3,
-      repRange: null,
-      target: null,
-      effort: { rirMin: 1, rirMax: 2 },
-      topSet: null,
-      backoff: null,
-      durationSec: null,
-      distanceM: 40,
-      base: { sets: 3, distanceM: 40 },
-      next: { allSetsAt: null, load: 3250, restartAt: null },
-      grid: LINEAR_KG,
-      restSeconds: 90,
-    };
-    const slot = makeSlot({ entry: carry, scheme: 'carry', restSeconds: 90, templateType: 'short_distance_weight' });
-    const result = render(slot, { entry: carry, rx, swaps: ['Suitcase Carry'] });
+    const carry = carryEntry({ id: 'toy_trap_bar_carry', title: 'Trap Bar Carry', distanceCapM: 60 });
+    const result = render(carrySlot(carry), { entry: carry, rx: carryRx({ distanceM: 40, base: { sets: 3, distanceM: 40 } }), swaps: ['Suitcase Carry'] });
     assert.equal(result.lines.DO, 'DO: 3 x 40 m. Rest 1 min 30 s.');
     assert.equal(result.lines.PROGRESS, 'PROGRESS: all sets done -> add 5 m; at 60 m -> add 2.5 kg, back to 40 m.');
   });
@@ -686,7 +759,7 @@ describe('renderExerciseNote: the templates of DESIGN.md 10.1', () => {
   });
 
   test('week-one calibration: the PROGRESS line in its long form at level 0 (396 characters)', () => {
-    const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 2, step: 2.5 };
+    const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 2, step: 2.5, unit: 'kg' };
     const result = render(benchSlot(), benchCtx({ instruction, swaps: EXAMPLE_SWAPS }));
     expectNote(result, {
       lines: { DO: DO_A, HOW: HOW_L0, PROGRESS: 'PROGRESS: week 1 = calibration: set 1 over 12 -> add 2.5 kg; under 8 -> drop 2.5 kg.', SWAP: SWAP_52 },
@@ -696,7 +769,7 @@ describe('renderExerciseNote: the templates of DESIGN.md 10.1', () => {
   });
 
   test('week-one calibration: the short PROGRESS form at level 2 (budget 371: 396, 372, then 337)', () => {
-    const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 2, step: 2.5 };
+    const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 2, step: 2.5, unit: 'kg' };
     const result = render(benchSlot(), benchCtx({ instruction, swaps: EXAMPLE_SWAPS, R: withBudget(371) }));
     expectNote(result, {
       lines: { DO: DO_A_SHORT, HOW: HOW_L1, PROGRESS: 'PROGRESS: week 1: set 1 over 12 -> +2.5 kg; under 8 -> -2.5 kg.', SWAP: SWAP_52 },
@@ -725,7 +798,7 @@ describe('renderExerciseNote: the templates of DESIGN.md 10.1', () => {
   });
 
   test('generated text holds no "@" and no Markdown marker (R-08-005, R-08-016)', () => {
-    const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 2, step: 2.5 };
+    const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 2, step: 2.5, unit: 'kg' };
     const result = render(benchSlot(), benchCtx({ instruction, safetyLine: true }));
     for (const marker of ['@', '**', '__', '#', '`']) assert.ok(!result.text.includes(marker), `contains ${marker}`);
   });
@@ -738,6 +811,282 @@ describe('renderExerciseNote: the templates of DESIGN.md 10.1', () => {
     const second = render(slot, ctx);
     assert.deepEqual(first, second);
     assert.deepEqual({ slot, entry: ctx.entry, rx: ctx.rx, carried: ctx.carried, swaps: ctx.swaps }, before);
+  });
+});
+
+describe('renderExerciseNote: swaps given as {entryId, title} (DESIGN.md 4.18, 10.1, 10.4)', () => {
+  const SWAP_ITEMS = [
+    { entryId: 'bench_press_dumbbell', title: 'Bench Press (Dumbbell)' },
+    { entryId: 'chest_press_machine', title: 'Chest Press (Machine)' },
+  ];
+
+  test('in English the items name their Hevy titles: the 10.1 example note (254)', () => {
+    const result = render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx(), swaps: SWAP_ITEMS });
+    expectNote(result, { lines: EXAMPLE_LINES, level: 0 });
+    assert.equal(result.length, 254);
+  });
+
+  test('an item takes the phrasebook\'s name.<entryId> where it has one and its title elsewhere (256)', () => {
+    const phrasebook = localized(EN(), 'de', { 'name.bench_press_dumbbell': 'Bankdrücken (Kurzhantel)' });
+    const result = render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx(), swaps: SWAP_ITEMS, phrasebook });
+    expectNote(result, { lines: { ...EXAMPLE_LINES, SWAP: 'SWAP: Bankdrücken (Kurzhantel) / Chest Press (Machine)' }, level: 0 });
+    assert.equal(result.length, 256);
+  });
+
+  test('names and items mix in one list, in order', () => {
+    const result = render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx(), swaps: ['Floor Press (Dumbbell)', { entryId: 'push_up', title: 'Push Up' }] });
+    assert.equal(result.lines.SWAP, 'SWAP: Floor Press (Dumbbell) / Push Up');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The SWAP line's names from the current profile's pool (DESIGN.md 4.18 tests, 10.1), over the generator's fixture
+// database.
+
+let poolCache = null;
+function poolFixture() {
+  if (poolCache === null) {
+    const entries = JSON.parse(readFileSync(new URL('../fixtures/db/generator-fixture.json', import.meta.url), 'utf8')).entries;
+    const taxonomy = JSON.parse(readFileSync(new URL('../../data/taxonomy.json', import.meta.url), 'utf8'));
+    const available = (e) => [e.id, { status: 'available', via: 'id', templateId: e.hevy.templateId, reason: null, titleDrift: null, candidates: [], keptBy: null }];
+    poolCache = {
+      db: { version: 'generator-fixture', entries: new Map(entries.map((e) => [e.id, e])) },
+      taxonomy,
+      resolution: { entries: Object.fromEntries(entries.map(available)) },
+      items: [...new Set(entries.flatMap((e) => e.equipment.requires.flat()))].sort(),
+    };
+  }
+  return poolCache;
+}
+
+// The profile fields the pool reads (6c): an intermediate with no injury, health answer or preference.
+function poolProfile(equipment) {
+  return {
+    experience: { stated: 'intermediate', confirmed: 'intermediate', returning: false },
+    focus: null,
+    injuries: [],
+    health: { screen: { heartCondition: false, chestPainOrDizziness: false, advisedToLimit: false, pregnancy: false, recentSurgery: false }, flag: false, clearance: 'not_needed' },
+    population: { ageRange: '18_39', ageYears: null },
+    lifestyle: { sleepStress: null, physicalJob: null, cardio: null },
+    equipment: { items: [], confirmed: [], exclude: [], grids: {}, dumbbellConvention: 'per_dumbbell', gymChanged: false, ...equipment },
+    preferences: { loved: [], disliked: [], mustInclude: [], mustExclude: [], notes: '' },
+    overrides: { ban: [], pin: [], setsDelta: [], forcePair: [], forbidPair: [] },
+  };
+}
+
+// generator.md 6.2's home gym "dumbbell, bench" (the fixture's items dumbbells and flat_bench), and section 6's
+// commercial gym with every item the fixture uses.
+const homeGym = () => poolProfile({ location: 'home_gym', items: ['dumbbells', 'flat_bench'] });
+const fullGym = () => poolProfile({ location: 'commercial_gym', confirmed: poolFixture().items });
+const poolEntry = (id) => poolFixture().db.entries.get(id);
+
+function poolIds(profile) {
+  const { db, taxonomy, resolution } = poolFixture();
+  return new Set(selectExport('buildPool')({ profile, db, rules: R, taxonomy, resolution }).pool.map((e) => e.id));
+}
+
+function poolNote(entry, pool, { alternatives = [], sessionEntryIds = [entry.id] } = {}) {
+  const ids = selectExport('noteSwapIds')(entry, { selfId: entry.id, alternatives, sessionEntryIds, inPool: (id) => pool.has(id) });
+  const swaps = ids.map((id) => ({ entryId: id, title: poolEntry(id).hevy.title }));
+  const type = entry.hevy.type;
+  const duration = type === 'duration';
+  const slot = { ...makeSlot({ entry, scheme: duration ? 'duration' : 'double', restSeconds: duration ? 60 : 120, templateType: type }), alternatives: [...alternatives] };
+  const rx = duration ? plankRx(30) : type === 'weight_reps' ? straightRx() : pushUpRx();
+  return render(slot, { entry, rx, swaps });
+}
+
+describe('renderExerciseNote: SWAP availability for a dumbbells-and-bench profile and the choice of the names (DESIGN.md 4.18 tests, 10.1; generator.md 6.2; R-08-033, R-08-014)', () => {
+  const SWAP_NONE = 'SWAP: none fits your setup; ask when you run recalculate-plan.';
+  const HOME_POOL = [
+    'bench_db', 'bss_db', 'calf_db', 'cs_row_db', 'curl_db', 'db_row', 'dead_bug', 'glute_bridge', 'goblet_squat', 'hammer_curl',
+    'incline_db', 'lat_raise_db', 'ohp_db', 'plank', 'push_up', 'rdl_db', 'rear_fly_db', 'reverse_lunge_db', 'skull_db',
+  ];
+  // 10.1 by hand on each entry's swaps in the fixture's order: a machine, cable or barbell target fails the pool.
+  const HOME_SWAPS = {
+    bench_db: 'SWAP: Push Up',
+    bss_db: 'SWAP: Reverse Lunge (Dumbbell) / Goblet Squat',
+    calf_db: SWAP_NONE,
+    cs_row_db: 'SWAP: Dumbbell Row',
+    curl_db: 'SWAP: Hammer Curl (Dumbbell)',
+    db_row: 'SWAP: Chest Supported Incline Row (Dumbbell)',
+    dead_bug: 'SWAP: Plank',
+    glute_bridge: SWAP_NONE,
+    goblet_squat: 'SWAP: Reverse Lunge (Dumbbell)',
+    hammer_curl: 'SWAP: Bicep Curl (Dumbbell)',
+    incline_db: 'SWAP: Bench Press (Dumbbell) / Push Up',
+    lat_raise_db: SWAP_NONE,
+    ohp_db: 'SWAP: Lateral Raise (Dumbbell)',
+    plank: 'SWAP: Dead Bug',
+    push_up: 'SWAP: Bench Press (Dumbbell)',
+    rdl_db: 'SWAP: Glute Bridge',
+    rear_fly_db: SWAP_NONE,
+    reverse_lunge_db: 'SWAP: Goblet Squat / Bulgarian Split Squat (Dumbbell)',
+    skull_db: SWAP_NONE,
+  };
+  const namesOf = (line) => (line === SWAP_NONE ? [] : line.slice('SWAP: '.length).split(' / '));
+
+  test('the pool of a home gym with dumbbells and a bench is generator.md 6.2\'s 19 entries (the setup the lines below rest on)', () => {
+    assert.deepEqual([...poolIds(homeGym())].sort(), HOME_POOL);
+  });
+
+  test('R-08-033: no SWAP line of the 19 notes names a machine or cable exercise; each names what 10.1 picks from the pool, or "none fits" where every swap needs other equipment', () => {
+    const pool = poolIds(homeGym());
+    const entries = [...poolFixture().db.entries.values()];
+    const machineOrCable = new Set(entries.filter((e) => ['machine', 'cable'].includes(e.equipment.class)).map((e) => e.hevy.title));
+    const poolTitles = new Set([...pool].map((id) => poolEntry(id).hevy.title));
+    const lines = {};
+    for (const id of HOME_POOL) {
+      lines[id] = poolNote(poolEntry(id), pool).lines.SWAP;
+      for (const name of namesOf(lines[id])) {
+        assert.ok(!machineOrCable.has(name), `${id}: "${lines[id]}" names a machine or cable exercise`);
+        assert.ok(poolTitles.has(name), `${id}: "${name}" is not an exercise of the home pool`);
+      }
+    }
+    assert.deepEqual(lines, HOME_SWAPS);
+  });
+
+  test('at a commercial gym with every item the fixture uses, the same notes name those machine, cable and barbell swaps: only the pool keeps them off the home notes', () => {
+    const pool = poolIds(fullGym());
+    const ids = ['bench_db', 'calf_db', 'cs_row_db', 'glute_bridge', 'goblet_squat', 'lat_raise_db', 'rear_fly_db', 'skull_db'];
+    assert.deepEqual(Object.fromEntries(ids.map((id) => [id, poolNote(poolEntry(id), pool).lines.SWAP])), {
+      bench_db: 'SWAP: Chest Press (Machine) / Push Up',
+      calf_db: 'SWAP: Standing Calf Raise (Machine)',
+      cs_row_db: 'SWAP: Seated Cable Row - Bar Grip / Dumbbell Row',
+      glute_bridge: 'SWAP: Hip Thrust (Barbell)',
+      goblet_squat: 'SWAP: Leg Press (Machine) / Reverse Lunge (Dumbbell)',
+      lat_raise_db: 'SWAP: Lateral Raise (Cable)',
+      rear_fly_db: 'SWAP: Face Pull',
+      skull_db: 'SWAP: Triceps Rope Pushdown',
+    });
+  });
+
+  test('the slot\'s alternatives fill in only with exercises that pass the pool, and a swap already in the session is never named (10.1)', () => {
+    const pool = poolIds(homeGym());
+    const bench = poolNote(poolEntry('bench_db'), pool, { alternatives: ['chest_press_m', 'cable_fly', 'incline_db'] });
+    assert.equal(bench.lines.SWAP, 'SWAP: Push Up / Incline Bench Press (Dumbbell)');
+    const incline = poolNote(poolEntry('incline_db'), pool, { sessionEntryIds: ['bench_db', 'incline_db'] });
+    assert.equal(incline.lines.SWAP, 'SWAP: Push Up');
+  });
+
+  test('R-08-014: first the first available same-stimulus swap, then the first available joint-friendlier one: the fixture\'s barbell bench gives 10.1\'s example line, and both preferences hold against the list order', () => {
+    const pool = poolIds(fullGym());
+    const bench = poolEntry('bench_bb');
+    assert.equal(poolNote(bench, pool).lines.SWAP, EXAMPLE_LINES.SWAP);
+    const benchReordered = {
+      ...bench,
+      swaps: [
+        { entryId: 'bench_db', reasons: ['same_stimulus_other_equipment', 'joint_friendlier'] },
+        { entryId: 'push_up', reasons: ['home_minimal'] },
+        { entryId: 'chest_press_m', reasons: ['joint_friendlier', 'easier'] },
+      ],
+    };
+    assert.equal(poolNote(benchReordered, pool).lines.SWAP, 'SWAP: Bench Press (Dumbbell) / Chest Press (Machine)');
+    const gobletReordered = {
+      ...poolEntry('goblet_squat'),
+      swaps: [
+        { entryId: 'reverse_lunge_db', reasons: ['joint_friendlier'] },
+        { entryId: 'leg_press', reasons: ['same_stimulus_other_equipment', 'easier'] },
+      ],
+    };
+    assert.equal(poolNote(gobletReordered, pool).lines.SWAP, 'SWAP: Leg Press (Machine) / Reverse Lunge (Dumbbell)');
+  });
+});
+
+describe('renderExerciseNote: the week-one instruction on every prescription type (DESIGN.md 4.6 NoteInstruction, 10.1; [STR K3]; R-08-010)', () => {
+  test('a reps_only calibration has no load step (step and unit null): 10.1\'s line, set 1 over 12 -> a harder variation, under 8 -> an easier one, naming no load; the short form keeps that direction', () => {
+    const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 2, step: null, unit: null };
+    const ctx = { entry: PUSH_UP, rx: pushUpRx(), instruction, swaps: ['Incline Push Up'] };
+    const result = render(pushUpSlot(), ctx);
+    assert.equal(result.lines.DO, 'DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.');
+    assert.equal(result.lines.PROGRESS, 'PROGRESS: week 1 = calibration: set 1 over 12 -> ask for a harder variation; under 8 -> ask for an easier one.');
+    assert.equal(result.level, 0);
+    assert.equal(result.overBudget, false);
+    const short = render(pushUpSlot(), { ...ctx, R: withBudget(100) });
+    assert.equal(short.level, 3);
+    assert.equal(short.lines.PROGRESS, 'PROGRESS: week 1: set 1 over 12 -> harder variation; under 8 -> easier variation.');
+  });
+
+  test('a carried-forward nominal load calibrates without a load step too (step null): 10.1\'s line, over 10 -> a harder variation, under 6 -> an easier one, no step named', () => {
+    const instruction = { kind: 'calibrate', upIfRepsAbove: 10, downIfRepsBelow: 6, rir: 2, step: null, unit: null };
+    const rx = straightRx({ lo: 6, hi: 10, load: 2000, grid: ASSIST_KG, next: { allSetsAt: 10, load: 1500, restartAt: 6 } });
+    const result = render(makeSlot({ entry: ASSISTED_PULL_UP, templateType: 'bodyweight_assisted' }), { entry: ASSISTED_PULL_UP, rx, instruction, swaps: ['Lat Pulldown (Cable)'] });
+    assert.equal(result.lines.PROGRESS, 'PROGRESS: week 1 = calibration: set 1 over 10 -> ask for a harder variation; under 6 -> ask for an easier one.');
+  });
+
+  test('a hold calibrates in seconds ({step: 5, unit: "s"}): 10.1\'s line, set 1 easy -> add 5 s, not finished -> drop 5 s, never a load; the short form keeps that direction', () => {
+    const instruction = { kind: 'calibrate', upIfRepsAbove: null, downIfRepsBelow: null, rir: null, step: 5, unit: 's' };
+    const ctx = { entry: PLANK, rx: plankRx(30), instruction, swaps: ['Dead Bug'] };
+    const result = render(plankSlot(), ctx);
+    assert.equal(result.lines.DO, 'DO: 3 x 30 s. Rest 1 min.');
+    assert.equal(result.lines.PROGRESS, 'PROGRESS: week 1 = calibration: set 1 easy -> add 5 s; set 1 not finished -> drop 5 s.');
+    assert.equal(result.level, 0);
+    const short = render(plankSlot(), { ...ctx, R: withBudget(100) });
+    assert.equal(short.level, 3);
+    assert.equal(short.lines.PROGRESS, 'PROGRESS: week 1: set 1 easy -> +5 s; not finished -> -5 s.');
+  });
+
+  test('a calibrate step without a unit on a duration exercise, which has no weight, is in seconds as well, never a load', () => {
+    const instruction = { kind: 'calibrate', upIfRepsAbove: null, downIfRepsBelow: null, rir: null, step: 5 };
+    const result = render(plankSlot(), { entry: PLANK, rx: plankRx(30), instruction, swaps: ['Dead Bug'] });
+    assert.equal(result.lines.PROGRESS, 'PROGRESS: week 1 = calibration: set 1 easy -> add 5 s; set 1 not finished -> drop 5 s.');
+  });
+
+  test('an assisted exercise calibrates with its assistance step ({step: 5, unit: "kg"}): over 10 -> 5 kg less assistance, under 6 -> 5 kg more, the short form likewise ([PRO 2.10]: harder is less assistance)', () => {
+    const instruction = { kind: 'calibrate', upIfRepsAbove: 10, downIfRepsBelow: 6, rir: 2, step: 5, unit: 'kg' };
+    const rx = straightRx({ lo: 6, hi: 10, load: 2000, grid: ASSIST_KG, next: { allSetsAt: 10, load: 1500, restartAt: 6 } });
+    const slot = makeSlot({ entry: ASSISTED_PULL_UP, templateType: 'bodyweight_assisted' });
+    const ctx = { entry: ASSISTED_PULL_UP, rx, instruction, swaps: ['Lat Pulldown (Cable)'] };
+    const result = render(slot, ctx);
+    assert.equal(result.lines.PROGRESS, 'PROGRESS: week 1 = calibration: set 1 over 10 -> use 5 kg less assistance; under 6 -> use 5 kg more assistance.');
+    assert.equal(result.level, 0);
+    const short = render(slot, { ...ctx, R: withBudget(100) });
+    assert.equal(short.level, 3);
+    assert.equal(short.lines.PROGRESS, 'PROGRESS: week 1: set 1 over 10 -> -5 kg assistance; under 6 -> +5 kg assistance.');
+  });
+
+  test('a carry calibrates with its load step and no rep fields: set 1 easy -> add 2.5 kg, not finished -> drop 2.5 kg, no empty field', () => {
+    const carry = carryEntry({ id: 'toy_trap_bar_carry', title: 'Trap Bar Carry', distanceCapM: 60 });
+    const instruction = { kind: 'calibrate', upIfRepsAbove: null, downIfRepsBelow: null, rir: null, step: 2.5, unit: 'kg' };
+    const result = render(carrySlot(carry), { entry: carry, rx: carryRx({ distanceM: 40, base: { sets: 3, distanceM: 40 } }), instruction, swaps: ['Suitcase Carry'] });
+    assert.equal(result.lines.PROGRESS, 'PROGRESS: week 1 = calibration: set 1 easy -> add 2.5 kg; set 1 not finished -> drop 2.5 kg.');
+  });
+
+  test('find_working_weight on a reps_only or a duration exercise adds no find-a-weight phrase: neither has a weight (10.1)', () => {
+    const repsOnly = render(pushUpSlot(), { entry: PUSH_UP, rx: pushUpRx(), instruction: { kind: 'find_working_weight', reps: 10, rir: 2 }, swaps: ['Incline Push Up'] });
+    assert.equal(repsOnly.lines.DO, 'DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.');
+    assert.doesNotMatch(repsOnly.text, /find a weight/i);
+
+    const hold = render(plankSlot(), { entry: PLANK, rx: plankRx(30), instruction: { kind: 'find_working_weight', reps: null, rir: null, seconds: 30 }, swaps: ['Dead Bug'] });
+    assert.equal(hold.lines.DO, 'DO: 3 x 30 s. Rest 1 min.');
+    assert.equal(hold.lines.PROGRESS, 'PROGRESS: all sets at 30 s -> add 5 s.');
+    assert.doesNotMatch(hold.text, /find a weight/i);
+  });
+
+  test('an empty load on a loaded type without an instruction still states find-your-working-weight, with [STR K3]\'s {mid} 10 of 8-12 and {rir} max(1, rirMax): RIR 0-0 reads "with 1 left", 1-2 "with 2 left", 2-3 "with 3 left"', () => {
+    const cases = [
+      [0, 0, 'DO: 3 x 8-12, last set to failure. Rest 2 min. Start light: find a weight for about 10 reps with 1 left.'],
+      [1, 2, 'DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.'],
+      [2, 3, 'DO: 3 x 8-12, stop 2-3 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 3 left.'],
+    ];
+    for (const [rirMin, rirMax, line] of cases) {
+      const result = render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx({ load: null, rirMin, rirMax }), instruction: null, swaps: EXAMPLE_SWAPS });
+      assert.equal(result.lines.DO, line, `RIR ${rirMin}-${rirMax}`);
+    }
+  });
+
+  test('the same for a weighted bodyweight exercise whose added weight is not known yet: 3 x 6-10 reads "about 8 reps with 2 left"', () => {
+    const rx = straightRx({ lo: 6, hi: 10, load: null, grid: { kind: 'linear', unit: 'kg', base: 0, step: 250, max: null } });
+    const result = render(makeSlot({ entry: WEIGHTED_DIP, templateType: 'bodyweight_weighted' }), { entry: WEIGHTED_DIP, rx, instruction: null, swaps: ['Chest Dip'] });
+    assert.equal(result.lines.DO, 'DO: 3 x 6-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 8 reps with 2 left.');
+  });
+
+  test('the same for an assisted bodyweight exercise whose assistance is not known yet (10.1 lists bodyweight_assisted among the loaded types): 3 x 6-10 reads "about 8 reps with 2 left", with or without K3\'s instruction', () => {
+    const rx = straightRx({ lo: 6, hi: 10, load: null, grid: ASSIST_KG, next: null });
+    const slot = makeSlot({ entry: ASSISTED_PULL_UP, templateType: 'bodyweight_assisted' });
+    for (const instruction of [null, { kind: 'find_working_weight', reps: 8, rir: 2 }]) {
+      const result = render(slot, { entry: ASSISTED_PULL_UP, rx, instruction, swaps: ['Lat Pulldown (Cable)'] });
+      assert.equal(result.lines.DO, 'DO: 3 x 6-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 8 reps with 2 left.', `instruction ${JSON.stringify(instruction)}`);
+    }
   });
 });
 
@@ -838,13 +1187,13 @@ describe('renderExerciseNote: the compaction levels of DESIGN.md 10.2', () => {
       ['lb', { kind: 'linear', unit: 'lb', base: 4500, step: 500, max: null }, 5],
     ]) {
       const rx = {
-        ...straightRx({ sets: 5, lo: 3, hi: 5, load: 10000, stepC: grid.step, grid, restSeconds: 180 }),
+        ...straightRx({ sets: 5, lo: 3, hi: 5, load: 10000, stepC: grid.step, grid }),
         target: 4,
         topSet: { repRange: [3, 5], target: 4 },
-        backoff: { sets: 4, repRange: [5, 6], bp: 9000, load: 9000 },
+        backoff: { sets: 4, repRange: [5, 6], load: 9000 },
       };
       const slot = makeSlot({ entry: worst, scheme: 'top_backoff', restSeconds: 180, cautionIds: ['long_caution'] });
-      const instruction = { kind: 'calibrate', upIfRepsAbove: 5, downIfRepsBelow: 3, rir: 2, step: stepDisplay };
+      const instruction = { kind: 'calibrate', upIfRepsAbove: 5, downIfRepsBelow: 3, rir: 2, step: stepDisplay, unit };
       const result = render(slot, { entry: worst, rx, unit, swaps, instruction, cautionIds: ['long_caution'], stressByRegion: { shoulder: 2 } });
       expectNote(result, { lines: expected[unit].lines, level: expected[unit].level });
       assert.equal(result.length, expected[unit].length, unit);
@@ -933,6 +1282,39 @@ describe('renderExerciseNote: notes measured as written (DESIGN.md 10.2; [PRO] e
   });
 });
 
+describe('renderExerciseNote: the STOP line outside the budget (stopOutsideBudget, placeStopLine mode overBudget; DESIGN.md 4.18, 10.1 second step, 10.6)', () => {
+  test('a fresh note that cannot carry STOP within 300 (345 at best): at level 3 with STOP written but neither in text nor in length (289), not overBudget', () => {
+    const rules = withBudget(300);
+    const counted = render(benchSlot(), benchCtx({ safetyLine: true, R: rules }));
+    expectNote(counted, { lines: { DO: DO_A_SHORT, HOW: HOW_L3, PROGRESS: PROGRESS_A, SWAP: SWAP_52, STOP }, level: 3, overBudget: true });
+    assert.equal(counted.length, 345);
+
+    const outside = render(benchSlot(), benchCtx({ safetyLine: true, stopOutsideBudget: true, R: rules }));
+    expectNote(outside, { lines: { DO: DO_A_SHORT, HOW: HOW_L3, PROGRESS: PROGRESS_A, SWAP: SWAP_52, STOP }, level: 3, stopOutside: true });
+    assert.equal(outside.length, 289);
+  });
+
+  test('a counted carried-over HOW stays while the note without STOP fits: budget 330, 320 at level 3 with HOW and SWAP as carried (with STOP counted it is over even with both rendered again, 345)', () => {
+    const rules = withBudget(330);
+    const carried = { HOW: HOW_L3, SWAP: SWAP_83 };
+    assert.equal(render(benchSlot(), benchCtx({ carried, safetyLine: true, R: rules })).overBudget, true);
+
+    const result = render(benchSlot(), benchCtx({ carried, safetyLine: true, stopOutsideBudget: true, R: rules }));
+    expectNote(result, { lines: { DO: DO_A_SHORT, HOW: HOW_L3, PROGRESS: PROGRESS_A, SWAP: SWAP_83, STOP }, level: 3, stopOutside: true });
+    assert.equal(result.length, 320);
+  });
+
+  test('a counted carried-over HOW is rendered again when the note without STOP does not fit: budget 360, 401 with the lighter DO and the carried HOW, 339 with HOW at level 3, SWAP kept', () => {
+    const rules = withBudget(360);
+    const ctx = { rx: withOverlay(straightRx()), carried: { HOW: HOW_L0, SWAP: SWAP_83 }, safetyLine: true, R: rules };
+    assert.equal(render(benchSlot(), benchCtx(ctx)).overBudget, true, 'with STOP counted: 395, then 364 with SWAP rendered again');
+
+    const result = render(benchSlot(), benchCtx({ ...ctx, stopOutsideBudget: true }));
+    expectNote(result, { lines: { DO: DO_A_LIGHTER_SHORT, HOW: HOW_L3, PROGRESS: PROGRESS_A, SWAP: SWAP_83, STOP }, level: 3, renderedAgain: ['HOW'], stopOutside: true });
+    assert.equal(result.length, 339);
+  });
+});
+
 describe('renderExerciseNote: what may render HOW or SWAP again (DESIGN.md 10.6)', () => {
   test('nothing else does: a newer database text, a better swap now available or a named swap now in the session keeps both carried lines', () => {
     const changed = { ...BENCH, note: { setup: 'Feet flat, blades tight', cues: ['Bar to the sternum', 'Press back over the shoulders'] } };
@@ -1003,6 +1385,76 @@ describe('renderExerciseNote: what may render HOW or SWAP again (DESIGN.md 10.6)
   });
 });
 
+describe('renderExerciseNote: a carried line whose label was re-translated (DESIGN.md 10.6 fourth trigger, 16.4 #2)', () => {
+  const V1 = Object.freeze({
+    'label.HOW': 'WIE:',
+    [EXAMPLE_KEYS.setup]: 'Füße fest, Schulterblätter zusammen',
+    [EXAMPLE_KEYS.cue1]: 'Zur Brustmitte senken',
+    [EXAMPLE_KEYS.cue2]: 'Nach oben und leicht zurück',
+  });
+  const STORED_WIE = 'WIE: Füße fest, Schulterblätter zusammen. Zur Brustmitte senken. Nach oben und leicht zurück.';
+  const WIE_ENGLISH = 'WIE: Feet planted, shoulder blades pinched. Lower to mid-chest. Press up and slightly back.';
+  const renderWith = (translations, overrides = {}) =>
+    render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx(), swaps: EXAMPLE_SWAPS, phrasebook: localized(EN(), 'de', translations), ...overrides });
+
+  test('an English HOW carried into a phrasebook that translates the label as "WIE:" is rendered again under the new label, listed and counted (254)', () => {
+    const result = renderWith({ 'label.HOW': 'WIE:' }, { carried: { HOW: EXAMPLE_LINES.HOW, SWAP: EXAMPLE_LINES.SWAP } });
+    expectNote(result, { lines: { ...EXAMPLE_LINES, HOW: WIE_ENGLISH }, level: 0, renderedAgain: ['HOW'] });
+    assert.equal(result.length, 254);
+  });
+
+  test('the same when the user owns that HOW (userOwned HOW): a re-translated label applies to it as well, so it is rendered again and counted', () => {
+    const result = renderWith({ 'label.HOW': 'WIE:' }, { carried: { HOW: EXAMPLE_LINES.HOW, SWAP: EXAMPLE_LINES.SWAP }, userOwned: ['HOW'] });
+    expectNote(result, { lines: { ...EXAMPLE_LINES, HOW: WIE_ENGLISH }, level: 0, renderedAgain: ['HOW'] });
+  });
+
+  test('a newer phrasebook that re-translates the HOW and SWAP labels renders both carried lines again under the new labels', () => {
+    const result = renderWith({ ...V1, 'label.HOW': 'ANLEITUNG:', 'label.SWAP': 'TAUSCH:' }, { carried: { HOW: STORED_WIE, SWAP: EXAMPLE_LINES.SWAP } });
+    expectNote(result, {
+      lines: {
+        DO: EXAMPLE_LINES.DO,
+        HOW: 'ANLEITUNG: Füße fest, Schulterblätter zusammen. Zur Brustmitte senken. Nach oben und leicht zurück.',
+        PROGRESS: EXAMPLE_LINES.PROGRESS,
+        SWAP: 'TAUSCH: Bench Press (Dumbbell) / Chest Press (Machine)',
+      },
+      level: 0,
+      renderedAgain: ['HOW', 'SWAP'],
+    });
+  });
+
+  test('a changed translation of any other phrase changes nothing on its own: the carried "WIE:" line stays as stored (notesOutdated offers the refresh)', () => {
+    const result = renderWith({ ...V1, [EXAMPLE_KEYS.cue1]: 'Zur Brustmitte absenken' }, { carried: { HOW: STORED_WIE, SWAP: EXAMPLE_LINES.SWAP } });
+    expectNote(result, { lines: { ...EXAMPLE_LINES, HOW: STORED_WIE }, level: 0 });
+  });
+});
+
+describe('renderExerciseNote: a phrase dropped after a later report (DESIGN.md 4.18 Phrasebook.dropped, 10.6, 10.7)', () => {
+  const TRANSLATIONS = Object.freeze({
+    [EXAMPLE_KEYS.setup]: 'Füße fest, Knie über den Füßen',
+    [EXAMPLE_KEYS.cue1]: 'Stange zur Brustmitte senken',
+    [EXAMPLE_KEYS.cue2]: 'Nach oben und leicht zurück',
+  });
+  const STORED_HOW = 'HOW: Füße fest, Knie über den Füßen. Stange zur Brustmitte senken. Nach oben und leicht zurück.';
+  const HOW_ENGLISH_SETUP = 'HOW: Feet planted, shoulder blades pinched. Stange zur Brustmitte senken. Nach oben und leicht zurück.';
+  const renderWith = (dropped, overrides = {}) =>
+    render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx(), swaps: EXAMPLE_SWAPS, phrasebook: localized(EN(), 'de', TRANSLATIONS, { dropped }), ...overrides });
+
+  test('a dropped phrase renders in English, the other phrases as translated', () => {
+    const result = renderWith([EXAMPLE_KEYS.setup]);
+    expectNote(result, { lines: { ...EXAMPLE_LINES, HOW: HOW_ENGLISH_SETUP }, level: 0 });
+  });
+
+  test('dropped as key to text: a carried HOW that holds the dropped text is rendered again, listed and counted', () => {
+    const result = renderWith({ [EXAMPLE_KEYS.setup]: TRANSLATIONS[EXAMPLE_KEYS.setup] }, { carried: { HOW: STORED_HOW, SWAP: EXAMPLE_LINES.SWAP } });
+    expectNote(result, { lines: { ...EXAMPLE_LINES, HOW: HOW_ENGLISH_SETUP }, level: 0, renderedAgain: ['HOW'] });
+  });
+
+  test('dropped as key to text: a carried HOW that never used the dropped text (an English line stored before the translation) stays as it is', () => {
+    const result = renderWith({ [EXAMPLE_KEYS.setup]: TRANSLATIONS[EXAMPLE_KEYS.setup] }, { carried: { HOW: EXAMPLE_LINES.HOW, SWAP: EXAMPLE_LINES.SWAP } });
+    expectNote(result, { lines: EXAMPLE_LINES, level: 0 });
+  });
+});
+
 // German fixtures for the dropped-phrase case (a synthetic profile; DESIGN.md 10.7).
 const GERMAN_BENCH = makeEntry({
   id: 'bench_press_barbell',
@@ -1055,12 +1507,7 @@ function localized(base, lang, translations, extra = {}) {
 describe('renderExerciseNote: a stored translation that the current character rules reject (DESIGN.md 4.18, 10.4, 10.6)', () => {
   const PERCENT_RULES = makeRules({ 'notes.forbiddenChars': ['@', '%'] });
   const CAUTION_ID = 'moderate_grip_controlled_lowering';
-  const KEYS = {
-    setup: 'entry.bench_press_barbell.setup',
-    cue1: 'entry.bench_press_barbell.cue.1',
-    cue2: 'entry.bench_press_barbell.cue.2',
-    caution: `caution.bench_press_barbell.${CAUTION_ID}`,
-  };
+  const KEYS = { ...EXAMPLE_KEYS, caution: `caution.bench_press_barbell.${CAUTION_ID}` };
   // Validated while the rules allowed "%"; the rules file has since added it to notes.forbiddenChars.
   const TRANSLATIONS = {
     [KEYS.setup]: 'Füße fest, Schulterblätter zusammen',
@@ -1136,24 +1583,28 @@ describe('renderExerciseNote: a stored translation that the current character ru
   });
 });
 
+// ---------------------------------------------------------------------------------------------------------------
+// placeStopLine: rendered notes stand in as {without, with} of a given counted length.
+
+function rendered(length, budget = 400) {
+  const without = { lines: {}, text: 'x'.repeat(length), length, level: 0, overBudget: length > budget, renderedAgain: [] };
+  const withLength = length + 1 + STOP.length;
+  const withStop = { lines: { STOP }, text: 'x'.repeat(withLength), length: withLength, level: 0, overBudget: withLength > budget, renderedAgain: [] };
+  return { without, with: withStop };
+}
+
+function stopSession(slots) {
+  return { key: 'A', title: 'A - Upper', kind: 'U', status: 'active', agreedCount: slots.filter((s) => s.managed).length, userRoutineLines: [], slots };
+}
+
+const gen = (key) => makeSlot({ key, entry: BENCH_EXAMPLE });
+const user = (key) => makeSlot({ key, entry: BENCH_EXAMPLE, noteMode: 'user' });
+const unmanaged = (key) => makeSlot({ key, entry: BENCH_EXAMPLE, managed: false });
+const measure = (withStop, { capped = false, hasStop = false } = {}) => ({ capped, hasStop, withStop });
+
 describe('placeStopLine (DESIGN.md 10.1 STOP order; C26)', () => {
-  function rendered(length, budget = 400) {
-    const without = { lines: {}, text: 'x'.repeat(length), length, level: 0, overBudget: length > budget, renderedAgain: [] };
-    const withLength = length + 1 + STOP.length;
-    const withStop = { lines: { STOP }, text: 'x'.repeat(withLength), length: withLength, level: 0, overBudget: withLength > budget, renderedAgain: [] };
-    return { without, with: withStop };
-  }
-
-  function session(slots) {
-    return { key: 'A', title: 'A - Upper', kind: 'U', status: 'active', agreedCount: slots.filter((s) => s.managed).length, userRoutineLines: [], slots };
-  }
-
-  const gen = (key) => makeSlot({ key, entry: BENCH_EXAMPLE });
-  const user = (key) => makeSlot({ key, entry: BENCH_EXAMPLE, noteMode: 'user' });
-  const unmanaged = (key) => makeSlot({ key, entry: BENCH_EXAMPLE, managed: false });
-
   test('past an unmanaged note, a user-mode note and a note too long for STOP: the first generated note it fits', () => {
-    const s = session([unmanaged('A0'), user('A1'), gen('A2'), gen('A3'), gen('A4')]);
+    const s = stopSession([unmanaged('A0'), user('A1'), gen('A2'), gen('A3'), gen('A4')]);
     const map = new Map([
       ['A0', rendered(200)],
       ['A2', rendered(380)],
@@ -1164,13 +1615,13 @@ describe('placeStopLine (DESIGN.md 10.1 STOP order; C26)', () => {
   });
 
   test('a note of exactly the budget with STOP fits (344 + 56 = 400)', () => {
-    const s = session([gen('A0'), gen('A1')]);
+    const s = stopSession([gen('A0'), gen('A1')]);
     assert.deepEqual(placeStopLine(s, new Map([['A0', rendered(344)], ['A1', rendered(10)]])), { slot: 'A0', mode: 'fits' });
     assert.deepEqual(placeStopLine(s, new Map([['A0', rendered(345)], ['A1', rendered(10)]])), { slot: 'A1', mode: 'fits' });
   });
 
   test('every generated note too long: the first generated note carries STOP outside its budget', () => {
-    const s = session([user('A0'), gen('A1'), gen('A2')]);
+    const s = stopSession([user('A0'), gen('A1'), gen('A2')]);
     const map = new Map([
       ['A1', rendered(390)],
       ['A2', rendered(399)],
@@ -1179,17 +1630,17 @@ describe('placeStopLine (DESIGN.md 10.1 STOP order; C26)', () => {
   });
 
   test('every managed note in the user\'s mode: STOP appended to the first of them, after any unmanaged exercise', () => {
-    const s = session([unmanaged('A0'), user('A1'), user('A2')]);
+    const s = stopSession([unmanaged('A0'), user('A1'), user('A2')]);
     assert.deepEqual(placeStopLine(s, new Map()), { slot: 'A1', mode: 'appended' });
   });
 
   test('a session without a managed exercise gives null', () => {
-    const s = session([unmanaged('A0'), unmanaged('A1')]);
+    const s = stopSession([unmanaged('A0'), unmanaged('A1')]);
     assert.equal(placeStopLine(s, new Map()), null);
   });
 
   test('the session\'s slot order decides, not the order of the rendered map (a reorder moves the STOP line)', () => {
-    const s = session([gen('A2'), gen('A0'), gen('A1')]);
+    const s = stopSession([gen('A2'), gen('A0'), gen('A1')]);
     const map = new Map([
       ['A0', rendered(100)],
       ['A1', rendered(100)],
@@ -1199,7 +1650,7 @@ describe('placeStopLine (DESIGN.md 10.1 STOP order; C26)', () => {
   });
 
   test('the budget comes from the rules: at 300 a note of 250 no longer fits with STOP (306)', () => {
-    const s = session([gen('A0'), gen('A1')]);
+    const s = stopSession([gen('A0'), gen('A1')]);
     const map = new Map([
       ['A0', rendered(250, 300)],
       ['A1', rendered(200, 300)],
@@ -1210,15 +1661,172 @@ describe('placeStopLine (DESIGN.md 10.1 STOP order; C26)', () => {
   test('the 350-character note measured as written (carried HOW) takes the STOP line after a too-long first note', () => {
     const first = gen('A0');
     const second = benchSlot({ key: 'A1' });
-    const longNote = rendered(390);
     const ctx = benchCtx({ carried: { HOW: HOW_OLD, SWAP: SWAP_37 } });
     const map = new Map([
-      ['A0', longNote],
+      ['A0', rendered(390)],
       ['A1', { without: render(second, ctx), with: render(second, { ...ctx, safetyLine: true }) }],
     ]);
-    assert.deepEqual(placeStopLine(session([first, second]), map), { slot: 'A1', mode: 'fits' });
+    assert.deepEqual(placeStopLine(stopSession([first, second]), map), { slot: 'A1', mode: 'fits' });
     assert.equal(map.get('A1').with.lines.HOW, HOW_OLD, 'HOW unchanged');
     assert.equal(map.get('A1').with.length, 392);
+  });
+});
+
+describe('placeStopLine with the merge\'s measure of every managed note (written: NoteWritten; DESIGN.md 4.18, 10.1, 10.2; C26)', () => {
+  test('every note able to take the line: the same place as without written', () => {
+    const s = stopSession([unmanaged('A0'), user('A1'), gen('A2'), gen('A3'), gen('A4')]);
+    const map = new Map([
+      ['A2', rendered(380)],
+      ['A3', rendered(300)],
+      ['A4', rendered(100)],
+    ]);
+    const written = new Map([
+      ['A1', measure(300)],
+      ['A2', measure(436)],
+      ['A3', measure(356)],
+      ['A4', measure(156)],
+    ]);
+    assert.deepEqual(placeStopLine(s, map, R, written), { slot: 'A3', mode: 'fits' });
+  });
+
+  test('a first note whose withStop passes notes.hardCapChars (10,001) is passed over for the next note; one of exactly 10,000 qualifies', () => {
+    const s = stopSession([gen('A0'), gen('A1')]);
+    const map = new Map([
+      ['A0', rendered(200)],
+      ['A1', rendered(200)],
+    ]);
+    assert.deepEqual(placeStopLine(s, map, R, new Map([['A0', measure(10001)], ['A1', measure(300)]])), { slot: 'A1', mode: 'fits' });
+    assert.deepEqual(placeStopLine(s, map, R, new Map([['A0', measure(HARD_CAP)], ['A1', measure(300)]])), { slot: 'A0', mode: 'fits' });
+  });
+
+  test('a capped note without our STOP line is passed over: its withStop, 10,066, is over the cap', () => {
+    const s = stopSession([gen('A0'), gen('A1')]);
+    const map = new Map([
+      ['A0', rendered(200)],
+      ['A1', rendered(200)],
+    ]);
+    const written = new Map([
+      ['A0', measure(10066, { capped: true })],
+      ['A1', measure(300)],
+    ]);
+    assert.deepEqual(placeStopLine(s, map, R, written), { slot: 'A1', mode: 'fits' });
+  });
+
+  test('a capped note that carries our intact copy keeps the line at no cost, first in 10.1\'s order, while no other note could take it', () => {
+    const s = stopSession([gen('A0'), gen('A1'), user('A2')]);
+    const map = new Map([
+      ['A0', rendered(314)],
+      ['A1', rendered(200)],
+    ]);
+    const written = new Map([
+      ['A0', measure(9950, { capped: true, hasStop: true })],
+      ['A1', measure(10066, { capped: true })],
+      ['A2', measure(10046)],
+    ]);
+    assert.deepEqual(placeStopLine(s, map, R, written), { slot: 'A0', mode: 'fits' });
+  });
+
+  test('the same capped note keeps the line when its own render cannot carry STOP within the budget: the second step names it', () => {
+    const s = stopSession([gen('A0'), gen('A1')]);
+    const map = new Map([
+      ['A0', rendered(380)],
+      ['A1', rendered(200)],
+    ]);
+    const written = new Map([
+      ['A0', measure(9950, { capped: true, hasStop: true })],
+      ['A1', measure(10066, { capped: true })],
+    ]);
+    assert.deepEqual(placeStopLine(s, map, R, written), { slot: 'A0', mode: 'overBudget' });
+  });
+
+  test('our intact copy gives a note no priority: an earlier note that fits and qualifies takes the line (the merge removes the old copy)', () => {
+    const s = stopSession([gen('A0'), gen('A1')]);
+    const map = new Map([
+      ['A0', rendered(200)],
+      ['A1', rendered(200)],
+    ]);
+    const written = new Map([
+      ['A0', measure(300)],
+      ['A1', measure(9950, { capped: true, hasStop: true })],
+    ]);
+    assert.deepEqual(placeStopLine(s, map, R, written), { slot: 'A0', mode: 'fits' });
+  });
+
+  test('the second step passes over a generated note that cannot take the line within the cap', () => {
+    const s = stopSession([gen('A0'), gen('A1')]);
+    const map = new Map([
+      ['A0', rendered(390)],
+      ['A1', rendered(399)],
+    ]);
+    const written = new Map([
+      ['A0', measure(10001)],
+      ['A1', measure(500)],
+    ]);
+    assert.deepEqual(placeStopLine(s, map, R, written), { slot: 'A1', mode: 'overBudget' });
+  });
+
+  test('every generated note passed over and a first user-mode note of about 10,000 characters: the next user-mode note that can take the line gets it; null when there is none', () => {
+    const map = new Map([['A0', rendered(200)]]);
+    const written = new Map([
+      ['A0', measure(10066, { capped: true })],
+      ['A1', measure(10046)],
+      ['A2', measure(300)],
+    ]);
+    assert.deepEqual(placeStopLine(stopSession([gen('A0'), user('A1'), user('A2')]), map, R, written), { slot: 'A2', mode: 'appended' });
+    assert.equal(placeStopLine(stopSession([gen('A0'), user('A1')]), map, R, written), null);
+  });
+
+  test('a user-mode note that already carries our intact copy keeps it at the third step, capped or not', () => {
+    const written = new Map([
+      ['A0', measure(10066, { capped: true })],
+      ['A1', measure(10046, { capped: true, hasStop: true })],
+    ]);
+    assert.deepEqual(placeStopLine(stopSession([gen('A0'), user('A1')]), new Map([['A0', rendered(200)]]), R, written), { slot: 'A1', mode: 'appended' });
+  });
+
+  test('no managed note able to take the line within the cap and none carrying it: null, which C26 blocks', () => {
+    const s = stopSession([unmanaged('A0'), gen('A1'), gen('A2'), user('A3')]);
+    const map = new Map([
+      ['A1', rendered(100)],
+      ['A2', rendered(390)],
+    ]);
+    const written = new Map([
+      ['A1', measure(10066, { capped: true })],
+      ['A2', measure(10001)],
+      ['A3', measure(10046)],
+    ]);
+    assert.equal(placeStopLine(s, map, R, written), null);
+  });
+
+  test('measured by noteWritten (computed with node): a 9,950-character note carrying our intact STOP line whose PROGRESS grows by 60 (10,010 with the line kept) keeps the line ahead of a capped note without one and a 9,990-character user-mode note; without its copy no note can take the line', () => {
+    const progressGrown = `${EXAMPLE_LINES.PROGRESS} Keep the load until every set reaches 12 reps in good form.`;
+    assert.equal(progressGrown.length - EXAMPLE_LINES.PROGRESS.length, 60);
+    const example = [EXAMPLE_LINES.DO, EXAMPLE_LINES.HOW, EXAMPLE_LINES.PROGRESS, EXAMPLE_LINES.SWAP].join('\n');
+    const withCopy = [example, STOP, userText(9639)].join('\n');
+    const withoutCopy = [example, userText(9695)].join('\n');
+    assert.equal(withCopy.length, 9950);
+    assert.equal(withoutCopy.length, 9950);
+    const lines = { ...EXAMPLE_LINES, PROGRESS: progressGrown };
+    const next = { without: lines, with: { ...lines, STOP } };
+    const base = { stop: STOP, refreshable: ['DO', 'PROGRESS'], safetyLabels: ['STOP'], answers: {} };
+    const written = new Map([
+      ['A0', noteWritten({ ...base, last: { ...EXAMPLE_LINES, STOP }, current: withCopy, next })],
+      ['A1', noteWritten({ ...base, last: { ...EXAMPLE_LINES }, current: withoutCopy, next })],
+      ['A2', noteWritten({ ...base, last: {}, current: userText(9990), next: null })],
+    ]);
+    assert.deepEqual(written.get('A0'), { capped: true, hasStop: true, withStop: 9950 });
+    assert.deepEqual(written.get('A1'), { capped: true, hasStop: false, withStop: 10066 });
+    assert.deepEqual(written.get('A2'), { capped: false, hasStop: false, withStop: 10046 });
+
+    const s = stopSession([gen('A0'), gen('A1'), user('A2')]);
+    const map = new Map([
+      ['A0', rendered(314)],
+      ['A1', rendered(314)],
+    ]);
+    assert.deepEqual(placeStopLine(s, map, R, written), { slot: 'A0', mode: 'fits' });
+
+    written.set('A0', noteWritten({ ...base, last: { ...EXAMPLE_LINES }, current: withoutCopy, next }));
+    assert.equal(placeStopLine(s, map, R, written), null);
   });
 });
 
@@ -1287,10 +1895,76 @@ describe('renderRoutineNote (DESIGN.md 10.3)', () => {
     assert.deepEqual(renderRoutineNote(session, ctx), renderRoutineNote(session, ctx));
     assert.deepEqual(session, before);
   });
+
+  test('a name with a character the current rules file forbids reads "Plan v3." (a name chosen before the rules were tuned), 243 characters; under the 6b defaults it keeps its name', () => {
+    const ctx = { noteVersion: 3, fullBodyPlan: true, warmupSets: false };
+    assert.equal(renderRoutineNote(routineSession(), { ...ctx, planName: 'Strength 100%' }).lines[0], 'Strength 100% v3.');
+    const result = renderRoutineNote(routineSession(), { ...ctx, planName: 'Strength 100%', R: makeRules({ 'notes.forbiddenChars': ['@', '%'] }) });
+    const lines = ['Plan v3.', ...FULL_BODY_LINES.slice(1)];
+    assert.deepEqual(result.lines, lines);
+    assert.equal(result.length, 243);
+  });
+
+  test('a name with a marker the current rules file forbids reads "Plan v3."; so does one with two underscores under the 6b defaults (a name chosen before the profile pattern refused them)', () => {
+    const ctx = { noteVersion: 3, fullBodyPlan: true, warmupSets: false, planName: 'Push ~~ Pull' };
+    assert.equal(renderRoutineNote(routineSession(), ctx).lines[0], 'Push ~~ Pull v3.');
+    const tilde = makeRules({ 'notes.markupMarkers': ['**', '__', '#', '`', '~~'] });
+    assert.equal(renderRoutineNote(routineSession(), { ...ctx, R: tilde }).lines[0], 'Plan v3.');
+    assert.equal(renderRoutineNote(routineSession(), { ...ctx, planName: 'Push__Pull 4x' }).lines[0], 'Plan v3.');
+  });
+
+  test('the markers may come as the current profile and taxonomy: "Knee Strength" after a knee report reads "Plan v5."; with no report it keeps its name', () => {
+    const ctx = { planName: 'Knee Strength', noteVersion: 5, fullBodyPlan: true, warmupSets: false, phrasebook: EN(), R };
+    assert.equal(exported('renderRoutineNote')(routineSession(), { ...ctx, profile: KNEE_PROFILE, taxonomy: NEUTRAL_TAXONOMY }).lines[0], 'Plan v5.');
+    assert.equal(exported('renderRoutineNote')(routineSession(), { ...ctx, profile: NEUTRAL_PROFILE, taxonomy: NEUTRAL_TAXONOMY }).lines[0], 'Knee Strength v5.');
+  });
+
+  test('a dropped routine phrase reads in English, the other translated phrases as given (C14 and the payload builder pass the same dropped set)', () => {
+    const phrasebook = localized(EN(), 'de', {
+      'routine.pain': 'Schmerz: leicht und gleichbleibend ist OK; stechend, zunehmend oder anhaltend heißt stoppen.',
+      'routine.disclaimer': 'Allgemeine Hinweise, kein ärztlicher Rat.',
+    }, { dropped: ['routine.pain'] });
+    const result = renderRoutineNote(routineSession(), { planName: 'Full Body 3x', noteVersion: 2, fullBodyPlan: true, warmupSets: false, phrasebook });
+    assert.deepEqual(result.lines, [...FULL_BODY_LINES.slice(0, 4), 'Allgemeine Hinweise, kein ärztlicher Rat.']);
+  });
+});
+
+describe('renderRetiredNote: the routine note of a retired routine ([PRO 2.18]; DESIGN.md 10.3, 10.4)', () => {
+  const renderRetiredNote = (ctx) => exported('renderRetiredNote')(ctx);
+  const RETIRED = 'Retired by recalculate-plan. Delete this routine in the Hevy app.';
+  const GERMAN = 'Von recalculate-plan stillgelegt. Lösche diese Routine in der Hevy-App.';
+  const german = (text, extra) => localized(EN(), 'de', { 'routine.retired': text }, extra);
+
+  test('in English it is [PRO 2.18]\'s sentence, with the English phrasebook or with none (an English plan\'s phrasebook is null, 4.12)', () => {
+    assert.equal(renderRetiredNote({ phrasebook: EN(), R }), RETIRED);
+    assert.equal(renderRetiredNote({ phrasebook: null, R }), RETIRED);
+  });
+
+  test('a translation the current character rules accept is used as given, and the phrasebook is left unchanged', () => {
+    const phrasebook = german(GERMAN);
+    const before = structuredClone(phrasebook);
+    assert.equal(renderRetiredNote({ phrasebook, R }), GERMAN);
+    assert.deepEqual(phrasebook, before);
+  });
+
+  test('English where the phrasebook lacks the phrase, dropped it (as a key or as key to text) or holds a translation the current character rules reject ("@", "**", a line break, or "%" once notes.forbiddenChars adds it)', () => {
+    const percentRules = makeRules({ 'notes.forbiddenChars': ['@', '%'] });
+    const percent = 'Von recalculate-plan stillgelegt (100%). Lösche diese Routine in der Hevy-App.';
+    assert.equal(renderRetiredNote({ phrasebook: german(percent), R }), percent, 'the 6b defaults allow "%"');
+    const cases = [
+      ['a phrasebook stored without the phrase', { schema: 'phrasebook/1', lang: 'de', phrases: { 'routine.disclaimer': 'Allgemeine Hinweise, kein ärztlicher Rat.' } }, R],
+      ['dropped as a key', german(GERMAN, { dropped: ['routine.retired'] }), R],
+      ['dropped as key to text', german(GERMAN, { dropped: { 'routine.retired': GERMAN } }), R],
+      ['"@"', german('Von recalculate-plan stillgelegt. Lösche diese Routine @ Hevy.'), R],
+      ['"**"', german('**Stillgelegt** von recalculate-plan. Lösche diese Routine in der Hevy-App.'), R],
+      ['a line break', german('Von recalculate-plan stillgelegt.\nLösche diese Routine in der Hevy-App.'), R],
+      ['"%" under notes.forbiddenChars ["@", "%"]', german(percent), percentRules],
+    ];
+    for (const [what, phrasebook, rules] of cases) assert.equal(renderRetiredNote({ phrasebook, R: rules }), RETIRED, what);
+  });
 });
 
 describe('input a note cannot be rendered from is refused, never rendered in part (the module\'s documented TypeError and RangeError)', () => {
-  const argumentError = (error) => error instanceof TypeError || error instanceof RangeError;
   const exampleSlot = (overrides = {}) => makeSlot({ entry: BENCH_EXAMPLE, ...overrides });
   const exampleCtx = (overrides = {}) => ({ entry: BENCH_EXAMPLE, rx: straightRx(), swaps: EXAMPLE_SWAPS, ...overrides });
 
@@ -1303,9 +1977,9 @@ describe('input a note cannot be rendered from is refused, never rendered in par
   });
 
   test('renderExerciseNote with a rest that is not a whole number of seconds (R-08-009: the rest is always stated)', () => {
-    assert.throws(() => render(exampleSlot({ restSeconds: 90.5 }), exampleCtx({ rx: straightRx({ restSeconds: 90.5 }) })), argumentError);
-    assert.throws(() => render(exampleSlot({ restSeconds: -30 }), exampleCtx({ rx: straightRx({ restSeconds: -30 }) })), argumentError);
-    assert.throws(() => render(exampleSlot({ restSeconds: null }), exampleCtx({ rx: { ...straightRx(), restSeconds: null } })), argumentError);
+    assert.throws(() => render(exampleSlot({ restSeconds: 90.5 }), exampleCtx()), argumentError);
+    assert.throws(() => render(exampleSlot({ restSeconds: -30 }), exampleCtx()), argumentError);
+    assert.throws(() => render(exampleSlot({ restSeconds: null }), exampleCtx()), argumentError);
   });
 
   test('renderExerciseNote with a set count or rep range that is not whole numbers (R-08-006)', () => {
@@ -1326,10 +2000,11 @@ describe('input a note cannot be rendered from is refused, never rendered in par
     assert.throws(() => render(slot, exampleCtx({ cautionIds: ['no_such_caution'], stressByRegion: { shoulder: 2 } })), argumentError);
   });
 
-  test('renderExerciseNote for a calibrate instruction without its step ([STR K3])', () => {
-    const noStep = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 2 };
-    assert.throws(() => render(exampleSlot(), exampleCtx({ instruction: noStep })), argumentError);
-    assert.throws(() => render(exampleSlot(), exampleCtx({ instruction: { ...noStep, step: 0 } })), argumentError);
+  test('renderExerciseNote for a calibrate instruction whose step is zero or negative ([STR K3]: a load step is positive; null is 10.1\'s form without a load step)', () => {
+    const calibrate = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 2, unit: 'kg' };
+    for (const step of [0, -2.5]) {
+      assert.throws(() => render(exampleSlot(), exampleCtx({ instruction: { ...calibrate, step } })), argumentError, `step ${step}`);
+    }
   });
 
   test('renderExerciseNote for a load step without a unit of kg or lb (R-08-013)', () => {
@@ -1364,18 +2039,22 @@ describe('input a note cannot be rendered from is refused, never rendered in par
     }
   });
 
-  test('renderRoutineNote without the current profile\'s markers never names the plan: it refuses, or reads "Plan v2." (10.3, 10.7, D-012)', () => {
+  test('renderRoutineNote without the current profile\'s markers, or its profile and taxonomy, is refused: the name is never written unchecked (4.18, 10.7, D-012)', () => {
     const session = { key: 'A', userRoutineLines: [], slots: [] };
-    const ctx = { planName: 'Knee Strength', noteVersion: 2, fullBodyPlan: true, warmupSets: false };
-    for (const markers of [undefined, null]) {
-      let result;
-      try {
-        result = renderRoutineNote(session, { ...ctx, markers });
-      } catch (error) {
-        assert.ok(error instanceof Error, 'a refusal');
-        continue;
-      }
-      assert.equal(result.lines[0], 'Plan v2.', `markers ${String(markers)}`);
+    const ctx = { planName: 'Knee Strength', noteVersion: 2, fullBodyPlan: true, warmupSets: false, phrasebook: EN(), R };
+    for (const extra of [{}, { markers: undefined }, { markers: null }, { profile: KNEE_PROFILE }, { taxonomy: NEUTRAL_TAXONOMY }]) {
+      assert.throws(() => exported('renderRoutineNote')(session, { ...ctx, ...extra }), argumentError, `context with ${JSON.stringify(Object.keys(extra))}`);
     }
+  });
+
+  test('renderRetiredNote without the Rules object, which a translation is checked against: refused, never rendered unchecked', () => {
+    const contexts = [
+      ['no context', undefined],
+      ['a null context', null],
+      ['no rules', { phrasebook: EN() }],
+      ['null rules', { phrasebook: EN(), R: null }],
+      ['rules without get', { phrasebook: EN(), R: { version: 'x' } }],
+    ];
+    for (const [what, ctx] of contexts) assert.throws(() => exported('renderRetiredNote')(ctx), TypeError, what);
   });
 });

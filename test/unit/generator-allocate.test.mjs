@@ -1,4 +1,5 @@
-// Allocation G4 to G6 (generator.md 2.6, 2.9, 6.9, 6.16 and test list items 11, 27, 32 and 46; DESIGN.md 8.3, 8.6):
+// Allocation G4 to G6 (generator.md 2.6, 2.9, 6.9, 6.16 and test list items 11, 27, 32 and 46; DESIGN.md 8.3, 8.6, C5,
+// and 16.4 #24's readings (c) top candidate only and (d) a hopeless session restored and reported alone):
 // water-filling under the time cap (the 6.9 trace step by step), the balance guard and the admission test (item 11),
 // session_cap as a stuck cause (item 46), the exercise count (agreed, "you decide", COUNT_TOO_SMALL and COUNT_REDUCED),
 // the fit-the-minimum ladder down to CAP_TOO_SHORT with its cap probe, and the time modes with the relax pass.
@@ -25,6 +26,7 @@ import {
   FIXTURE_ENTRIES,
   MAJORS,
   RULES,
+  accepted,
   deepValues,
   exercisesOf,
   findingsOf,
@@ -255,6 +257,33 @@ describe('the admission test for focus room, open and top-up (generator.md 2.9 s
     assert.equal(findingsOf(room, 'COUNT_REDUCED').length, 0);
     assert.equal(weeklyOf(room, 'upper_back').sets, 3, 'upper back unchanged at its ceiling');
   });
+
+  // DESIGN.md 16.4 #24 (c): open, focus room and top-up add the selection key's top candidate and apply the admission
+  // test to it; on refusal Open tries the next session and the top-up the next muscle, never a lower candidate. With the
+  // lat pulldown (pull_vertical, first in lats' musclePreference) and the toy straight-arm pulldown (isolation, second)
+  // both in the database, the pulldown is the top candidate; it fails the upper-back ceiling, and the toy is never tried.
+  const straightArm = () => toyEntry('face_pull', { id: 'toy_straight_arm_pulldown', templateId: 'F0000003', title: 'Toy Straight Arm Pulldown' }, (e) => {
+    e.movementPattern = 'shoulder_extension';
+    e.muscles = { primary: ['lats'], secondary: [], emphasis: [] };
+    e.tags = [];
+  });
+  const four = () => makeDb([...FIXTURE_ENTRIES.filter((e) => ['cs_row_db', 'face_pull', 'lat_pulldown'].includes(e.id)), straightArm()]);
+
+  test('top-up never takes a lower candidate: the refused lat pulldown leaves the agreed 3 unmet (COUNT_REDUCED, limits) although the toy would fit', () => {
+    const plan = generate({ ...upper, count: 3 }, { db: four(), rules: beginnerBand([1, 3]), taxonomy: backs }).plan;
+    assert.deepEqual(entries(plan), [['cs_row_db', 'anchor'], ['face_pull', 'rotation']]);
+    const reduced = findingsWith(plan, 'COUNT_REDUCED', { session: 'A' });
+    assert.equal(reduced.length, 1);
+    assert.equal(paramOf(reduced[0], 'cause'), 'limits');
+  });
+
+  test('open never takes a lower candidate: with the row fixed, lats stay below target on the ceiling and the toy is not opened', () => {
+    const fixed = { ...upper, overrides: { setsDelta: [{ session: 'A', entryId: 'cs_row_db', sets: 2 }] } };
+    const plan = generate(fixed, { db: four(), rules: beginnerBand([1, 3]), taxonomy: backs }).plan;
+    assert.deepEqual(entries(plan), [['cs_row_db', 'anchor'], ['face_pull', 'rotation']]);
+    assert.equal(weeklyOf(plan, 'lats').sets, 1);
+    assert.equal(paramOf(findingsWith(plan, 'VOLUME_BELOW_TARGET', { muscle: 'lats' })[0], 'cause'), 'ceiling');
+  });
 });
 
 describe('session_cap as a stuck cause (generator.md 2.9 step 3, section 5; test list item 46)', () => {
@@ -369,6 +398,30 @@ describe('fit the minimum and CAP_TOO_SHORT (generator.md 2.9 step 2, 6.16)', ()
     assert.ok(f.length >= 1);
     for (const x of f) assert.equal(x.severity, 'decision');
     assert.ok(sessionOf(plan, 'B').estimatedSec > 1620, 'session B is over the 1,620 s budget even at its minimum');
+  });
+
+  test('6.16: CAP_TOO_SHORT {session: B} alone; B is restored to its structure, A and C keep their drops and fit (DESIGN.md 16.4 #24 (d))', () => {
+    // B's structure (6.5 row 1: anchors leg press, dumbbell RDL, seated dumbbell press, pulldown; rotation calves and
+    // abs) at 2 sets is 300 + 270 + 300 + 270 + 300 + 276 + 225 = 1,941 s even at the low rests, over 1,620, and every
+    // rotation drop that keeps its muscles above zero still leaves it over. A and C fit once their rotation slots go
+    // (A at the low rests: 1,959 - 225 - 246 = 1,488 s), so only B reports, and B's drops are undone.
+    const { plan } = generate(tight);
+    assert.deepEqual(findingsOf(plan, 'CAP_TOO_SHORT').map((x) => scopeOf(x)), [{ session: 'B' }]);
+    const b = sessionOf(plan, 'B');
+    assert.deepEqual(b.exercises.map((x) => x.entryId).sort(), ['calf_machine', 'dead_bug', 'lat_pulldown', 'leg_press', 'ohp_db', 'rdl_db']);
+    for (const x of b.exercises) assert.equal(workingSetsOf(x), 2, `B ${x.entryId}: the structure's initial sets`);
+    for (const key of ['A', 'C']) assert.ok(sessionOf(plan, key).estimatedSec <= 1620, `${key} fits its budget`);
+    assert.equal(findingsOf(plan, 'COUNT_REDUCED').some((x) => scopeOf(x).session === 'B'), false, 'a session restored to its structure reports no drop');
+  });
+
+  test('accepting CAP_TOO_SHORT relaxes nothing: the plan stays infeasible with its cap probe, and nothing throws (DESIGN.md C5)', () => {
+    const { plan } = generate({ ...tight, acceptedDecisions: [accepted('CAP_TOO_SHORT', { session: 'B' })] });
+    assert.equal(plan.status, 'infeasible');
+    const f = findingsOf(plan, 'CAP_TOO_SHORT');
+    assert.deepEqual(f.map((x) => [scopeOf(x).session, x.accepted]), [['B', false]]);
+    assert.ok(deepValues(plan, 'minimumCapMin').includes(35), JSON.stringify(deepValues(plan, 'minimumCapMin')));
+    assert.ok((plan.options ?? []).some((o) => typeof o.change?.sessionCapMin === 'number'), 'cap options are priced');
+    assert.equal(plan.validation.passed, false);
   });
 
   test('the cap probe reports minimumCapMin 35', () => {

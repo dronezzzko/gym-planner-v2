@@ -27,8 +27,9 @@ const PLAN_PRIORITY = Object.freeze({
   VOLUME_DOWN: 1,
   RESTRUCTURE_SHORTER: 2,
   RESTRUCTURE_FEWER_DAYS: 3,
-  VOLUME_UP: 4,
-  EASY_WEEK_PLANNED: 5,
+  RETURN_TO_LEVEL: 4,
+  VOLUME_UP: 5,
+  EASY_WEEK_PLANNED: 6,
 });
 
 /** Proposals that are shown in every run, outside the per-run budgets [PRO 2.13]. */

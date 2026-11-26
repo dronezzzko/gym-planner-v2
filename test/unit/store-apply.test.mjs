@@ -12,12 +12,14 @@
 //   gives (previewToken over the run folder's inputs, as engine/guard/token.mjs's tokenInputOf reads them) still may not
 //   apply it: QUESTIONS_OPEN for open questions, TOKEN_MISMATCH for a preview that issued no token.
 // - 5.2 says the dry run "prints what it would do and changes nothing" and that `apply` sends "the run's writes only,
-//   after --confirm": a dry run sends no request at all.
-// - writeplan.json's top level is not fixed: its requests are read as the file itself when it is a list, else as its
-//   `requests`. A digest line's payloadSha256 is contentHash (DESIGN.md 4.1) of the request body, the design's hash of
+//   after --confirm": a dry run sends no request at all. It makes every check `--confirm` makes before the journal
+//   (4.14), so an edited run folder fails it exactly as it fails `--confirm`.
+// - writeplan.json is 5.3's `{schema: "writeplan/1", planId, runId, createdAt, resumes, requests: [{method, path, body,
+//   fills?}]}`. A digest line's payloadSha256 is contentHash (DESIGN.md 4.1) of the request body, the design's hash of
 //   content everywhere else (`header.contentHash`, `runtime.pushed.payloadHash`).
-// - A routine POST of a build takes its `folder_id` from the folder POST (7.5 step 4), which a dry run cannot know: the
-//   requests the confirmed apply sends equal writeplan.json's with that one value filled in.
+// - A routine POST of a build takes its `folder_id` from the folder POST (7.5 step 4), which a dry run cannot know: it
+//   holds `folder_id: null` and a `fills` line naming `routine.folder_id` and the folder POST (5.3), and the requests
+//   the confirmed apply sends equal writeplan.json's with that one value filled in.
 // - The journal entry fields beyond SYN 4.4's `entries`, `runId`, `fromVersion`, `toVersion` and `staged` are the
 //   implementation's; JOURNAL_OPEN's details are read as `runId`, `written`, `remaining` and `command` (4.14 names them;
 //   5.2 `pendingApply` spells them so).
@@ -75,14 +77,6 @@ function applyCtx(ts, over = {}) {
   };
 }
 
-async function settle(promiseFactory) {
-  try {
-    return { value: await promiseFactory() };
-  } catch (error) {
-    return { error };
-  }
-}
-
 function assertNothingWritten(ts, ctx, before) {
   assert.deepEqual(ctx.client.writes(), [], 'no write request');
   assert.ok(!ts.exists(path.join(ts.planDir('full-body-3x'), 'journal.json')), 'no journal');
@@ -110,12 +104,15 @@ function folderToken(w, runId) {
   return token('previewToken')(token('tokenInputOf')(preview));
 }
 
-/** The requests of a writeplan.json (see the readings). */
+/** The requests of a writeplan.json (5.3: `{schema: "writeplan/1", ..., requests}`). */
 function requestsOf(writeplan) {
-  const list = Array.isArray(writeplan) ? writeplan : writeplan?.requests;
-  assert.ok(Array.isArray(list), `writeplan.json lists its requests: ${JSON.stringify(writeplan)?.slice(0, 200)}`);
-  return list;
+  assert.equal(writeplan?.schema, 'writeplan/1', `writeplan.json is writeplan/1: ${JSON.stringify(writeplan)?.slice(0, 200)}`);
+  assert.ok(Array.isArray(writeplan.requests), 'writeplan.json lists its requests');
+  return writeplan.requests;
 }
+
+/** Whether a request's `fills` names the folder id it takes from the folder POST (5.3). */
+const fillsFolder = (r) => Array.isArray(r.fills) && r.fills.some((f) => typeof f === 'string' && f.includes('routine.folder_id') && f.includes('POST /v1/routine_folders'));
 
 const routineBody = (r) => r.body?.routine;
 const setCount = (body) => (body?.routine?.exercises ?? []).reduce((n, e) => n + (e.sets?.length ?? 0), 0);
@@ -124,13 +121,10 @@ const setCount = (body) => (body?.routine?.exercises ?? []).reduce((n, e) => n +
 // Refusals.
 
 describe('applyRun refuses what it cannot verify: nothing reaches Hevy, nothing is committed (DESIGN.md 4.14, 4.17, 5.1, 5.2)', () => {
-  test('a plan that does not exist: not found (exit 2), no request', async (t) => {
+  test('a plan that does not exist is PLAN_NOT_FOUND (exit 2), no request', async (t) => {
     const ts = tempState(t, 'apply-no-plan');
     const ctx = applyCtx(ts, { planId: 'no-such-plan' });
-    await assert.rejects(
-      () => store('applyRun')(ctx),
-      (error) => error?.name === 'EngineError' && ['PLAN_NOT_FOUND', 'RUN_NOT_FOUND'].includes(error.code) && error.exit === 2,
-    );
+    await assert.rejects(() => store('applyRun')(ctx), engineError('PLAN_NOT_FOUND', 2));
     assert.deepEqual(ctx.client.calls, []);
     assert.ok(!ts.exists(ts.planDir('no-such-plan')), 'no plan folder is created');
   });
@@ -296,6 +290,14 @@ describe('a dry run (no --confirm) writes writeplan.json and changes nothing els
     assert.equal(result.writePlan, `plans/${PLAN_ID}/runs/run-0001/writeplan.json`);
     const writeplan = readJsonOrNull(path.join(w.ts.planDir(PLAN_ID), 'runs', 'run-0001', 'writeplan.json'));
     const requests = requestsOf(writeplan);
+    assert.deepEqual(
+      { planId: writeplan.planId, runId: writeplan.runId, createdAt: writeplan.createdAt, resumes: writeplan.resumes },
+      { planId: PLAN_ID, runId: 'run-0001', createdAt: PREVIEW_AT, resumes: false },
+      "the run's ids and instant; not a resume (5.3)",
+    );
+    for (const r of requests) {
+      assert.deepEqual(Object.keys(r).filter((k) => !['method', 'path', 'body', 'fills'].includes(k)), [], 'each request is {method, path, body, fills?}');
+    }
     const sessions = plan.prescription.sessions;
     assert.deepEqual(
       requests.map((r) => `${r.method} ${r.path}`),
@@ -303,9 +305,12 @@ describe('a dry run (no --confirm) writes writeplan.json and changes nothing els
       'build order: the folder, then one routine per session (7.5 step 7)',
     );
     assert.deepEqual(requests[0].body, { routine_folder: { title: 'Full Body 3x' } }, 'the folder is titled with the plan name (6c, 7.4)');
+    assert.ok(!fillsFolder(requests[0]), 'the folder POST takes no id from another request');
     assert.deepEqual(requests.slice(1).map((r) => routineBody(r)?.title), sessions.map((s) => s.title), 'routines in session order');
     for (const [i, r] of requests.slice(1).entries()) {
       const body = routineBody(r);
+      assert.equal(body.folder_id, null, `${sessions[i].key}: folder_id null until the folder POST returns its id (5.3)`);
+      assert.ok(fillsFolder(r), `${sessions[i].key}: the fill names routine.folder_id and the folder POST: ${JSON.stringify(r.fills)}`);
       assert.deepEqual(Object.keys(body).sort(), ['exercises', 'folder_id', 'notes', 'title'], 'the routine allow-list of 7.4');
       assert.equal(typeof body.notes, 'string', 'a POST sends the routine note as a string, never null (7.4)');
       assert.deepEqual(body.exercises.map((e) => e.exercise_template_id), sessions[i].slots.map((s) => s.templateId), 'every exercise, in slot order');
@@ -387,25 +392,60 @@ describe('a dry run (no --confirm) writes writeplan.json and changes nothing els
     assert.ok(!fs.existsSync(path.join(w.ts.planDir(PLAN_ID), 'history', 'v0001.json')), 'no new version');
   });
 
-  test('an edited run folder: a dry run writes nothing to Hevy and commits nothing, whichever way it answers', async (t) => {
+  test('an edited run folder fails the dry run exactly where --confirm fails: TOKEN_MISMATCH (exit 5), nothing written, no file changed', async (t) => {
     const ts = tempState(t, 'apply-dry');
     ts.writeHead(E17.v7);
     writeEditedRun(ts);
     const before = ts.planHashes('full-body-3x');
-    const head = before['plans/full-body-3x/plan.json'];
     const ctx = applyCtx(ts, { confirm: false });
-    const outcome = await settle(() => store('applyRun')(ctx));
-    if (outcome.error) assert.equal(outcome.error?.exit, 5, outcome.error?.message);
-    else assert.notEqual(outcome.value?.applied, true);
-    assert.deepEqual(ctx.client.writes(), []);
-    assert.ok(!ts.exists(path.join(ts.planDir('full-body-3x'), 'journal.json')), 'no journal');
-    const after = ts.planHashes('full-body-3x');
-    assert.equal(after['plans/full-body-3x/plan.json'], head, 'plan.json unchanged');
-    assert.deepEqual(
-      Object.keys(after).filter((file) => file.includes('/history/')),
-      Object.keys(before).filter((file) => file.includes('/history/')),
-      'no new version',
-    );
+    await assert.rejects(() => store('applyRun')(ctx), engineError('TOKEN_MISMATCH', 5));
+    assertNothingWritten(ts, ctx, before);
+  });
+
+  test('a mistyped token fails the dry run as it fails --confirm, and no writeplan.json is written', async (t) => {
+    const w = await world(t, 'dry-typo');
+    const { token: printed } = w.stageBuild('run-0001');
+    const typo = `${printed.slice(0, 15)}${printed[15] === '0' ? '1' : '0'}`;
+    await assertRefused(w, () => w.apply({ token: typo, confirm: false }), 'TOKEN_MISMATCH', 5);
+    assert.ok(!fs.existsSync(path.join(w.ts.planDir(PLAN_ID), 'runs', 'run-0001', 'writeplan.json')));
+  });
+
+  test('a stamp that no longer matches fails the dry run as it fails --confirm (VALIDATION_STAMP_MISSING, exit 5)', async (t) => {
+    const w = await world(t, 'dry-stamp');
+    const { token: printed } = w.stageBuild('run-0001');
+    const release = { ...DB, hash: contentHash('another database release'), manifest: { ...DB.manifest, contentHash: contentHash('another database release') } };
+    await assertRefused(w, () => w.apply({ token: printed, confirm: false, inputs: inputs({ db: release }) }), 'VALIDATION_STAMP_MISSING', 5);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// PLAN_NAME_CLASH at apply (DESIGN.md 4.14 findNameClash and applyRun, 5.1 exit 2).
+
+describe('a first version whose name another committed local plan holds is refused at apply (DESIGN.md 4.14, 5.1)', () => {
+  test('PLAN_NAME_CLASH (exit 2), before any write: no request, no write-enabled client, no journal, no file of the plan changed', async (t) => {
+    const w = await world(t, 'apply-name-clash');
+    const other = clone(E17.v7);
+    other.planId = 'full-body-3x-old';
+    assert.equal(other.name, buildVersion().name, 'test setup: the committed plan has the same name');
+    writeJsonFile(path.join(w.ts.planDir('full-body-3x-old'), 'plan.json'), other);
+    const { token: printed } = w.stageBuild('run-0001');
+    const before = w.ts.planHashes(PLAN_ID);
+    await assert.rejects(() => w.apply({ token: printed }), engineError('PLAN_NAME_CLASH', 2));
+    assert.deepEqual(w.writes(), [], 'no write request reached Hevy');
+    assert.equal(w.writeEnabledClients(), 0);
+    assert.equal(w.journal(), null);
+    assert.equal(w.head(), null, 'nothing committed');
+    assert.deepEqual(w.ts.planHashes(PLAN_ID), before);
+  });
+
+  test('a staged build of another plan (a folder without plan.json) is not a plan and does not clash', async (t) => {
+    const w = await world(t, 'apply-staged-other');
+    const other = buildVersion();
+    other.planId = 'full-body-3x-2';
+    writeJsonFile(path.join(w.ts.planDir('full-body-3x-2'), 'runs', 'run-0001', 'preview.json'), { schema: 'preview/1', planId: 'full-body-3x-2', runId: 'run-0001', staged: other });
+    const { token: printed } = w.stageBuild('run-0001');
+    const result = await w.apply({ token: printed });
+    assert.equal(result.applied, true, JSON.stringify(result));
   });
 });
 

@@ -17,9 +17,13 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GRID, R, api, at, deepFreeze, makeDatabase, makeExposure, makePlan, makeResolution, makeSession, makeSlot, makeTrack,
-  planProblems, runRecalc, sameInstant, uncoveredPaths,
+  GRID, R, api, at, clone, commit, deepFreeze, makeDatabase, makeExposure, makePlan, makeResolution, makeSession, makeSlot, makeTrack,
+  offeringGenerator, planProblems, recordingGenerator, runRecalc as runHarness, sameInstant, uncoveredPaths,
 } from './progress-harness.test.mjs';
+
+// The E12 lifter took a break, so the 28-day window holds no plan workout and RESTRUCTURE_FEWER_DAYS is due ([PRO
+// 2.13] row 3, adherence under 0.75 with at least 2 missed); the generator lays out its options when it is offered.
+const runRecalc = (spec) => runHarness({ generator: offeringGenerator(), ...spec });
 
 const BENCH = 'tr-79D0BB3A-1';
 const SQUAT = 'tr-D04AC939-1';
@@ -95,6 +99,18 @@ describe('E12: a returning lifter who trained before running the skill (a run wi
     assert.equal(bench.counters.belowStreak, 1);
   });
 
+  test('a 250-day gap: the typo band is around the load in force at the workout (80 kg), not the discounted one (S4-14-R09)', () => {
+    // gapDiscount(250) = 0.20 + 0.10 x (250 - 182) / (365 - 182) = 0.2372: 80 x 0.7628 = 61.03 -> 60 kg. Around 60 kg
+    // the band's top is max(up(60, 2), 60 x 1.30) = 78 kg, which 80 kg would pass; around the in-force 80 kg it is
+    // max(85, 104) ([PRO 2.4] step 2), so 80 x 9, 8, 8 is real evidence and rebases to 80 kg, as in the 44-day variant.
+    const head = e12Plan({ benchSpec: { lastExposureAt: '2026-02-07T17:00:00Z' } });
+    const candidate = runRecalc({ plan: head, exposures: [benchWorkout(at(80, 9, 8, 8))], runAt: '2026-10-16T09:00:00Z' });
+    assert.ok(!candidate.questions.some((q) => q.kind === 'PROBABLE_TYPO'), 'no PROBABLE_TYPO question');
+    const bench = track(candidate, BENCH);
+    assert.equal(bench.rx.load, 8000);
+    assert.equal(bench.ceiling, null);
+  });
+
   test('variant: benched first, 80 x 9, 8, 8: evidence beats the assumption, REBASED to 80 kg, target 9, ceiling cleared', () => {
     const candidate = runRecalc({ plan: e12Plan(), exposures: [benchWorkout(at(80, 9, 8, 8))], runAt: '2026-10-16T09:00:00Z' });
     const bench = track(candidate, BENCH);
@@ -152,7 +168,7 @@ describe('E12: the skill run before training again (nothing new): REENTRY is pro
     assert.equal(itemsOf(accepted, 'REENTRY', BENCH).length, 1);
     assert.notEqual(accepted.kind, 'none');
     // A nothing-new run on 10-23: 7 days from reentryAt, d = 0: no second offer and no stacked discount.
-    const week = runRecalc({ plan: accepted.plan, exposures: [], runAt: '2026-10-23T09:00:00Z' });
+    const week = runRecalc({ plan: commit(accepted), exposures: [], runAt: '2026-10-23T09:00:00Z' });
     assert.equal(reentryProposals(week).length, 0);
     assert.equal(track(week, BENCH).rx.load, 7250);
     assert.equal(week.kind, 'none');
@@ -166,7 +182,7 @@ describe('E12: the skill run before training again (nothing new): REENTRY is pro
       decisions: { [reentryProposals(offer)[0].proposalId]: { action: 'accept' } },
     });
     const next = runRecalc({
-      plan: accepted.plan, exposures: [benchWorkout(at(72.5, 12, 12, 12), '2026-10-24T17:00:00Z', 'w-1024')], runAt: '2026-10-25T09:00:00Z',
+      plan: commit(accepted), exposures: [benchWorkout(at(72.5, 12, 12, 12), '2026-10-24T17:00:00Z', 'w-1024')], runAt: '2026-10-25T09:00:00Z',
     });
     const bench = track(next, BENCH);
     assert.equal(bench.rx.load, 7500);
@@ -179,12 +195,12 @@ describe('E12: the skill run before training again (nothing new): REENTRY is pro
     const offer = runRecalc({ plan: head, exposures: [], runAt: '2026-10-16T09:00:00Z' });
     const firstId = reentryProposals(offer)[0].proposalId;
     const accepted = runRecalc({ plan: head, exposures: [], runAt: '2026-10-16T09:00:00Z', decisions: { [firstId]: { action: 'accept' } } });
-    const later = runRecalc({ plan: accepted.plan, exposures: [], runAt: '2026-12-15T09:00:00Z' });
+    const later = runRecalc({ plan: commit(accepted), exposures: [], runAt: '2026-12-15T09:00:00Z' });
     const [second] = reentryProposals(later);
     assert.ok(second, 'a REENTRY proposal for the new break');
     assert.notEqual(second.proposalId, firstId);
     const again = runRecalc({
-      plan: accepted.plan, exposures: [], runAt: '2026-12-15T09:00:00Z', decisions: { [second.proposalId]: { action: 'accept' } },
+      plan: commit(accepted), exposures: [], runAt: '2026-12-15T09:00:00Z', decisions: { [second.proposalId]: { action: 'accept' } },
     });
     assert.equal(track(again, BENCH).rx.load, 6500);
     assert.equal(track(again, BENCH).ceiling, 8000);
@@ -204,7 +220,7 @@ describe('E12: the skill run before training again (nothing new): REENTRY is pro
     const id = reentryProposals(offer)[0].proposalId;
     const declined = runRecalc({ plan: head, exposures: [], runAt: '2026-10-16T09:00:00Z', decisions: { [id]: { action: 'decline' } } });
     assert.equal(track(declined, BENCH).rx.load, 8000);
-    const nextDay = runRecalc({ plan: declined.plan, exposures: [], runAt: '2026-10-17T09:00:00Z' });
+    const nextDay = runRecalc({ plan: commit(declined), exposures: [], runAt: '2026-10-17T09:00:00Z' });
     assert.equal(reentryProposals(nextDay).filter((p) => p.status === 'open').length, 0);
   });
 });
@@ -301,5 +317,81 @@ describe('REENTRY in a run with check-in input but no new exposure ([PRO 2.13], 
     assert.equal(itemsOf(candidate, 'REENTRY').length, 0);
     assert.equal(bench.state, 'PAIN_HOLD', 'the pain report is handled in the same run');
     assert.deepEqual(uncoveredPaths(head.prescription, candidate.plan.prescription, candidate.changelog), []);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// A track that was never performed ([PRO 2.15] "The gap start is the later of the track's last exposure (any,
+// including evidence-only ones; if it was never performed, when its current load was set) and its reentryAt";
+// S4-14-R08). Bench and squat in sessions A, B and C, last trained 2026-11-20, the plan first applied 2026-06-01. A
+// chest focus reported at the check-in of 2026-11-24 is a case (a) restructure ([PRO 2.22] step 5): the generator's
+// option, which the candidate holds, adds Chest Press (Machine) 3 x 8-12 at 50 kg to session C. The next run, on
+// 2026-12-04, brings a workout of bench and squat on 12-01 and none of the chest press. Its gap, by [STR 2.7]:
+//   from when its load was set, 2026-11-24: 10 days, no discount (none up to 21 days);
+//   for the same press in the plan since its first apply: 186 days, 0.20 + 0.10 x (186 - 182) / 183 = 0.2022, halved
+//   because bench, of the same push_horizontal pattern, was trained on 12-01: 0.1011, so 50 x 0.8989 = 44.9 -> 40 kg on
+//   the 5 kg stack, ceiling 50 kg.
+
+describe('a track never performed measures its gap from when its load was set ([PRO 2.15], S4-14-R08)', () => {
+  const PRESS = 'tr-7EB3F7C3-1';
+  const pressTrack = () => makeTrack({
+    templateId: '7EB3F7C3', entryId: 'chest_press_machine', grid: GRID.STACK, range: [8, 12], effort: [1, 2], load: 5000, target: 8,
+    slots: ['C2'], role: 'accessory', lastExposureAt: null,
+  });
+  const pressSlot = () => makeSlot({ key: 'C2', entryId: 'chest_press_machine', templateId: '7EB3F7C3' });
+  const focus = { kind: 'muscle', muscles: ['chest'], preferEmphasis: [] };
+  function trainedPlan({ withPress = false } = {}) {
+    const tracks = [
+      makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], effort: [1, 2], load: 8000, target: 10, slots: ['A0', 'B0', 'C0'], lastExposureAt: '2026-11-20T17:00:00Z' }),
+      makeTrack({ templateId: 'D04AC939', entryId: 'squat_barbell', grid: GRID.BAR, range: [6, 10], effort: [1, 2], load: 10000, target: 7, slots: ['A1', 'B1', 'C1'], lastExposureAt: '2026-11-20T17:00:00Z' }),
+      ...(withPress ? [pressTrack()] : []),
+    ];
+    const sessions = ['A', 'B', 'C'].map((k) => makeSession(k, [
+      makeSlot({ key: `${k}0`, entryId: 'bench_press_barbell', templateId: '79D0BB3A' }),
+      makeSlot({ key: `${k}1`, entryId: 'squat_barbell', templateId: 'D04AC939' }),
+      ...(withPress && k === 'C' ? [pressSlot()] : []),
+    ]));
+    return makePlan({
+      tracks, sessions, profile: withPress ? { focus } : {}, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' },
+      runtime: { activeFrom: '2026-06-01T10:00:00Z' }, header: { createdAt: '2026-11-21T09:00:00Z' },
+    });
+  }
+  // The chest focus's restructure adds the press to session C; every other restructure (the fewer-days one that an empty
+  // 28-day window makes due, [PRO 2.13]) is offered with the current layout.
+  const generator = () => recordingGenerator({
+    restructure: (args) => {
+      const p = clone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+      if (args.kind === 'PROFILE_RESTRUCTURE') {
+        p.sessions[2].slots.push(pressSlot());
+        p.sessions[2].agreedCount = 3;
+        p.tracks[PRESS] = pressTrack();
+      }
+      return { options: [{ id: 'GENERATED', prescription: p, validatorOk: true }], recommended: 'GENERATED' };
+    },
+  });
+  const later = [
+    makeExposure({ id: 'w-1201', slot: 'A0', trackId: BENCH, at: '2026-12-01T17:00:00Z', sets: at(80, 10, 10, 10) }),
+    makeExposure({ id: 'w-1201', slot: 'A1', trackId: SQUAT, at: '2026-12-01T17:00:00Z', sets: at(100, 8, 8, 8) }),
+  ];
+
+  test('brought in by the restructure of 2026-11-24 and not trained since: on 2026-12-04 its 10-day gap gives no discount', () => {
+    const restructured = runRecalc({ plan: trainedPlan(), exposures: [], runAt: '2026-11-24T09:00:00Z', generator: generator(), profileChanges: { focus } });
+    assert.equal(restructured.plan.prescription.tracks[PRESS]?.rx.load, 5000, 'the candidate holds the option with the chest press');
+    const candidate = runRecalc({ plan: commit(restructured), exposures: later, runAt: '2026-12-04T09:00:00Z', generator: generator() });
+    const press = track(candidate, PRESS);
+    assert.equal(press.rx.load, 5000);
+    assert.equal(press.ceiling, null);
+    assert.equal(press.reentryAt, null);
+    assert.equal(itemsOf(candidate, 'REENTRY', PRESS).length, 0, 'no REENTRY item for the chest press');
+  });
+
+  test('the same press in the plan since its first apply (2026-06-01), never trained: 186 days, discounted to 40 kg under a 50 kg ceiling', () => {
+    const candidate = runRecalc({ plan: trainedPlan({ withPress: true }), exposures: later, runAt: '2026-12-04T09:00:00Z', generator: generator() });
+    const press = track(candidate, PRESS);
+    assert.equal(press.rx.load, 4000);
+    assert.equal(press.ceiling, 5000);
+    sameInstant(press.reentryAt, '2026-12-04T09:00:00Z');
+    assert.equal(itemsOf(candidate, 'REENTRY', PRESS).length, 1);
+    assert.equal(itemsOf(candidate, 'REENTRY', BENCH).length, 0, 'bench, trained 11 days before 12-01, is not discounted');
   });
 });

@@ -13,6 +13,7 @@ import { compareKeys, listOf } from './select.mjs';
  */
 
 const DROPPABLE = new Set(['rotation', 'focus', 'volume', 'count']);
+const STRUCTURAL_TYPES = new Set(['anchor', 'rotation']);
 const DROP_RANK = { volume: 0, count: 0, focus: 1, frequency: 2, coverage: 3, neglected: 4 };
 const CAUSE_ORDER = ['time', 'balance', 'ceiling', 'session_cap', 'sets'];
 const SIDES = ['push', 'pull', 'knee', 'hip'];
@@ -21,9 +22,10 @@ const CHECKS = { pushPull: ['push', 'pull', 'pushOverPull', 'pullOverPush'], kne
 /**
  * The exercise count of generator.md 2.6. "You decide": every session may hold up to `max(generator.countAutoMax
  * [band level], smallest count)` (`AUTO_COUNT_RAISED` when the structure needs more). An agreed count N below the
- * structure is `COUNT_TOO_SMALL` (built at the smallest count, or trimmed to N by the drop order when the user keeps
- * N, never zeroing a checked major muscle); must-includes alone pushing a session above N are
- * `MUST_INCLUDE_OVER_COUNT` for that session; otherwise every session gets exactly `max(N, smallest count)`.
+ * structure's anchor and rotation slots is `COUNT_TOO_SMALL` (built at the smallest count, or trimmed to N by the drop
+ * order when the user keeps N, never zeroing a checked major muscle); a session that its extra must-include slots alone
+ * push above N keeps them (`MUST_INCLUDE_OVER_COUNT`, which `overCount` reads from each mode's final slots); otherwise
+ * every session gets exactly `max(N, smallest count)`.
  * @param {object} G
  * @param {object} structure `buildStructure` result (trimmed in place when N is kept)
  * @returns {{mode: 'auto' | 'agreed', caps: number[], exact: boolean, smallest: number, requested: number | null,
@@ -41,13 +43,7 @@ export function countCaps(G, structure) {
   }
   if (N >= smallest) return { mode: 'agreed', caps: sessions.map(() => N), exact: true, smallest, requested: N, findings };
   const base = sessions.map((s) => s.slots.filter((x) => x.type !== 'pinned').length);
-  if (N >= Math.max(...base)) {
-    const caps = sessions.map((s) => {
-      if (s.slots.length > N) findings.push(finding('MUST_INCLUDE_OVER_COUNT', 'decision', { session: s.key }, { count: s.slots.length, agreed: N }));
-      return Math.max(N, s.slots.length);
-    });
-    return { mode: 'agreed', caps, exact: true, smallest, requested: N, findings };
-  }
+  if (N >= Math.max(...base)) return { mode: 'agreed', caps: sessions.map((s) => Math.max(N, s.slots.length)), exact: true, smallest, requested: N, findings };
   const params = { requested: N, smallestCount: smallest };
   if (G.fullBody) params.minimumForPatterns = G.R.get('fullBody.minExercises');
   findings.push(finding('COUNT_TOO_SMALL', 'decision', {}, params));
@@ -132,7 +128,21 @@ function runMode(G, structure, count, mode) {
       fill(G, st, false);
     }
   }
+  overCount(st, count);
   return st;
+}
+
+// DESIGN.md C6 classifies the final plan: with N at least the largest number of anchor and rotation slots in a session,
+// a session above N is MUST_INCLUDE_OVER_COUNT; below it, the COUNT_TOO_SMALL of countCaps. The keep-N trim and the
+// time drops can bring a structure that needed more than N down to N such slots, so it is read after them.
+function overCount(st, count) {
+  if (count.mode !== 'agreed') return;
+  const N = count.requested;
+  const structural = Math.max(0, ...st.sessions.map((s) => s.slots.filter((x) => STRUCTURAL_TYPES.has(x.type)).length));
+  if (N < structural) return;
+  for (const s of st.sessions) {
+    if (s.slots.length > N) st.findings.push(finding('MUST_INCLUDE_OVER_COUNT', 'decision', { session: s.key }, { count: s.slots.length, agreed: N }));
+  }
 }
 
 function cloneState(structure) {
@@ -334,7 +344,7 @@ function fitMinimum(G, st) {
         return slot;
       });
       assignWarmups(G, session);
-      st.findings.push(finding('CAP_TOO_SHORT', 'decision', { session: session.key }, { estimatedSec: estimate(G, st, session), budgetSec: G.budgetSec }));
+      st.findings.push(finding('CAP_TOO_SHORT', 'decision', { session: session.key }, { estimatedSec: estimate(G, st, session), budgetSec: G.budgetSec, capMin: G.capMin }));
       ok = false;
     } else if (dropped > 0) {
       st.findings.push(finding('COUNT_REDUCED', 'decision', { session: session.key }, { count: session.slots.length, cause: 'time' }));

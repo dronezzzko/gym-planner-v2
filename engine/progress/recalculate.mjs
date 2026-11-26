@@ -1,20 +1,23 @@
 import { indexTaxonomy, loadClassFor } from '../db/load.mjs';
 import { gapDiscount, isOlderAdult } from '../load/estimate.mjs';
-import { gridFor, kgToC } from '../load/grid.mjs';
+import { gridFor, kgToC, toC } from '../load/grid.mjs';
 import { buildStrengthInput, loadClassOfHevyEquipment, readSideType } from '../load/history.mjs';
 import { startingLoads } from '../load/start.mjs';
-import { buildPool, deriveProfileFlags, isMedical } from '../plan/select.mjs';
+import { competing, heavyPair, sharedJointStress } from '../plan/layout.mjs';
+import { buildPool, deriveProfileFlags, injuryModification, isMedical } from '../plan/select.mjs';
+import { carryTrackEffort } from '../plan/structure.mjs';
 import { budgetSec, sessionSec, snapRest } from '../plan/time.mjs';
-import { checkedMuscles, countWeek, fullBodyCheck, halfSets } from '../plan/volume.mjs';
+import { stampMatches, validatePlan } from '../plan/validate.mjs';
+import { checkedMuscles, countWeek, halfSets } from '../plan/volume.mjs';
 import { canonicalJson, contentHash } from '../util/canonical.mjs';
 import { fail } from '../util/errors.mjs';
 import { day as dayOf, isoDay, parseInstant } from '../util/time.mjs';
 import {
   ENGINE_VERSION, clearCeiling, compareExposures, createTrack, decide, exposureKey, loadSetSince, methodFor, newBlock,
-  onGridEasier, recordLoadSet, refreshBackoff, rpeStreakOf, scaleTrackLoad, setCeiling, shownRange,
+  onGridEasier, rangeCap, recordLoadSet, refreshBackoff, rpeStreakOf, scaleTrackLoad, setCeiling, shownRange,
 } from './decide.mjs';
 import { coversTrack, easyWeekOverlay, easyWeekProgress, nextOverlayId, painOverlay, painReducedLoad, renderTrack } from './overlays.mjs';
-import { ALWAYS_SHOWN, compareTrackProposals, makeProposal, option, planPriority, proposalId } from './proposals.mjs';
+import { ALWAYS_SHOWN, compareTrackProposals, makeProposal, option, planPriority, proposalId, rankStall } from './proposals.mjs';
 import { planSignals, planWorkouts } from './signals.mjs';
 
 /**
@@ -26,8 +29,6 @@ import { planSignals, planWorkouts } from './signals.mjs';
  * budgets [PRO 2.13]; answers; the re-fit [PRO 2.22 step 4]; invariants, the version header and the no-silent-change
  * check [PRO 2.17]. Pure: `runAt` is the only clock, iteration is over sorted keys, and identical inputs give
  * byte-identical candidates.
- *
- * Inputs beyond DESIGN.md 4.15's list are optional and documented on `recalculate`.
  *
  * @typedef {import('../rules/load.mjs').Rules} Rules
  * @typedef {import('./proposals.mjs').Proposal} Proposal
@@ -44,50 +45,94 @@ const SWAP_FIRST_QUALITIES = new Set(['sharp', 'increasing', 'lingering']);
 const SKILL_RANK = { low: 1, moderate: 2, medium: 2, high: 3 };
 const FATIGUE_RANK = { low: 1, medium: 2, high: 3 };
 const TRACK_PROPOSAL_KINDS = new Set(['STALL', 'COARSE_STEP', 'PROGRESS_BEYOND', 'AT_MINIMUM_LOAD', 'SKIP']);
-const PLAN_PROPOSAL_KINDS = new Set(['EASY_WEEK', 'VOLUME_DOWN', 'RESTRUCTURE_SHORTER', 'RESTRUCTURE_FEWER_DAYS', 'VOLUME_UP']);
+const PLAN_PROPOSAL_KINDS = new Set(['EASY_WEEK', 'VOLUME_DOWN', 'RESTRUCTURE_SHORTER', 'RESTRUCTURE_FEWER_DAYS', 'RETURN_TO_LEVEL', 'VOLUME_UP']);
 // DESIGN.md section 9: the checks an accepted decision may relax ([PRO 2.22] step 5 KEEP_AS_IS); C7 (a major at zero)
 // is block-class.
 const DECISION_CLASS_CHECKS = new Set(['C5', 'C8', 'C9', 'C10', 'C11', 'C12', 'C21']);
+// The volume and balance checks (DESIGN.md section 9) whose failure on a safety swap's DROP makes it
+// DROP_AND_REDISTRIBUTE ([PRO 2.22] step 3).
+const VOLUME_CHECKS = new Set(['C7', 'C8', 'C9', 'C10', 'C11', 'C12']);
+// The pool causes (GEN 2.2 tests 5 and 6) and the swap request reason for which joint-friendlier swaps come first
+// ([PRO 2.22] steps 3 and 6).
+const INJURY_CAUSES = new Set(['injury_pattern', 'injury_stress', 'injury']);
 // A catalog resolution status a slot's entry may stand on (DESIGN.md C1: `available_unverified` in local-only mode).
 const USABLE_STATUSES = new Set(['available', 'available_unverified']);
 const FREE_ROUTINE_CAP = 4;
 const SMALL_PRIMARIES = new Set(['side_delts', 'rear_delts', 'calves']);
-const ANCHOR_OF_SLOT = { knee_dominant: 'knee', hip_dominant: 'hip', upper_push: 'push', upper_pull: 'pull' };
+const MAX_ALTERNATIVES = 3;
 const CHANGELOG_OF = {
   LOAD_UP: 'LOAD_UP', LOAD_UP_LINEAR: 'LOAD_UP', REPS_UP: 'REPS_UP', REBASED: 'REBASED', LOAD_DOWN: 'LOAD_DOWN',
   LINEAR_RESET: 'LINEAR_RESET', TOP_SET_AUTOREG: 'TOP_SET_AUTOREG', DURATION_UP: 'REPS_UP', DISTANCE_UP: 'REPS_UP',
 };
 const BODYWEIGHT_TYPES = new Set(['bodyweight_weighted', 'bodyweight_assisted']);
 const LOWER_SIDES = new Set(['knee', 'hip']);
+const UPPER_SIDES = new Set(['push', 'pull']);
+const RAMP_TYPES = new Set(['weight_reps', 'bodyweight_weighted']);
+const RETURNING_BLOCK = 'RETURNING_BLOCK';
+const SLOT_REFIT_FIELDS =['cautionIds', 'extraRir', 'restSeconds', 'restSource', 'supersetGroup', 'supersetSource'];
+// The validator's finding codes by check (DESIGN.md section 9, "Finding scope"); COUNT_TOO_SMALL is C6's or C12's.
+const CHECK_OF_CODE = Object.freeze({
+  EXERCISE_UNRESOLVED: 'C1',
+  INJURY_EXCLUDED: 'C2', INJURY_NOT_CLEARED: 'C2', INJURY_CAUTION_MISSING: 'C2', INJURY_RESERVE_MISSING: 'C2', CAUTION_UNKNOWN: 'C2',
+  HEALTH_EXCLUDED: 'C3', HEALTH_EFFORT: 'C3',
+  EXERCISE_EXCLUDED: 'C4', EQUIPMENT_UNAVAILABLE: 'C4',
+  CAP_TOO_SHORT: 'C5', SESSION_TIME_UNKNOWN: 'C5',
+  COUNT_MISMATCH: 'C6', NO_MANAGED_EXERCISE: 'C6', COUNT_REDUCED: 'C6', MUST_INCLUDE_OVER_COUNT: 'C6',
+  MUSCLE_ZERO: 'C7', VOLUME_UNKNOWN: 'C7', MUSCLE_EXCUSED: 'C7',
+  VOLUME_BELOW_FLOOR: 'C8', VOLUME_ABOVE_CEILING: 'C8',
+  FREQUENCY_ONCE: 'C9',
+  NEGLECTED_MISSING: 'C10',
+  BALANCE_OUT_OF_TOLERANCE: 'C11', BALANCE_WAIVED: 'C11',
+  PATTERN_WAIVED: 'C12', COVERAGE_GAP: 'C12',
+  ROUTINE_OVER_150_SETS: 'C13',
+  LOAD_NOT_ROUND: 'C15',
+  REST_OFF_GRID: 'C16', REST_OUTSIDE_RANGE: 'C16',
+  SUPERSET_NUMBERING: 'C17', SUPERSET_SINGLE: 'C17', SUPERSET_NOT_ADJACENT: 'C17', SUPERSET_RESTS: 'C17', SUPERSET_SOURCE: 'C17',
+  SUPERSET_COMPETING: 'C17', SUPERSET_HEAVY: 'C17', SUPERSET_DECLINED: 'C17',
+  REP_SCHEME: 'C18',
+  EFFORT: 'C19',
+  FREE_ACCOUNT_LIMIT: 'C20',
+  MUST_INCLUDE_UNAVAILABLE: 'C21', MUST_INCLUDE_NO_SLOT: 'C21',
+  PAYLOAD_SHAPE: 'C22', ROUTINE_TITLE: 'C22', FOLDER_TITLE: 'C22',
+  PROGRESSION_INVARIANT: 'C23', RX_RENDER_FAILED: 'C23', TRACK_MISSING: 'C23', TRACK_RETIRED: 'C23', SCHEME_MISMATCH: 'C23',
+  ORDER_STRENGTH_LATE: 'C24', ORDER_FOCUS_LATE: 'C24',
+  SESSIONS_EXCEED_DAYS: 'C25', CUSTOM_SESSIONS_EXCEED_DAYS: 'C25',
+  CONSERVATIVE_MISMATCH: 'C27',
+});
+// C14's and C26's codes: the notes are the note step's (DESIGN.md 4.15, 4.19), rendered and placed after the candidate.
+const NOTE_STEP_CODES = new Set([
+  'NOTE_OVER_BUDGET', 'NOTE_LAYOUT', 'NOTE_MARKUP', 'NOTE_RENDER_FAILED', 'NOTE_AT_CAP', 'ROUTINE_NOTE_OVER_BUDGET', 'ROUTINE_NOTE_MARKUP',
+  'ROUTINE_NOTE_RENDER_FAILED', 'TITLE_MARKUP', 'PLAN_NAME_MARKUP', 'PLAN_NAME_PERSONAL', 'PHRASE_PERSONAL', 'SWAP_NONE', 'STOP_LINE_MISSING',
+]);
 
 /**
- * The recalculation run [PRO 2.16] steps 1 to 10 and [PRO 2.22].
+ * The recalculation run (DESIGN.md 4.15): [PRO 2.16] steps 1 to 9 and step 10's re-fit, invariants, changelog, version
+ * header and no-silent-change check, with [PRO 2.22]. The rest of step 10 (the note step, the validator run on the
+ * candidate, the write plan) is the preview command's (DESIGN.md 4.19); the candidate's `kind` reads the rendered
+ * prescription without notes, and a REFRESH_NOTES run or a session pending a write ([SYN 2.7]) builds a `state`
+ * candidate even when nothing else changes.
  *
- * `rebased` (phase 3 of the sync design) is read as `{plan, exposures, pinned, adopted, questions}` plus, optionally,
- * `repairs` (the exactly-once repairs of [SYN 2.3.9]: `{decisionId, trackId, result, stateAfter?, from?, to?}`, a
- * `corrected` result applied as a CORRECTION), `skipped` (`{workoutId, startTime, slots: [slotKey]}` for planned
- * exercises a plan workout left out), `evidenceOnly` (exposure keys logged under an older, different prescription),
- * `adoptedSlots` (slot keys the user swapped in or added in the app this run) and `workouts` (`{id, startTime,
- * endTime, routineId}` of recent plan workouts, for the time-cap signal). `answers` (`{<questionId>: optionId}`,
- * also accepted inside `decisions`) answers engine questions; `strength` (`{account, cache, bodyWeights, catalog,
- * taxonomy, history, links, overrides}`) lets a swapped-in exercise take its starting load from the strength module
- * (without it the new track calibrates, T2); `taxonomy` gives rep classes, rest classes, pattern sides, load classes,
- * the generator's pool ([GEN 2.2] `buildPool`, else the subset of its tests one entry can be checked against) and the
- * weekly volume counted through `engine/plan/volume.mjs` (DESIGN.md 4.9): without it the checks C7 to C12 cannot be
- * made, so VOLUME_UP, the SKIP drop and the fewer-sets alternative are not offered and a band change withholds
- * KEEP_CURRENT. `account` (`{isPro, otherRoutines}`, the count the preview supplies) adds C20 (H-LM-4).
+ * `rebased` is 4.13's Rebased: `plan` (the head with this run's rebase), `exposures`, `pinned`, `adopted` (app
+ * edits as changelog sources; a swap-in or addition with `needsTargets` gets its targets here), `adoptedSlots`,
+ * `repairs` ([SYN 2.3.9]; a `corrected` result is applied as a CORRECTION), `skipped`, `evidenceOnly` and
+ * `workouts` (the time-cap signal). `answered` holds this run's answered `validator` and `injury-check` questions,
+ * applied to `profile'` right after 2.22 step 1 (`applyAnswered`); `answers` (also read from `decisions` keys starting
+ * `q-`) the options chosen for progression's own questions and `freeText` an entered weight (5.4). `taxonomy` gives the
+ * rep, rest and load classes, the pattern kinds, the pool and the volume; with it and `resolution`, every check of
+ * 2.22 step 5's trial and every option's `validatorOk` come from `validatePlan` (mode recalc, C14 and C26 left to the
+ * note step); without them only the checks of `localChecks` are made. `strength` gives new tracks their starting
+ * loads (4.6); `account` (`{isPro, otherRoutines}`) gives C20 the preview's count; `phrasebook`, `catalog` and the
+ * head's `pushed` complete the validator context. 2.22 step 4's gate is the head's stamp (`stampMatches`, 4.12) under
+ * `profile'` and those inputs.
  *
- * `generator` (GeneratorApi, injected) is called only when a restructure is needed or applied: `restructure({plan,
- * profile, head, reason, kind, option?, failing, pinned, days?, trackId?, runAt, db, rules, resolution, taxonomy})`,
- * with `kind` PROFILE_RESTRUCTURE ([PRO 2.22] step 5; `failing` the checks the re-fitted head fails, `{code, scope,
- * finding?, session?, slot?, sec?}` with `scope` the finding's scope of DESIGN.md section 9 and `finding` the decision
- * code that may relax it), RESTRUCTURE_SHORTER, RESTRUCTURE_FEWER_DAYS (`days`) or SKIP (`option` MOVE or
- * DROP_AND_REDISTRIBUTE, `trackId`), and `pinned` the continuing managed slots `{session, slot, entryId}`, returns
- * `{options: [{id, prescription: {sessions, tracks}, validatorOk, blockedBy?, effect?}], recommended}` (priced
- * options, recommended first); `buildPool({profile, db, rules, resolution, taxonomy})` returns `{removed: [{entryId,
- * reason}]}` (read for an equipment change when no taxonomy is given; with one, `engine/plan/select.mjs` `buildPool`
- * is the pool); `selectForSlot({slot, session, profile, exclude, db, rules, resolution})`
- * returns an entry id or null (a safety swap with no database swap or alternative left).
+ * `generator` (DESIGN.md 4.15 GeneratorApi, injected): `restructure` for a PROFILE_RESTRUCTURE (2.22 step 5; `failing`
+ * the checks the re-fitted head fails on its own slots and values, `pinned` the continuing slots that still pass the
+ * pool), and, when such a proposal is offered, for RESTRUCTURE_SHORTER, RESTRUCTURE_FEWER_DAYS (`days`),
+ * RETURN_TO_LEVEL (the profile without `returning`) and SKIP's MOVE and DROP_AND_REDISTRIBUTE (`option`, `trackId`),
+ * each with the continuing managed slots `pinned`; SKIP's DROP_AND_REDISTRIBUTE also lays out a safety swap's drop
+ * that the validator needs the volume of elsewhere (`reason` SAFETY_SWAP, 2.22 step 3); an accepted option applies
+ * exactly that option's prescription. `buildPool` is read for an equipment change without the taxonomy, and
+ * `selectForSlot` gives a safety swap the best pool entry for a slot.
  *
  * @param {object} x
  * @param {object} x.plan the head plan
@@ -95,19 +140,29 @@ const LOWER_SIDES = new Set(['knee', 'hip']);
  * @param {object} x.checkin [PRO 4.5]
  * @param {object} x.profileChanges a partial profile: each present field replaces that field whole
  * @param {Record<string, {action: 'accept' | 'decline' | 'defer', option?: string}>} x.decisions
+ * @param {{question: object, option: string}[]} [x.answered]
+ * @param {Record<string, string>} [x.answers]
+ * @param {Record<string, string>} [x.freeText]
  * @param {object[]} x.requests
  * @param {{date: string, weightKg: number} | null} x.bodyWeight
  * @param {string} x.runAt
  * @param {object} x.db
  * @param {Rules} x.rules
+ * @param {object} x.taxonomy
  * @param {object} x.resolution
+ * @param {object} [x.strength] `{account, cache, bodyWeights, catalog, history, links, overrides}`
+ * @param {{isPro: boolean, otherRoutines: number}} [x.account]
+ * @param {object | null} [x.phrasebook]
+ * @param {object} [x.catalog]
+ * @param {Record<string, object>} [x.pushed] the head's `runtime.pushed` (default: read from the head)
  * @param {object} x.generator
  * @returns {{plan: object, changelog: object[], proposals: Proposal[], questions: object[], suggestions: object[],
  *   kind: 'prescription' | 'state' | 'none'}}
  * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID without `runAt`; VALIDATION_FAILED when a needed
- *   restructure has no option that passes (for example C20 with four other routines in the account); SILENT_CHANGE
+ *   restructure has no option that passes (for example C20 with four other routines in the account), whose
+ *   `details.findings` hold the blocking findings with their check, code, severity, scope and params; SILENT_CHANGE
  *   when the candidate changes a prescription path no changelog item explains (an engine bug, exit 70)
- * @throws {TypeError} without a plan, or when a restructure is needed and the generator lacks `restructure`
+ * @throws {TypeError} without a plan, or when the generator lacks the member a restructure needs
  */
 export function recalculate(x) {
   const run = setup(x);
@@ -120,10 +175,12 @@ export function recalculate(x) {
   applyPain(run);
   applySwapRequests(run);
   applyNoteRequests(run);
+  applyEnteredWeights(run);
   decideTracks(run);
   countSkips(run);
   progressOverlays(run);
   planLevel(run);
+  priceOptions(run);
   applyAnswers(run);
   refit(run);
   return finish(run);
@@ -152,6 +209,79 @@ export function reentryDue(plan, x) {
     gapDays: Math.max(...due.list.map((c) => c.gapDays)),
     discountPct: Math.round(Math.max(...due.list.map((c) => c.d)) * 1000) / 10,
   };
+}
+
+/**
+ * The due temporary state of [PRO 2.16] "Nothing new" (DESIGN.md 4.15, for `recalc-sync`): an easy week that has
+ * expired at `runAt` [PRO 2.14], the only state that makes a run with no new input build a candidate.
+ * @param {object} plan
+ * @param {{runAt: string}} x
+ * @returns {boolean}
+ * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID without `runAt`
+ */
+export function dueState(plan, x) {
+  if (!Number.isFinite(parseInstant(x?.runAt))) fail('INPUT_INVALID', 'dueState needs runAt, the instant of the run; there is no hidden clock.');
+  return Object.values(plan?.prescription?.overlays ?? {}).some((o) => o?.kind === 'EASY_WEEK'
+    && easyWeekProgress(o, { runAt: x.runAt, sessions: 0 }).expired);
+}
+
+/**
+ * A `state` candidate as a `prescription` version (DESIGN.md 4.19, [PRO 2.17]): the note step changed a rendered
+ * payload (a REFRESH_NOTES run), so the version header's kind is `prescription` and its `noteVersion` this version. A
+ * `prescription` candidate comes back as it is. The input is never changed.
+ * @param {object} candidate the Candidate of `recalculate`
+ * @returns {object} Candidate
+ * @throws {TypeError} without a candidate, or for one of kind `none`, which has no version header
+ */
+export function asPrescriptionVersion(candidate) {
+  if (!isObject(candidate) || !isObject(candidate.plan)) throw new TypeError('asPrescriptionVersion needs a candidate');
+  if (candidate.kind === 'none' || !isObject(candidate.plan.header)) throw new TypeError('a candidate of kind none has no version to make a prescription version of');
+  const out = structuredClone(candidate);
+  if (out.kind === 'prescription') return out;
+  out.kind = 'prescription';
+  out.plan.header = { ...out.plan.header, kind: 'prescription', noteVersion: out.plan.header.version };
+  return out;
+}
+
+/**
+ * [PRO 2.22] step 4 alone on a whole plan ([PRO 2.19] step 4 at a rollback; DESIGN.md 4.15 `refitPlan`): nothing when
+ * `stamp` still holds for `profile` and the current inputs (`stampMatches`, 4.12); otherwise every managed slot and its
+ * track are brought to what the generator gives them under `profile` and the current rules file and database (cautions
+ * and extra reserve, effort, the plan's straight-set rests in their class's range, C17's rests and the split of a pair
+ * C17 rejects, ranges clamped, loads on the current grid, the load drop for added reserve), one REFIT item per changed
+ * track. In mode `recalc` a rest the user set (`restSource` user), a pair the user formed (`supersetSource` user) and
+ * what `adoptedSlots` and `pinned` name are left alone, apart from the split rule and the load drop for added reserve;
+ * in mode `rollback`, which takes no answers, every restored pair C17 rejects is split, the user's included, and a
+ * restored user rest the current `rest.ranges` reject is kept with an accepted REST_OUTSIDE_RANGE recorded in the
+ * profile (a PROFILE_UPDATE item the preview lists). Deterministic and idempotent: a re-fitted plan re-fits to itself.
+ * @param {object} plan a Plan (6c); not changed
+ * @param {{profile: object, db: object, rules: Rules, resolution: object, taxonomy: object, stamp: object | null,
+ *   mode: 'recalc' | 'rollback', runAt?: string, phrasebook?: object | null, account?: {isPro: boolean},
+ *   catalog?: object, adoptedSlots?: string[], pinned?: string[]}} x `stamp` the head's `validation` (recalc) or the
+ *   target version's (rollback); `phrasebook`, `account` and `catalog` complete the context the stamp was made with;
+ *   `runAt` dates a decision a rollback records (else the stamp's `at`, else the plan's `createdAt`)
+ * @returns {{plan: object, changelog: object[]}} the re-fitted plan, carrying `profile`, and its items
+ * @throws {TypeError} without a plan, a profile or the rules
+ */
+export function refitPlan(plan, x) {
+  if (!isObject(plan) || !isObject(plan.prescription) || !Array.isArray(plan.prescription.sessions)) throw new TypeError('refitPlan needs a plan with its prescription');
+  if (!isObject(x) || !isObject(x.profile) || typeof x.rules?.get !== 'function') throw new TypeError('refitPlan needs {profile, db, rules, resolution, taxonomy, stamp, mode}');
+  const db = isObject(x.db) ? x.db : { entries: new Map(), version: null, hash: null };
+  const candidate = structuredClone(plan);
+  candidate.profile = structuredClone(x.profile);
+  const changedFields = changedProfileFields(plan.profile, candidate.profile);
+  const at = [x.runAt, x.stamp?.at, plan.header?.createdAt].find((iso) => Number.isFinite(parseInstant(iso))) ?? null;
+  const run = {
+    x, R: x.rules, db, entries: db.entries instanceof Map ? db.entries : new Map(Object.entries(db.entries ?? {})),
+    resolution: isObject(x.resolution) ? x.resolution : null, taxonomy: x.taxonomy ?? null, generator: null,
+    head: plan, base: plan, plan: candidate, rebased: {}, stamp: isObject(x.stamp) ? x.stamp : null, stampPrescription: plan.prescription,
+    refitMode: x.mode === 'rollback' ? 'rollback' : 'recalc', runAt: at, writeAt: at,
+    profileChanged: changedFields.length > 0, changedFields, inputsChanged: false,
+    adoptedSlots: new Set(strings(x.adoptedSlots)), pinned: new Set(strings(x.pinned)), swappedSlots: new Set(), swapTracks: new Map(),
+    changelog: [], suggestions: [], questions: [], runProposals: new Map(), unswappable: [], generated: new Map(), answeredChange: false,
+  };
+  refit(run);
+  return { plan: run.plan, changelog: run.changelog };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -199,6 +329,9 @@ function setup(x) {
     base,
     plan,
     rebased,
+    stamp: isObject(head.validation) ? head.validation : null,
+    stampPrescription: head.prescription,
+    refitMode: 'recalc',
     runAt: x.runAt,
     runAtMs,
     writeAt: guardMs === runAtMs ? x.runAt : guard,
@@ -227,6 +360,8 @@ function setup(x) {
     swapTracks: new Map(),
     unswappable: [],
     decided: new Map(),
+    answeredChange: false,
+    generated: new Map(),
   };
   for (const a of arrayOf(rebased.adopted)) {
     const slot = a?.scope?.slot ?? a?.scope?.slotKey;
@@ -242,10 +377,16 @@ function setup(x) {
     || run.requests.length > 0
     || Object.keys(decisions).length > 0
     || Object.keys(answers).length > 0
+    || arrayOf(x.answered).length > 0
+    || pendingWrites(plan).length > 0
     || bodyWeightIsInput(run);
-  run.dueState = Object.values(plan.prescription.overlays ?? {}).some((o) => o?.kind === 'EASY_WEEK'
-    && easyWeekProgress(o, { runAt: run.runAt, sessions: 0 }).expired);
+  run.dueState = dueState(plan, { runAt: run.runAt });
   return run;
+}
+
+// The sessions the last commit left unwritten [SYN 2.7]; while one is listed no run is "nothing new" [SYN 2.8].
+function pendingWrites(plan) {
+  return strings(plan?.runtime?.sync?.pendingWrites);
 }
 
 function nothingNew(run) {
@@ -312,62 +453,447 @@ function applyProfileChanges(run) {
       });
     }
   }
+  applyAnswered(run);
+  applyNeedsTargets(run);
   run.inputsChanged = inputsChanged(run);
   const deferred = storedOpen(run).find((p) => p.kind === 'PROFILE_RESTRUCTURE') ?? null;
-  if (!run.profileChanged && !run.inputsChanged && deferred === null) return;
+  if (!run.profileChanged && !run.inputsChanged && !run.answeredChange && deferred === null) return;
   const mark = { plan: structuredClone(run.plan), changelog: run.changelog.length };
   if (run.profileChanged || run.inputsChanged) safetySwaps(run);
   const chosen = restructureIfNeeded(run, mark, deferred);
   if (chosen?.id === 'UNDO_CHANGE') undoChange(run, mark, chosen.effect.fields);
 }
 
-function inputsChanged(run) {
-  const v = run.plan.versions ?? {};
-  if (v.rules?.version !== run.R.version || (v.rules?.hash ?? null) !== (run.R.hash ?? null)) return true;
-  if (run.db.version !== undefined && (v.database?.version !== run.db.version || (v.database?.hash ?? null) !== (run.db.hash ?? null))) return true;
-  for (const { slot } of activeSlots(run)) {
-    if (slot.entryId && run.resolution && !USABLE_STATUSES.has(resolutionStatus(run, slot.entryId))) return true;
+// [PRO 2.16] step 3 (DESIGN.md 4.15 `answered`, [SYN 2.3.10]): this run's answered `validator` and `injury-check`
+// questions, applied to `profile'` and the candidate's slots right after [PRO 2.22] step 1 and before its pool, safety
+// swaps, trial and restructure, so every later step sees the answered values. A question carries `questionId`, `kind`,
+// `session`, the `findings` it lists (`{code, scope}`) and `itemKeys` (an injury check's `INJURY_CHECK:{regions, slot}`
+// key, or `regions`). Option ids: `use-plan` ("Put plan's back"), `keep-change` ("Keep my change"), `drop` ("Drop it"),
+// `keep-unmanaged` ("Keep mine unmanaged"), `doesnt-bother` ("Doesn't bother it") and `not-now` ("Not now", which the
+// preview applies by skipping the routine; nothing changes here). When two answers touch one exercise the more
+// cautious applies (drop, put back, unmanaged, then keep and doesn't-bother), and a keep that does not apply records
+// no decision. No answer changes a field this run's `profileChanges` set: an accepted SUPERSET_DECLINED sets
+// `supersets` to `if_needed` only when this run's check-in did not set it to "no" (edge case 78).
+function applyAnswered(run) {
+  const items = arrayOf(run.x.answered).map((a) => answeredItem(run, a)).filter(Boolean);
+  if (items.length === 0) return;
+  const caution = new Map();
+  for (const it of items) {
+    if (it.rank === null) continue;
+    for (const k of it.slots) caution.set(k, Math.min(caution.get(k) ?? Infinity, it.rank));
   }
-  return run.requests.some((r) => r.kind === 'APPLY_RULES');
-}
-
-// [PRO 2.22] step 3: every head slot whose entry no longer passes the pool takes its best pool-safe swap (or is
-// dropped); what the user swapped in or added in the app this run is the validator's question instead. The slots of
-// one track that take the same swap share one new track ([PRO 2.1]).
-function safetySwaps(run) {
-  for (const { session, slot } of activeSlots(run)) {
-    if (!slot.managed || !slot.entryId || run.adoptedSlots.has(slot.key)) continue;
-    const entry = run.entries.get(slot.entryId);
-    if (!entry) continue;
-    const cause = poolFailure(run, entry);
-    if (cause === null) continue;
-    const reasonCode = run.profileChanged ? 'PROFILE_CHANGE' : 'INPUT_CHANGE';
-    const candidates = swapCandidates(run, entry, session, slot, cause);
-    const trigger = { slot: slot.key, entryId: entry.id, cause };
-    const id = proposalId('SAFETY_SWAP', { session: session.key, slot: slot.key }, trigger);
-    const options = candidates.map((c, i) => option(i === 0 ? 'SWAP' : `SWAP_${i + 1}`, { entryId: c.id, templateId: c.hevy?.templateId ?? null }));
-    options.push(option('DROP', {}, session.slots.filter((s) => s.managed).length <= 1 ? 'C6' : null));
-    const decision = run.decisions[id];
-    let chosen = options.find((o) => o.validatorOk) ?? options[0];
-    if (decision?.action === 'accept' && typeof decision.option === 'string') {
-      const picked = options.find((o) => o.id === decision.option);
-      if (!picked) run.suggestions.push({ code: 'OPTION_UNKNOWN', params: { proposalId: id, option: decision.option } });
-      else if (!picked.validatorOk) run.suggestions.push({ code: 'OPTION_BLOCKED', params: { proposalId: id, option: picked.id, blockedBy: picked.blockedBy ?? null } });
-      else chosen = picked;
-    }
-    if (!chosen.validatorOk) {
-      run.unswappable.push(failure('C6', { session: session.key }, { slot: slot.key }));
+  const keeps = [];
+  let ifNeeded = false;
+  for (const it of [...items].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || cmp(a.id, b.id))) {
+    if (it.rank === null) continue;
+    if (it.slots.some((k) => caution.get(k) < it.rank)) {
+      run.suggestions.push({ code: 'ANSWER_SUPERSEDED', params: { questionId: it.id } });
       continue;
     }
-    if (chosen.id === 'DROP') {
-      dropSlot(run, session, slot, { code: reasonCode, params: { cause } }, 'progression.safetySwap.drop', true);
-    } else {
-      swapSlot(run, session, slot, run.entries.get(chosen.effect.entryId), { code: reasonCode, params: { cause } }, 'progression.safetySwap', true);
+    if (it.action === 'keep') {
+      keeps.push(...it.findings);
+      if (it.findings.some((f) => f.code === 'SUPERSET_DECLINED') && run.profileChanges.supersets !== 'no' && run.plan.profile.supersets === 'no') ifNeeded = true;
+      continue;
     }
-    const proposal = makeProposal({ kind: 'SAFETY_SWAP', scope: { session: session.key, slot: slot.key }, trigger, reason: { code: cause.toUpperCase(), params: { reason: reasonCode } }, options, recommended: chosen.id, openedIn: run.version });
-    proposal.status = 'accepted';
-    run.runProposals.set(proposal.proposalId, proposal);
+    const found = slotsOfAnswer(run, it);
+    if (found.length === 0) {
+      run.suggestions.push({ code: 'ANSWER_NOT_APPLIED', params: { questionId: it.id, cause: 'slot_not_found' } });
+      continue;
+    }
+    run.answeredChange = true;
+    if (it.action === 'drop') answerDrop(run, it, found);
+    else if (it.action === 'unmanaged') answerUnmanaged(run, it, found);
+    else if (it.action === 'clear') answerClear(run, it, found);
+    else answerPutBack(run, it, found);
   }
+  if (ifNeeded) run.plan.profile.supersets = 'if_needed';
+  if (keeps.length > 0 || ifNeeded) {
+    run.answeredChange = true;
+    recordDecisions(run, keeps, { code: 'VALIDATOR_ANSWER', params: {} }, 'progression.answers.keep', ifNeeded ? ['acceptedDecisions', 'supersets'] : ['acceptedDecisions']);
+  }
+}
+
+const ANSWER_ACTIONS = Object.freeze({
+  'use-plan': 'put-back', 'put-plan-back': 'put-back', 'keep-change': 'keep', 'keep-mine': 'keep', 'keep-my-change': 'keep', drop: 'drop',
+  'drop-it': 'drop', 'keep-unmanaged': 'unmanaged', 'doesnt-bother': 'clear', 'doesnt-bother-it': 'clear', 'not-now': 'not-now',
+});
+const ANSWER_RANK = Object.freeze({ drop: 0, 'put-back': 1, unmanaged: 2, keep: 3, clear: 3, 'not-now': null });
+
+function answeredItem(run, a) {
+  const q = isObject(a) ? a.question : null;
+  if (!isObject(q)) return null;
+  const kind = typeof q.kind === 'string' ? q.kind.toLowerCase().replace(/_/g, '-') : '';
+  if (kind !== 'validator' && kind !== 'injury-check') return null;
+  const action = typeof a.option === 'string' ? ANSWER_ACTIONS[a.option.toLowerCase().replace(/_/g, '-')] ?? null : null;
+  const id = typeof q.questionId === 'string' ? q.questionId : '';
+  if (action === null) {
+    run.suggestions.push({ code: 'ANSWER_UNKNOWN', params: { questionId: id, option: typeof a.option === 'string' ? a.option : null } });
+    return null;
+  }
+  const findings = arrayOf(q.findings).filter((f) => isObject(f) && typeof f.code === 'string' && isObject(f.scope))
+    .map((f) => ({ code: f.code, scope: structuredClone(f.scope) }));
+  const injury = strings(q.itemKeys).filter((k) => k.startsWith(INJURY_KEY)).map((k) => parseJsonObject(k.slice(INJURY_KEY.length))).find(Boolean) ?? null;
+  const session = [q.session, q.scope?.session, ...findings.map((f) => f.scope.session)].find((s) => typeof s === 'string') ?? null;
+  const slots = new Set();
+  for (const s of [q.slot, q.scope?.slot, injury?.slot, ...findings.map((f) => f.scope.slot)]) if (typeof s === 'string') slots.add(s);
+  for (const list of [q.slots, q.scope?.slots, ...findings.map((f) => f.scope.slots)]) for (const s of strings(list)) slots.add(s);
+  const regions = [...new Set([...strings(q.regions), ...strings(q.scope?.regions), ...strings(injury?.regions)])].sort();
+  return { id, kind, action, rank: ANSWER_RANK[action], findings, session, slots: [...slots].sort(), regions };
+}
+
+const INJURY_KEY = 'INJURY_CHECK:';
+
+function parseJsonObject(text) {
+  try {
+    const value = JSON.parse(text);
+    return isObject(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function slotsOfAnswer(run, it) {
+  return activeSlots(run).filter(({ session, slot }) => it.slots.includes(slot.key) && (it.session === null || session.key === it.session));
+}
+
+function answerReason(it) {
+  const codes = it.kind === 'injury-check' ? ['INJURY_CHECK'] : [...new Set(it.findings.map((f) => f.code))].sort();
+  return { code: 'VALIDATOR_ANSWER', params: { questionId: it.id, codes } };
+}
+
+function onlyManaged(session, slot) {
+  return !session.slots.some((s) => s !== slot && s.managed === true);
+}
+
+// "Drop it": the exercise leaves its session and `agreedCount` follows; never the last managed exercise (C6, C26).
+function answerDrop(run, it, found) {
+  for (const { session, slot } of found) {
+    if (onlyManaged(session, slot)) {
+      run.suggestions.push({ code: 'ANSWER_NOT_APPLIED', params: { questionId: it.id, slot: slot.key, cause: 'C6' } });
+      continue;
+    }
+    dropSlot(run, session, slot, answerReason(it), 'progression.answers.drop', false);
+    run.adoptedSlots.delete(slot.key);
+  }
+}
+
+// "Keep mine unmanaged": the plan stops managing the exercise (copied unchanged into every write, its note the user's)
+// and the session's `agreedCount` follows (C6).
+function answerUnmanaged(run, it, found) {
+  for (const { session, slot, index, sessionIndex } of found) {
+    if (slot.managed !== true) continue;
+    if (onlyManaged(session, slot)) {
+      run.suggestions.push({ code: 'ANSWER_NOT_APPLIED', params: { questionId: it.id, slot: slot.key, cause: 'C6' } });
+      continue;
+    }
+    slot.managed = false;
+    slot.noteMode = 'user';
+    session.agreedCount = Math.max(1, session.slots.filter((s) => s.managed === true).length);
+    const at = `/sessions/${sessionIndex}`;
+    addItem(run, {
+      kind: 'OPTION_APPLIED', scope: { session: session.key, slot: slot.key }, paths: [`${at}/slots/${index}/managed`, `${at}/slots/${index}/noteMode`, `${at}/agreedCount`],
+      from: { managed: true }, to: { managed: false }, reason: answerReason(it), rule: 'progression.answers.unmanaged', auto: false,
+    });
+  }
+}
+
+// "Doesn't bother it": every region the injury check names joins the slot's `clearedRegions` (DESIGN.md 8.11); the
+// changelog counts regions, never names them.
+function answerClear(run, it, found) {
+  for (const { session, slot, index, sessionIndex } of found) {
+    const before = strings(slot.clearedRegions);
+    const after = [...new Set([...before, ...it.regions])].sort();
+    if (after.length === before.length) continue;
+    slot.clearedRegions = after;
+    addItem(run, {
+      kind: 'OPTION_APPLIED', scope: { session: session.key, slot: slot.key }, paths: [`/sessions/${sessionIndex}/slots/${index}/clearedRegions`],
+      from: { regions: before.length }, to: { regions: after.length }, reason: answerReason(it), rule: 'progression.answers.cleared', auto: false,
+    });
+  }
+}
+
+// "Put plan's back": in the run that adopts an edit, the head's value; for a value the user set in an earlier run,
+// the plan's: a rest snapped into its class's range (C16), a pair the user formed split by the split rule (C17), each
+// in a REFIT item of its own (`auto: false`); for any other code (a safety or other block on an exercise swapped in
+// or added in the app this run, or on a value an app edit pins), the head's exercise or values.
+function answerPutBack(run, it, found) {
+  const checks = new Set(it.findings.map(checkOf));
+  if (it.kind === 'injury-check' || [...checks].some((c) => c !== 'C16' && c !== 'C17')) {
+    for (const f of found) putSlotBack(run, it, f);
+    return;
+  }
+  if (checks.has('C17')) putPairBack(run, it, found);
+  if (checks.has('C16')) for (const f of slotsOfAnswer(run, it)) putRestBack(run, it, f);
+}
+
+function putRestBack(run, it, { session, slot, index, sessionIndex }) {
+  const head = headSlotOf(run, session.key, slot.key);
+  if (head && (head.restSeconds !== slot.restSeconds || (head.restSource ?? 'plan') !== slot.restSource)) {
+    slot.restSeconds = head.restSeconds;
+    slot.restSource = head.restSource ?? 'plan';
+    return;
+  }
+  const track = run.plan.prescription.tracks[slot.trackId];
+  if (!track) return;
+  const entry = typeof slot.entryId === 'string' ? run.entries.get(slot.entryId) ?? null : null;
+  const before = { restSeconds: slot.restSeconds, restSource: slot.restSource };
+  slot.restSeconds = restRange(run, entry, track) !== null ? straightRest(run, entry, track, slot.restSeconds) : defaultRest(run, entry, track);
+  slot.restSource = 'plan';
+  const at = `/sessions/${sessionIndex}/slots/${index}`;
+  addItem(run, {
+    kind: 'REFIT', scope: trackScope(track), paths: [`${at}/restSeconds`, `${at}/restSource`], from: before,
+    to: { restSeconds: slot.restSeconds, restSource: slot.restSource }, reason: answerRefitReason(run, it), rule: 'progression.answers.putBack', auto: false,
+  });
+}
+
+function putPairBack(run, it, found) {
+  const session = found[0].session;
+  const members = found.filter((f) => f.session === session).map((f) => f.slot);
+  const heads = members.map((m) => headSlotOf(run, session.key, m.key));
+  const adoptedNow = heads.every(Boolean) && heads.some((h, i) => h.supersetGroup !== members[i].supersetGroup || (h.supersetSource ?? 'plan') !== members[i].supersetSource);
+  if (adoptedNow) {
+    const fresh = Math.max(-1, ...session.slots.filter(inPair).map((s) => s.supersetGroup)) + 1;
+    members.forEach((m, i) => {
+      m.supersetGroup = heads[i].supersetGroup === null || heads[i].supersetGroup === undefined ? null : fresh;
+      m.supersetSource = heads[i].supersetSource ?? 'plan';
+      m.restSeconds = heads[i].restSeconds;
+      m.restSource = heads[i].restSource ?? 'plan';
+    });
+    renumberSupersets(session);
+    return;
+  }
+  const snapshot = new Map();
+  const si = run.plan.prescription.sessions.indexOf(session);
+  session.slots.forEach((s, j) => snapshot.set(s, { path: `/sessions/${si}/slots/${j}`, view: slotView(s) }));
+  splitPair(run, members, members.map((m) => (typeof m.entryId === 'string' ? run.entries.get(m.entryId) ?? null : null)));
+  renumberSupersets(session);
+  addRefitItems(run, answerRefitReason(run, it), snapshot, new Map(), 'progression.answers.putBack', false);
+}
+
+function putSlotBack(run, it, { session, slot, index }) {
+  const p = run.plan.prescription;
+  const adopted = arrayOf(run.rebased.adopted).find((a) => (a?.scope?.slot ?? a?.scope?.slotKey) === slot.key);
+  const headSlot = typeof adopted?.replaces === 'string' ? headSlotOf(run, session.key, adopted.replaces) : null;
+  if (headSlot) {
+    const standIn = p.tracks[slot.trackId] ?? null;
+    session.slots[index] = structuredClone(headSlot);
+    const headTrack = run.head.prescription.tracks[headSlot.trackId];
+    const track = p.tracks[headSlot.trackId];
+    if (headTrack && (!track || track.state === 'RETIRED')) p.tracks[headSlot.trackId] = { ...structuredClone(headTrack), slots: [...new Set([...strings(headTrack.slots), headSlot.key])] };
+    else if (track) track.slots = [...new Set([...strings(track.slots), headSlot.key])];
+    if (standIn && standIn.trackId !== headSlot.trackId) retireIfUnused(run, standIn, slot.key);
+    run.adoptedSlots.delete(slot.key);
+    return;
+  }
+  if (adopted && (adopted.added === true || adopted.kind === 'add')) {
+    answerDrop(run, it, [{ session, slot }]);
+    return;
+  }
+  const headTrack = run.head.prescription.tracks[slot.trackId];
+  if (run.pinned.has(slot.trackId) && headTrack) {
+    p.tracks[slot.trackId] = { ...structuredClone(headTrack), slots: strings(p.tracks[slot.trackId]?.slots ?? headTrack.slots) };
+    run.pinned.delete(slot.trackId);
+    return;
+  }
+  run.suggestions.push({ code: 'ANSWER_NOT_APPLIED', params: { questionId: it.id, slot: slot.key, cause: 'no_plan_value' } });
+}
+
+// Targets for an exercise the user swapped in or added in the app (`needsTargets`, [SYN 2.4] step 2; [PRO 2.22]: the
+// fields no app edit can set are the engine's, and a swapped-in or added exercise gets them under `profile'` when its
+// track is created, T1 or T2). For a database entry: the method (`methodFor`), the generator's range and effort for
+// it, the slot's cautions, extra reserve and up to three pool-safe alternatives, the grid, and the starting load of the
+// strength module capped at the weights Hevy prefilled (history prefill is never a prescription, R-09-028); the set
+// count, the rest (`restSource` user) and the pair stay as the rebase adopted them. Without the strength input the
+// track calibrates (T2); an exercise of unknown or unplannable type, or outside the database, stays as the rebase made
+// it. A CALIBRATED item covers the changes.
+function applyNeedsTargets(run) {
+  for (const a of arrayOf(run.rebased.adopted)) {
+    if (!isObject(a) || a.needsTargets !== true || a.typeUnknown === true || a.unmanaged === true) continue;
+    const key = a.scope?.slot ?? a.scope?.slotKey;
+    const found = typeof key === 'string' ? findSlot(run, key) : null;
+    if (!found || found.slot.managed !== true) continue;
+    const { session, slot, index, sessionIndex } = found;
+    const entryId = typeof a.to?.entryId === 'string' ? a.to.entryId : slot.entryId;
+    const entry = typeof entryId === 'string' ? run.entries.get(entryId) ?? null : null;
+    const standIn = run.plan.prescription.tracks[slot.trackId];
+    if (!entry || !standIn || readSideType(entry.hevy?.type) !== readSideType(slot.templateType)) continue;
+    const before = rxView(standIn);
+    const rx = prescribeSwapIn(run, entry, standIn);
+    const unit = unitFor(run, entry);
+    const type = readSideType(entry.hevy?.type);
+    const perImplement = entry.implements === 2 && run.plan.profile?.equipment?.dumbbellConvention === 'pair_total' ? 2 : 1;
+    const start = cappedAtPrefill(startFor(run, entry, rx, slot.key), arrayOf(a.prefill).map((s) => ({ weightKg: typeof s?.weightKg === 'number' ? s.weightKg / perImplement : null })), type);
+    run.plan.prescription.tracks[standIn.trackId] = createTrack({
+      trackId: standIn.trackId, slots: strings(standIn.slots), rx: rx.rx, start, grid: gridForEntry(run, entry, unit), entry, unit,
+      method: rx.method, version: run.version, repClass: repClassOf(run, entry), bodyweightC: BODYWEIGHT_TYPES.has(type) ? bodyweightC(run.plan.profile, unit, run.R) : null,
+      lowerBody: lowerBodyOf(run, entry), loadSetAt: run.writeAt,
+    }, run.R);
+    const { cautionIds, extraRir } = cautionsFor(run, entry);
+    const inSession = new Set(session.slots.map((s) => s.entryId).filter(Boolean));
+    slot.entryId = entry.id;
+    slot.scheme = rx.method;
+    slot.cautionIds = cautionIds;
+    slot.extraRir = extraRir;
+    slot.alternatives = arrayOf(entry.swaps).map((s) => s?.entryId).filter((id) => typeof id === 'string' && !inSession.has(id))
+      .filter((id) => run.entries.has(id) && poolFailure(run, run.entries.get(id)) === null).slice(0, MAX_ALTERNATIVES);
+    const at = `/sessions/${sessionIndex}/slots/${index}`;
+    addItem(run, {
+      kind: 'CALIBRATED', scope: { session: session.key, slot: slot.key, trackId: standIn.trackId },
+      paths: [...trackPaths(standIn.trackId), `/tracks/${standIn.trackId}/base`, `${at}/entryId`, `${at}/scheme`, `${at}/cautionIds`, `${at}/extraRir`, `${at}/alternatives`],
+      from: before, to: rxView(run.plan.prescription.tracks[standIn.trackId]), reason: { code: 'APP_EXERCISE_TARGETS', params: { entryId: entry.id } },
+      rule: 'progression.adopted.targets', auto: true,
+    });
+  }
+}
+
+// The strength module's starting load never above what Hevy prefilled for the exercise (for assistance, never less
+// assistance than the least it prefilled): prefill is history, not a prescription.
+function cappedAtPrefill(start, prefill, type) {
+  const weights = arrayOf(prefill).map((s) => s?.weightKg).filter((w) => typeof w === 'number' && Number.isFinite(w));
+  const kg = start?.start?.weightKg;
+  if (weights.length === 0 || typeof kg !== 'number' || !Number.isFinite(kg)) return start;
+  const capped = structuredClone(start);
+  capped.start.weightKg = type === 'bodyweight_assisted' ? Math.max(kg, Math.min(...weights)) : Math.min(kg, Math.max(...weights));
+  if (capped.start.weightKg !== kg && isObject(capped.start.display)) delete capped.start.display;
+  return capped;
+}
+
+function headSlotOf(run, sessionKey, slotKey) {
+  const session = arrayOf(run.head.prescription?.sessions).find((s) => s.key === sessionKey);
+  return arrayOf(session?.slots).find((s) => s.key === slotKey) ?? null;
+}
+
+function answerRefitReason(run, it) {
+  return { code: run.profileChanged ? 'PROFILE_CHANGE' : 'INPUT_CHANGE', params: { questionId: it.id, codes: answerReason(it).params.codes } };
+}
+
+// The inputs other than the profile changed since the head was validated: its stamp no longer holds for the head's
+// own profile (a tuned rules file, a database or taxonomy release, a re-synced catalog that moves a template of the
+// plan, a lapsed Pro subscription). APPLY_RULES only makes such a run one with input.
+function inputsChanged(run) {
+  return !stampHolds(run, run.base.profile);
+}
+
+// [PRO 2.22] step 4's test (DESIGN.md 4.15): the stamp holds for `profile` and the current inputs when `stampMatches`
+// (4.12) accepts it: `inputsHash` of the profile, the rules and database hashes, the taxonomy version, the phrasebook
+// hash and `isPro` equals the stamp's `inputsSha256`, and every active slot of the stamped prescription still resolves
+// to the template it holds. The plan hash is not compared: the candidate holds this run's own changes.
+function stampHolds(run, profile) {
+  const stamp = run.stamp;
+  if (!isObject(stamp) || stamp.passed !== true || !isObject(run.stampPrescription)) return false;
+  let planSha256;
+  try {
+    planSha256 = contentHash(run.stampPrescription);
+  } catch (error) {
+    if (error?.code === 'NON_FINITE_NUMBER') return false;
+    throw error;
+  }
+  return stampMatches({ prescription: run.stampPrescription, validation: { ...stamp, planSha256 } }, { ...stampContext(run), profile });
+}
+
+function stampContext(run) {
+  return {
+    rules: run.R, db: run.db, taxonomy: run.taxonomy, phrasebook: run.x.phrasebook ?? null, account: isObject(run.x.account) ? run.x.account : null,
+    resolution: run.resolution, catalog: run.x.catalog ?? null,
+  };
+}
+
+// [PRO 2.22] step 3: every head slot whose entry no longer passes the pool takes its best replacement; what the user
+// swapped in or added in the app this run is the validator's question instead. Slots are settled one at a time in plan
+// order, each on the candidate holding those before it (D-033), and the slots of one track that take the same swap
+// share one new track ([PRO 2.1]); a layout the generator gives (DROP_AND_REDISTRIBUTE) replaces the sessions, so the
+// slots are read again after each one.
+function safetySwaps(run) {
+  const handled = new Set();
+  const redistributed = new Set();
+  for (;;) {
+    const next = activeSlots(run).find(({ session, slot }) => !handled.has(`${session.key}|${slot.key}|${slot.entryId}`) && needsSafetySwap(run, slot));
+    if (!next) return;
+    handled.add(`${next.session.key}|${next.slot.key}|${next.slot.entryId}`);
+    safetySwap(run, next.session, next.slot, redistributed);
+  }
+}
+
+function needsSafetySwap(run, slot) {
+  if (!slot.managed || !slot.entryId || run.adoptedSlots.has(slot.key)) return false;
+  const entry = run.entries.get(slot.entryId);
+  return entry !== undefined && poolFailure(run, entry) !== null;
+}
+
+// One slot of [PRO 2.22] step 3. Its options are the pool-safe swaps in step 3's order, then DROP (blocked by C6 for a
+// session's last managed exercise), each checked by the validator before it is offered (`validatorOk`, 2.22 "Every
+// option above"): applied on a copy of the candidate and re-fitted as 2.16 step 10 re-fits, an option is blocked by
+// the first check that no decision relaxes (a `block`, C7's MUSCLE_ZERO among them) failing there and not on the
+// candidate without it. A `decision`-class check the option breaks (C5, C8 to C12, C21) is step 5's case (b), whose
+// restructure or KEEP_AS_IS settles it, as after a database release. When no swap passes and a volume or balance
+// check blocks the drop, DROP_AND_REDISTRIBUTE ("when the validator needs the volume elsewhere") is the generator's
+// layout without the track (GeneratorApi.restructure, SKIP's member for a track's DROP_AND_REDISTRIBUTE), priced by
+// the generator. The candidate holds the accepted option when it passes, else the first that passes; with none the
+// slot stays, so step 5 restructures (C6 recorded for a session's last exercise; the slot's own block otherwise).
+function safetySwap(run, session, slot, redistributed) {
+  const entry = run.entries.get(slot.entryId);
+  const cause = poolFailure(run, entry);
+  const reasonCode = run.profileChanged ? 'PROFILE_CHANGE' : 'INPUT_CHANGE';
+  const reason = { code: reasonCode, params: { cause } };
+  const scope = { session: session.key, slot: slot.key };
+  const trigger = { slot: slot.key, entryId: entry.id, cause };
+  const id = proposalId('SAFETY_SWAP', scope, trigger);
+  const options = swapCandidates(run, entry, session, slot, cause)
+    .map((c, i) => option(i === 0 ? 'SWAP' : `SWAP_${i + 1}`, { entryId: c.id, templateId: c.hevy?.templateId ?? null }));
+  const last = onlyManaged(session, slot);
+  options.push(option('DROP', {}, last ? 'C6' : null));
+  const apply = (r, o) => {
+    const at = findSlot(r, slot.key);
+    if (!at) return;
+    if (o.id === 'DROP') dropSlot(r, at.session, at.slot, reason, 'progression.safetySwap.drop', true);
+    else swapSlot(r, at.session, at.slot, r.entries.get(o.effect.entryId), reason, 'progression.safetySwap', true);
+  };
+  let dropBlock = null;
+  if (validatorReady(run)) {
+    const base = candidateFailures(run);
+    for (const o of options) {
+      if (!o.validatorOk) continue;
+      const blocked = optionFailure(run, (trial) => apply(trial, o), base, true);
+      if (blocked === null) continue;
+      o.validatorOk = false;
+      o.blockedBy = blocked.code;
+      if (o.id === 'DROP') dropBlock = blocked;
+    }
+  }
+  let layout = null;
+  if (dropBlock !== null && VOLUME_CHECKS.has(dropBlock.code) && !redistributed.has(slot.trackId) && !options.some((o) => o.validatorOk)) {
+    redistributed.add(slot.trackId);
+    const offered = redistributeOption(run, slot.trackId);
+    layout = offered.layout;
+    options.push(offered.option);
+  }
+  const decision = run.decisions[id];
+  let chosen = options.find((o) => o.validatorOk) ?? null;
+  if (decision?.action === 'accept' && typeof decision.option === 'string') {
+    const picked = options.find((o) => o.id === decision.option);
+    if (!picked) run.suggestions.push({ code: 'OPTION_UNKNOWN', params: { proposalId: id, option: decision.option } });
+    else if (!picked.validatorOk) run.suggestions.push({ code: 'OPTION_BLOCKED', params: { proposalId: id, option: picked.id, blockedBy: picked.blockedBy ?? null } });
+    else chosen = picked;
+  }
+  if (chosen === null) {
+    if (last) run.unswappable.push(failure('C6', { session: session.key }, { slot: slot.key, detail: findingDetail('NO_MANAGED_EXERCISE', 'block', { session: session.key }, { slot: slot.key }) }));
+    return;
+  }
+  if (chosen.id === 'DROP_AND_REDISTRIBUTE') adoptPrescription(run, layout.prescription, reason, 'progression.safetySwap.redistribute');
+  else apply(run, chosen);
+  const proposal = makeProposal({ kind: 'SAFETY_SWAP', scope, trigger, reason: { code: cause.toUpperCase(), params: { reason: reasonCode } }, options, recommended: chosen.id, openedIn: run.version });
+  proposal.status = 'accepted';
+  run.runProposals.set(proposal.proposalId, proposal);
+}
+
+// A safety swap's DROP_AND_REDISTRIBUTE: the generator's recommended passing layout without the track (as SKIP's,
+// `skipLayout`), kept so that choosing the option applies the layout offered; blocked when none passes.
+function redistributeOption(run, trackId) {
+  if (typeof run.generator?.restructure !== 'function') return { option: option('DROP_AND_REDISTRIBUTE', { generated: true }, 'NO_GENERATOR'), layout: null };
+  const generated = callRestructure(run, { kind: 'SKIP', reason: 'SAFETY_SWAP', option: 'DROP_AND_REDISTRIBUTE', trackId, poolSafe: true });
+  const layout = skipLayout(generated, null);
+  if (!layout) return { option: option('DROP_AND_REDISTRIBUTE', { generated: true }, generated.options[0]?.blockedBy ?? 'NO_FITTING_RESTRUCTURE'), layout: null };
+  return { option: option('DROP_AND_REDISTRIBUTE', { ...(isObject(layout.effect) ? layout.effect : {}), generated: true, generatorOption: layout.id }), layout };
 }
 
 // Without the taxonomy the equipment test is the injected generator's: its pool for the run's profile, asked once per
@@ -436,12 +962,14 @@ function poolOf(run) {
 }
 
 // Candidates of [PRO 2.22] step 3, first passing wins: the entry's database swaps in order (joint-friendlier first for
-// an injury or stress cause, same stimulus or home-minimal first for equipment), then the slot's alternatives, then the
-// generator's best pool entry for the slot.
+// an injury cause, a stress past a reported injury's limit included, and for a swap requested for pain; same stimulus
+// or home-minimal first for equipment; the database's own order for any other cause, an archived template, a
+// must-exclude, a health limit or a preference), then the slot's alternatives, then the generator's best pool entry
+// for the slot.
 function swapCandidates(run, entry, session, slot, cause) {
   const inSession = new Set(session.slots.map((s) => s.entryId).filter(Boolean));
   const swaps = arrayOf(entry.swaps).filter((s) => typeof s?.entryId === 'string');
-  const preferred = cause === 'equipment' ? ['same_stimulus_other_equipment', 'home_minimal'] : ['joint_friendlier'];
+  const preferred = cause === 'equipment' ? ['same_stimulus_other_equipment', 'home_minimal'] : INJURY_CAUSES.has(cause) ? ['joint_friendlier'] : [];
   const ordered = [
     ...swaps.filter((s) => strings(s.reasons).some((r) => preferred.includes(r))),
     ...swaps.filter((s) => !strings(s.reasons).some((r) => preferred.includes(r))),
@@ -481,11 +1009,11 @@ function restructureIfNeeded(run, mark, pending) {
   const fields = deferred ? strings(deferred.trigger?.fields) : run.changedFields;
   const byFields = deferred ? deferred.reason?.code === 'PROFILE_CHANGE' : fresh;
   if (!byFields && failing.length === 0) return null;
-  const inputsAlone = !byFields && causedByInputs(run, mark, failing);
-  const reason = inputsAlone ? 'INPUT_CHANGE' : 'PROFILE_CHANGE';
+  const inputsAlone = !byFields && run.inputsChanged && causedByInputs(run, mark, failing);
+  const reason = restructureReason(run, byFields, inputsAlone);
   const result = callGenerator(run, 'restructure', {
-    plan: run.plan, profile: run.plan.profile, head: run.head, reason, kind: 'PROFILE_RESTRUCTURE', failing,
-    pinned: pinnedSlots(run), runAt: run.runAt, db: run.db, rules: run.R, resolution: run.resolution, taxonomy: run.taxonomy,
+    plan: run.plan, profile: run.plan.profile, head: run.head, reason, kind: 'PROFILE_RESTRUCTURE', failing: failing.map(publicFailure),
+    pinned: pinnedSlots(run, { poolSafe: true }), runAt: run.runAt, db: run.db, rules: run.R, resolution: run.resolution, taxonomy: run.taxonomy,
   });
   const generated = generatedOptions(result);
   const options = generated.map((o) => option(o.id, { ...(isObject(o.effect) ? o.effect : {}), generated: true }, o.validatorOk === false ? (o.blockedBy ?? 'VALIDATION') : null));
@@ -503,13 +1031,14 @@ function restructureIfNeeded(run, mark, pending) {
     options.push(option('KEEP_AS_IS', { failing: failing.map(failureKey), decisions: keepAsIsDecisions(run, failing) }));
   }
   if (!options.some((o) => o.validatorOk)) {
+    const blockedBy = [...new Set(options.map((o) => o.blockedBy).filter(Boolean))].sort();
     fail('VALIDATION_FAILED', 'No restructure option passes the checks under the changed profile or inputs.', {
-      failing, blockedBy: [...new Set(options.map((o) => o.blockedBy).filter(Boolean))].sort(),
+      failing: failing.map(publicFailure), blockedBy, findings: blockingFindings(run, failing, generated),
     });
   }
   const trigger = deferred ? deferred.trigger : { reason, fields, failing: failing.map(failureKey) };
   const proposal = makeProposal({
-    kind: 'PROFILE_RESTRUCTURE', scope: {}, trigger, reason: { code: reason, params: { fields, failing } }, options,
+    kind: 'PROFILE_RESTRUCTURE', scope: {}, trigger, reason: { code: reason, params: { fields, failing: failing.map(publicFailure) } }, options,
     recommended: typeof result?.recommended === 'string' ? result.recommended : null, openedIn: deferred?.openedIn ?? run.version,
   });
   const decision = run.decisions[proposal.proposalId];
@@ -529,6 +1058,37 @@ function restructureIfNeeded(run, mark, pending) {
   proposal.status = !kept ? 'accepted' : decision?.action === 'decline' ? 'declined' : 'open';
   run.runProposals.set(proposal.proposalId, proposal);
   return chosen;
+}
+
+// The reason a PROFILE_RESTRUCTURE gives [PRO 2.22] step 5: INPUT_CHANGE only for a breach that the changed inputs
+// alone cause, PROFILE_CHANGE for a case (a) change or any other breach in a run that changed the profile, and
+// VALIDATOR_ANSWER for a breach of the plan's own values that only this run's answers brought (2.16 step 3).
+function restructureReason(run, byFields, inputsAlone) {
+  if (inputsAlone) return 'INPUT_CHANGE';
+  return byFields || run.profileChanged ? 'PROFILE_CHANGE' : 'VALIDATOR_ANSWER';
+}
+
+// VALIDATION_FAILED's `details.findings` (DESIGN.md 5.1, 8.1 change 108): the blocking findings of 4.12 with their
+// code, severity, scope and params and their check, one per code and scope: those the re-fitted head fails on its own
+// slots and values, then those of each generated option the validator blocks, laid out on a copy of the candidate as
+// an accepted option would be.
+function blockingFindings(run, failing, generated) {
+  const out = new Map();
+  const add = (f) => {
+    const d = f.detail;
+    if (!isObject(d)) return;
+    const key = `${d.code}|${canonicalJson(d.scope)}`;
+    if (!out.has(key)) out.set(key, { check: f.code, ...structuredClone(d) });
+  };
+  for (const f of failing) add(f);
+  for (const o of generated) {
+    if (o.validatorOk !== false || !validatorReady(run)) continue;
+    const trial = optionTrial(run);
+    adoptPrescription(trial, o.prescription, { code: 'VALIDATION_TRIAL', params: {} }, 'progression.restructure.trial');
+    refit(trial);
+    for (const f of validatorFailures(trial, trial.plan)) add(f);
+  }
+  return [...out.values()].sort((a, b) => checkNumber(a.check) - checkNumber(b.check) || cmp(a.code, b.code) || cmp(canonicalJson(a.scope), canonicalJson(b.scope)));
 }
 
 function applyRestructureChoice(run, chosen, generated, reason) {
@@ -556,17 +1116,7 @@ function keepAsIsDecisions(run, failing) {
 }
 
 function keepAsIs(run, decisions) {
-  const profile = run.plan.profile;
-  const list = arrayOf(decisions);
-  const same = (a, b) => a?.code === b.code && canonicalJson(a?.scope ?? {}) === canonicalJson(b.scope);
-  profile.acceptedDecisions = [
-    ...arrayOf(profile.acceptedDecisions).filter((d) => !list.some((x) => same(d, x))),
-    ...list.map((d) => ({ code: d.code, scope: d.scope, choice: 'keep', ...(Number.isFinite(d.value) ? { value: d.value } : {}), at: isoDay(dayOf(run.writeAt)) })),
-  ];
-  addItem(run, {
-    kind: 'PROFILE_UPDATE', scope: { fields: ['acceptedDecisions'] }, paths: [], from: null, to: null,
-    reason: { code: 'KEEP_AS_IS', params: { decisions: [...new Set(list.map((d) => d.code))].sort() } }, rule: 'progression.restructure.keepAsIs', auto: false,
-  });
+  recordDecisions(run, arrayOf(decisions), { code: 'KEEP_AS_IS', params: {} }, 'progression.restructure.keepAsIs');
 }
 
 function capToFit(run, failing) {
@@ -617,21 +1167,96 @@ function undoneProfile(run, fields) {
   return withFlags(profile);
 }
 
-// The checks a copy of `snapshot` fails under `profile` after the safety swaps and a trial of the re-fit.
+// The checks a copy of `snapshot` fails under `profile` after the safety swaps and a trial of the re-fit, on its own
+// slots and values (`ownFailures`).
 function checksUnder(run, snapshot, profile) {
-  const plan = structuredClone(snapshot);
+  const fields = changedProfileFields(run.base.profile, profile);
+  const failing = swappedTrialFailures(run, structuredClone(snapshot), profile, fields);
+  const reverted = revertAdopted(run, snapshot);
+  if (reverted === null) return failing;
+  return ownFailures(failing, swappedTrialFailures(run, reverted, profile, fields));
+}
+
+function swappedTrialFailures(run, plan, profile, fields) {
   plan.profile = structuredClone(profile);
-  const trial = trialRun(run, plan, changedProfileFields(run.base.profile, plan.profile), new Set());
+  const trial = trialRun(run, plan, fields, new Set());
   safetySwaps(trial);
   refit(trial);
   return [...trial.unswappable, ...planChecks(trial).failing];
 }
 
-// The checks the current candidate fails after a trial of the re-fit [PRO 2.22] step 5 (b), on a copy.
+// The checks the current candidate fails after a trial of the re-fit [PRO 2.22] step 5 (b), on a copy, on its own
+// slots and values: a failure counts only when it also occurs with this run's adopted app edits taken back out
+// (`revertAdopted`, then step 3 for the head exercises that brings back), since what the user changed in the app this
+// run is the validator's question (DESIGN.md 8.17, section 9 "At recalculation"; R-09-029), however a session-wide or
+// muscle-wide check (C5, C7 to C12) reports it.
 function refittedChecks(run) {
   const trial = trialRun(run, structuredClone(run.plan), run.changedFields, new Set(run.swappedSlots));
   refit(trial);
-  return planChecks(trial);
+  const checks = planChecks(trial);
+  const reverted = revertAdopted(run, run.plan);
+  if (reverted === null) return checks;
+  const own = trialRun(run, reverted, run.changedFields, new Set(run.swappedSlots));
+  if (run.profileChanged || run.inputsChanged) safetySwaps(own);
+  refit(own);
+  return { failing: ownFailures(checks.failing, [...own.unswappable, ...planChecks(own).failing]), volumeCounted: checks.volumeCounted };
+}
+
+function ownFailures(failing, withoutEdits) {
+  const keys = new Set(withoutEdits.map(failureKey));
+  return failing.filter((f) => keys.has(failureKey(f)));
+}
+
+// A copy of `plan` with this run's adopted app edits (the sync's rebase, [SYN 2.4]: the head's prescription against the
+// rebased one) taken back to the head's values wherever the run has not changed them since: an exercise the user swapped
+// in or added leaves, a head exercise the app removed or swapped away comes back (unless this run's answer dropped the
+// exercise that replaced it), and every slot, session field and track the rebase changed returns to the head's. This
+// run's answers, safety swaps and other changes stay. Null when the rebase adopted nothing.
+function revertAdopted(run, plan) {
+  const adopted = arrayOf(run.rebased.adopted).filter(isObject);
+  if (adopted.length === 0) return null;
+  const head = run.head.prescription;
+  const base = run.base.prescription;
+  const same = (a, b) => canonicalJson(a ?? null) === canonicalJson(b ?? null);
+  const out = structuredClone(plan);
+  const p = out.prescription;
+  for (const [id, h] of Object.entries(head.tracks ?? {})) {
+    const b = base.tracks?.[id];
+    if (same(h, b) || !(p.tracks[id] === undefined || same(p.tracks[id], b))) continue;
+    p.tracks[id] = structuredClone(h);
+  }
+  const replacedBy = new Map();
+  for (const a of adopted) {
+    const slot = a.scope?.slot ?? a.scope?.slotKey;
+    if (typeof a.replaces === 'string' && typeof slot === 'string') replacedBy.set(a.replaces, slot);
+  }
+  for (const session of p.sessions) {
+    const hs = arrayOf(head.sessions).find((s) => s.key === session.key);
+    const bs = arrayOf(base.sessions).find((s) => s.key === session.key);
+    if (!hs || !bs || same(hs, bs)) continue;
+    for (const k of new Set([...Object.keys(hs), ...Object.keys(bs)])) {
+      if (k === 'slots' || same(hs[k], bs[k]) || !same(session[k], bs[k])) continue;
+      if (Object.hasOwn(hs, k)) session[k] = structuredClone(hs[k]);
+      else delete session[k];
+    }
+    const headSlots = new Map(hs.slots.map((s) => [s.key, s]));
+    const baseSlots = new Map(bs.slots.map((s) => [s.key, s]));
+    const slots = [];
+    for (const s of session.slots) {
+      const h = headSlots.get(s.key);
+      const b = baseSlots.get(s.key);
+      if (!h && b) continue;
+      slots.push(h && b && same(s, b) && !same(h, b) ? structuredClone(h) : s);
+    }
+    hs.slots.forEach((h, i) => {
+      if (baseSlots.has(h.key) || slots.some((s) => s.key === h.key)) return;
+      const by = replacedBy.get(h.key);
+      if (by !== undefined && !session.slots.some((s) => s.key === by)) return;
+      slots.splice(Math.min(i, slots.length), 0, structuredClone(h));
+    });
+    session.slots = slots;
+  }
+  return out;
 }
 
 function trialRun(run, plan, fields, swappedSlots) {
@@ -639,6 +1264,121 @@ function trialRun(run, plan, fields, swappedSlots) {
     ...run, plan, profileChanged: fields.length > 0, changedFields: fields, changelog: [], suggestions: [],
     runProposals: new Map(), swappedSlots, swapTracks: new Map(), unswappable: [],
   };
+}
+
+// A copy of the run on which an option is tried: the candidate and the run state an option changes are copied, so the
+// run itself is never touched.
+function optionTrial(run) {
+  return {
+    ...run, plan: structuredClone(run.plan), changelog: [], suggestions: [], questions: [], runProposals: new Map(),
+    swappedSlots: new Set(run.swappedSlots), swapTracks: new Map(run.swapTracks), unswappable: [...run.unswappable],
+  };
+}
+
+// The check that blocks an option on the candidate as [PRO 2.16] step 10 builds it ([PRO 2.12] options, 2.16 step 9,
+// DESIGN.md section 9): `apply` makes the option's change on a trial copy, which is re-fitted when step 10 re-fits
+// ([PRO 2.22] step 4, as step 5's trial re-fits the head); the option is blocked by the first check that fails there
+// and does not fail on the same candidate without it. Null when it passes, or when the validator cannot run (the run's
+// own guards then stand).
+function optionBlock(run, apply, base = null) {
+  return optionFailure(run, apply, base)?.code ?? null;
+}
+
+// The failing check `optionBlock` names, as a failure with its finding; with `blockOnly`, only a finding no accepted
+// decision can relax (severity `block`) counts.
+function optionFailure(run, apply, base = null, blockOnly = false) {
+  if (!validatorReady(run)) return null;
+  const before = base ?? candidateFailures(run);
+  const trial = optionTrial(run);
+  apply(trial);
+  refit(trial);
+  const fresh = validatorFailures(trial, trial.plan)
+    .filter((f) => !before.has(failureKey(f)) && (!blockOnly || f.detail?.severity === 'block'))
+    .sort((a, b) => checkNumber(a.code) - checkNumber(b.code));
+  return fresh[0] ?? null;
+}
+
+function checkNumber(code) {
+  const n = /^C(\d+)$/.exec(code);
+  return n ? Number(n[1]) : Infinity;
+}
+
+// The failures of the candidate as step 10 builds it now (re-fitted on a copy), by key.
+function candidateFailures(run) {
+  const trial = optionTrial(run);
+  refit(trial);
+  return new Set(arrayOf(validatorFailures(trial, trial.plan)).map(failureKey));
+}
+
+// Options whose change the run makes itself ([PRO 2.12], 2.13), and which the validator therefore prices; a
+// generator option comes priced by the generator, and REENTRY's lighter loads and a SAFETY_SWAP's pool-safe swaps are
+// checked where they are made.
+const PRICED_OPTIONS = new Set(['CHANGE_REP_RANGE', 'SET_COUNT', 'SWAP_VARIATION', 'SWAP', 'DROP', 'EASY_WEEK', 'SWITCH_TO_DOUBLE', 'TAKE_THE_JUMP', 'KEEP_REDUCED', 'ADD_SETS', 'REMOVE_SETS']);
+
+// Every open proposal's options checked on their own on the candidate [PRO 2.12] ("each checked by the validator when
+// it is offered"): an option that fails gets `validatorOk: false` and `blockedBy`, and a blocked recommendation gives
+// way to the first option that passes. Runs after the plan-level step (2.16 step 8), on the candidate holding every
+// decision, so the answers of step 9 meet the options as offered.
+function priceOptions(run) {
+  if (!validatorReady(run)) return;
+  const base = candidateFailures(run);
+  const open = new Map();
+  for (const p of storedOpen(run)) if (!SKIP_PRICING.has(p.kind)) open.set(p.proposalId, { p, stored: true });
+  for (const [id, p] of run.runProposals) if (p.status === 'open' && !SKIP_PRICING.has(p.kind)) open.set(id, { p, stored: false });
+  for (const id of [...open.keys()].sort()) {
+    const { p, stored } = open.get(id);
+    const priced = structuredClone(p);
+    for (const o of priced.options) {
+      if (!PRICED_OPTIONS.has(o.id) || o.effect?.generated === true || !(o.validatorOk || repriceable(o))) continue;
+      const blocked = optionBlock(run, (trial) => applyOption(trial, priced, o), base);
+      if (blocked !== null) {
+        o.validatorOk = false;
+        o.blockedBy = blocked;
+      } else if (!o.validatorOk) {
+        o.validatorOk = true;
+        delete o.blockedBy;
+      }
+    }
+    if (!priced.options.some((o) => o.id === priced.recommended && o.validatorOk)) priced.recommended = recommendedAfterPricing(run, priced);
+    if (canonicalJson(priced) === canonicalJson(p)) continue;
+    if (stored && !run.runProposals.has(id)) run.plan.runtime.proposals[id] = priced;
+    else run.runProposals.set(id, priced);
+  }
+}
+
+const SKIP_PRICING = new Set(['REENTRY', 'SAFETY_SWAP', 'PROFILE_RESTRUCTURE', 'RETURN_TO_LEVEL', 'RESTRUCTURE_SHORTER', 'RESTRUCTURE_FEWER_DAYS']);
+
+// An option blocked by a check of an earlier offer (a validator check, or the decision's own time estimate) is checked
+// again whenever it is offered; a block the option carries for itself (no swap left, the set limits, no harder load) and
+// KEEP_REDUCED's pool test stay.
+function repriceable(o) {
+  return o.id !== 'KEEP_REDUCED' && typeof o.blockedBy === 'string' && (/^C\d+$/.test(o.blockedBy) || o.blockedBy === 'TIME_CAP');
+}
+
+// The recommendation once the validator blocked the one a proposal opened with: a STALL is ranked again by [PRO
+// 2.12]'s rows over the priced options (the first matching rule whose option passes; fatigue is what made its set
+// option −1), any other proposal recommends its first passing option.
+function recommendedAfterPricing(run, p) {
+  const first = (p.options.find((o) => o.validatorOk) ?? p.options[0]).id;
+  const track = p.kind === 'STALL' && typeof p.scope?.trackId === 'string' ? run.plan.prescription.tracks[p.scope.trackId] : null;
+  if (!track) return first;
+  const R = run.R;
+  const entry = run.entries.get(track.entryId) ?? null;
+  const ranking = rankingInputs(run, track, entry);
+  const top = track.rx.repRange?.[1] ?? null;
+  const cap = rangeCap(track, repClassOf(run, entry), R);
+  return rankStall({
+    reason: p.reason?.code,
+    options: p.options,
+    fatigue: p.reason?.code === 'REPEATED_REDUCTIONS' || p.options.some((o) => o.id === 'SET_COUNT' && o.effect?.direction === -1),
+    stalledShare: Number.isFinite(ranking.stalledShare) ? ranking.stalledShare : null,
+    easyWeekAllowed: ranking.easyWeekAllowed !== false,
+    nearCap: track.method === 'double' && top !== null && cap - top <= R.get('progression.stallRanking').nearCapReps,
+    oldTrack: Number.isFinite(ranking.trackAgeWeeks) && ranking.trackAgeWeeks >= R.get('progression.stall').variationAfterWeeks,
+    lowVolume: ranking.volumeLow === true,
+    recoveryPoor: run.checkin.recovery === 'poor',
+    remediesTried: strings(track.remediesTried),
+  }, R);
 }
 
 function callGenerator(run, member, args) {
@@ -652,9 +1392,14 @@ function generatedOptions(result) {
   return arrayOf(result?.options).filter((o) => isObject(o) && typeof o.id === 'string' && isObject(o.prescription));
 }
 
-function pinnedSlots(run) {
+// The continuing managed slots the generator keeps in their sessions (DESIGN.md 4.15 `pinned`); with `poolSafe`, as
+// [PRO 2.22] step 5 pins them, a slot of the head whose entry no longer passes the pool is left out (step 3 found it
+// nothing that passes), while an exercise the user swapped in or added in the app this run stays pinned: it is the
+// validator's question, never the restructure's.
+function pinnedSlots(run, { poolSafe = false } = {}) {
+  const keeps = (slot) => !poolSafe || run.adoptedSlots.has(slot.key) || !run.entries.has(slot.entryId) || poolFailure(run, run.entries.get(slot.entryId)) === null;
   return activeSlots(run)
-    .filter(({ slot }) => slot.managed && slot.entryId)
+    .filter(({ slot }) => slot.managed && slot.entryId && keeps(slot))
     .map(({ session, slot }) => ({ session: session.key, slot: slot.key, entryId: slot.entryId }));
 }
 
@@ -665,7 +1410,7 @@ function failure(code, scope, extra = {}) {
 }
 
 function failureKey(f) {
-  return `${f.code}:${canonicalJson(f.scope ?? (f.session ? { session: f.session } : {}))}`;
+  return `${f.code}:${f.finding ?? ''}:${canonicalJson(f.scope ?? (f.session ? { session: f.session } : {}))}`;
 }
 
 function reasonsChanged(before, after) {
@@ -725,7 +1470,7 @@ function adoptPrescription(run, prescription, reason, rule) {
     const own = new Set(strings(t.slots));
     const i = Math.max(0, candidates.findIndex((old) => strings(old.slots).some((k) => own.has(k))));
     const [old] = candidates.splice(i, 1);
-    tracks[old.trackId] = { ...structuredClone(old), slots: [...own] };
+    tracks[old.trackId] = continuedTrack(old, t, [...own]);
     remap.set(t.trackId, old.trackId);
   }
   for (const t of fresh) {
@@ -749,91 +1494,155 @@ function adoptPrescription(run, prescription, reason, rule) {
   });
 }
 
-// The checks of DESIGN.md section 9 that a change of profile or inputs can break on the head's own slots and values
-// and that the run can make itself [PRO 2.22] step 5 (b): C25 days, C6 a managed exercise per session, C5 time, C20
-// the free-account cap (with `account`), C21 must-includes and, through the shared volume counter (with the taxonomy),
-// C7 a major at zero, C8 the band, C10 neglected groups, C11 balance and C12 the full-body rule. C9 needs each
-// session's allowance per muscle, which is the generator's and the validator's. A failure an accepted decision relaxes
-// (same code, equal scope) is left out. `volumeCounted` is false without the taxonomy.
+// A track that continues into a restructure option keeps its progression state (load, target, counters, ceiling,
+// history), as a rebuild does [PRO 2.21], and takes the option's set counts, which are what an option such as "fewer
+// sets" changes [GEN 2.12].
+function continuedTrack(old, generated, slots) {
+  const track = { ...structuredClone(old), slots };
+  const sets = (v, fallback) => (Number.isInteger(v) && v >= 1 ? v : fallback);
+  track.base = { ...track.base, sets: sets(generated.base?.sets, track.base?.sets) };
+  track.rx = { ...track.rx, sets: sets(generated.rx?.sets, track.rx.sets) };
+  if (track.method === 'top_backoff') {
+    const n = track.rx.sets;
+    if (n <= 1) track.rx.backoff = null;
+    else if (isObject(track.rx.backoff)) track.rx.backoff = { ...track.rx.backoff, sets: n - 1 };
+    else if (isObject(generated.rx?.backoff)) track.rx.backoff = { ...structuredClone(generated.rx.backoff), sets: n - 1, load: null };
+  }
+  return track;
+}
+
+// The checks of DESIGN.md section 9 that the run's plan fails under its profile and the current inputs, on the
+// head's own slots and values ([PRO 2.22] step 5 (b), every option's `validatorOk`): `validatePlan` (4.12, mode
+// recalc), so recalculation and the preview's validator cannot disagree. Without the taxonomy or the resolution,
+// which the validator needs (DESIGN.md 4.15 always passes both), only the checks the run can make on its own: C25
+// days, C6 a managed exercise per session, C5 time through the shared time model, C20 the free-account cap (with
+// `account`) and C21 must-includes; `volumeCounted` is then false.
 function planChecks(run) {
+  const validated = validatorFailures(run, run.plan);
+  if (validated !== null) return { failing: validated, volumeCounted: true };
+  return { failing: localChecks(run), volumeCounted: false };
+}
+
+function localChecks(run) {
   const failing = [];
   const profile = run.plan.profile;
   const sessions = activeSessionsOf(run.plan);
-  if (Number.isInteger(profile.schedule?.days) && sessions.length > profile.schedule.days) failing.push(failure('C25', {}));
-  for (const s of sessions) if (!s.slots.some((slot) => slot.managed)) failing.push(failure('C6', { session: s.key }));
+  if (Number.isInteger(profile.schedule?.days) && sessions.length > profile.schedule.days) {
+    failing.push(failure('C25', {}, { detail: findingDetail('SESSIONS_EXCEED_DAYS', 'block', {}, { sessions: sessions.length, days: profile.schedule.days }) }));
+  }
+  for (const s of sessions) {
+    if (!s.slots.some((slot) => slot.managed)) failing.push(failure('C6', { session: s.key }, { detail: findingDetail('NO_MANAGED_EXERCISE', 'block', { session: s.key }) }));
+  }
   const cap = sessionCap(profile);
   if (Number.isFinite(cap) && cap > 0) {
     const budget = budgetSec(cap, run.R);
     for (const s of sessions) {
       const sec = timedSec(run, s);
-      if (sec !== null && sec > budget) failing.push(failure('C5', { session: s.key }, { sec, finding: 'CAP_OVERRIDE' }));
+      if (sec === null || sec <= budget) continue;
+      const detail = findingDetail('CAP_TOO_SHORT', 'decision', { session: s.key }, { estimatedSec: sec, budgetSec: budget, capMin: cap });
+      failing.push(failure('C5', { session: s.key }, { sec, finding: 'CAP_OVERRIDE', detail }));
     }
   }
-  const routines = freeAccountRoutines(run);
-  if (routines !== null && routines > FREE_ROUTINE_CAP) failing.push(failure('C20', {}, { routines }));
+  const account = run.x.account;
+  if (isObject(account) && account.isPro === false) {
+    const other = Number.isInteger(account.otherRoutines) && account.otherRoutines >= 0 ? account.otherRoutines : 0;
+    if (sessions.length + other > FREE_ROUTINE_CAP) {
+      const params = { routines: sessions.length + other, planRoutines: sessions.length, otherRoutines: other, limit: FREE_ROUTINE_CAP };
+      failing.push(failure('C20', {}, { routines: params.routines, detail: findingDetail('FREE_ACCOUNT_LIMIT', 'block', {}, params) }));
+    }
+  }
   for (const entryId of [...new Set(strings(profile.preferences?.mustInclude))].sort()) {
     if (sessions.some((s) => s.slots.some((slot) => slot.entryId === entryId))) continue;
     if (accepted(profile, 'MUST_INCLUDE_UNAVAILABLE', { entryId }) || accepted(profile, 'MUST_INCLUDE_NO_SLOT', { entryId })) continue;
     const entry = run.entries.get(entryId);
     const finding = !entry || poolFailure(run, entry) !== null ? 'MUST_INCLUDE_UNAVAILABLE' : 'MUST_INCLUDE_NO_SLOT';
-    failing.push(failure('C21', { entryId }, { finding }));
+    failing.push(failure('C21', { entryId }, { finding, detail: findingDetail(finding, 'decision', { entryId }) }));
   }
-  const volume = volumeChecks(run, run.plan);
-  if (volume !== null) failing.push(...volume);
-  return { failing, volumeCounted: volume !== null };
+  return failing;
 }
 
-// C7, C8, C10, C11 and C12 on the shared volume report (DESIGN.md section 9, 4.9); null without the taxonomy.
-function volumeChecks(run, plan, change = null) {
-  const v = volumeOf(run, plan, change);
-  if (v === null) return null;
-  const { report, checked } = v;
-  const profile = plan.profile;
+function validatorReady(run) {
+  return isObject(run.taxonomy) && isObject(run.resolution) && isObject(run.resolution.entries);
+}
+
+// The validator's context for a recalculation (DESIGN.md 4.12 mode recalc, 4.15): the run's inputs, the head's
+// `pushed`, and the account's count of other routines for C20.
+function validatorContext(run, profile) {
+  const x = run.x;
+  const account = isObject(x.account) ? x.account : null;
+  return {
+    profile, db: run.db, rules: run.R, taxonomy: run.taxonomy, resolution: run.resolution, mode: 'recalc',
+    phrasebook: x.phrasebook ?? null, catalog: x.catalog ?? null, links: x.strength?.links ?? null,
+    pushed: isObject(x.pushed) ? x.pushed : (run.head.runtime?.pushed ?? {}),
+    ...(typeof account?.isPro === 'boolean' ? { account: { isPro: account.isPro } } : {}),
+    ...(Number.isInteger(account?.otherRoutines) && account.otherRoutines >= 0 ? { retiredCount: account.otherRoutines } : {}),
+    ...(Number.isFinite(parseInstant(run.runAt)) ? { runAt: run.runAt } : {}),
+  };
+}
+
+// `validatePlan` on `plan` under its own profile: every blocking finding (a block, or a decision no accepted decision
+// relaxes) as a failure, leaving out C14's and C26's notes (the note step's, DESIGN.md 4.15) and what is the user's
+// own: a finding on a slot swapped in or added in the app in this run, C16 on a rest the user set (`restSource` user),
+// C17 on a pair the user formed (`supersetSource` user), a load or range of a track an app edit pins this run (C15,
+// C18) and C2's missing clearance on an exercise outside the database (8.11, whichever run added it). Those are the
+// validator's and `injury-check` questions, never a restructure (DESIGN.md section 9 "At recalculation"; [SYN 2.3.10,
+// 2.5 step 2]). Null when the validator cannot run.
+function validatorFailures(run, plan) {
+  if (!validatorReady(run)) return null;
+  const result = validatePlan(plan, validatorContext(run, plan.profile));
   const out = [];
-  for (const m of checked) {
-    const half = halfSets(report, m);
-    if (!(half > 0)) out.push(failure('C7', { muscle: m }));
-    const band = bandLimits(run, profile, m);
-    if (band === null) continue;
-    if (half < band.floorHalf * report.D) {
-      if (!accepted(profile, 'VOLUME_BELOW_FLOOR', { muscle: m })) out.push(failure('C8', { muscle: m }, { finding: 'VOLUME_BELOW_FLOOR' }));
-    } else if (half > band.ceilingHalf * report.D && !accepted(profile, 'VOLUME_ABOVE_CEILING', { muscle: m })) {
-      out.push(failure('C8', { muscle: m }, { finding: 'VOLUME_ABOVE_CEILING' }));
-    }
-  }
-  const optedOut = new Set(strings(profile.optOuts));
-  const directMin = run.R.get('volume.neglectedDirectMin');
-  for (const g of arrayOf(run.taxonomy.neglectedGroups)) {
-    if (!isObject(g) || typeof g.id !== 'string' || optedOut.has(g.id) || !strings(g.muscles).some((m) => checked.includes(m))) continue;
-    if ((report.directByGroup?.[g.id] ?? 0) < directMin * report.D && !accepted(profile, 'NEGLECTED_MISSING', { group: g.id })) {
-      out.push(failure('C10', { group: g.id }, { finding: 'NEGLECTED_MISSING' }));
-    }
-  }
-  for (const check of ['pushPull', 'kneeHip']) {
-    if (report.balance?.[check] === 'fail' && !accepted(profile, 'BALANCE_OUT_OF_TOLERANCE', { check })) {
-      out.push(failure('C11', { check }, { finding: 'BALANCE_OUT_OF_TOLERANCE' }));
-    }
-  }
-  const sessions = activeSessionsOf(plan);
-  if (sessions.length > 0 && sessions.every((s) => s.kind === 'FB')) {
-    const fb = fullBodyCheck(report, null, { rules: run.R, taxonomy: run.taxonomy, db: run.db, checked, pool: v.pool });
-    for (const s of sessions) {
-      const waived = new Set(arrayOf(fb.slotsWaived?.[s.key]));
-      for (const slotId of arrayOf(fb.slotsMissing?.[s.key])) {
-        if (waived.has(slotId)) continue;
-        const scope = { session: s.key, anchor: ANCHOR_OF_SLOT[slotId] ?? slotId };
-        if (!accepted(profile, 'PATTERN_WAIVED', scope)) out.push(failure('C12', scope, { finding: 'PATTERN_WAIVED' }));
-      }
-    }
-    for (const gap of arrayOf(fb.pairFailures)) {
-      for (const m of gap.missing) {
-        const scope = { muscle: m, pair: [...gap.pair] };
-        if (!accepted(profile, 'COVERAGE_GAP', scope)) out.push(failure('C12', scope, { finding: 'COVERAGE_GAP' }));
-      }
-    }
-    if (fb.countBelowFour && !accepted(profile, 'COUNT_TOO_SMALL', {})) out.push(failure('C12', {}, { finding: 'COUNT_TOO_SMALL' }));
+  for (const f of result.findings) {
+    if (f.accepted || (f.severity !== 'block' && f.severity !== 'decision')) continue;
+    if (NOTE_STEP_CODES.has(f.code) || usersOwn(run, plan, f)) continue;
+    out.push(failureOfFinding(f));
   }
   return out;
+}
+
+function usersOwn(run, plan, f) {
+  const scope = isObject(f.scope) ? f.scope : {};
+  const keys = typeof scope.slot === 'string' ? [scope.slot] : strings(scope.slots);
+  if (keys.some((k) => run.adoptedSlots.has(k))) return true;
+  const check = checkOf(f);
+  if (typeof scope.trackId === 'string' && run.pinned.has(scope.trackId) && (check === 'C15' || check === 'C18')) return true;
+  const uncleared = f.code === 'INJURY_NOT_CLEARED';
+  if (keys.length === 0 || (check !== 'C16' && check !== 'C17' && !uncleared)) return false;
+  const session = activeSessionsOf(plan).find((s) => s.key === scope.session);
+  const members = arrayOf(session?.slots).filter((s) => keys.includes(s.key));
+  if (uncleared) return members.length > 0 && members.every((s) => typeof s.entryId !== 'string');
+  return members.some((s) => (check === 'C16' ? s.restSource === 'user' : s.supersetSource === 'user'));
+}
+
+// A validator finding as a failing check `{code, scope, finding?, session?, slot?, sec?}` (DESIGN.md 4.15
+// GeneratorApi): `code` the check, `finding` the decision code that may relax it (CAP_OVERRIDE for C5's cap), `sec`
+// C5's estimate; `detail` keeps the finding itself (4.12: code, severity, scope, params) for VALIDATION_FAILED's
+// `details.findings` (DESIGN.md 5.1) and never leaves the run in another form (`publicFailure`).
+function failureOfFinding(f) {
+  const scope = isObject(f.scope) ? structuredClone(f.scope) : {};
+  const extra = {};
+  if (typeof scope.slot === 'string') extra.slot = scope.slot;
+  if (f.code === 'CAP_TOO_SHORT') {
+    extra.finding = 'CAP_OVERRIDE';
+    if (Number.isFinite(f.params?.estimatedSec)) extra.sec = f.params.estimatedSec;
+  } else if (f.severity === 'decision') {
+    extra.finding = f.code;
+  }
+  return failure(checkOf(f), scope, { ...extra, detail: findingDetail(f.code, f.severity, scope, f.params) });
+}
+
+function findingDetail(code, severity, scope, params = {}) {
+  return { code, severity, scope: structuredClone(scope), params: isObject(params) ? structuredClone(params) : {} };
+}
+
+// A failing check as the generator receives it and a proposal stores it (DESIGN.md 4.15 GeneratorApi `failing`).
+function publicFailure(f) {
+  const { detail, ...rest } = f;
+  return rest;
+}
+
+function checkOf(f) {
+  if (f.code === 'COUNT_TOO_SMALL') return f.params?.minimumForPatterns !== undefined ? 'C12' : 'C6';
+  return CHECK_OF_CODE[f.code] ?? f.code;
 }
 
 // The plan's weekly volume through `engine/plan/volume.mjs` (DESIGN.md 4.9: the generator, the validator and
@@ -862,21 +1671,21 @@ function volumeOf(run, plan, change = null) {
   }
 }
 
+// Every working set of the track, as the generator and the validator count them (C5, C8): `rx.sets`, which on a top-set
+// track holds the top set and its back-off sets (`rx.backoff.sets` = `rx.sets` − 1).
 function workingSets(track) {
-  if (!isObject(track)) return 0;
-  const sets = Number.isInteger(track.rx?.sets) ? track.rx.sets : 0;
-  return track.method === 'top_backoff' && isObject(track.rx?.backoff) ? sets + (track.rx.backoff.sets ?? 0) : sets;
+  return isObject(track) && Number.isInteger(track.rx?.sets) ? track.rx.sets : 0;
 }
 
-// The band of the profile's band level [GEN 2.1]: beginner for a returning lifter, the medical band level for a
-// medical conservative reason (floors × `medicalFloorFactor`), else the confirmed level.
+// The band of the profile's band level [GEN 2.1] as the validator's C8 and the generator read it: the medical band
+// level for a medical conservative reason (floors × `medicalFloorFactor`), else `volume.returningBandLevel` for a
+// returning lifter, else the confirmed level.
 function bandOf(run, profile) {
   const bands = run.R.get('volume.bands');
   const cons = run.R.get('volume.conservative');
   const medical = isMedical(profile?.conservative?.reasons);
-  let level = profile?.experience?.confirmed;
-  if (profile?.experience?.returning === true) level = run.R.get('volume.returningBandLevel');
-  else if (medical) level = cons.medicalBandLevel;
+  let level = profile?.experience?.returning === true ? run.R.get('volume.returningBandLevel') : profile?.experience?.confirmed;
+  if (medical) level = cons.medicalBandLevel;
   if (!Array.isArray(bands?.[level])) return null;
   return { level, lo: bands[level][0], hi: bands[level][1], floorFactor: medical ? cons.medicalFloorFactor : 1 };
 }
@@ -893,17 +1702,6 @@ function bandLimits(run, profile, muscle) {
 function accepted(profile, code, scope) {
   const key = canonicalJson(scope);
   return arrayOf(profile?.acceptedDecisions).some((d) => d?.code === code && canonicalJson(d.scope ?? {}) === key);
-}
-
-// C20 (H-LM-4) with `account`: on a free account, the routines the plan holds after this run (routines are never
-// deleted, so at least the head's bound and retired ones) plus the account's other routines; null otherwise.
-function freeAccountRoutines(run) {
-  const account = run.x.account;
-  if (!isObject(account) || account.isPro !== false) return null;
-  const other = Number.isInteger(account.otherRoutines) && account.otherRoutines >= 0 ? account.otherRoutines : 0;
-  const held = new Set(Object.keys(run.head.hevy?.retired ?? {}));
-  for (const b of Object.values(run.head.hevy?.bindings ?? {})) if (typeof b?.routineId === 'string') held.add(b.routineId);
-  return Math.max(held.size, activeSessionsOf(run.plan).length) + other;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1069,29 +1867,45 @@ function endEasyWeekForReentry(run) {
 // ---------------------------------------------------------------------------------------------------------------
 // Step 5: the check-in (pain, T14 to T16) and swap requests [PRO 2.22] step 6
 
+// T14 to T16 over the check-in's pain reports: every new or worse report, and every report that keeps a hold, before
+// any report of improvement, so the order of the reports never decides whether a track is still held or how far its
+// load is cut; then one PAIN proposal per held track that this run's reports touch, covering all its regions.
 function applyPain(run) {
+  const offers = new Map();
+  const offer = (track, report) => {
+    if (!offers.has(track.trackId)) offers.set(track.trackId, []);
+    offers.get(track.trackId).push(report);
+  };
+  const improved = (report) => report.status === 'better' || report.status === 'gone';
   for (const report of run.checkin.pain) {
-    const status = report.status;
-    if (status === 'better' || status === 'gone') {
-      endPain(run, report);
-      continue;
-    }
+    if (improved(report)) continue;
     const holds = painOverlaysFor(run, report.region);
-    if (status === 'new' || (status === 'worse' && holds.length === 0)) startPain(run, report);
-    if (status === 'worse' || status === 'same') {
+    if (report.status === 'new' || (report.status === 'worse' && holds.length === 0)) {
+      for (const track of startPain(run, report)) offer(track, report);
+    }
+    if (report.status === 'worse' || report.status === 'same') {
       for (const [, o] of holds) {
         for (const trackId of o.scope.tracks) {
           const track = run.plan.prescription.tracks[trackId];
-          if (track && track.state !== 'RETIRED') offerPain(run, track, report, o.reason?.params?.checkinVersion ?? o.appliedIn);
+          if (track && track.state !== 'RETIRED') offer(track, report);
         }
       }
     }
   }
+  for (const report of run.checkin.pain) if (improved(report)) endPain(run, report);
+  for (const trackId of [...offers.keys()].sort()) {
+    const track = run.plan.prescription.tracks[trackId];
+    if (track && track.state !== 'RETIRED' && painHoldsOf(run, trackId).length > 0) offerPain(run, track, offers.get(trackId));
+  }
 }
 
+// A new pain report covers every active track whose entry stresses the region at 2 or more or that the user names,
+// also one already held for another region (T14 "any active"; [PRO 2.14]: overlays compose by the minimum of `setsBp`
+// and `loadBp` and the maximum of `rirAdd`, so a second region never deepens the cut); a track already held for this
+// region is not covered twice. Returns the tracks it covers.
 function startPain(run, report) {
   const p = run.plan.prescription;
-  const covered = new Set(Object.values(p.overlays).filter((o) => o.kind === 'PAIN_REDUCTION').flatMap((o) => o.scope.tracks ?? []));
+  const covered = new Set(painOverlaysFor(run, report.region).flatMap(([, o]) => strings(o.scope?.tracks)));
   const affected = [];
   for (const track of activeTracks(run)) {
     if (covered.has(track.trackId)) continue;
@@ -1102,7 +1916,7 @@ function startPain(run, report) {
     if (entry && poolFailure(run, entry) !== null) continue;
     affected.push(track);
   }
-  if (affected.length === 0) return;
+  if (affected.length === 0) return [];
   const id = nextOverlayId(p);
   p.overlays[id] = painOverlay({ id, tracks: affected.map((t) => t.trackId), region: report.region, appliedIn: run.version, appliedAt: run.writeAt }, run.R);
   p.overlays = sortedObject(p.overlays);
@@ -1112,41 +1926,60 @@ function startPain(run, report) {
   });
   for (const track of affected) {
     const before = track.state;
+    if (before === 'PAIN_HOLD') continue;
     setState(run, track, 'PAIN_HOLD');
     addItem(run, {
       kind: 'PAIN_HOLD', scope: trackScope(track), paths: [], from: { state: before }, to: { state: 'PAIN_HOLD' },
       reason: { code: 'PAIN_REPORTED', params: { region: report.region } }, rule: 'progression.pain.hold', auto: true,
     });
-    offerPain(run, track, report, run.version);
   }
+  return affected;
 }
 
-function offerPain(run, track, report, checkinVersion) {
+// The pain reductions covering a track.
+function painHoldsOf(run, trackId) {
+  return Object.values(run.plan.prescription.overlays).filter((o) => o.kind === 'PAIN_REDUCTION' && coversTrack(o, trackId));
+}
+
+// The one PAIN proposal of a held track ([PRO 2.12], 2.13 "PAIN (per track)"), over every pain reduction covering it:
+// its trigger is the latest of their check-in versions, so a region added later is a new episode with a new id;
+// KEEP_REDUCED keeps the load all of them render (their minimum `loadBp`); SWAP is recommended when any of this run's
+// reports on its regions is worse or sharp, increasing or lingering (§10's pain rule).
+function offerPain(run, track, reports) {
   const entry = run.entries.get(track.entryId);
   const session = sessionsOfTrack(run, track.trackId)[0]?.session ?? null;
   const swap = entry && session ? swapCandidates(run, entry, session, slotsOfTrack(run, track.trackId)[0] ?? {}, 'injury')[0] ?? null : null;
   const failsPool = entry ? poolFailure(run, entry) !== null : false;
-  const reduced = painReducedLoad(track, Object.values(run.plan.prescription.overlays), run.R);
+  const holds = painHoldsOf(run, track.trackId);
+  const reduced = painReducedLoad(track, holds, run.R);
   const options = [
     swap ? option('SWAP', { entryId: swap.id, templateId: swap.hevy?.templateId ?? null }) : option('SWAP', {}, 'NO_ELIGIBLE_SWAP'),
     option('KEEP_REDUCED', { load: reduced }, failsPool ? 'C2' : null),
     option('DROP', {}, lastManaged(run, track) ? 'C6' : null),
   ];
-  const swapFirst = report.status === 'worse' || SWAP_FIRST_QUALITIES.has(report.quality);
-  const order = swapFirst ? ['SWAP', 'DROP', 'KEEP_REDUCED'] : ['KEEP_REDUCED', 'SWAP', 'DROP'];
+  const swapFirstOf = (r) => r.status === 'worse' || SWAP_FIRST_QUALITIES.has(r.quality);
+  const lead = reports.find(swapFirstOf) ?? reports[0];
+  const order = swapFirstOf(lead) ? ['SWAP', 'DROP', 'KEEP_REDUCED'] : ['KEEP_REDUCED', 'SWAP', 'DROP'];
   const recommended = order.find((id) => options.some((o) => o.id === id && o.validatorOk)) ?? order[0];
+  const versions = holds.map((o) => o.reason?.params?.checkinVersion ?? o.appliedIn).filter(Number.isInteger);
+  const checkinVersion = versions.length > 0 ? Math.max(...versions) : run.version;
+  const regions = [...new Set(holds.map((o) => o.reason?.params?.region).filter((r) => typeof r === 'string'))].sort();
   const proposal = makeProposal({
     kind: 'PAIN', scope: { trackId: track.trackId }, trigger: { checkinVersion },
-    reason: { code: 'PAIN_REPORTED', params: { region: report.region, status: report.status, quality: report.quality } },
+    reason: { code: 'PAIN_REPORTED', params: { region: lead.region, status: lead.status, quality: lead.quality, ...(regions.length > 1 ? { regions } : {}) } },
     options, recommended, openedIn: run.version,
   });
+  if (track.pending !== null && track.pending !== proposal.proposalId) withdrawStored(run, track.pending, 'PAIN');
   track.pending = proposal.proposalId;
   run.runProposals.set(proposal.proposalId, proposal);
 }
 
+// T15 for one region's reports of "better" or "gone". A reduction this run's own check-in applied for the region (a
+// contradictory "new" or "worse" report for it) stays: safety first (§1).
 function endPain(run, report) {
   const p = run.plan.prescription;
   for (const [id, overlay] of painOverlaysFor(run, report.region)) {
+    if (overlay.appliedIn === run.version) continue;
     const tracks = strings(overlay.scope.tracks);
     delete p.overlays[id];
     p.planState.overlayHistory = [...arrayOf(p.planState.overlayHistory), { ...structuredClone(overlay), id }];
@@ -1194,6 +2027,12 @@ function painOverlaysFor(run, region) {
     .sort(([a], [b]) => cmp(a, b));
 }
 
+// [PRO 2.22] step 6: the requested entry when it passes the pool, then step 3's candidates in order (joint-friendlier
+// first for pain), and of those the first whose swap the validator accepts on the candidate as 2.16 step 10 builds it
+// (`optionBlock`, as every option of 2.22 is checked), so a swap request never brings the candidate a failure it did
+// not have. A requested entry that the validator blocks is reported (`SWAP_ENTRY_BLOCKED`, its blocking check); with
+// no candidate left, nothing changes and NO_ELIGIBLE_SWAP carries the cause (the first blocking check, or why there
+// was no candidate).
 function applySwapRequests(run) {
   for (const req of run.requests.filter((r) => r.kind === 'SWAP')) {
     const found = findSlot(run, req.slot);
@@ -1203,17 +2042,39 @@ function applySwapRequests(run) {
     }
     const { session, slot } = found;
     const entry = run.entries.get(slot.entryId);
-    let target = null;
+    const candidates = [];
     if (typeof req.entryId === 'string') {
       const e = run.entries.get(req.entryId);
-      if (e && poolFailure(run, e) === null && !session.slots.some((s) => s.entryId === e.id)) target = e;
+      if (e && poolFailure(run, e) === null && !session.slots.some((s) => s.entryId === e.id)) candidates.push(e);
     }
-    if (target === null && entry) target = swapCandidates(run, entry, session, slot, req.reason === 'pain' ? 'injury' : req.reason === 'equipment' ? 'equipment' : 'preference')[0] ?? null;
-    if (target === null) {
+    const cause = req.reason === 'pain' ? 'injury' : req.reason === 'equipment' ? 'equipment' : 'preference';
+    if (entry) for (const e of swapCandidates(run, entry, session, slot, cause)) if (!candidates.includes(e)) candidates.push(e);
+    if (candidates.length === 0) {
       run.suggestions.push({ code: 'NO_ELIGIBLE_SWAP', params: { slot: slot.key, cause: entry ? 'no_pool_safe_swap' : 'not_in_database' } });
       continue;
     }
-    swapSlot(run, session, slot, target, { code: 'USER_REQUEST', params: { reason: req.reason ?? 'other' } }, 'progression.swapRequest', false);
+    const reason = { code: 'USER_REQUEST', params: { reason: req.reason ?? 'other' } };
+    const swapIn = (r, target) => {
+      const at = findSlot(r, slot.key);
+      if (at) swapSlot(r, at.session, at.slot, target, reason, 'progression.swapRequest', false);
+    };
+    const base = validatorReady(run) ? candidateFailures(run) : null;
+    let target = null;
+    let blockedBy = null;
+    for (const e of candidates) {
+      const blocked = optionBlock(run, (trial) => swapIn(trial, e), base);
+      if (blocked === null) {
+        target = e;
+        break;
+      }
+      blockedBy ??= blocked;
+      if (e.id === req.entryId) run.suggestions.push({ code: 'SWAP_ENTRY_BLOCKED', params: { slot: slot.key, entryId: e.id, blockedBy: blocked } });
+    }
+    if (target === null) {
+      run.suggestions.push({ code: 'NO_ELIGIBLE_SWAP', params: { slot: slot.key, cause: blockedBy } });
+      continue;
+    }
+    swapIn(run, target);
   }
 }
 
@@ -1236,6 +2097,56 @@ function applyNoteRequests(run) {
       reason: { code: 'RESTORE_ROUTINE_NOTE', params: {} }, rule: 'notes.restoreRoutineNote', auto: false,
     });
   }
+}
+
+// T3 for an answered FIND_WORKING_WEIGHT question ([PRO 2.11]; DESIGN.md 5.4): ENTER_A_WEIGHT with a readable
+// `freeText` value (a decimal number in the exercise's unit as the user logs it: per dumbbell or the pair's total by
+// the dumbbell convention, the added weight or the assistance for bodyweight types) becomes the track's load on its
+// grid in the easier direction, and the calibration ends with a new block and a CALIBRATED item; KEEP_CALIBRATING
+// closes the question; an unreadable value leaves it open. Runs before the decisions, so this run's exposures build on
+// the entered load.
+function applyEnteredWeights(run) {
+  const freeText = isObject(run.x.freeText) ? run.x.freeText : {};
+  const questions = Object.values(run.plan.runtime.questions).filter((q) => q?.kind === 'FIND_WORKING_WEIGHT').sort((a, b) => cmp(a.questionId, b.questionId));
+  for (const q of questions) {
+    const answer = run.answers[q.questionId];
+    const track = run.plan.prescription.tracks[q.scope?.trackId];
+    if (answer === 'KEEP_CALIBRATING') {
+      delete run.plan.runtime.questions[q.questionId];
+      continue;
+    }
+    if (answer !== 'ENTER_A_WEIGHT' || !track || track.state === 'RETIRED') continue;
+    const assisted = readSideType(track.templateType) === 'bodyweight_assisted';
+    const value = enteredWeight(freeText[q.questionId], assisted);
+    if (value === null || !isObject(track.grid)) {
+      run.suggestions.push({ code: 'ENTERED_WEIGHT_UNREADABLE', params: { questionId: q.questionId, trackId: track.trackId } });
+      continue;
+    }
+    const entry = run.entries.get(track.entryId) ?? null;
+    const pair = entry?.implements === 2 && run.plan.profile?.equipment?.dumbbellConvention === 'pair_total';
+    const before = rxView(track);
+    track.rx.load = onGridEasier(track, toC(pair ? value / 2 : value));
+    track.confidence = 'medium';
+    track.counters.calibrationRuns = 0;
+    setLoTarget(track);
+    newBlock(track);
+    track.rx.repRange = shownRange(track, track.rx.load, ctxForTrack(run, track), run.R);
+    clampTarget(track);
+    setBackoff(run, track);
+    setState(run, track, 'PROGRESSING');
+    delete run.plan.runtime.questions[q.questionId];
+    addItem(run, {
+      kind: 'CALIBRATED', scope: trackScope(track), paths: trackPaths(track.trackId), from: before, to: rxView(track),
+      reason: { code: 'ENTERED_WEIGHT', params: { questionId: q.questionId } }, rule: 'progression.calibration.enteredWeight', auto: false,
+    });
+  }
+}
+
+function enteredWeight(text, zeroAllowed) {
+  const raw = typeof text === 'number' ? String(text) : typeof text === 'string' ? text.trim() : '';
+  if (!/^\d+(?:[.,]\d+)?$/.test(raw)) return null;
+  const value = Number(raw.replace(',', '.'));
+  return Number.isFinite(value) && (value > 0 || (zeroAllowed && value === 0)) ? value : null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1419,15 +2330,52 @@ function skipProposal(run, track, since) {
   const slot = slotsOfTrack(run, track.trackId)[0];
   const session = sessionsOfTrack(run, track.trackId)[0]?.session;
   const swap = entry && session ? swapCandidates(run, entry, session, slot, 'preference')[0] ?? null : null;
+  const last = lastManaged(run, track);
+  let drop;
+  if (last) drop = option('DROP', {}, 'C6');
+  else if (dropPasses(run, track)) drop = option('DROP', {});
+  else drop = skipGeneratorOption(run, track, 'DROP_AND_REDISTRIBUTE');
   const options = [
     swap ? option('SWAP', { entryId: swap.id, templateId: swap.hevy?.templateId ?? null }) : option('SWAP', {}, 'NO_ELIGIBLE_SWAP'),
-    option('MOVE', {}),
-    dropKeepsFloor(run, track) ? option('DROP', {}, lastManaged(run, track) ? 'C6' : null) : option('DROP_AND_REDISTRIBUTE', {}),
+    skipGeneratorOption(run, track, 'MOVE'),
+    drop,
   ];
   return makeProposal({
     kind: 'SKIP', scope: { trackId: track.trackId }, trigger: { since },
     reason: { code: 'SKIPPED', params: { times: track.counters.skipStreak } }, options, openedIn: run.version,
   });
+}
+
+// SKIP's MOVE ("the generator finds room in another session within the time cap") and DROP_AND_REDISTRIBUTE [PRO
+// 2.12] are generator runs [GEN 2.14]: the option is the generator's recommended passing layout for it, priced, and
+// the layout's id is kept so that an accepted option applies the layout offered while it still passes.
+function skipGeneratorOption(run, track, id) {
+  if (typeof run.generator?.restructure !== 'function') return option(id, { generated: true }, 'NO_GENERATOR');
+  const generated = callRestructure(run, { kind: 'SKIP', option: id, trackId: track.trackId });
+  const picked = skipLayout(generated, null);
+  if (!picked) return option(id, { generated: true }, generated.options[0]?.blockedBy ?? 'NO_FITTING_RESTRUCTURE');
+  return option(id, { ...(isObject(picked.effect) ? picked.effect : {}), generated: true, generatorOption: picked.id });
+}
+
+// The generator's layout of a SKIP option: the one with the `offered` id while it passes, otherwise the recommended
+// passing one, otherwise the first passing one; null when none passes.
+function skipLayout({ options, recommended }, offered) {
+  const passing = options.filter((o) => o.validatorOk !== false);
+  return passing.find((o) => o.id === offered) ?? passing.find((o) => o.id === recommended) ?? passing[0] ?? null;
+}
+
+// SKIP's DROP only while volume and balance still pass the validator without the track [PRO 2.12]; unknown (so
+// DROP_AND_REDISTRIBUTE) when the validator cannot run.
+function dropPasses(run, track) {
+  if (!validatorReady(run)) return false;
+  return optionBlock(run, (trial) => dropTrack(trial, track, { code: 'SKIP_DROP', params: {} })) === null;
+}
+
+// A set-count change on tracks (`picks`, `{trackId, sets}`) that the validator accepts on the candidate (VOLUME_UP's
+// time cap and band, the fewer-sets alternative's floors and balance, [PRO 2.13]); false when it cannot run.
+function setsPass(run, picks, base) {
+  if (!validatorReady(run)) return false;
+  return optionBlock(run, (trial) => setCounts(trial, { tracks: picks }, { code: 'SETS_TRIAL', params: {} }), base) === null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1496,54 +2444,145 @@ function planLevel(run) {
   if (reactive && !easyActive) {
     if (recentEasy) {
       run.suggestions.push({ code: 'FATIGUE_AFTER_RECENT_EASY_WEEK', params: { reason: reactive } });
-      const fewer = fewerSetsProposal(run, reactive, signals);
-      if (fewer) found.push(fewer);
+      found.push(planShell('VOLUME_DOWN', { reason: reactive, headVersion: run.head.header.version }, { code: reactive, params: {} }, () => fewerSetsProposal(run, reactive, signals)));
     } else {
-      found.push(makeProposal({
+      found.push(planShell('EASY_WEEK', { reason: reactive, headVersion: run.head.header.version }, { code: reactive, params: {} }, () => makeProposal({
         kind: 'EASY_WEEK', scope: {}, trigger: { reason: reactive, headVersion: run.head.header.version },
         reason: { code: reactive, params: { regressing: signals.broadDrop.regressing, eligible: signals.broadDrop.eligible } },
         options: [option('EASY_WEEK', { scope: 'plan' })], recommended: 'EASY_WEEK', openedIn: run.version,
-      }));
+      })));
     }
   }
   if (signals.overCap !== null && signals.overCap >= R.get('signals.timeCap').share) {
-    found.push(makeProposal({
-      kind: 'RESTRUCTURE_SHORTER', scope: {}, trigger: { kind: 'RESTRUCTURE_SHORTER', window: windowIndex },
-      reason: { code: 'OVER_TIME_CAP', params: { share: signals.overCap } },
-      options: [option('SHORTER_SESSIONS', { capMin: sessionCap(profile) })], recommended: 'SHORTER_SESSIONS', openedIn: run.version,
-    }));
+    const trigger = { kind: 'RESTRUCTURE_SHORTER', window: windowIndex };
+    const reason = { code: 'OVER_TIME_CAP', params: { share: signals.overCap } };
+    found.push(planShell('RESTRUCTURE_SHORTER', trigger, reason, () => generatorProposal(run, { kind: 'RESTRUCTURE_SHORTER', trigger, reason })));
   }
   const adh = R.get('signals.adherence');
   if (!run.reentryApplied && signals.adherence !== null && signals.adherence < adh.threshold && signals.missed >= adh.minMissed) {
     const days = Math.max(1, Math.round((signals.performed * 7) / signals.window.days));
     if (days < (profile.schedule?.days ?? Infinity)) {
-      found.push(makeProposal({
-        kind: 'RESTRUCTURE_FEWER_DAYS', scope: {}, trigger: { kind: 'RESTRUCTURE_FEWER_DAYS', window: windowIndex },
-        reason: { code: 'MISSED_SESSIONS', params: { missed: signals.missed, days } },
-        options: [option('FEWER_DAYS', { days })], recommended: 'FEWER_DAYS', openedIn: run.version,
-      }));
+      const trigger = { kind: 'RESTRUCTURE_FEWER_DAYS', window: windowIndex };
+      const reason = { code: 'MISSED_SESSIONS', params: { missed: signals.missed, days } };
+      found.push(planShell('RESTRUCTURE_FEWER_DAYS', trigger, reason, () => generatorProposal(run, { kind: 'RESTRUCTURE_FEWER_DAYS', trigger, reason, days })));
     }
   }
-  const volume = volumeUpProposal(run, signals, windowIndex);
-  if (volume) found.push(volume);
+  const back = returnToLevelShell(run, signals);
+  if (back) found.push(back);
+  found.push(planShell('VOLUME_UP', { kind: 'VOLUME_UP', window: windowIndex }, { code: 'GOING_WELL', params: {} }, () => volumeUpProposal(run, signals, windowIndex)));
   if (signals.plannedEasyDue && !reactive && !easyActive) {
     run.suggestions.push({ code: 'PLANNED_EASY_WEEK_DUE', params: {} });
-    found.push(makeProposal({
+    found.push(planShell('EASY_WEEK', { kind: 'EASY_WEEK', window: windowIndex }, { code: 'PLANNED', params: {} }, () => makeProposal({
       kind: 'EASY_WEEK', scope: {}, trigger: { kind: 'EASY_WEEK', window: windowIndex },
       reason: { code: 'PLANNED', params: {} }, options: [option('EASY_WEEK', { scope: 'plan' })], recommended: 'EASY_WEEK', openedIn: run.version,
-    }));
+    })));
   }
-  const suppressVolume = found.some((p) => p.kind === 'EASY_WEEK' || p.kind === 'VOLUME_DOWN' || p.kind.startsWith('RESTRUCTURE'));
-  const offered = found
-    .filter((p) => !(suppressVolume && p.kind === 'VOLUME_UP'))
-    .filter((p) => !planSnoozed(run, p, signals))
+  // An easy week or a restructure suppresses VOLUME_UP: one offered this run, an easy week still in force, this run's
+  // PROFILE_RESTRUCTURE (held by the candidate or left open) or a layout step 3 already applied; at most
+  // `maxPlanPerRun` plan proposals are offered, the highest priority first, and only those are built (a restructure's
+  // options are the generator's, [PRO 2.13]).
+  const suppressVolume = easyActive || [...run.runProposals.values()].some((p) => p.kind === 'PROFILE_RESTRUCTURE')
+    || run.changelog.some((c) => c.kind === 'RESTRUCTURE')
+    || found.some((s) => s.kind === 'EASY_WEEK' || s.kind === 'VOLUME_DOWN' || s.kind.startsWith('RESTRUCTURE'));
+  const ordered = found
+    .filter((s) => !(suppressVolume && s.kind === 'VOLUME_UP'))
+    .filter((s) => !planSnoozed(run, s, signals))
     .sort((a, b) => planPriority(a) - planPriority(b) || cmp(a.proposalId, b.proposalId));
-  run.planProposals = offered.slice(0, prop.maxPlanPerRun);
+  run.planProposals = [];
+  for (const shell of ordered) {
+    if (run.planProposals.length >= prop.maxPlanPerRun) break;
+    const p = shell.build();
+    if (p) run.planProposals.push(p);
+  }
   for (const p of run.planProposals) run.runProposals.set(p.proposalId, p);
   // A deferred plan proposal is re-evaluated at the next run [PRO 2.13]: one this run did not offer again is withdrawn
   // (its decline, if any, and its snooze stay).
   const offeredIds = new Set(run.planProposals.map((p) => p.proposalId));
   for (const p of storedOpen(run)) if (PLAN_PROPOSAL_KINDS.has(p.kind) && !offeredIds.has(p.proposalId)) withdrawStored(run, p.proposalId);
+}
+
+// A plan proposal before it is built: its kind, reason and trigger order and snooze it; `build` makes it (null when it
+// has no option to offer).
+function planShell(kind, trigger, reason, build) {
+  return { kind, reason, proposalId: proposalId(kind, {}, trigger), build };
+}
+
+// A plan proposal whose options the generator builds [PRO 2.13] (RESTRUCTURE_SHORTER: supersets, fewer sets or fewer
+// exercises; RESTRUCTURE_FEWER_DAYS; RETURN_TO_LEVEL under the profile without `returning`): `GeneratorApi.restructure`
+// with the continuing managed slots pinned, its priced options listed with `validatorOk` and `blockedBy`, recommended
+// first. The run keeps the generated prescriptions, so an accepted option applies exactly that option's. Null when the
+// generator gives no option.
+function generatorProposal(run, x) {
+  const generated = callRestructure(run, { kind: x.kind, profile: x.profile, days: x.days, trackId: x.trackId, option: x.option });
+  if (generated.options.length === 0) return null;
+  const options = generated.options.map((o) => option(o.id, { ...(isObject(o.effect) ? o.effect : {}), generated: true }, o.validatorOk === false ? (o.blockedBy ?? 'VALIDATION') : null));
+  const p = makeProposal({ kind: x.kind, scope: x.scope ?? {}, trigger: x.trigger, reason: x.reason, options, recommended: generated.recommended, openedIn: run.version });
+  run.generated.set(p.proposalId, generated.options);
+  return p;
+}
+
+function callRestructure(run, x) {
+  const result = callGenerator(run, 'restructure', {
+    plan: run.plan, profile: x.profile ?? run.plan.profile, head: run.head, reason: x.reason ?? x.kind, kind: x.kind,
+    ...(typeof x.option === 'string' ? { option: x.option } : {}), failing: [], pinned: pinnedSlots(run, { poolSafe: x.poolSafe === true }),
+    ...(Number.isInteger(x.days) ? { days: x.days } : {}), ...(typeof x.trackId === 'string' ? { trackId: x.trackId } : {}),
+    runAt: run.runAt, db: run.db, rules: run.R, resolution: run.resolution, taxonomy: run.taxonomy,
+  });
+  return { options: generatedOptions(result), recommended: typeof result?.recommended === 'string' ? result.recommended : null };
+}
+
+// [PRO 2.13] RETURN_TO_LEVEL (priority 4, before VOLUME_UP): a returning profile, at least `reentry.ceilingMaxDays`
+// days since it became returning (`returningSince`), adherence of at least `signals.adherence.threshold`, no broad
+// drop, no pain, no active easy week and no track under a re-entry ceiling. Its options are 2.22 step 5's restructure
+// under the profile with `experience.returning` false; decline and defer keep the current plan, which still passes.
+// The trigger's `since` is that date, so a new layoff that sets the flag again gets a new id.
+function returnToLevelShell(run, signals) {
+  const R = run.R;
+  const profile = run.plan.profile;
+  if (profile.experience?.returning !== true) return null;
+  const since = returningSince(run);
+  const sinceMs = parseInstant(since);
+  if (!Number.isFinite(sinceMs) || (run.runAtMs - sinceMs) / MS_PER_DAY < R.get('reentry.ceilingMaxDays')) return null;
+  if (signals.adherence === null || signals.adherence < R.get('signals.adherence').threshold || signals.broadDrop.holds) return null;
+  if (run.checkin.pain.length > 0 || Object.values(run.plan.prescription.overlays).some((o) => o.kind === 'PAIN_REDUCTION')) return null;
+  if (easyWeekActive(run) || activeTracks(run).some((t) => t.ceiling !== null && t.reentryAt !== null)) return null;
+  const trigger = { kind: 'RETURN_TO_LEVEL', since };
+  const reason = { code: 'RETURNING_BLOCK_DONE', params: { adherence: signals.adherence } };
+  const target = withFlags({ ...structuredClone(profile), experience: { ...profile.experience, returning: false } });
+  return planShell('RETURN_TO_LEVEL', trigger, reason, () => generatorProposal(run, { kind: 'RETURN_TO_LEVEL', trigger, reason, profile: target }));
+}
+
+// [PRO 2.13] "since the profile became returning (the plan's first apply, or the version whose check-in set the
+// flag)": this run's instant when this run's profile sets the flag; else the instant of the run whose check-in set it,
+// recorded then (`recordReturningBlock`); else the plan's first apply. Null for a profile that is not returning.
+function returningSince(run) {
+  if (run.plan.profile?.experience?.returning !== true) return null;
+  if (run.base.profile?.experience?.returning !== true) return run.writeAt;
+  const recorded = run.plan.runtime.snoozes?.[RETURNING_BLOCK]?.since;
+  return Number.isFinite(parseInstant(recorded)) ? recorded : run.plan.runtime?.activeFrom ?? null;
+}
+
+// The run that sets the returning flag records its instant; the record goes once the flag is false. The plan file
+// names no field for the date, so it is kept in `runtime.snoozes` under a key no proposal kind uses: runtime state,
+// never rolled back, like the profile it dates ([PRO 2.17], 2.19).
+function recordReturningBlock(run) {
+  const snoozes = run.plan.runtime.snoozes;
+  if (run.plan.profile?.experience?.returning !== true) delete snoozes[RETURNING_BLOCK];
+  else if (run.base.profile?.experience?.returning !== true) snoozes[RETURNING_BLOCK] = { since: run.writeAt };
+}
+
+// An accepted RETURN_TO_LEVEL option is that profile change ([PRO 2.22] step 1, a PROFILE_UPDATE item) with the option.
+function applyReturnToLevel(run, p, chosen) {
+  const before = run.plan.profile;
+  run.plan.profile = withFlags({ ...structuredClone(before), experience: { ...before.experience, returning: false } });
+  const fields = changedProfileFields(before, run.plan.profile);
+  run.profileChanged = true;
+  run.changedFields = [...new Set([...run.changedFields, ...fields])].sort();
+  addItem(run, {
+    kind: 'PROFILE_UPDATE', scope: { fields }, paths: [], from: null, to: null,
+    reason: { code: 'RETURN_TO_LEVEL', params: { fields, proposalId: p.proposalId } }, rule: 'progression.returnToLevel', auto: false,
+  });
+  generatorOption(run, p, chosen, { code: `${p.kind}_${chosen.id}`, params: { proposalId: p.proposalId } });
 }
 
 // The reactive easy week's alternative when one ended within `easyWeek.minGapDays` [PRO 2.13]: one set fewer on the
@@ -1556,15 +2595,14 @@ function fewerSetsProposal(run, reason, signals) {
   let affected = null;
   if (reason === 'BROAD_DROP') affected = new Set(signals.broadDrop.tracks);
   else if (reason === 'MANY_STALLS') affected = new Set(tracks.filter((t) => t.state === 'STALLED').map((t) => t.trackId));
-  const add = new Map();
   const picks = [];
+  const base = validatorReady(run) ? candidateFailures(run) : null;
   for (const track of tracks) {
     if (affected !== null && !affected.has(track.trackId)) continue;
     if (!Number.isInteger(track.rx.sets) || track.rx.sets - 1 < setsMin) continue;
-    const trial = new Map([...add, [track.trackId, -1]]);
-    if (newVolumeFailures(run, trial)?.length !== 0) continue;
-    add.set(track.trackId, -1);
-    picks.push({ trackId: track.trackId, sets: track.rx.sets - 1 });
+    const pick = { trackId: track.trackId, sets: track.rx.sets - 1 };
+    if (!setsPass(run, [...picks, pick], base)) continue;
+    picks.push(pick);
   }
   if (picks.length === 0) return null;
   return makeProposal({
@@ -1597,13 +2635,14 @@ function volumeUpProposal(run, signals, windowIndex) {
   const inc = R.get('volume.upIncrement');
   const picks = [];
   const add = new Map();
+  const base = validatorReady(run) ? candidateFailures(run) : null;
   for (const muscle of focus.slice(0, inc.maxMuscles)) {
     const candidates = activeTracks(run)
       .filter((t) => strings(run.entries.get(t.entryId)?.muscles?.primary).includes(muscle) && !add.has(t.trackId))
       .sort((a, b) => (FATIGUE_RANK[run.entries.get(a.entryId)?.fatigue] ?? 2) - (FATIGUE_RANK[run.entries.get(b.entryId)?.fatigue] ?? 2) || cmp(a.trackId, b.trackId));
     const fits = (t) => {
       const next = new Map([...add, [t.trackId, inc.sets]]);
-      return withinCeiling(run, muscle, next) && newVolumeFailures(run, next)?.length === 0 && setCountBlock(run, t, inc.sets) === null;
+      return withinCeiling(run, muscle, next) && setsPass(run, [...picks, { trackId: t.trackId, muscle, sets: t.rx.sets + inc.sets }], base);
     };
     const pick = candidates.find(fits);
     if (!pick) continue;
@@ -1636,7 +2675,14 @@ function planSnoozed(run, p, signals) {
 // ---------------------------------------------------------------------------------------------------------------
 // Step 9: answers to proposals (accept, decline, defer) [PRO 2.12, 2.13, 2.3 T8, T9, T13, T16]
 
+// Accepted options are applied one at a time on the cumulative candidate in the order the run ranks their proposals
+// [PRO 2.16] step 9: the always-shown kinds first (PAIN; REENTRY, SAFETY_SWAP and PROFILE_RESTRUCTURE are answered at
+// steps 3 and 4), then the plan proposals by priority, then the track proposals in [PRO 2.12]'s budget order, ties by
+// proposal id. Each is checked again there by its own guards and by the validator on the candidate as step 10 builds
+// it, with the options applied before it; one that no longer passes is not applied, and its proposal stays open under
+// the same id with that option's `validatorOk: false` and `blockedBy` (edge cases 80 and 81).
 function applyAnswers(run) {
+  const items = [];
   for (const id of Object.keys(run.decisions).sort()) {
     if (id.startsWith('q-')) continue;
     const d = run.decisions[id];
@@ -1647,6 +2693,10 @@ function applyAnswers(run) {
       continue;
     }
     if (p.kind === 'REENTRY' || p.kind === 'SAFETY_SWAP' || p.kind === 'PROFILE_RESTRUCTURE') continue;
+    items.push({ id, d, p });
+  }
+  items.sort((a, b) => compareAnswered(a.p, b.p));
+  for (const { id, d, p } of items) {
     if (d.action === 'accept') {
       const chosen = p.options.find((o) => o.id === (d.option ?? p.recommended));
       if (!chosen) {
@@ -1655,6 +2705,21 @@ function applyAnswers(run) {
       }
       if (!chosen.validatorOk) {
         run.suggestions.push({ code: 'OPTION_BLOCKED', params: { proposalId: id, option: chosen?.id ?? null, blockedBy: chosen?.blockedBy ?? null } });
+        continue;
+      }
+      const blocked = acceptedBlock(run, p, chosen);
+      if (blocked !== null) {
+        chosen.validatorOk = false;
+        chosen.blockedBy = blocked;
+        p.status = 'open';
+        run.runProposals.set(id, p);
+        run.suggestions.push({ code: 'OPTION_BLOCKED', params: { proposalId: id, option: chosen.id, blockedBy: blocked } });
+        continue;
+      }
+      if (p.kind === 'RETURN_TO_LEVEL') {
+        applyReturnToLevel(run, p, chosen);
+        p.status = 'accepted';
+        run.runProposals.set(id, p);
         continue;
       }
       const before = p.scope?.trackId ? run.plan.prescription.tracks[p.scope.trackId] : null;
@@ -1673,6 +2738,34 @@ function applyAnswers(run) {
   }
 }
 
+function compareAnswered(a, b) {
+  const rank = (p) => (ALWAYS_SHOWN.includes(p.kind) ? 0 : PLAN_PROPOSAL_KINDS.has(p.kind) ? 1 : 2);
+  const ra = rank(a);
+  const rb = rank(b);
+  if (ra !== rb) return ra - rb;
+  if (ra === 1) return planPriority(a) - planPriority(b) || cmp(a.proposalId, b.proposalId);
+  if (ra === 2) return compareTrackProposals(a, b);
+  return cmp(a.proposalId, b.proposalId);
+}
+
+// An accepted option checked on the cumulative candidate [PRO 2.16] step 9: VOLUME_UP's own band guard (weekly sets
+// stay within the band, 2.13), then the validator (`optionBlock`, which covers the time cap). A generator's option
+// comes priced by the generator.
+function acceptedBlock(run, p, chosen) {
+  if (chosen.effect?.generated === true || !PRICED_OPTIONS.has(chosen.id)) return null;
+  if (chosen.id === 'ADD_SETS') {
+    const add = new Map();
+    for (const pick of arrayOf(chosen.effect?.tracks)) {
+      const track = run.plan.prescription.tracks[pick.trackId];
+      if (track && Number.isInteger(pick.sets)) add.set(pick.trackId, pick.sets - track.rx.sets);
+    }
+    for (const pick of arrayOf(chosen.effect?.tracks)) {
+      if (typeof pick.muscle === 'string' && validatorReady(run) && !withinCeiling(run, pick.muscle, add)) return 'C8';
+    }
+  }
+  return optionBlock(run, (trial) => applyOption(trial, p, chosen));
+}
+
 function applyOption(run, p, chosen) {
   const track = p.scope?.trackId ? run.plan.prescription.tracks[p.scope.trackId] : null;
   const reason = { code: `${p.kind}_${chosen.id}`, params: { proposalId: p.proposalId } };
@@ -1680,6 +2773,7 @@ function applyOption(run, p, chosen) {
     track.remediesTried = [...new Set([...strings(track.remediesTried), chosen.id])];
     clearReductions(track);
   }
+  if (chosen.effect?.generated === true) return generatorOption(run, p, chosen, reason);
   switch (chosen.id) {
     case 'CHANGE_REP_RANGE': return changeRange(run, track, chosen.effect, reason);
     case 'SET_COUNT': return changeSets(run, track, chosen.effect.sets, reason);
@@ -1754,12 +2848,30 @@ function changeSets(run, track, sets, reason) {
   const before = rxView(track);
   track.base.sets = sets;
   track.rx.sets = sets;
+  if (track.method === 'top_backoff') {
+    topBackoffSets(run, track, sets);
+    setBackoff(run, track);
+  }
   newBlock(track);
   resolveTrack(run, track);
   addItem(run, {
     kind: 'SETS_CHANGE', scope: trackScope(track), paths: [...trackPaths(track.trackId), `/tracks/${track.trackId}/base`], from: before, to: rxView(track),
     reason, rule: 'progression.setCount', auto: false,
   });
+}
+
+// A set count is every working set; a top set is laid out as the generator lays it out (assemble.mjs): one top set and
+// `sets` − 1 back-off sets, none for a single set. Back-off sets added to a lone top set take the rules file's range
+// narrowed by the entry's strength default; their load follows the top set ([PRO 2.9], `setBackoff`).
+function topBackoffSets(run, track, sets) {
+  if (sets <= 1) {
+    track.rx.backoff = null;
+  } else if (isObject(track.rx.backoff)) {
+    track.rx.backoff.sets = sets - 1;
+  } else {
+    const defaults = run.entries.get(track.entryId)?.coaching?.defaults?.strength;
+    track.rx.backoff = { sets: sets - 1, repRange: narrowed(run.R.get('rx.topBackoff').backoff, defaults?.repRange), load: null };
+  }
 }
 
 function switchToDouble(run, track, effect, reason) {
@@ -1773,10 +2885,15 @@ function switchToDouble(run, track, effect, reason) {
   track.rx.repRange = shownRange(track, track.rx.load, ctxForTrack(run, track), run.R);
   track.rx.target = effect.repRange[0];
   clampTarget(track);
-  for (const { slot } of slotsWithSessions(run, track.trackId)) slot.scheme = 'double';
+  const schemePaths = [];
+  for (const { slot, index, sessionIndex } of activeSlots(run)) {
+    if (slot.trackId !== track.trackId) continue;
+    slot.scheme = 'double';
+    schemePaths.push(`/sessions/${sessionIndex}/slots/${index}/scheme`);
+  }
   resolveTrack(run, track);
   addItem(run, {
-    kind: 'METHOD_SWITCH', scope: trackScope(track), paths: [...trackPaths(track.trackId), `/tracks/${track.trackId}/base`, '/sessions'], from: { ...before, method: 'linear' },
+    kind: 'METHOD_SWITCH', scope: trackScope(track), paths: [...trackPaths(track.trackId), `/tracks/${track.trackId}/base`, ...schemePaths], from: { ...before, method: 'linear' },
     to: { ...rxView(track), method: 'double' }, reason, rule: 'progression.linear.switchToDouble', auto: false,
   });
 }
@@ -1876,16 +2993,26 @@ function setCounts(run, effect, reason) {
   run.plan.prescription.planState.lastVolumeChange = run.writeAt;
 }
 
-// An accepted MOVE, DROP_AND_REDISTRIBUTE, SHORTER_SESSIONS or FEWER_DAYS: the generator lays the plan out again with
-// the continuing exercises pinned and the candidate takes its recommended option that passes [PRO 2.12, 2.13].
+// An accepted option the generator built. RESTRUCTURE_SHORTER, RESTRUCTURE_FEWER_DAYS and RETURN_TO_LEVEL list the
+// generator's own options, so the chosen one is applied exactly: from this run's generator call, or from the same call
+// made again (the generator is deterministic) for a proposal opened in an earlier run, and never another in its place.
+// SKIP's MOVE and DROP_AND_REDISTRIBUTE are the engine's options, which the generator lays out again on the cumulative
+// candidate [PRO 2.12, 2.16 step 9]: the layout offered while it still passes, otherwise the recommended one.
 function generatorOption(run, p, chosen, reason) {
-  const result = callGenerator(run, 'restructure', {
-    plan: run.plan, profile: run.plan.profile, head: run.head, reason: p.kind, kind: p.kind, option: chosen.id, failing: [],
-    pinned: pinnedSlots(run), days: chosen.effect?.days ?? null, trackId: p.scope?.trackId ?? null, runAt: run.runAt, db: run.db,
-    rules: run.R, resolution: run.resolution, taxonomy: run.taxonomy,
-  });
-  const options = generatedOptions(result).filter((o) => o.validatorOk !== false);
-  const picked = options.find((o) => o.id === result?.recommended) ?? options[0];
+  const want = typeof chosen.effect?.generatorOption === 'string' ? chosen.effect.generatorOption : chosen.id;
+  let picked;
+  if (p.kind === 'SKIP') {
+    picked = skipLayout(callRestructure(run, { kind: 'SKIP', option: chosen.id, trackId: p.scope?.trackId }), want);
+  } else {
+    let list = run.generated.get(p.proposalId) ?? null;
+    if (!arrayOf(list).some((o) => o.id === want)) {
+      list = callRestructure(run, {
+        kind: p.kind, trackId: p.scope?.trackId, days: p.reason?.params?.days,
+        profile: p.kind === 'RETURN_TO_LEVEL' ? run.plan.profile : undefined,
+      }).options;
+    }
+    picked = arrayOf(list).find((o) => o.id === want && o.validatorOk !== false) ?? null;
+  }
   if (!picked) {
     run.suggestions.push({ code: 'OPTION_BLOCKED', params: { proposalId: p.proposalId, option: chosen.id, blockedBy: 'NO_FITTING_RESTRUCTURE' } });
     return;
@@ -1897,46 +3024,118 @@ function generatorOption(run, p, chosen, reason) {
 // Step 10: the re-fit [PRO 2.22] step 4, only when the profile or an input changed since the head was validated
 
 function refit(run) {
-  if (!run.profileChanged && !run.inputsChanged) return;
-  const R = run.R;
-  const reasonCode = run.profileChanged ? 'PROFILE_CHANGE' : 'INPUT_CHANGE';
-  const reasonParams = run.profileChanged ? { fields: run.changedFields } : { rules: R.version, database: run.db.version ?? null };
-  const changedTracks = new Map();
-  const slotPaths = new Map();
-  const done = new Set();
+  if (!refitDue(run)) return;
+  const snapshot = slotSnapshot(run);
+  const trackBefore = new Map();
   const grids = gridInputsChanged(run);
-  for (const { slot, index, sessionIndex } of activeSlots(run)) {
-    if (!slot.managed || !slot.entryId || run.adoptedSlots.has(slot.key) || run.swappedSlots.has(slot.key)) continue;
+  for (const { slot } of activeSlots(run)) {
+    if (!refittable(run, slot)) continue;
     const entry = run.entries.get(slot.entryId);
     const track = run.plan.prescription.tracks[slot.trackId];
     if (!entry || !track || track.state === 'RETIRED') continue;
-    const before = canonicalJson(slotView(slot));
     const oldExtra = slot.extraRir ?? 0;
     const { cautionIds, extraRir } = cautionsFor(run, entry);
     slot.cautionIds = cautionIds;
     slot.extraRir = extraRir;
-    if (slot.restSource === 'plan' && slot.supersetGroup === null) slot.restSeconds = straightRest(run, entry, track, slot.restSeconds);
-    if (canonicalJson(slotView(slot)) !== before) {
-      slotPaths.set(slot.key, `/sessions/${sessionIndex}/slots/${index}`);
-      if (!changedTracks.has(track.trackId)) changedTracks.set(track.trackId, rxView(track));
-    }
-    if (done.has(track.trackId)) continue;
-    done.add(track.trackId);
-    const view = rxView(track);
-    const was = canonicalJson({ rx: track.rx, base: track.base, grid: track.grid });
+    if (slot.restSource === 'plan' && !inPair(slot)) slot.restSeconds = straightRest(run, entry, track, slot.restSeconds);
+    if (trackBefore.has(track.trackId)) continue;
+    trackBefore.set(track.trackId, { view: rxView(track), json: trackJson(track) });
     refitTrack(run, track, entry, extraRir, oldExtra, grids);
-    if (canonicalJson({ rx: track.rx, base: track.base, grid: track.grid }) !== was && !changedTracks.has(track.trackId)) changedTracks.set(track.trackId, view);
   }
-  refitSupersets(run, slotPaths, changedTracks);
-  for (const [trackId, before] of changedTracks) {
+  refitSupersets(run);
+  if (run.refitMode === 'rollback') keepRestoredRests(run);
+  addRefitItems(run, refitReason(run), snapshot, trackBefore);
+}
+
+// [PRO 2.22] step 4's gate: the head's stamp no longer matches the candidate's profile and the current inputs
+// (`stampMatches`, DESIGN.md 4.12; the target version's stamp at a rollback, [PRO 2.19] step 4).
+function refitDue(run) {
+  return !stampHolds(run, run.plan.profile);
+}
+
+function refittable(run, slot) {
+  return slot.managed === true && typeof slot.entryId === 'string' && !run.adoptedSlots.has(slot.key) && !run.swappedSlots.has(slot.key);
+}
+
+function refitReason(run) {
+  if (run.profileChanged) return { code: 'PROFILE_CHANGE', params: { fields: run.changedFields } };
+  return { code: 'INPUT_CHANGE', params: { rules: run.R.version, database: run.db.version ?? null } };
+}
+
+function trackJson(track) {
+  return canonicalJson({ rx: track.rx, base: track.base, grid: track.grid });
+}
+
+// The slot fields the re-fit may change [PRO 2.22] step 4, recorded per slot object before it runs.
+function slotSnapshot(run) {
+  const out = new Map();
+  for (const { slot, index, sessionIndex } of activeSlots(run)) out.set(slot, { path: `/sessions/${sessionIndex}/slots/${index}`, view: slotView(slot) });
+  return out;
+}
+
+// One REFIT item per changed track, in the order its first slot appears: `paths` cover `/tracks/<id>/rx`, `base` and
+// `grid` and each changed slot field of its slots (`/sessions/<i>/slots/<j>/cautionIds`, `extraRir`, `restSeconds`,
+// `restSource`, `supersetGroup`, `supersetSource`).
+function addRefitItems(run, reason, snapshot, trackBefore, rule = 'progression.refit', auto = true) {
+  const fieldPaths = new Map();
+  for (const [slot, { path, view }] of snapshot) {
+    const now = slotView(slot);
+    const changed = SLOT_REFIT_FIELDS.filter((f) => canonicalJson(view[f]) !== canonicalJson(now[f]));
+    if (changed.length === 0) continue;
+    if (!fieldPaths.has(slot.trackId)) fieldPaths.set(slot.trackId, []);
+    fieldPaths.get(slot.trackId).push(...changed.map((f) => `${path}/${f}`));
+  }
+  const touched = new Set(fieldPaths.keys());
+  for (const [trackId, before] of trackBefore) {
     const track = run.plan.prescription.tracks[trackId];
-    const paths = [...trackPaths(trackId), `/tracks/${trackId}/base`, `/tracks/${trackId}/grid`];
-    for (const { slot } of slotsWithSessions(run, trackId)) if (slotPaths.has(slot.key)) paths.push(slotPaths.get(slot.key));
+    if (track && trackJson(track) !== before.json) touched.add(trackId);
+  }
+  const position = new Map();
+  activeSlots(run).forEach(({ slot }, i) => { if (!position.has(slot.trackId)) position.set(slot.trackId, i); });
+  const order = [...touched].sort((a, b) => (position.get(a) ?? Infinity) - (position.get(b) ?? Infinity) || cmp(a, b));
+  for (const trackId of order) {
+    const track = run.plan.prescription.tracks[trackId];
+    if (!track) continue;
+    const paths = [...trackPaths(trackId), `/tracks/${trackId}/base`, `/tracks/${trackId}/grid`, ...(fieldPaths.get(trackId) ?? [])];
     addItem(run, {
-      kind: 'REFIT', scope: trackScope(track), paths: [...new Set(paths)], from: before, to: rxView(track),
-      reason: { code: reasonCode, params: reasonParams }, rule: 'progression.refit', auto: true,
+      kind: 'REFIT', scope: trackScope(track), paths: [...new Set(paths)], from: trackBefore.get(trackId)?.view ?? rxView(track), to: rxView(track),
+      reason, rule, auto,
     });
   }
+}
+
+// [PRO 2.19] step 4: after the split rule, a restored rest the user set that the current `rest.ranges` reject keeps
+// its value with an accepted REST_OUTSIDE_RANGE for its slot, which the rollback records (it takes no answers).
+function keepRestoredRests(run) {
+  const kept = [];
+  for (const { session, slot } of activeSlots(run)) {
+    if (slot.managed !== true || slot.restSource !== 'user' || inPair(slot) || typeof slot.entryId !== 'string') continue;
+    const track = run.plan.prescription.tracks[slot.trackId];
+    const range = track ? restRange(run, run.entries.get(slot.entryId) ?? null, track) : null;
+    if (range === null || (slot.restSeconds >= range[0] && slot.restSeconds <= range[1])) continue;
+    const scope = { session: session.key, slot: slot.key };
+    if (!accepted(run.plan.profile, 'REST_OUTSIDE_RANGE', scope)) kept.push(scope);
+  }
+  if (kept.length === 0) return;
+  recordDecisions(run, kept.map((scope) => ({ code: 'REST_OUTSIDE_RANGE', scope })), { code: 'ROLLBACK_REST_KEPT', params: { slots: kept.map((s) => s.slot) } }, 'progression.rollback.restKept');
+}
+
+// Accepted decisions (DESIGN.md section 9) recorded in the candidate's profile, each replacing an earlier one of the
+// same code and scope, with one PROFILE_UPDATE item.
+function recordDecisions(run, list, reason, rule, fields = ['acceptedDecisions']) {
+  if (list.length === 0 && fields.length === 1) return;
+  if (!Number.isFinite(parseInstant(run.writeAt))) fail('INPUT_INVALID', 'Recording an accepted decision needs the instant of the run (runAt).');
+  const profile = run.plan.profile;
+  const same = (a, b) => a?.code === b.code && canonicalJson(a?.scope ?? {}) === canonicalJson(b.scope);
+  const unique = list.filter((d, i) => list.findIndex((x) => same(x, d)) === i);
+  profile.acceptedDecisions = [
+    ...arrayOf(profile.acceptedDecisions).filter((d) => !unique.some((x) => same(d, x))),
+    ...unique.map((d) => ({ code: d.code, scope: d.scope, choice: 'keep', ...(Number.isFinite(d.value) ? { value: d.value } : {}), at: isoDay(dayOf(run.writeAt)) })),
+  ];
+  addItem(run, {
+    kind: 'PROFILE_UPDATE', scope: { fields }, paths: [], from: null, to: null,
+    reason: { code: reason.code, params: { decisions: [...new Set(unique.map((d) => d.code))].sort(), ...(reason.params ?? {}) } }, rule, auto: false,
+  });
 }
 
 // One continuing track brought to what the generator would give it under the run's profile and inputs [PRO 2.22]
@@ -1978,11 +3177,11 @@ function refitTrack(run, track, entry, extraRir, oldExtra, grids) {
 }
 
 // [GEN 2.7] the effort the generator gives a slot of the track's method and category under the run's profile: the
-// rules file's RIR for them (linear, top set, carry; double by the pattern's kind: compound, isolation or
-// failure-low-risk isolation for non-beginners without a health flag or the reason `minor`, trunk), narrowed by the
-// entry's per-goal default, then the conservative, injury and health additions, the heavy-compound minimum and the cap
-// at both ends (structure.mjs `prescribeSlot`). Null for a double or duration track whose pattern kind is unknown
-// (no taxonomy), which `constrainedEffort` covers.
+// rules file's RIR for them (linear, top set; double by the pattern's kind: compound, isolation or failure-low-risk
+// isolation for non-beginners without a health flag or the reason `minor`, trunk), narrowed by the entry's per-goal
+// default, then the conservative, injury and health additions, the heavy-compound minimum and the cap at both ends
+// (structure.mjs `prescribeSlot`); a carry's stored effort is the generator's own `carryTrackEffort`. Null for a double
+// or duration track whose pattern kind is unknown (no taxonomy), which `constrainedEffort` covers.
 function generatorEffort(run, track, entry, extraRir, defaultKind = null) {
   const R = run.R;
   const profile = run.plan.profile;
@@ -1991,6 +3190,10 @@ function generatorEffort(run, track, entry, extraRir, defaultKind = null) {
   const comp = R.get('rx.doubleCompound');
   let rir;
   let strengthMain = false;
+  if (track.method === 'carry') {
+    const [lo, hi] = carryTrackEffort({ R, beginner, conservative: profile.conservative?.value === true, healthLimited: limited }, entry, extraRir);
+    return { rirMin: lo, rirMax: hi };
+  }
   if (track.method === 'linear') {
     const lin = R.get('rx.linear');
     rir = lin.rir;
@@ -1998,8 +3201,6 @@ function generatorEffort(run, track, entry, extraRir, defaultKind = null) {
   } else if (track.method === 'top_backoff') {
     rir = R.get('rx.topBackoff').topRir;
     strengthMain = true;
-  } else if (track.method === 'carry') {
-    rir = beginner ? comp.rirBeginner : comp.rirOther;
   } else {
     const kind = taxonomyPattern(run, entry.movementPattern)?.kind ?? defaultKind;
     if (kind === null) return null;
@@ -2092,136 +3293,140 @@ function loadClassOfEntry(run, entry) {
 
 // A plan rest of a straight set in its class's `rest.ranges` on Hevy's grid (C16); unchanged when the class is unknown.
 function straightRest(run, entry, track, rest) {
-  const range = run.R.get('rest.ranges')?.[restClassOf(run, entry, track)];
-  if (!Array.isArray(range)) return rest;
+  const range = restRange(run, entry, track);
+  if (range === null) return rest;
   const snapped = snapRest(Math.min(Math.max(rest, range[0]), range[1]), run.R);
   return Math.min(Math.max(snapped, range[0]), range[1]);
+}
+
+function restRange(run, entry, track) {
+  const cls = restClassOf(run, entry, track);
+  const range = cls === null ? null : run.R.get('rest.ranges')?.[cls];
+  return Array.isArray(range) ? range : null;
 }
 
 // The default straight-set rest of the slot's category [GEN 2.7] (the table's default column), snapped to Hevy's grid
 // and inside its class's range; the entry's per-goal rest when the category is unknown.
 function defaultRest(run, entry, track) {
   const R = run.R;
-  const kind = taxonomyPattern(run, entry.movementPattern)?.kind ?? null;
+  const kind = taxonomyPattern(run, entry?.movementPattern)?.kind ?? null;
   let rest = null;
   if (track.method === 'linear') {
     const lin = R.get('rx.linear');
-    rest = (arrayOf(track.base?.repRange)[0] === lin.repsStrength ? lin.restSec.reps5 : lin.restSec.other)[0];
+    rest = (linearStrength(run, track) ? lin.restSec.reps5 : lin.restSec.other)[0];
   } else if (track.method === 'top_backoff') rest = R.get('rx.topBackoff').restSec[0];
   else if (track.method === 'carry' || kind === 'carry') rest = R.get('rx.doubleIsolation').restSec[0];
-  else if (kind === 'trunk') rest = R.get('rx.trunk').restSec[0];
+  else if (kind === 'trunk' || (kind === null && track.method === 'duration')) rest = R.get('rx.trunk').restSec[0];
   else if (kind === 'isolation') {
-    const small = repClassOf(run, entry) === 'smallIsolation' && strings(entry.muscles?.primary).some((m) => SMALL_PRIMARIES.has(m));
+    const small = repClassOf(run, entry) === 'smallIsolation' && strings(entry?.muscles?.primary).some((m) => SMALL_PRIMARIES.has(m));
     rest = (small ? R.get('rx.doubleSmall') : R.get('rx.doubleIsolation')).restSec[0];
   } else if (kind !== null) rest = R.get('rx.doubleCompound').restSec[0];
-  if (rest === null) rest = entry.coaching?.defaults?.hypertrophy?.restSec ?? R.get('rx.doubleCompound').restSec[0];
+  if (rest === null) rest = entry?.coaching?.defaults?.hypertrophy?.restSec ?? R.get('rx.doubleCompound').restSec[0];
   return straightRest(run, entry, track, snapRest(rest, R));
 }
 
-// [PRO 2.22] step 4 for supersets (C16, C17): an engine-made pair that C17 no longer allows (supersets declined in the
-// profile, a pair the user forbade, members that now compete or share a stressed joint region) is split into straight
-// sets by the split rule: every member but the last takes its class's plan rest (`restSource` plan, whoever set it),
-// the last keeps its round rest and source, then a plan rest is put in its class's range; a pair that stays gets C17's
-// rests on its plan rests (0 for the members before the last, at least `superset.minRoundRestSec` for the last).
-// Groups are numbered 0, 1, ... in order of appearance again. A pair the user made or kept (an accepted
-// SUPERSET_COMPETING or SUPERSET_DECLINED decision for its slots, `forcePair`, or a member adopted in this run) is the
-// validator's to ask about.
-function refitSupersets(run, slotPaths, changedTracks) {
+// [PRO 2.22] step 4 for supersets (C16, C17). A pair the plan formed (`supersetSource` plan) that C17 rejects under the
+// run's profile and inputs with no accepted decision for its slots (`pairRejections`), or that the profile forbids
+// (`overrides.forbidPair`), is split into straight sets by the split rule (`splitPair`); a pair the plan formed that
+// stays gets C17's rests on its plan rests (0 for the members before the last, at least `superset.minRoundRestSec` for
+// the last). A pair the user formed in the app (`supersetSource` user) or one with a member adopted in this run is never
+// split or changed here, its rests included (the validator asks about it), except at a rollback, which takes no
+// answers and splits every restored pair C17 rejects [PRO 2.19] step 4. Groups are numbered 0, 1, ... in order of
+// appearance again.
+function refitSupersets(run) {
   const profile = run.plan.profile;
   const minRound = run.R.get('superset.minRoundRestSec');
-  activeSessionsOf(run.plan).forEach((session) => {
-    const sessionIndex = run.plan.prescription.sessions.indexOf(session);
-    const groups = new Map();
-    session.slots.forEach((slot) => {
-      if (slot.supersetGroup === null || slot.supersetGroup === undefined) return;
-      if (!groups.has(slot.supersetGroup)) groups.set(slot.supersetGroup, []);
-      groups.get(slot.supersetGroup).push(slot);
-    });
-    const touched = new Set();
-    for (const members of groups.values()) {
-      if (members.length < 2 || members.some((m) => !m.managed)) continue;
-      const entries = members.map((m) => run.entries.get(m.entryId) ?? null);
-      if (userPair(run, session, members, entries)) continue;
-      const last = members.at(-1);
-      if (pairAllowed(run, profile, entries)) {
-        for (const m of members) {
-          if (m.restSource !== 'plan') continue;
-          const want = m === last ? Math.max(m.restSeconds, minRound) : 0;
-          if (m.restSeconds !== want) {
-            m.restSeconds = want;
-            touched.add(m);
-          }
-        }
+  const rollback = run.refitMode === 'rollback';
+  for (const session of activeSessionsOf(run.plan)) {
+    for (const members of supersetGroups(session).values()) {
+      if (members.some((m) => m.managed !== true)) continue;
+      const userFormed = members.some((m) => m.supersetSource === 'user');
+      if (!rollback && (userFormed || members.some((m) => run.adoptedSlots.has(m.key)))) continue;
+      const entries = members.map((m) => (typeof m.entryId === 'string' ? run.entries.get(m.entryId) ?? null : null));
+      const keep = members.length >= 2 && pairRejections(run, session, members, entries).length === 0 && !pairForbidden(profile, entries);
+      if (!keep) {
+        splitPair(run, members, entries);
         continue;
       }
-      members.forEach((m, i) => {
-        m.supersetGroup = null;
-        touched.add(m);
-        const entry = entries[i];
-        const track = run.plan.prescription.tracks[m.trackId];
-        if (!entry || !track) return;
-        if (m !== last) {
-          m.restSeconds = defaultRest(run, entry, track);
-          m.restSource = 'plan';
-        } else if (m.restSource === 'plan') {
-          m.restSeconds = straightRest(run, entry, track, m.restSeconds);
-        }
-      });
-    }
-    const order = [];
-    for (const slot of session.slots) if (slot.supersetGroup !== null && slot.supersetGroup !== undefined && !order.includes(slot.supersetGroup)) order.push(slot.supersetGroup);
-    for (const slot of session.slots) {
-      if (slot.supersetGroup === null || slot.supersetGroup === undefined) continue;
-      const n = order.indexOf(slot.supersetGroup);
-      if (n !== slot.supersetGroup) {
-        slot.supersetGroup = n;
-        touched.add(slot);
+      if (userFormed) continue;
+      const last = members.at(-1);
+      for (const m of members) {
+        if (m.restSource !== 'plan') continue;
+        m.restSeconds = m === last ? Math.max(m.restSeconds, minRound) : 0;
       }
     }
-    session.slots.forEach((slot, index) => {
-      if (!touched.has(slot)) return;
-      slotPaths.set(slot.key, `/sessions/${sessionIndex}/slots/${index}`);
-      const track = run.plan.prescription.tracks[slot.trackId];
-      if (track && !changedTracks.has(track.trackId)) changedTracks.set(track.trackId, rxView(track));
-    });
+    renumberSupersets(session);
+  }
+}
+
+function supersetGroups(session) {
+  const groups = new Map();
+  for (const slot of session.slots) {
+    if (!inPair(slot)) continue;
+    if (!groups.has(slot.supersetGroup)) groups.set(slot.supersetGroup, []);
+    groups.get(slot.supersetGroup).push(slot);
+  }
+  return groups;
+}
+
+function renumberSupersets(session) {
+  const order = [];
+  for (const slot of session.slots) if (inPair(slot) && !order.includes(slot.supersetGroup)) order.push(slot.supersetGroup);
+  for (const slot of session.slots) if (inPair(slot)) slot.supersetGroup = order.indexOf(slot.supersetGroup);
+}
+
+// The split rule (DESIGN.md 6c, [PRO 2.22] step 4): every member's rest served the pair (the first member's 0 s, the
+// last member's round rest), so each member gets the plan's straight-set rest for its class, its rest snapped into its
+// class's `rest.ranges` on `rest.grid`, with `restSource` and `supersetSource` plan, whoever set it.
+function splitPair(run, members, entries) {
+  members.forEach((m, i) => {
+    const track = run.plan.prescription.tracks[m.trackId];
+    m.supersetGroup = null;
+    m.supersetSource = 'plan';
+    if (track) m.restSeconds = restRange(run, entries[i], track) !== null ? straightRest(run, entries[i], track, m.restSeconds) : defaultRest(run, entries[i], track);
+    m.restSource = 'plan';
   });
 }
 
-// C17's tests for a pair (DESIGN.md section 9, R-06-030): supersets not declined, the pair not forbidden, no primary
-// muscle of one a primary or secondary muscle of another, and no joint region above `superset.maxSharedJointStress` in
-// two members.
-function pairAllowed(run, profile, entries) {
-  if (profile.supersets === 'no') return false;
-  if (entries.some((e) => e === null)) return true;
-  const ids = entries.map((e) => e.id);
-  const forbidden = arrayOf(profile.overrides?.forbidPair).some((pair) => Array.isArray(pair) && pair.every((id) => ids.includes(id)));
-  if (forbidden) return false;
-  const maxShared = run.R.get('superset.maxSharedJointStress');
+// C17's decision findings for a pair that no accepted decision for its `{session, slots}` relaxes (DESIGN.md section
+// 9, the validator's own tests through engine/plan/layout.mjs): SUPERSET_DECLINED with `supersets` "no";
+// SUPERSET_COMPETING when a primary muscle of one member is a primary or secondary muscle of another, a joint region is
+// above `superset.maxSharedJointStress` in both, or a member's anatomy is unknown; SUPERSET_HEAVY for the safety
+// conditions (a database-main entry of a class in `superset.excludedMainClasses`, a member above
+// `superset.maxFatigue`, a beginner's compound pair that `superset.beginnerCompoundPairs` does not allow).
+function pairRejections(run, session, members, entries) {
+  const profile = run.plan.profile;
+  const codes = new Set();
+  if (profile.supersets === 'no') codes.add('SUPERSET_DECLINED');
+  const G = { excludedMainClasses: strings(optionalRule(run.R, 'superset.excludedMainClasses')), R: run.R, beginner: profile.experience?.confirmed === 'beginner', ix: taxonomyIndex(run) };
+  const limit = run.R.get('superset.maxSharedJointStress');
   for (let i = 0; i < entries.length; i += 1) {
-    for (let j = 0; j < entries.length; j += 1) {
-      if (i === j) continue;
+    for (let j = i + 1; j < entries.length; j += 1) {
       const a = entries[i];
       const b = entries[j];
-      const trained = new Set([...strings(b.muscles?.primary), ...strings(b.muscles?.secondary)]);
-      if (strings(a.muscles?.primary).some((m) => trained.has(m))) return false;
-      if (i < j && Object.keys(a.joints ?? {}).some((r) => (a.joints[r] ?? 0) > maxShared && (b.joints?.[r] ?? 0) > maxShared)) return false;
+      if (a === null || b === null) {
+        codes.add('SUPERSET_COMPETING');
+        continue;
+      }
+      if (competing(a, b) || sharedJointStress(a, b, limit)) codes.add('SUPERSET_COMPETING');
+      if (heavyPair(G, a, b) !== null) codes.add('SUPERSET_HEAVY');
     }
   }
-  return true;
+  const scope = { session: session.key, slots: members.map((m) => m.key) };
+  return [...codes].filter((code) => !accepted(profile, code, scope)).sort();
 }
 
-function userPair(run, session, members, entries) {
-  const keys = members.map((m) => m.key);
-  const scope = { session: session.key, slots: keys };
-  if (accepted(run.plan.profile, 'SUPERSET_COMPETING', scope) || accepted(run.plan.profile, 'SUPERSET_DECLINED', scope)) return true;
+function pairForbidden(profile, entries) {
   const ids = entries.filter(Boolean).map((e) => e.id);
-  if (arrayOf(run.plan.profile.overrides?.forcePair).some((pair) => Array.isArray(pair) && pair.length > 0 && pair.every((id) => ids.includes(id)))) return true;
-  if (members.some((m) => run.adoptedSlots.has(m.key))) return true;
-  return arrayOf(run.rebased.adopted).some((a) => keys.includes(a?.scope?.slot ?? a?.scope?.slotKey));
+  return arrayOf(profile.overrides?.forbidPair).some((pair) => Array.isArray(pair) && pair.length > 0 && pair.every((id) => ids.includes(id)));
+}
+
+function inPair(slot) {
+  return slot.supersetGroup !== null && slot.supersetGroup !== undefined;
 }
 
 function slotView(slot) {
-  return { c: slot.cautionIds, e: slot.extraRir, r: slot.restSeconds, s: slot.restSource, g: slot.supersetGroup };
+  return Object.fromEntries(SLOT_REFIT_FIELDS.map((f) => [f, structuredClone(slot[f] ?? null)]));
 }
 
 // [PRO 2.22] step 4 for assisted work: more reserve means more assistance, so the drop runs on the effective load.
@@ -2232,20 +3437,12 @@ function assistedRaw(track, raw, k, rirOld, D, t) {
   return track.bodyweight - scaled;
 }
 
+// A slot's caution ids and extra reserve under the run's profile: the generator's own `injuryModification` (C2;
+// generator.md 2.2), so the caution order is the taxonomy's region order the generator writes.
 function cautionsFor(run, entry) {
-  const R = run.R;
-  const injuries = arrayOf(run.plan.profile.injuries);
-  const extra = R.get('effort.injuryExtraRir');
-  const cautionIds = [];
-  let extraRir = 0;
-  for (const injury of injuries) {
-    const stress = entry.joints?.[injury.region] ?? 0;
-    if (stress <= 0) continue;
-    const caution = arrayOf(entry.cautions).find((c) => c?.region === injury.region);
-    if (caution && (stress >= 2 || stress === 1) && !cautionIds.includes(caution.id)) cautionIds.push(caution.id);
-    if (stress >= extra.atStress) extraRir = extra.add;
-  }
-  return { cautionIds, extraRir };
+  const injuries = arrayOf(run.plan.profile.injuries).filter((i) => typeof i?.region === 'string');
+  const { modifications, extraRir } = injuryModification(entry, injuries, run.R, taxonomyIndex(run));
+  return { cautionIds: modifications, extraRir };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -2259,6 +3456,7 @@ function finish(run) {
     clampTarget(track);
     setBackoff(run, track);
   }
+  recordReturningBlock(run);
   syncStoredProposals(run);
   const shown = shownProposals(run);
   const easy = Object.values(p.overlays).some((o) => o.kind === 'EASY_WEEK' && o.scope === 'plan');
@@ -2283,7 +3481,9 @@ function finish(run) {
     || canonicalJson(run.plan.runtime.snoozes) !== canonicalJson(run.base.runtime?.snoozes ?? {})
     || canonicalJson(run.plan.runtime.questions) !== canonicalJson(run.base.runtime?.questions ?? {})
     || run.consumed > 0
-    || run.changelog.length > 0;
+    || run.changelog.length > 0
+    || run.requests.some((r) => r.kind === 'REFRESH_NOTES')
+    || pendingWrites(run.base).length > 0;
   if (!changed) {
     return { plan: structuredClone(run.base), changelog: [], proposals: shown, questions: run.questions, suggestions: run.suggestions, kind: 'none' };
   }
@@ -2435,7 +3635,7 @@ function swapSlot(run, session, slot, entry, reason, rule, auto) {
     p.tracks[trackId].slots = [...new Set([...strings(p.tracks[trackId].slots), newKey])];
   } else {
     trackId = nextTrackId(p, entry.hevy?.templateId ?? entry.id);
-    const unit = unitFor(profile, entry);
+    const unit = unitFor(run, entry);
     p.tracks[trackId] = createTrack({
       trackId, slots: [newKey], rx: rx.rx, start: startFor(run, entry, rx, newKey), grid: gridForEntry(run, entry, unit), entry, unit,
       method: rx.method, version: run.version, repClass: repClassOf(run, entry),
@@ -2458,6 +3658,7 @@ function swapSlot(run, session, slot, entry, reason, rule, auto) {
     warmups: [],
     restSeconds: inPair ? slot.restSeconds : (rx.restSeconds ?? slot.restSeconds),
     restSource: 'plan',
+    supersetSource: inPair ? (slot.supersetSource ?? 'plan') : 'plan',
     cautionIds,
     extraRir,
     alternatives: strings(slot.alternatives).filter((id) => id !== entry.id && id !== slot.entryId),
@@ -2465,29 +3666,120 @@ function swapSlot(run, session, slot, entry, reason, rule, auto) {
     clearedRegions: [],
   };
   const index = session.slots.indexOf(slot);
+  const si = p.sessions.indexOf(session);
+  const snapshot = new Map();
+  if (inPair) session.slots.forEach((s, j) => { if (s !== slot) snapshot.set(s, { path: `/sessions/${si}/slots/${j}`, view: slotView(s) }); });
+  const firsts = regionFirsts(run, session);
   session.slots[index] = newSlot;
   run.swappedSlots.add(newKey);
   if (oldTrack) retireIfUnused(run, oldTrack, slot.key);
+  const split = inPair ? settleSwappedPair(run, session, newSlot, slot) : null;
+  const ramps = settleWarmups(run, session, firsts).filter((s) => s !== newSlot).map((s) => `/sessions/${si}/slots/${session.slots.indexOf(s)}/warmups`);
   addItem(run, {
     kind: 'SWAP', scope: { session: session.key, slot: slot.key, newSlot: newKey, trackId },
-    paths: ['/sessions', `/tracks/${trackId}`, ...(oldTrack ? [`/tracks/${oldTrack.trackId}`] : [])],
+    paths: [`/sessions/${si}/slots/${index}`, ...ramps, `/tracks/${trackId}`, ...(oldTrack ? [`/tracks/${oldTrack.trackId}`] : [])],
     from: { entryId: slot.entryId, templateId: slot.templateId }, to: { entryId: entry.id, templateId: newSlot.templateId },
     reason, rule, auto,
   });
+  if (split !== null) addRefitItems(run, { code: 'SWAP_SPLIT', params: { slot: newKey, codes: split } }, snapshot, new Map(), 'progression.swap.split', true);
 }
 
+// DESIGN.md 6c: an exercise swapped in takes the replaced slot's pair and source. In a pair the plan formed (no member
+// the user formed in the app or adopted this run), C17 judges the pair again with its new member, as the re-fit would
+// ([PRO 2.22] step 4), also in a run that does not re-fit: a pair it now rejects, or that the profile forbids, splits
+// by the split rule, and a pair that stays gives the new member C17's plan rest (0 before the last member; on the last
+// the pair's round rest, at least `superset.minRoundRestSec`). In a pair the user formed, the new member keeps the
+// rest it took over and that rest's source; the validator asks about such a pair when C17 rejects it. Returns the C17
+// codes of a split (`[]` for a forbidden pair), else null.
+function settleSwappedPair(run, session, newSlot, oldSlot) {
+  const members = supersetGroups(session).get(newSlot.supersetGroup) ?? [];
+  if (members.some((m) => m.supersetSource === 'user' || run.adoptedSlots.has(m.key))) {
+    newSlot.restSource = oldSlot.restSource === 'user' ? 'user' : 'plan';
+    return null;
+  }
+  const entries = members.map((m) => (typeof m.entryId === 'string' ? run.entries.get(m.entryId) ?? null : null));
+  const codes = members.length < 2 ? ['SUPERSET_SINGLE'] : pairRejections(run, session, members, entries);
+  if (codes.length > 0 || pairForbidden(run.plan.profile, entries)) {
+    splitPair(run, members, entries);
+    renumberSupersets(session);
+    return codes;
+  }
+  const minRound = run.R.get('superset.minRoundRestSec');
+  newSlot.restSeconds = newSlot === members.at(-1) ? Math.max(oldSlot.restSeconds ?? 0, minRound) : 0;
+  newSlot.restSource = 'plan';
+  return null;
+}
+
+// A slot leaves its session (the slots after it move up) and the session's agreed count follows (C6), so the item
+// names the session's slot list and `agreedCount`.
 function dropSlot(run, session, slot, reason, rule, auto) {
   const p = run.plan.prescription;
   const index = session.slots.indexOf(slot);
   if (index < 0) return;
+  const firsts = regionFirsts(run, session);
   session.slots.splice(index, 1);
+  settleWarmups(run, session, firsts);
   session.agreedCount = Math.max(1, session.slots.filter((s) => s.managed).length);
   const track = p.tracks[slot.trackId];
   if (track) retireIfUnused(run, track, slot.key);
+  const si = p.sessions.indexOf(session);
   addItem(run, {
-    kind: 'RETIRED', scope: { session: session.key, slot: slot.key, trackId: slot.trackId }, paths: ['/sessions', `/tracks/${slot.trackId}`],
+    kind: 'RETIRED', scope: { session: session.key, slot: slot.key, trackId: slot.trackId },
+    paths: [`/sessions/${si}/slots`, `/sessions/${si}/agreedCount`, `/tracks/${slot.trackId}`],
     from: { entryId: slot.entryId }, to: null, reason, rule, auto,
   });
+}
+
+// DESIGN.md 8.5, [GEN 2.10] step 3: with warm-up sets wanted, ramp sets stand before the first compound of each
+// region (upper: push or pull side; lower: knee or hip side) in session order. The first managed compound of each
+// region, by region; empty without the taxonomy, which gives the pattern's kind and side.
+function regionFirsts(run, session) {
+  const out = new Map();
+  if (run.plan.profile?.warmupSets !== true || !isObject(run.taxonomy)) return out;
+  for (const slot of session.slots) {
+    if (slot.managed !== true || typeof slot.entryId !== 'string') continue;
+    const pattern = taxonomyPattern(run, run.entries.get(slot.entryId)?.movementPattern);
+    if (pattern?.kind !== 'compound') continue;
+    const region = UPPER_SIDES.has(pattern.side) ? 'upper' : LOWER_SIDES.has(pattern.side) ? 'lower' : null;
+    if (region !== null && !out.has(region)) out.set(region, slot);
+  }
+  return out;
+}
+
+// The ramp sets the generator gives a slot as its region's first compound (`warmup.ramp`): three before a strength
+// main lift (a heavyStrength track, C16's class rule, as the plan file records no lock), else two; none for a type
+// other than weight_reps and bodyweight_weighted.
+function rampFor(run, slot) {
+  if (!RAMP_TYPES.has(readSideType(run.entries.get(slot.entryId)?.hevy?.type ?? slot.templateType))) return [];
+  const track = run.plan.prescription.tracks[slot.trackId];
+  const ramp = run.R.get('warmup.ramp');
+  const scheme = isObject(track) && (track.method === 'top_backoff' || linearStrength(run, track)) ? ramp.strengthMain : ramp.default;
+  return scheme.map(([reps, loadPct]) => ({ reps, loadPct }));
+}
+
+// After an engine swap or drop changed a session (`firsts`, `regionFirsts` before it): a region whose first compound
+// changed has its ramp sets on its new first compound, unless that is an exercise the user swapped in or added in the
+// app this run or already carries ramp sets, and the earlier first, when still in the session, gives up the ramp sets
+// the rule gave it (a ramp the user edited stays). Returns the slots whose ramp sets changed.
+function settleWarmups(run, session, firsts) {
+  if (run.plan.profile?.warmupSets !== true || !isObject(run.taxonomy)) return [];
+  const now = regionFirsts(run, session);
+  const changed = [];
+  for (const region of ['upper', 'lower']) {
+    const was = firsts.get(region) ?? null;
+    const next = now.get(region) ?? null;
+    if (was === next) continue;
+    if (was !== null && session.slots.includes(was) && arrayOf(was.warmups).length > 0 && canonicalJson(was.warmups) === canonicalJson(rampFor(run, was))) {
+      was.warmups = [];
+      changed.push(was);
+    }
+    if (next === null || run.adoptedSlots.has(next.key) || arrayOf(next.warmups).length > 0) continue;
+    const ramp = rampFor(run, next);
+    if (ramp.length === 0) continue;
+    next.warmups = ramp;
+    changed.push(next);
+  }
+  return changed;
 }
 
 function retireIfUnused(run, track, slotKey) {
@@ -2503,8 +3795,8 @@ function retireIfUnused(run, track, slotKey) {
 // generator's whole input): the method shared with the generator; the rules file's range for the method and category
 // (linear `[R, R]`, the top set and its back-off, compound, isolation, small isolation, trunk, duration, carry),
 // narrowed by the entry's per-goal default and kept inside C18; the effort of `generatorEffort`; the category's default
-// rest on Hevy's grid inside its class's range; and the replaced track's working sets, a top set's back-off sets
-// included and converted between methods by that total (the slot's volume stays).
+// rest on Hevy's grid inside its class's range; and the replaced track's working sets, so the slot's volume stays. A
+// top set is stored as the generator stores it: `rx.sets` every working set, `rx.backoff.sets` = `rx.sets` − 1.
 function prescribeSwapIn(run, entry, oldTrack) {
   const R = run.R;
   const profile = run.plan.profile;
@@ -2526,17 +3818,16 @@ function prescribeSwapIn(run, entry, oldTrack) {
     rx.repRange = [linearReps, linearReps];
   } else if (method === 'top_backoff') {
     const tb = R.get('rx.topBackoff');
-    rx.sets = 1;
     rx.repRange = narrowed(tb.top, defaults?.repRange);
     rx.topSet = { repRange: [...rx.repRange], target: rx.repRange[0] };
-    rx.backoff = { sets: Math.max(1, total - 1), repRange: narrowed(tb.backoff, defaults?.repRange), load: null };
+    rx.backoff = total > 1 ? { sets: total - 1, repRange: narrowed(tb.backoff, defaults?.repRange), load: null } : null;
   } else if (method === 'duration') {
     const trunk = R.get('rx.trunk');
     rx.durationSec = Math.min(entry.durationCapSec ?? trunk.seconds[0], trunk.seconds[0]);
   } else if (method === 'carry') {
     const carry = R.get('progression.carry');
-    if (type === 'weight_duration') rx.durationSec = Math.max(carry.durationStepSec, Math.floor((entry.durationCapSec ?? 60) / 2 / carry.durationStepSec) * carry.durationStepSec);
-    else rx.distanceM = Math.max(carry.distanceStepM, Math.floor((entry.distanceCapM ?? 40) / 2 / carry.distanceStepM) * carry.distanceStepM);
+    if (type === 'weight_duration') rx.durationSec = halfCap(entry.durationCapSec, carry.durationStepSec);
+    else rx.distanceM = halfCap(entry.distanceCapM, carry.distanceStepM);
   } else {
     let range = beginner ? R.get('rx.doubleCompound').beginner : R.get('rx.doubleCompound').other;
     if (kind === 'trunk') range = R.get('rx.trunk').reps;
@@ -2552,6 +3843,13 @@ function prescribeSwapIn(run, entry, oldTrack) {
   const shape = { method, base: { repRange: rx.repRange }, rx: { effort: { rirMin: 1, rirMax: 2 } } };
   rx.effort = generatorEffort(run, shape, entry, cautionsFor(run, entry).extraRir, 'compound');
   return { method, rx, restSeconds: defaultRest(run, entry, shape) };
+}
+
+// A carry's base distance or duration [GEN 2.7] as structure.mjs gives it: half the entry's cap rounded down to the
+// step, at least one step; one step without a cap.
+function halfCap(cap, step) {
+  if (!Number.isInteger(cap) || cap <= 0) return step;
+  return Math.max(step, Math.floor(cap / 2 / step) * step);
 }
 
 function startFor(run, entry, rx, key) {
@@ -2575,14 +3873,22 @@ function startFor(run, entry, rx, key) {
   return startingLoads(input, run.R)[0] ?? null;
 }
 
+// A new track's grid in its unit (DESIGN.md 4.7, [STR J3]): the equipment answer for its load class only when the
+// answer is in that unit, as `gridOfTrack` reads it, else the default grid.
 function gridForEntry(run, entry, unit) {
+  const loadClass = newTrackLoadClass(run, entry);
+  const answer = run.plan.profile?.equipment?.grids?.[loadClass];
+  return gridFor(loadClass, unit, isObject(answer) && answer.unit === unit ? { [loadClass]: answer } : null, run.R);
+}
+
+// [TAX T6] for a new track: the read-side type first, then the stated load class, then the class default, else the
+// class of Hevy's equipment.
+function newTrackLoadClass(run, entry) {
   const type = readSideType(entry.hevy?.type);
-  let loadClass = entry.equipment?.loadClass ?? null;
-  if (type === 'bodyweight_weighted') loadClass = 'added_load';
-  else if (type === 'bodyweight_assisted') loadClass = 'assistance';
-  else if (type === 'reps_only' || type === 'duration') loadClass = 'none';
-  if (loadClass === null) loadClass = taxonomyLoadClass(run, entry.equipment?.class) ?? loadClassOfHevyEquipment(entry.hevy?.snapshot?.equipment);
-  return gridFor(loadClass, unit, run.plan.profile?.equipment?.grids ?? null, run.R);
+  if (type === 'bodyweight_weighted') return 'added_load';
+  if (type === 'bodyweight_assisted') return 'assistance';
+  if (type === 'reps_only' || type === 'duration') return 'none';
+  return entry.equipment?.loadClass ?? taxonomyLoadClass(run, entry.equipment?.class) ?? loadClassOfHevyEquipment(entry.hevy?.snapshot?.equipment);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -2641,16 +3947,6 @@ function volumeLow(run, entry) {
   return position < run.R.get('progression.stallRanking').lowVolumePosition;
 }
 
-// [PRO 2.12] SKIP: DROP only while volume and balance still pass without the track (no check of C7, C8, C10, C11 or
-// C12 fails that does not already fail); otherwise DROP_AND_REDISTRIBUTE. Unknown without the taxonomy.
-function dropKeepsFloor(run, track) {
-  const now = volumeChecks(run, run.plan);
-  const after = volumeChecks(run, run.plan, { drop: new Set([track.trackId]) });
-  if (now === null || after === null) return false;
-  const had = new Set(now.map(failureKey));
-  return after.every((f) => had.has(failureKey(f)));
-}
-
 // Whether a muscle's weekly half-sets stay at or below its band ceiling after a set-count change [PRO 2.13] VOLUME_UP
 // ("only where weekly sets stay within the band"), an accepted VOLUME_ABOVE_CEILING notwithstanding.
 function withinCeiling(run, muscle, add) {
@@ -2658,17 +3954,6 @@ function withinCeiling(run, muscle, add) {
   const band = bandLimits(run, run.plan.profile, muscle);
   if (v === null || band === null || !Object.hasOwn(v.report.muscles, muscle)) return false;
   return halfSets(v.report, muscle) <= band.ceilingHalf * v.report.D;
-}
-
-// The checks of a set-count change on tracks (`add`: track id to a set delta per slot) that `volumeChecks` would add:
-// none when the change keeps every muscle within the checks it passes now [PRO 2.13] VOLUME_UP, the fewer-sets
-// alternative. Null without the taxonomy.
-function newVolumeFailures(run, add) {
-  const now = volumeChecks(run, run.plan);
-  const after = volumeChecks(run, run.plan, { add });
-  if (now === null || after === null) return null;
-  const had = new Set(now.map(failureKey));
-  return after.filter((f) => !had.has(failureKey(f)));
 }
 
 function setCountBlock(run, track, add) {
@@ -2694,7 +3979,7 @@ function timedSec(run, session, change = null) {
     exercises.push({
       setup: entry?.setup ?? 'medium',
       unilateral: entry?.unilateral === true,
-      workingSets: (top ? 1 + track.rx.backoff.sets : track.rx.sets) + extra,
+      workingSets: track.rx.sets + extra,
       warmupSets: arrayOf(slot.warmups).length,
       repRange: Array.isArray(track.base?.repRange) ? track.base.repRange : null,
       backoff: top ? { repRange: track.rx.backoff.repRange } : null,
@@ -2770,11 +4055,35 @@ function repClassOf(run, entry) {
   return small ? 'smallIsolation' : 'isolation';
 }
 
+// C16's one class rule, read from the plan file (DESIGN.md section 9, 6b): heavyStrength for a top_backoff track and a
+// linear track at `[R, R]` with R = `rx.linear.repsStrength`; isolation for a carry or duration track and for a pattern
+// kind isolation, trunk or carry; compound for every other track (a strengthMain slot on a double track included).
+// Null when the pattern cannot be read without the taxonomy.
 function restClassOf(run, entry, track) {
-  const pattern = taxonomyPattern(run, entry.movementPattern);
-  if (!pattern) return null;
-  if (track.method === 'top_backoff') return 'heavyStrength';
-  return pattern.kind === 'isolation' || pattern.kind === 'trunk' ? 'isolation' : 'compound';
+  if (track.method === 'top_backoff' || linearStrength(run, track)) return 'heavyStrength';
+  if (track.method === 'carry' || track.method === 'duration') return 'isolation';
+  if (!isObject(run.taxonomy)) return null;
+  const kind = taxonomyPattern(run, entry?.movementPattern)?.kind ?? null;
+  return kind === 'isolation' || kind === 'trunk' || kind === 'carry' ? 'isolation' : 'compound';
+}
+
+function linearStrength(run, track) {
+  if (track.method !== 'linear') return false;
+  const range = arrayOf(track.base?.repRange);
+  return range.length === 2 && range[0] === range[1] && range[0] === run.R.get('rx.linear').repsStrength;
+}
+
+function taxonomyIndex(run) {
+  if (run.ix === undefined) run.ix = indexTaxonomy(run.taxonomy);
+  return run.ix;
+}
+
+function optionalRule(R, key) {
+  try {
+    return R.get(key);
+  } catch {
+    return undefined;
+  }
 }
 
 function lowerBodyOf(run, entry) {
@@ -2942,10 +4251,13 @@ function nextSlotKey(session) {
   return `${session.key}${max + 1}`;
 }
 
-function unitFor(profile, entry) {
-  const own = profile.units?.perEntry?.[entry.id];
-  if (own === 'kg' || own === 'lb') return own;
-  return profile.units?.weight === 'lb' ? 'lb' : 'kg';
+// [STR J2] (DESIGN.md 8.4), as assemble.mjs and the validator's C15 read it: the unit of the equipment answer for the
+// entry's load class, else the entry's history vote (`units.perEntry`), else the account's.
+function unitFor(run, entry) {
+  const profile = run.plan.profile;
+  const loadClass = newTrackLoadClass(run, entry);
+  const answer = loadClass === 'none' ? null : profile?.equipment?.grids?.[loadClass];
+  return [answer?.unit, profile?.units?.perEntry?.[entry.id], profile?.units?.weight].find((u) => u === 'kg' || u === 'lb') ?? 'kg';
 }
 
 function bodyweightC(profile, unit, R) {

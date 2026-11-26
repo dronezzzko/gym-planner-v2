@@ -6,11 +6,18 @@
 //
 // Readings of points the design leaves open (listed in the package's test report):
 // - The result is the Candidate of DESIGN.md 4.15 ({plan, changelog, ...}); its plan carries the whole next plan file.
-// - 2.19 step 4 (the re-fit and the validator, which need the rules, the database and the profile's inputs) is not
-//   this function's: buildRollbackCandidate takes no rules, so it is not tested here.
+// - 2.19 step 4 (the re-fit, the note step and the validator) is `rollback-preview`'s, not this function's (DESIGN.md
+//   4.14 buildRollbackCandidate), so it is not tested here.
 // - "Counters reset" is checked on the streak and no-progress counters; `resets`, `calibrationRuns`, `loadDowns` and
 //   `blockBest` are left open.
 // - Under a re-entry ceiling only the load is fixed (the lower of the two); the rep target is left open.
+// - `heavier` (DESIGN.md 4.14) lists the ids of the tracks in both versions whose restored load is harder than the
+//   head's: heavier, or for an assisted exercise less assistance ([PRO] 2.10, [SYN] 7 item 6); its order is not fixed.
+// - Under a carried pain hold the load never rises ([PRO] section 7 property 6): a heavier target load gives the
+//   head's load.
+// - For an assisted exercise, whose load is the assistance, "the lower of the target's and the head's" load under a
+//   re-entry ceiling ([PRO] 2.19 step 2) and "never rises" under a pain hold (2.3) compare effective loads, as 2.2 says
+//   "harder" and "easier" always do: more assistance is the lower, easier load (S415-RR-06).
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -365,5 +372,171 @@ describe('buildRollbackCandidate: purity', () => {
     assert.deepEqual(first, second);
     assert.deepEqual(head, RB.head);
     assert.deepEqual(target, RB.target);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Restored loads harder than the head's ([PRO] 2.19 step 6; DESIGN.md 4.14 `heavier`).
+
+describe("buildRollbackCandidate: heavier lists the restored loads harder than the head's ([PRO] 2.19 step 6, DESIGN.md 4.14)", () => {
+  const heavierOf = (head, target, opts) => [...rollback(head, target, opts).heavier].sort();
+
+  test('E17 v7 -> v5: the bench goes back from 62.5 kg to 60 kg, nothing is heavier', () => {
+    assert.deepEqual(heavierOf(E17.v7, E17.v5, { scope: 'all' }), []);
+  });
+
+  test('the safety carry-over, scope all: squat 100 -> 105 kg and RDL 85 -> 90 kg; not the bench (ceiling kept), the press (held), the pulldown (lighter) or the leg press (no head load)', () => {
+    assert.deepEqual(heavierOf(RB.head, RB.target, { scope: 'all' }), [RDL, SQUAT].sort());
+  });
+
+  test("scope structure keeps the head's loads, so nothing is heavier; scope loads restores the same two; --track only that one", () => {
+    assert.deepEqual(heavierOf(RB.head, RB.target, { scope: 'structure' }), []);
+    assert.deepEqual(heavierOf(RB.head, RB.target, { scope: 'loads' }), [RDL, SQUAT].sort());
+    assert.deepEqual(heavierOf(RB.head, RB.target, { scope: 'loads', trackId: SQUAT }), [SQUAT]);
+    assert.deepEqual(heavierOf(RB.head, RB.target, { scope: 'loads', trackId: PULL }), []);
+  });
+
+  /** The pulldown as an assisted exercise in both versions: its load is the assistance. */
+  function assisted(head, target, { headLoad, targetLoad }) {
+    const pair = [clone(head), clone(target)];
+    for (const [plan, load] of [[pair[0], headLoad], [pair[1], targetLoad]]) {
+      const track = plan.prescription.tracks[PULL];
+      track.templateType = 'bodyweight_assisted';
+      track.rx.load = load;
+      for (const s of plan.prescription.sessions) for (const slot of s.slots) if (slot.trackId === PULL) slot.templateType = 'bodyweight_assisted';
+      seal(plan);
+    }
+    return pair;
+  }
+
+  test('an assisted exercise restored with less assistance is harder, so it is listed; more assistance is not (S415-R03)', () => {
+    const [lessHead, lessTarget] = assisted(RB.head, RB.target, { headLoad: 3000, targetLoad: 2000 });
+    assert.ok(heavierOf(lessHead, lessTarget, { scope: 'all' }).includes(PULL), '30 kg of assistance in the head, 20 kg restored: harder');
+    const [moreHead, moreTarget] = assisted(RB.head, RB.target, { headLoad: 2000, targetLoad: 3000 });
+    assert.ok(!heavierOf(moreHead, moreTarget, { scope: 'all' }).includes(PULL), '20 kg of assistance in the head, 30 kg restored: easier');
+  });
+});
+
+describe('buildRollbackCandidate: a carried pain hold never raises the load ([PRO] 2.19 step 2, section 7 property 6; S415-R07)', () => {
+  function heavierTargetPress() {
+    const target = clone(RB.target);
+    target.prescription.tracks[PRESS].rx.load = 5500;
+    return seal(target);
+  }
+
+  for (const scope of ['all', 'loads']) {
+    test(`scope ${scope}: the press stays at the head's 50 kg under PAIN_HOLD, although the target held 55 kg`, () => {
+      const c = rollback(RB.head, heavierTargetPress(), { scope });
+      const p = c.plan.prescription;
+      assert.equal(p.tracks[PRESS].state, 'PAIN_HOLD');
+      assert.equal(p.tracks[PRESS].rx.load, 5000);
+      assert.ok(!c.heavier.includes(PRESS), 'so it is not heavier either');
+      assertNoSilentChange(RB.head, c);
+    });
+  }
+
+  test('a lighter target load under the hold is taken (it does not rise)', () => {
+    const target = clone(RB.target);
+    target.prescription.tracks[PRESS].rx.load = 4500;
+    seal(target);
+    const p = rollback(RB.head, target, { scope: 'all' }).plan.prescription;
+    assert.ok(p.tracks[PRESS].rx.load <= 5000);
+    assert.equal(p.tracks[PRESS].state, 'PAIN_HOLD');
+  });
+});
+
+describe('buildRollbackCandidate: an assisted exercise under a pain hold or a re-entry ceiling takes the load with more assistance ([PRO] 2.2, 2.3, 2.10, 2.19 step 2; S415-RR-06)', () => {
+  const HEAD_ASSISTANCE = 3000;
+  const CEILING = 2000;
+  const HOLDS = { ceiling: "the head's re-entry ceiling", pain: 'a carried pain hold' };
+
+  /**
+   * The pulldown as a bodyweight_assisted exercise in both versions, its load the assistance: 30 kg in the head and
+   * `targetLoad` in the target. The head holds it under `hold`: a re-entry ceiling (the 20 kg of assistance it was
+   * done with before the break, harder than the discounted 30 kg; 2.15) or the press's pain overlay, which then covers
+   * it too, in PAIN_HOLD.
+   */
+  function assistedUnder(hold, targetLoad) {
+    const head = clone(RB.head);
+    const target = clone(RB.target);
+    for (const [plan, load] of [[head, HEAD_ASSISTANCE], [target, targetLoad]]) {
+      const track = plan.prescription.tracks[PULL];
+      track.templateType = 'bodyweight_assisted';
+      track.rx.load = load;
+      for (const s of plan.prescription.sessions) for (const slot of s.slots) if (slot.trackId === PULL) slot.templateType = 'bodyweight_assisted';
+    }
+    const held = head.prescription.tracks[PULL];
+    if (hold === 'ceiling') {
+      Object.assign(held, { ceiling: CEILING, reentryAt: '2026-10-16T09:00:00Z' });
+    } else {
+      held.state = 'PAIN_HOLD';
+      head.prescription.overlays['ov-0004'].scope.tracks = [PULL, PRESS].sort();
+    }
+    return [seal(head), seal(target)];
+  }
+
+  function assertHold(hold, c) {
+    const p = c.plan.prescription;
+    if (hold === 'ceiling') {
+      assert.equal(p.tracks[PULL].ceiling, CEILING, "the head's ceiling is kept");
+    } else {
+      assert.equal(p.tracks[PULL].state, 'PAIN_HOLD', 'the pain hold is carried');
+      assert.ok(p.overlays['ov-0004'].scope.tracks.includes(PULL), 'with its overlay');
+    }
+  }
+
+  for (const hold of ['ceiling', 'pain']) {
+    for (const scope of ['all', 'loads']) {
+      test(`${HOLDS[hold]}, scope ${scope}: 20 kg of assistance restored is harder than the head's 30 kg, so the head's 30 kg stays`, () => {
+        const [head, target] = assistedUnder(hold, 2000);
+        const c = rollback(head, target, { scope });
+        assert.equal(c.plan.prescription.tracks[PULL].rx.load, HEAD_ASSISTANCE);
+        assertHold(hold, c);
+        assert.ok(!c.heavier.includes(PULL), 'nothing harder than the head is restored, so it is not flagged');
+        assertNoSilentChange(head, c);
+      });
+
+      test(`${HOLDS[hold]}, scope ${scope}: 40 kg of assistance restored is easier than the head's 30 kg, so it is taken`, () => {
+        const [head, target] = assistedUnder(hold, 4000);
+        const c = rollback(head, target, { scope });
+        assert.equal(c.plan.prescription.tracks[PULL].rx.load, 4000);
+        assertHold(hold, c);
+        assert.ok(!c.heavier.includes(PULL), 'more assistance is easier, so it is not flagged');
+        assertNoSilentChange(head, c);
+      });
+    }
+  }
+});
+
+describe("buildRollbackCandidate: rests come back with their source; --scope loads keeps the head's (6c restSource; [PRO] 2.19 steps 3 and 4, section 7 Rollback)", () => {
+  const restOf = (session, key) => {
+    const slot = session.slots.find((s) => s.key === key);
+    return [slot.restSeconds, slot.restSource];
+  };
+
+  test("a rest the user set in the target version comes back as theirs with all and structure; loads keeps the head's plan rest", () => {
+    const target = clone(RB.target);
+    const slot = target.prescription.sessions[0].slots[2];
+    slot.restSeconds = 90;
+    slot.restSource = 'user';
+    seal(target);
+    for (const scope of ['all', 'structure']) {
+      const c = rollback(RB.head, target, { scope });
+      assert.deepEqual(restOf(c.plan.prescription.sessions[0], 'A2'), [90, 'user'], `${scope}: 90 s, the user's`);
+      assertNoSilentChange(RB.head, c);
+    }
+    assert.deepEqual(restOf(rollback(RB.head, target, { scope: 'loads' }).plan.prescription.sessions[0], 'A2'), [120, 'plan']);
+  });
+
+  test("a rest the user set in the head stays with --scope loads, and all restores the target's plan rest", () => {
+    const head = clone(RB.head);
+    const slot = head.prescription.sessions[0].slots[2];
+    slot.restSeconds = 100;
+    slot.restSource = 'user';
+    seal(head);
+    assert.deepEqual(restOf(rollback(head, RB.target, { scope: 'loads' }).plan.prescription.sessions[0], 'A2'), [100, 'user']);
+    const c = rollback(head, RB.target, { scope: 'all' });
+    assert.deepEqual(restOf(c.plan.prescription.sessions[0], 'A2'), [120, 'plan']);
+    assertNoSilentChange(head, c);
   });
 });

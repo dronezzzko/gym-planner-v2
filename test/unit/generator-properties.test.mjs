@@ -1,5 +1,5 @@
 // Properties of generatePlan (generator.md 6.10, 6.16 and test list items 12, 26, 29, 34, 35, 37, 40, 41, 43, 44;
-// DESIGN.md 8.8, 8.9, 8.12, section 9): determinism and purity (repeated runs; shuffled database, catalog and rules
+// DESIGN.md 5.3, 8.8, 8.9, 8.12, section 9): determinism and purity (repeated runs; shuffled database, catalog and rules
 // key order; reordered equipment and preference lists), options that never add a decision when the cap grows,
 // decisions scoped exactly, the never-zero guard, conservative volume, and the balance steering and waiver runs of
 // 6.10. The 1,344-profile matrix of 6.16 (item 36) runs in full in generator-matrix-*.test.mjs, with the invariants of
@@ -30,6 +30,7 @@ import {
   makeDb,
   makeProfile,
   makeResolution,
+  minutes,
   oracleWeekly,
   paramOf,
   rulesShuffled,
@@ -215,6 +216,18 @@ describe('generator.md 6.10: balance steering and the waiver (test list item 12)
     assert.equal(plan.status, 'needsDecision');
   });
 
+  test('the same bodyweight run comes out in straight sets: decisions no time mode can change do not stop mode 0 from winning at once (2.9 step 5; DESIGN.md 16.4 #24 (a), (g))', () => {
+    // PATTERN_WAIVED and BALANCE_OUT_OF_TOLERANCE with no pool entry on the deficient side are left out of the mode
+    // score, so mode 0, which meets every floor, wins: §6 "supersets only when time is short". The push-up anchor
+    // trains chest in every session, so chest is not MUSCLE_NOT_SCHEDULED although no other chest candidate is left.
+    const { plan } = generate({ level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 45, equipment: { location: 'home_gym', items: [] } });
+    assert.equal(plan.budget.timeMode, 0);
+    for (const s of plan.sessions) for (const x of s.exercises) assert.equal(x.supersetGroup, null, `${s.key} ${x.entryId}`);
+    assert.equal(findingsOf(plan, 'SUPERSETS_USED').length, 0);
+    assert.deepEqual(findingsOf(plan, 'MUSCLE_NOT_SCHEDULED'), []);
+    assert.deepEqual([...weeklyOf(plan, 'chest').trainedIn].sort(), ['A', 'B', 'C']);
+  });
+
   test('severe knee aggravated by lunges, upper/lower 4 days: knee waived in B and D (trade-off, injury), quads excused, knee/hip waived', () => {
     const { plan } = generate({ level: 'intermediate', goals: ['mass'], days: 4, planType: 'balanced', cap: 60, injuries: [{ region: 'knee', severity: 'severe', tags: ['lunge'] }] });
     assert.deepEqual(plan.split.kinds, ['U', 'L', 'U', 'L']);
@@ -339,6 +352,98 @@ describe('conservative volume and lifestyle (DESIGN.md 8.12; test list item 43)'
   });
 });
 
+describe('high lower-body cardio caps class-normal leg muscles only, each with CARDIO_LIMITED (generator.md 2.1 step 3; test list item 43; DESIGN.md 8.1 change 84)', () => {
+  // Intermediate band 10-20, goal mass (anchor 0.5): a class-normal leg muscle's target 15 falls to the floor 10
+  // (volume.cardioLowerBodyPosition 0), and each such muscle carries the tradeoff CARDIO_LIMITED {muscle}.
+  const LEGS = ['quads', 'hamstrings', 'glutes', 'calves'];
+  const base = { level: 'intermediate', days: 3, planType: 'full_body', cap: 60, lifestyle: { cardio: 'high_lower_body' } };
+  const limited = (plan) => findingsOf(plan, 'CARDIO_LIMITED').map((f) => scopeOf(f).muscle).sort();
+  const targets = (plan) => Object.fromEntries(LEGS.map((m) => [m, [weeklyOf(plan, m).target, weeklyOf(plan, m).class]]));
+
+  test('mass: the four leg muscles at their floor, each CARDIO_LIMITED {muscle} (tradeoff); no finding without the cardio answer', () => {
+    const { plan } = generate({ ...base, goals: ['mass'] });
+    assert.deepEqual(limited(plan), ['calves', 'glutes', 'hamstrings', 'quads']);
+    for (const f of findingsOf(plan, 'CARDIO_LIMITED')) {
+      assert.equal(f.severity, 'tradeoff');
+      assert.deepEqual(Object.keys(scopeOf(f)), ['muscle']);
+    }
+    const plain = generate({ ...base, goals: ['mass'], lifestyle: {} }).plan;
+    assert.deepEqual(limited(plain), []);
+    for (const m of LEGS) assert.equal(weeklyOf(plain, m).target, 15, m);
+  });
+
+  test('strength only: the anchor is already 0, so the cap lowers no target and nothing is reported', () => {
+    const { plan } = generate({ ...base, goals: ['strength'] });
+    assert.deepEqual(limited(plan), []);
+    for (const m of LEGS) assert.equal(weeklyOf(plan, m).target, 10, m);
+  });
+
+  test('a glutes muscle focus keeps its focus position (target 20); the other leg muscles are maintenance, not normal, so nothing is capped or reported', () => {
+    const { plan } = generate({ ...base, goals: ['mass'], focus: { kind: 'muscle', muscles: ['glutes'], preferEmphasis: [] } });
+    assert.deepEqual(targets(plan), { quads: [10, 'maintenance'], hamstrings: [10, 'maintenance'], glutes: [20, 'focus'], calves: [10, 'maintenance'] });
+    assert.deepEqual(limited(plan), []);
+  });
+
+  test('a squat performance focus keeps the prime position of its primary (quads 17.5) and the assist position of its assistance muscle (glutes 15); only hamstrings and calves are capped', () => {
+    // squat_bb's database assistance list is empty in the Appendix A fixture; this copy lists glutes as its assistance
+    // muscle, so perfAssist (0.5) applies to it: max(0.5, 0.5) = 0.5 -> 15. Quads: max(0.5, perfPrime 0.75) -> 17.5.
+    const db = makeDb(FIXTURE_ENTRIES.map((e) => (e.id === 'squat_bb' ? { ...structuredClone(e), assistance: ['glutes'] } : e)));
+    const { plan } = generate({ ...base, goals: ['mass'], focus: { kind: 'performance', entryId: 'squat_bb' } }, { db });
+    assert.deepEqual(targets(plan), { quads: [17.5, 'focus'], hamstrings: [10, 'normal'], glutes: [15, 'assist'], calves: [10, 'normal'] });
+    assert.deepEqual(limited(plan), ['calves', 'hamstrings']);
+  });
+});
+
+describe('options are priced by one re-run each with the changed input (generator.md 2.12; DESIGN.md 5.3, C5)', () => {
+  /** The profile the user would hold after picking the option: its change's whole fields replace the stored ones. */
+  const picked = (profile, change) => {
+    const p = structuredClone(profile);
+    Object.assign(p, structuredClone(change));
+    return p;
+  };
+  const priced = (option, rerun) => [option.status, option.minutes];
+  const ran = (plan) => [plan.status, plan.sessions.map((s) => minutes(s.estimatedSec))];
+  const cases = [
+    ['persona 1', P1],
+    ['persona 1, agreed count 3', { ...P1, count: 3 }],
+    ['persona 1, supersets declined', { ...P1, supersets: 'no' }],
+    ['persona 2', P2],
+  ];
+
+  for (const [name, o] of cases) {
+    test(`${name}: every option's status and minutes are those of the plan its change produces`, () => {
+      const out = generate(o);
+      assert.ok((out.plan.options ?? []).length > 0, 'options are priced when the status is not ok');
+      for (const option of out.plan.options) {
+        const rerun = generate({ profile: picked(out.profile, option.change) }).plan;
+        assert.deepEqual(priced(option, rerun), ran(rerun), `${option.label}: ${JSON.stringify(option.change)}`);
+        assert.deepEqual([...option.decisions].sort(), [...rerun.validation.blocking].sort(), `${option.label}: decisions lists the re-run's blocking findings`);
+      }
+    });
+  }
+
+  test('with an accepted CAP_OVERRIDE, a cap option prices its own cap: its change drops the override, and the re-run of that change gives its numbers', () => {
+    // Persona 1 at 45 minutes with a recorded cap override of 50 (budget 2,820 s). C5: an option that sets sessionCapMin
+    // drops the CAP_OVERRIDE (5.3: the change holds the whole acceptedDecisions field without it), so each cap option is
+    // priced at the minutes it names, not at the override.
+    const override = { code: 'CAP_OVERRIDE', scope: {}, choice: 'accept', value: 50, at: '2026-11-24' };
+    const out = generate({ ...P1, acceptedDecisions: [override] });
+    assert.equal(out.plan.budget.budgetSec, (50 - 3) * 60);
+    const capOptions = (out.plan.options ?? []).filter((x) => typeof x.change?.sessionCapMin === 'number');
+    assert.ok(capOptions.length > 0, `cap options are offered; options were ${JSON.stringify((out.plan.options ?? []).map((x) => x.change))}`);
+    const budgets = new Set();
+    for (const option of capOptions) {
+      assert.ok(Array.isArray(option.change.acceptedDecisions), `${option.label}: the change carries acceptedDecisions without the override`);
+      assert.equal(option.change.acceptedDecisions.some((d) => d.code === 'CAP_OVERRIDE'), false, option.label);
+      const rerun = generate({ profile: picked(out.profile, option.change) }).plan;
+      assert.equal(rerun.budget.budgetSec, (option.change.sessionCapMin - Math.max(3, Math.ceil(0.05 * option.change.sessionCapMin))) * 60, `${option.label}: the re-run runs at the option's cap`);
+      assert.deepEqual(priced(option, rerun), ran(rerun), option.label);
+      budgets.add(rerun.budget.budgetSec);
+    }
+    assert.equal(budgets.size, new Set(capOptions.map((x) => x.change.sessionCapMin)).size, 'each cap is priced at its own budget');
+  });
+});
+
 describe('generator.md 6.1: targets per muscle (floor / target / ceiling in sets)', () => {
   const band = (o, m) => {
     const w = weeklyOf(generate({ days: 3, planType: 'full_body', cap: 90, ...o }).plan, m);
@@ -371,6 +476,8 @@ describe('generator.md 6.1: targets per muscle (floor / target / ceiling in sets
   test('intermediate, calves opted out: class excluded, never "at zero", no band finding', () => {
     const { plan } = generate({ level: 'intermediate', days: 3, planType: 'full_body', cap: 90, optOuts: ['calves'] });
     assert.equal(weeklyOf(plan, 'calves').class, 'excluded');
+    assert.deepEqual(['floor', 'target', 'ceiling'].map((k) => weeklyOf(plan, 'calves')[k]), [null, null, null], 'DESIGN.md 5.3: an excluded muscle has no band');
+    assert.deepEqual([weeklyOf(plan, 'front_delts').class, weeklyOf(plan, 'front_delts').floor, weeklyOf(plan, 'front_delts').ceiling], ['minor', null, null], 'a minor muscle no focus promotes: no band');
     for (const code of ['VOLUME_BELOW_FLOOR', 'VOLUME_BELOW_TARGET', 'VOLUME_ABOVE_CEILING', 'FREQUENCY_ONCE', 'COVERAGE_GAP', 'MUSCLE_ZERO']) {
       assert.equal(findingsWith(plan, code, { muscle: 'calves' }).length, 0, code);
     }

@@ -4,34 +4,20 @@
 // sections or from hand calculation, never from running the implementation. The profiles, the taxonomy subset and the
 // database entries are synthetic toy data (D-010); the English phrasebook is the package's own data/notes/en.json.
 //
-// Readings where the design leaves the shape open (each is also reported to the lead):
+// Readings where the design leaves a detail open:
 // - A phrasebook is the inbox form of 5.4, {schema: "phrasebook/1", lang, phrases: {<key>: text}}; a region's label is
 //   phrases["region.<id>"] (10.7). For English, personalMarkers gets no phrasebook (the parameter is optional).
 // - findPersonal returns the offending words; the tests check that the list is empty or not and that it names the
 //   offending word, case-insensitively.
-// - validatePhrasebook(pb, requests) has no rules parameter in 4.18, yet checks notes.forbiddenChars and
-//   notes.markupMarkers, and 10.4 and 10.7 make the personal-text check part of every validation "against the profile
-//   of that run", which 4.18's parameters do not carry either. The tests pass a context object {R, markers} as a third
-//   argument, `markers` being personalMarkers of the run's profile, mostly built with the phrasebook under validation.
-//   On a first build no validated phrasebook exists yet, so the markers may also come from the profile alone: the
+// - validatePhrasebook's ctx (4.18) is mostly {R, markers}, the markers built with the phrasebook under validation. On
+//   a first build no validated phrasebook exists yet, so the markers may also come from the profile alone: the
 //   `region.<id>` labels of the phrasebook under validation are marker phrases of their regions either way (10.7), as
-//   are those of every region the requests list (10.4: the `region.<id>` requests are the reported regions' labels,
-//   which only this check reads). Without the markers the check cannot run, so a call without them must fail closed
-//   (throw or report a problem), never pass the phrasebook unchecked.
-// - A PhraseRequest carries `concerns`, the regions its source concerns (10.7; the word findPersonal's `as` uses),
-//   since validatePhrasebook has no database to derive them. Its `maxLength` for entry text is the 6a limit V8's
-//   worst case rests on (setup 38, cue 28, caution text 36) and for a swap target's display name the 41 characters of
-//   the longest built-in Hevy title (10.2); for templates the design sets no number, so only maxLength >= its English
-//   length is checked.
-// - Problems are {code, key}: PHRASE_PERSONAL is the design's code; the other codes are those the module documents
-//   (section 4: "A module documents every code it throws"), each for one fault of 10.4's list or of the 5.4 inbox
-//   shape (schemas/phrasebook.schema.json); a fault of the whole phrasebook has key null. A key the plan does not ask
-//   for is refused: it was never checked against what its source concerns (10.4: the skill translates the listed keys).
-// - Input the check cannot work on throws the module's documented TypeError.
-// - renderRoutineNote decides "Plan v{N}." from the current profile's markers: the tests pass `markers` (and the
-//   profile and taxonomy) in its context, since 4.18's context lists no field for it.
+//   are those of every region the requests list (10.4: the `region.<id>` requests are the reported regions' labels).
+// - Problems are {code, key, message}; a fault of the whole phrasebook has key null.
 // - The label phrases that 10.4 lets a translation change are the requests whose English text is the label with its
-//   colon ("DO:" ... "STOP:").
+//   colon ("DO:" ... "STOP:"); the templates are the requests whose English text is a phrase of data/notes/en.json.
+// - "Every word of the database's English text" (10.7) includes the entries' note setup; "every word of the taxonomy"
+//   includes its movement-tag labels.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -264,6 +250,41 @@ describe('personalMarkers (DESIGN.md 10.7)', () => {
   });
 });
 
+describe('personalMarkers: the allow-list of the database\'s English text, data/notes/en.json and the taxonomy (DESIGN.md 4.18, 10.7)', () => {
+  // "Keep", "the", "and" and "for" are stop words; blades, pinched, feet and planted are words of the toy bench's setup
+  // ("Feet planted, shoulder blades pinched") and of no template or taxonomy label.
+  const profile = () => makeProfile({ anythingElse: 'Keep the blades pinched and the feet planted for the marathon' });
+
+  test('the database\'s text joins the allow-list only when the database is given: without it its words are free tokens, which only makes the check stricter', () => {
+    const without = personalMarkers(profile(), TAXONOMY);
+    for (const word of ['blades', 'pinched', 'feet', 'planted', 'marathon']) assert.ok(without.freeTokens.has(word), `without the database, ${word} is a free token`);
+    const withDb = personalMarkers(profile(), TAXONOMY, null, toyDb());
+    for (const word of ['blades', 'pinched', 'feet', 'planted']) assert.ok(!withDb.freeTokens.has(word), `${word} is database text`);
+    assert.ok(withDb.freeTokens.has('marathon'), 'a word the database does not use stays a free token');
+  });
+
+  test('a plan name of database words passes with the database and is personal without it; a free-text word is refused either way', () => {
+    assert.ok(names(findPersonal('Pinched Blades 3x', personalMarkers(profile(), TAXONOMY), { name: true }), 'pinched'));
+    assert.deepEqual(findPersonal('Pinched Blades 3x', personalMarkers(profile(), TAXONOMY, null, toyDb()), { name: true }), []);
+    assert.ok(names(findPersonal('Marathon Prep', personalMarkers(profile(), TAXONOMY, null, toyDb()), { name: true }), 'marathon'));
+  });
+
+  test('allow-listed words never exempt a marker phrase: with a shoulder report "Shoulder Blades Day" is refused although the database says "shoulder blades"', () => {
+    const shoulder = makeProfile({ injuries: [{ region: 'shoulder', aggravatingTags: ['horizontal_press'], description: 'Tight between the shoulder blades after rows' }] });
+    const markers = personalMarkers(shoulder, TAXONOMY, null, toyDb());
+    assert.ok(names(findPersonal('Shoulder Blades Day', markers, { name: true }), 'shoulder'));
+    assert.deepEqual(findPersonal('Pinched Blades 3x', markers, { name: true }), []);
+  });
+
+  test('every word of the taxonomy is allow-listed: "Overhead Lunge 3x" passes a profile that wrote "Overhead lunge practice", "Practice Plan" does not', () => {
+    const markers = personalMarkers(makeProfile({ anythingElse: 'Overhead lunge practice' }), TAXONOMY);
+    assert.ok(!markers.freeTokens.has('overhead') && !markers.freeTokens.has('lunge'), JSON.stringify([...markers.freeTokens]));
+    assert.ok(markers.freeTokens.has('practice'));
+    assert.deepEqual(findPersonal('Overhead Lunge 3x', markers, { name: true }), []);
+    assert.ok(names(findPersonal('Practice Plan', markers, { name: true }), 'practice'));
+  });
+});
+
 describe('findPersonal: plan names (DESIGN.md 10.7, PLAN_NAME_PERSONAL)', () => {
   const knee = makeProfile({ injuries: [{ region: 'knee', aggravatingTags: ['deep_knee_flexion'], description: 'Twinges on stairs' }] });
   const lowerBack = makeProfile({ injuries: [{ region: 'lower_back', aggravatingTags: ['hinge'], restrictionTags: ['axial_load'], description: 'Aches after long drives' }] });
@@ -481,6 +502,7 @@ function toySlot(key, entry, cautionIds = []) {
     restSeconds: 120,
     restSource: 'plan',
     supersetGroup: null,
+    supersetSource: 'plan',
     cautionIds,
     extraRir: 0,
     alternatives: [],
@@ -659,6 +681,15 @@ describe('validatePhrasebook (DESIGN.md 10.4)', () => {
     assert.deepEqual(validatePhrasebook(germanPhrasebook({ [doKey]: 'TU:', [howKey]: 'WIE:' }), reqs), []);
   });
 
+  test('a label ends in its only ":" (10.4, PHRASE_LABEL): "TU:N:", "T:UN:" and ":TUN:" are refused, "TUN:" passes', () => {
+    const reqs = requests();
+    const doKey = keyOf(reqs, 'DO:');
+    for (const label of ['TU:N:', 'T:UN:', ':TUN:']) {
+      assert.deepEqual(problemList(validatePhrasebook(germanPhrasebook({ [doKey]: label }), reqs)), [['PHRASE_LABEL', doKey]], label);
+    }
+    assert.deepEqual(validatePhrasebook(germanPhrasebook({ [doKey]: 'TUN:' }), reqs), []);
+  });
+
   test('a phrasebook that is not the 5.4 inbox shape {schema: "phrasebook/1", lang, phrases} is PHRASEBOOK_INVALID with no key', () => {
     const reqs = requests();
     const invalid = [
@@ -763,6 +794,31 @@ describe('phrasesNeeded: each request\'s limit and the regions its source concer
     const region = reqs.find((r) => r.key === 'region.knee');
     assert.ok(region, 'a request with key region.knee');
     assert.deepEqual(region.concerns, ['knee']);
+  });
+
+  test('a template\'s limit is max(ceil(1.25 x its English length), English + 6) and a region label\'s 40 (10.4)', () => {
+    const reqs = phrasesNeeded(toyDraft(), swapDb(), EN());
+    const templateRequests = reqs.filter((r) => Object.hasOwn(EN().phrases, r.key));
+    for (const label of ['DO:', 'HOW:', 'PROGRESS:', 'SWAP:', 'STOP:']) assert.ok(templateRequests.some((r) => r.en === label), `the label ${label} is a template request`);
+    for (const request of templateRequests) {
+      assert.equal(request.en, EN().phrases[request.key], `${request.key}: the English text of data/notes/en.json`);
+      const expected = Math.max(Math.ceil(1.25 * request.en.length), request.en.length + 6);
+      assert.equal(request.maxLength, expected, `${request.key} (${request.en.length} characters in English)`);
+    }
+    const doLabel = templateRequests.find((r) => r.en === 'DO:');
+    assert.equal(doLabel.maxLength, 9, 'a 3-character label gets 3 + 6');
+    assert.equal(reqs.find((r) => r.key === 'region.knee').maxLength, 40);
+  });
+
+  test('the retired routine\'s note ([PRO 2.18]) is requested as the template routine.retired: no placeholders, no concerns, maxLength max(ceil(1.25 x 65), 65 + 6) = 82; a translation of it validates', () => {
+    const reqs = phrasesNeeded(toyDraft(), swapDb(), EN());
+    const request = reqs.find((r) => r.key === 'routine.retired');
+    assert.ok(request, 'phrasesNeeded lists routine.retired');
+    assert.equal(request.en, 'Retired by recalculate-plan. Delete this routine in the Hevy app.');
+    assert.deepEqual(request.placeholders, []);
+    assert.deepEqual(request.concerns, []);
+    assert.equal(request.maxLength, 82);
+    assert.deepEqual(validatePhrasebook(germanPhrasebook({ 'routine.retired': 'Von recalculate-plan stillgelegt. Lösche diese Routine in der Hevy-App.' }), reqs), []);
   });
 });
 
@@ -870,19 +926,37 @@ describe('validatePhrasebook: the personal-text check of DESIGN.md 10.7 on the G
     assert.deepEqual(problemList(validatePhrasebook(pb, reqs, stale)), [['PHRASE_PERSONAL', k.benchCue1]]);
   });
 
-  test('without the profile\'s markers the check fails closed: a phrasebook whose bench cue names the reported knee is never passed unchecked (10.4, D-012)', () => {
+  test('the context may carry the run\'s profile and taxonomy in place of its markers ({R, profile, taxonomy}, 4.18): the same findings', () => {
+    const reqs = requests();
+    const k = keys(reqs);
+    const ctx = { R, profile: toyDraft().profile, taxonomy: TAXONOMY };
+    const refused = germanPhrasebook({ ...passingPhrases(k), [k.benchCue1]: 'Knie ruhig, zur Brustmitte' });
+    assert.deepEqual(problemList(exported('validatePhrasebook')(refused, reqs, ctx)), [['PHRASE_PERSONAL', k.benchCue1]]);
+    assert.deepEqual(exported('validatePhrasebook')(germanPhrasebook(passingPhrases(k)), reqs, ctx), []);
+  });
+
+  test('a context that also carries the database ({R, profile, taxonomy, db}) gives the same findings: a phrase is checked against marker phrases and copied runs only, which the database\'s words never exempt, so "Knees" in the bench setup is refused although the squat\'s cue reads "Knees track over the toes" (10.7)', () => {
+    const reqs = requests();
+    const k = keys(reqs);
+    const profile = toyDraft().profile;
+    const phrases = { ...passingPhrases(k), [k.benchCue1]: 'Knie ruhig, zur Brustmitte', [k.benchSetup]: 'Knees soft, feet planted', [k.squatSetup]: 'Halt, wenn Knie schmerzt beim Beugen' };
+    const byKey = (a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0);
+    const expected = [k.benchCue1, k.benchSetup, k.squatSetup].map((key) => ['PHRASE_PERSONAL', key]).sort(byKey);
+    for (const ctx of [{ R, profile, taxonomy: TAXONOMY, db: swapDb() }, { R, profile, taxonomy: TAXONOMY }]) {
+      assert.deepEqual(problemList(exported('validatePhrasebook')(germanPhrasebook(phrases), reqs, ctx)).sort(byKey), expected, ctx.db ? 'with the database' : 'without it');
+      assert.deepEqual(exported('validatePhrasebook')(germanPhrasebook(passingPhrases(k)), reqs, ctx), []);
+    }
+  });
+
+  test('without the rules or the profile\'s markers (or its profile and taxonomy) the call is refused with a TypeError, never run with a check skipped (4.18, D-012)', () => {
     const reqs = requests();
     const k = keys(reqs);
     const pb = germanPhrasebook({ ...passingPhrases(k), [k.benchCue1]: 'Knie ruhig, zur Brustmitte' });
-    for (const context of [R, { R }]) {
-      let problems = null;
-      try {
-        problems = exported('validatePhrasebook')(pb, reqs, context);
-      } catch (error) {
-        assert.ok(error instanceof Error, 'a refusal');
-        continue;
-      }
-      assert.ok(Array.isArray(problems) && problems.length > 0, `passed unchecked: ${JSON.stringify(problems)}`);
+    const profile = toyDraft().profile;
+    const markers = personalMarkers(profile, TAXONOMY, pb);
+    const contexts = [undefined, null, R, { R }, { R, profile }, { R, taxonomy: TAXONOMY }, { markers }, { profile, taxonomy: TAXONOMY }];
+    for (const context of contexts) {
+      assert.throws(() => exported('validatePhrasebook')(pb, reqs, context), TypeError, `context with ${context === null || context === undefined ? String(context) : Object.keys(context).join(', ')}`);
     }
   });
 });
@@ -947,5 +1021,30 @@ describe('the routine note after a later report (DESIGN.md 10.3, 10.7, 16.4 #16)
     assert.deepEqual(note.lines, ['Plan v5.', ...tail]);
     assert.ok(!/knee/i.test(note.text), 'no line of the routine note names the region');
     assert.equal(note.length, ['Plan v5.', ...tail].join('\n').length);
+  });
+
+  test('"Knee Strength" with the current profile and taxonomy in place of the markers (4.18) reads "Plan v5." as well', () => {
+    const after = makeProfile({ planName: 'Knee Strength', injuries: [{ region: 'knee', aggravatingTags: ['deep_knee_flexion'], description: 'Twinges on stairs' }] });
+    const note = renderRoutineNote(session(), { planName: 'Knee Strength', noteVersion: 5, fullBodyPlan: false, warmupSets: false, profile: after, taxonomy: TAXONOMY });
+    assert.deepEqual(note.lines, ['Plan v5.', ...tail]);
+    const before = makeProfile({ planName: 'Knee Strength' });
+    const named = renderRoutineNote(session(), { planName: 'Knee Strength', noteVersion: 5, fullBodyPlan: false, warmupSets: false, profile: before, taxonomy: TAXONOMY });
+    assert.deepEqual(named.lines, ['Knee Strength v5.', ...tail]);
+  });
+
+  test('the markers built with the database allow-list its words: "Pinched Blades 3x" keeps its name with them and reads "Plan v5." with markers built without it (4.18)', () => {
+    const profile = makeProfile({ planName: 'Pinched Blades 3x', anythingElse: 'Keep the blades pinched and the feet planted' });
+    const ctx = { planName: 'Pinched Blades 3x', noteVersion: 5, fullBodyPlan: false, warmupSets: false };
+    assert.deepEqual(renderRoutineNote(session(), { ...ctx, markers: personalMarkers(profile, TAXONOMY, null, toyDb()) }).lines, ['Pinched Blades 3x v5.', ...tail]);
+    assert.deepEqual(renderRoutineNote(session(), { ...ctx, markers: personalMarkers(profile, TAXONOMY) }).lines, ['Plan v5.', ...tail]);
+  });
+
+  test('the current profile and taxonomy with the database in place of the markers (4.18: every caller that renders a routine note passes it): "Pinched Blades 3x" keeps its name with the database, as with markers built with it, and reads "Plan v5." without it', () => {
+    const profile = makeProfile({ planName: 'Pinched Blades 3x', anythingElse: 'Keep the blades pinched and the feet planted' });
+    const ctx = { planName: 'Pinched Blades 3x', noteVersion: 5, fullBodyPlan: false, warmupSets: false, profile, taxonomy: TAXONOMY };
+    const withDb = renderRoutineNote(session(), { ...ctx, db: toyDb() });
+    assert.deepEqual(withDb.lines, ['Pinched Blades 3x v5.', ...tail]);
+    assert.deepEqual(withDb, renderRoutineNote(session(), { ...ctx, markers: personalMarkers(profile, TAXONOMY, null, toyDb()) }));
+    assert.deepEqual(renderRoutineNote(session(), ctx).lines, ['Plan v5.', ...tail]);
   });
 });

@@ -3,27 +3,45 @@
 // (node as a calculator), never from running the validator.
 //
 // Readings of points the design leaves open (each is listed in the package report):
-// - The plan argument is a Prescription ({sessions, tracks, overlays, planState}); ctx.phrasebook is null for an English
-//   plan (plan.versions.phrasebook); ctx.taxonomy is data/taxonomy.json as loadTaxonomy returns it; ctx.db is the
-//   in-memory Database of DESIGN.md section 4; ctx.retiredCount counts the other routines already in the account (C20).
-// - Section 9 names no finding codes for its block checks, so a block is recognised by its severity and by the session,
-//   slot, entry or template its scope or params name. Decision codes and scopes are exactly the ones section 9 names.
-// - ValidationResult.blocking holds one string per unaccepted block or decision finding, containing its code.
+// - The plan argument is a Prescription ({sessions, tracks, overlays, planState}) and ctx is 4.12's context:
+//   ctx.phrasebook is null for an English plan (plan.versions.phrasebook); ctx.taxonomy is data/taxonomy.json as
+//   loadTaxonomy returns it; ctx.db is the in-memory Database of DESIGN.md section 4; ctx.retiredCount counts the other
+//   routines already in the account (C20); ctx.catalog and ctx.links are the synced catalog (6d catalog.json) and the
+//   user's links with their anatomy overrides ([TAX 4.3]), which serve slots outside the database (8.11).
+// - Findings carry section 9's codes and scopes ("Codes"): a test names the code and the exact scope, and a reason only
+//   where one reason alone can apply. Where two named codes fit one fault (a rest of 150.5 s is neither a whole number
+//   of seconds, C22, nor on Hevy's grid, C16) the test accepts either.
+// - ValidationResult.blocking names the code of every unaccepted block or decision finding and is empty exactly when the
+//   plan passes; passed and blocking leave out C14's NOTE_AT_CAP, which blocks only its routine's write (section 9, 4.12).
+//   SUPERSET_SOURCE on a slot outside a pair is scoped {session, slots: [that slot]}.
+// - In recalc and rollback mode the preview passes userOwned and written (4.12). Where a test does not set them, ctxOf
+//   supplies no line the user owns and, for every managed note of an active session, the merge's measure of a note far
+//   below notes.hardCapChars that holds no STOP line of ours, so every note qualifies for the STOP line, as at a build
+//   that creates its routines.
 // - C14 with carried-over HOW and SWAP lines: each case is built so that both readings of 10.6 (the validator re-runs
 //   the triggers and renders the line again, or it rejects a carried line whose recorded inputs are no longer safe)
 //   give the same verdict: wherever a fresh render would be needed, the entry's database text makes it too long.
-// - A slot outside the database (8.11) is checked against ctx.catalog (the synced catalog, 6d catalog.json) and
-//   ctx.links (the user's links with their anatomy overrides, [TAX 4.3]), which 4.12's context does not list. Its
-//   must-exclude and ban check "by template" finds the template id in those lists (the profile schema allows entry ids
-//   only). It has no setup class, so its fixtures fit the cap with any transition time.
+// - A slot outside the database (8.11): its must-exclude and ban check "by template" finds the template id in those
+//   lists (the profile schema allows entry ids only). It has no setup class, so its fixtures fit the cap with any
+//   transition time. An unmanaged slot references a track, as plan.schema.json requires of every slot, and counts
+//   toward time, sets and volume through it (section 9 "Unmanaged slots"); its effort is not prescribed, so of C3 only
+//   the skill and fatigue rule reads it.
 // - A duration or carry track prescribes rx.durationSec or rx.distanceM, whole seconds or metres per set ([PRO 2.10,
-//   2.23]), with no rep range in base or rx; it keeps an effort record, which no carry check reads. C5 times such sets
-//   on their base, which progression never moves (8.3; section 9 "time on base ranges"): G5's 30-45 s for a trunk
-//   duration and, for a carry, half the entry's cap on progression.carry's step ([GEN 2.7], [PRO 2.23]).
+//   2.23]), with no rep range in base or rx. C5 times such sets on their base, which progression never moves (8.3;
+//   section 9 "time on base ranges"): G5's 30-45 s for a trunk duration and, for a carry, half the entry's cap on
+//   progression.carry's step ([GEN 2.7], [PRO 2.23]). A carry's track stores the compound row's effort of the level
+//   with [GEN 2.7]'s adjustments (6c), which only C2's extra reserve reads.
+// - C2's extra reserve: at stress 2 or more the RIR lower bound is at least the lower bound of the generator's effort
+//   for the slot's method, category and entry without the injury, plus effort.injuryExtraRir.add, capped at
+//   effort.rirCap (the effort the re-fit gives, [PRO 2.22] step 4). A fixture whose verdict depends on it gives the
+//   entries per-goal defaults equal to the rules' effort for the level, so the entry's defaults cannot move it.
 // - COVERAGE_GAP names its pair in session order; the pair of a one-session plan is that session alone ([A]).
-// - DESIGN.md 6b keys that the rules fixture lacks (superset.excludedMainClasses, time.carrySecPerMetre) enter a test as
-//   overrides with 6b values; superset.beginnerCompoundPairs is set by every test that depends on it (the fixture holds
-//   push_pull_only, 6b's default is push_pull_stable_only).
+// - C14's NOTE_AT_CAP (10.2): a stored DO line equal to this run's DO line in either of its compaction forms (the long
+//   phrases of levels 0 and 1, the short ones of levels 2 and 3) is unchanged, since a change of level alone changes
+//   nothing DO prescribes; a missing stored HOW hides a safety change when the slot must carry a caution (C2), and
+//   otherwise hides none.
+// - A load grid in the plan that the load maths refuses (4.7 GRID_INVALID) fails C15 for its track (LOAD_NOT_ROUND
+//   {trackId}; the design names no other code), and validatePlan returns that failed result instead of throwing.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -62,15 +80,10 @@ function deepFreeze(value) {
   return value;
 }
 
-const RULES_6B_ONLY = new Set(['superset.excludedMainClasses', 'time.carrySecPerMetre']);
-
 function makeRules(overrides = {}) {
   const raw = structuredClone(RULES_FILE);
   for (const [key, value] of Object.entries(overrides)) {
-    if (!Object.hasOwn(raw.parameters, key)) {
-      if (!RULES_6B_ONLY.has(key)) throw new Error(`test rules override names an unknown key: ${key}`);
-      raw.parameters[key] = { value: null, rationale: 'Test: a DESIGN.md 6b key the fixture predates.' };
-    }
+    if (!Object.hasOwn(raw.parameters, key)) throw new Error(`test rules override names an unknown key: ${key}`);
     raw.parameters[key].value = structuredClone(value);
   }
   const hash = contentHash(raw);
@@ -427,25 +440,28 @@ function makeTrack(entryId, slots, spec = TRACK_SPECS[entryId]) {
   const e = ENTRY_BY_ID[entryId];
   const track = trackShell({
     trackId: trackIdOf(entryId), slots: [...slots], entryId, templateId: e.hevy.templateId, templateType: e.hevy.type,
-    unit: spec.grid.unit, method: 'double', role: e.role, unilateral: e.unilateral,
+    unit: spec.grid?.unit ?? 'kg', method: 'double', role: e.role, unilateral: e.unilateral,
     base: { sets: spec.sets, repRange: [...spec.range], effort: { rirMin: 1, rirMax: 2 } },
     rx: { load: spec.load, sets: spec.sets, repRange: [...spec.range], target: spec.target, effort: { rirMin: 1, rirMax: 2 }, topSet: null, backoff: null },
     grid: structuredClone(spec.grid), repsCap: e.repsCap,
   });
+  if (spec.load === null) track.confidence = null;
   refreshTop(track);
   return track;
 }
 
-// A duration or carry track ([PRO 2.10, 2.23]): whole seconds or metres per set, no reps.
-function timedTrack(entryId, slots, { method, sets = 3, durationSec = null, distanceM = null, load = null, grid = null }) {
+// A duration or carry track ([PRO 2.10, 2.23]): whole seconds or metres per set, no reps. Its effort is the
+// intermediate's trunk row (duration) or, for a carry, the compound row rx.doubleCompound.rirOther that 6c stores.
+function timedTrack(entryId, slots, { method, sets = 3, durationSec = null, distanceM = null, load = null, grid = null, effort = [1, 2] }) {
   const e = ENTRY_BY_ID[entryId];
-  const rx = { load, sets, repRange: null, target: null, effort: { rirMin: 1, rirMax: 2 }, topSet: null, backoff: null };
+  const [rirMin, rirMax] = effort;
+  const rx = { load, sets, repRange: null, target: null, effort: { rirMin, rirMax }, topSet: null, backoff: null };
   if (durationSec !== null) rx.durationSec = durationSec;
   if (distanceM !== null) rx.distanceM = distanceM;
   return trackShell({
     trackId: trackIdOf(entryId), slots: [...slots], entryId, templateId: e.hevy.templateId, templateType: e.hevy.type,
     unit: grid?.unit ?? 'kg', method, role: e.role, unilateral: e.unilateral,
-    base: { sets, repRange: null, effort: { rirMin: 1, rirMax: 2 } }, rx, grid: grid === null ? null : structuredClone(grid),
+    base: { sets, repRange: null, effort: { rirMin, rirMax } }, rx, grid: grid === null ? null : structuredClone(grid),
     repsCap: e.repsCap,
   });
 }
@@ -455,7 +471,7 @@ function makeSlot(key, entryId, rest, origin = { slotType: 'volume' }) {
   return {
     key, entryId, templateId: e.hevy.templateId, templateType: e.hevy.type, trackId: trackIdOf(entryId), managed: true,
     noteMode: 'generated', origin, scheme: 'double', warmups: [], restSeconds: rest, restSource: 'plan', supersetGroup: null,
-    cautionIds: [], extraRir: 0, alternatives: [], because: 'tier', clearedRegions: [],
+    supersetSource: 'plan', cautionIds: [], extraRir: 0, alternatives: [], because: 'tier', clearedRegions: [],
   };
 }
 
@@ -540,7 +556,7 @@ function baseFixture() {
 function makeDb(entries) {
   const sorted = [...entries].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const byTemplate = new Map();
-  for (const e of sorted) if (!byTemplate.has(e.hevy.templateId)) byTemplate.set(e.hevy.templateId, e.id);
+  for (const e of sorted) if (e.hevy.templateId !== undefined && !byTemplate.has(e.hevy.templateId)) byTemplate.set(e.hevy.templateId, e.id);
   return {
     version: '1.0.0', hash: contentHash(sorted), taxonomyVersion: TAXONOMY.taxonomyVersion,
     entries: new Map(sorted.map((e) => [e.id, e])), byTemplate, slices: [...SLICES],
@@ -561,16 +577,31 @@ function makeResolution(db, unavailable) {
   return { taxonomyVersion: TAXONOMY.taxonomyVersion, dbVersion: db.version, catalogFetchedAt: '2026-11-24T08:00:00Z', entries, templateToEntry };
 }
 
+// The merge's measure of a managed note (4.18 NoteWritten) far below notes.hardCapChars with no STOP line of ours: the
+// note qualifies for the STOP line at every step of 10.1's order.
+const ROOMY = Object.freeze({ capped: false, hasStop: false, withStop: 500 });
+
+function roomyWritten(plan) {
+  const written = {};
+  for (const s of plan.sessions.filter((x) => x.status === 'active')) {
+    written[s.key] = Object.fromEntries(s.slots.filter((x) => x.managed).map((x) => [x.key, { ...ROOMY }]));
+  }
+  return written;
+}
+
+const CTX_PASSED = ['pushed', 'userOwned', 'written', 'held', 'catalog', 'links', 'refreshNotes', 'noteVersion', 'runAt', 'asOf'];
+
 function ctxOf(fx) {
   const db = makeDb(fx.entries);
   const ctx = {
     profile: fx.profile, db, rules: makeRules(fx.rules), taxonomy: fx.taxonomy ?? TAXONOMY, resolution: makeResolution(db, fx.unavailable),
     account: fx.account, phrasebook: fx.phrasebook, retiredCount: fx.retiredCount, mode: fx.mode,
   };
-  if (fx.pushed !== undefined) ctx.pushed = fx.pushed;
-  if (fx.userOwned !== undefined) ctx.userOwned = fx.userOwned;
-  if (fx.catalog !== undefined) ctx.catalog = fx.catalog;
-  if (fx.links !== undefined) ctx.links = fx.links;
+  for (const key of CTX_PASSED) if (fx[key] !== undefined) ctx[key] = fx[key];
+  if (fx.mode === 'recalc' || fx.mode === 'rollback') {
+    ctx.userOwned ??= {};
+    ctx.written ??= roomyWritten(fx.plan);
+  }
   return ctx;
 }
 
@@ -699,23 +730,38 @@ function withShoulderInjury(fx, aggravatingTags = []) {
   return fx;
 }
 
-function pairUp(fx, first, second, group = 0, roundRest = 90) {
-  Object.assign(slotOf(fx, first), { supersetGroup: group, restSeconds: 0 });
-  Object.assign(slotOf(fx, second), { supersetGroup: group, restSeconds: roundRest });
+// A superset of the given slots, numbered `group`: the first member rests `firstRest` (0 in a pair the plan laid out),
+// the last the round rest; `source` says who formed it (6c supersetSource: plan for the generator's, a restructure's
+// or a build's forcePair pair, user for a pair adopted from the app).
+function pairUp(fx, first, second, group = 0, roundRest = 90, { source = 'plan', firstRest = 0 } = {}) {
+  Object.assign(slotOf(fx, first), { supersetGroup: group, restSeconds: firstRest, supersetSource: source });
+  Object.assign(slotOf(fx, second), { supersetGroup: group, restSeconds: roundRest, supersetSource: source });
   return fx;
 }
 
-// Squat as top set plus back-off ([PRO 4.1]): one top set 3-5 and four back-off sets 5-6 at 9,000 bp (90 kg); five
+// Squat as top set plus back-off ([PRO 4.1]): one top set 3-5 and four back-off sets 5-6 at 90 kg (the back-off load
+// follows the top load by the e1RM relation; the plan file no longer stores a back-off percentage, 8.1 change 81); five
 // working sets, so quads keep 10 sets; time 120 + 27 + 4 x 31.5 + 4 x 180 = 993 s, A = 4,158 s.
-function squatTopSet(fx, topRange = [3, 5]) {
+function squatTopSet(fx, topRange = [3, 5], backoffRange = [5, 6]) {
   Object.assign(slotOf(fx, 'A0'), { scheme: 'top_backoff', restSeconds: 180 });
   const t = trackOf(fx, 'A0');
   t.method = 'top_backoff';
   t.base = { sets: 5, repRange: [...topRange], effort: { rirMin: 1, rirMax: 2 } };
   t.rx = {
     load: 10000, sets: 5, repRange: [...topRange], target: 4, effort: { rirMin: 1, rirMax: 2 },
-    topSet: { repRange: [...topRange], target: 4 }, backoff: { sets: 4, repRange: [5, 6], bp: 9000, load: 9000 },
+    topSet: { repRange: [...topRange], target: 4 }, backoff: { sets: 4, repRange: [...backoffRange], load: 9000 },
   };
+  return fx;
+}
+
+// The squat on a linear track at fixed reps [R, R] ([PRO 2.8]; rx.linear: R 5 for strength, else 8; RIR 2-3); five sets
+// keep quads at 10. Time: 120 + 5 x (15 + 3R) + 4 x rest.
+function squatLinear(fx, reps, rest) {
+  Object.assign(slotOf(fx, 'A0'), { scheme: 'linear', restSeconds: rest });
+  const t = trackOf(fx, 'A0');
+  t.method = 'linear';
+  t.base = { sets: 5, repRange: [reps, reps], effort: { rirMin: 2, rirMax: 3 } };
+  t.rx = { load: 10000, sets: 5, repRange: [reps, reps], target: reps, effort: { rirMin: 2, rirMax: 3 }, topSet: null, backoff: null };
   return fx;
 }
 
@@ -850,7 +896,7 @@ function withTransient(fx, t, { grid, load, sets = 3, range, target, rest }) {
   sessionOf(fx, 'A').slots.push({
     key: 'A4', entryId: null, templateId: t.id, templateType: t.type, trackId, managed: true, noteMode: 'generated',
     origin: { slotType: 'pinned' }, scheme: 'double', warmups: [], restSeconds: rest, restSource: 'plan', supersetGroup: null,
-    cautionIds: [], extraRir: 0, alternatives: [], because: 'pinned', clearedRegions: [],
+    supersetSource: 'plan', cautionIds: [], extraRir: 0, alternatives: [], because: 'pinned', clearedRegions: [],
   });
   const cap = repLimit(t.override.pattern, t.override.primary);
   fx.plan.tracks[trackId] = trackShell({
@@ -872,12 +918,22 @@ function withTransient(fx, t, { grid, load, sets = 3, range, target, rest }) {
 // 517.5 (a high-setup transition: 120 + 3 x 52.5 + 2 x 120) = 4,177.5 s.
 const pulloverFixture = () => withTransient(baseFixture(), PULLOVER, { grid: STACK, load: 2000, range: [10, 15], target: 12, rest: 120 });
 
-// The user's own exercise, added in the app and kept unmanaged (8.11): no override, no track, no note.
+// The user's own exercise, added in the app and kept unmanaged (8.11): no override and no note; its track holds the
+// sets Hevy holds, 2 x 10-15 with no load (a band has no grid), timed at most 120 + 2 x 52.5 + 60 = 285 s, so session B
+// takes at most 3,967.5 + 285 = 4,252.5 s of its 4,260. Without an override it counts no volume.
 function withOwnExercise(fx, sessionKey, key, t = BAND_ROW) {
+  const trackId = `tr-${t.id}-1`;
   sessionOf(fx, sessionKey).slots.push({
-    key, entryId: null, templateId: t.id, templateType: t.type, trackId: null, managed: false, noteMode: 'user',
+    key, entryId: null, templateId: t.id, templateType: t.type, trackId, managed: false, noteMode: 'user',
     origin: { slotType: 'adopted' }, scheme: 'double', warmups: [], restSeconds: 60, restSource: 'user', supersetGroup: null,
-    cautionIds: [], extraRir: 0, alternatives: [], because: 'adopted', clearedRegions: [],
+    supersetSource: 'plan', cautionIds: [], extraRir: 0, alternatives: [], because: 'adopted', clearedRegions: [],
+  });
+  fx.plan.tracks[trackId] = trackShell({
+    trackId, slots: [key], entryId: null, templateId: t.id, templateType: t.type, unit: 'kg', method: 'double',
+    role: 'accessory', unilateral: false, confidence: null,
+    base: { sets: 2, repRange: [10, 15], effort: { rirMin: 1, rirMax: 2 } },
+    rx: { load: null, sets: 2, repRange: [10, 15], target: 12, effort: { rirMin: 1, rirMax: 2 }, topSet: null, backoff: null },
+    grid: null, repsCap: 15,
   });
   listTemplate(fx, t);
   return fx;
@@ -908,6 +964,18 @@ const LONG_HOW = 'HOW: Lie back on the flat bench with the eyes under the bar, g
   + 'brace, lower the bar slowly to the middle of the chest, touch lightly, then press up and slightly back until the arms '
   + 'are straight over the shoulders.';
 
+// 233 characters: with the example's DO, PROGRESS and SWAP it makes the 396-character note of 4.18's tests.
+const HOW_233 = 'HOW: Lie back with the eyes under the bar, grip it a little wider than the shoulders, set the feet flat, pull '
+  + 'the shoulder blades back and down, lower the bar slowly to the middle of the chest, then press the bar up and '
+  + 'lightly back.';
+
+// [PRO 2.14] a pain reduction on one track: load x 0.8 on the grid, effort + 2 capped at effort.rirCap, sets unchanged.
+const painOverlay = (trackId) => ({
+  id: 'ov-0001', kind: 'PAIN_REDUCTION', scope: { tracks: [trackId] }, effects: { setsBp: 10000, loadBp: 8000, rirAdd: 2 },
+  expires: null, progress: { sessions: 0 }, appliedIn: 2, appliedAt: '2026-11-22T10:00:00Z',
+  reason: { code: 'PAIN_REPORTED', params: { checkinVersion: 2 } },
+});
+
 function notesFixture() {
   const fx = baseFixture();
   Object.assign(fx.profile, {
@@ -918,6 +986,31 @@ function notesFixture() {
   fx.plan = buildPlan(
     [{ key: 'A', kind: 'U', slots: [['A0', 'bench_press', 120, anchor('push')]] }],
     { bench_press: { ...TRACK_SPECS.bench_press, sets: 3 } },
+  );
+  return fx;
+}
+
+// The one-session plan with a second managed exercise, the seated cable row (A1, 3 x 6-10, rest 120): its note is 202
+// characters, 258 with the STOP line; time 300 + 495 + 417 = 1,212 s of the 30-minute 1,620; push 3 sets, pull 3.
+function twoNoteNotes() {
+  const fx = notesFixture();
+  fx.plan = buildPlan(
+    [{ key: 'A', kind: 'U', slots: [['A0', 'bench_press', 120, anchor('push')], ['A1', 'seated_cable_row', 120, anchor('pull')]] }],
+    { bench_press: { ...TRACK_SPECS.bench_press, sets: 3 }, seated_cable_row: { ...TRACK_SPECS.seated_cable_row, sets: 3 } },
+  );
+  return fx;
+}
+
+// The same exercises on two days: A bench, B the lat pulldown (3 x 6-10, rest 120, 300 + 417 = 717 s).
+function twoSessionNotes() {
+  const fx = notesFixture();
+  Object.assign(fx.profile, { planName: 'Upper 2x', schedule: { days: 2, reliable: true }, customSessions: [{ kind: 'U' }, { kind: 'U' }] });
+  fx.plan = buildPlan(
+    [
+      { key: 'A', kind: 'U', slots: [['A0', 'bench_press', 120, anchor('push')]] },
+      { key: 'B', kind: 'U', slots: [['B0', 'lat_pulldown', 120, anchor('pull')]] },
+    ],
+    { bench_press: { ...TRACK_SPECS.bench_press, sets: 3 }, lat_pulldown: { ...TRACK_SPECS.lat_pulldown, sets: 3 } },
   );
   return fx;
 }
@@ -933,10 +1026,10 @@ function pushedFor(fx, lines, inputs = {}) {
         exercises: session.slots.map((slot) => {
           const t = fx.plan.tracks[slot.trackId];
           return {
-            templateId: slot.templateId, trackKey: slot.key, supersetId: null, restSeconds: slot.restSeconds,
+            templateId: slot.templateId, trackKey: slot.managed ? slot.key : null, supersetId: null, restSeconds: slot.restSeconds,
             note: slot.key === 'A0' ? Object.values(lines).join('\n') : null,
             sets: Array.from({ length: t.rx.sets }, () => ({
-              type: 'normal', weightKg: t.rx.load / 100, reps: null,
+              type: 'normal', weightKg: t.rx.load === null ? null : t.rx.load / 100, reps: null,
               repRange: { start: t.rx.repRange[0], end: t.rx.repRange[1] }, durationSeconds: null, distanceMeters: null,
             })),
           };
@@ -966,37 +1059,71 @@ function carriedFixture({ storedHow = EXAMPLE_NOTE.HOW, longSetup = true } = {})
 // Result checks.
 
 const SEVERITIES = new Set(['block', 'decision', 'tradeoff', 'info']);
-// Section 9 "Finding scope": the exact keys of every named code.
-const SCOPE_KEYS = {
-  VOLUME_BELOW_FLOOR: ['muscle'], VOLUME_ABOVE_CEILING: ['muscle'], FREQUENCY_ONCE: ['muscle'], MUSCLE_ZERO: ['muscle'],
-  MUSCLE_EXCUSED: ['muscle'], NEGLECTED_MISSING: ['group'], BALANCE_OUT_OF_TOLERANCE: ['check'], BALANCE_WAIVED: ['check'],
-  PATTERN_WAIVED: ['anchor', 'session'], COVERAGE_GAP: ['muscle', 'pair'], COUNT_REDUCED: ['session'],
-  MUST_INCLUDE_OVER_COUNT: ['session'], MUST_INCLUDE_UNAVAILABLE: ['entryId'], MUST_INCLUDE_NO_SLOT: ['entryId'],
-  SUPERSET_COMPETING: ['session', 'slots'], SUPERSET_HEAVY: ['session', 'slots'], SUPERSET_DECLINED: ['session', 'slots'],
-  REST_OUTSIDE_RANGE: ['session', 'slot'],
-  COUNT_TOO_SMALL: [], CAP_OVERRIDE: [],
+const AT_CAP = 'NOTE_AT_CAP';
+
+// Section 9 "Codes" and "Finding scope": the scope keys (sorted) each named code may carry, and its severities (block
+// unless section 9 marks it otherwise). CAP_OVERRIDE is only an accepted decision's code.
+const SS = [['session', 'slot']];
+const S1 = [['session']];
+const SL = [['session', 'slots']];
+const TR = [['trackId']];
+const MU = [['muscle']];
+const EN = [['entryId']];
+const NO = [[]];
+const SCOPES = {
+  EXERCISE_UNRESOLVED: SS,
+  INJURY_EXCLUDED: SS, INJURY_NOT_CLEARED: SS, INJURY_CAUTION_MISSING: SS, INJURY_RESERVE_MISSING: SS, CAUTION_UNKNOWN: SS,
+  HEALTH_EXCLUDED: SS, HEALTH_EFFORT: TR,
+  EXERCISE_EXCLUDED: SS, EQUIPMENT_UNAVAILABLE: SS,
+  CAP_TOO_SHORT: S1, SESSION_TIME_UNKNOWN: S1,
+  COUNT_MISMATCH: S1, NO_MANAGED_EXERCISE: S1, COUNT_TOO_SMALL: NO, COUNT_REDUCED: S1, MUST_INCLUDE_OVER_COUNT: S1,
+  MUSCLE_ZERO: MU, VOLUME_UNKNOWN: NO, MUSCLE_EXCUSED: MU,
+  VOLUME_BELOW_FLOOR: MU, VOLUME_ABOVE_CEILING: MU,
+  FREQUENCY_ONCE: MU,
+  NEGLECTED_MISSING: [['group']],
+  BALANCE_OUT_OF_TOLERANCE: [['check']], BALANCE_WAIVED: [['check']],
+  PATTERN_WAIVED: [['anchor', 'session']], COVERAGE_GAP: [['muscle', 'pair']],
+  ROUTINE_OVER_150_SETS: S1,
+  NOTE_OVER_BUDGET: SS, NOTE_LAYOUT: SS, NOTE_MARKUP: SS, NOTE_RENDER_FAILED: SS, NOTE_AT_CAP: SS,
+  ROUTINE_NOTE_OVER_BUDGET: S1, ROUTINE_NOTE_MARKUP: S1, ROUTINE_NOTE_RENDER_FAILED: S1, TITLE_MARKUP: S1,
+  PLAN_NAME_MARKUP: NO, PLAN_NAME_PERSONAL: NO, PHRASE_PERSONAL: [['phrase']], SWAP_NONE: SS,
+  LOAD_NOT_ROUND: TR,
+  REST_OFF_GRID: SS, REST_OUTSIDE_RANGE: SS,
+  SUPERSET_NUMBERING: S1, SUPERSET_SINGLE: SL, SUPERSET_NOT_ADJACENT: SL, SUPERSET_RESTS: SL, SUPERSET_SOURCE: SL,
+  SUPERSET_COMPETING: SL, SUPERSET_HEAVY: SL, SUPERSET_DECLINED: SL,
+  REP_SCHEME: TR, EFFORT: TR, FREE_ACCOUNT_LIMIT: NO, MUST_INCLUDE_UNAVAILABLE: EN, MUST_INCLUDE_NO_SLOT: EN,
+  PAYLOAD_SHAPE: [['session'], ['session', 'slot'], ['trackId']], ROUTINE_TITLE: S1, FOLDER_TITLE: NO,
+  PROGRESSION_INVARIANT: TR, RX_RENDER_FAILED: TR, TRACK_MISSING: SS, TRACK_RETIRED: SS, SCHEME_MISMATCH: SS,
+  ORDER_STRENGTH_LATE: SS, ORDER_FOCUS_LATE: SS,
+  SESSIONS_EXCEED_DAYS: NO, CUSTOM_SESSIONS_EXCEED_DAYS: NO, STOP_LINE_MISSING: S1, CONSERVATIVE_MISMATCH: NO,
+  CAP_OVERRIDE: NO,
 };
+const DECISION_CODES = [
+  'CAP_TOO_SHORT', 'COUNT_TOO_SMALL', 'COUNT_REDUCED', 'MUST_INCLUDE_OVER_COUNT', 'VOLUME_BELOW_FLOOR', 'VOLUME_ABOVE_CEILING',
+  'NEGLECTED_MISSING', 'BALANCE_OUT_OF_TOLERANCE', 'COVERAGE_GAP', 'REST_OUTSIDE_RANGE', 'SUPERSET_COMPETING', 'SUPERSET_HEAVY',
+  'SUPERSET_DECLINED', 'MUST_INCLUDE_UNAVAILABLE', 'MUST_INCLUDE_NO_SLOT',
+];
+const SEVERITY_OF = {
+  ...Object.fromEntries(DECISION_CODES.map((code) => [code, ['decision']])),
+  FREQUENCY_ONCE: ['decision', 'tradeoff'], PATTERN_WAIVED: ['decision', 'tradeoff'], MUSCLE_EXCUSED: ['tradeoff'],
+  BALANCE_WAIVED: ['tradeoff'], SWAP_NONE: ['info'], ORDER_STRENGTH_LATE: ['info'], ORDER_FOCUS_LATE: ['info'],
+};
+const severitiesOf = (code) => SEVERITY_OF[code] ?? ['block'];
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const keyOf = (f) => `${f.code} ${canonicalJson(f.scope)}`;
 const dkey = (code, scope) => `${code} ${canonicalJson(scope)}`;
-const open = (r) => r.findings.filter((f) => (f.severity === 'block' || f.severity === 'decision') && f.accepted !== true);
+// The unaccepted block and decision findings that hold back the plan: every one but C14's NOTE_AT_CAP.
+const open = (r) => r.findings.filter((f) => (f.severity === 'block' || f.severity === 'decision') && f.accepted !== true && f.code !== AT_CAP);
+const atCap = (r) => r.findings.filter((f) => f.code === AT_CAP);
 const pick = (obj, keys) => Object.fromEntries(keys.map((k) => [k, obj[k]]));
-
-function mentions(value, needle) {
-  if (value === needle) return true;
-  if (Array.isArray(value)) return value.some((v) => mentions(v, needle));
-  if (isPlainObject(value)) return Object.values(value).some((v) => mentions(v, needle));
-  return false;
-}
-
-const names = (f, options) => options.some((o) => mentions(f.scope, o) || mentions(f.params, o));
 
 function checkResult(r) {
   assert.ok(isPlainObject(r), 'validatePlan returns an object');
   assert.equal(typeof r.passed, 'boolean');
   assert.ok(Array.isArray(r.findings), 'findings is a list');
   assert.ok(Array.isArray(r.blocking) && r.blocking.every((b) => typeof b === 'string'), 'blocking is a list of strings');
+  const seen = new Set();
   for (const f of r.findings) {
     assert.match(f.code, /^[A-Z][A-Z0-9_]*$/, `finding code ${f.code}`);
     assert.ok(SEVERITIES.has(f.severity), `severity ${f.severity} of ${f.code}`);
@@ -1004,12 +1131,19 @@ function checkResult(r) {
     assert.ok(f.params !== null && typeof f.params === 'object', `params of ${f.code}`);
     assert.equal(typeof f.accepted, 'boolean', `accepted of ${f.code}`);
     if (f.severity === 'block') assert.equal(f.accepted, false, `a block finding is never accepted: ${keyOf(f)}`);
-    if (Object.hasOwn(SCOPE_KEYS, f.code)) assert.deepEqual(Object.keys(f.scope).sort(), SCOPE_KEYS[f.code], `scope keys of ${keyOf(f)}`);
+    assert.ok(!seen.has(keyOf(f)), `a finding of one code and scope is reported once: ${keyOf(f)}`);
+    seen.add(keyOf(f));
+    if (Object.hasOwn(SCOPES, f.code)) {
+      const keys = canonicalJson(Object.keys(f.scope).sort());
+      assert.ok(SCOPES[f.code].some((k) => canonicalJson(k) === keys), `scope keys of ${keyOf(f)}`);
+      if (f.code !== 'CAP_OVERRIDE') assert.ok(severitiesOf(f.code).includes(f.severity), `severity ${f.severity} of ${keyOf(f)}`);
+    }
   }
   const unresolved = open(r);
-  assert.equal(r.passed, unresolved.length === 0, `passed iff no unaccepted block or decision: ${unresolved.map(keyOf).join('; ')}`);
-  assert.equal(r.blocking.length === 0, r.passed, 'blocking is empty exactly when the plan passes');
+  assert.equal(r.passed, unresolved.length === 0, `passed iff no unaccepted block or decision but NOTE_AT_CAP: ${unresolved.map(keyOf).join('; ')}`);
+  assert.equal(r.blocking.length === 0, r.passed, `blocking is empty exactly when the plan passes: ${r.blocking.join(' | ')}`);
   for (const f of unresolved) assert.ok(r.blocking.some((b) => b.includes(f.code)), `blocking names ${f.code}`);
+  for (const f of atCap(r)) assert.ok(!r.blocking.some((b) => b.includes(AT_CAP)), `blocking leaves out ${keyOf(f)}`);
   if (r.passed) assert.ok(isPlainObject(r.stamp), 'a passing plan is stamped');
   else assert.equal(r.stamp, null, 'a failing plan gets no stamp');
 }
@@ -1020,7 +1154,7 @@ function assertPasses(r) {
   assert.equal(r.passed, true);
 }
 
-// The unaccepted findings are exactly these decisions (no block).
+// The unaccepted findings are exactly these (decisions, or blocks where a test lists one).
 function assertOpen(r, expected) {
   checkResult(r);
   assert.deepEqual(open(r).map(keyOf).sort(), expected.map(([code, scope]) => dkey(code, scope)).sort());
@@ -1033,31 +1167,37 @@ function assertAccepted(r, code, scope) {
   assert.equal(f.accepted, true);
 }
 
-// The plan fails on a block finding that names each needle (a string, or a list of alternatives) in its scope or params.
-function assertBlocked(r, ...needles) {
+function findingOf(r, code, scope) {
+  return r.findings.find((f) => keyOf(f) === dkey(code, scope));
+}
+
+// The plan fails on a block finding of `code` (or one of `code`'s alternatives) with exactly `scope`; each key of
+// `params` must hold its value in that finding's params.
+function assertBlock(r, code, scope, params = {}) {
   checkResult(r);
-  assert.equal(r.passed, false);
+  assert.equal(r.passed, false, 'the plan does not pass');
+  const codes = [code].flat();
   const blocks = r.findings.filter((f) => f.severity === 'block');
-  assert.ok(blocks.length > 0, 'at least one block finding');
-  for (const needle of needles) {
-    const options = [needle].flat();
-    assert.ok(blocks.some((f) => names(f, options)), `a block finding names one of ${options.join(', ')}: ${blocks.map(keyOf).join('; ')}`);
+  const hits = blocks.filter((f) => codes.includes(f.code) && canonicalJson(f.scope) === canonicalJson(scope));
+  assert.ok(hits.length > 0, `a block ${codes.join(' or ')} ${canonicalJson(scope)}; found ${blocks.map(keyOf).join('; ') || 'none'}`);
+  for (const [k, v] of Object.entries(params)) {
+    assert.ok(hits.some((f) => canonicalJson(f.params[k]) === canonicalJson(v)), `params.${k} of ${codes.join('/')} is ${canonicalJson(v)}: ${hits.map((f) => canonicalJson(f.params)).join('; ')}`);
   }
 }
 
-// The plan fails on an unaccepted finding (block or decision; section 9 names no code for it) that names each needle.
-function assertFailsOn(r, ...needles) {
+// assertBlock for several findings at once: [code, scope, params?] each.
+function assertBlocks(r, ...expected) {
+  for (const [code, scope, params] of expected) assertBlock(r, code, scope, params);
+}
+
+// No finding of `code` with `scope`.
+function assertNo(r, code, scope) {
   checkResult(r);
-  assert.equal(r.passed, false);
-  const unresolved = open(r);
-  for (const needle of needles) {
-    const options = [needle].flat();
-    assert.ok(unresolved.some((f) => names(f, options)), `an unaccepted finding names one of ${options.join(', ')}: ${unresolved.map(keyOf).join('; ')}`);
-  }
+  assert.equal(findingOf(r, code, scope), undefined, `no ${dkey(code, scope)}`);
 }
 
-// Fail closed: the call throws an EngineError, or the plan does not pass.
-function failsClosed(fn) {
+// Fail closed: the call throws an EngineError, or the plan does not pass (and `onResult`, given, checks the result).
+function failsClosed(fn, onResult = () => {}) {
   let r;
   try {
     r = fn();
@@ -1068,15 +1208,29 @@ function failsClosed(fn) {
   }
   checkResult(r);
   assert.equal(r.passed, false);
+  onResult(r);
 }
-
-const tradeoffs = (r) => r.findings.filter((f) => f.severity === 'tradeoff');
 
 // ===============================================================================================================
 
 describe('exports (DESIGN.md 4.12)', () => {
-  test('validatePlan, inputsHash, stampFor and stampMatches are functions', () => {
-    for (const name of ['validatePlan', 'inputsHash', 'stampFor', 'stampMatches']) assert.equal(typeof validator[name], 'function', name);
+  test('validatePlan, inputsHash, stampFor, stampMatches and volumeBands are functions', () => {
+    for (const name of ['validatePlan', 'inputsHash', 'stampFor', 'stampMatches', 'volumeBands']) assert.equal(typeof validator[name], 'function', name);
+  });
+
+  // C8's band in sets a week: floor = round(2 x lo x bandFloorMultiplier[tier] x f) / 2, ceiling = round(2 x hi) / 2,
+  // with volume.bands intermediate [10, 20] and beginner [6, 10], both multipliers 1 and medicalFloorFactor 0.75.
+  test('volumeBands gives C8\'s band of every checked major, in sets a week, with its band level', () => {
+    const bands = (fx) => validator.volumeBands(fx.profile, { rules: makeRules(fx.rules), taxonomy: TAXONOMY });
+    const intermediate = bands(baseFixture());
+    for (const m of ['chest', 'lats', 'upper_back', 'glutes', 'quads', 'hamstrings']) {
+      assert.deepEqual(intermediate[m], { floor: 10, ceiling: 20, level: 'intermediate' }, m);
+    }
+    for (const m of ['side_delts', 'triceps', 'biceps', 'calves']) assert.equal(intermediate[m], undefined, `${m} is excluded or opted out`);
+    assert.deepEqual(bands(asLevel(baseFixture(), 'beginner')).chest, { floor: 6, ceiling: 10, level: 'beginner' });
+    // A returning lifter trains in the beginner band without the medical factor; a health flag adds it: round(9) / 2.
+    assert.deepEqual(bands(asReturning(baseFixture())).chest, { floor: 6, ceiling: 10, level: 'beginner' });
+    assert.deepEqual(bands(withHealthFlag(baseFixture())).chest, { floor: 4.5, ceiling: 10, level: 'beginner' });
   });
 });
 
@@ -1109,6 +1263,26 @@ describe('a plan that passes every check', () => {
     assertPasses(r);
     assert.deepEqual(pick(r.stamp, STAMP_FIELDS), stampFor(fx.plan, ctx));
     assert.equal(r.stamp.planSha256, contentHash(fx.plan));
+    assert.equal(r.stamp.passed, true);
+  });
+
+  test('the stamp\'s at is runAt, else asOf at midnight UTC, else null: validatePlan reads no clock', () => {
+    const at = (more) => run(Object.assign(baseFixture(), more)).stamp.at;
+    assert.equal(at({ runAt: '2026-11-25T09:30:00Z', asOf: '2026-11-24' }), '2026-11-25T09:30:00Z');
+    assert.equal(at({ asOf: '2026-11-24' }), '2026-11-24T00:00:00Z');
+    assert.equal(at({}), null);
+  });
+
+  test('a DraftPlan holding the prescription gets the prescription\'s verdict and stamp (4.12, 8.16)', () => {
+    const fx = baseFixture();
+    const ctx = ctxOf(fx);
+    const draft = { schema: 'draft-plan/1', name: fx.profile.planName, prescription: fx.plan, draft: { loads: [] } };
+    const r = validatePlan(draft, ctx);
+    assertPasses(r);
+    assert.equal(r.stamp.planSha256, contentHash(fx.plan));
+    const failing = baseFixture();
+    setSets(failing, 'A2', 4);
+    assertOpen(validatePlan({ ...draft, prescription: failing.plan }, ctxOf(failing)), [['VOLUME_BELOW_FLOOR', { muscle: 'chest' }]]);
   });
 
   test('the base plan also passes in recalc and rollback modes', () => {
@@ -1124,26 +1298,26 @@ describe('a plan that passes every check', () => {
   });
 });
 
-describe('C1 every exercise resolves to a Hevy template (block)', () => {
+describe('C1 every exercise resolves to a Hevy template (block EXERCISE_UNRESOLVED)', () => {
   test('an entry the catalog resolution marks unavailable blocks its slot (R-11-052)', () => {
     const fx = baseFixture();
     fx.unavailable.seated_cable_row = 'not_found';
-    assertBlocked(run(fx), ['A3', 'seated_cable_row', 'C0000004']);
+    assertBlock(run(fx), 'EXERCISE_UNRESOLVED', { session: 'A', slot: 'A3' });
   });
 
   test('a slot whose template id is not the one its entry resolves to blocks', () => {
     const fx = baseFixture();
     slotOf(fx, 'B3').templateId = 'FFFFFFFF';
-    assertBlocked(run(fx), ['B3', 'lat_pulldown', 'FFFFFFFF']);
+    assertBlock(run(fx), 'EXERCISE_UNRESOLVED', { session: 'B', slot: 'B3' });
   });
 
   test('a slot whose read-side type differs from its entry\'s type blocks', () => {
     const fx = baseFixture();
     slotOf(fx, 'A2').templateType = 'reps_only';
-    assertBlocked(run(fx), ['A2', 'bench_press', 'C0000003']);
+    assertBlock(run(fx), 'EXERCISE_UNRESOLVED', { session: 'A', slot: 'A2' });
   });
 
-  test('an entry mapped to an archived built-in template blocks', () => {
+  test('an entry mapped to an archived built-in template blocks (reason archived_template)', () => {
     const fx = baseFixture();
     const row = entryOf(fx, 'seated_cable_row');
     row.hevy.templateId = '4377A52A';
@@ -1152,7 +1326,7 @@ describe('C1 every exercise resolves to a Hevy template (block)', () => {
     Object.assign(track, { trackId: 'tr-4377A52A-1', templateId: '4377A52A' });
     fx.plan.tracks['tr-4377A52A-1'] = track;
     Object.assign(slotOf(fx, 'A3'), { templateId: '4377A52A', trackId: 'tr-4377A52A-1' });
-    assertBlocked(run(fx), ['A3', 'seated_cable_row', '4377A52A']);
+    assertBlock(run(fx), 'EXERCISE_UNRESOLVED', { session: 'A', slot: 'A3' }, { reason: 'archived_template' });
   });
 
   test('an entry whose type is not plannable fails closed', () => {
@@ -1160,7 +1334,41 @@ describe('C1 every exercise resolves to a Hevy template (block)', () => {
     entryOf(fx, 'lat_pulldown').hevy.type = 'distance_duration';
     slotOf(fx, 'B3').templateType = 'distance_duration';
     trackOf(fx, 'B3').templateType = 'distance_duration';
-    failsClosed(() => run(fx));
+    failsClosed(() => run(fx), (r) => assertBlock(r, 'EXERCISE_UNRESOLVED', { session: 'B', slot: 'B3' }, { reason: 'type_unsupported' }));
+  });
+
+  // The lateral raise as a custom exercise the database plans by title (hevy unresolved, [TAX E7]) that no template of
+  // the user's catalog holds yet: apply creates it first, and the slot and track hold custom:<entryId> until then.
+  describe('a consented custom exercise whose template apply creates (H-EX-6, 4.11 buildPool)', () => {
+    const PLACEHOLDER = 'custom:lateral_raise';
+    const customRaise = ({ consent = true, reason = 'not_found' } = {}) => {
+      const fx = baseFixture();
+      entryOf(fx, 'lateral_raise').hevy = { status: 'unresolved', customTitle: 'Lateral Raise (Dumbbell)', type: 'weight_reps', reason: 'Toy: no built-in.' };
+      fx.unavailable.lateral_raise = reason;
+      if (consent) fx.profile.consents.customExercises = ['lateral_raise'];
+      const track = fx.plan.tracks['tr-C0000005-1'];
+      delete fx.plan.tracks['tr-C0000005-1'];
+      Object.assign(track, { trackId: `tr-${PLACEHOLDER}-1`, templateId: PLACEHOLDER });
+      fx.plan.tracks[`tr-${PLACEHOLDER}-1`] = track;
+      Object.assign(slotOf(fx, 'A4'), { templateId: PLACEHOLDER, trackId: `tr-${PLACEHOLDER}-1` });
+      return fx;
+    };
+
+    test('in Hevy mode a consented entry unavailable as not_found passes C1 with its slot on custom:<entryId>', () => {
+      assertPasses(run(customRaise()));
+    });
+
+    test('without the consent, or unavailable for another reason than not_found, it blocks', () => {
+      assertBlock(run(customRaise({ consent: false })), 'EXERCISE_UNRESOLVED', { session: 'A', slot: 'A4' });
+      assertBlock(run(customRaise({ reason: 'ambiguous_title' })), 'EXERCISE_UNRESOLVED', { session: 'A', slot: 'A4' });
+    });
+
+    test('stampMatches counts the placeholder as resolving', () => {
+      const fx = customRaise();
+      const ctx = ctxOf(fx);
+      const plan = { schema: 'plan/1', prescription: fx.plan, validation: { ...stampFor(fx.plan, ctx), passed: true, at: '2026-11-24T10:00:00Z' } };
+      assert.equal(stampMatches(plan, ctx), true);
+    });
   });
 });
 
@@ -1172,58 +1380,102 @@ describe('C2 injury exclusions are honoured (block)', () => {
   test('a slot at knee stress 2 without the knee caution blocks', () => {
     const fx = withKneeInjury(baseFixture());
     slotOf(fx, 'A0').cautionIds = [];
-    assertBlocked(run(fx), ['A0', 'back_squat']);
+    assertBlock(run(fx), 'INJURY_CAUTION_MISSING', { session: 'A', slot: 'A0' });
   });
 
   test('a slot at knee stress 2 without the extra rep in reserve blocks', () => {
     const fx = withKneeInjury(baseFixture());
     slotOf(fx, 'B0').extraRir = 0;
     setEffort(fx, 'B0', 1, 2);
-    assertBlocked(run(fx), ['B0', 'leg_press']);
+    assertBlock(run(fx), 'INJURY_RESERVE_MISSING', { session: 'B', slot: 'B0' });
+  });
+
+  // A beginner's compound starts at 2-3 RIR (rx.doubleCompound.rirBeginner), so the knee report's reserve makes it 3-4;
+  // the squat's and leg press's per-goal defaults are set to the same 2-3.
+  test('the extra reserve is added to the effort the lifter\'s level gets: a beginner\'s squat at 2-3 lacks it, at 3-4 it holds', () => {
+    const beginner = (squatEffort) => {
+      const fx = asLevel(baseFixture(), 'beginner');
+      for (const id of ['back_squat', 'leg_press']) {
+        for (const goal of ['hypertrophy', 'strength']) entryOf(fx, id).coaching.defaults[goal].rir = [2, 3];
+      }
+      withKneeInjury(fx);
+      setEffort(fx, 'A0', ...squatEffort);
+      setEffort(fx, 'B0', 3, 4);
+      return fx;
+    };
+    assertPasses(run(beginner([3, 4])));
+    assertBlock(run(beginner([2, 3])), 'INJURY_RESERVE_MISSING', { session: 'A', slot: 'A0' });
   });
 
   test('the caution carried must be the entry\'s first one for the reported region', () => {
     const fx = withKneeInjury(baseFixture());
     slotOf(fx, 'A0').cautionIds = ['squat_brace'];
-    assertBlocked(run(fx), ['A0', 'back_squat']);
+    assertBlock(run(fx), 'INJURY_CAUTION_MISSING', { session: 'A', slot: 'A0' });
     const second = withKneeInjury(baseFixture());
     entryOf(second, 'back_squat').cautions.push(caution(['squat_depth', 'knee', 'Squat to a comfortable depth.']));
     slotOf(second, 'A0').cautionIds = ['squat_depth'];
-    assertBlocked(run(second), ['A0', 'back_squat']);
+    assertBlock(run(second), 'INJURY_CAUTION_MISSING', { session: 'A', slot: 'A0' });
+  });
+
+  test('a caution id the entry does not have blocks (CAUTION_UNKNOWN)', () => {
+    const fx = withKneeInjury(baseFixture());
+    slotOf(fx, 'A0').cautionIds = ['squat_knees', 'no_such_caution'];
+    assertBlock(run(fx), 'CAUTION_UNKNOWN', { session: 'A', slot: 'A0' });
   });
 
   test('an entry above the severity\'s stress limit blocks (moderate allows 2, the squat now loads the knee at 3)', () => {
     const fx = withKneeInjury(baseFixture());
     entryOf(fx, 'back_squat').joints.knee = 3;
-    assertBlocked(run(fx), ['A0', 'back_squat']);
+    assertBlock(run(fx), 'INJURY_EXCLUDED', { session: 'A', slot: 'A0' }, { reason: 'injury_stress' });
   });
 
   test('an entry with an aggravating movement tag blocks (R-11-053)', () => {
     const fx = withKneeInjury(baseFixture(), { aggravatingTags: ['deep_knee_flexion'] });
-    assertBlocked(run(fx), ['A0', 'back_squat'], ['B0', 'leg_press']);
+    assertBlocks(run(fx),
+      ['INJURY_EXCLUDED', { session: 'A', slot: 'A0' }, { reason: 'injury_pattern' }],
+      ['INJURY_EXCLUDED', { session: 'B', slot: 'B0' }, { reason: 'injury_pattern' }]);
   });
 
   test('an entry with a professional\'s restriction tag blocks', () => {
     const fx = withKneeInjury(baseFixture(), { restrictionTags: ['axial_load'] });
-    assertBlocked(run(fx), ['A0', 'back_squat'], ['A1', 'romanian_deadlift'], ['B1', 'good_morning']);
+    assertBlocks(run(fx),
+      ['INJURY_EXCLUDED', { session: 'A', slot: 'A0' }, { reason: 'injury_pattern' }],
+      ['INJURY_EXCLUDED', { session: 'A', slot: 'A1' }, { reason: 'injury_pattern' }],
+      ['INJURY_EXCLUDED', { session: 'B', slot: 'B1' }, { reason: 'injury_pattern' }]);
   });
 
   test('at stress 1 an entry that has a caution for the region must carry it', () => {
     const fx = withKneeInjury(baseFixture());
     entryOf(fx, 'romanian_deadlift').cautions.push(caution(['rdl_knees', 'knee', 'Keep a soft bend in the knees.']));
-    assertBlocked(run(fx), ['A1', 'romanian_deadlift']);
+    assertBlock(run(fx), 'INJURY_CAUTION_MISSING', { session: 'A', slot: 'A1' });
     slotOf(fx, 'A1').cautionIds = ['rdl_knees'];
     assertPasses(run(fx));
+  });
+
+  // The suitcase hold now loads the shoulder at 2 and has a shoulder caution; its track stores 1-2, the compound row
+  // of an intermediate (6c), and the report's reserve makes it 2-3.
+  test('a carry\'s reserve is read from the effort its track stores (6c)', () => {
+    const hold = (extraRir, effort) => {
+      const fx = withTimed(baseFixture(), 'suitcase_hold', 90, { ...HOLD_RX, effort });
+      const e = entryOf(fx, 'suitcase_hold');
+      e.joints.shoulder = 2;
+      e.cautions.push(caution(['hold_shoulder', 'shoulder', 'Keep the shoulder packed.']));
+      withShoulderInjury(fx);
+      Object.assign(slotOf(fx, 'B4'), { cautionIds: ['hold_shoulder'], extraRir });
+      return fx;
+    };
+    assertPasses(run(hold(1, [2, 3])));
+    assertBlock(run(hold(0, [1, 2])), 'INJURY_RESERVE_MISSING', { session: 'B', slot: 'B4' });
   });
 
   test('an accepted decision with a block finding\'s code and scope relaxes nothing', () => {
     const fx = withKneeInjury(baseFixture());
     slotOf(fx, 'A0').cautionIds = [];
     const first = run(fx);
-    assertBlocked(first, ['A0', 'back_squat']);
+    assertBlock(first, 'INJURY_CAUTION_MISSING', { session: 'A', slot: 'A0' });
     for (const f of first.findings.filter((x) => x.severity === 'block')) accept(fx, f.code, f.scope);
     const again = run(fx);
-    assertBlocked(again, ['A0', 'back_squat']);
+    assertBlock(again, 'INJURY_CAUTION_MISSING', { session: 'A', slot: 'A0' });
     assert.ok(again.findings.filter((f) => f.severity === 'block').every((f) => f.accepted === false));
   });
 });
@@ -1236,26 +1488,35 @@ describe('C3 health constraints (block)', () => {
   test('with a health flag an RIR lower bound below effort.healthMinRir blocks', () => {
     const fx = withHealthFlag(baseFixture());
     setEffort(fx, 'A2', 1, 2);
-    assertBlocked(run(fx), ['A2', 'bench_press', 'tr-C0000003-1']);
+    assertBlock(run(fx), 'HEALTH_EFFORT', { trackId: 'tr-C0000003-1' });
   });
 
   test('with a health flag a high-fatigue entry blocks', () => {
     const fx = withHealthFlag(baseFixture());
     entryOf(fx, 'bench_press').fatigue = 'high';
-    assertBlocked(run(fx), ['A2', 'bench_press']);
+    assertBlock(run(fx), 'HEALTH_EXCLUDED', { session: 'A', slot: 'A2' });
   });
 
   test('with a health flag a high-skill entry blocks', () => {
     const fx = withHealthFlag(baseFixture());
     entryOf(fx, 'good_morning').skill = 'high';
-    assertBlocked(run(fx), ['B1', 'good_morning']);
+    assertBlock(run(fx), 'HEALTH_EXCLUDED', { session: 'B', slot: 'B1' });
   });
 
   test('the conservative reason minor applies the same limits', () => {
     const fx = asMinor(baseFixture());
     assertPasses(run(fx));
     setEffort(fx, 'B3', 1, 2);
-    assertBlocked(run(fx), ['B3', 'lat_pulldown', 'tr-C0000009-1']);
+    assertBlock(run(fx), 'HEALTH_EFFORT', { trackId: 'tr-C0000009-1' });
+  });
+
+  // The suitcase hold's track stores 1-2 (6c): a carry prescribes no RIR, so the health minimum does not read it.
+  test('a carry is excepted from effort.healthMinRir', () => {
+    assertPasses(run(withHealthFlag(withTimed(baseFixture(), 'suitcase_hold', 90, HOLD_RX))));
+    const fx = withTimed(baseFixture(), 'suitcase_hold', 90, HOLD_RX);
+    withHealthFlag(fx);
+    setEffort(fx, 'B4', 1, 2);
+    assertPasses(run(fx));
   });
 });
 
@@ -1263,13 +1524,13 @@ describe('C4 equipment and exclusions (block)', () => {
   test('an entry the inventory cannot serve blocks (the leg press excluded from a commercial gym)', () => {
     const fx = baseFixture();
     fx.profile.equipment.exclude = ['leg_press'];
-    assertBlocked(run(fx), ['B0', 'leg_press']);
+    assertBlock(run(fx), 'EQUIPMENT_UNAVAILABLE', { session: 'B', slot: 'B0' });
   });
 
   test('a must-exclude entry in the plan blocks; excluding an entry the plan does not hold changes nothing (R-11-053)', () => {
     const fx = baseFixture();
     fx.profile.preferences.mustExclude = ['lat_pulldown'];
-    assertBlocked(run(fx), ['B3', 'lat_pulldown']);
+    assertBlock(run(fx), 'EXERCISE_EXCLUDED', { session: 'B', slot: 'B3' }, { reason: 'must_exclude' });
     const other = baseFixture();
     other.profile.preferences.mustExclude = ['dumbbell_row'];
     assertPasses(run(other));
@@ -1278,15 +1539,20 @@ describe('C4 equipment and exclusions (block)', () => {
   test('a banned entry blocks', () => {
     const fx = baseFixture();
     fx.profile.overrides.ban = ['good_morning'];
-    assertBlocked(run(fx), ['B1', 'good_morning']);
+    assertBlock(run(fx), 'EXERCISE_EXCLUDED', { session: 'B', slot: 'B1' }, { reason: 'banned' });
   });
 });
 
-describe('C5 session time is within the cap (decision through CAP_OVERRIDE)', () => {
+describe('C5 session time is within the cap (decision CAP_TOO_SHORT, relaxed only through CAP_OVERRIDE)', () => {
+  const tooShort = (session) => ['CAP_TOO_SHORT', { session }];
+
   test('a session over budgetSec(cap) fails: cap 71 gives (71 - 4) x 60 = 4,020 s and session A takes 4,080 s (R-11-054)', () => {
     const fx = baseFixture();
     fx.profile.sessionCapMin = 71;
-    assertFailsOn(run(fx), 'A');
+    const r = run(fx);
+    assertOpen(r, [tooShort('A')]);
+    const f = findingOf(r, ...tooShort('A'));
+    assert.deepEqual(pick(f.params, ['estimatedSec', 'budgetSec', 'capMin']), { estimatedSec: 4080, budgetSec: 4020, capMin: 71 });
   });
 
   test('a session exactly at the budget fits: cap 72 gives (72 - 4) x 60 = 4,080 s', () => {
@@ -1302,18 +1568,35 @@ describe('C5 session time is within the cap (decision through CAP_OVERRIDE)', ()
     assertPasses(run(fx));
   });
 
+  test('accepting CAP_TOO_SHORT itself relaxes nothing', () => {
+    const fx = baseFixture();
+    fx.profile.sessionCapMin = 71;
+    accept(fx, ...tooShort('A'));
+    const r = run(fx);
+    assertOpen(r, [tooShort('A')]);
+    assert.equal(findingOf(r, ...tooShort('A')).accepted, false);
+  });
+
   test('a CAP_OVERRIDE whose value is still too short does not relax the check', () => {
     const fx = baseFixture();
     fx.profile.sessionCapMin = 70;
     capOverride(fx, 71);
-    assertFailsOn(run(fx), 'A');
+    assertOpen(run(fx), [tooShort('A')]);
   });
 
   test('a CAP_OVERRIDE whose scope is not {} does not apply', () => {
     const fx = baseFixture();
     fx.profile.sessionCapMin = 71;
     accept(fx, 'CAP_OVERRIDE', { session: 'A' }, { value: 90 });
-    assertFailsOn(run(fx), 'A');
+    assertOpen(run(fx), [tooShort('A')]);
+  });
+
+  test('a session whose time cannot be estimated blocks (SESSION_TIME_UNKNOWN): a range running from 12 down to 8', () => {
+    const fx = baseFixture();
+    const t = trackOf(fx, 'A2');
+    t.base.repRange = [12, 8];
+    t.rx.repRange = [12, 8];
+    assertBlocks(run(fx), ['SESSION_TIME_UNKNOWN', { session: 'A' }], ['REP_SCHEME', { trackId: 'tr-C0000003-1' }]);
   });
 
   // Timed sets are timed on their base (8.3, section 9 "time on base ranges"), never on what progression has added:
@@ -1332,7 +1615,7 @@ describe('C5 session time is within the cap (decision through CAP_OVERRIDE)', ()
     for (const durationSec of [30, 180]) {
       const plank = (cap) => timedAtCap(cap, 'plank', 60, { method: 'duration', sets: 6, durationSec });
       assertPasses(run(plank(75)));
-      assertFailsOn(run(plank(74)), 'B');
+      assertOpen(run(plank(74)), [tooShort('B')]);
     }
   });
 
@@ -1341,7 +1624,7 @@ describe('C5 session time is within the cap (decision through CAP_OVERRIDE)', ()
     for (const durationSec of [60, 90]) {
       const hold = (cap) => timedAtCap(cap, 'suitcase_hold', 90, { ...HOLD_RX, sets: 4, durationSec });
       assertPasses(run(hold(74)));
-      assertFailsOn(run(hold(73)), 'B');
+      assertOpen(run(hold(73)), [tooShort('B')]);
     }
   });
 
@@ -1350,24 +1633,42 @@ describe('C5 session time is within the cap (decision through CAP_OVERRIDE)', ()
     for (const distanceM of [60, 80]) {
       const walk = (cap, pace) => timedAtCap(cap, 'farmers_walk', 90, { ...WALK_RX, sets: 4, distanceM }, { 'time.carrySecPerMetre': pace });
       assertPasses(run(walk(74, 1)));
-      assertFailsOn(run(walk(73, 1)), 'B');
-      assertFailsOn(run(walk(74, 1.5)), 'B');
+      assertOpen(run(walk(73, 1)), [tooShort('B')]);
+      assertOpen(run(walk(74, 1.5)), [tooShort('B')]);
     }
+  });
+
+  test('the user\'s unmanaged exercise counts toward its session\'s time through its track', () => {
+    // B = 3,967.5 + at least 60 + 2 x 52.5 + 60 = 4,192.5 s with the band row (3,967.5 s without it): cap 73 gives 4,140.
+    const fx = baseFixture();
+    fx.profile.sessionCapMin = 73;
+    assertPasses(run(fx));
+    withOwnExercise(fx, 'B', 'B5');
+    fx.mode = 'recalc';
+    assertOpen(run(fx), [tooShort('B')]);
   });
 });
 
 describe('C6 the exercise count is as agreed (R-11-055)', () => {
-  test('a session holding one managed exercise more than its agreedCount fails', () => {
+  test('a session holding one managed exercise more than its agreedCount blocks (COUNT_MISMATCH)', () => {
     const fx = baseFixture();
     capOverride(fx, 90);
     addSlot(fx, 'A', 'A5', 'hip_thrust', 150);
-    assertFailsOn(run(fx), 'A');
+    assertBlock(run(fx), 'COUNT_MISMATCH', { session: 'A' });
   });
 
-  test('a session holding one managed exercise fewer than its agreedCount fails', () => {
+  test('a session holding one managed exercise fewer than its agreedCount blocks (COUNT_MISMATCH)', () => {
     const fx = baseFixture();
     removeSlot(fx, 'A4');
-    assertFailsOn(run(fx), 'A');
+    assertBlock(run(fx), 'COUNT_MISMATCH', { session: 'A' });
+  });
+
+  test('an active session without a managed exercise blocks (NO_MANAGED_EXERCISE)', () => {
+    const fx = baseFixture();
+    fx.mode = 'recalc';
+    for (const s of sessionOf(fx, 'B').slots) Object.assign(s, { managed: false, noteMode: 'user' });
+    sessionOf(fx, 'B').agreedCount = 0;
+    assertBlock(run(fx), 'NO_MANAGED_EXERCISE', { session: 'B' });
   });
 
   test('an unmanaged exercise does not count toward agreedCount', () => {
@@ -1399,15 +1700,41 @@ describe('C6 the exercise count is as agreed (R-11-055)', () => {
     assertPasses(run(fx));
   });
 
-  test('agreedCount above N for a must-include needs MUST_INCLUDE_OVER_COUNT for that session', () => {
+  // N = 4 is below the four anchors and one rotation each session holds (smallestCount 5), so the excess is no
+  // must-include's: the plan-wide COUNT_TOO_SMALL, which "keep" relaxes.
+  test('at build agreedCount above an N below smallestCount needs COUNT_TOO_SMALL {}', () => {
     const fx = baseFixture();
-    capOverride(fx, 90);
-    fx.profile.preferences.mustInclude = ['hip_thrust'];
-    addSlot(fx, 'A', 'A5', 'hip_thrust', 150);
-    sessionOf(fx, 'A').agreedCount = 6;
-    assertOpen(run(fx), [['MUST_INCLUDE_OVER_COUNT', { session: 'A' }]]);
-    accept(fx, 'MUST_INCLUDE_OVER_COUNT', { session: 'A' });
+    fx.profile.exercisesPerSession = 4;
+    assertOpen(run(fx), [['COUNT_TOO_SMALL', {}]]);
+    accept(fx, 'COUNT_TOO_SMALL', {}, { choice: 'keep' });
     assertPasses(run(fx));
+  });
+
+  // The excess is classified by the structure alone ([GEN 2.6]): with N = 4 below the four anchors and one rotation, a
+  // must-include that sits in an anchor slot (the squat in A's knee anchor) makes no session's excess its own.
+  test('a must-include in an anchor slot leaves an N below the structure COUNT_TOO_SMALL {} alone', () => {
+    const fx = baseFixture();
+    fx.profile.exercisesPerSession = 4;
+    fx.profile.preferences.mustInclude = ['back_squat'];
+    assertOpen(run(fx), [['COUNT_TOO_SMALL', {}]]);
+    accept(fx, 'COUNT_TOO_SMALL', {}, { choice: 'keep' });
+    assertPasses(run(fx));
+  });
+
+  // N = 5 equals the largest number of anchor and rotation slots in a session, so A's sixth exercise, the must-include,
+  // is its excess: as the generator lays it out (origin pinned, which raises smallestCount to 6 but not the structure)
+  // and as a hand-edited draft could (origin volume).
+  test('agreedCount above N for a must-include needs MUST_INCLUDE_OVER_COUNT for that session', () => {
+    for (const origin of [{ slotType: 'pinned' }, { slotType: 'volume' }]) {
+      const fx = baseFixture();
+      capOverride(fx, 90);
+      fx.profile.preferences.mustInclude = ['hip_thrust'];
+      addSlot(fx, 'A', 'A5', 'hip_thrust', 150, origin);
+      sessionOf(fx, 'A').agreedCount = 6;
+      assertOpen(run(fx), [['MUST_INCLUDE_OVER_COUNT', { session: 'A' }]]);
+      accept(fx, 'MUST_INCLUDE_OVER_COUNT', { session: 'A' });
+      assertPasses(run(fx));
+    }
   });
 
   test('"you decide": a count within generator.countAutoMax passes', () => {
@@ -1416,7 +1743,8 @@ describe('C6 the exercise count is as agreed (R-11-055)', () => {
     assertPasses(run(fx));
   });
 
-  test('"you decide": nine exercises exceed an intermediate\'s countAutoMax of 8 and fit an advanced lifter\'s 9', () => {
+  // smallestCount here is 7 (A: four anchors and three rotations), so the limit is max(countAutoMax, 7).
+  test('"you decide": nine exercises exceed an intermediate\'s countAutoMax of 8 (COUNT_REDUCED) and fit an advanced lifter\'s 9', () => {
     const nine = () => {
       const fx = baseFixture();
       fx.profile.exercisesPerSession = 'auto';
@@ -1428,8 +1756,27 @@ describe('C6 the exercise count is as agreed (R-11-055)', () => {
       sessionOf(fx, 'A').agreedCount = 9;
       return fx;
     };
-    assertFailsOn(run(nine()), 'A');
+    const fx = nine();
+    assertOpen(run(fx), [['COUNT_REDUCED', { session: 'A' }]]);
+    accept(fx, 'COUNT_REDUCED', { session: 'A' });
+    assertPasses(run(fx));
     assertPasses(run(asLevel(nine(), 'advanced')));
+  });
+
+  // Seven exercises in A, the two added with origin volume (no checked volume, no balance side): smallestCount stays 5.
+  // The returning lifter's band level is beginner (volume.returningBandLevel), so the limit is max(6, 5) = 6; the
+  // intermediate's is max(8, 5) = 8. Time A = 4,080 + 397.5 + 420 = 4,897.5 s within the 90-minute override's 5,100 s.
+  test('"you decide": the limit is countAutoMax of the band level, so a returning lifter\'s seventh exercise is COUNT_REDUCED', () => {
+    const seven = (fx) => {
+      fx.profile.exercisesPerSession = 'auto';
+      capOverride(fx, 90);
+      addSlot(fx, 'A', 'A5', 'hammer_curl', 90);
+      addSlot(fx, 'A', 'A6', 'cable_lateral_raise', 90);
+      sessionOf(fx, 'A').agreedCount = 7;
+      return fx;
+    };
+    assertPasses(run(seven(baseFixture())));
+    assertOpen(run(seven(asReturning(baseFixture()))), [['COUNT_REDUCED', { session: 'A' }]]);
   });
 });
 
@@ -1586,11 +1933,13 @@ describe('C9 frequency and C12 the full-body rule', () => {
     const r = run(fx);
     assertOpen(r, [['COUNT_TOO_SMALL', {}]]);
     for (const session of ['A', 'B']) {
-      const f = r.findings.find((x) => keyOf(x) === dkey('PATTERN_WAIVED', { session, anchor: 'knee' }));
+      const f = findingOf(r, 'PATTERN_WAIVED', { session, anchor: 'knee' });
       assert.ok(f, `PATTERN_WAIVED for ${session}'s knee anchor is reported`);
       assert.equal(f.severity, 'tradeoff');
     }
-    assert.ok(tradeoffs(r).some((f) => f.code.startsWith('BALANCE_') && mentions(f.scope, 'kneeHip')), 'knee/hip balance waived');
+    assert.equal(findingOf(r, 'BALANCE_WAIVED', { check: 'kneeHip' })?.severity, 'tradeoff', 'knee/hip balance waived');
+    assert.equal(findingOf(r, 'MUSCLE_EXCUSED', { muscle: 'quads' })?.severity, 'tradeoff', 'quads excused');
+    assert.equal(findingOf(r, 'MUSCLE_ZERO', { muscle: 'quads' }), undefined);
   });
 
   test('COUNT_TOO_SMALL relaxes only with the plan-wide scope {}', () => {
@@ -1736,11 +2085,11 @@ describe('C11 push/pull and knee/hip balance (decision BALANCE_OUT_OF_TOLERANCE)
     const fx = withShoulderInjury(pushHeavy(roomy()), ['hanging']);
     const r = run(fx);
     assertPasses(r);
-    assert.ok(tradeoffs(r).some((f) => f.code.startsWith('BALANCE_') && mentions(f.scope, 'pushPull')), 'push/pull balance waived');
+    assert.equal(findingOf(r, 'BALANCE_WAIVED', { check: 'pushPull' })?.severity, 'tradeoff', 'push/pull balance waived');
   });
 });
 
-describe('C13 no routine exceeds 150 sets, warm-ups included (block)', () => {
+describe('C13 no routine exceeds 150 sets, warm-ups included (block ROUTINE_OVER_150_SETS)', () => {
   // Session A holds 23 working sets; ramp sets are added to the squat (90 s each, under a 300-minute cap override).
   const withWarmups = (count) => {
     const fx = capOverride(baseFixture(), 300);
@@ -1754,7 +2103,17 @@ describe('C13 no routine exceeds 150 sets, warm-ups included (block)', () => {
   });
 
   test('23 working sets and 128 warm-up sets make 151 and block (R-11-061, R-11-062)', () => {
-    assertBlocked(run(withWarmups(128)), 'A');
+    assertBlock(run(withWarmups(128)), 'ROUTINE_OVER_150_SETS', { session: 'A' });
+  });
+
+  test('the sets of the user\'s unmanaged exercise count: 23 + 125 warm-ups + its 2 sets make 150, one more warm-up 151', () => {
+    const withOwn = (count) => {
+      const fx = withOwnExercise(withWarmups(count), 'A', 'A5');
+      fx.mode = 'recalc';
+      return fx;
+    };
+    assertPasses(run(withOwn(125)));
+    assertBlock(run(withOwn(126)), 'ROUTINE_OVER_150_SETS', { session: 'A' });
   });
 });
 
@@ -1779,32 +2138,75 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
     });
 
     test('at 239 it is over budget at every level and blocks', () => {
-      assertBlocked(run(withBudget(239)), ['A0', 'bench_press']);
+      assertBlock(run(withBudget(239)), 'NOTE_OVER_BUDGET', { session: 'A', slot: 'A0' });
+    });
+
+    // 4.12: a DraftPlan's draft.loads[].instruction feeds the lines C14 measures. Bench's week-one calibration ([STR K3],
+    // a moderate-confidence estimate: set 1 over 12 -> add 2.5 kg, under 8 -> drop 2.5 kg) makes PROGRESS "PROGRESS: week
+    // 1: set 1 over 12 -> +2.5 kg; under 8 -> -2.5 kg." at level 2, 63 characters where the bare prescription's is 53, so
+    // the note is 250 characters at its shortest: at 249 only the bare prescription fits, at 250 the DraftPlan does too.
+    test('a DraftPlan\'s week-one calibration instruction is measured with its note: 250 characters at level 2, not 240', () => {
+      const CALIBRATE = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 2, step: 2.5, unit: 'kg' };
+      const estimated = (budget) => {
+        const fx = withBudget(budget);
+        trackOf(fx, 'A0').confidence = 'moderate';
+        return fx;
+      };
+      const draftOf = (fx) => {
+        const load = {
+          slot: 'A0', trackId: 'tr-C0000003-1', load: 6000, unit: 'kg', state: 'PROGRESSING', status: 'ok', confidence: 'moderate',
+          instruction: CALIBRATE, flags: [],
+        };
+        return { schema: 'draft-plan/1', name: fx.profile.planName, prescription: fx.plan, draft: { loads: [load] } };
+      };
+      const tight = estimated(249);
+      assertPasses(run(tight));
+      assertBlock(validatePlan(draftOf(tight), ctxOf(tight)), 'NOTE_OVER_BUDGET', { session: 'A', slot: 'A0' });
+      const room = estimated(250);
+      assertPasses(validatePlan(draftOf(room), ctxOf(room)));
     });
   });
 
   test('an exercise note over budget blocks (R-11-063)', () => {
     const fx = baseFixture();
     entryOf(fx, 'bench_press').note.setup = LONG_SETUP;
-    assertBlocked(run(fx), ['A2', 'bench_press']);
+    assertBlock(run(fx), 'NOTE_OVER_BUDGET', { session: 'A', slot: 'A2' });
   });
 
   test('a forbidden character that would reach a note fails closed', () => {
     const fx = baseFixture();
     entryOf(fx, 'bench_press').note.cues[0] = 'Lower to @ mid-chest';
-    failsClosed(() => run(fx));
+    failsClosed(() => run(fx), (r) => assertBlock(r, ['NOTE_MARKUP', 'NOTE_RENDER_FAILED'], { session: 'A', slot: 'A2' }));
   });
 
   test('a Markdown marker that would reach a note fails closed', () => {
     const fx = baseFixture();
     entryOf(fx, 'incline_press').note.cues[1] = 'Press up **hard**';
-    failsClosed(() => run(fx));
+    failsClosed(() => run(fx), (r) => assertBlock(r, ['NOTE_MARKUP', 'NOTE_RENDER_FAILED'], { session: 'B', slot: 'B2' }));
   });
 
   test('a routine title with a Markdown marker blocks', () => {
     const fx = baseFixture();
     sessionOf(fx, 'A').title = 'A - Full Body #1';
-    assertBlocked(run(fx));
+    assertBlock(run(fx), 'TITLE_MARKUP', { session: 'A' });
+  });
+
+  // The routine note of 10.3 for "Full Body 2x" (full body, no ramp sets in the routine) is 251 characters at version 1
+  // (10.1 gives 251 for "Full Body 3x" at version 2) and 252 at version 10.
+  test('the routine note carries ctx.noteVersion, else the plan header\'s, else 1, and is measured with it', () => {
+    const fx = baseFixture();
+    fx.rules = { 'notes.routineBudgetChars': 251 };
+    assertPasses(run(fx));
+    const over = [['ROUTINE_NOTE_OVER_BUDGET', { session: 'A' }], ['ROUTINE_NOTE_OVER_BUDGET', { session: 'B' }]];
+    fx.noteVersion = 10;
+    assertBlocks(run(fx), ...over);
+    fx.noteVersion = 9;
+    assertPasses(run(fx));
+    // A Plan whose header says version 10, with and without ctx.noteVersion.
+    delete fx.noteVersion;
+    const plan = { schema: 'plan/1', header: { version: 10, noteVersion: 10 }, prescription: fx.plan };
+    assertBlocks(validatePlan(plan, ctxOf(fx)), ...over);
+    assertPasses(validatePlan(plan, { ...ctxOf(fx), noteVersion: 1 }));
   });
 
   describe('the plan name, checked in build mode only (10.7)', () => {
@@ -1817,7 +2219,7 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
 
     test('a name with a reported region\'s label is refused, though the database text uses the word', () => {
       for (const planName of ['Knee Strength', 'Knee rehab plan']) {
-        assertBlocked(run(named(planName, { injuries: [injury('knee')] })));
+        assertBlock(run(named(planName, { injuries: [injury('knee')] })), 'PLAN_NAME_PERSONAL', {});
       }
     });
 
@@ -1836,7 +2238,7 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
     });
 
     test('a word of four or more letters from the profile\'s free text is refused', () => {
-      assertBlocked(run(named('Hospital Plan', { anythingElse: 'I work night shifts at the hospital' })));
+      assertBlock(run(named('Hospital Plan', { anythingElse: 'I work night shifts at the hospital' })), 'PLAN_NAME_PERSONAL', {});
     });
 
     test('free-text words that the database text also uses are allowed', () => {
@@ -1847,7 +2249,16 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
       const fx = named('Knie Kraft 1x', { injuries: [injury('knee')], language: 'de' });
       assertPasses(run(fx));
       fx.phrasebook = { schema: 'phrasebook/1', lang: 'de', phrases: { 'region.knee': 'Knie' } };
-      assertBlocked(run(fx));
+      assertBlock(run(fx), 'PLAN_NAME_PERSONAL', {});
+    });
+
+    test('a name with a marker the loaded rules file forbids is refused (PLAN_NAME_MARKUP) in build mode only', () => {
+      assertPasses(run(named('Push+Pull 1x')));
+      const tuned = named('Push+Pull 1x');
+      tuned.rules = { 'notes.markupMarkers': ['**', '__', '#', '`', '+'] };
+      assertBlock(run(tuned), 'PLAN_NAME_MARKUP', {});
+      tuned.mode = 'recalc';
+      assertPasses(run(tuned));
     });
   });
 
@@ -1872,7 +2283,7 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
     };
 
     test('in build mode a phrase naming a reported region its source does not concern blocks: a bench cue naming the knee', () => {
-      assertBlocked(run(kneeNotes(BENCH_KNEE_CUE)), 'entry.bench_press.cue.1');
+      assertBlock(run(kneeNotes(BENCH_KNEE_CUE)), 'PHRASE_PERSONAL', { phrase: 'entry.bench_press.cue.1' });
     });
 
     test('phrases whose source concerns the region pass, and the notes take the translated labels', () => {
@@ -1884,7 +2295,7 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
     });
 
     test('a phrase copying three words in a row of the profile\'s free text blocks, though its source concerns the region (R-10-044)', () => {
-      assertBlocked(run(kneeBase(COPIED_RUN)), 'caution.back_squat.squat_knees');
+      assertBlock(run(kneeBase(COPIED_RUN)), 'PHRASE_PERSONAL', { phrase: 'caution.back_squat.squat_knees' });
     });
 
     test('at recalculation and rollback a stored phrase naming a newly reported region is dropped, so the note is written in English', () => {
@@ -1893,9 +2304,10 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
         const dropped = kneeNotes(BENCH_KNEE_CUE);
         Object.assign(dropped, { mode, rules: { 'notes.exerciseBudgetChars': 240 } });
         assertPasses(run(dropped));
+        assertNo(run(dropped), 'PHRASE_PERSONAL', { phrase: 'entry.bench_press.cue.1' });
         const kept = kneeNotes({ 'entry.bench_press.cue.1': 'Bis zur Brust absenken' });
         Object.assign(kept, { mode, rules: { 'notes.exerciseBudgetChars': 240 } });
-        assertBlocked(run(kept), ['A0', 'bench_press']);
+        assertBlock(run(kept), 'NOTE_OVER_BUDGET', { session: 'A', slot: 'A0' });
       }
     });
 
@@ -1919,11 +2331,11 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
       fx.profile.injuries.push(injury('shoulder'));
       Object.assign(slotOf(fx, 'A0'), { cautionIds: ['moderate_grip_controlled_lowering'], extraRir: 1 });
       setEffort(fx, 'A0', 2, 3);
-      assertBlocked(run(fx), ['A0', 'bench_press']);
+      assertBlock(run(fx), 'NOTE_OVER_BUDGET', { session: 'A', slot: 'A0' });
     });
 
     test('a carried-over HOW is measured as written: a stored line that no longer fits blocks', () => {
-      assertBlocked(run(carriedFixture({ storedHow: LONG_HOW })), ['A0', 'bench_press']);
+      assertBlock(run(carriedFixture({ storedHow: LONG_HOW })), 'NOTE_OVER_BUDGET', { session: 'A', slot: 'A0' });
     });
 
     test('a carried-over HOW the user rewrote in the app (userOwned) is not counted, so the same note passes', () => {
@@ -1932,6 +2344,42 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
       assertPasses(run(fx));
     });
 
+    // 4.18's case: the stored note is 396 characters at level 0 (55 + 233 + 53 + 52 and three line breaks); a pain
+    // reduction adds " Lighter this week." to DO, 415 counted with the carried HOW and 401 with DO's short form, so a
+    // counted HOW is rendered again, and the fresh HOW from the long setup leaves the note far over 400. Uncounted, the
+    // note is 74 + 53 + 52 + 2 = 181 characters with the user's HOW carried. Bench is at 50 kg, so a PROGRESS line that
+    // states the step from the reduced 40 kg (add 12.5 kg) instead of the base step (add 2.5 kg) adds one character
+    // and leaves both verdicts as they are.
+    test('4.18\'s 396-character note whose DO gains " Lighter this week." passes with a HOW the user owns carried and uncounted', () => {
+      const lighter = (userOwned) => {
+        const fx = carriedFixture({ storedHow: HOW_233 });
+        const t = trackOf(fx, 'A0');
+        t.rx.load = 5000;
+        refreshTop(t);
+        t.state = 'PAIN_HOLD';
+        fx.plan.overlays['ov-0001'] = painOverlay(t.trackId);
+        fx.userOwned = userOwned;
+        return fx;
+      };
+      assert.equal([EXAMPLE_NOTE.DO, HOW_233, EXAMPLE_NOTE.PROGRESS, EXAMPLE_NOTE.SWAP].join('\n').length, 396);
+      assertPasses(run(lighter({ A: { A0: ['HOW'] } })));
+      assertBlock(run(lighter({})), 'NOTE_OVER_BUDGET', { session: 'A', slot: 'A0' });
+    });
+
+    test('ctx.refreshNotes renders every HOW and SWAP again, and so does a stored line without recorded inputs', () => {
+      // The stored HOW fits; a fresh one from the long setup leaves the note over budget.
+      assertPasses(run(carriedFixture()));
+      const refresh = carriedFixture();
+      refresh.refreshNotes = true;
+      assertBlock(run(refresh), 'NOTE_OVER_BUDGET', { session: 'A', slot: 'A0' });
+      const unrecorded = carriedFixture();
+      unrecorded.pushed.A.generatedInputs = {};
+      assertBlock(run(unrecorded), 'NOTE_OVER_BUDGET', { session: 'A', slot: 'A0' });
+    });
+
+    // Bench's carried SWAP names Chest Press (Machine), which now holds A1 (the incline press a pain swap turned into it).
+    // Rendered again, the line could not name it ("not already in the session") and would take the 347-character title
+    // of the next joint-friendlier swap, over budget at every level; carried over, it passes.
     test('a carried-over SWAP stays when a swap it names has entered the session', () => {
       const fx = notesFixture();
       fx.mode = 'recalc';
@@ -1939,6 +2387,9 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
         [{ key: 'A', kind: 'U', slots: [['A0', 'bench_press', 120, anchor('push')], ['A1', 'chest_press_machine', 120, { slotType: 'adopted' }]] }],
         { bench_press: { ...TRACK_SPECS.bench_press, sets: 3 } },
       );
+      sessionOf(fx, 'A').agreedCount = 2;
+      addEntry(fx, 'long_title_press');
+      entryOf(fx, 'bench_press').swaps.push({ entryId: 'long_title_press', reasons: ['joint_friendlier'] });
       fx.pushed = pushedFor(fx, EXAMPLE_NOTE);
       fx.pushed.A.baseline.exercises[1].templateId = 'C0000008';
       fx.userOwned = {};
@@ -1952,42 +2403,386 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
       entryOf(fx, 'bench_press').swaps.push({ entryId: 'long_title_press', reasons: ['joint_friendlier'] });
       assertPasses(run(fx));
       fx.profile.overrides.ban = ['chest_press_machine'];
-      assertBlocked(run(fx), ['A0', 'bench_press']);
+      assertBlock(run(fx), 'NOTE_OVER_BUDGET', { session: 'A', slot: 'A0' });
     });
   });
 
-  test('C26: a session whose only managed note is in the user\'s mode carries the STOP line after the user\'s text', () => {
-    const fx = notesFixture();
-    fx.mode = 'recalc';
-    slotOf(fx, 'A0').noteMode = 'user';
-    assertPasses(run(fx));
+  describe('a note whose refresh notes.hardCapChars skips (10.2, 4.18 NoteWritten): C14\'s NOTE_AT_CAP', () => {
+    // Hevy's note of bench holds the user's text near 10,000 characters around our stored lines and our intact STOP
+    // line: the merge with this run's lines passes the cap, so the note is sent as Hevy holds it (9,995 characters).
+    const capped = () => {
+      const fx = notesFixture();
+      fx.mode = 'recalc';
+      fx.pushed = pushedFor(fx, EXAMPLE_NOTE);
+      fx.userOwned = {};
+      fx.written = { A: { A0: { capped: true, hasStop: true, withStop: 9995 } } };
+      return fx;
+    };
+    const atCapOf = (r, session, slot) => atCap(r).find((f) => canonicalJson(f.scope) === canonicalJson({ session, slot }));
+
+    // NOTE_AT_CAP holds back the note's routine only: passed, blocking and the stamp leave it out.
+    function assertHeldBack(r, labels) {
+      checkResult(r);
+      assert.equal(r.passed, true, `only the routine is held back: ${open(r).map(keyOf).join('; ')}`);
+      assert.deepEqual(r.blocking, []);
+      assert.ok(isPlainObject(r.stamp));
+      const f = atCapOf(r, 'A', 'A0');
+      assert.ok(f, `NOTE_AT_CAP for A0: ${r.findings.map(keyOf).join('; ')}`);
+      assert.equal(f.severity, 'block');
+      assert.equal(f.accepted, false);
+      assert.deepEqual([...f.params.labels].sort(), [...labels].sort());
+    }
+
+    test('a capped note whose stored lines still hold is sent as Hevy holds it: no finding', () => {
+      const r = run(capped());
+      assertPasses(r);
+      assert.deepEqual(atCap(r), []);
+    });
+
+    test('a capped note whose only new line is PROGRESS gives no NOTE_AT_CAP', () => {
+      const fx = capped();
+      fx.pushed = pushedFor(fx, { ...EXAMPLE_NOTE, PROGRESS: 'PROGRESS: all sets at 12 -> add 5 kg, restart at 8.' });
+      const r = run(fx);
+      assertPasses(r);
+      assert.deepEqual(atCap(r), []);
+    });
+
+    test('a health flag at check-in changes the DO line\'s effort (stop 2-3 reps): labels DO', () => {
+      assertHeldBack(run(withHealthFlag(capped())), ['DO']);
+    });
+
+    // 10.2's example: the curl (failure-low-risk) at 25 kg on the dumbbell list, 3 x 10-15 (top(2,500) is 15 at 0 and at
+    // 2 RIR), rest 60, 0-2 RIR, written "DO: 3 x 10-15, last set to failure. Rest 1 min." (47 characters) into a
+    // 9,995-character note; the health flag's "DO: 3 x 10-15, stop 2-3 reps before failure. Rest 1 min." (56) would take
+    // the merge to 10,004.
+    test('10.2\'s example: a health flag turns "last set to failure" into "stop 2-3 reps before failure" on a capped note: labels DO', () => {
+      const curl = () => {
+        const fx = notesFixture();
+        fx.mode = 'recalc';
+        fx.plan = buildPlan(
+          [{ key: 'A', kind: 'U', slots: [['A0', 'dumbbell_curl', 60, rotation('biceps')]] }],
+          { dumbbell_curl: { ...TRACK_SPECS.dumbbell_curl, load: 2500, sets: 3 } },
+        );
+        setEffort(fx, 'A0', 0, 2);
+        const lines = {
+          DO: 'DO: 3 x 10-15, last set to failure. Rest 1 min.', HOW: 'HOW: Stand tall, elbows at sides. Curl without swinging. Lower slowly.',
+          PROGRESS: 'PROGRESS: all sets at 15 -> add 2.5 kg, restart at 10.', SWAP: 'SWAP: Hammer Curl (Dumbbell)', STOP: EXAMPLE_NOTE.STOP,
+        };
+        assert.equal(lines.DO.length, 47);
+        fx.pushed = pushedFor(fx, lines, { swapIds: ['hammer_curl'] });
+        fx.userOwned = {};
+        fx.written = { A: { A0: { capped: true, hasStop: true, withStop: 9995 } } };
+        return fx;
+      };
+      assert.equal('DO: 3 x 10-15, stop 2-3 reps before failure. Rest 1 min.'.length, 56);
+      const unchanged = run(curl());
+      assertPasses(unchanged);
+      assert.deepEqual(atCap(unchanged), []);
+      assertHeldBack(run(withHealthFlag(curl())), ['DO']);
+    });
+
+    test('a stored DO line that is missing counts as changed: labels DO', () => {
+      const fx = capped();
+      delete fx.pushed.A.generatedLines.A0.DO;
+      assertHeldBack(run(fx), ['DO']);
+    });
+
+    // Bench gets an elbow caution; an elbow report (stress 1) adds it to the slot without extra reserve, so DO is unchanged.
+    test('a new injury\'s caution missing from the stored HOW: labels HOW', () => {
+      const fx = capped();
+      entryOf(fx, 'bench_press').cautions.push(caution(['bench_elbow', 'elbow', 'Elbows at 45 degrees.']));
+      fx.profile.injuries.push(injury('elbow'));
+      slotOf(fx, 'A0').cautionIds = ['bench_elbow'];
+      assertHeldBack(run(fx), ['HOW']);
+    });
+
+    // The chest press machine now loads the elbow at 3, above a moderate report's 2, so it leaves the pool; bench (elbow 1,
+    // no elbow caution) keeps its lines.
+    test('a stored SWAP naming a swap the injury now excludes: labels SWAP', () => {
+      const fx = capped();
+      entryOf(fx, 'chest_press_machine').joints.elbow = 3;
+      fx.profile.injuries.push(injury('elbow'));
+      assertHeldBack(run(fx), ['SWAP']);
+    });
+
+    test('a shoulder report at stress 2 changes the caution set and the effort: labels DO and HOW', () => {
+      const fx = capped();
+      fx.profile.injuries.push(injury('shoulder'));
+      Object.assign(slotOf(fx, 'A0'), { cautionIds: ['moderate_grip_controlled_lowering'], extraRir: 1 });
+      setEffort(fx, 'A0', 2, 3);
+      assertHeldBack(run(fx), ['DO', 'HOW']);
+    });
+
+    // 10.2's levels: at a 240-character budget this run's note takes DO's short form "DO: 3 x 8-12, 1-2 reps short. Rest
+    // 2 min." (level 2, and level 3 with the STOP line outside the budget), while the stored DO, written at level 0, is
+    // the long form of the same prescription; the other way round, a stored short form meets this run's level-0 note at
+    // the default budget. A change of level alone (a changed budget, a longer PROGRESS line, a moved STOP line) changes
+    // nothing DO prescribes; a health flag's effort changes both forms.
+    test('a stored DO that differs from this run\'s only by its compaction level gives none; a changed effort gives DO', () => {
+      const lowered = capped();
+      lowered.rules = { 'notes.exerciseBudgetChars': 240 };
+      const short = capped();
+      short.pushed = pushedFor(short, { ...EXAMPLE_NOTE, DO: 'DO: 3 x 8-12, 1-2 reps short. Rest 2 min.' });
+      for (const fx of [lowered, short]) {
+        const levelOnly = run(fx);
+        assertPasses(levelOnly);
+        assert.deepEqual(atCap(levelOnly), []);
+        assertHeldBack(run(withHealthFlag(fx)), ['DO']);
+      }
+    });
+
+    // 10.7: after a knee report, a German phrase that names the knee outside its source's regions is dropped (bench's
+    // first cue; the chest press machine's name, whose entry loads the shoulder and the elbow), so a stored line that holds
+    // it can no longer be shown safe (10.6); stored lines that never used it still can.
+    test('a stored HOW or SWAP holding a phrase that a new report dropped: labels HOW, SWAP', () => {
+      const KNEE_HOW = 'HOW: Feet planted, shoulder blades pinched. Bis zum Knie absenken. Press up and slightly back.';
+      const KNEE_SWAP = 'SWAP: Bench Press (Dumbbell) / Brustpresse sitzend, Knie gebeugt';
+      const translated = (lines) => {
+        const fx = capped();
+        fx.profile.language = 'de';
+        fx.profile.injuries.push(injury('knee'));
+        fx.phrasebook = {
+          schema: 'phrasebook/1', lang: 'de',
+          phrases: { 'region.knee': 'Knie', 'entry.bench_press.cue.1': 'Bis zum Knie absenken', 'name.chest_press_machine': 'Brustpresse sitzend, Knie gebeugt' },
+        };
+        fx.pushed = pushedFor(fx, { ...EXAMPLE_NOTE, ...lines });
+        return fx;
+      };
+      assertHeldBack(run(translated({ HOW: KNEE_HOW })), ['HOW']);
+      assertHeldBack(run(translated({ SWAP: KNEE_SWAP })), ['SWAP']);
+      const english = run(translated({}));
+      assertPasses(english);
+      assert.deepEqual(atCap(english), []);
+    });
+
+    // 4.12: a stored line whose generatedInputs are missing cannot be shown safe.
+    test('stored HOW and SWAP lines without recorded inputs: labels HOW and SWAP', () => {
+      const fx = capped();
+      delete fx.pushed.A.generatedInputs.A0;
+      assertHeldBack(run(fx), ['HOW', 'SWAP']);
+    });
+
+    // No stored HOW: Hevy's note holds no HOW of ours, so when the slot must carry a caution (C2: bench's elbow caution,
+    // which the recorded inputs name) the skipped refresh would hide it; with no caution to carry, it hides nothing.
+    test('no stored HOW while the slot must carry a caution: labels HOW; with no caution to carry, no finding', () => {
+      const elbow = () => {
+        const fx = capped();
+        entryOf(fx, 'bench_press').cautions.push(caution(['bench_elbow', 'elbow', 'Elbows at 45 degrees.']));
+        fx.profile.injuries.push(injury('elbow'));
+        slotOf(fx, 'A0').cautionIds = ['bench_elbow'];
+        fx.pushed = pushedFor(fx, { ...EXAMPLE_NOTE, HOW: `HOW: Elbows at 45 degrees. ${EXAMPLE_NOTE.HOW.slice('HOW: '.length)}` }, { cautionIds: ['bench_elbow'] });
+        return fx;
+      };
+      const stored = run(elbow());
+      assertPasses(stored);
+      assert.deepEqual(atCap(stored), []);
+      const missing = elbow();
+      delete missing.pushed.A.generatedLines.A0.HOW;
+      assertHeldBack(run(missing), ['HOW']);
+      const plain = capped();
+      delete plain.pushed.A.generatedLines.A0.HOW;
+      const none = run(plain);
+      assertPasses(none);
+      assert.deepEqual(atCap(none), []);
+    });
+
+    test('C14 takes a capped note as it is sent: neither its stored lines nor a fresh render are measured against the budget', () => {
+      // A fresh HOW from the long setup and the stored LONG_HOW are both over budget; capped, the note is Hevy's text.
+      const fx = capped();
+      entryOf(fx, 'bench_press').note.setup = LONG_SETUP;
+      fx.pushed = pushedFor(fx, { ...EXAMPLE_NOTE, HOW: LONG_HOW });
+      assertPasses(run(fx));
+      fx.written = { A: { A0: { capped: false, hasStop: true, withStop: 700 } } };
+      assertBlock(run(fx), 'NOTE_OVER_BUDGET', { session: 'A', slot: 'A0' });
+    });
+
+    test('held: a session the preview held back gets no NOTE_AT_CAP again, and neither C14 nor C26 checks its notes', () => {
+      const fx = withHealthFlag(capped());
+      fx.held = ['A'];
+      const r = run(fx);
+      assertPasses(r);
+      assert.deepEqual(atCap(r), []);
+      // Over budget at every level and with no note that can take the STOP line within the cap: neither is checked.
+      const blocked = capped();
+      Object.assign(blocked, { rules: { 'notes.exerciseBudgetChars': 239 } });
+      blocked.written = { A: { A0: { capped: false, hasStop: false, withStop: 10050 } } };
+      assertBlocks(run(blocked), ['NOTE_OVER_BUDGET', { session: 'A', slot: 'A0' }], ['STOP_LINE_MISSING', { session: 'A' }]);
+      blocked.held = ['A'];
+      assertPasses(run(blocked));
+    });
+
+    test('held: every other check still covers the held session\'s slots and tracks (C2, C3, C5, C19)', () => {
+      const health = withHealthFlag(capped());
+      setEffort(health, 'A0', 1, 2);
+      health.held = ['A'];
+      assertBlock(run(health), 'HEALTH_EFFORT', { trackId: 'tr-C0000003-1' });
+      const short = capped();
+      Object.assign(short, { held: ['A'] });
+      short.profile.sessionCapMin = 15;
+      assertOpen(run(short), [['CAP_TOO_SHORT', { session: 'A' }]]);
+      const effort = capped();
+      Object.assign(effort, { held: ['A'] });
+      setEffort(effort, 'A0', 3, 5);
+      assertBlock(run(effort), 'EFFORT', { trackId: 'tr-C0000003-1' });
+      const injured = capped();
+      Object.assign(injured, { held: ['A'] });
+      injured.profile.injuries.push(injury('shoulder'));
+      assertBlock(run(injured), 'INJURY_CAUTION_MISSING', { session: 'A', slot: 'A0' });
+    });
+
+    test('held names one session: the notes of the others are still checked', () => {
+      const fx = twoSessionNotes();
+      fx.mode = 'recalc';
+      entryOf(fx, 'lat_pulldown').note.setup = LONG_SETUP;
+      fx.held = ['A'];
+      assertBlock(run(fx), 'NOTE_OVER_BUDGET', { session: 'B', slot: 'B0' });
+      fx.held = ['B'];
+      assertPasses(run(fx));
+    });
   });
 
-  test('C26: an active session without a managed exercise cannot carry the pain rule and fails', () => {
-    const fx = notesFixture();
-    fx.mode = 'recalc';
-    Object.assign(slotOf(fx, 'A0'), { managed: false, noteMode: 'user' });
-    assertBlocked(run(fx));
+  describe('C26 the STOP line on the note placeStopLine names, given written (10.1, 4.18)', () => {
+    // Session A of the one-session plan holds bench (A0) and the seated cable row (A1, 202 characters, 258 with STOP).
+    const OVER_CAP = () => ({ capped: false, hasStop: false, withStop: 10050 });
+    const ROOM = (withStop = 300) => ({ capped: false, hasStop: false, withStop });
+    const pair = (mode, written) => {
+      const fx = twoNoteNotes();
+      fx.mode = mode;
+      fx.pushed = pushedFor(fx, EXAMPLE_NOTE);
+      fx.userOwned = {};
+      if (written !== undefined) fx.written = { A: written };
+      return fx;
+    };
+    const missing = ['STOP_LINE_MISSING', { session: 'A' }];
+
+    test('at a build that creates its routines written is absent and every note qualifies', () => {
+      const fx = twoNoteNotes();
+      assertPasses(run(fx));
+    });
+
+    test('at a build on a replace a first note holding the user\'s text near the cap passes the line to the next managed note', () => {
+      assertPasses(run(pair('build', { A0: OVER_CAP(), A1: ROOM() })));
+    });
+
+    test('with every managed note at the cap and none carrying our intact copy, C26 blocks (build on a replace, recalc, rollback)', () => {
+      for (const mode of ['build', 'recalc', 'rollback']) {
+        assertBlock(run(pair(mode, { A0: OVER_CAP(), A1: OVER_CAP() })), ...missing);
+      }
+    });
+
+    test('a capped note that carries our intact STOP line keeps it, at no cost, so no other note needs room', () => {
+      assertPasses(run(pair('recalc', { A0: { capped: true, hasStop: true, withStop: 9995 }, A1: OVER_CAP() })));
+    });
+
+    test('a capped note without the line never takes it: the next note does, and with none C26 blocks', () => {
+      const capped = { capped: true, hasStop: false, withStop: 10051 };
+      assertPasses(run(pair('recalc', { A0: capped, A1: ROOM() })));
+      assertBlock(run(pair('recalc', { A0: capped, A1: OVER_CAP() })), ...missing);
+    });
+
+    test('the third step: a user-mode note at the cap is passed over for the next user-mode note, and with none C26 blocks', () => {
+      const userMode = (written) => {
+        const fx = pair('recalc', written);
+        for (const key of ['A0', 'A1']) slotOf(fx, key).noteMode = 'user';
+        return fx;
+      };
+      assertPasses(run(userMode({ A0: OVER_CAP(), A1: ROOM(420) })));
+      assertBlock(run(userMode({ A0: OVER_CAP(), A1: OVER_CAP() })), ...missing);
+    });
+
+    test('apply\'s re-validation with the written the preview recorded places the line as the preview did', () => {
+      const recorded = { A0: { capped: true, hasStop: false, withStop: 10051 }, A1: ROOM() };
+      const preview = run(pair('recalc', recorded));
+      const apply = run(pair('recalc', structuredClone(recorded)));
+      assertPasses(preview);
+      assert.deepEqual(apply, preview);
+    });
+
+    test('a session whose only managed note is in the user\'s mode carries the STOP line after the user\'s text', () => {
+      const fx = notesFixture();
+      fx.mode = 'recalc';
+      slotOf(fx, 'A0').noteMode = 'user';
+      assertPasses(run(fx));
+    });
+
+    test('an active session without a managed exercise cannot carry the pain rule and fails', () => {
+      const fx = notesFixture();
+      fx.mode = 'recalc';
+      Object.assign(slotOf(fx, 'A0'), { managed: false, noteMode: 'user' });
+      assertBlocks(run(fx), missing, ['NO_MANAGED_EXERCISE', { session: 'A' }]);
+    });
+
+    // The user swapped the routine's first exercise in the app for their own template, its note with our STOP line
+    // brought along, and kept it unmanaged. The payload removes our copy from it (10.5), so that copy never counts as
+    // the routine's line, whether the head's baseline alone shows it or the merge's measure of that note does too.
+    const ownFirst = (bench, { measured = false } = {}) => {
+      const fx = notesFixture();
+      fx.mode = 'recalc';
+      withOwnExercise(fx, 'A', 'A1');
+      const s = sessionOf(fx, 'A');
+      s.slots = [s.slots[1], s.slots[0]];
+      const { STOP, ...withoutStop } = EXAMPLE_NOTE;
+      const own = `My own band row\n${STOP}`;
+      fx.pushed = pushedFor(fx, withoutStop);
+      fx.pushed.A.baseline.exercises[0].note = own;
+      fx.userOwned = {};
+      fx.written = { A: { A0: bench } };
+      if (measured) fx.written.A.A1 = { capped: false, hasStop: true, withStop: own.length };
+      return fx;
+    };
+
+    test('the STOP line is counted on every exercise, an unmanaged one included: our copy on it is removed, so bench carries the one line', () => {
+      assertPasses(run(ownFirst(ROOM(310))));
+      assertPasses(run(ownFirst(ROOM(310), { measured: true })));
+    });
+
+    test('our copy on an unmanaged exercise is never the routine\'s line: with bench unable to take it within the cap, C26 blocks and names bench\'s note to shorten', () => {
+      const blocksOnBench = (r) => {
+        assertOpen(r, [missing]);
+        assertBlock(r, ...missing, { slots: ['A0'] });
+      };
+      blocksOnBench(run(ownFirst(OVER_CAP())));
+      blocksOnBench(run(ownFirst(OVER_CAP(), { measured: true })));
+    });
   });
 });
 
-describe('C15 loads are round numbers in the user\'s unit (block)', () => {
+describe('C15 loads are round numbers in the user\'s unit (block LOAD_NOT_ROUND)', () => {
   test('a kilogram load off its grid blocks (101 kg on a 2.5 kg bar grid)', () => {
     const fx = baseFixture();
     trackOf(fx, 'A0').rx.load = 10100;
-    assertBlocked(run(fx), ['A0', 'tr-C0000001-1', 'back_squat']);
+    assertBlock(run(fx), 'LOAD_NOT_ROUND', { trackId: 'tr-C0000001-1' });
   });
 
   test('a dumbbell load that is not on the dumbbell list blocks', () => {
     const fx = baseFixture();
     trackOf(fx, 'B2').rx.load = 2600;
-    assertBlocked(run(fx), ['B2', 'tr-C0000008-1', 'incline_press']);
+    assertBlock(run(fx), 'LOAD_NOT_ROUND', { trackId: 'tr-C0000008-1' });
   });
 
   test('a load above its grid\'s maximum blocks', () => {
     const fx = baseFixture();
     trackOf(fx, 'B0').grid.max = 10000;
-    assertBlocked(run(fx), ['B0', 'tr-C0000006-1', 'leg_press']);
+    assertBlock(run(fx), 'LOAD_NOT_ROUND', { trackId: 'tr-C0000006-1' });
+  });
+
+  // Grids the load maths refuses (4.7 GRID_INVALID; plan.schema.json leaves a list's order and a linear step to code):
+  // no load can be shown on them, so C15 fails for the track and validatePlan returns that result.
+  test('a malformed grid in the plan fails C15 for its track, and validatePlan returns the failed result', () => {
+    const malformed = [
+      ['B2', 'a dumbbell list out of order', (g) => { g.loads = [2500, 1250, 3000]; }],
+      ['B2', 'a list load that is not a whole number of C', (g) => { g.loads = [1250, 2500.5, 3000]; }],
+      ['B2', 'an unknown grid kind', (g) => { g.kind = 'ladder'; }],
+      ['A0', 'a linear step of 0', (g) => { g.step = 0; }],
+      ['A0', 'a negative linear base', (g) => { g.base = -2000; }],
+    ];
+    for (const [slot, what, spoil] of malformed) {
+      const fx = baseFixture();
+      spoil(trackOf(fx, slot).grid);
+      let r;
+      assert.doesNotThrow(() => { r = run(fx); }, what);
+      assertBlock(r, 'LOAD_NOT_ROUND', { trackId: trackOf(fx, slot).trackId });
+    }
   });
 
   test('an empty load (a calibrating track) needs no rounding', () => {
@@ -2014,14 +2809,14 @@ describe('C15 loads are round numbers in the user\'s unit (block)', () => {
     });
 
     test('a load that displays as 134.7 lb blocks', () => {
-      assertBlocked(run(inPounds(13470)), ['A2', 'tr-C0000003-1', 'bench_press']);
+      assertBlock(run(inPounds(13470)), 'LOAD_NOT_ROUND', { trackId: 'tr-C0000003-1' });
     });
 
     test('a 60 kg load (132.28 lb) blocks', () => {
-      assertBlocked(run(inPounds(13228)), ['A2', 'tr-C0000003-1', 'bench_press']);
+      assertBlock(run(inPounds(13228)), 'LOAD_NOT_ROUND', { trackId: 'tr-C0000003-1' });
       const fx = baseFixture();
       fx.profile.units.perEntry = { bench_press: 'lb' };
-      assertBlocked(run(fx), ['A2', 'tr-C0000003-1', 'bench_press']);
+      assertBlock(run(fx), 'LOAD_NOT_ROUND', { trackId: 'tr-C0000003-1' });
     });
   });
 });
@@ -2058,14 +2853,24 @@ describe('C16 rest timers (block for Hevy\'s grid and 300 s; decision REST_OUTSI
     const fx = baseFixture();
     slotOf(fx, 'A4').restSeconds = 125;
     accept(fx, 'REST_OUTSIDE_RANGE', { session: 'A', slot: 'A4' });
-    assertBlocked(run(fx), ['A4', 'lateral_raise']);
+    assertBlock(run(fx), 'REST_OFF_GRID', { session: 'A', slot: 'A4' });
   });
 
   test('a rest above 300 s blocks', () => {
     const fx = baseFixture();
     slotOf(fx, 'B1').restSeconds = 315;
     accept(fx, 'REST_OUTSIDE_RANGE', { session: 'B', slot: 'B1' });
-    assertBlocked(run(fx), ['B1', 'good_morning']);
+    capOverride(fx, 90);
+    assertBlock(run(fx), 'REST_OFF_GRID', { session: 'B', slot: 'B1' });
+  });
+
+  test('the grid and the 300 s cap hold for the user\'s unmanaged exercise, which no range check reads', () => {
+    const fx = withOwnExercise(baseFixture(), 'B', 'B5');
+    fx.mode = 'recalc';
+    slotOf(fx, 'B5').restSeconds = 15;
+    assertPasses(run(fx));
+    slotOf(fx, 'B5').restSeconds = 62;
+    assertBlock(run(fx), 'REST_OFF_GRID', { session: 'B', slot: 'B5' });
   });
 
   test('a rest the user set in the app keeps its decision: needed at recalculation and at rollback alike', () => {
@@ -2079,11 +2884,54 @@ describe('C16 rest timers (block for Hevy\'s grid and 300 s; decision REST_OUTSI
     }
   });
 
-  test('a top set plus back-off rests in the heavy strength range, 180-300 s', () => {
-    const fx = squatTopSet(baseFixture());
-    assertPasses(run(fx));
-    slotOf(fx, 'A0').restSeconds = 150;
-    assertOpen(run(fx), [['REST_OUTSIDE_RANGE', { session: 'A', slot: 'A0' }]]);
+  describe('the class of a straight-set rest, read from the plan file by one rule (C16; 6b rest.ranges)', () => {
+    const outside = (session, slot) => [['REST_OUTSIDE_RANGE', { session, slot }]];
+
+    test('a top set plus back-off rests in the heavy strength range, 180-300 s', () => {
+      const fx = squatTopSet(baseFixture());
+      assertPasses(run(fx));
+      slotOf(fx, 'A0').restSeconds = 150;
+      assertOpen(run(fx), outside('A', 'A0'));
+    });
+
+    // 120 + 5 x 30 + 4 x 180 = 990 s for the squat at 5 x 5, A = 4,155 s; at [8, 8], a 90-minute override gives room.
+    test('a linear track at rx.linear.repsStrength rests in the heavy strength range; at repsOther, in the compound range', () => {
+      assertPasses(run(squatLinear(baseFixture(), 5, 180)));
+      assertOpen(run(squatLinear(baseFixture(), 5, 150)), outside('A', 'A0'));
+      assertPasses(run(squatLinear(capOverride(baseFixture(), 90), 8, 150)));
+      assertOpen(run(squatLinear(capOverride(baseFixture(), 90), 8, 195)), outside('A', 'A0'));
+    });
+
+    test('a strength main lift on a double track rests in the compound range: 195 s is outside it (the plan file records no lock)', () => {
+      const fx = capOverride(baseFixture(), 90);
+      slotOf(fx, 'A0').restSeconds = 195;
+      assertOpen(run(fx), outside('A', 'A0'));
+      slotOf(fx, 'A0').restSeconds = 180;
+      assertPasses(run(fx));
+    });
+
+    // B = 3,570 + 60 + 3 x 52.5 + 2 x rest for the plank; 3,570 + 60 + 3 x 75 + 2 x rest for the hold.
+    test('a duration or carry track rests in the isolation range, 60-120 s', () => {
+      assertPasses(run(withTimed(baseFixture(), 'plank', 60, PLANK_RX)));
+      assertOpen(run(withTimed(baseFixture(), 'plank', 150, PLANK_RX)), outside('B', 'B4'));
+      assertPasses(run(withTimed(baseFixture(), 'suitcase_hold', 90, HOLD_RX)));
+      assertOpen(run(withTimed(baseFixture(), 'suitcase_hold', 150, HOLD_RX)), outside('B', 'B4'));
+    });
+
+    // The method decides where the pattern would not: the plank as a hold on the bridge pattern and the suitcase hold as a
+    // weighted hold on the hinge pattern (both compound, so the compound range would give the opposite verdicts) rest in
+    // the isolation range. Each adds 3 sets to the hip side: hip 13 against knee 10, within both balance ratios.
+    test('a duration or carry track on a compound pattern rests in the isolation range too: the method decides', () => {
+      const onPattern = (entryId, rest, rx, pattern) => {
+        const fx = withTimed(baseFixture(), entryId, rest, rx);
+        entryOf(fx, entryId).movementPattern = pattern;
+        return fx;
+      };
+      assertPasses(run(onPattern('plank', 90, PLANK_RX, 'bridge')));
+      assertOpen(run(onPattern('plank', 150, PLANK_RX, 'bridge')), outside('B', 'B4'));
+      assertPasses(run(onPattern('suitcase_hold', 90, HOLD_RX, 'hinge')));
+      assertOpen(run(onPattern('suitcase_hold', 150, HOLD_RX, 'hinge')), outside('B', 'B4'));
+    });
   });
 });
 
@@ -2093,7 +2941,7 @@ describe('C17 supersets', () => {
   });
 
   test('a pair numbered 1 in a routine without a pair 0 blocks', () => {
-    assertBlocked(run(pairUp(baseFixture(), 'B2', 'B3', 1)), ['B2', 'B3', 'B']);
+    assertBlock(run(pairUp(baseFixture(), 'B2', 'B3', 1)), 'SUPERSET_NUMBERING', { session: 'B' });
   });
 
   test('pairs numbered out of their order of appearance block', () => {
@@ -2108,29 +2956,88 @@ describe('C17 supersets', () => {
       return pairUp(fx, 'B2', 'B3', second);
     };
     assertPasses(run(layout(0, 1)));
-    assertBlocked(run(layout(1, 0)), ['B4', 'B0', 'B2', 'B3', 'B']);
+    assertBlock(run(layout(1, 0)), 'SUPERSET_NUMBERING', { session: 'B' });
   });
 
   test('a round rest below superset.minRoundRestSec blocks', () => {
-    assertBlocked(run(pairUp(baseFixture(), 'B2', 'B3', 0, 45)), ['B3', 'B2', 'B']);
+    assertBlock(run(pairUp(baseFixture(), 'B2', 'B3', 0, 45)), 'SUPERSET_RESTS', { session: 'B', slots: ['B2', 'B3'] });
   });
 
   test('a first member with a rest blocks', () => {
     const fx = pairUp(baseFixture(), 'B2', 'B3');
     slotOf(fx, 'B2').restSeconds = 60;
-    assertBlocked(run(fx), ['B2', 'B3', 'B']);
+    assertBlock(run(fx), 'SUPERSET_RESTS', { session: 'B', slots: ['B2', 'B3'] });
   });
 
   test('members that are not adjacent block', () => {
     const fx = baseFixture();
     setSets(fx, 'B4', 5);
-    assertBlocked(run(pairUp(fx, 'B2', 'B4')), ['B2', 'B4', 'B']);
+    assertBlock(run(pairUp(fx, 'B2', 'B4')), 'SUPERSET_NOT_ADJACENT', { session: 'B', slots: ['B2', 'B4'] });
   });
 
   test('a superset group with one member blocks', () => {
     const fx = baseFixture();
     Object.assign(slotOf(fx, 'B2'), { supersetGroup: 0, restSeconds: 0 });
-    assertBlocked(run(fx), ['B2', 'B']);
+    assertBlock(run(fx), 'SUPERSET_SINGLE', { session: 'B', slots: ['B2'] });
+  });
+
+  describe('who formed the pair (6c supersetSource)', () => {
+    const userPair = (fx, first, second, { firstRest = 0, roundRest = 90 } = {}) => {
+      fx.mode = 'recalc';
+      return pairUp(fx, first, second, 0, roundRest, { source: 'user', firstRest });
+    };
+
+    test('members that do not share one supersetSource block (SUPERSET_SOURCE)', () => {
+      const fx = pairUp(baseFixture(), 'B2', 'B3');
+      slotOf(fx, 'B3').supersetSource = 'user';
+      assertBlock(run(fx), 'SUPERSET_SOURCE', { session: 'B', slots: ['B2', 'B3'] });
+    });
+
+    test('a slot outside a pair holds supersetSource plan: user there blocks (SUPERSET_SOURCE)', () => {
+      const fx = baseFixture();
+      slotOf(fx, 'A3').supersetSource = 'user';
+      assertBlock(run(fx), 'SUPERSET_SOURCE', { session: 'A', slots: ['A3'] });
+    });
+
+    // The incline press and the pulldown share no primary muscle and no joint above 1 in both; as a pair session B is
+    // shorter than with straight sets.
+    test('the rests rule holds for a pair the plan formed only: the user\'s pair keeps its own rests', () => {
+      const rests = { firstRest: 60, roundRest: 45 };
+      assertPasses(run(userPair(baseFixture(), 'B2', 'B3', rests)));
+      const plans = baseFixture();
+      plans.mode = 'recalc';
+      pairUp(plans, 'B2', 'B3', 0, rests.roundRest, { firstRest: rests.firstRest });
+      assertBlock(run(plans), 'SUPERSET_RESTS', { session: 'B', slots: ['B2', 'B3'] });
+    });
+
+    test('numbering and adjacency hold for the user\'s pair as well', () => {
+      const fx = baseFixture();
+      setSets(fx, 'B4', 5);
+      assertBlock(run(userPair(fx, 'B2', 'B4')), 'SUPERSET_NOT_ADJACENT', { session: 'B', slots: ['B2', 'B4'] });
+    });
+
+    test('a pair the user formed that breaks a safety condition or competes needs each decision, scoped to its slots', () => {
+      // The squat and the RDL: database-main barbell lifts (the 6b default excludes barbell) with lower back 2 in both.
+      const fx = userPair(baseFixture(), 'A0', 'A1', { roundRest: 120 });
+      const scope = { session: 'A', slots: ['A0', 'A1'] };
+      assertOpen(run(fx), [['SUPERSET_COMPETING', scope], ['SUPERSET_HEAVY', scope]]);
+      accept(fx, 'SUPERSET_HEAVY', scope);
+      accept(fx, 'SUPERSET_COMPETING', scope, { choice: 'keep' });
+      assertPasses(run(fx));
+    });
+
+    // A group of three the user formed in the app (incline press, pulldown, curl): the pulldown and the curl share
+    // biceps. Its scope lists every member in session order (section 9 "Finding scope").
+    test('a group of three or more the user formed is scoped by all its members', () => {
+      const fx = capOverride(baseFixture(), 90);
+      fx.mode = 'recalc';
+      setSets(fx, 'B4', 5);
+      for (const [key, rest] of [['B2', 0], ['B3', 0], ['B4', 90]]) Object.assign(slotOf(fx, key), { supersetGroup: 0, restSeconds: rest, supersetSource: 'user' });
+      const scope = { session: 'B', slots: ['B2', 'B3', 'B4'] };
+      assertOpen(run(fx), [['SUPERSET_COMPETING', scope]]);
+      accept(fx, 'SUPERSET_COMPETING', scope);
+      assertPasses(run(fx));
+    });
   });
 
   test('competing members need SUPERSET_COMPETING for their slots: a shared muscle (pulldown and curl)', () => {
@@ -2248,13 +3155,15 @@ describe('C17 supersets', () => {
   });
 });
 
-describe('C18 rep schemes (block)', () => {
-  test('a compound range ending at 15 passes; at 16 it blocks', () => {
+describe('C18 rep schemes (block REP_SCHEME)', () => {
+  const repScheme = (trackId) => ['REP_SCHEME', { trackId }];
+
+  test('a compound range ending at 15 passes; at 16 it blocks (a strength main lift on a double track follows the compound limits)', () => {
     const fx = baseFixture();
     setRange(fx, 'A2', 8, 15, 10);
     assertPasses(run(fx));
     setRange(fx, 'A2', 8, 16, 10);
-    assertBlocked(run(fx), ['A2', 'tr-C0000003-1', 'bench_press']);
+    assertBlock(run(fx), ...repScheme('tr-C0000003-1'));
   });
 
   test('a small-isolation range may end at 30, not 31', () => {
@@ -2262,36 +3171,62 @@ describe('C18 rep schemes (block)', () => {
     setRange(fx, 'B4', 10, 30, 12);
     assertPasses(run(fx));
     setRange(fx, 'B4', 10, 31, 12);
-    assertBlocked(run(fx), ['B4', 'tr-C000000A-1', 'dumbbell_curl']);
+    assertBlock(run(fx), ...repScheme('tr-C000000A-1'));
   });
 
-  test('a range whose low end is above its high end fails closed (sessionSec of 4.10 itself rejects it)', () => {
+  test('the limits hold for every type, reps_only included: a pull-up range may end at 15, not 16 (R-06-018, R-06-019)', () => {
+    // The pulldown's slot becomes the pull-up (reps_only, no load): lats 10 and upper back 7.5 + 2.5 = 10 sets.
+    const pullUp = (hi) => {
+      const fx = baseFixture();
+      fx.plan = buildPlan(
+        [BASE_SESSIONS[0], { key: 'B', kind: 'FB', slots: BASE_SESSIONS[1].slots.map((s) => (s[0] === 'B3' ? ['B3', 'pull_up', 120, anchor('pull')] : s)) }],
+        { pull_up: { grid: null, load: null, sets: 5, range: [6, hi], target: 8 } },
+      );
+      entryOf(fx, 'pull_up').muscles = { primary: ['lats', 'upper_back'], secondary: ['biceps'], emphasis: [] };
+      return fx;
+    };
+    assertPasses(run(pullUp(15)));
+    assertBlock(run(pullUp(16)), ...repScheme('tr-C0000017-1'));
+  });
+
+  test('a range whose low end is above its high end blocks', () => {
     const fx = baseFixture();
     const t = trackOf(fx, 'A2');
     t.base.repRange = [12, 8];
     t.rx.repRange = [12, 8];
-    failsClosed(() => run(fx));
+    assertBlock(run(fx), ...repScheme('tr-C0000003-1'));
   });
 
   test('a range starting at 0 blocks', () => {
     const fx = baseFixture();
     setRange(fx, 'A3', 0, 10, 8);
-    assertBlocked(run(fx), ['A3', 'tr-C0000004-1', 'seated_cable_row']);
+    assertBlock(run(fx), ...repScheme('tr-C0000004-1'));
   });
 
   test('a range with a fractional bound blocks', () => {
     const fx = baseFixture();
     setRange(fx, 'A2', 8.5, 12, 10);
-    assertBlocked(run(fx), ['A2', 'tr-C0000003-1', 'bench_press']);
+    assertBlock(run(fx), ...repScheme('tr-C0000003-1'));
   });
 
   test('a top set inside loadReps.strengthReps passes; one ending at 8 blocks', () => {
     assertPasses(run(squatTopSet(baseFixture())));
-    assertBlocked(run(squatTopSet(baseFixture(), [3, 8])), ['A0', 'tr-C0000001-1', 'back_squat']);
+    assertBlock(run(squatTopSet(baseFixture(), [3, 8])), ...repScheme('tr-C0000001-1'));
+  });
+
+  test('the back-off sets of a top_backoff track are strength sets too: 5-8 blocks', () => {
+    assertBlock(run(squatTopSet(baseFixture(), [3, 5], [5, 8])), ...repScheme('tr-C0000001-1'));
+  });
+
+  test('every set of a linear track at rx.linear.repsStrength is a strength set; one at repsOther is not', () => {
+    // Under a strength range of 1-4, 5 x 5 at repsStrength (5) leaves it while 5 x 8 at repsOther is not checked against it.
+    const narrow = (fx) => Object.assign(fx, { rules: { 'loadReps.strengthReps': [1, 4] } });
+    assertBlock(run(narrow(squatLinear(baseFixture(), 5, 180))), ...repScheme('tr-C0000001-1'));
+    assertPasses(run(narrow(squatLinear(baseFixture(), 8, 150))));
   });
 
   describe('timed work and mixed sets (R-04-042)', () => {
-    const PLANK = ['B4', 'tr-C0000021-1', 'plank'];
+    const PLANK = repScheme('tr-C0000021-1');
     const plank = () => withTimed(baseFixture(), 'plank', 60, PLANK_RX);
     const giveReps = (t) => Object.assign(t, { rx: { ...t.rx, repRange: [8, 12], target: 10 } });
 
@@ -2302,31 +3237,31 @@ describe('C18 rep schemes (block)', () => {
     test('a duration track prescribing a rep range blocks', () => {
       const fx = plank();
       giveReps(trackOf(fx, 'B4'));
-      assertBlocked(run(fx), PLANK);
+      assertBlock(run(fx), ...PLANK);
     });
 
     test('a duration track without its seconds blocks', () => {
       const fx = plank();
       delete trackOf(fx, 'B4').rx.durationSec;
-      assertBlocked(run(fx), PLANK);
+      assertBlock(run(fx), ...PLANK);
     });
 
     test('a carry carries the measure of its type and no reps: seconds for weight_duration, metres for short_distance_weight', () => {
-      const HOLD = ['B4', 'tr-C0000022-1', 'suitcase_hold'];
-      const WALK = ['B4', 'tr-C0000023-1', 'farmers_walk'];
+      const HOLD = repScheme('tr-C0000022-1');
+      const WALK = repScheme('tr-C0000023-1');
       const hold = () => withTimed(baseFixture(), 'suitcase_hold', 90, HOLD_RX);
       const walk = () => Object.assign(withTimed(baseFixture(), 'farmers_walk', 90, WALK_RX), { rules: { 'time.carrySecPerMetre': 1 } });
       assertPasses(run(hold()));
       assertPasses(run(walk()));
       const holdReps = hold();
       giveReps(trackOf(holdReps, 'B4'));
-      assertBlocked(run(holdReps), HOLD);
+      assertBlock(run(holdReps), ...HOLD);
       const holdNoSeconds = hold();
       delete trackOf(holdNoSeconds, 'B4').rx.durationSec;
-      assertBlocked(run(holdNoSeconds), HOLD);
+      assertBlock(run(holdNoSeconds), ...HOLD);
       const walkNoMetres = walk();
       delete trackOf(walkNoMetres, 'B4').rx.distanceM;
-      assertBlocked(run(walkNoMetres), WALK);
+      assertBlock(run(walkNoMetres), ...WALK);
     });
 
     test('the method must suit the type: a plank on a double track with reps and a lateral raise on a duration track block', () => {
@@ -2335,19 +3270,19 @@ describe('C18 rep schemes (block)', () => {
       Object.assign(t, { method: 'double', base: { ...t.base, repRange: [8, 12] } });
       delete t.rx.durationSec;
       slotOf(fx, 'B4').scheme = 'double';
-      assertBlocked(run(fx), PLANK);
+      assertBlock(run(fx), ...PLANK);
       const raise = baseFixture();
       const r = trackOf(raise, 'A4');
       Object.assign(r, { method: 'duration', base: { ...r.base, repRange: null }, rx: { ...r.rx, repRange: null, target: null, durationSec: 30 } });
       slotOf(raise, 'A4').scheme = 'duration';
-      assertBlocked(run(raise), ['A4', 'tr-C0000005-1', 'lateral_raise']);
+      assertBlock(run(raise), ...repScheme('tr-C0000005-1'));
     });
 
     test('ramp sets on a duration exercise mix rep sets with timed sets and block', () => {
       const fx = plank();
       fx.profile.warmupSets = true;
       slotOf(fx, 'B4').warmups = [{ reps: 5, loadPct: 50 }];
-      assertBlocked(run(fx), PLANK);
+      assertBlock(run(fx), ...PLANK);
     });
 
     test('a ramp set without a whole rep count of 1 or more cannot be the {n, n} range, so its exercise mixes ranged and unranged sets', () => {
@@ -2358,12 +3293,14 @@ describe('C18 rep schemes (block)', () => {
         return fx;
       };
       assertPasses(run(ramp(3)));
-      for (const reps of [null, 0, 2.5]) assertBlocked(run(ramp(reps)), ['A0', 'tr-C0000001-1', 'back_squat']);
+      for (const reps of [null, 0, 2.5]) assertBlock(run(ramp(reps)), ...repScheme('tr-C0000001-1'));
     });
   });
 });
 
-describe('C19 effort targets and failure (block)', () => {
+describe('C19 effort targets and failure (block EFFORT)', () => {
+  const effort = (trackId) => ['EFFORT', { trackId }];
+
   test('a failure-low-risk isolation may end at 0 RIR for an intermediate', () => {
     const fx = baseFixture();
     setEffort(fx, 'B4', 0, 2);
@@ -2379,54 +3316,65 @@ describe('C19 effort targets and failure (block)', () => {
   test('0 RIR on an entry whose failure is not low-risk blocks', () => {
     const fx = baseFixture();
     setEffort(fx, 'A4', 0, 2);
-    assertBlocked(run(fx), ['A4', 'tr-C0000005-1', 'lateral_raise']);
+    assertBlock(run(fx), ...effort('tr-C0000005-1'));
   });
 
   test('0 RIR for a beginner blocks', () => {
     const fx = asLevel(baseFixture(), 'beginner');
     setEffort(fx, 'B4', 0, 2);
-    assertBlocked(run(fx), ['B4', 'tr-C000000A-1', 'dumbbell_curl']);
+    assertBlock(run(fx), ...effort('tr-C000000A-1'));
   });
 
   test('a heavy compound (a main entry) below effort.heavyCompoundMinRir blocks', () => {
     const fx = baseFixture();
     setEffort(fx, 'A2', 0, 2);
-    assertBlocked(run(fx), ['A2', 'tr-C0000003-1', 'bench_press']);
+    assertBlock(run(fx), ...effort('tr-C0000003-1'));
   });
 
   test('rirMin above rirMax blocks', () => {
     const fx = baseFixture();
     setEffort(fx, 'A3', 2, 1);
-    assertBlocked(run(fx), ['A3', 'tr-C0000004-1', 'seated_cable_row']);
+    assertBlock(run(fx), ...effort('tr-C0000004-1'));
   });
 
   test('a base target outside effort.hypertrophyRir blocks (4-4 with no addition)', () => {
     const fx = baseFixture();
     setEffort(fx, 'A3', 4, 4);
-    assertBlocked(run(fx), ['A3', 'tr-C0000004-1', 'seated_cable_row']);
+    assertBlock(run(fx), ...effort('tr-C0000004-1'));
   });
 
   test('an effort above effort.rirCap without an overlay blocks', () => {
     const fx = baseFixture();
     setEffort(fx, 'A3', 3, 5);
-    assertBlocked(run(fx), ['A3', 'tr-C0000004-1', 'seated_cable_row']);
+    assertBlock(run(fx), ...effort('tr-C0000004-1'));
   });
 
-  test('a pain-reduction overlay lifts effort (+2 RIR) and lowers load on the grid; the plan still passes', () => {
-    const fx = baseFixture();
+  const painOn = (fx, key) => {
     fx.mode = 'recalc';
-    const t = trackOf(fx, 'A2');
+    const t = trackOf(fx, key);
     t.state = 'PAIN_HOLD';
-    fx.plan.overlays['ov-0001'] = {
-      id: 'ov-0001', kind: 'PAIN_REDUCTION', scope: { tracks: [t.trackId] }, effects: { setsBp: 10000, loadBp: 8000, rirAdd: 2 },
-      expires: null, progress: { sessions: 0 }, appliedIn: 2, appliedAt: '2026-11-22T10:00:00Z',
-      reason: { code: 'PAIN_REPORTED', params: { checkinVersion: 2 } },
-    };
+    fx.plan.overlays['ov-0001'] = painOverlay(t.trackId);
+    return fx;
+  };
+
+  test('a pain-reduction overlay lifts effort (+2 RIR) and lowers load on the grid; the plan still passes', () => {
+    assertPasses(run(painOn(baseFixture(), 'A2')));
+  });
+
+  // [PRO 2.14]: [min(4, 2 + 2), min(4, 3 + 2)] = 4-4, where an uncapped overlay would render 4-5, above Hevy's "4+".
+  test('an overlay\'s effort is capped at effort.rirCap at both ends, so a base of 2-3 under a pain reduction renders 4-4 and passes', () => {
+    const fx = baseFixture();
+    setEffort(fx, 'A2', 2, 3);
+    assertPasses(run(painOn(fx, 'A2')));
+  });
+
+  test('a carry prescribes no RIR, so C19 does not read the effort its track stores', () => {
+    const fx = withTimed(baseFixture(), 'suitcase_hold', 90, { ...HOLD_RX, effort: [0, 2] });
     assertPasses(run(fx));
   });
 });
 
-describe('C20 free account (block)', () => {
+describe('C20 free account (block FREE_ACCOUNT_LIMIT)', () => {
   test('two routines plus two others make 4 and pass on a free account', () => {
     const fx = baseFixture();
     Object.assign(fx, { account: { isPro: false }, retiredCount: 2 });
@@ -2436,7 +3384,7 @@ describe('C20 free account (block)', () => {
   test('two routines plus three others make 5 and block on a free account', () => {
     const fx = baseFixture();
     Object.assign(fx, { account: { isPro: false }, retiredCount: 3 });
-    assertBlocked(run(fx));
+    assertBlock(run(fx), 'FREE_ACCOUNT_LIMIT', {});
   });
 
   test('a Pro account has no routine limit', () => {
@@ -2480,45 +3428,87 @@ describe('C22 payload shape (block)', () => {
   test('a routine title over 100 characters blocks', () => {
     const fx = baseFixture();
     sessionOf(fx, 'A').title = `A - Full Body ${'x'.repeat(90)}`;
-    assertBlocked(run(fx));
+    assertBlock(run(fx), ['PAYLOAD_SHAPE', 'ROUTINE_TITLE'], { session: 'A' });
   });
 
-  test('a routine title that is not "<key> - <kind label>" blocks', () => {
+  test('a routine title that is not "<key> - <kind label>" blocks (ROUTINE_TITLE)', () => {
     const fx = baseFixture();
     sessionOf(fx, 'B').title = 'Session B';
-    assertBlocked(run(fx));
+    assertBlock(run(fx), 'ROUTINE_TITLE', { session: 'B' });
+  });
+
+  test('a title the user set in the app is theirs once it equals the head\'s pushed baseline title: exempt from the form and the markers', () => {
+    const renamed = (pushedTitle) => {
+      const fx = notesFixture();
+      fx.mode = 'recalc';
+      sessionOf(fx, 'A').title = 'Monday #1';
+      fx.pushed = pushedFor(fx, EXAMPLE_NOTE);
+      fx.pushed.A.baseline.title = pushedTitle;
+      fx.userOwned = {};
+      return fx;
+    };
+    assertPasses(run(renamed('Monday #1')));
+    const other = run(renamed('A - Upper'));
+    assertBlock(other, 'ROUTINE_TITLE', { session: 'A' });
+    assertBlock(other, 'TITLE_MARKUP', { session: 'A' });
+  });
+
+  // [SYN 2.4] E1 in the run that adopts the rename: the head's pushed baseline still holds the plan's title "A - Upper",
+  // and the Plan's changelog holds this version's ADOPTED_EDIT item with reason APP_RENAME ([PRO 2.17] item shape).
+  test('in the run that adopts an app rename, this version\'s APP_RENAME item names the user\'s title, which is then exempt', () => {
+    const RENAME = {
+      id: 'c1', kind: 'ADOPTED_EDIT', scope: { session: 'A' }, paths: ['/sessions/A/title'], from: 'A - Upper', to: 'Monday #1',
+      reason: { code: 'APP_RENAME', params: {} }, rule: 'sync.adopt', auto: false,
+    };
+    const adopting = (mode, changelog) => {
+      const fx = twoSessionNotes();
+      fx.mode = mode;
+      fx.pushed = pushedFor(fx, EXAMPLE_NOTE);
+      fx.userOwned = {};
+      sessionOf(fx, 'A').title = 'Monday #1';
+      assert.equal(fx.pushed.A.baseline.title, 'A - Upper');
+      return validatePlan({ schema: 'plan/1', prescription: fx.plan, changelog }, ctxOf(fx));
+    };
+    const blocked = (r) => assertBlocks(r, ['ROUTINE_TITLE', { session: 'A' }], ['TITLE_MARKUP', { session: 'A' }]);
+    assertPasses(adopting('recalc', [RENAME]));
+    blocked(adopting('recalc', []));
+    blocked(adopting('recalc', [{ ...RENAME, scope: { session: 'B' }, paths: ['/sessions/B/title'], from: 'B - Upper' }]));
+    blocked(adopting('recalc', [{ ...RENAME, to: 'Monday #2' }]));
+    blocked(adopting('build', [RENAME]));
   });
 
   test('a rest that is not a whole number of seconds blocks', () => {
     const fx = baseFixture();
     slotOf(fx, 'A1').restSeconds = 150.5;
-    assertBlocked(run(fx), ['A1', 'romanian_deadlift']);
+    assertBlock(run(fx), ['PAYLOAD_SHAPE', 'REST_OFF_GRID'], { session: 'A', slot: 'A1' });
   });
 
   test('a plan name with a Markdown marker fails in build mode', () => {
     const fx = baseFixture();
     fx.profile.planName = 'Full Body #2';
-    assertBlocked(run(fx));
+    assertBlock(run(fx), ['PLAN_NAME_MARKUP', 'FOLDER_TITLE'], {});
   });
 });
 
 describe('C23 progression invariants (block)', () => {
+  const invariant = (trackId) => ['PROGRESSION_INVARIANT', { trackId }];
+
   test('a double track whose range is not [lo, top(L)] blocks', () => {
     const fx = baseFixture();
     trackOf(fx, 'A2').rx.repRange = [8, 13];
-    assertBlocked(run(fx), ['A2', 'tr-C0000003-1', 'bench_press']);
+    assertBlock(run(fx), ...invariant('tr-C0000003-1'));
   });
 
   test('a range top(L) widens must be shown widened: the lateral raise at 10 kg shows 10-21, not 10-20', () => {
     const fx = baseFixture();
     trackOf(fx, 'A4').rx.repRange = [10, 20];
-    assertBlocked(run(fx), ['A4', 'tr-C0000005-1', 'lateral_raise']);
+    assertBlock(run(fx), ...invariant('tr-C0000005-1'));
   });
 
   test('a target outside [lo, top] blocks', () => {
     const fx = baseFixture();
     trackOf(fx, 'A2').rx.target = 13;
-    assertBlocked(run(fx), ['A2', 'tr-C0000003-1', 'bench_press']);
+    assertBlock(run(fx), ...invariant('tr-C0000003-1'));
   });
 
   test('a calibrating track shows its base range; a widened one blocks', () => {
@@ -2527,7 +3517,13 @@ describe('C23 progression invariants (block)', () => {
     Object.assign(t, { state: 'CALIBRATING', confidence: null });
     t.rx.load = null;
     t.rx.repRange = [10, 21];
-    assertBlocked(run(fx), ['A4', 'tr-C0000005-1', 'lateral_raise']);
+    assertBlock(run(fx), ...invariant('tr-C0000005-1'));
+  });
+
+  test('a slot whose scheme is not its track\'s method blocks (SCHEME_MISMATCH)', () => {
+    const fx = baseFixture();
+    slotOf(fx, 'A2').scheme = 'linear';
+    assertBlock(run(fx), 'SCHEME_MISMATCH', { session: 'A', slot: 'A2' });
   });
 
   test('two slots of one template prescribed the same way share one track', () => {
@@ -2543,18 +3539,18 @@ describe('C23 progression invariants (block)', () => {
   test('an active slot on a retired track blocks', () => {
     const fx = baseFixture();
     trackOf(fx, 'B4').state = 'RETIRED';
-    assertBlocked(run(fx), ['B4', 'tr-C000000A-1', 'dumbbell_curl']);
+    assertBlock(run(fx), 'TRACK_RETIRED', { session: 'B', slot: 'B4' });
   });
 
-  test('a slot whose track does not exist fails closed', () => {
+  test('a slot whose track does not exist blocks (TRACK_MISSING)', () => {
     const fx = baseFixture();
     slotOf(fx, 'B4').trackId = 'tr-NOTRACK-1';
-    failsClosed(() => run(fx));
+    failsClosed(() => run(fx), (r) => assertBlock(r, 'TRACK_MISSING', { session: 'B', slot: 'B4' }));
   });
 });
 
 describe('C24 order (info, never blocks)', () => {
-  test('a muscle focus trained after other non-priority work is an info finding', () => {
+  test('a muscle focus trained after other non-priority work is ORDER_FOCUS_LATE, an info finding', () => {
     const plan = (focusFirst) => {
       const fx = baseFixture();
       fx.mode = 'recalc';
@@ -2575,14 +3571,17 @@ describe('C24 order (info, never blocks)', () => {
     const extra = late.findings.filter((f) => !earlyKeys.has(`${f.severity} ${keyOf(f)}`));
     assert.ok(extra.length > 0, 'the late focus is reported');
     assert.ok(extra.every((f) => f.severity === 'info'), extra.map(keyOf).join('; '));
+    for (const [session, slot] of [['A', 'A2'], ['B', 'B2']]) {
+      assert.equal(findingOf(late, 'ORDER_FOCUS_LATE', { session, slot })?.severity, 'info', `${slot} is late`);
+    }
   });
 });
 
 describe('C25 training days (block)', () => {
-  test('more active sessions than training days block', () => {
+  test('more active sessions than training days block (SESSIONS_EXCEED_DAYS)', () => {
     const fx = baseFixture();
     fx.profile.schedule.days = 1;
-    assertBlocked(run(fx));
+    assertBlock(run(fx), 'SESSIONS_EXCEED_DAYS', {});
   });
 
   test('a retired session does not count, and its slots are not checked', () => {
@@ -2598,21 +3597,21 @@ describe('C25 training days (block)', () => {
     assertPasses(run(fx));
   });
 
-  test('a custom layout with more sessions than training days blocks', () => {
+  test('a custom layout with more sessions than training days blocks (CUSTOM_SESSIONS_EXCEED_DAYS)', () => {
     const fx = baseFixture();
     fx.profile.planType = 'custom';
     fx.profile.customSessions = [{ kind: 'FB' }, { kind: 'FB' }];
     assertPasses(run(fx));
     fx.profile.customSessions.push({ kind: 'FB' });
-    assertBlocked(run(fx));
+    assertBlock(run(fx), 'CUSTOM_SESSIONS_EXCEED_DAYS', {});
   });
 });
 
-describe('C27 derived profile fields (block)', () => {
+describe('C27 derived profile fields (block CONSERVATIVE_MISMATCH)', () => {
   test('a conservative reason the answers imply must be stored: physical job', () => {
     const fx = baseFixture();
     fx.profile.lifestyle.physicalJob = true;
-    assertBlocked(run(fx));
+    assertBlock(run(fx), 'CONSERVATIVE_MISMATCH', {});
     fx.profile.conservative = { value: true, reasons: ['physical_job'] };
     assertPasses(run(fx));
   });
@@ -2620,7 +3619,7 @@ describe('C27 derived profile fields (block)', () => {
   test('a forgotten minor reason blocks', () => {
     const fx = baseFixture();
     fx.profile.population = { ageRange: 'under_18', ageYears: 16 };
-    assertBlocked(run(fx));
+    assertBlock(run(fx), 'CONSERVATIVE_MISMATCH', {});
   });
 
   test('a stored health flag that no answer implies blocks', () => {
@@ -2628,47 +3627,55 @@ describe('C27 derived profile fields (block)', () => {
     fx.profile.health = { ...fx.profile.health, flag: true, clearance: 'recommended' };
     fx.profile.conservative = { value: true, reasons: ['health_flag'] };
     for (const s of allSlots(fx)) setEffort(fx, s.key, 2, 3);
-    assertBlocked(run(fx));
+    assertBlock(run(fx), 'CONSERVATIVE_MISMATCH', {});
   });
 });
 
 describe('slots outside the database (8.11): C1, C2, C4 and what the anatomy override sets', () => {
-  const PULLOVER_SLOT = ['A4', PULLOVER.id];
+  const PULLOVER_SLOT = { session: 'A', slot: 'A4' };
+  const OWN_SLOT = { session: 'B', slot: 'B5' };
 
   test('a managed slot whose template the synced catalog lists with a plannable type and a confirmed override passes', () => {
     assertPasses(run(pulloverFixture()));
   });
 
-  test('C1: a template the synced catalog does not list blocks', () => {
+  test('C1: a template the synced catalog does not list blocks (reason catalog_unknown)', () => {
     const fx = pulloverFixture();
     fx.catalog.templates = [];
-    assertBlocked(run(fx), PULLOVER_SLOT);
+    assertBlock(run(fx), 'EXERCISE_UNRESOLVED', PULLOVER_SLOT, { reason: 'catalog_unknown' });
+  });
+
+  test('C1: without ctx.catalog and ctx.links such a slot blocks, failing closed', () => {
+    const fx = pulloverFixture();
+    delete fx.catalog;
+    delete fx.links;
+    assertBlock(run(fx), 'EXERCISE_UNRESOLVED', PULLOVER_SLOT);
   });
 
   test('C1: a template whose catalog type plans never use blocks', () => {
     const fx = pulloverFixture();
     fx.catalog.templates[0].type = 'distance_duration';
-    assertBlocked(run(fx), PULLOVER_SLOT);
+    assertBlock(run(fx), 'EXERCISE_UNRESOLVED', PULLOVER_SLOT);
   });
 
   test('C1: a managed slot needs a confirmed anatomy override; the user\'s unmanaged exercise needs none, but its template listed', () => {
     const fx = pulloverFixture();
     fx.links.overrides = {};
-    assertBlocked(run(fx), PULLOVER_SLOT);
+    assertBlock(run(fx), 'EXERCISE_UNRESOLVED', PULLOVER_SLOT, { reason: 'no_anatomy_override' });
     const own = withOwnExercise(baseFixture(), 'B', 'B5');
     own.mode = 'recalc';
     assertPasses(run(own));
     own.catalog.templates = [];
-    assertBlocked(run(own), ['B5', BAND_ROW.id]);
+    assertBlock(run(own), 'EXERCISE_UNRESOLVED', OWN_SLOT, { reason: 'catalog_unknown' });
   });
 
   test('C2: while an injury is reported, every reported region must be in the slot\'s clearedRegions', () => {
     const fx = withKneeInjury(pulloverFixture());
-    assertBlocked(run(fx), PULLOVER_SLOT);
+    assertBlock(run(fx), 'INJURY_NOT_CLEARED', PULLOVER_SLOT);
     slotOf(fx, 'A4').clearedRegions = ['knee'];
     assertPasses(run(fx));
     withShoulderInjury(fx);
-    assertBlocked(run(fx), PULLOVER_SLOT);
+    assertBlock(run(fx), 'INJURY_NOT_CLEARED', PULLOVER_SLOT);
     slotOf(fx, 'A4').clearedRegions = ['knee', 'shoulder'];
     assertPasses(run(fx));
   });
@@ -2676,7 +3683,7 @@ describe('slots outside the database (8.11): C1, C2, C4 and what the anatomy ove
   test('C2 holds for the user\'s unmanaged exercise as well', () => {
     const fx = withOwnExercise(withKneeInjury(baseFixture()), 'B', 'B5');
     fx.mode = 'recalc';
-    assertBlocked(run(fx), ['B5', BAND_ROW.id]);
+    assertBlock(run(fx), 'INJURY_NOT_CLEARED', OWN_SLOT);
     slotOf(fx, 'B5').clearedRegions = ['knee'];
     assertPasses(run(fx));
   });
@@ -2684,10 +3691,60 @@ describe('slots outside the database (8.11): C1, C2, C4 and what the anatomy ove
   test('C4: it is checked against must-exclude and bans by its template', () => {
     const excluded = pulloverFixture();
     excluded.profile.preferences.mustExclude = [PULLOVER.id];
-    assertBlocked(run(excluded), PULLOVER_SLOT);
+    assertBlock(run(excluded), 'EXERCISE_EXCLUDED', PULLOVER_SLOT, { reason: 'must_exclude' });
     const banned = pulloverFixture();
     banned.profile.overrides.ban = [PULLOVER.id];
-    assertBlocked(run(banned), PULLOVER_SLOT);
+    assertBlock(run(banned), 'EXERCISE_EXCLUDED', PULLOVER_SLOT, { reason: 'banned' });
+  });
+
+  test('C4 holds for the user\'s unmanaged exercise too, by its template', () => {
+    const fx = withOwnExercise(baseFixture(), 'B', 'B5');
+    fx.mode = 'recalc';
+    fx.profile.overrides.ban = [BAND_ROW.id];
+    assertBlock(run(fx), 'EXERCISE_EXCLUDED', OWN_SLOT, { reason: 'banned' });
+  });
+
+  // The curl now loads the elbow at 2 and has an elbow caution; a moderate elbow report allows stress 2.
+  test('C2\'s tests 5 and 6 hold for an unmanaged database exercise; its caution and extra reserve are not required', () => {
+    const own = (more = {}) => {
+      const fx = baseFixture();
+      fx.mode = 'recalc';
+      const curl = entryOf(fx, 'dumbbell_curl');
+      curl.joints.elbow = 2;
+      curl.cautions.push(caution(['curl_elbow', 'elbow', 'Keep the elbows soft.']));
+      fx.profile.injuries.push(injury('elbow', more));
+      Object.assign(slotOf(fx, 'B4'), { managed: false, noteMode: 'user', restSource: 'user' });
+      sessionOf(fx, 'B').agreedCount = 4;
+      return fx;
+    };
+    assertPasses(run(own()));
+    assertBlock(run(own({ aggravatingTags: ['elbow_flexion_loaded'] })), 'INJURY_EXCLUDED', { session: 'B', slot: 'B4' }, { reason: 'injury_pattern' });
+  });
+
+  // The hip thrust kept unmanaged in A (3 sets; 507 s under a 90-minute override) adds 3 glute and 1.5 hamstring sets:
+  // 13 and 11.5 against a beginner's ceiling of 10.
+  test('an unmanaged database exercise counts toward weekly volume through its track', () => {
+    const fx = asLevel(capOverride(baseFixture(), 90), 'beginner');
+    fx.mode = 'recalc';
+    assertPasses(run(fx));
+    Object.assign(addSlot(fx, 'A', 'A5', 'hip_thrust', 150, { slotType: 'adopted' }), { managed: false, noteMode: 'user', restSource: 'user' });
+    assertOpen(run(fx), [['VOLUME_ABOVE_CEILING', { muscle: 'glutes' }], ['VOLUME_ABOVE_CEILING', { muscle: 'hamstrings' }]]);
+  });
+
+  test('C3\'s skill and fatigue rule holds for an unmanaged database exercise; its effort is not prescribed, so the health minimum does not read it', () => {
+    // A hammer curl kept unmanaged in A (biceps excluded, no balance side, 397.5 s under a 90-minute override): at
+    // effort 1-2 it passes with a health flag; at fatigue high it blocks.
+    const own = () => {
+      const fx = withHealthFlag(capOverride(baseFixture(), 90));
+      fx.mode = 'recalc';
+      Object.assign(addSlot(fx, 'A', 'A5', 'hammer_curl', 90, { slotType: 'adopted' }), { managed: false, noteMode: 'user', restSource: 'user' });
+      setEffort(fx, 'A5', 1, 2);
+      return fx;
+    };
+    assertPasses(run(own()));
+    const tiring = own();
+    entryOf(tiring, 'hammer_curl').fatigue = 'high';
+    assertBlock(run(tiring), 'HEALTH_EXCLUDED', { session: 'A', slot: 'A5' });
   });
 
   test('its volume counts through the override, not Hevy\'s muscle group: a fly Hevy files under shoulders brings chest to 10', () => {
@@ -2702,14 +3759,13 @@ describe('slots outside the database (8.11): C1, C2, C4 and what the anatomy ove
   describe('a small-isolation override (side delts, shoulder abduction)', () => {
     // 10 kg on the dumbbell list: need = ceil((1,250 x 41 - 1,000 x 31) / 1,000) = 21 reps, under the cap of 30.
     const raise = (range, rest) => withTransient(baseFixture(), RAISE, { grid: DUMBBELLS, load: 1000, range, target: 14, rest });
-    const RAISE_TRACK = ['A4', `tr-${RAISE.id}-1`, RAISE.id];
 
     test('sets the rep class: the range shows 10-21 and may end at 30, not 31 (rest 120 is in either rest range)', () => {
       const fx = raise([10, 20], 120);
       assert.deepEqual(trackOf(fx, 'A4').rx.repRange, [10, 21]);
       assertPasses(run(fx));
       assertPasses(run(raise([10, 30], 120)));
-      assertBlocked(run(raise([10, 31], 120)), RAISE_TRACK);
+      assertBlock(run(raise([10, 31], 120)), 'REP_SCHEME', { trackId: `tr-${RAISE.id}-1` });
     });
 
     test('sets the rest class: isolation, 60-120 s', () => {
@@ -2721,15 +3777,10 @@ describe('slots outside the database (8.11): C1, C2, C4 and what the anatomy ove
   test('C15 checks its loads on its track\'s grid', () => {
     const fx = pulloverFixture();
     trackOf(fx, 'A4').rx.load = 2100;
-    assertBlocked(run(fx), ['A4', `tr-${PULLOVER.id}-1`, PULLOVER.id]);
+    assertBlock(run(fx), 'LOAD_NOT_ROUND', { trackId: `tr-${PULLOVER.id}-1` });
   });
 
-  test('its SWAP line names pool entries of the override\'s pattern sharing a primary; with none it is an info finding only', () => {
-    const only = (a, b) => {
-      const keys = new Set(b.findings.map((f) => `${f.severity} ${keyOf(f)}`));
-      return a.findings.filter((f) => !keys.has(`${f.severity} ${keyOf(f)}`));
-    };
-    const noSwapFor = (extra) => extra.length > 0 && extra.every((f) => f.severity === 'info') && extra.some((f) => names(f, PULLOVER_SLOT));
+  test('its SWAP line names pool entries of the override\'s pattern sharing a primary; with none it is SWAP_NONE, an info finding only', () => {
     // The pool's other lats exercises (row, pulldown, dumbbell row) have other patterns.
     const none = run(pulloverFixture());
     const fx = pulloverFixture();
@@ -2737,12 +3788,12 @@ describe('slots outside the database (8.11): C1, C2, C4 and what the anatomy ove
     const some = run(fx);
     assertPasses(none);
     assertPasses(some);
-    assert.deepEqual(only(some, none).map(keyOf), []);
-    assert.ok(noSwapFor(only(none, some)), only(none, some).map(keyOf).join('; '));
+    assert.equal(findingOf(none, 'SWAP_NONE', PULLOVER_SLOT)?.severity, 'info');
+    assert.equal(findingOf(some, 'SWAP_NONE', PULLOVER_SLOT), undefined);
     fx.profile.overrides.ban = ['straight_arm_pulldown'];
     const banned = run(fx);
     assertPasses(banned);
-    assert.ok(noSwapFor(only(banned, some)), only(banned, some).map(keyOf).join('; '));
+    assert.equal(findingOf(banned, 'SWAP_NONE', PULLOVER_SLOT)?.severity, 'info');
   });
 });
 
@@ -2775,6 +3826,26 @@ describe('the stamp: inputsHash, stampFor and stampMatches (section 9 "Stamp")',
     const ctx = ctxOf(baseFixture());
     assert.equal(inputsHash(ctxOf(baseFixture())), inputsHash(ctx));
     assert.equal(inputsHash(Object.fromEntries(Object.entries(ctx).reverse())), inputsHash(ctx));
+  });
+
+  test('inputsHash is the content hash of {profile, rulesHash, databaseHash, taxonomyVersion, phrasebookHash, isPro}; a missing part hashes as null', () => {
+    const fx = baseFixture();
+    const ctx = ctxOf(fx);
+    const parts = {
+      profile: fx.profile, rulesHash: ctx.rules.hash, databaseHash: ctx.db.hash, taxonomyVersion: TAXONOMY.taxonomyVersion,
+      phrasebookHash: null, isPro: true,
+    };
+    assert.equal(inputsHash(ctx), contentHash(parts));
+    const { account, ...localOnly } = ctx;
+    assert.equal(account.isPro, true);
+    assert.equal(inputsHash(localOnly), contentHash({ ...parts, isPro: null }));
+  });
+
+  test('inputsHash receives no plan, so the catalog resolution is not part of it', () => {
+    const base = inputsHash(ctxOf(baseFixture()));
+    const resynced = baseFixture();
+    resynced.unavailable = { lat_pulldown: 'not_found', chest_press_machine: 'not_found' };
+    assert.equal(inputsHash(ctxOf(resynced)), base);
   });
 
   test('inputsHash changes with the profile, the rules, the database, the taxonomy version, the phrasebook and isPro', () => {
@@ -2834,6 +3905,24 @@ describe('the stamp: inputsHash, stampFor and stampMatches (section 9 "Stamp")',
     assert.equal(stampMatches(plan, ctxOf(fx)), true, 'chest press machine is named only by SWAP lines');
     fx.unavailable = { lat_pulldown: 'not_found' };
     assert.equal(stampMatches(plan, ctxOf(fx)), false, 'the lat pulldown is a slot of the plan');
+  });
+
+  test('a slot outside the database still resolves as stamped only while ctx.catalog holds its template with the slot\'s type', () => {
+    const fx = pulloverFixture();
+    const plan = stamped(fx, ctxOf(fx));
+    assert.equal(stampMatches(plan, ctxOf(fx)), true);
+    const retyped = structuredClone(fx.catalog);
+    retyped.templates[0].type = 'reps_only';
+    assert.equal(stampMatches(plan, ctxOf({ ...fx, catalog: retyped })), false, 'a changed type');
+    assert.equal(stampMatches(plan, ctxOf({ ...fx, catalog: { ...fx.catalog, templates: [] } })), false, 'the template left the catalog');
+  });
+
+  test('stampMatches rejects a stamp that did not pass', () => {
+    const fx = baseFixture();
+    const ctx = ctxOf(fx);
+    const plan = stamped(fx, ctx);
+    plan.validation.passed = false;
+    assert.equal(stampMatches(plan, ctx), false);
   });
 
   test('stampMatches rejects a plan without a stamp', () => {

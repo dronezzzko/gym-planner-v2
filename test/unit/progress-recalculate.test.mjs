@@ -15,7 +15,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GRID, at, clone, ledgerEntry, makeExposure, makePlan, makeSession, makeSlot, makeTrack, runRecalc, sameInstant,
+  GRID, R, api, at, clone, commit, deepFreeze, ledgerEntry, makeExposure, makePlan, makeSession, makeSlot, makeTrack, runRecalc, sameInstant,
   uncoveredPaths,
 } from './progress-harness.test.mjs';
 
@@ -180,7 +180,7 @@ describe('pain: T14, T15 and the PAIN proposal (E11, [PRO 2.12], [PRO 2.14])', (
   test('"same" with nothing else new commits nothing: kind none, the plan (runtime proposals included) unchanged, the PAIN proposal still shown', () => {
     const opened = runRecalc({ plan: basePlan(), exposures: [], runAt: '2026-11-24T09:00:00Z', checkin: pain('new', 'mild') });
     const painId = opened.proposals.find((p) => p.kind === 'PAIN').proposalId;
-    const head = opened.plan;
+    const head = commit(opened);
     const same = runRecalc({ plan: head, exposures: [], runAt: '2026-11-26T09:00:00Z', checkin: pain('same', 'mild') });
     assert.equal(same.kind, 'none', 'no version for a check-in that changes nothing');
     assert.deepEqual(same.changelog, []);
@@ -193,10 +193,11 @@ describe('pain: T14, T15 and the PAIN proposal (E11, [PRO 2.12], [PRO 2.14])', (
 
   test('"same" in two runs in a row: neither commits a version', () => {
     const opened = runRecalc({ plan: basePlan(), exposures: [], runAt: '2026-11-24T09:00:00Z', checkin: pain('new', 'mild') });
-    const first = runRecalc({ plan: opened.plan, exposures: [], runAt: '2026-11-26T09:00:00Z', checkin: pain('same', 'mild') });
-    const second = runRecalc({ plan: first.plan, exposures: [], runAt: '2026-11-28T09:00:00Z', checkin: pain('same', 'mild') });
+    const head = commit(opened);
+    const first = runRecalc({ plan: head, exposures: [], runAt: '2026-11-26T09:00:00Z', checkin: pain('same', 'mild') });
+    const second = runRecalc({ plan: commit(first), exposures: [], runAt: '2026-11-28T09:00:00Z', checkin: pain('same', 'mild') });
     assert.deepEqual([first.kind, second.kind], ['none', 'none']);
-    assert.equal(JSON.stringify(second.plan), JSON.stringify(opened.plan), 'the plan after two "same" runs is the plan the hold opened');
+    assert.equal(JSON.stringify(second.plan), JSON.stringify(head), 'the plan after two "same" runs is the plan the hold opened');
   });
 
   test('"worse" keeps the reduction and recommends SWAP', () => {
@@ -238,6 +239,62 @@ describe('pain: T14, T15 and the PAIN proposal (E11, [PRO 2.12], [PRO 2.14])', (
     const candidate = runRecalc({ plan: head, exposures, runAt: '2026-11-24T09:00:00Z', checkin: pain('same', 'mild') });
     assert.equal(track(candidate, BENCH).rx.load, 8000);
     assert.equal(track(candidate, BENCH).state, 'PAIN_HOLD');
+  });
+});
+
+// Two pain reductions on one track (S4-14-R10; T14 "any active" track, T15, [PRO 2.14] "Several overlays compose" and
+// "'Better' or 'gone' for the region ends it"). A region's report ends that region's reduction only: while another
+// pain reduction covers the track it stays in PAIN_HOLD (the 2.3 invariant: "a PAIN_REDUCTION overlay covers it; rx.load
+// never rises") with its base untouched, and the build-back of E11 (base := floor(80 x 0.8) = 64 -> 62.5 kg, ceiling
+// 80 kg, target lo 8) starts when the last of them ends. Bench (shoulder stress 2, elbow stress 1) at 80 kg; the elbow
+// report names it.
+describe('two pain reductions on one track: "better" for one region keeps the base and the hold (S4-14-R10)', () => {
+  const regionOverlay = (id, region, appliedIn) => ({
+    id, kind: 'PAIN_REDUCTION', scope: { tracks: [BENCH] }, effects: { setsBp: 10000, loadBp: 8000, rirAdd: 2 }, expires: null,
+    progress: { sessions: 0 }, appliedIn, appliedAt: '2026-11-17T09:02:00Z', reason: { code: 'PAIN_REPORTED', params: { checkinVersion: appliedIn, region } },
+  });
+  const report = (...list) => ({ pain: list.map(([region, status]) => ({ region, status, quality: 'mild', exercises: region === 'elbow' ? ['79D0BB3A'] : [] })) });
+  const covering = (candidate) => Object.values(candidate.plan.prescription.overlays).filter((o) => o.kind === 'PAIN_REDUCTION' && o.scope.tracks.includes(BENCH));
+  const rendered = (candidate) => api('renderTrack')(track(candidate, BENCH), Object.values(candidate.plan.prescription.overlays), R).load;
+  const twoHolds = () => basePlan({
+    benchSpec: { state: 'PAIN_HOLD' }, overlays: { 'ov-0004': regionOverlay('ov-0004', 'shoulder', 6), 'ov-0005': regionOverlay('ov-0005', 'elbow', 7) },
+  });
+
+  test('shoulder "better", elbow "same": the shoulder\'s reduction ends; bench stays in PAIN_HOLD at its 80 kg base, no ceiling, still rendered 62.5 kg', () => {
+    const head = twoHolds();
+    const candidate = runRecalc({ plan: head, exposures: [], runAt: '2026-11-24T09:00:00Z', checkin: report(['shoulder', 'better'], ['elbow', 'same']) });
+    assert.deepEqual(Object.keys(candidate.plan.prescription.overlays), ['ov-0005'], 'the elbow\'s reduction stays');
+    const bench = track(candidate, BENCH);
+    assert.equal(bench.state, 'PAIN_HOLD');
+    assert.equal(bench.rx.load, 8000);
+    assert.equal(bench.ceiling, null);
+    assert.equal(bench.rx.target, 10);
+    assert.equal(rendered(candidate), 6250, 'floor(80 x 0.8) = 64 -> 62.5 kg, as under both reductions');
+    noSilentChange(head, candidate);
+  });
+
+  test('the elbow "better" in the next run ends the last reduction: E11\'s build-back, base 62.5 kg, ceiling 80 kg, target 8', () => {
+    const first = runRecalc({ plan: twoHolds(), exposures: [], runAt: '2026-11-24T09:00:00Z', checkin: report(['shoulder', 'better'], ['elbow', 'same']) });
+    const candidate = runRecalc({ plan: commit(first), exposures: [], runAt: '2026-11-26T09:00:00Z', checkin: report(['elbow', 'better']) });
+    assert.deepEqual(covering(candidate), []);
+    const bench = track(candidate, BENCH);
+    assert.equal(bench.state, 'PROGRESSING');
+    assert.equal(bench.rx.load, 6250);
+    assert.equal(bench.ceiling, 8000);
+    assert.equal(bench.rx.target, 8);
+  });
+
+  test('a new elbow pain that names bench while the shoulder\'s reduction holds it adds the elbow\'s own reduction (T14), so the shoulder\'s "better" later keeps the hold', () => {
+    const opened = runRecalc({ plan: basePlan(), exposures: [], runAt: '2026-11-22T09:00:00Z', checkin: report(['shoulder', 'new']) });
+    assert.equal(covering(opened).length, 1, 'the shoulder\'s reduction covers bench');
+    const second = runRecalc({ plan: commit(opened), exposures: [], runAt: '2026-11-23T09:00:00Z', checkin: report(['shoulder', 'same'], ['elbow', 'new']) });
+    assert.equal(covering(second).length, 2, 'a PAIN_REDUCTION for each reported region covers bench');
+    assert.equal(track(second, BENCH).state, 'PAIN_HOLD');
+    const third = runRecalc({ plan: commit(second), exposures: [], runAt: '2026-11-24T09:00:00Z', checkin: report(['shoulder', 'better'], ['elbow', 'same']) });
+    const bench = track(third, BENCH);
+    assert.equal(bench.state, 'PAIN_HOLD', 'the elbow\'s pain still holds bench');
+    assert.equal(bench.rx.load, 8000);
+    assert.equal(bench.ceiling, null);
   });
 });
 
@@ -346,5 +403,78 @@ describe('a check-in profile change: the re-fit ([PRO 2.22] steps 1 and 4, edge 
     const candidate = runRecalc({ plan: basePlan(), exposures, runAt: '2026-11-24T09:00:00Z' });
     for (const kind of ['REFIT', 'SAFETY_SWAP', 'PROFILE_UPDATE']) assert.ok(!kinds(candidate).includes(kind), kind);
     assert.equal(candidate.proposals.filter((p) => p.kind === 'SAFETY_SWAP' || p.kind === 'PROFILE_RESTRUCTURE').length, 0);
+  });
+});
+
+describe('a pain build-back ceiling ages from when it was set, not from an old reentryAt ([PRO 2.15], S4-14-R16)', () => {
+  // [PRO 2.15]: a ceiling older than reentry.ceilingMaxDays (28) is cleared at the track's next decision, and a
+  // re-entry ceiling's age counts from reentryAt; the build-back ceiling that "better" sets (2.14) is new in this run.
+  test('"better" on a track re-entered 60 days ago, with an exposure under the hold in the same run: the 80 kg ceiling set today stays', () => {
+    const pain = { pain: [{ region: 'shoulder', status: 'better', quality: 'mild', exercises: [] }] };
+    const head = basePlan({ benchSpec: { state: 'PAIN_HOLD', reentryAt: '2026-09-25T09:00:00Z' }, overlays: { 'ov-0004': painOverlay([BENCH]) } });
+    const underHold = makeExposure({ id: 'w-1122', slot: 'A0', trackId: BENCH, at: '2026-11-22T17:00:00Z', sets: at(62.5, 10, 10, 10) });
+    const candidate = runRecalc({ plan: head, exposures: [underHold], runAt: '2026-11-24T09:00:00Z', checkin: pain });
+    const bench = track(candidate, BENCH);
+    assert.equal(bench.ceiling, 8000);
+    assert.equal(bench.rx.load, 6250, 'E11: the base becomes the reduced load; the exposure under the hold is evidence only');
+    assert.ok(!candidate.changelog.some((c) => c.kind === 'CEILING_CLEARED' && c.scope?.trackId === BENCH), 'no CEILING_CLEARED in the run that set it');
+  });
+});
+
+describe('a clock behind the head: time guards use max(runAt, the head\'s createdAt) ([PRO 2.16] Determinism, edge case 55; S4-14-R18)', () => {
+  test('a new pain report at a runAt a day before the head was created dates the version and its overlay at the head\'s createdAt', () => {
+    const head = basePlan();
+    assert.equal(head.runtime.sync.lastRunAt, null, 'no last run to fall back on');
+    const candidate = runRecalc({
+      plan: head, exposures: [], runAt: '2026-11-16T09:00:00Z', checkin: { pain: [{ region: 'shoulder', status: 'new', quality: 'mild', exercises: [] }] },
+    });
+    const overlay = Object.values(candidate.plan.prescription.overlays).find((o) => o.kind === 'PAIN_REDUCTION');
+    assert.ok(overlay, 'the pain reduction is applied');
+    sameInstant(overlay.appliedAt, head.header.createdAt);
+    sameInstant(candidate.plan.header.createdAt, head.header.createdAt);
+  });
+});
+
+describe('a session left pending a write makes a run that is not "nothing new" (DESIGN.md 4.15; [PRO 2.16]; [SYN 2.7, 2.8])', () => {
+  test('pendingWrites [A] and nothing else new: a state candidate with the prescription unchanged', () => {
+    const head = basePlan();
+    head.runtime.sync.pendingWrites = ['A'];
+    const candidate = runRecalc({ plan: head, exposures: [], runAt: '2026-11-24T09:00:00Z' });
+    assert.equal(candidate.kind, 'state');
+    assert.deepEqual(candidate.plan.prescription, head.prescription);
+  });
+});
+
+describe('dueState (DESIGN.md 4.15): an easy week expired at runAt ([PRO 2.14] expiry, 2.16 "Nothing new")', () => {
+  const dueState = (plan, runAt) => api('dueState')(deepFreeze(clone(plan)), { runAt });
+  const withEasyWeek = (appliedAt, progress = 0) => basePlan({ overlays: { 'ov-0003': easyWeek(appliedAt, progress) }, planState: { state: 'EASY_WEEK' } });
+
+  test('applied 2026-11-17 with no session under it: not due 6 days later, due 8 days later (7 days after it was applied)', () => {
+    const plan = withEasyWeek('2026-11-17T09:02:00Z');
+    assert.equal(dueState(plan, '2026-11-23T09:00:00Z'), false);
+    assert.equal(dueState(plan, '2026-11-25T09:00:00Z'), true);
+  });
+
+  test('its three plan sessions done (daysPerWeek 3): due the next day', () => {
+    assert.equal(dueState(withEasyWeek('2026-11-17T09:02:00Z', 3), '2026-11-18T09:00:00Z'), true);
+  });
+
+  test('no easy week, or only a pain reduction (which never expires by itself): not due', () => {
+    assert.equal(dueState(basePlan(), '2026-12-24T09:00:00Z'), false);
+    const pain = basePlan({ benchSpec: { state: 'PAIN_HOLD' }, overlays: { 'ov-0004': painOverlay([BENCH]) } });
+    assert.equal(dueState(pain, '2026-12-24T09:00:00Z'), false);
+  });
+});
+
+describe('asPrescriptionVersion (DESIGN.md 4.15, 4.19): a state candidate as a prescription version', () => {
+  test('a mid-easy-week run gives a state candidate; as a prescription version its kind and header say prescription, its prescription unchanged', () => {
+    const head = basePlan({ overlays: { 'ov-0003': easyWeek('2026-11-20T09:00:00Z') }, planState: { state: 'EASY_WEEK' } });
+    const exposures = [makeExposure({ id: 'w-1122', slot: 'A0', trackId: BENCH, at: '2026-11-22T17:00:00Z', sets: at(72.5, 12, 12) })];
+    const state = runRecalc({ plan: head, exposures, runAt: '2026-11-24T09:00:00Z' });
+    assert.equal(state.kind, 'state');
+    const out = api('asPrescriptionVersion')(deepFreeze(clone(state)));
+    assert.equal(out.kind, 'prescription');
+    assert.equal(out.plan.header.kind, 'prescription');
+    assert.deepEqual(out.plan.prescription, state.plan.prescription);
   });
 });

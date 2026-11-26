@@ -50,7 +50,7 @@ function adherencePlan({ days = 4, activeFrom = '2026-09-01T10:00:00Z', workouts
     exposures[`${id}@${slot}`] = { ...makeExposure({ id, slot, trackId, at: when, sets: at(60, 10, 10, 10) }), decisionId: `run-0006/${trackId}` };
   });
   const plan = makePlan({
-    tracks, sessions, profile: { schedule: { days, reliable: true } }, runtime: { activeFrom, ledger, exposures },
+    tracks, sessions, profile: { schedule: { days, reliable: true } }, runtime: { activeFrom, ledger, exposures }, settle: false,
   });
   return { plan, exposures: Object.values(exposures) };
 }
@@ -133,7 +133,7 @@ function broadDropPlan(latest) {
     add(`wb-${i}`, daysBefore(d - 1), 'B', [['squat', at(60, 10, 10, 10)]]);
   });
   for (const [workoutId, d, session, entries] of latest) add(workoutId, daysBefore(d), session, entries);
-  const plan = makePlan({ tracks, sessions, profile: { schedule: { days: 2, reliable: true } }, runtime: { ledger, exposures } });
+  const plan = makePlan({ tracks, sessions, profile: { schedule: { days: 2, reliable: true } }, runtime: { ledger, exposures }, settle: false });
   return { plan, exposures: Object.values(exposures) };
 }
 
@@ -174,6 +174,20 @@ describe('E13: broad drop', () => {
     assert.equal(holds(signals(plan, exposures).broadDrop), false);
   });
 
+  test('a pain hold that ended weeks ago does not make later exposures evidence only: the same regressions still give broadDrop (S4-14-R19)', () => {
+    // Bench was held for shoulder pain from 40 to 20 days before runAt; the hold ended (the overlay is in
+    // overlayHistory), so this run's bench workout is ordinary evidence ([PRO 2.4] step 5, 2.13 broadDrop).
+    const { plan, exposures } = broadDropPlan([
+      ['wu', 3, 'A', [['bench', at(60, 6, 6, 6)], ['press', at(57.5, 9, 9, 9)], ['row', at(60, 10, 10, 10)], ['curl', at(60, 11, 10, 10)]]],
+      ['wl', 2, 'B', [['squat', at(60, 7, 7, 6)]]],
+    ]);
+    plan.prescription.planState.overlayHistory = [{
+      id: 'ov-0002', kind: 'PAIN_REDUCTION', scope: { tracks: ['tr-79D0BB3A-1'] }, effects: { setsBp: 10000, loadBp: 8000, rirAdd: 2 },
+      expires: null, progress: { sessions: 0 }, appliedIn: 5, appliedAt: daysBefore(40, 9), reason: { code: 'PAIN_REPORTED', params: { checkinVersion: 5 } },
+    }];
+    assert.equal(holds(signals(plan, exposures).broadDrop), true);
+  });
+
   test('tracks without a usable exposure in the last 14 days are not eligible: fewer than 3 eligible, no broadDrop', () => {
     const { plan, exposures } = broadDropPlan([
       ['wu', 20, 'A', [['bench', at(60, 6, 6, 6)], ['press', at(60, 6, 6, 6)], ['row', at(60, 6, 6, 6)], ['curl', at(60, 6, 6, 6)]]],
@@ -194,7 +208,7 @@ describe('stalled share and planned easy weeks', () => {
     return makePlan({
       tracks, sessions: [makeSession('A', slots)],
       profile: { experience: { stated: experience, confirmed: experience, returning: false } },
-      planState: { lastEasyWeekEnd }, runtime: { activeFrom },
+      planState: { lastEasyWeekEnd }, runtime: { activeFrom }, settle: false,
     });
   }
 

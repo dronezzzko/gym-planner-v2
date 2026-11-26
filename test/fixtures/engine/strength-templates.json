@@ -1,5 +1,5 @@
 {
-  "description": "Template rows for the S4-06 strength tests, in the shape of strength-and-starting-load.md 4.1: per test name, the template id, the synced catalog's read-side fields (`template`) and the database row keyed by template id (`database`; movementPattern uses the taxonomy's pattern ids, DESIGN.md 8.1 change 8). Ids and titles are Hevy's public built-ins (D-010) except the synthetic ids NOMINALB and CARRYDUR; fractions, implements and proxy ratios are synthetic test values from section 6 of that design, not database decisions.",
+  "description": "Template rows for the S4-06 strength tests, in the shape of strength-and-starting-load.md 4.1: per test name, the template id, the synced catalog's read-side fields (`template`) and the database row keyed by template id (`database`; movementPattern uses the taxonomy's pattern ids, DESIGN.md 8.1 change 8). Ids and titles are Hevy's public built-ins (D-010) except the synthetic ids NOMINALB, CARRYDUR and SLEDPUSH; fractions, implements and proxy ratios are synthetic test values from section 6 of that design, not database decisions.",
   "rows": {
     "bench": {
       "templateId": "79D0BB3A", "title": "Bench Press (Barbell)",
@@ -120,6 +120,11 @@
       "templateId": "CARRYDUR", "title": "Suitcase Carry (timed, synthetic)",
       "template": { "type": "weight_duration", "equipment": "dumbbell", "is_custom": false },
       "database": { "loadClass": "dumbbell", "implements": 2, "unilateral": false, "bodyweightFraction": null, "movementPattern": "carry", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "sledPush": {
+      "templateId": "SLEDPUSH", "title": "Sled Push (plate-loaded, synthetic)",
+      "template": { "type": "short_distance_weight", "equipment": "other", "is_custom": false },
+      "database": { "loadClass": "plate_loaded", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "carry", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
     },
     "bandPullUp": {
       "templateId": "NOMINALB", "title": "Pull Up (Band, synthetic)",

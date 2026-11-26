@@ -1,15 +1,16 @@
-// Unit tests for the starting load of S4-06 (DESIGN.md 4.6; strength-and-starting-load.md 2.10 to 2.12, 2.15, 4.2,
-// 6 and test list items 10 to 14 and 16; REQUIREMENTS R-07-101 to R-07-112, R-07-115, R-07-120 to R-07-122). Every
-// expected value comes from the design's worked examples or from hand calculation with its formulas (node used as a
-// calculator), never from running the implementation.
+// Unit tests for the starting load of S4-06 (DESIGN.md 4.6 and 5.4; strength-and-starting-load.md 2.10 to 2.12, 2.15,
+// 4.2, 6 and test list items 10 to 14 and 16; DECISIONS D-022; REQUIREMENTS R-07-101 to R-07-112, R-07-115,
+// R-07-120 to R-07-122). Every expected value comes from the design's worked examples or from hand calculation with
+// its formulas (node used as a calculator), never from running the implementation.
 //
 // Readings of points the design leaves open (each is listed in the package's design gaps):
 // - DESIGN.md 4.6 names four modules but not which one exports each function, so each export is looked up across all
-//   four; startingLoads takes the StartingLoadInput of [STR 4.1] as written.
+//   four; startingLoads takes the StartingLoadInput of [STR 4.1] as written plus 4.6's `wholeHistory`, which these
+//   tests derive from the workouts they pass, since those workouts are the whole history.
 // - Values the design shows to 4 (or 2) decimals are compared within half a unit of that decimal; loads, reps, units
 //   and statuses exactly. `lossPct` is in percent, as 4.2 and E5 show it.
 // - Flags are collected from the result, its `strength` and its `start` block. Note instructions are checked on the
-//   fields K3 names; a needs_input result carries `needs` and `fallback` beside its status (4.2).
+//   fields 4.6's NoteInstruction names; a needs_input result carries `needs` and `fallback` beside its status.
 // - The calibration margin is one margin of kind "calibration" whose pct is 5 or 10; source margins are kinds
 //   "related" and "reported".
 
@@ -63,6 +64,9 @@ const R = makeRules();
 const ROWS = readFixture('engine', 'strength-templates.json').rows;
 const AS_OF = '2026-11-21';
 const LB_PER_KG = 2.20462;
+const DAY_MS = 86_400_000;
+const dayOf = (text) => Math.floor(Date.parse(text.length === 10 ? `${text}T00:00:00Z` : text) / DAY_MS);
+const isoOf = (n) => new Date(n * DAY_MS).toISOString().slice(0, 10);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Input builders ([STR 4.1]). A set is written "80x8", "80x8@8" (RPE), "w40x10" (warm-up), "f55x9" (failure),
@@ -101,9 +105,31 @@ function workout(id, date, exercises, time = '18:00:00+00:00') {
   };
 }
 
+// DESIGN.md 4.6's `wholeHistory` when the given workouts are the whole history: the latest workout of any kind on or
+// before asOf, and the last day each database movement pattern was trained ([STR 2.2] A5's "trained").
+function wholeHistoryOf(workouts, database, asOf) {
+  const asOfDay = dayOf(asOf);
+  let last = null;
+  const patterns = new Map();
+  for (const w of workouts) {
+    const d = dayOf(w.start_time);
+    if (d > asOfDay) continue;
+    last = last === null ? d : Math.max(last, d);
+    for (const x of w.exercises) {
+      const pattern = database[x.exercise_template_id]?.movementPattern ?? null;
+      const trained = x.sets.some((s) => s.type !== 'warmup' && ((s.reps ?? 0) >= 1 || (s.duration_seconds ?? 0) > 0 || (s.distance_meters ?? 0) > 0));
+      if (pattern !== null && trained) patterns.set(pattern, Math.max(patterns.get(pattern) ?? d, d));
+    }
+  }
+  return {
+    lastWorkoutDate: last === null ? null : isoOf(last),
+    patternLastTrained: Object.fromEntries([...patterns.keys()].sort().map((p) => [p, isoOf(patterns.get(p))])),
+  };
+}
+
 function input({
   asOf = AS_OF, weightUnit = 'kg', profile = {}, bodyMeasurements = [], orderKnown = true, workouts = [], rows,
-  knownLifts = [], overrides = {}, prescriptions,
+  knownLifts = [], overrides = {}, prescriptions, wholeHistory,
 }) {
   const templates = {};
   const database = {};
@@ -126,6 +152,7 @@ function input({
     knownLifts,
     overrides: { excludeWorkoutIds: [], excludeSets: [], keepSets: [], ...overrides },
     prescriptions,
+    wholeHistory: wholeHistory ?? wholeHistoryOf(workouts, database, asOf),
   };
 }
 
@@ -150,17 +177,27 @@ const near = (actual, expected, tolerance, what) =>
 const flagsOf = (r) => new Set([...(r.flags ?? []), ...(r.strength?.flags ?? []), ...(r.start?.flags ?? [])]);
 const pick = (value, keys) => Object.fromEntries(keys.map((k) => [k, value?.[k]]));
 const marginPct = (r, kind) => r.start.margins.find((m) => m.kind === kind)?.pct;
-const CALIBRATE_FIELDS = ['kind', 'upIfRepsAbove', 'downIfRepsBelow', 'rir', 'step'];
 const FIND_FIELDS = ['kind', 'reps', 'rir'];
 
-function assertCalibrate(r, up, down, rir, step) {
+// [STR K3], DESIGN.md 4.6 NoteInstruction: on load paths `step` is the grid step at the rounded value and `unit` its unit.
+function assertCalibrate(r, up, down, rir, step, unit) {
   const expected = { kind: 'calibrate', upIfRepsAbove: up, downIfRepsBelow: down, rir };
   if (step !== undefined) expected.step = step;
+  if (unit !== undefined) expected.unit = unit;
   assert.deepEqual(pick(r.start.noteInstruction, Object.keys(expected)), expected);
 }
 
 function assertFind(instruction, reps, rir) {
   assert.deepEqual(pick(instruction, FIND_FIELDS), { kind: 'find_working_weight', reps, rir });
+}
+
+// DESIGN.md 4.6: the strength block of a no_history or needs_input result, and its empty start.
+function assertEmptyResult(r, { kind, lastTrained, gapDays, reps, rir }) {
+  assert.deepEqual(pick(r.strength, ['kind', 'source', 'lastTrained', 'gapDays']), { kind, source: null, lastTrained, gapDays });
+  assert.ok(Array.isArray(r.strength.setAside) && Array.isArray(r.strength.possibleTypos), 'setAside and possibleTypos are lists');
+  assert.equal(r.start.weightKg, null);
+  assert.equal(r.start.confidence, null);
+  assertFind(r.start.noteInstruction, reps, rir);
 }
 
 // [STR 6] histories.
@@ -197,6 +234,19 @@ const E15 = () => [
   workout('i-1', '2026-11-18', [['inclineDb', sets('50x10', '50x9', '50x8')]]),
   workout('i-2', '2026-11-14', [['inclineDb', sets('50x10', '50x10', '50x9')]]),
   workout('i-3', '2026-11-11', [['inclineDb', sets('45x10', '45x10', '45x10')]]),
+];
+
+const E9 = () => [
+  workout('d-1', '2026-10-31', [['deadlift', sets('140x5', '140x5', '140x5')]]),
+  workout('d-2', '2026-11-07', [['deadlift', sets('245x5', '145x5', '145x5')]]),
+  workout('d-3', '2026-11-14', [['deadlift', sets('145x5', '545x5', '145x4')]]),
+];
+
+const E22 = (top) => [
+  workout('j-1', '2026-07-01', [['bench', sets('80x8', '80x8', '80x7')]]),
+  workout('j-2', '2026-07-04', [['bench', sets('80x8', '80x8', '80x7')]]),
+  workout('j-3', '2026-07-08', [['bench', sets('80x8', '80x8', '80x7')]]),
+  workout('k-1', '2026-11-18', [['bench', sets(`${top}x8`, `${top}x8`, `${top}x7`)]]),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -236,6 +286,12 @@ describe('E1: every field of the result [STR 4.2]', () => {
     assert.ok(text.includes('w-002'));
     for (const id of ['w-001', 'w-003', 'w-004']) assert.ok(!text.includes(id), `${id} appears in the result`);
   });
+
+  test('E9: only the basis and the sets set aside name their workouts (DESIGN 4.6 "Never")', () => {
+    const text = JSON.stringify(only(input({ workouts: E9(), rows: ['deadlift'], prescriptions: [rx('C1', 'deadlift', 3, 5, [2, 3])] })));
+    assert.ok(text.includes('d-3') && text.includes('d-2'), 'the basis (d-3) and the 245 set (d-2)');
+    assert.ok(!text.includes('d-1'), 'd-1 is neither the basis nor set aside');
+  });
 });
 
 describe('worked examples: the starting load [STR 6]', () => {
@@ -245,7 +301,7 @@ describe('worked examples: the starting load [STR 6]', () => {
     near(r.start.targetDisplay, 69.9437, D4, 'targetDisplay');
     assert.equal(r.start.weightKg, 67.5);
     assert.equal(r.start.expectedReps, 11);
-    assertCalibrate(r, 12, 8, 2, 2.5);
+    assertCalibrate(r, 12, 8, 2, 2.5, 'kg');
   });
 
   test('E2: squat 4 x 3-5 at RIR 2-3, advanced: 112.5 kg, expected 5, next 115 with 4', () => {
@@ -284,6 +340,18 @@ describe('worked examples: the starting load [STR 6]', () => {
     assert.ok(!flagsOf(r).has('unit_differs_from_account'));
   });
 
+  test('E3 read without order: 78 lb, 58.5 x 0.95 = 55.575 lb rounds to 55 lb; medium, so calibrate in lb with a 5-lb step', () => {
+    const r = only(e3Input({ orderKnown: false }));
+    near(r.strength.display.e1rm, 78, D4, 'display.e1rm (lb)');
+    near(r.start.rawDisplay, 58.5, D4, 'rawDisplay (lb)');
+    near(r.start.targetDisplay, 55.575, D4, 'targetDisplay (lb)');
+    assert.equal(r.start.weightKg, 55 / LB_PER_KG);
+    assert.equal(r.start.expectedReps, 10);
+    assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 60, expectedReps: 7 });
+    assert.equal(r.start.confidence, 'medium');
+    assertCalibrate(r, 12, 8, 2, 5, 'lb');
+  });
+
   test('E4: a 100-day layoff, stated beginner: 79.9060 x 0.90 = 71.9154 rounds to 70 kg; expected 10; calibrate', () => {
     const workouts = [
       workout('k-1', '2026-08-13', [['squat', sets('100x5', '100x5', '100x4')]]),
@@ -298,7 +366,7 @@ describe('worked examples: the starting load [STR 6]', () => {
     assert.equal(r.start.expectedReps, 10);
     assert.equal(r.start.fit, 'in_range', '10 is the end of the range plus two');
     assert.equal(r.start.confidence, 'medium');
-    assertCalibrate(r, 8, 5, 3, 2.5);
+    assertCalibrate(r, 8, 5, 3, 2.5, 'kg');
   });
 
   test('E7: a related lift: 80.6 x 30 / 40 x 0.95 x 0.85 = 48.8134 rounds to 47.5 kg; low; expected 18 (R-07-110 to R-07-112)', () => {
@@ -317,28 +385,25 @@ describe('worked examples: the starting load [STR 6]', () => {
     assert.equal(r.start.confidence, 'low');
     assert.equal(r.start.expectedReps, 18);
     assert.equal(r.start.fit, 'above_range');
-    assertCalibrate(r, 10, 8, 2, 2.5);
+    assertCalibrate(r, 10, 8, 2, 2.5, 'kg');
   });
 
   test('E8: no history at all leaves the weight empty with a find-your-working-weight instruction (R-07-113, R-07-114)', () => {
     const r = only(input({ workouts: [], rows: ['hipThrust'], prescriptions: [rx('H1', 'hipThrust', 8, 12)] }));
     assert.equal(r.status, 'no_history');
-    assert.equal(r.start?.weightKg ?? null, null);
-    assertFind(r.start?.noteInstruction ?? r.noteInstruction, 10, 2);
+    assertEmptyResult(r, { kind: 'load', lastTrained: null, gapDays: null, reps: 10, rir: 2 });
+    assert.deepEqual(r.strength.setAside, []);
+    assert.deepEqual(r.strength.possibleTypos, []);
   });
 
   test('E9: deadlift 3 x 3-5 at RIR 2-3: 140.9722 x 0.95 = 133.9236 rounds to 132.5 kg; expected 5; calibrate', () => {
-    const workouts = [
-      workout('d-1', '2026-10-31', [['deadlift', sets('140x5', '140x5', '140x5')]]),
-      workout('d-2', '2026-11-07', [['deadlift', sets('245x5', '145x5', '145x5')]]),
-      workout('d-3', '2026-11-14', [['deadlift', sets('145x5', '545x5', '145x4')]]),
-    ];
-    const r = only(input({ workouts, rows: ['deadlift'], prescriptions: [rx('C1', 'deadlift', 3, 5, [2, 3])] }));
+    const r = only(input({ workouts: E9(), rows: ['deadlift'], prescriptions: [rx('C1', 'deadlift', 3, 5, [2, 3])] }));
     near(r.start.rawDisplay, 140.9722, D4, 'rawDisplay');
     near(r.start.targetDisplay, 133.9236, D4, 'targetDisplay');
+    assert.ok(!flagsOf(r).has('jump_cap'), 'the cap 1.10 x 145 = 159.5 does not bind');
     assert.equal(r.start.weightKg, 132.5);
     assert.equal(r.start.expectedReps, 5);
-    assertCalibrate(r, 5, 3, 3, 2.5);
+    assertCalibrate(r, 5, 3, 3, 2.5, 'kg');
   });
 
   test('E9c: 48.6842 x 0.95 = 46.25 rounds to 45 kg; expected 9; calibrate', () => {
@@ -347,7 +412,7 @@ describe('worked examples: the starting load [STR 6]', () => {
     near(r.start.targetDisplay, 46.25, D4, 'targetDisplay');
     assert.equal(r.start.weightKg, 45);
     assert.equal(r.start.expectedReps, 9);
-    assertCalibrate(r, 10, 6, 2, 2.5);
+    assertCalibrate(r, 10, 6, 2, 2.5, 'kg');
   });
 
   test('E10: the jump cap 1.10 x 60 = 66.0 binds; 65 kg; expected 13 is above the range; calibrate', () => {
@@ -366,7 +431,7 @@ describe('worked examples: the starting load [STR 6]', () => {
     assert.equal(r.start.expectedReps, 13);
     assert.equal(r.start.fit, 'above_range');
     assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 67.5, expectedReps: 11 });
-    assertCalibrate(r, 5, 3, 3, 2.5);
+    assertCalibrate(r, 5, 3, 3, 2.5, 'kg');
   });
 
   test('E11a: below the empty bar, the bar is used because 20 <= raw 21.0: rounded_up_to_minimum; expected 10', () => {
@@ -379,10 +444,10 @@ describe('worked examples: the starting load [STR 6]', () => {
     assert.equal(r.start.expectedReps, 10);
     assert.equal(r.start.fit, 'in_range');
     assert.equal(r.start.confidence, 'high');
-    assertCalibrate(r, 12, 8, 2, 2.5);
+    assertCalibrate(r, 12, 8, 2, 2.5, 'kg');
   });
 
-  test('E11b: 12-15 gives raw 19.0909 < 20: the weight stays empty, below_equipment_minimum', () => {
+  test('E11b: 12-15 gives raw 19.0909 < 20: the weight stays empty, below_equipment_minimum; status stays ok', () => {
     const r = only(input({ workouts: OHP_E11(), rows: ['ohp'], profile: BEGINNER, prescriptions: [rx('D3', 'ohp', 12, 15)] }));
     assert.equal(r.status, 'ok');
     near(r.start.rawDisplay, 19.0909, D4, 'rawDisplay');
@@ -406,9 +471,9 @@ describe('worked examples: the starting load [STR 6]', () => {
   test('E15 with an unknown convention: every value abstains, so needs_input with dumbbell_convention (R-07-121)', () => {
     const r = only(input({ workouts: E15(), rows: ['inclineDb'], profile: { dumbbellConvention: 'unknown' }, prescriptions: [rx('I1', 'inclineDb', 8, 12)] }));
     assert.equal(r.status, 'needs_input');
-    assert.ok([r.needs].flat().includes('dumbbell_convention'), `needs ${JSON.stringify(r.needs)}`);
+    assert.equal(r.needs, 'dumbbell_convention', 'needs is one string (DESIGN 4.6)');
     assertFind(r.fallback, 10, 2);
-    assert.equal(r.start?.weightKg ?? null, null);
+    assertEmptyResult(r, { kind: 'load', lastTrained: '2026-11-18', gapDays: 3, reps: 10, rir: 2 });
   });
 
   test('E16: warm-up and drop set out, before_dropset and failure read as 0: 50 kg, expected 14, next 55 with 10', () => {
@@ -438,7 +503,7 @@ describe('worked examples: the starting load [STR 6]', () => {
     assert.ok(!flagsOf(r).has('large_rounding_loss'), '9.09 % is not above 10 %');
     assert.equal(r.start.expectedReps, 19);
     assert.equal(r.start.fit, 'above_range');
-    assertCalibrate(r, 15, 10, 2, 5);
+    assertCalibrate(r, 15, 10, 2, 5, 'kg');
   });
 
   test('E18: a self-reported lift: 100 x 10 thirty days ago gives 82.5 kg, low, expected 15 (R-07-115)', () => {
@@ -460,7 +525,7 @@ describe('worked examples: the starting load [STR 6]', () => {
     assert.equal(r.start.confidence, 'low');
     assert.equal(r.start.expectedReps, 15);
     assert.equal(r.start.fit, 'above_range');
-    assertCalibrate(r, 12, 8, 2, 2.5);
+    assertCalibrate(r, 12, 8, 2, 2.5, 'kg');
   });
 
   test('E19: a one-implement unilateral row uses the per-implement grid: 30 kg, expected 11 per side (R-07-122)', () => {
@@ -476,6 +541,45 @@ describe('worked examples: the starting load [STR 6]', () => {
     assert.equal(r.start.weightKg, 30);
     assert.equal(r.start.display.routineValue, 30);
     assert.equal(r.start.expectedReps, 11);
+  });
+
+  test('E21: the return session alone: 108 x 30 / 38 = 85.2632, x 0.95 = 81.0 rounds to 80 kg; expected 8; calibrate (persona 5)', () => {
+    const workouts = [
+      workout('r-1', '2026-10-01', [['squat', sets('100x5', '100x5', '100x5')]]),
+      workout('r-2', '2026-10-04', [['squat', sets('100x5', '100x5', '100x5')]]),
+      workout('r-3', '2026-11-19', [['squat', sets('90x5', '90x5', '90x4')]]),
+    ];
+    const r = only(input({ workouts, rows: ['squat'], prescriptions: [rx('A0', 'squat', 6, 10)] }));
+    assert.deepEqual(pick(r.start.target, ['anchorReps', 'rir']), { anchorReps: 6, rir: 2 });
+    near(r.start.rawDisplay, 85.2632, D4, 'rawDisplay');
+    near(r.start.targetDisplay, 81, D4, 'targetDisplay');
+    assert.ok(!flagsOf(r).has('jump_cap'), 'the cap 1.10 x 90 = 99 does not bind');
+    assert.equal(r.start.weightKg, 80);
+    near(r.start.lossPct, 1.23, D2, 'lossPct');
+    assert.equal(r.start.expectedReps, 8);
+    assert.equal(r.start.fit, 'in_range');
+    assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 82.5, expectedReps: 7 });
+    assert.equal(r.start.confidence, 'medium');
+    assertCalibrate(r, 10, 6, 2, 2.5, 'kg');
+  });
+
+  test('E22: all three sets set aside: weight empty, find_working_weight {reps 10, RIR 2}, the preview asks', () => {
+    const r = only(input({ workouts: E22('121'), rows: ['bench'], prescriptions: [rx('A1', 'bench', 8, 12)] }));
+    assert.equal(r.status, 'no_history');
+    assert.ok(flagsOf(r).has('all_sets_set_aside'));
+    assertEmptyResult(r, { kind: 'load', lastTrained: '2026-11-18', gapDays: 3, reps: 10, rir: 2 });
+    assert.equal(r.strength.setAside.length, 3);
+  });
+
+  test('E22 logged correctly: 71.5 x 0.75 = 53.625, x 0.95 = 50.94375 rounds to 50 kg; expected 10; calibrate', () => {
+    const r = only(input({ workouts: E22('55'), rows: ['bench'], prescriptions: [rx('A1', 'bench', 8, 12)] }));
+    near(r.start.rawDisplay, 53.625, D4, 'rawDisplay');
+    near(r.start.targetDisplay, 50.94375, D4, 'targetDisplay (E22 prints 50.9375; 53.625 x 0.95 is 50.94375)');
+    assert.equal(r.start.weightKg, 50);
+    assert.equal(r.start.expectedReps, 10);
+    assert.equal(r.start.fit, 'in_range');
+    assert.equal(r.start.confidence, 'medium');
+    assertCalibrate(r, 12, 8, 2, 2.5, 'kg');
   });
 });
 
@@ -535,8 +639,9 @@ describe('step I: the target [STR 2.10; test list item 10]', () => {
     assert.equal(lower.start.confidence, 'low');
   });
 
-  test('history from another gym on a machine class: no weight, a hint with the old value', () => {
+  test('history from another gym on a machine class: no weight, a hint with the old value; status stays ok', () => {
     const r = only(e16Input({ profile: { gymChanged: true } }));
+    assert.equal(r.status, 'ok');
     assert.equal(r.start.weightKg, null);
     assertFind(r.start.noteInstruction, 12, 2);
     assert.notEqual(r.start.hint ?? null, null);
@@ -545,6 +650,40 @@ describe('step I: the target [STR 2.10; test list item 10]', () => {
 
   test('history from another gym does not matter for a barbell', () => {
     assert.equal(only(e1Input({ profile: { gymChanged: true } })).start.weightKg, 70);
+  });
+});
+
+describe('a known lift on a two-implement entry follows the dumbbell convention [DESIGN 5.4; STR 2.3, 2.9 item 3, J5]', () => {
+  const lift = (weightKg) => [{ templateId: '07B38369', weightKg, reps: 10, rpe: null, date: null }];
+  const run = (convention, weightKg) => only(input({
+    workouts: [], rows: ['inclineDb'], profile: { dumbbellConvention: convention }, knownLifts: lift(weightKg), prescriptions: [rx('I1', 'inclineDb', 8, 12)],
+  }));
+
+  test('per dumbbell: 25 kg x 10 is 33.3333 per dumbbell; 25 x 0.95 x 0.90 = 21.375 rounds to 20 kg each; low', () => {
+    const r = run('per_dumbbell', 25);
+    assert.equal(r.status, 'ok');
+    assert.equal(r.strength.source, 'reported');
+    near(r.strength.e1rmKg, 33.3333, D4, 'e1rmKg');
+    near(r.start.targetDisplay, 21.375, D4, 'targetDisplay');
+    assert.deepEqual(pick(r.start.display, ['value', 'field', 'routineValue']), { value: 20, field: 'per_dumbbell', routineValue: 20 });
+    assert.equal(r.start.weightKg, 20);
+    assert.equal(r.start.expectedReps, 18);
+    assert.equal(r.start.confidence, 'low');
+  });
+
+  test('pair total: a reported 50 kg is 25 per dumbbell, so the routine value is the pair, 40 kg', () => {
+    const r = run('pair_total', 50);
+    near(r.strength.e1rmKg, 33.3333, D4, 'e1rmKg per dumbbell');
+    assert.deepEqual(pick(r.start.display, ['value', 'field', 'routineValue']), { value: 20, field: 'per_dumbbell', routineValue: 40 });
+    assert.equal(r.start.weightKg, 40);
+  });
+
+  test('an unknown convention leaves the lift unused: needs_input with dumbbell_convention', () => {
+    const r = run('unknown', 25);
+    assert.equal(r.status, 'needs_input');
+    assert.equal(r.needs, 'dumbbell_convention');
+    assertFind(r.fallback, 10, 2);
+    assert.equal(r.start?.weightKg ?? null, null);
   });
 });
 
@@ -606,7 +745,7 @@ describe('step J: units, grids, rounding and storage [STR 2.11, 2.15, 3.1; test 
     assert.equal(r.start.expectedReps, 18);
     assert.equal(r.start.fit, 'above_range');
     assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 15, expectedReps: 1 });
-    assertCalibrate(r, 15, 10, 2, 5);
+    assertCalibrate(r, 15, 10, 2, 5, 'kg');
   });
 
   test('barbell loads logged below the bar weight are flagged logged_below_bar', () => {
@@ -681,6 +820,6 @@ describe('errors [DESIGN 4.6 "Throws"]', () => {
     assert.equal(r.start.weightKg, 70);
     assert.equal(r.start.expectedReps, 11);
     assert.equal(r.start.fit, 'above_range');
-    assertCalibrate(r, 8, 8, 2, 2.5);
+    assertCalibrate(r, 8, 8, 2, 2.5, 'kg');
   });
 });

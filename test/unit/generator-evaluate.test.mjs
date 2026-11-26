@@ -1,4 +1,6 @@
-// evaluatePlan and applyEdits (DESIGN.md 4.11, 5.4 edits/1; generator.md 2.14 route 2, 4.3, test list items 39 and 41).
+// evaluatePlan and applyEdits (DESIGN.md 4.11, 5.4 edits/1; generator.md 2.14 route 2, 4.3, test list items 39 and 41),
+// with 4.11's revised route-2 rules: pair laid out as 2.10 with 2.8's round rest, unpair and move split by 6c's split
+// rule into C16's class range, swaps keep the slot key and a lock only within the lift family, C17's decisions.
 // evaluatePlan scores a (skill-edited) baseline with the shared metrics and ignores the plan's own numbers; its report
 // is {metrics, sessions: [{key, estimatedSec}], findings, validation: {passed, blocking}}. applyEdits takes the edits/1
 // document; its `ctx` is not specified and is given here as {input, profile, db, rules, taxonomy, resolution}.
@@ -11,14 +13,20 @@ import {
   RULES,
   TAXONOMY,
   canonical,
+  draftOf,
+  entryOf,
   findingsOf,
   findingsWith,
   fn,
   generate,
+  oracleRoundRest,
   oracleSessionSec,
   oracleWeekly,
+  rangeOf,
+  rulesWith,
   scopeOf,
   sessionOf,
+  splitRuleRest,
   workingSetsOf,
   accepted,
 } from './generator-harness.test.mjs';
@@ -173,5 +181,211 @@ describe('applyEdits (DESIGN.md 4.11, 5.4)', () => {
     const ea = sessionOf(edited, 'A');
     assert.equal(ea.exercises.find((x) => x.key === member.key).supersetGroup, null);
     assert.equal(ea.exercises.find((x) => x.key === partner.key).supersetGroup, null);
+  });
+});
+
+// DESIGN.md 4.11 applyEdits as revised (8.1 changes 95 and 96, 16.4 #18; 6c's split rule; generator.md 2.8, 2.10, 2.14).
+describe('applyEdits: unpair and move split a pair by the split rule (DESIGN.md 6c, 8.1 change 95)', () => {
+  const editsDoc = (edits) => ({ schema: 'edits/1', planId: 'test-plan', draftHash: `sha256:${'0'.repeat(64)}`, edits });
+  const ctxOf = (out) => ({ input: out.input, profile: out.profile, db: out.db, rules: out.rules, taxonomy: out.taxonomy, resolution: out.resolution });
+  const apply = (out, plan, edits) => fn('applyEdits')(structuredClone(plan), editsDoc(edits), ctxOf(out));
+  const P1_OK = { ...P1, acceptedDecisions: [accepted('VOLUME_BELOW_FLOOR', { muscle: 'biceps' }), accepted('VOLUME_BELOW_FLOOR', { muscle: 'triceps' })] };
+  const rows = (s) => s.exercises.map((x) => [x.key, x.entryId, x.restSeconds, x.supersetGroup]);
+
+  test('unpairing persona 1\'s A pair 0 gives each member the plan\'s straight-set rest snapped into compound [120, 180]: 0 -> 120 and the round rest 90 -> 120', () => {
+    // 6.11 A: SS0 = A2 chest-supported row 3 x 8-12 (rest 0) + A3 chest press 4 x 8-12 (round rest 90); SS1 = A4 face
+    // pull + A5 cable crunch. Unpaired, the row is 60 + 3 x 45 + 2 x 120 = 435 s and the press 90 + 4 x 45 + 3 x 120 =
+    // 630 s instead of the pair's 780: A = 2,520 - 780 + 435 + 630 = 2,805 s, over its 2,520 s budget, so the edited
+    // session is CAP_TOO_SHORT {session: A} and the edited plan infeasible until the edit is undone or the cap raised.
+    const out = generate(P1_OK);
+    const a = sessionOf(out.plan, 'A');
+    assert.deepEqual(rows(a).slice(2, 4), [['A2', 'cs_row_db', 0, 0], ['A3', 'chest_press_m', 90, 0]], '6.11 as the golden test recomputes it');
+    const edited = apply(out, out.plan, [{ op: 'unpair', slot: 'A3' }]);
+    const ea = sessionOf(edited, 'A');
+    assert.deepEqual(rows(ea), [
+      ['A0', 'rdl_bb', 120, null],
+      ['A1', 'hack_squat', 120, null],
+      ['A2', 'cs_row_db', 120, null],
+      ['A3', 'chest_press_m', 120, null],
+      ['A4', 'face_pull', 0, 0],
+      ['A5', 'cable_crunch', 60, 0],
+    ], 'keys and order kept; the remaining pair renumbered from 0 (2.10 step 2)');
+    for (const x of ea.exercises.slice(2, 4)) assert.equal(x.restSeconds, splitRuleRest({ ...x, restSeconds: rows(a).find((r) => r[0] === x.key)[2] }, entryOf(x.entryId)), x.key);
+    assert.equal(ea.estimatedSec, 2805);
+    assert.equal(ea.estimatedSec, oracleSessionSec(ea));
+    assert.deepEqual(findingsOf(edited, 'CAP_TOO_SHORT').map((f) => [scopeOf(f), f.severity]), [[{ session: 'A' }, 'decision']]);
+    assert.equal(edited.status, 'infeasible');
+    const report = evaluate(out, edited);
+    assert.equal(report.validation.passed, false);
+    assert.ok(report.validation.blocking.some((b) => String(b).includes('CAP_TOO_SHORT')), JSON.stringify(report.validation.blocking));
+  });
+
+  test('unpairing an isolation and a trunk member snaps into isolation [60, 120]: the face pull\'s 0 -> 60, the crunch keeps 60', () => {
+    // Straight, the face pull is 60 + 4 x 63 + 3 x 60 = 492 s and the crunch 60 + 4 x 52.5 + 3 x 60 = 450 s against the
+    // pair's 822: A = 2,520 - 822 + 942 = 2,640 s.
+    const out = generate(P1_OK);
+    const edited = apply(out, out.plan, [{ op: 'unpair', slot: 'A4' }]);
+    const ea = sessionOf(edited, 'A');
+    assert.deepEqual(rows(ea).slice(4), [['A4', 'face_pull', 60, null], ['A5', 'cable_crunch', 60, null]]);
+    assert.deepEqual(rows(ea).slice(2, 4), [['A2', 'cs_row_db', 0, 0], ['A3', 'chest_press_m', 90, 0]], 'the other pair is untouched');
+    assert.equal(ea.estimatedSec, 2640);
+    assert.equal(ea.estimatedSec, oracleSessionSec(ea));
+  });
+
+  test('moving a superset member out of place splits its pair by the split rule; every key is kept', () => {
+    const out = generate(P1_OK);
+    const edited = apply(out, out.plan, [{ op: 'move', slot: 'A3', toIndex: 0 }]);
+    const ea = sessionOf(edited, 'A');
+    assert.deepEqual(rows(ea), [
+      ['A3', 'chest_press_m', 120, null],
+      ['A0', 'rdl_bb', 120, null],
+      ['A1', 'hack_squat', 120, null],
+      ['A2', 'cs_row_db', 120, null],
+      ['A4', 'face_pull', 0, 0],
+      ['A5', 'cable_crunch', 60, 0],
+    ]);
+    assert.equal(ea.estimatedSec, oracleSessionSec(ea));
+  });
+
+  test('the assembled draft of an unpaired plan records every rest and pair as the plan\'s (restSource and supersetSource plan)', () => {
+    const out = generate({ ...P1_OK, cap: 50 });
+    const pair = sessionOf(out.plan, 'A').exercises.find((x) => x.supersetGroup !== null);
+    const plan = pair ? apply(out, out.plan, [{ op: 'unpair', slot: pair.key }]) : out.plan;
+    const draft = draftOf({ ...out, plan });
+    for (const s of draft.prescription.sessions) {
+      for (const slot of s.slots) assert.deepEqual([slot.restSource, slot.supersetSource], ['plan', 'plan'], `${s.key} ${slot.key}`);
+    }
+  });
+});
+
+describe('applyEdits: pair (DESIGN.md 4.11; generator.md 2.8, 2.10, 2.14 route 2; C17)', () => {
+  const editsDoc = (edits) => ({ schema: 'edits/1', planId: 'test-plan', draftHash: `sha256:${'0'.repeat(64)}`, edits });
+  const ctxOf = (out) => ({ input: out.input, profile: out.profile, db: out.db, rules: out.rules, taxonomy: out.taxonomy, resolution: out.resolution });
+  const apply = (out, plan, edits) => fn('applyEdits')(structuredClone(plan), editsDoc(edits), ctxOf(out));
+  const LONG = { ...P1, cap: 90 };
+
+  /** The 2.10 layout of a route-2 pair of two straight exercises of `session`, with 2.8's round rest. */
+  function expectedPair(session, keyA, keyB) {
+    const xs = session.exercises;
+    const a = xs.find((x) => x.key === keyA);
+    const b = xs.find((x) => x.key === keyB);
+    const [first, last] = workingSetsOf(b) < workingSetsOf(a) ? [b, a] : [a, b];
+    const at = Math.min(xs.indexOf(a), xs.indexOf(b));
+    const rest = xs.filter((x) => x !== a && x !== b).map((x) => x.key);
+    const order = [...rest.slice(0, at), first.key, last.key, ...rest.slice(at)];
+    return { order, first: first.key, last: last.key, roundRest: oracleRoundRest(first, last) };
+  }
+
+  test('a pair of two straight exercises is laid out as the generator\'s: adjacent at the earlier member\'s place, fewer sets first at rest 0, the other with 2.8\'s round rest', () => {
+    const out = generate(LONG);
+    const a = sessionOf(out.plan, 'A');
+    assert.ok(a.exercises.every((x) => x.supersetGroup === null), 'a 90-minute cap keeps persona 1 in straight sets (relax)');
+    const fp = a.exercises.find((x) => x.entryId === 'face_pull');
+    const cc = a.exercises.find((x) => x.entryId === 'cable_crunch');
+    assert.ok(fp && cc, 'A holds the rear-delt and abs rotation slots (6.5 row 1)');
+    const want = expectedPair(a, fp.key, cc.key);
+    const edited = apply(out, out.plan, [{ op: 'pair', slots: [fp.key, cc.key] }]);
+    const ea = sessionOf(edited, 'A');
+    assert.deepEqual(ea.exercises.map((x) => x.key), want.order);
+    const byKey = Object.fromEntries(ea.exercises.map((x) => [x.key, x]));
+    assert.deepEqual([byKey[want.first].supersetGroup, byKey[want.last].supersetGroup], [0, 0], 'the only pair of A is group 0');
+    assert.deepEqual([byKey[want.first].restSeconds, byKey[want.last].restSeconds], [0, want.roundRest]);
+    assert.ok(workingSetsOf(byKey[want.first]) <= workingSetsOf(byKey[want.last]));
+    assert.equal(ea.estimatedSec, oracleSessionSec(ea), 'timed by 2.8\'s pair formula');
+    assert.ok(ea.estimatedSec < a.estimatedSec, 'a superset saves time');
+    for (const code of ['SUPERSET_COMPETING', 'SUPERSET_HEAVY', 'SUPERSET_DECLINED']) assert.equal(findingsOf(edited, code).length, 0, `a compatible pair raises no ${code}`);
+    // Unpaired again, each member takes the split rule's straight-set rest (6c).
+    const back = sessionOf(apply(out, edited, [{ op: 'unpair', slot: want.first }]), 'A');
+    for (const key of [want.first, want.last]) {
+      const x = back.exercises.find((y) => y.key === key);
+      assert.equal(x.supersetGroup, null, key);
+      assert.equal(x.restSeconds, splitRuleRest(byKey[key], entryOf(byKey[key].entryId)), `${key}: ${byKey[key].restSeconds} -> its class range`);
+    }
+  });
+
+  test('pairing a database-main barbell lift is SUPERSET_HEAVY {session, slots} (a decision; C17\'s safety conditions, 8.1 change 78)', () => {
+    // The must-included barbell bench takes A's push anchor (2.4 step 4; a beginner's database-main lift: linear 8).
+    const out = generate({ ...LONG, mustInclude: ['bench_bb'] });
+    const a = sessionOf(out.plan, 'A');
+    const bench = a.exercises.find((x) => x.entryId === 'bench_bb');
+    const row = a.exercises.find((x) => x.slot?.anchor === 'pull');
+    assert.ok(bench && row, 'A holds the bench and a pull anchor');
+    const edited = apply(out, out.plan, [{ op: 'pair', slots: [bench.key, row.key] }]);
+    const ea = sessionOf(edited, 'A');
+    const slots = ea.exercises.filter((x) => x.supersetGroup !== null).map((x) => x.key);
+    const heavy = findingsOf(edited, 'SUPERSET_HEAVY');
+    assert.deepEqual(heavy.map((f) => [scopeOf(f), f.severity, f.accepted]), [[{ session: 'A', slots }, 'decision', false]]);
+    assert.notEqual(edited.status, 'ok');
+    const report = evaluate(out, edited);
+    assert.deepEqual(findingsOf(report, 'SUPERSET_HEAVY').map((f) => scopeOf(f)), [{ session: 'A', slots }], 'evaluatePlan reports it too');
+    // The user's scoped decision relaxes exactly it.
+    const kept = generate({ ...LONG, mustInclude: ['bench_bb'], acceptedDecisions: [accepted('SUPERSET_HEAVY', { session: 'A', slots }, 'keep')] });
+    const keptEdit = apply(kept, kept.plan, [{ op: 'pair', slots: [bench.key, row.key] }]);
+    assert.deepEqual(findingsOf(keptEdit, 'SUPERSET_HEAVY').map((f) => f.accepted), [true]);
+  });
+
+  test('a pair under a declined superset preference is SUPERSET_DECLINED {session, slots} (C17)', () => {
+    const out = generate({ ...LONG, supersets: 'no' });
+    const a = sessionOf(out.plan, 'A');
+    const fp = a.exercises.find((x) => x.entryId === 'face_pull');
+    const cc = a.exercises.find((x) => x.entryId === 'cable_crunch');
+    const edited = apply(out, out.plan, [{ op: 'pair', slots: [fp.key, cc.key] }]);
+    const slots = sessionOf(edited, 'A').exercises.filter((x) => x.supersetGroup !== null).map((x) => x.key);
+    assert.deepEqual(findingsOf(edited, 'SUPERSET_DECLINED').map((f) => [scopeOf(f), f.severity]), [[{ session: 'A', slots }, 'decision']]);
+    assert.equal(findingsOf(edited, 'SUPERSET_HEAVY').length, 0);
+  });
+});
+
+describe('applyEdits: swaps keep the slot key; a locked lift keeps its lock only within its lift family (DESIGN.md 4.11)', () => {
+  const editsDoc = (edits) => ({ schema: 'edits/1', planId: 'test-plan', draftHash: `sha256:${'0'.repeat(64)}`, edits });
+  const ctxOf = (out) => ({ input: out.input, profile: out.profile, db: out.db, rules: out.rules, taxonomy: out.taxonomy, resolution: out.resolution });
+  const apply = (out, plan, edits) => fn('applyEdits')(structuredClone(plan), editsDoc(edits), ctxOf(out));
+  // generator.md 6.8 / structure test: an intermediate strength plan locks the barbell bench in A and C (top_backoff).
+  const STRENGTH = { level: 'intermediate', goals: ['strength'], days: 3, planType: 'full_body', cap: 90 };
+  const benchOf = (plan) => sessionOf(plan, 'A').exercises.find((x) => x.entryId === 'bench_bb');
+  const rx = (x) => ({ scheme: x.scheme, reps: rangeOf(x.repRange), rir: rangeOf(x.rir), rest: x.restDefault });
+
+  test('a strength main lift swapped for an entry of its lift family stays locked: the close-grip bench, an accessory, gets 2.7\'s strengthMain double row (6-10, RIR 1-2, rest 180)', () => {
+    const out = generate(STRENGTH);
+    const bench = benchOf(out.plan);
+    assert.equal(bench.scheme, 'top_backoff');
+    const edited = apply(out, out.plan, [{ op: 'swap', slot: bench.key, entryId: 'close_grip_bench' }]);
+    const x = sessionOf(edited, 'A').exercises.find((y) => y.key === bench.key);
+    assert.equal(x.entryId, 'close_grip_bench', 'the swap keeps the slot key (no slot of a draft is in Hevy yet)');
+    assert.deepEqual(rx(x), { scheme: 'double', reps: [6, 10], rir: [1, 2], rest: 180 });
+    assert.ok(x.restSeconds >= 120 && x.restSeconds <= 180, `rest ${x.restSeconds} inside compound, C16's class for a double track`);
+  });
+
+  test('swapped for an entry of another family it becomes an unlocked anchor: the incline press is double 6-10 with the compound rest 150', () => {
+    const out = generate(STRENGTH);
+    const bench = benchOf(out.plan);
+    const edited = apply(out, out.plan, [{ op: 'swap', slot: bench.key, entryId: 'incline_db' }]);
+    const x = sessionOf(edited, 'A').exercises.find((y) => y.key === bench.key);
+    assert.equal(x.entryId, 'incline_db');
+    assert.deepEqual(rx(x), { scheme: 'double', reps: [6, 10], rir: [1, 2], rest: 150 });
+  });
+
+  test('a strengthMain slot on a double track that leaves a pair takes the compound class, also under a tuned compound range (C16, 8.1 change 95)', () => {
+    // Rules with compound [120, 150] and rx.doubleCompound.strengthMainRestSec [150, 150] (the loader requires the
+    // strengthMain double rest inside compound, 4.8). The locked close-grip bench (4 sets, rest 150) paired with A's
+    // row (2.8: R = snap(max(60, 150 - 54, 150 - 54)) = 95 when the row rests 150) and unpaired again rests in
+    // [120, 150], never heavyStrength's 180.
+    const rules = rulesWith({
+      'rest.ranges': { compound: [120, 150], heavyStrength: [180, 300], isolation: [60, 120] },
+      'rx.doubleCompound': { ...RULES.get('rx.doubleCompound'), strengthMainRestSec: [150, 150] },
+    });
+    const out = generate(STRENGTH, { rules });
+    const bench = benchOf(out.plan);
+    const swapped = apply(out, out.plan, [{ op: 'swap', slot: bench.key, entryId: 'close_grip_bench' }]);
+    const cg = sessionOf(swapped, 'A').exercises.find((y) => y.key === bench.key);
+    assert.equal(cg.restDefault, 150);
+    const row = sessionOf(swapped, 'A').exercises.find((y) => y.slot?.anchor === 'pull');
+    const paired = apply(out, swapped, [{ op: 'pair', slots: [cg.key, row.key] }]);
+    assert.equal(sessionOf(paired, 'A').exercises.find((y) => y.key === cg.key).supersetGroup, 0);
+    const split = apply(out, paired, [{ op: 'unpair', slot: cg.key }]);
+    for (const key of [cg.key, row.key]) {
+      const x = sessionOf(split, 'A').exercises.find((y) => y.key === key);
+      assert.ok(x.restSeconds >= 120 && x.restSeconds <= 150, `${key} ${x.entryId}: rest ${x.restSeconds} inside the tuned compound range`);
+    }
   });
 });

@@ -1,12 +1,12 @@
 // The selection key (generator.md 2.5, 6.4, test list items 4, 28 and 42; DESIGN.md 4.11 selectionKey; REQUIREMENTS
 // R-05-053 to R-05-057, R-06-102, R-07-059, R-07-060). Each case is read through generatePlan: the entry an anchor
-// takes, its `alternatives` (up to three runners-up) and the info findings. Practicality components (2b, 12a to 12f)
-// are isolated with a copy of one fixture entry that differs from it in exactly one field.
+// takes, its `alternatives` (up to three runners-up), its `because` and the info findings. Practicality components (2b,
+// 12a to 12f) are isolated with a copy of one fixture entry that differs from it in exactly one field.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { entriesWith, findingsOf, generate, makeDb, sessionOf } from './generator-harness.test.mjs';
+import { entriesWith, entryOf, findingsOf, generate, makeDb, sessionOf } from './generator-harness.test.mjs';
 
 const anchor = (plan, key, slot) => sessionOf(plan, key).exercises.find((x) => x.slot?.anchor === slot);
 const P1 = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 };
@@ -86,6 +86,31 @@ describe('preferences after safety (test list item 4; R-07-059, R-07-060)', () =
   test('loved never outranks joint stress at a reported area (safety before preference, §1)', () => {
     const plan = generate({ ...ONE_DAY, injuries: SHOULDER, loved: ['bench_bb', 'close_grip_bench'] }).plan;
     assert.notEqual(anchor(plan, 'A', 'push').entryId, 'bench_bb');
+  });
+});
+
+describe('`because` names a component in which the choice beat its runner-up (generator.md 2.5)', () => {
+  // An anchor takes its first available group (2.4 step 1) even when a loved entry of its second group ranks above
+  // every candidate on component 5 (loved). The choice then beat that entry only by the slot's group order, never on
+  // `loved`, so `because` must not name it (S4-10 review R09).
+  test('intermediate, one day, loves the seated dumbbell press: A\'s push anchor stays horizontal and its because is not "loved"', () => {
+    const push = anchor(generate({ ...ONE_DAY, loved: ['ohp_db'] }).plan, 'A', 'push');
+    assert.notEqual(push.entryId, 'ohp_db', 'the first push session takes the horizontal group');
+    assert.equal(entryOf(push.entryId).movementPattern, 'push_horizontal');
+    assert.notEqual(push.because, 'loved');
+  });
+
+  test('beginner, loves the barbell hip thrust: the hip anchors stay hinges and their because is not "loved"', () => {
+    const plan = generate({ ...P1, cap: 90, loved: ['hip_thrust_bb'] }).plan;
+    for (const key of ['A', 'B', 'C']) {
+      const hip = anchor(plan, key, 'hip');
+      assert.ok(['rdl_bb', 'rdl_db'].includes(hip.entryId), `${key}: ${hip.entryId}`);
+      assert.notEqual(hip.because, 'loved', key);
+    }
+  });
+
+  test('without a loved entry the 4.2 example holds: the barbell RDL beat the dumbbell RDL on tier', () => {
+    assert.equal(anchor(generate(P1).plan, 'A', 'hip').because, 'tier');
   });
 });
 

@@ -1,4 +1,6 @@
-// assembleDraft (DESIGN.md 4.11, 8.4, 8.5, 8.16; 6c Slot, Track and prescription; section 10 notes; progression-and-
+// assembleDraft (DESIGN.md 4.11 as revised: the DraftPlan shape, the validator's build-mode run and stamp, the optional
+// resolution and account; 8.4, 8.5, 8.16; 6c Slot (restSource, supersetSource), Track and prescription; section 10
+// notes; C1's consented custom exercise, C6's agreed counts; progression-and-
 // versions.md 2.1, 2.2 top(L), 2.3 T1 and T2, 4.1; strength-and-starting-load.md 4.2 and K3 for the StartingLoadResult
 // shape). The baselines come from generatePlan on the Appendix A fixture; starting-load results are written here in the
 // 4.2 shape, keyed by slot. Expected values are hand calculations: top(L) as
@@ -12,24 +14,22 @@
 // `draft.routineNotes[session]` and `draft.warmupLoads[slot]` (assembleDraft's documented draft section; 4.11 names only
 // draft.loads and draft.findings); the validator's context for an English plan has `phrasebook: null` (6c: the plan's
 // phrasebook is null in English); a pound load arrives as the 4.2 display value in lb with `weightKg` its kg equivalent.
-// Readings where the design texts differ: 8.16 step 1 shares a track on template, scheme and base range, but a slot
-// has no set count of its own (6c) and generator.md 2.7 creates tracks from the prescriptions unchanged, so slots
-// share a track only when sets and effort match too (6c, PRO 2.1: "prescribe one template the same way"); 8.16 step
-// 2's empty load is a loaded type's, so a reps_only track (load none) is PROGRESSING at [lo, cap] (PRO 2.10, 2.2).
-// The SWAP rule of 10.1 leaves open what fills the second name when the entry has another available swap that is not
-// joint-friendlier ("then its first available joint_friendlier swap ... When fewer than two of its swaps are available,
-// the slot's alternatives fill in"); those slots are left out of the SWAP check.
+// Design readings now settled in the text: slots share a track only when they prescribe one template the same way,
+// the whole base prescription included (DESIGN.md 4.11, 6c, 8.16 step 1); 8.16 step 2's empty load is a loaded
+// type's, so a reps_only track (load none) is PROGRESSING at [lo, cap] (PRO 2.10, 2.2); 10.1's SWAP rule names the
+// first available joint_friendlier swap other than the first, else the next available swap.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { contentHash } from '../../engine/util/canonical.mjs';
 import { validateJson } from '../../engine/util/json-schema.mjs';
-import { loadSchema } from '../../engine/db/load.mjs';
+import { indexTaxonomy, loadClassFor, loadSchema } from '../../engine/db/load.mjs';
 import { gridFor } from '../../engine/load/grid.mjs';
 import { stampMatches, validatePlan } from '../../engine/plan/validate.mjs';
 import {
   AS_OF,
+  FIXTURE_ENTRIES,
   GRIDS_KG,
   PHRASEBOOK,
   RULES,
@@ -42,12 +42,16 @@ import {
   fn,
   generate,
   gridsIn,
+  makeDb,
   makeProfile,
+  makeResolution,
   loadResult,
   poolReasons,
   rangeOf,
+  rulesWith,
   scopeOf,
   sessionOf,
+  toyEntry,
   workingSetsOf,
 } from './generator-harness.test.mjs';
 
@@ -106,6 +110,9 @@ function assemble(out, loadsByEntry = {}, { grids = GRIDS_KG } = {}) {
 }
 
 const slotsOf = (draft) => draft.prescription.sessions.flatMap((s) => s.slots.map((slot) => ({ ...slot, session: s.key })));
+const findingsOfDraft = (draft, code) => draft.draft.findings.filter((f) => f.code === code);
+/** The shared validator's context for a build (DESIGN.md 4.11: phrasebook null for an English plan). */
+const validatorCtx = (out) => ({ profile: out.profile, db: out.db, rules: out.rules, taxonomy: TAXONOMY, resolution: out.resolution, phrasebook: null, mode: 'build' });
 const trackOf = (draft, slot) => draft.prescription.tracks[slot.trackId];
 const trackFor = (draft, entryId) => trackOf(draft, slotsOf(draft).find((s) => s.entryId === entryId));
 
@@ -145,6 +152,7 @@ describe('8.16 step 1: slots from the baseline', () => {
         assert.equal(slot.restSeconds, x.restSeconds);
         assert.equal(slot.restSource, 'plan');
         assert.equal(slot.supersetGroup, x.supersetGroup);
+        assert.equal(slot.supersetSource, 'plan', 'the plan formed every pair, and plan on every slot outside a pair (6c, C17)');
         assert.equal(slot.managed, true);
         assert.equal(slot.noteMode, 'generated');
         assert.equal(slot.extraRir, x.extraRir);
@@ -386,18 +394,19 @@ const lineOf = (note, label) => linesOf(note).find((l) => l.startsWith(`${label}
 const labelsOf = (note) => linesOf(note).map((l) => l.slice(0, l.indexOf(':')));
 
 /**
- * 10.1's SWAP line for one baseline exercise: the entry's first available swap (same_stimulus_other_equipment first),
- * then its first available joint_friendlier swap, the slot's alternatives filling in when fewer than two are found;
- * "available" = passing the pool's catalog, equipment, must-exclude, ban, injury and health tests for the profile and
- * not already in the session. Null where the rule leaves the second name open (the header).
+ * 10.1's SWAP line for one baseline exercise: the entry's first available swap with reason
+ * same_stimulus_other_equipment, else its first available swap; then its first available joint_friendlier swap other
+ * than the first, else its next available swap (read as the first available swap in database order other than the
+ * first: the fixture lists every same_stimulus_other_equipment swap first, so "next after the first" reads the same);
+ * the slot's alternatives fill in when fewer than two of its swaps are available. "Available" = passing the pool's
+ * catalog, equipment, must-exclude, ban, injury and health tests for the profile and not already in the session.
  */
 function expectedSwap(out, session, x) {
   const inSession = new Set(session.exercises.map((y) => y.entryId));
   const available = (id) => !inSession.has(id) && poolReasons(entryOf(id, out.db), out.profile, out.resolution).filter((r) => r !== 'beginner_skill').length === 0;
   const swaps = entryOf(x.entryId, out.db).swaps.filter((w) => available(w.entryId));
   const first = swaps.find((w) => w.reasons.includes('same_stimulus_other_equipment')) ?? swaps[0];
-  const second = swaps.find((w) => w !== first && w.reasons.includes('joint_friendlier'));
-  if (first !== undefined && second === undefined && swaps.some((w) => w !== first)) return null;
+  const second = swaps.find((w) => w !== first && w.reasons.includes('joint_friendlier')) ?? swaps.find((w) => w !== first);
   const names = [first, second].filter(Boolean).map((w) => w.entryId);
   const filled = [];
   for (const id of x.alternatives) {
@@ -513,7 +522,6 @@ describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
       for (const s of out.plan.sessions) {
         for (const x of s.exercises) {
           const want = expectedSwap(out, s, x);
-          if (want === null) continue;
           seen.checked += 1;
           if (want.skipped) seen.skipped += 1;
           if (want.filled.length > 0) seen.filled += 1;
@@ -654,10 +662,235 @@ describe('units (DESIGN.md 8.4): a pound plan and a mixed-unit plan', () => {
   });
 });
 
+describe('the exercise\'s unit (DESIGN.md 8.4, STR J2): the equipment answer\'s unit for its load class, else the history vote, else the account\'s (S4-10 review R07)', () => {
+  test('a kg account with a machine answer in lb and history votes for two entries: machine tracks in lb, the barbell RDL in lb by its vote, the rest in kg', () => {
+    // The chest press votes kg (units.perEntry), but its load class has an answer in lb, which comes first; the barbell
+    // RDL's class has no answer, so its lb vote decides; every other entry takes the account's kg.
+    const answers = { machine: { unit: 'lb', min: 10, step: 10 } };
+    const profile = makeProfile({ ...P1_OK, raw: (p) => { p.equipment.grids = structuredClone(answers); p.units.perEntry = { rdl_bb: 'lb', chest_press_m: 'kg' }; } });
+    const out = generate({ profile });
+    const ix = indexTaxonomy(TAXONOMY);
+    const expectedUnit = (e) => answers[loadClassFor(e, ix) ?? 'none']?.unit ?? profile.units.perEntry[e.id] ?? profile.units.weight;
+    const grids = { ...GRIDS_KG, machine: gridFor('machine', 'lb', answers, RULES) };
+    const draft = assemble(out, { chest_press_m: { value: 110, unit: 'lb' }, rdl_bb: { value: 135, unit: 'lb' } }, { grids });
+    const classes = new Set();
+    for (const t of Object.values(draft.prescription.tracks)) {
+      const e = entryOf(t.entryId);
+      classes.add(loadClassFor(e, ix));
+      assert.equal(t.unit, expectedUnit(e), `${t.trackId} ${t.entryId}`);
+      if (t.grid) assert.equal(t.grid.unit, t.unit, `${t.trackId}: its grid is in its unit (C15)`);
+    }
+    assert.ok(classes.has('machine') && classes.has('barbell') && classes.has('dumbbell'), [...classes].join(', '));
+    const press = trackFor(draft, 'chest_press_m');
+    assert.deepEqual([press.unit, press.rx.load, press.grid], ['lb', 11000, gridFor('machine', 'lb', answers, RULES)]);
+    const rdl = trackFor(draft, 'rdl_bb');
+    assert.deepEqual([rdl.unit, rdl.rx.load, rdl.grid], ['lb', 13500, gridFor('barbell', 'lb', null, RULES)]);
+    assert.equal(trackFor(draft, 'cs_row_db').unit, 'kg');
+    const pressKey = sessionOf(out.plan, 'A').exercises.find((x) => x.entryId === 'chest_press_m').key;
+    assert.equal(lineOf(noteOf(draft, 'A', pressKey), 'PROGRESS'), 'PROGRESS: all sets at 12 -> add 10 lb, restart at 8.');
+  });
+});
+
+describe('the DraftPlan (DESIGN.md 4.11 assembleDraft, 8.16)', () => {
+  const LOAD_KEYS = ['slot', 'trackId', 'load', 'unit', 'state', 'status', 'confidence', 'instruction', 'flags'];
+
+  test('schema draft-plan/1 with the plan name; draft.loads, notes, routineNotes, stop, warmupLoads and validation in their documented shapes', () => {
+    const out = generate(P2);
+    const draft = assemble(out, { bench_bb: 80 });
+    assert.equal(draft.schema, 'draft-plan/1');
+    assert.equal(draft.name, out.profile.planName);
+    for (const l of draft.draft.loads) {
+      for (const k of LOAD_KEYS.filter((x) => x !== 'instruction')) assert.ok(Object.hasOwn(l, k), `${l.slot}: ${k}`);
+      assert.deepEqual(Object.keys(l).filter((k) => !LOAD_KEYS.includes(k)), [], `${l.slot}: only the documented keys`);
+      assert.ok(Array.isArray(l.flags), l.slot);
+    }
+    for (const s of draft.prescription.sessions) {
+      for (const slot of s.slots) {
+        const note = draft.draft.notes[s.key][slot.key];
+        assert.deepEqual(Object.keys(note).sort(), ['length', 'level', 'lines', 'overBudget', 'text'], slot.key);
+        // 4.18 renderExerciseNote: lines is Record<Label, string>; the note's text holds them in 10.1's order.
+        assert.deepEqual(note.text.split('\n').slice(0, LABELS.length), LABELS.map((l) => note.lines[l]), slot.key);
+        assert.ok([0, 1, 2, 3].includes(note.level), `${slot.key}: level ${note.level}`);
+      }
+      const routine = draft.draft.routineNotes[s.key];
+      assert.deepEqual(Object.keys(routine).sort(), ['length', 'lines', 'overBudget', 'text'], s.key);
+      assert.equal(routine.text, routine.lines.join('\n'), `${s.key}: renderRoutineNote's lines are a list`);
+      const stop = draft.draft.stop[s.key];
+      assert.ok(s.slots.some((x) => x.key === stop.slot) && typeof stop.mode === 'string', `${s.key}: ${JSON.stringify(stop)}`);
+    }
+    const ramped = slotsOf(draft).filter((x) => x.warmups.length > 0).map((x) => x.key).sort(compareIds);
+    assert.ok(ramped.length > 0);
+    assert.deepEqual(Object.keys(draft.draft.warmupLoads).sort(compareIds), ramped);
+    assert.deepEqual(Object.keys(draft.draft.validation).sort(), ['blocking', 'passed']);
+  });
+
+  test('a passing draft\'s stamp is plan.schema.json\'s, at `${asOf}T00:00:00Z`', () => {
+    const draft = assemble(generate(P1_OK));
+    const stampSchema = { $defs: PLAN_SCHEMA.$defs, ...PLAN_SCHEMA.properties.validation };
+    assert.deepEqual(validateJson(stampSchema, draft.validation, { rootPath: 'validation' }), []);
+    assert.equal(draft.validation.at, `${AS_OF}T00:00:00Z`);
+    assert.equal(draft.validation.passed, true);
+    assert.equal(draft.draft.validation.passed, true);
+  });
+
+  test('the verdict is the shared validator\'s on {prescription, draft: {loads}} in build mode with the English phrasebook null, and draft.findings holds the validator\'s findings', () => {
+    const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 3, step: 5 };
+    for (const [o, loads] of [[P1, {}], [P1_OK, { chest_press_m: { value: 50, unit: 'kg', confidence: 'medium', instruction } }], [P2, { bench_bb: 80 }], [P3, {}]]) {
+      const out = generate(o);
+      const draft = assemble(out, loads);
+      const result = validatePlan({ prescription: draft.prescription, draft: { loads: draft.draft.loads } }, validatorCtx(out));
+      assert.equal(draft.draft.validation.passed, result.passed, o.planType);
+      assert.deepEqual([...draft.draft.validation.blocking].sort(), [...result.blocking].sort(), o.planType);
+      const key = (f) => `${f.code}|${canonical(scopeOf(f))}`;
+      const inDraft = new Set(draft.draft.findings.map(key));
+      for (const f of result.findings) assert.ok(inDraft.has(key(f)), `${o.planType}: ${key(f)} in draft.findings`);
+      for (const f of out.plan.findings) assert.ok(inDraft.has(key(f)), `${o.planType}: the baseline's ${key(f)}`);
+    }
+  });
+
+  /** A load for every loaded exercise of persona 1, in kg on its default grid (barbell 20 + 2.5 k, machine 5 + 5 k, the dumbbell list). */
+  const P1_LOADS_KG = { rdl_bb: 60, hack_squat: 80, cs_row_db: 20, chest_press_m: 50, face_pull: 25, cable_crunch: 30, rdl_db: 20, leg_press: 100, calf_machine: 50, ohp_db: 15, lat_pulldown: 45, calf_db: 20, lat_raise_cable: 5 };
+
+  test('the week-one instructions decide the verdict: at a 210-character budget the dumbbell row\'s calibration notes do not fit, so the draft fails C14 unstamped, as validatePlan finds on {prescription, draft: {loads}} and not on the bare prescription (S4-10 review R05, RR03)', () => {
+    // Persona 1 with both arm floors accepted, every loaded exercise at high confidence without an instruction, except
+    // the chest-supported dumbbell row (A2 and C4, one track): 20 kg at medium confidence with [STR K3]'s calibrate
+    // instruction (its range 8-12, RIR target 3, the dumbbell list's 2.5 kg step at 20 kg). top(20) = max(12,
+    // ceil((22.5 x 40 - 20 x 32) / 20)) = 13. A2 at level 3 (10.2; no caution and two cues, so level 2's short forms):
+    // lines of 39, 39, 89 and 48 characters and 3 line breaks, 218 > 210, NOTE_OVER_BUDGET; C4, the pair's second
+    // member, rests 60 s ("Rest 1 min.", 2 more): 220. Without the instruction (a bare prescription, 4.12) PROGRESS is
+    // the double line "PROGRESS: all sets at 13 -> add 2.5 kg per dumbbell, restart at 8." (66): A2 fits at level 0
+    // (DO with "stop 2-3 reps before failure", 53): 53 + 39 + 66 + 48 + 3 = 209; C4 at level 2: 197.
+    const budget = 210;
+    const out = generate(P1_OK, { rules: rulesWith({ 'notes.exerciseBudgetChars': budget }) });
+    assert.equal(out.plan.status, 'ok');
+    const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 3, step: 2.5, unit: 'kg' };
+    const draft = assemble(out, { ...P1_LOADS_KG, cs_row_db: { value: 20, unit: 'kg', confidence: 'medium', instruction } });
+    const rows = slotsOf(draft).filter((x) => x.entryId === 'cs_row_db');
+    assert.deepEqual(rows.map((x) => `${x.session} ${x.key}`), ['A A2', 'C C4']);
+    assert.equal(rows[0].trackId, rows[1].trackId, 'one track: one template, scheme and base prescription');
+    for (const x of rows) assert.deepEqual(draft.draft.loads.find((l) => l.slot === x.key).instruction, instruction, `${x.key}: draft.loads carries the instruction`);
+
+    const a2 = noteOf(draft, 'A', 'A2');
+    assert.equal(a2.text, [
+      'DO: 3 x 8-13, 2-3 reps short. Rest 0 s.',
+      'HOW: Synthetic setup. Cue one. Cue two.',
+      'PROGRESS: week 1: set 1 over 12 -> +2.5 kg per dumbbell; under 8 -> -2.5 kg per dumbbell.',
+      'SWAP: Seated Cable Row - Bar Grip / Dumbbell Row',
+    ].join('\n'));
+    assert.deepEqual([a2.length, a2.level, a2.overBudget], [218, 3, true]);
+    const c4 = noteOf(draft, 'C', 'C4');
+    assert.equal(lineOf(c4, 'DO'), 'DO: 3 x 8-13, 2-3 reps short. Rest 1 min.');
+    assert.equal(lineOf(c4, 'PROGRESS'), lineOf(a2, 'PROGRESS'));
+    assert.deepEqual([c4.length, c4.level, c4.overBudget], [220, 3, true]);
+    for (const x of slotsOf(draft).filter((y) => y.entryId !== 'cs_row_db')) {
+      const note = noteOf(draft, x.session, x.key);
+      assert.ok(note.overBudget === false && note.length <= budget, `${x.session} ${x.key} ${x.entryId}: ${note.length} characters`);
+    }
+
+    const key = (f) => `${f.code}|${canonical(scopeOf(f))}`;
+    const blocks = draft.draft.findings.filter((f) => f.severity === 'block').map(key).sort();
+    assert.deepEqual(blocks, [{ session: 'A', slot: 'A2' }, { session: 'C', slot: 'C4' }].map((scope) => key({ code: 'NOTE_OVER_BUDGET', scope })));
+    assert.equal(draft.draft.validation.passed, false);
+    assert.equal(draft.draft.validation.blocking.length, 2);
+    assert.equal(draft.validation, null, 'no stamp without a pass');
+    assert.deepEqual(deepValues(draft, 'planSha256'), [], 'no stamp anywhere in the draft');
+
+    const ctx = validatorCtx(out);
+    const onDraft = validatePlan({ prescription: draft.prescription, draft: { loads: draft.draft.loads } }, ctx);
+    assert.equal(onDraft.passed, false);
+    assert.deepEqual([...draft.draft.validation.blocking].sort(), [...onDraft.blocking].sort());
+    const inDraft = new Set(draft.draft.findings.map(key));
+    for (const f of onDraft.findings) assert.ok(inDraft.has(key(f)), `${key(f)} in draft.findings`);
+    const bare = validatePlan(draft.prescription, ctx);
+    assert.deepEqual([bare.passed, bare.blocking], [true, []], 'the bare prescription, rendered without the instructions, passes');
+  });
+});
+
+describe('assembleDraft\'s optional inputs (DESIGN.md 4.11: resolution, account)', () => {
+  const bare = (out, extra = {}) =>
+    fn('assembleDraft')({ baseline: out.plan, loads: out.plan.sessions.flatMap((s) => s.exercises.map((x) => loadResult(x))), profile: out.profile, db: out.db, rules: out.rules, taxonomy: TAXONOMY, grids: GRIDS_KG, phrasebook: PHRASEBOOK, asOf: AS_OF, ...extra });
+
+  test('the baseline carries its entries\' templates map, and without a resolution assembly rebuilds it: the same draft as with the run\'s resolution', () => {
+    const out = generate(P1_OK);
+    for (const x of out.plan.sessions.flatMap((s) => s.exercises)) {
+      assert.deepEqual(out.plan.templates?.[x.entryId], { status: 'available', templateId: x.templateId }, x.entryId);
+    }
+    const withResolution = bare(out, { resolution: out.resolution });
+    const without = bare(out);
+    assert.equal(canonical(without.prescription), canonical(withResolution.prescription));
+    assert.deepEqual(without.draft.validation, withResolution.draft.validation);
+    assert.equal(without.validation?.inputsSha256, withResolution.validation?.inputsSha256);
+  });
+
+  test('account gives C20 its Pro status: persona 3\'s five routines pass on a Pro account and are blocked on a free one (FREE_ACCOUNT_LIMIT)', () => {
+    const out = generate(P3);
+    assert.equal(out.plan.status, 'ok');
+    const pro = bare(out, { resolution: out.resolution, account: { isPro: true } });
+    assert.equal(pro.draft.validation.passed, true);
+    const free = bare(out, { resolution: out.resolution, account: { isPro: false } });
+    assert.equal(free.draft.validation.passed, false);
+    assert.ok(free.draft.findings.some((f) => f.code === 'FREE_ACCOUNT_LIMIT' && f.severity === 'block'), JSON.stringify(free.draft.validation.blocking));
+    assert.equal(free.validation, null, 'no stamp without a pass');
+  });
+});
+
+describe('the agreed count at assembly (DESIGN.md 8.16 step 3, C6)', () => {
+  test('a session that must-includes alone push above the count, with MUST_INCLUDE_OVER_COUNT accepted, keeps its larger agreedCount and passes C6', () => {
+    // generator-structure's case: an intermediate's agreed 8, five isolation must-includes pinned in A (9 exercises).
+    const ids = ['curl_db', 'lat_raise_db', 'leg_curl_seated', 'leg_ext', 'pushdown_rope'];
+    const out = generate({ level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 120, count: 8, mustInclude: ids, acceptedDecisions: [accepted('MUST_INCLUDE_OVER_COUNT', { session: 'A' })] });
+    const draft = assemble(out);
+    const a = draft.prescription.sessions.find((s) => s.key === 'A');
+    assert.equal(a.agreedCount, 9);
+    assert.equal(a.slots.length, 9);
+    for (const s of draft.prescription.sessions) assert.equal(s.agreedCount, out.plan.exerciseCount.perSession[s.key], s.key);
+    const counts = draft.draft.findings.filter((f) => ['COUNT_MISMATCH', 'NO_MANAGED_EXERCISE'].includes(f.code));
+    assert.deepEqual(counts, [], 'C6 holds every session at its agreedCount');
+    assert.equal(draft.draft.findings.some((f) => f.code === 'MUST_INCLUDE_OVER_COUNT' && f.accepted !== true), false);
+  });
+
+  test('keep 4 below the smallest count with a must-include in an anchor: COUNT_TOO_SMALL explains every session above 4, never MUST_INCLUDE_OVER_COUNT, and nothing throws (C6; Stage 4 triage)', () => {
+    // Persona 1 with exercisesPerSession 4, the goblet squat must-included (A's knee anchor) and COUNT_TOO_SMALL kept:
+    // the never-zero guard keeps some rotation slots, so sessions stay above 4. N = 4 is below the largest number of
+    // anchor and rotation slots in a session, so C6 reads the excess as COUNT_TOO_SMALL {} (accepted), not as an
+    // over-count by must-includes.
+    const out = generate({
+      ...P1,
+      count: 4,
+      mustInclude: ['goblet_squat'],
+      acceptedDecisions: [accepted('COUNT_TOO_SMALL', {}, 'keep'), accepted('VOLUME_BELOW_FLOOR', { muscle: 'biceps' }), accepted('VOLUME_BELOW_FLOOR', { muscle: 'triceps' })],
+    });
+    assert.ok(sessionOf(out.plan, 'A').exercises.some((x) => x.entryId === 'goblet_squat'), 'the goblet squat takes A\'s knee anchor (2.4 step 4)');
+    let draft;
+    assert.doesNotThrow(() => {
+      draft = assemble(out);
+    });
+    assert.equal(findingsOfDraft(draft, 'MUST_INCLUDE_OVER_COUNT').length, 0);
+    assert.equal(out.plan.findings.some((f) => f.code === 'MUST_INCLUDE_OVER_COUNT'), false);
+  });
+});
+
+describe('a consented custom exercise at assembly (DESIGN.md 4.11 buildPool, C1, 6c)', () => {
+  test('its slot and track hold the placeholder custom:<entryId>, which C1 counts as resolving', () => {
+    const custom = toyEntry('curl_db', { id: 'toy_custom_curl', templateId: 'F000000A', title: 'Toy Custom Curl' }, (e) => {
+      e.hevy = { status: 'unresolved', customTitle: 'Toy Custom Curl', type: 'weight_reps', reason: 'synthetic test entry' };
+    });
+    const db = makeDb([...FIXTURE_ENTRIES, custom]);
+    const resolution = makeResolution(db, { unavailable: { toy_custom_curl: 'not_found' } });
+    const out = generate({ ...P1_OK, cap: 60, mustInclude: ['toy_custom_curl'], customConsents: ['toy_custom_curl'] }, { db, resolution });
+    const draft = assemble(out);
+    const slot = slotsOf(draft).find((x) => x.entryId === 'toy_custom_curl');
+    assert.ok(slot, 'the consented must-include is placed');
+    assert.equal(slot.templateId, 'custom:toy_custom_curl');
+    assert.equal(trackOf(draft, slot).templateId, 'custom:toy_custom_curl');
+    assert.deepEqual(draft.draft.findings.filter((f) => f.code === 'EXERCISE_UNRESOLVED').map((f) => scopeOf(f)), []);
+    if (out.plan.status === 'ok') assert.deepEqual(draft.draft.validation.blocking, []);
+  });
+});
+
 // ---------------------------------------------------------------------------------------------------------------
 // 8.16 step 4: the validator, the stamp and the self-check (generator.md 2.14, test list item 39; DESIGN.md 4.11, 9)
 
-const validatorCtx = (out) => ({ profile: out.profile, db: out.db, rules: out.rules, taxonomy: TAXONOMY, resolution: out.resolution, phrasebook: null, mode: 'build' });
 
 describe('the validator and the stamp (DESIGN.md 8.16 step 4, section 9)', () => {
   for (const [name, o] of [['persona 1 with both arm floors accepted', P1_OK], ['persona 3', P3]]) {

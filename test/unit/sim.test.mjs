@@ -5,15 +5,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { makeTempState } from '../helpers/temp-state.mjs';
+import { validateJson } from '../../engine/util/json-schema.mjs';
 import * as prngModule from '../sim/prng.mjs';
 import * as behavioursModule from '../sim/behaviours.mjs';
 import * as simulateModule from '../sim/simulate.mjs';
 
-// Readings taken where DESIGN.md 12.2 is silent: weeks are numbered from 1 (week 1 is the 7 days from startDate);
-// trainingDays use getUTCDay numbers, and no test trains on Sunday, where that and ISO numbering differ; logWorkout
-// receives Hevy's workout-exercise shape (exercise_template_id, sets[].type, weight_kg, reps, rpe, duration_seconds);
-// the recording stand-in below mirrors test/fake-hevy/state.mjs: snapshot() holds Hevy-shaped arrays and the control
-// carries its FakeClock.
+// DESIGN.md 12.2 fixes what these tests read: weeks are 7-day blocks numbered from 1 at each run's startDate;
+// trainingDays are UTC weekday numbers (getUTCDay), 0 and 7 both Sunday; logWorkout takes 12.1's workout-exercise shape
+// (exercise_template_id, sets[].type, weight_kg, reps, rpe, duration_seconds). The recording stand-in below mirrors
+// test/fake-hevy/state.mjs: snapshot() holds Hevy-shaped arrays and the control carries its FakeClock. The engine's
+// schema validator only checks that the synthetic plans are valid plan files.
 
 const { mulberry32 } = prngModule;
 const { simulate } = simulateModule;
@@ -21,6 +22,10 @@ const preHistory = simulateModule.preHistory ?? behavioursModule.preHistory;
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HEVY_FIXTURES = path.join(HERE, '..', 'fixtures', 'hevy');
+const SCHEMAS = path.join(HERE, '..', '..', 'schemas');
+const DATABASE = path.join(HERE, '..', '..', 'data', 'exercises');
+const PLAN_SCHEMA = JSON.parse(fs.readFileSync(path.join(SCHEMAS, 'plan.schema.json'), 'utf8'));
+const PROFILE_SCHEMA = JSON.parse(fs.readFileSync(path.join(SCHEMAS, 'profile.schema.json'), 'utf8'));
 
 const DAY_MS = 86_400_000;
 const HEVY_RPE = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10];
@@ -76,6 +81,17 @@ const catalog = () => [
   ...readFixture('user-kg', 'exercise-templates-page-1.json').response.body.exercise_templates,
   ...readFixture('user-kg', 'exercise-templates-page-2.json').response.body.exercise_templates,
 ];
+const equipmentOf = (templateId) => catalog().find((t) => t.id === templateId)?.equipment ?? null;
+
+// The setup class a database entry gives the time model ([GEN 2.8]), read through the manifest's slices.
+function databaseSetup(entryId) {
+  for (const slice of JSON.parse(fs.readFileSync(path.join(DATABASE, 'manifest.json'), 'utf8')).slices) {
+    const file = path.join(DATABASE, `${slice}.json`);
+    const entry = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).entries.find((e) => e.id === entryId) : undefined;
+    if (entry) return entry.setup;
+  }
+  return null;
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // A recording stand-in for the fake's FakeControl (DESIGN.md 12.1), so these tests see every call the simulator makes.
@@ -93,7 +109,7 @@ function makeClock(startIso) {
   return { clock, advances };
 }
 
-function makeFake({ routines = [], folders = [], templates = [], weightUnit = 'kg', clockStart = '2026-11-01T08:00:00.000Z' } = {}) {
+function makeFake({ routines = [], folders = [], templates = [], weightUnit = 'kg', clockStart = '2026-11-01T08:00:00.000Z', bodyMeasurements = [] } = {}) {
   const { clock, advances } = makeClock(clockStart);
   const calls = [];
   const timestampTypes = [];
@@ -178,7 +194,7 @@ function makeFake({ routines = [], folders = [], templates = [], weightUnit = 'k
         routines: state.routines,
         workouts: newestFirst,
         templates: state.templates,
-        bodyMeasurements: [],
+        bodyMeasurements,
         deleted: { folders: [], routines: [], workouts: [] },
       });
     },
@@ -196,24 +212,25 @@ function makeFake({ routines = [], folders = [], templates = [], weightUnit = 'k
 // ---------------------------------------------------------------------------------------------------------------
 // Synthetic plans in the plan-file format (DESIGN.md 6c; loads in C, hundredths of the track's unit).
 
+// Entry ids are the database's (data/exercises/) for these templates.
 const TEMPLATES = {
-  squat: { id: 'D04AC939', entryId: 'squat_barbell', title: 'Squat (Barbell)', type: 'weight_reps', role: 'main' },
-  bench: { id: '79D0BB3A', entryId: 'bench_press_barbell', title: 'Bench Press (Barbell)', type: 'weight_reps', role: 'main' },
-  latRaise: { id: '422B08F1', entryId: 'lateral_raise_dumbbell', title: 'Lateral Raise (Dumbbell)', type: 'weight_reps', role: 'accessory' },
-  rdl: { id: '2B4B7310', entryId: 'romanian_deadlift_barbell', title: 'Romanian Deadlift (Barbell)', type: 'weight_reps', role: 'main' },
-  ohp: { id: '7B8D84E8', entryId: 'overhead_press_barbell', title: 'Overhead Press (Barbell)', type: 'weight_reps', role: 'main' },
-  curl: { id: '37FCC2BB', entryId: 'bicep_curl_dumbbell', title: 'Bicep Curl (Dumbbell)', type: 'weight_reps', role: 'accessory' },
-  row: { id: '55E6546F', entryId: 'bent_over_row_barbell', title: 'Bent Over Row (Barbell)', type: 'weight_reps', role: 'main' },
-  pushdown: { id: '94B7239B', entryId: 'triceps_rope_pushdown', title: 'Triceps Rope Pushdown', type: 'weight_reps', role: 'accessory' },
-  deadlift: { id: 'C6272009', entryId: 'deadlift_barbell', title: 'Deadlift (Barbell)', type: 'weight_reps', role: 'main' },
-  incline: { id: '07B38369', entryId: 'incline_bench_press_dumbbell', title: 'Incline Bench Press (Dumbbell)', type: 'weight_reps', role: 'accessory' },
-  legPress: { id: 'C7973E0E', entryId: 'leg_press_machine', title: 'Leg Press (Machine)', type: 'weight_reps', role: 'accessory' },
+  squat: { id: 'D04AC939', entryId: 'barbell_back_squat', title: 'Squat (Barbell)', type: 'weight_reps', role: 'main' },
+  bench: { id: '79D0BB3A', entryId: 'barbell_bench_press', title: 'Bench Press (Barbell)', type: 'weight_reps', role: 'main' },
+  latRaise: { id: '422B08F1', entryId: 'dumbbell_lateral_raise', title: 'Lateral Raise (Dumbbell)', type: 'weight_reps', role: 'accessory' },
+  rdl: { id: '2B4B7310', entryId: 'barbell_romanian_deadlift', title: 'Romanian Deadlift (Barbell)', type: 'weight_reps', role: 'main' },
+  ohp: { id: '7B8D84E8', entryId: 'barbell_overhead_press', title: 'Overhead Press (Barbell)', type: 'weight_reps', role: 'main' },
+  curl: { id: '37FCC2BB', entryId: 'dumbbell_curl', title: 'Bicep Curl (Dumbbell)', type: 'weight_reps', role: 'accessory' },
+  row: { id: '55E6546F', entryId: 'barbell_bent_over_row', title: 'Bent Over Row (Barbell)', type: 'weight_reps', role: 'main' },
+  pushdown: { id: '94B7239B', entryId: 'rope_pushdown', title: 'Triceps Rope Pushdown', type: 'weight_reps', role: 'accessory' },
+  deadlift: { id: 'C6272009', entryId: 'conventional_deadlift', title: 'Deadlift (Barbell)', type: 'weight_reps', role: 'main' },
+  incline: { id: '07B38369', entryId: 'incline_dumbbell_press', title: 'Incline Bench Press (Dumbbell)', type: 'weight_reps', role: 'accessory' },
+  legPress: { id: 'C7973E0E', entryId: 'leg_press', title: 'Leg Press (Machine)', type: 'weight_reps', role: 'accessory' },
   plank: { id: 'C6C9B8A0', entryId: 'plank', title: 'Plank', type: 'duration', role: 'accessory' },
   legRaise: { id: 'F8356514', entryId: 'hanging_leg_raise', title: 'Hanging Leg Raise', type: 'reps_only', role: 'accessory' },
-  assistedPullUp: { id: '2C37EC5E', entryId: 'pull_up_assisted', title: 'Pull Up (Assisted)', type: 'bodyweight_assisted', role: 'main' },
-  latPulldown: { id: '6A6C31A5', entryId: 'lat_pulldown_cable', title: 'Lat Pulldown (Cable)', type: 'weight_reps', role: 'main' },
-  splitSquat: { id: 'B5D3A742', entryId: 'bulgarian_split_squat_dumbbell', title: 'Bulgarian Split Squat (Dumbbell)', type: 'weight_reps', role: 'accessory' },
-  weightedDip: { id: '29472BE1', entryId: 'chest_dip_weighted', title: 'Chest Dip (Weighted)', type: 'bodyweight_weighted', role: 'main' },
+  assistedPullUp: { id: '2C37EC5E', entryId: 'assisted_pull_up', title: 'Pull Up (Assisted)', type: 'bodyweight_assisted', role: 'main' },
+  latPulldown: { id: '6A6C31A5', entryId: 'lat_pulldown', title: 'Lat Pulldown (Cable)', type: 'weight_reps', role: 'main' },
+  splitSquat: { id: 'B5D3A742', entryId: 'dumbbell_bulgarian_split_squat', title: 'Bulgarian Split Squat (Dumbbell)', type: 'weight_reps', role: 'accessory' },
+  weightedDip: { id: '29472BE1', entryId: 'weighted_chest_dip', title: 'Chest Dip (Weighted)', type: 'bodyweight_weighted', role: 'main' },
   farmersWalk: { id: '50C613D0', entryId: 'farmers_walk', title: 'Farmers Walk', type: 'short_distance_weight', role: 'accessory' },
 };
 const SHOULDER_PRESS_DB = '878CD1D0';
@@ -275,6 +292,8 @@ const ONE_LIFT_SPEC = {
   tracks: { squat: { template: 'squat', method: 'double', load: 10000, sets: 5, range: [6, 10], target: 8, grid: BARBELL_KG } },
   sessions: ['A', 'B', 'C'].map((key) => ({ key, slots: [{ track: 'squat', rest: 150 }] })),
 };
+// The back-off load follows the top load by [PRO 2.9]'s relation (rx.backoff has no bp since LET-08): a 180 kg top set
+// of 4 at RIR 1-2 gives back-off sets of 5-6 at RIR 2-3 floor(18000 x 71 / 76) = 16815, 167.5 kg on the bar's grid.
 const TOP_SPEC = {
   unit: 'kg',
   capMin: 90,
@@ -282,11 +301,24 @@ const TOP_SPEC = {
   tracks: {
     deadlift: {
       template: 'deadlift', method: 'top_backoff', load: 18000, sets: 4, range: [3, 5], target: 4, grid: BARBELL_KG,
-      topSet: { repRange: [3, 5], target: 4 }, backoff: { sets: 3, repRange: [5, 6], bp: 9000, load: 16000 },
+      topSet: { repRange: [3, 5], target: 4 }, backoff: { sets: 3, repRange: [5, 6], load: 16750 },
     },
     bench: KG_TRACKS.bench,
   },
   sessions: [{ key: 'A', slots: [{ track: 'deadlift', rest: 180 }, { track: 'bench', rest: 120 }] }],
+};
+// A calibrating top-set track: an empty top load, so an empty back-off load too (plan.schema.json rx.backoff.load).
+const TOP_CAL_SPEC = {
+  unit: 'kg',
+  capMin: 90,
+  days: 1,
+  tracks: {
+    deadlift: {
+      template: 'deadlift', method: 'top_backoff', load: null, sets: 4, range: [3, 5], target: 4, grid: BARBELL_KG,
+      state: 'CALIBRATING', topSet: { repRange: [3, 5], target: 4 }, backoff: { sets: 3, repRange: [5, 6], load: null },
+    },
+  },
+  sessions: [{ key: 'A', slots: [{ track: 'deadlift', rest: 180 }] }],
 };
 const MIXED_SPEC = {
   unit: 'kg',
@@ -373,41 +405,133 @@ const LOADED_SPEC = {
   sessions: [{ key: 'A', slots: [{ track: 'dip', rest: 120 }, { track: 'carry', rest: 90 }] }],
 };
 // [GEN 6.6]'s hand-checked items: bench 3 x 6-10 rest 150 (setup high), lateral raise 3 x 12-20 rest 75, curl 3 x 10-15
-// rest 90, Bulgarian split squat 3 x 6-10 rest 150 (unilateral), and a plank of 2 x 45 s, rest 60.
-const timeSpec = ({ unilateral, superset }) => ({
+// rest 90, Bulgarian split squat 3 x 6-10 rest 150 (unilateral), and a plank of 2 x 45 s, rest 60. With `superset`, the
+// lateral raise and the curl are a pair (with `members` 3 the split squat joins them), which the plan or the user formed
+// (`source`, the slots' supersetSource; a user's pair keeps the rests the user left, so its restSource is the user's);
+// `rests` are the lateral raise's and the curl's rests.
+const timeSpec = ({ unilateral, superset, members = 2, source = 'plan', rests = [75, 90] }) => {
+  const grouped = (position) => (superset && position < members ? { superset: 0, supersetSource: source, restSource: source } : {});
+  return {
+    unit: 'kg',
+    capMin: 90,
+    days: 1,
+    tracks: {
+      bench: { template: 'bench', method: 'double', load: 6000, sets: 3, range: [6, 10], target: 8, grid: BARBELL_KG },
+      latRaise: { template: 'latRaise', method: 'double', load: 800, sets: 3, range: [12, 20], target: 14, grid: DUMBBELL_KG },
+      curl: { template: 'curl', method: 'double', load: 1000, sets: 3, range: [10, 15], target: 12, grid: DUMBBELL_KG },
+      splitSquat: { template: 'splitSquat', method: 'double', load: 1200, sets: 3, range: [6, 10], target: 8, grid: DUMBBELL_KG, unilateral },
+      plank: { template: 'plank', method: 'duration', load: null, sets: 2, range: null, target: null, durationSec: 45, rir: [2, 3], grid: null },
+    },
+    sessions: [{
+      key: 'A',
+      slots: [
+        { track: 'bench', rest: 150 },
+        { track: 'latRaise', rest: rests[0], ...grouped(0) },
+        { track: 'curl', rest: rests[1], ...grouped(1) },
+        { track: 'splitSquat', rest: 150, ...grouped(2) },
+        { track: 'plank', rest: 60 },
+      ],
+    }],
+  };
+};
+// A heavy and a light squat day: two tracks of one template ([PRO 2.1]).
+const TWO_TRACK_SPEC = {
   unit: 'kg',
   capMin: 90,
-  days: 1,
+  days: 2,
   tracks: {
-    bench: { template: 'bench', method: 'double', load: 6000, sets: 3, range: [6, 10], target: 8, grid: BARBELL_KG },
-    latRaise: { template: 'latRaise', method: 'double', load: 800, sets: 3, range: [12, 20], target: 14, grid: DUMBBELL_KG },
-    curl: { template: 'curl', method: 'double', load: 1000, sets: 3, range: [10, 15], target: 12, grid: DUMBBELL_KG },
-    splitSquat: { template: 'splitSquat', method: 'double', load: 1200, sets: 3, range: [6, 10], target: 8, grid: DUMBBELL_KG, unilateral },
-    plank: { template: 'plank', method: 'duration', load: null, sets: 2, range: null, target: null, durationSec: 45, rir: [2, 3], grid: null },
+    heavySquat: { template: 'squat', n: 1, method: 'double', load: 10000, sets: 3, range: [4, 6], target: 4, grid: BARBELL_KG },
+    lightSquat: { template: 'squat', n: 2, method: 'double', load: 8000, sets: 3, range: [10, 15], target: 12, grid: BARBELL_KG },
   },
-  sessions: [{
-    key: 'A',
-    slots: [
-      { track: 'bench', rest: 150 },
-      { track: 'latRaise', rest: 75, superset: superset ? 0 : null },
-      { track: 'curl', rest: 90, superset: superset ? 0 : null },
-      { track: 'splitSquat', rest: 150 },
-      { track: 'plank', rest: 60 },
-    ],
-  }],
-});
+  sessions: [{ key: 'A', slots: [{ track: 'heavySquat', rest: 180 }] }, { key: 'B', slots: [{ track: 'lightSquat', rest: 120 }] }],
+};
+const EXACT_EFFORT_SPEC = {
+  unit: 'kg',
+  capMin: 90,
+  days: 3,
+  tracks: { squat: { template: 'squat', method: 'double', load: 10000, sets: 3, range: [6, 10], target: 8, rir: [2, 2], grid: BARBELL_KG } },
+  sessions: ['A', 'B', 'C'].map((key) => ({ key, slots: [{ track: 'squat', rest: 150 }] })),
+};
+// KG_TRACKS' linear press alone (40 kg, 5 reps, RIR 2-3), the base an easy week renders on.
+const PRESS_SPEC = { unit: 'kg', capMin: 90, days: 3, tracks: { ohp: KG_TRACKS.ohp }, sessions: [{ key: 'A', slots: [{ track: 'ohp', rest: 150 }] }] };
+// KG_SPEC's session C alone: squat, barbell row and rope pushdown.
+const SESSION_C_SPEC = { ...KG_SPEC, days: 1, sessions: [SESSION_C] };
+// One bench session, to whose routine a test adds exercises the plan does not prescribe.
+const BENCH_SPEC = { unit: 'kg', capMin: 90, days: 1, tracks: { bench: KG_TRACKS.bench }, sessions: [{ key: 'A', slots: [{ track: 'bench', rest: 120 }] }] };
+
+// A problem area as the interview records it (profile.schema.json injuries): moderate, no aggravating or restricted tag.
+const injuryAt = (region) => ({ region, severity: 'moderate', aggravatingTags: [], restrictionTags: [], adviceUnmapped: false, description: 'Aches under load.', professionalAdvice: null });
+// Injured slots as the engine shapes them ([GEN 2.2] test 6 and 2.7, DESIGN.md 8.10 step 4, C2): an entry that loads a
+// reported region at stress 2, moderate's maximum, is kept with the entry's first caution for that region and
+// effort.injuryExtraRir.add (1) more rep in reserve. The slot records it as extraRir, one value for every slot of the
+// entry, and the track's effort (base and rx, the effort the note shows) already holds it. At stress 1 the slot carries
+// the caution only. With a sore shoulder, the bench press and the lat pulldown (stress 2) go from the double compound's
+// 1-2 to 2-3, and the squat (stress 1) keeps the 2-2 that its entry's hypertrophy default narrows 1-2 to. The pulldown
+// calibrates, so the lifter picks its load.
+const INJURED_SPEC = {
+  unit: 'kg',
+  capMin: 90,
+  days: 2,
+  injuries: [injuryAt('shoulder')],
+  tracks: {
+    bench: { ...KG_TRACKS.bench, rir: [2, 3] },
+    squat: { ...KG_TRACKS.squat, rir: [2, 2] },
+    latPulldown: { template: 'latPulldown', method: 'double', load: null, sets: 3, range: [8, 12], target: 10, rir: [2, 3], grid: PRO_STACK, state: 'CALIBRATING' },
+  },
+  sessions: [
+    { key: 'A', slots: [{ track: 'bench', rest: 120, cautionIds: ['moderate_grip_controlled_lowering'], extraRir: 1 }, { track: 'squat', rest: 150, cautionIds: ['wider_grip_bar_on_back'] }] },
+    { key: 'B', slots: [{ track: 'latPulldown', rest: 120, cautionIds: ['front_pull_moderate_grip'], extraRir: 1 }, { track: 'bench', rest: 120, cautionIds: ['moderate_grip_controlled_lowering'], extraRir: 1 }] },
+  ],
+};
+// With a sore hip the deadlift (stress 2) takes its top set from 1-2 to 2-3, and [PRO 2.9] gives its back-off sets the
+// same addition, 2-3 to 3-4, which moves the 180 kg top load to floor(18000 x (60 + 8 + 2 + 3) / (60 + 5 + 6 + 3 + 4)) =
+// 16846, 167.5 kg on the bar's grid. The bench press does not load the hip.
+const INJURED_TOP_SPEC = {
+  ...TOP_SPEC,
+  injuries: [injuryAt('hip')],
+  tracks: { ...TOP_SPEC.tracks, deadlift: { ...TOP_SPEC.tracks.deadlift, rir: [2, 3], backoff: { sets: 3, repRange: [5, 6], load: 16750 } } },
+  sessions: [{ key: 'A', slots: [{ track: 'deadlift', rest: 180, cautionIds: ['stance_and_start_without_pinch'], extraRir: 1 }, { track: 'bench', rest: 120 }] }],
+};
+// With a sore shoulder the press (stress 2) takes its linear track from 2-3 to 3-4.
+const INJURED_PRESS_SPEC = {
+  ...PRESS_SPEC,
+  injuries: [injuryAt('shoulder')],
+  tracks: { ohp: { ...KG_TRACKS.ohp, rir: [3, 4] } },
+  sessions: [{ key: 'A', slots: [{ track: 'ohp', rest: 150, cautionIds: ['bar_in_front_scapular_plane'], extraRir: 1 }] }],
+};
+// The same plan without the record of the reserve: the same tracks, cautions and problem areas, every extraRir 0.
+const withoutReserveRecord = (spec) => ({ ...spec, sessions: spec.sessions.map((s) => ({ ...s, slots: s.slots.map((slot) => ({ ...slot, extraRir: 0 })) })) });
 
 function withTracks(spec, changes) {
   const tracks = Object.fromEntries(Object.entries(spec.tracks).map(([name, track]) => [name, { ...track, ...(changes[name] ?? {}) }]));
   return { ...spec, tracks };
 }
 
+// Overlays as [PRO 4.3] stores them.
+const overlay = (kind, scope, effects) => ({
+  kind,
+  scope,
+  effects,
+  expires: kind === 'EASY_WEEK' ? { sessions: 3, days: 7 } : null,
+  progress: { sessions: 0 },
+  appliedIn: 2,
+  appliedAt: '2026-12-06T09:00:00Z',
+  reason: { code: kind === 'EASY_WEEK' ? 'BROAD_DROP' : 'PAIN_REPORTED', params: {} },
+});
+const EASY_WEEK = overlay('EASY_WEEK', 'plan', { setsBp: 5000, loadBp: 9000, rirAdd: 2 });
+const painOn = (...tracks) => overlay('PAIN_REDUCTION', { tracks }, { setsBp: 10000, loadBp: 8000, rirAdd: 2 });
+const withOverlays = (spec, overlays) => {
+  const plan = buildPlan(spec);
+  plan.prescription.overlays = overlays;
+  return plan;
+};
+
 const LOAD_KG = { D04AC939: 100, '79D0BB3A': 60, '422B08F1': 8, '2B4B7310': 80, '7B8D84E8': 40, '37FCC2BB': 10, '55E6546F': 60, '94B7239B': 22.5 };
 const STEP_KG = { D04AC939: 2.5, '79D0BB3A': 2.5, '422B08F1': 2, '2B4B7310': 2.5, '7B8D84E8': 2.5, '37FCC2BB': 2, '55E6546F': 2.5, '94B7239B': 2.5 };
 const LOAD_LB = { D04AC939: 185, '79D0BB3A': 135, '422B08F1': 20, '2B4B7310': 205, '7B8D84E8': 95, '37FCC2BB': 25, '55E6546F': 135, '94B7239B': 50 };
 const RANGE_START = { D04AC939: 6, '79D0BB3A': 8, '422B08F1': 12, '2B4B7310': 6, '7B8D84E8': 5, '37FCC2BB': 10, '55E6546F': 8, '94B7239B': 10 };
 
-const trackIdOf = (spec) => `tr-${TEMPLATES[spec.template].id}-1`;
+const trackIdOf = (spec) => `tr-${TEMPLATES[spec.template].id}-${spec.n ?? 1}`;
 
 function buildTrack(spec, unit, slots) {
   const template = TEMPLATES[spec.template];
@@ -473,7 +597,7 @@ function buildProfile(spec) {
     sessionCapMin: spec.capMin,
     exercisesPerSession: 'auto',
     focus: null,
-    injuries: [],
+    injuries: spec.injuries ?? [],
     health: {
       screen: { heartCondition: false, chestPainOrDizziness: false, advisedToLimit: false, pregnancy: false, recentSurgery: false },
       flag: false,
@@ -484,7 +608,7 @@ function buildProfile(spec) {
     planType: 'full_body',
     customSessions: null,
     equipment: {
-      location: 'commercial_gym', items: [], confirmed: true, exclude: [], grids: {}, dumbbellConvention: 'per_dumbbell', gymChanged: false,
+      location: 'commercial_gym', items: [], confirmed: [], exclude: [], grids: {}, dumbbellConvention: 'per_dumbbell', gymChanged: false,
     },
     units: { weight: spec.unit, perEntry: {} },
     bodyweight: { kg: 80, source: 'interview', date: '2026-11-20' },
@@ -529,8 +653,10 @@ function buildPlan(spec) {
         scheme: trackSpec.method,
         warmups: slotSpec.warmups ?? [],
         restSeconds: slotSpec.rest ?? 120,
+        restSource: slotSpec.restSource ?? 'plan',
         supersetGroup: slotSpec.superset ?? null,
-        cautionIds: [],
+        supersetSource: slotSpec.supersetSource ?? 'plan',
+        cautionIds: slotSpec.cautionIds ?? [],
         extraRir: slotSpec.extraRir ?? 0,
         alternatives: [],
         because: 'tier',
@@ -654,6 +780,12 @@ function behaviour(overrides = {}) {
     updateRoutineValues: true,
     ...overrides,
   };
+}
+
+function scheduleDays(overrides = {}) {
+  const b = behaviour(overrides);
+  delete b.trainingDays;
+  return b;
 }
 
 const rich = () => behaviour({
@@ -789,6 +921,8 @@ function weeksMean(byWeek, weeks) {
   return mean(reps);
 }
 
+const loggedSeconds = (workout) => (workout.endMs - workout.startMs) / 1000;
+
 function minutesByRoutine(workouts) {
   const byRoutine = new Map();
   for (const w of workouts) {
@@ -900,19 +1034,33 @@ async function postJson(fake, pathname, body) {
   return JSON.parse(text);
 }
 
+async function putJson(fake, pathname, body) {
+  const response = await fetch(new URL(pathname, fake.url), {
+    method: 'PUT',
+    headers: { 'api-key': fake.key, 'content-type': 'application/json; charset=utf-8' },
+    body: JSON.stringify(body),
+  });
+  const text = await response.text();
+  assert.equal(response.status, 200, `PUT ${pathname}: ${text}`);
+  return JSON.parse(text);
+}
+
+function routineExercises(shape, sessionKey) {
+  return shape.prescription.sessions.find((s) => s.key === sessionKey).slots.map((slot) => ({
+    exercise_template_id: slot.templateId,
+    superset_id: slot.supersetGroup,
+    rest_seconds: slot.restSeconds,
+    notes: `${slot.key}: plan note.`,
+    sets: routineSets(slot, shape.prescription.tracks[slot.trackId]),
+  }));
+}
+
 async function savePlan(fake, plan, shape = plan) {
   const folder = await postJson(fake, '/v1/routine_folders', { routine_folder: { title: plan.hevy.folderTitle } });
   plan.hevy.folderId = folder.id;
   for (const session of plan.prescription.sessions) {
     if (session.status === 'retired') continue;
-    const slots = shape.prescription.sessions.find((s) => s.key === session.key).slots;
-    const exercises = slots.map((slot) => ({
-      exercise_template_id: slot.templateId,
-      superset_id: slot.supersetGroup,
-      rest_seconds: slot.restSeconds,
-      notes: `${slot.key}: plan note.`,
-      sets: routineSets(slot, shape.prescription.tracks[slot.trackId]),
-    }));
+    const exercises = routineExercises(shape, session.key);
     const { routine } = await postJson(fake, '/v1/routines', { routine: { title: session.title, folder_id: folder.id, notes: 'Warm up first.', exercises } });
     plan.hevy.bindings[session.key].routineId = routine.id;
   }
@@ -1088,6 +1236,105 @@ describe('mulberry32 (test/sim/prng.mjs)', () => {
   });
 });
 
+// [PRO 2.9]'s back-off effort: the rules file's rx.topBackoff.backoffRir raised by the reserve the top set holds above
+// rx.topBackoff.topRir (1-2, which no fixture entry's strength default narrows), that is the conservative and injury
+// additions, capped at effort.rirCap. The top load moves to it.
+const TOP_RIR = [1, 2];
+const BACKOFF_RIR = [2, 3];
+const RIR_CAP = 4;
+function backoffEffortOf({ rirMin, rirMax }) {
+  const add = Math.max(0, rirMax - TOP_RIR[1]);
+  const lo = Math.min(RIR_CAP, Math.max(BACKOFF_RIR[0] + add, rirMin));
+  return [lo, Math.min(RIR_CAP, Math.max(BACKOFF_RIR[1] + add, lo))];
+}
+function backoffLoadOf(track) {
+  const { load, topSet, effort, backoff } = track.rx;
+  const [backoffMin, backoffMax] = backoffEffortOf(effort);
+  const num = 60 + 2 * topSet.target + effort.rirMin + effort.rirMax;
+  const den = 60 + backoff.repRange[0] + backoff.repRange[1] + backoffMin + backoffMax;
+  return Math.min(load, floorOnGrid(track.grid, Math.floor((load * num) / den)));
+}
+
+function fixturePlans() {
+  const specs = {
+    KG_SPEC, KG_TWO_SPEC, KG_RETIRED_SPEC, LB_SPEC, ONE_LIFT_SPEC, TOP_SPEC, TOP_CAL_SPEC, MIXED_SPEC, INTEGRATION_SPEC,
+    E10_SPEC, E11_SPEC, CAL_SPEC, STALL_SPEC, LOADED_SPEC, TWO_TRACK_SPEC, EXACT_EFFORT_SPEC, SESSION_C_SPEC, BENCH_SPEC,
+    INJURED_SPEC, INJURED_TOP_SPEC, INJURED_PRESS_SPEC,
+    'timeSpec straight': timeSpec({ unilateral: true, superset: false }),
+    'timeSpec pair': timeSpec({ unilateral: true, superset: true }),
+    'timeSpec pair the user formed': timeSpec({ unilateral: true, superset: true, source: 'user' }),
+    'timeSpec laid-out pair': timeSpec({ unilateral: true, superset: true, rests: [0, 90] }),
+    'timeSpec group of three': timeSpec({ unilateral: true, superset: true, members: 3, source: 'user' }),
+  };
+  const plans = Object.entries(specs).map(([name, spec]) => [name, buildPlan(spec)]);
+  plans.push(['E10 under an easy week and a pain reduction', withOverlays(E10_SPEC, { 'ov-0003': EASY_WEEK, 'ov-0004': painOn('tr-79D0BB3A-1') })]);
+  plans.push(['TOP_SPEC under an easy week', withOverlays(TOP_SPEC, { 'ov-0003': EASY_WEEK })]);
+  for (const rir of [[2, 3], [3, 4]]) plans.push([`PRESS_SPEC on RIR ${rir} under an easy week`, withOverlays(withTracks(PRESS_SPEC, { ohp: { rir } }), { 'ov-0003': EASY_WEEK })]);
+  plans.push(['INJURED_PRESS_SPEC under an easy week', withOverlays(INJURED_PRESS_SPEC, { 'ov-0003': EASY_WEEK })]);
+  return plans;
+}
+
+describe('the synthetic plans are valid plan files (schemas/plan.schema.json, profile.schema.json, DESIGN.md 6c)', () => {
+  test('every plan these tests build passes plan.schema.json, and its profile profile.schema.json', () => {
+    for (const [name, plan] of fixturePlans()) {
+      assert.deepEqual(validateJson(PLAN_SCHEMA, plan), [], `${name} matches plan.schema.json`);
+      assert.deepEqual(validateJson(PROFILE_SCHEMA, plan.profile), [], `${name}'s profile matches profile.schema.json`);
+    }
+  });
+
+  test('every slot says who set its rest and who formed its pair: members share one supersetSource, "plan" outside a pair (C2-NEW-4)', () => {
+    for (const [name, plan] of fixturePlans()) {
+      for (const session of plan.prescription.sessions) {
+        const sources = new Map();
+        for (const slot of session.slots) {
+          assert.ok(['plan', 'user'].includes(slot.restSource), `${name} ${slot.key} restSource`);
+          if (slot.supersetGroup === null) assert.equal(slot.supersetSource, 'plan', `${name} ${slot.key} outside a pair`);
+          else if (sources.has(slot.supersetGroup)) assert.equal(slot.supersetSource, sources.get(slot.supersetGroup), `${name} ${slot.key}`);
+          else sources.set(slot.supersetGroup, slot.supersetSource);
+        }
+      }
+    }
+  });
+
+  test('every top-set track carries no back-off share and the back-off load [PRO 2.9] derives from its top set (LET-08)', () => {
+    let checked = 0;
+    for (const [name, plan] of fixturePlans()) {
+      for (const track of Object.values(plan.prescription.tracks)) {
+        if (track.method !== 'top_backoff') continue;
+        checked += 1;
+        assert.deepEqual(Object.keys(track.rx.backoff).sort(), ['load', 'repRange', 'sets'], `${name} ${track.trackId}`);
+        assert.equal(track.rx.backoff.load, track.rx.load === null ? null : backoffLoadOf(track), `${name} ${track.trackId}`);
+      }
+    }
+    assert.ok(checked >= 3, `${checked} top-set tracks checked`);
+    assert.equal(backoffLoadOf(buildPlan(TOP_SPEC).prescription.tracks['tr-C6272009-1']), 16750);
+    assert.equal(backoffLoadOf(buildPlan(INJURED_TOP_SPEC).prescription.tracks['tr-C6272009-1']), 16750);
+  });
+
+  test('every injured slot is shaped as the engine shapes it ([GEN 2.7], C2): one extraRir per entry, a reported problem area and a caution behind every reserve, and the reserve inside the track\'s effort', () => {
+    // The lowest RIR the rules file's row gives each method before any addition (rx.linear.rir, rx.topBackoff.topRir,
+    // rx.doubleCompound.rirOther; every injured fixture slot is a compound), so C2's minimum is that plus the reserve.
+    const baseLow = { linear: 2, top_backoff: 1, double: 1 };
+    let injured = 0;
+    for (const [name, plan] of fixturePlans()) {
+      const byEntry = new Map();
+      for (const slot of plan.prescription.sessions.flatMap((s) => s.slots)) {
+        if (!byEntry.has(slot.entryId)) byEntry.set(slot.entryId, new Set());
+        byEntry.get(slot.entryId).add(slot.extraRir);
+        if (slot.extraRir === 0) continue;
+        injured += 1;
+        const track = plan.prescription.tracks[slot.trackId];
+        assert.ok(plan.profile.injuries.length > 0, `${name} ${slot.key}: a reserve needs a reported problem area`);
+        assert.ok(slot.cautionIds.length > 0, `${name} ${slot.key}: a reserve comes with the region's caution`);
+        assert.deepEqual(track.base.effort, track.rx.effort, `${name} ${slot.key}: base and rx hold the same effort`);
+        assert.ok(track.rx.effort.rirMin >= baseLow[slot.scheme] + slot.extraRir, `${name} ${slot.key}: effort ${track.rx.effort.rirMin}-${track.rx.effort.rirMax} holds the reserve of ${slot.extraRir}`);
+      }
+      for (const [entryId, values] of byEntry) assert.equal(values.size, 1, `${name}: every slot of ${entryId} has one extraRir, not ${[...values]}`);
+    }
+    assert.ok(injured >= 6, `${injured} injured slots checked`);
+  });
+});
+
 describe('the simulator package (test/sim/)', () => {
   test('exports simulate and preHistory as functions', () => {
     assert.equal(typeof simulate, 'function', 'simulate.mjs exports simulate');
@@ -1184,6 +1431,21 @@ describe('simulate: calendar and attendance', () => {
     const { workouts } = await runSim({ plan: buildPlan(KG_TWO_SPEC), behaviour: behaviour({ trainingDays: [2, 4] }), startDate: '2027-01-04', weeks: 3 });
     assert.deepEqual(workouts.map((w) => w.date), ['2027-01-05', '2027-01-07', '2027-01-12', '2027-01-14', '2027-01-19', '2027-01-21']);
     assert.deepEqual(workouts.map((w) => w.routineId), [ROUTINE.A, ROUTINE.B, ROUTINE.A, ROUTINE.B, ROUTINE.A, ROUTINE.B]);
+  });
+
+  test('with trainingDays left out, trains on the days of profile.schedule.days: 1 Wed; 2 Tue, Thu; 3 Mon, Wed, Fri; 4 Mon, Tue, Thu, Fri; 5 Mon to Fri; 6 Mon to Sat; 7 every day', async () => {
+    const weekdaysFor = { 1: [3], 2: [2, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6], 7: [1, 2, 3, 4, 5, 6, 0] };
+    for (const [days, weekdays] of Object.entries(weekdaysFor)) {
+      const { workouts } = await runSim({ plan: buildPlan({ ...KG_SPEC, days: Number(days) }), behaviour: scheduleDays(), weeks: 2 });
+      assert.deepEqual(workouts.map((w) => w.weekday), [...weekdays, ...weekdays], `${days} days a week`);
+    }
+  });
+
+  test('takes trainingDays 0 and 7 both as Sunday', async () => {
+    const zero = await runSim({ behaviour: behaviour({ trainingDays: [0] }), weeks: 2 });
+    const seven = await runSim({ behaviour: behaviour({ trainingDays: [7] }), weeks: 2 });
+    assert.deepEqual(zero.workouts.map((w) => [w.date, w.weekday]), [['2026-12-13', 0], ['2026-12-20', 0]]);
+    assert.equal(JSON.stringify(seven.fake.calls), JSON.stringify(zero.fake.calls));
   });
 
   test('logs nothing with adherence 0', async () => {
@@ -1293,20 +1555,68 @@ describe('simulate: what each workout holds', () => {
     }
   });
 
-  test('logs one top set at the top load, then the back-off sets at the back-off load', async () => {
+  test('logs one top set at the top load, then the back-off sets at the back-off load the routine shows, the one the plan stores (180 kg, then 3 x 167.5 kg)', async () => {
     const typed = await runSim({ plan: buildPlan(TOP_SPEC), behaviour: behaviour({ trainingDays: [3] }), weeks: 3 });
     assert.deepEqual(typed.workouts.map((w) => w.date), ['2026-12-09', '2026-12-16', '2026-12-23']);
     for (const w of typed.workouts) {
       const deadlift = w.exercises.find((e) => e.templateId === 'C6272009');
-      assert.deepEqual(deadlift.sets.map((s) => [s.type, s.weightKg]), [['normal', 180], ['normal', 160], ['normal', 160], ['normal', 160]]);
+      assert.deepEqual(deadlift.sets.map((s) => [s.type, s.weightKg]), [['normal', 180], ['normal', 167.5], ['normal', 167.5], ['normal', 167.5]]);
       const bench = w.exercises.find((e) => e.templateId === '79D0BB3A');
       assert.deepEqual(bench.sets.map((s) => s.weightKg), [60, 60, 60]);
     }
     const ticked = await runSim({ plan: buildPlan(TOP_SPEC), behaviour: behaviour({ trainingDays: [3], tickWithoutTypingRate: 1 }), weeks: 2 });
     for (const w of ticked.workouts) {
       const deadlift = w.exercises.find((e) => e.templateId === 'C6272009');
-      assert.deepEqual(deadlift.sets.map((s) => s.reps), [3, 5, 5, 5]);
+      assert.deepEqual(deadlift.sets.map((s) => [s.weightKg, s.reps]), [[180, 3], [167.5, 5], [167.5, 5], [167.5, 5]]);
     }
+  });
+
+  test('performs the back-off sets at [PRO 2.9]\'s back-off effort, RIR 2-3, not the top set\'s 1-2: at progressPerWeekBp 0 every back-off set of 167.5 kg logs 5 or 6 reps, never the 7 of RIR 1-2', async () => {
+    const { workouts } = await runSim({ plan: buildPlan(TOP_SPEC), behaviour: behaviour({ trainingDays: [1, 3, 5] }), weeks: 2 });
+    assert.equal(workouts.length, 6);
+    // Anchored at 180 kg x 4 at RIR 1-2: e1RM 180 x (30 + 4 + 1.5 + 0.5) / 30 = 216 kg, so 6 reps to failure at 180 kg,
+    // 4 (5 only at exactly RIR 1) at RIR 1-2, and 30 x 216 / 167.5 - 30 = 8.69 at 167.5 kg: 5 or 6 at RIR 2-3 (3 RIR at 5
+    // reps and 2 at 6, as [PRO 2.9] means them), where RIR 1-2 would give 6 or 7.
+    const backoffReps = [];
+    for (const w of workouts) {
+      const [top, ...backoffs] = workingSets(w.exercises.find((e) => e.templateId === 'C6272009'));
+      assert.equal(top.weightKg, 180, w.date);
+      assert.ok(top.reps === 4 || top.reps === 5, `${w.date}: top set x ${top.reps}`);
+      assert.deepEqual(backoffs.map((s) => s.weightKg), [167.5, 167.5, 167.5], w.date);
+      backoffReps.push(...backoffs.map((s) => s.reps));
+    }
+    assert.ok(backoffReps.every((reps) => reps === 5 || reps === 6), `back-off reps ${backoffReps}`);
+    assert.deepEqual([...new Set(backoffReps)].sort(), [5, 6], `both ends of RIR 2-3 over 18 back-off sets: ${backoffReps}`);
+  });
+
+  test('with an empty top load (calibrating, so no back-off load either), the lifter types one top-set load on the grid and back-off sets at the load [PRO 2.9] derives from it; ticked, no weight and each range start', async () => {
+    const plan = buildPlan(TOP_CAL_SPEC);
+    const track = plan.prescription.tracks['tr-C6272009-1'];
+    const typed = await runSim({ plan, behaviour: behaviour({ trainingDays: [3], progressPerWeekBp: 200 }), weeks: 3 });
+    assert.equal(typed.workouts.length, 3);
+    const tops = new Set();
+    for (const w of typed.workouts) {
+      const [deadlift] = w.exercises;
+      const loads = workingSets(deadlift).map((s) => s.weightKg);
+      assert.equal(loads.length, 4, w.date);
+      for (const kg of loads) assert.ok(typeof kg === 'number' && kg > 0 && onGrid(BARBELL_KG, kg), `${w.date}: ${kg} kg on the bar's grid`);
+      // The typed top set of 4 at RIR 1-2 moved to 5-6 at RIR 2-3: min(L, the grid floor of floor(L x 71 / 76)).
+      const backoffKg = backoffLoadOf({ ...track, rx: { ...track.rx, load: Math.round(loads[0] * 100) } }) / 100;
+      assert.deepEqual(loads.slice(1), [backoffKg, backoffKg, backoffKg], `${w.date}: back-off sets after a ${loads[0]} kg top set`);
+      for (const s of workingSets(deadlift)) assert.ok(Number.isInteger(s.reps) && s.reps >= 0 && s.reps <= 30, `${w.date}: reps ${s.reps}`);
+      tops.add(loads[0]);
+    }
+    assert.equal(tops.size, 1, `one top-set load for the run, not ${[...tops]}`);
+    const ticked = await runSim({ plan: buildPlan(TOP_CAL_SPEC), behaviour: behaviour({ trainingDays: [3], tickWithoutTypingRate: 1 }), weeks: 1 });
+    assert.deepEqual(workingSets(ticked.workouts[0].exercises[0]).map((s) => [s.weightKg, s.reps]), [[null, 3], [null, 5], [null, 5], [null, 5]]);
+  });
+
+  test('a top set plus back-off lasts its top set on 3-5 and its back-off sets on 5-6 ([GEN 2.8]; 6.6: 120 + 27 + 3 x 31.5 + 3 x 180 = 781.5 s)', async () => {
+    const spec = { ...TOP_SPEC, tracks: { deadlift: TOP_SPEC.tracks.deadlift }, sessions: [{ key: 'A', slots: [{ track: 'deadlift', rest: 180 }] }] };
+    const { workouts } = await runSim({ plan: buildPlan(spec), behaviour: behaviour({ trainingDays: [3] }), weeks: 1 });
+    assert.equal(workouts.length, 1);
+    const seconds = workouts[0].minutes * 60;
+    assert.ok(Math.abs(seconds - (300 + 781.5)) <= 0.5, `${seconds} s, expected ${300 + 781.5}`);
   });
 
   test('passes updateRoutineValues through to logWorkout and keeps the routine structure', async () => {
@@ -1319,6 +1629,20 @@ describe('simulate: what each workout holds', () => {
         assert.equal(call.structure ?? 'keep', 'keep');
       }
     }
+  });
+
+  test('performs a session bound to a routine id the fake does not know from the plan, and logs it under that id', async () => {
+    const plan = buildPlan(KG_SPEC);
+    const fake = makeFake({ routines: buildRoutines(plan).filter((r) => r.id !== ROUTINE.B), folders: [folderOf(plan)], templates: catalog() });
+    const result = await simulate({ fake: fake.control, plan, behaviour: behaviour(), startDate: MONDAY, weeks: 1, seed: 1 });
+    const workouts = fake.logged().map((call) => normalise(call, MONDAY));
+    assert.equal(result.workouts, 3);
+    assert.deepEqual(workouts.map((w) => w.routineId), [ROUTINE.A, ROUTINE.B, ROUTINE.C]);
+    assert.deepEqual(workouts[1].exercises.map((e) => [e.templateId, e.sets.map((s) => [s.type, s.weightKg])]), [
+      ['2B4B7310', [['normal', 80], ['normal', 80], ['normal', 80]]],
+      ['7B8D84E8', [['normal', 40], ['normal', 40], ['normal', 40]]],
+      ['37FCC2BB', [['normal', 10], ['normal', 10], ['normal', 10]]],
+    ]);
   });
 
   test('changes nothing in the account but workouts when the behaviour schedules no edit', async () => {
@@ -1376,6 +1700,42 @@ describe('simulate: reps and progress', () => {
     const byWeek = repsByWeek(await runMany(range(1, 20), { plan: oneLift(), behaviour: behaviour(), weeks: 8 }));
     const drift = weeksMean(byWeek, [5, 6, 7, 8]) - weeksMean(byWeek, [1, 2, 3, 4]);
     assert.ok(Math.abs(drift) < 1.5, `reps drifted by ${drift}`);
+  });
+
+  test('is anchored at startDate so the target reps fall at the middle of the effort range: at a one-value effort (RIR 2-2) every set logs the target', async () => {
+    const { workouts } = await runSim({ plan: buildPlan(EXACT_EFFORT_SPEC), behaviour: behaviour(), weeks: 2 });
+    assert.equal(workouts.length, 6);
+    for (const w of workouts) assert.deepEqual(workingSets(w.exercises[0]).map((s) => s.reps), [8, 8, 8], w.date);
+  });
+
+  test('re-anchors each run without strength on the plan: after weeks of growth, the next run starts at the target again', async () => {
+    const plan = buildPlan(EXACT_EFFORT_SPEC);
+    const fake = makeFake({ routines: buildRoutines(plan), folders: [folderOf(plan)], templates: catalog() });
+    const b = behaviour({ progressPerWeekBp: 1000 });
+    await simulate({ fake: fake.control, plan, behaviour: b, startDate: MONDAY, weeks: 3, seed: 1 });
+    await simulate({ fake: fake.control, plan, behaviour: b, startDate: isoDate(dayNumber(MONDAY) + 21), weeks: 1, seed: 1 });
+    const mondays = fake.logged().map((call) => normalise(call, MONDAY)).filter((w) => w.weekday === 1);
+    assert.deepEqual(mondays.map((w) => w.week), [1, 2, 3, 4]);
+    assert.deepEqual(workingSets(mondays[0].exercises[0]).map((s) => s.reps), [8, 8, 8], 'the first run\'s first day');
+    assert.ok(workingSets(mondays[2].exercises[0]).every((s) => s.reps > 8), 'two weeks of 10 % growth');
+    assert.deepEqual(workingSets(mondays[3].exercises[0]).map((s) => s.reps), [8, 8, 8], 'the second run\'s first day');
+  });
+
+  test('keeps one latent strength per template: with strength given, a heavy and a light track of the squat follow one e1RM, and the strength event lists it once', async () => {
+    const b = behaviour({ trainingDays: [1, 4], strength: { D04AC939: { e1rmKg: 120 } } });
+    const { workouts, result } = await runSim({ plan: buildPlan(TWO_TRACK_SPEC), behaviour: b, weeks: 3 });
+    assert.equal(workouts.length, 6);
+    for (const w of workouts) {
+      const sets = workingSets(w.exercises[0]);
+      const heavy = w.routineId === ROUTINE.A;
+      assert.deepEqual(sets.map((s) => s.weightKg), heavy ? [100, 100, 100] : [80, 80, 80], w.date);
+      // 30 x 120 / 100 - 30 = 6 reps to failure, 4 or 5 at RIR 1-2; 30 x 120 / 80 - 30 = 15, so 13 or 14.
+      const allowed = heavy ? [4, 5] : [13, 14];
+      assert.ok(sets.every((s) => allowed.includes(s.reps)), `${w.date} ${heavy ? 'heavy' : 'light'} day: ${sets.map((s) => s.reps)}`);
+    }
+    const final = result.events.at(-1);
+    assert.equal(final.type, 'strength');
+    assert.deepEqual(final.templates, { D04AC939: { e1rmKg: 120 } });
   });
 
   test('holds reps level through a stall window and grows before and after it', async () => {
@@ -1594,11 +1954,120 @@ describe('preHistory', () => {
   const ownTemplates = new Map(userRoutines().map((r) => [r.id, new Set(r.exercises.map((e) => e.exercise_template_id))]));
   const anyOwnTemplate = new Set([...ownTemplates.values()].flatMap((s) => [...s]));
 
-  test('returns {workouts} counting the workouts it logged', async () => {
-    const { result, fake } = await runPre({ behaviour: behaviour({ trainingDays: [2, 4], adherence: 0.7 }), weeks: 6, seed: 2 });
+  test('returns {workouts, strength}: the workouts it logged and the lifter\'s final latent strength per template, and no carry', async () => {
+    const { result, fake, workouts } = await runPre({ behaviour: behaviour({ trainingDays: [2, 4], adherence: 0.7 }), weeks: 6, seed: 2 });
+    assert.deepEqual(Object.keys(result).sort(), ['strength', 'workouts']);
     assert.ok(Number.isInteger(result.workouts));
     assert.equal(result.workouts, fake.logged().length);
     assert.ok(result.workouts > 0);
+    const { strength } = result;
+    assert.ok(strength !== null && typeof strength === 'object' && !Array.isArray(strength), JSON.stringify(strength));
+    const repWork = new Set();
+    const timedWork = new Set();
+    for (const w of workouts) {
+      for (const e of w.exercises) {
+        for (const s of workingSets(e)) {
+          if (s.reps !== null) repWork.add(e.templateId);
+          else if (s.durationSeconds !== null) timedWork.add(e.templateId);
+        }
+      }
+    }
+    assert.ok(repWork.size >= 10 && timedWork.has('C6C9B8A0'), `rep work ${[...repWork]}, timed work ${[...timedWork]}`);
+    for (const id of repWork) assert.ok(strength[id]?.e1rmKg > 0 && Number.isFinite(strength[id].e1rmKg), `${id}: ${JSON.stringify(strength[id])}`);
+    for (const id of timedWork) assert.ok(strength[id]?.holdSec > 0 && Number.isFinite(strength[id].holdSec), `${id}: ${JSON.stringify(strength[id])}`);
+    for (const [id, entry] of Object.entries(strength)) {
+      assert.ok(repWork.has(id) || timedWork.has(id), `${id} was not performed`);
+      for (const key of Object.keys(entry)) assert.ok(key === 'e1rmKg' || key === 'holdSec', `${id}.${key}`);
+    }
+  });
+
+  test('the strength it returns is the starting strength grown by progressPerWeekBp a week, compounded, with no growth in a lift\'s stall window', async () => {
+    const strength = { D04AC939: { e1rmKg: 120 }, '79D0BB3A': { e1rmKg: 91 } };
+    const b = behaviour({ trainingDays: [2, 4], progressPerWeekBp: 400, stallFromWeek: 2, stallWeeks: 2, stallTracks: ['D04AC939'], strength });
+    const { result } = await runPre({ behaviour: b, weeks: 4 });
+    const bench = result.strength['79D0BB3A'].e1rmKg;
+    const squat = result.strength.D04AC939.e1rmKg;
+    assert.ok(Math.abs(bench - 91 * 1.04 ** 4) < 1e-3, `bench ${bench}, expected 91 x 1.04^4 = ${91 * 1.04 ** 4}`);
+    assert.ok(Math.abs(squat - 120 * 1.04 ** 2) < 1e-3, `squat ${squat}, expected 120 x 1.04^2 = ${120 * 1.04 ** 2}`);
+  });
+
+  test('handed to simulate as behaviour.strength, the history\'s strength carries into the plan (R-11-089): reps at each prescribed load follow it; without it the run re-anchors on the plan\'s targets', async () => {
+    const pre = await runPre({ behaviour: behaviour({ trainingDays: [2, 4], strength: { D04AC939: { e1rmKg: 140 } } }), weeks: 4 });
+    const { strength } = pre.result;
+    assert.equal(strength.D04AC939.e1rmKg, 140);
+    const plan = buildPlan(KG_SPEC);
+    const effortOf = new Map(Object.values(plan.prescription.tracks).map((track) => [track.templateId, track.rx.effort]));
+    const clampReps = (reps) => Math.min(30, Math.max(0, reps));
+    const carried = await runSim({ plan, behaviour: behaviour({ strength }), weeks: 2 });
+    let checked = 0;
+    for (const w of carried.workouts) {
+      for (const e of w.exercises) {
+        const e1rmKg = strength[e.templateId]?.e1rmKg;
+        assert.ok(e1rmKg > 0, `${e.templateId} has strength from the history`);
+        const { rirMin, rirMax } = effortOf.get(e.templateId);
+        for (const s of workingSets(e)) {
+          const toFailure = (30 * e1rmKg) / s.weightKg - 30;
+          const [lo, hi] = [clampReps(Math.floor(toFailure - rirMax)), clampReps(Math.ceil(toFailure - rirMin))];
+          assert.ok(s.reps >= lo && s.reps <= hi, `${w.date} ${e.templateId} at ${s.weightKg} kg: ${s.reps} reps, e1RM ${e1rmKg} gives ${lo} to ${hi}`);
+          checked += 1;
+        }
+      }
+    }
+    assert.equal(checked, 6 * 9);
+    const squatReps = (run) => run.workouts.flatMap((w) => w.exercises.filter((e) => e.templateId === 'D04AC939').flatMap((e) => workingSets(e).map((s) => s.reps)));
+    assert.ok(squatReps(carried).every((reps) => reps === 10 || reps === 11), `30 x 140 / 100 - 30 = 12 to failure at 100 kg: ${squatReps(carried)}`);
+    const fresh = await runSim({ plan, behaviour: behaviour(), weeks: 2 });
+    assert.ok(squatReps(fresh).every((reps) => reps >= 7 && reps <= 9), `re-anchored on the target of 8: ${squatReps(fresh)}`);
+  });
+
+  test('with trainingDays left out it trains Mon, Wed and Fri, performing every live routine in Hevy\'s list order, round robin (user-kg, local fake)', async () => {
+    const fake = await openAccount('user-kg', '2026-11-22T08:00:00.000Z');
+    try {
+      const order = fake.control.snapshot().routines.map((r) => r.id);
+      assert.equal(order.length, 5);
+      const { control, calls } = recordingControl(fake.control);
+      const result = await preHistory({ fake: control, behaviour: scheduleDays(), startDate: PRE_START, weeks: 3, seed: 5 });
+      const workouts = loggedOn(calls, PRE_START);
+      assert.equal(result.workouts, 9);
+      assert.deepEqual(workouts.map((w) => w.date), [
+        '2026-11-23', '2026-11-25', '2026-11-27', '2026-11-30', '2026-12-02', '2026-12-04', '2026-12-07', '2026-12-09', '2026-12-11',
+      ]);
+      assert.deepEqual(workouts.map((w) => w.routineId), range(0, 8).map((k) => order[k % order.length]));
+    } finally {
+      await fake.close();
+    }
+  });
+
+  test('takes the body weight from the latest measurement with a weight: a reps-only lift at a given e1RM does the reps that body weight allows', async () => {
+    const bodyMeasurements = [
+      { id: 3, fat_percent: 18, date: '2026-11-20', created_at: '2026-11-20T07:00:00.000Z' },
+      { id: 2, weight_kg: 100, date: '2026-11-15', created_at: '2026-11-15T07:00:00.000Z' },
+      { id: 1, weight_kg: 60, date: '2026-10-01', created_at: '2026-10-01T07:00:00.000Z' },
+    ];
+    const fake = makeFake({ routines: userRoutines(), templates: catalog(), bodyMeasurements });
+    const b = behaviour({ trainingDays: [2, 4], strength: { F8356514: { e1rmKg: 150 } } });
+    await preHistory({ fake: fake.control, behaviour: b, startDate: PRE_START, weeks: 2, seed: 1 });
+    const raises = fake.logged().map((call) => normalise(call, PRE_START))
+      .flatMap((w) => w.exercises.filter((e) => e.templateId === 'F8356514').flatMap((e) => workingSets(e).map((s) => s.reps)));
+    assert.equal(raises.length, 6);
+    // 30 x 150 / 100 - 30 = 15 reps to failure at 100 kg, so 11 to 15 at 0 to 4 in reserve; 60 kg would allow 45.
+    assert.ok(raises.every((reps) => reps >= 11 && reps <= 15), `hanging leg raises: ${raises}`);
+  });
+
+  test('leaves out edits, painReport and overCapWeeks, which belong to a plan: the same calls and result as without them', async () => {
+    const plain = behaviour({ trainingDays: [2, 4], rpe: 'some', minutesNoiseBp: 1000, progressPerWeekBp: 200 });
+    const withPlanFields = {
+      ...plain,
+      edits: [{ week: 1, op: { op: 'deleteFolder' } }, { week: 2, op: { op: 'amendWorkout' } }, { week: 2, op: { op: 'setUpdateRoutineValues', value: false } }],
+      painReport: { week: 2, region: 'knee', quality: 'mild' },
+      overCapWeeks: [1, 2, 3],
+    };
+    const without = await runPre({ behaviour: plain, weeks: 3, seed: 8 });
+    const withThem = await runPre({ behaviour: withPlanFields, weeks: 3, seed: 8 });
+    assert.ok(without.workouts.length > 0);
+    assert.deepEqual(withThem.fake.mutations(), []);
+    assert.equal(JSON.stringify(withThem.fake.calls), JSON.stringify(without.fake.calls));
+    assert.deepEqual(withThem.result, without.result);
   });
 
   test('logs from the user\'s own routines on every training day of the window', async () => {
@@ -1997,24 +2466,7 @@ describe('simulate: scheduled edits on the local fake (DESIGN.md 12.1 and 12.2, 
 });
 
 describe('simulate: overlays rendered on the prescription ([PRO 2.14], E10, E11)', () => {
-  const overlay = (kind, scope, effects) => ({
-    kind,
-    scope,
-    effects,
-    expires: kind === 'EASY_WEEK' ? { sessions: 3, days: 7 } : null,
-    progress: { sessions: 0 },
-    appliedIn: 2,
-    appliedAt: '2026-12-06T09:00:00Z',
-    reason: { code: kind === 'EASY_WEEK' ? 'BROAD_DROP' : 'PAIN_REPORTED', params: {} },
-  });
-  const EASY_WEEK = overlay('EASY_WEEK', 'plan', { setsBp: 5000, loadBp: 9000, rirAdd: 2 });
-  const painOn = (...tracks) => overlay('PAIN_REDUCTION', { tracks }, { setsBp: 10000, loadBp: 8000, rirAdd: 2 });
   const E10_RENDERED = { bench: { sets: 2, load: 5500 }, squat: { sets: 2, load: 9000 }, latRaise: { sets: 2, load: 800 }, latPulldown: { sets: 2, load: 5000 } };
-  const withOverlays = (spec, overlays) => {
-    const plan = buildPlan(spec);
-    plan.prescription.overlays = overlays;
-    return plan;
-  };
   const working = (w) => Object.fromEntries(w.exercises.map((e) => [e.templateId, workingSets(e)]));
   const loadsOf = (w) => Object.fromEntries(Object.entries(working(w)).map(([id, sets]) => [id, sets.map((s) => s.weightKg)]));
   const tickedOf = (w) => Object.fromEntries(Object.entries(working(w)).map(([id, sets]) => [id, sets.map((s) => [s.weightKg, s.reps, s.rpe])]));
@@ -2070,6 +2522,23 @@ describe('simulate: overlays rendered on the prescription ([PRO 2.14], E10, E11)
     assert.deepEqual(tickedOf(ticked.workouts[0]), { '7B8D84E8': [[40, 6, null], [40, 6, null], [40, 6, null]] });
   });
 
+  test('an overlay\'s effort is capped at effort.rirCap at both ends (DESIGN.md 8.1 #82): an easy week on a base of 2-3 or of 3-4 renders 4-4, so every set of the press at 35 kg is done at exactly 4 in reserve', async () => {
+    // Anchored at 40 kg x 5 at the middle of the base effort: e1RM 40 x (30 + 5 + 2.5 + 0.5) / 30 = 50.67 kg on 2-3 and
+    // 40 x 39 / 30 = 52 kg on 3-4. The easy week takes 40 x 0.9 = 36 kg to the nearest bar load not above 40, 35 kg, with
+    // 30 x 50.67 / 35 - 30 = 13.43 and 30 x 52 / 35 - 30 = 14.57 reps to failure: 9 and 10 reps at RIR 4, RPE 6 ("4+").
+    // Uncapped, 4-5 would also log 8 and 5-6 only 8 or 9.
+    for (const [rir, reps] of [[[2, 3], 9], [[3, 4], 10]]) {
+      const spec = withTracks(PRESS_SPEC, { ohp: { rir } });
+      const plan = withOverlays(spec, { 'ov-0003': EASY_WEEK });
+      const shape = buildPlan(withTracks(spec, { ohp: { sets: 2, load: 3500 } }));
+      const { workouts } = await runSim({ plan, shape, behaviour: behaviour({ rpe: 'all' }), weeks: 2 });
+      assert.equal(workouts.length, 6);
+      for (const w of workouts) {
+        assert.deepEqual(working(w)['7B8D84E8'].map((s) => [s.weightKg, s.reps, s.rpe]), [[35, reps, 6], [35, reps, 6]], `base RIR ${rir}, ${w.date}`);
+      }
+    }
+  });
+
   test('a pain reduction rounds down, never toward the painful load: 65 kg x 0.8 = 52 gives 50 kg, where an easy week rounds 65 x 0.9 = 58.5 to 57.5', async () => {
     const at65 = withTracks(E11_SPEC, { ohp: { load: 6500 } });
     const pain = await runSim({
@@ -2100,6 +2569,37 @@ describe('simulate: overlays rendered on the prescription ([PRO 2.14], E10, E11)
     assert.deepEqual(await fromPlan(E10_SPEC, { 'ov-0003': EASY_WEEK }), { '79D0BB3A': [55, 55], D04AC939: [90, 90], '422B08F1': [8, 8], '6A6C31A5': [50, 50] });
     assert.deepEqual(await fromPlan(E10_SPEC, { 'ov-0003': EASY_WEEK, 'ov-0004': painOn('tr-79D0BB3A-1') }), { '79D0BB3A': [50, 50], D04AC939: [90, 90], '422B08F1': [8, 8], '6A6C31A5': [50, 50] });
     assert.deepEqual(await fromPlan(withTracks(E11_SPEC, { ohp: { load: 6500 } }), { 'ov-0004': painOn('tr-7B8D84E8-1') }), { '7B8D84E8': [50, 50, 50] });
+  });
+
+  test('a top set plus back-off performed from the rendered prescription (routine deleted): the top set at the rendered top load, the back-off sets at the load [PRO 2.9] derives from it and at RIR 4-4 (easy week 162.5 kg, then 150 kg x 9; pain 142.5 kg, then 3 x 130 kg x 15; 2.14)', async () => {
+    const fromPlan = async (overlays) => {
+      const plan = withOverlays(TOP_SPEC, overlays);
+      const run = await onAccount({ plan, behaviour: behaviour({ trainingDays: [3], rpe: 'all' }), weeks: 1, prepare: (control) => control.deleteRoutine(plan.hevy.bindings.A.routineId) });
+      assert.equal(run.workouts.length, 1);
+      assert.equal(run.workouts[0].routineId, null);
+      return working(run.workouts[0]);
+    };
+    const assertBackoffs = (sets, { topKg, backoffKg, backoffReps }, label) => {
+      assert.equal(sets[0].weightKg, topKg, `${label}: the top set first`);
+      assert.ok(sets.length >= 2, `${label}: back-off sets follow the top set`);
+      for (const s of sets.slice(1)) assert.deepEqual([s.weightKg, s.reps], [backoffKg, backoffReps], `${label}: a back-off set`);
+      for (const s of sets) assert.ok(s.rpe === 6 || s.rpe === 7, `${label}: RPE ${s.rpe} with 3 or more reps in reserve`);
+    };
+    // Both overlays render the top set at RIR 3-4 on target lo = 3. Its back-off sets are done at [PRO 2.9]'s RIR 2-3 plus
+    // the 2 the top effort holds above the entry's top RIR, capped at 4: 4-4. Their load is the rendered top load L moved by
+    // the relation, floor(L x (60 + 2 x 3 + 3 + 4) / (60 + 5 + 6 + 4 + 4)) = floor(L x 73 / 79), floored on the bar's grid,
+    // and the lifter's e1RM, anchored on the base, is 180 x 36 / 30 = 216 kg.
+    // An easy week: 180 x 0.9 = 162 to the nearest grid value not above 180, 162.5 kg; floor(16250 x 73 / 79) = 15015, so
+    // 150 kg, with 30 x 216 / 150 - 30 = 13.2 reps to failure, 9 at RIR 4; bench 60 x 0.9 = 54 to 55 kg.
+    const easy = await fromPlan({ 'ov-0003': EASY_WEEK });
+    assertBackoffs(easy.C6272009, { topKg: 162.5, backoffKg: 150, backoffReps: 9 }, 'easy week');
+    assert.deepEqual(easy['79D0BB3A'].map((s) => s.weightKg), [55, 55]);
+    // A pain reduction on the deadlift: 180 x 0.8 = 144 rounded down to 142.5 kg, its sets kept; floor(14250 x 73 / 79) =
+    // 13167, so 130 kg, with 30 x 216 / 130 - 30 = 19.85 reps to failure, 15 at RIR 4; the bench untouched.
+    const pain = await fromPlan({ 'ov-0004': painOn('tr-C6272009-1') });
+    assertBackoffs(pain.C6272009, { topKg: 142.5, backoffKg: 130, backoffReps: 15 }, 'pain reduction');
+    assert.equal(pain.C6272009.length, 4, 'a pain reduction keeps the top set and its three back-off sets');
+    assert.deepEqual(pain['79D0BB3A'].map((s) => s.weightKg), [60, 60, 60]);
   });
 
   test('without an overlay the same plan logs the base prescription', async () => {
@@ -2399,6 +2899,101 @@ describe('simulate: durations from the time model ([GEN 2.8] and its hand-checke
     const expected = GENERAL + BENCH + PAIR + SPLIT_SQUAT_UNILATERAL + PLANK;
     assert.ok(Math.abs(paired - expected) <= 0.5, `${paired} s, expected ${expected}`);
   });
+
+  test('a pair the user formed in the app (supersetSource and restSource "user") is performed and timed as the plan\'s own pair: the same calls (C2-NEW-4)', async () => {
+    const run = (source) => runSim({
+      plan: buildPlan(timeSpec({ unilateral: true, superset: true, source })),
+      behaviour: behaviour({ trainingDays: [3], rpe: 'some', minutesNoiseBp: 1000, progressPerWeekBp: 200 }),
+      weeks: 3,
+      seed: 4,
+    });
+    const plans = await run('plan');
+    const users = await run('user');
+    assert.equal(plans.workouts.length, 3);
+    assert.equal(JSON.stringify(users.fake.calls), JSON.stringify(plans.fake.calls));
+    const quiet = await secondsOf(timeSpec({ unilateral: true, superset: true, source: 'user' }));
+    const expected = GENERAL + BENCH + PAIR + SPLIT_SQUAT_UNILATERAL + PLANK;
+    assert.ok(Math.abs(quiet - expected) <= 0.5, `${quiet} s, expected ${expected}`);
+  });
+
+  test('a pair laid out as [GEN 2.10] lays it out (0 s on the first member, the round rest on the last) rests that timer between rounds, as 4.10\'s pairSec times it', async () => {
+    const laidOut = await secondsOf(timeSpec({ unilateral: true, superset: true, rests: [0, 90] }));
+    const pairOn90 = 60 + 60 + 3 * (15 + 3 * 16 + 15) + 3 * (15 + 3 * 12.5) + 2 * 90;
+    assert.equal(pairOn90, 691.5);
+    const expected = GENERAL + BENCH + pairOn90 + SPLIT_SQUAT_UNILATERAL + PLANK;
+    assert.ok(Math.abs(laidOut - expected) <= 0.5, `${laidOut} s, expected ${expected}`);
+  });
+
+  test('a superset group of three is timed as straight sets (12.2, unlike 4.10\'s sessionSec; DESIGN.md 8.1 #118)', async () => {
+    const grouped = await secondsOf(timeSpec({ unilateral: true, superset: true, members: 3, source: 'user' }));
+    const expected = GENERAL + BENCH + LATERAL_RAISE + CURL + SPLIT_SQUAT_UNILATERAL + PLANK;
+    assert.ok(Math.abs(grouped - expected) <= 0.5, `${grouped} s, expected ${expected} (straight sets)`);
+  });
+
+  test('with the routine deleted in the app, a pair the plan records (the user\'s, supersetSource "user") is performed from the plan as a pair: superset_id from supersetGroup, timed by pair(a, b)', async () => {
+    const plan = buildPlan(timeSpec({ unilateral: true, superset: true, source: 'user' }));
+    const run = await onAccount({ plan, behaviour: behaviour({ trainingDays: [3] }), weeks: 1, prepare: (control) => control.deleteRoutine(plan.hevy.bindings.A.routineId) });
+    assert.equal(run.workouts.length, 1);
+    assert.equal(run.workouts[0].routineId, null);
+    const [input] = run.calls.find((c) => c.op === 'logWorkout').args;
+    assert.deepEqual(input.exercises.map((e) => [e.exercise_template_id, e.superset_id ?? null]), [
+      ['79D0BB3A', null], ['422B08F1', 0], ['37FCC2BB', 0], ['B5D3A742', null], ['C6C9B8A0', null],
+    ]);
+    const seconds = run.workouts[0].minutes * 60;
+    const expected = GENERAL + BENCH + PAIR + SPLIT_SQUAT_UNILATERAL + PLANK;
+    assert.ok(Math.abs(seconds - expected) <= 0.5, `${seconds} s, expected ${expected}`);
+  });
+
+  test('a carry by distance works its metres at time.carrySecPerMetre, 1 s a metre, plus 15 s a set ([GEN 2.8], 6.6): 3 x 40 m lasts 60 s longer than 3 x 20 m', async () => {
+    const long = await secondsOf(withTracks(LOADED_SPEC, { carry: { distanceM: 40 } }));
+    const short = await secondsOf(withTracks(LOADED_SPEC, { carry: { distanceM: 20 } }));
+    assert.ok(Math.abs(long - short - 3 * 20 * 1) <= 1, `40 m: ${long} s, 20 m: ${short} s; expected 60 s apart`);
+  });
+
+  test('each exercise\'s transition is its database entry\'s setup, not a guess from Hevy\'s equipment: session C lasts 1729.5 s with the barbell row\'s medium and the machine pushdown\'s low, not the 1789.5 s of high and medium', async () => {
+    assert.deepEqual(['barbell_back_squat', 'barbell_bent_over_row', 'rope_pushdown'].map(databaseSetup), ['high', 'medium', 'low'], 'the database\'s setups');
+    assert.deepEqual(['D04AC939', '55E6546F', '94B7239B'].map(equipmentOf), ['barbell', 'barbell', 'machine'], 'Hevy\'s equipment');
+    const { workouts } = await runSim({ plan: buildPlan(SESSION_C_SPEC), behaviour: behaviour({ trainingDays: [3] }), weeks: 1 });
+    assert.equal(workouts.length, 1);
+    // Squat 3 x 6-10 after one warm-up, rest 150; row 3 x 8-12, rest 120; pushdown 3 x 10-15, rest 60.
+    const squat = 120 + 90 + 3 * (15 + 3 * 8) + 2 * 150;
+    const row = 90 + 3 * (15 + 3 * 10) + 2 * 120;
+    const pushdown = 60 + 3 * (15 + 3 * 12.5) + 2 * 60;
+    const expected = GENERAL + squat + row + pushdown;
+    assert.equal(expected, 1729.5);
+    const seconds = loggedSeconds(workouts[0]);
+    assert.ok(Math.abs(seconds - expected) <= 0.5, `${seconds} s, expected ${expected}`);
+  });
+
+  test('an exercise outside the database is timed by a guess from Hevy\'s equipment (a custom barbell lift 120 s, a custom dumbbell lift 60 s); one the database has keeps its entry\'s setup though the plan does not prescribe it (a rope pushdown added in the app, 60 s, not a machine\'s 90 s)', async () => {
+    const plan = buildPlan(BENCH_SPEC);
+    const added = (templateId) => ({
+      index: 1, title: 'Added in the app', notes: null, exercise_template_id: templateId, superset_id: null, rest_seconds: 90,
+      sets: [0, 1].map((index) => ({ index, type: 'normal', weight_kg: 20, reps: null, distance_meters: null, duration_seconds: null, custom_metric: null, rep_range: { start: 8, end: 12 } })),
+    });
+    const secondsWith = async (templateId, templates = []) => {
+      const [routine] = buildRoutines(plan);
+      routine.exercises.push(added(templateId));
+      const fake = makeFake({ routines: [routine], folders: [folderOf(plan)], templates: [...catalog(), ...templates] });
+      await simulate({ fake: fake.control, plan, behaviour: behaviour({ trainingDays: [3] }), startDate: MONDAY, weeks: 1, seed: 1 });
+      const workouts = fake.logged().map((call) => normalise(call, MONDAY));
+      assert.equal(workouts.length, 1);
+      assert.deepEqual(workouts[0].exercises.map((e) => e.templateId), ['79D0BB3A', templateId]);
+      return loggedSeconds(workouts[0]);
+    };
+    const custom = (equipment, n) => ({
+      id: `c0ffee00-0000-4000-8000-00000000000${n}`, title: `My ${equipment} lift`, type: 'weight_reps',
+      primary_muscle_group: 'upper_back', secondary_muscle_groups: [], equipment, is_custom: true, thumbnail_url: null,
+    });
+    // Bench 3 x 8-12 at rest 120 (setup high), then the added exercise's transition and 2 x 8-12 at rest 90.
+    const base = GENERAL + 120 + 3 * (15 + 3 * 10) + 2 * 120 + 2 * (15 + 3 * 10) + 90;
+    const barbell = custom('barbell', 1);
+    const dumbbell = custom('dumbbell', 2);
+    assert.equal(await secondsWith(barbell.id, [barbell]), base + 120, 'a custom barbell lift');
+    assert.equal(await secondsWith(dumbbell.id, [dumbbell]), base + 60, 'a custom dumbbell lift');
+    assert.deepEqual([databaseSetup('rope_pushdown'), equipmentOf('94B7239B')], ['low', 'machine']);
+    assert.equal(await secondsWith('94B7239B'), base + 60, 'the rope pushdown, a database entry outside the plan');
+  });
 });
 
 describe('simulate: weighted bodyweight and carries (PLATFORM-FACTS H-EX-2)', () => {
@@ -2435,7 +3030,7 @@ describe('simulate: weighted bodyweight and carries (PLATFORM-FACTS H-EX-2)', ()
   });
 });
 
-describe('simulate: rangedExempt and extraRir', () => {
+describe('simulate: rangedExempt', () => {
   const rangeView = (sets) => sets.map(({ type, weight_kg: weightKg, reps, rep_range: repRange }) => ({ type, weightKg, reps, repRange: repRange ?? null }));
 
   test('rangedExempt false reaches logWorkout, and Hevy\'s automatic update then overwrites the ranged sets and clears their ranges (H-APP-9)', async () => {
@@ -2462,19 +3057,125 @@ describe('simulate: rangedExempt and extraRir', () => {
     }
   });
 
-  test('a slot\'s extraRir adds reps in reserve on that slot only', async () => {
-    const cautious = { ...SESSION_A, slots: [{ ...SESSION_A.slots[0], extraRir: 2 }, ...SESSION_A.slots.slice(1)] };
-    const plan = buildPlan({ ...KG_SPEC, sessions: [cautious, SESSION_B, SESSION_C] });
-    const { workouts } = await runSim({ plan, behaviour: behaviour({ rpe: 'all' }), weeks: 2 });
-    const squatRpe = (routineId) => workouts
-      .filter((w) => w.routineId === routineId)
-      .flatMap((w) => workingSets(w.exercises.find((e) => e.templateId === 'D04AC939')).map((s) => s.rpe));
-    const withExtra = squatRpe(ROUTINE.A);
-    const without = squatRpe(ROUTINE.C);
-    assert.equal(withExtra.length, 6);
-    assert.equal(without.length, 6);
-    for (const rpe of withExtra) assert.ok(rpe === 6 || rpe === 7, `squat in A at RIR 3-4: RPE ${rpe}`);
-    assert.ok(without.some((rpe) => rpe >= 8), `squat in C at RIR 1-2: RPE ${without}`);
+});
+
+// A slot's extraRir records the injury reserve that G5 already added to its track's effort ([GEN 2.7]; C2 checks it
+// there), and the note shows that effort, so the lifter works at it as it stands and the record changes nothing.
+describe('simulate: an injured slot\'s reserve is already in its track\'s effort ([GEN 2.7], C2, [PRO 2.9], [PRO 2.14])', () => {
+  const sameRun = (run, plain) => {
+    assert.equal(JSON.stringify(run.fake.calls), JSON.stringify(plain.fake.calls), 'every call to the fake');
+    assert.equal(JSON.stringify(run.result), JSON.stringify(plain.result), 'the result');
+  };
+
+  test('straight sets: the bench press at 2-3, its slots\' extraRir 1 inside it, logs the target 9 at 60 kg at the middle of the effort, RPE 7, in both sessions; every call, the calibrating pulldown\'s, equals the same plan\'s with extraRir 0', async () => {
+    // Anchored at 60 kg x 9 at the middle of 2-3: e1RM 60 x (30 + 9 + 2.5 + 0.5) / 30 = 84 kg, 12 reps to failure at
+    // 60 kg, so 9 reps (10 only at exactly RIR 2) with 3 left, RPE 7. The reserve added again, 3-4, would log 8 at RPE 6.
+    const b = behaviour({ rpe: 'all' });
+    const run = await runSim({ plan: buildPlan(INJURED_SPEC), behaviour: b, weeks: 2 });
+    const plain = await runSim({ plan: buildPlan(withoutReserveRecord(INJURED_SPEC)), behaviour: b, weeks: 2 });
+    assert.equal(run.workouts.length, 6);
+    const bench = run.workouts.flatMap((w) => workingSets(w.exercises.find((e) => e.templateId === '79D0BB3A')).map((s) => [s.weightKg, s.reps, s.rpe]));
+    assert.deepEqual(bench, Array.from({ length: 18 }, () => [60, 9, 7]));
+    const pulldown = run.workouts.filter((w) => w.routineId === ROUTINE.B).flatMap((w) => workingSets(w.exercises.find((e) => e.templateId === '6A6C31A5')));
+    assert.equal(pulldown.length, 9);
+    for (const s of pulldown) assert.ok(onGrid(PRO_STACK, s.weightKg) && Number.isInteger(s.reps), JSON.stringify(s));
+    sameRun(run, plain);
+  });
+
+  test('a top set plus back-off: the deadlift\'s top set at 2-3 and its back-off sets at [PRO 2.9]\'s 3-4, the reserve inside both, log 180 kg x 4 at RPE 7 and 167.5 kg x 5 or 6, never the x 4 of RIR 4-5 past effort.rirCap; every call equals the same plan\'s with extraRir 0', async () => {
+    // Anchored at 180 kg x 4 at the middle of 2-3: e1RM 180 x (30 + 4 + 2.5 + 0.5) / 30 = 222 kg, 7 reps to failure at
+    // 180 kg (4 at RIR 2-3, 5 only at exactly 2) and 30 x 222 / 167.5 - 30 = 9.76 at 167.5 kg: 5 or 6 at RIR 3-4, RPE 6.
+    // The reserve added again would log the top set x 3 and the back-off sets x 4 or 5.
+    const b = behaviour({ rpe: 'all' });
+    const run = await runSim({ plan: buildPlan(INJURED_TOP_SPEC), behaviour: b, weeks: 2 });
+    const plain = await runSim({ plan: buildPlan(withoutReserveRecord(INJURED_TOP_SPEC)), behaviour: b, weeks: 2 });
+    assert.equal(run.workouts.length, 6);
+    const backoffReps = [];
+    for (const w of run.workouts) {
+      const [top, ...backoffs] = workingSets(w.exercises.find((e) => e.templateId === 'C6272009'));
+      assert.deepEqual([top.weightKg, top.reps, top.rpe], [180, 4, 7], w.date);
+      assert.deepEqual(backoffs.map((s) => [s.weightKg, s.rpe]), [[167.5, 6], [167.5, 6], [167.5, 6]], w.date);
+      backoffReps.push(...backoffs.map((s) => s.reps));
+    }
+    assert.ok(backoffReps.every((reps) => reps === 5 || reps === 6), `back-off reps ${backoffReps}`);
+    assert.deepEqual([...new Set(backoffReps)].sort(), [5, 6], `both ends of RIR 3-4 over 18 back-off sets: ${backoffReps}`);
+    sameRun(run, plain);
+  });
+
+  test('under an easy week the injured press, 3-4 with the reserve inside, renders 4-4, effort.rirCap at both ends (DESIGN.md 8.1 #82), so every set at 35 kg logs the RIR-4 reps, 10 at RPE 6, never the 9 of RIR 5; every call equals the same plan\'s with extraRir 0', async () => {
+    // Anchored at 40 kg x 5 at the middle of 3-4: e1RM 40 x (30 + 5 + 3.5 + 0.5) / 30 = 52 kg, 30 x 52 / 35 - 30 = 14.57
+    // reps to failure at the easy week's 35 kg: 10 at RIR 4 ("4+", RPE 6), where the reserve added past the cap, RIR 5,
+    // would log 9.
+    const b = behaviour({ rpe: 'all' });
+    const shape = buildPlan(withTracks(INJURED_PRESS_SPEC, { ohp: { sets: 2, load: 3500 } }));
+    const run = await runSim({ plan: withOverlays(INJURED_PRESS_SPEC, { 'ov-0003': EASY_WEEK }), shape, behaviour: b, weeks: 2 });
+    const plain = await runSim({ plan: withOverlays(withoutReserveRecord(INJURED_PRESS_SPEC), { 'ov-0003': EASY_WEEK }), shape, behaviour: b, weeks: 2 });
+    assert.equal(run.workouts.length, 6);
+    for (const w of run.workouts) {
+      assert.deepEqual(workingSets(w.exercises.find((e) => e.templateId === '7B8D84E8')).map((s) => [s.weightKg, s.reps, s.rpe]), [[35, 10, 6], [35, 10, 6]], w.date);
+    }
+    sameRun(run, plain);
+  });
+});
+
+// 12.2: the lifter remembers per routine set what the routine showed, what was logged and what it meant, so a value
+// Hevy's automatic update copied back from its own workout is not followed, while any other routine change is.
+describe('simulate: which routine changes the lifter follows, on the local fake (12.2, R-11-092)', () => {
+  const isLoad = (kg, reference) => Math.abs(kg - reference) < 1e-9;
+  const nextWeek = isoDate(dayNumber(MONDAY) + 7);
+
+  test('a typo Hevy\'s automatic update copied back into a routine is not followed: the next weekly run types the plan load again', async () => {
+    const fake = await openAccount();
+    try {
+      const plan = await savePlan(fake, buildPlan(KG_SPEC));
+      const { control, calls } = recordingControl(fake.control);
+      const b = behaviour({ rangedExempt: false });
+      const first = await simulate({ fake: control, plan, behaviour: { ...b, typoRate: 1 }, startDate: MONDAY, weeks: 1, seed: 3 });
+      const shown = fake.control.snapshot().routines.filter((r) => r.folder_id === plan.hevy.folderId)
+        .flatMap((r) => r.exercises.flatMap((e) => e.sets.filter((s) => s.type === 'normal').map((s) => [e.exercise_template_id, s.weight_kg])));
+      assert.ok(shown.some(([id, kg]) => !isLoad(kg, LOAD_KG[id])), 'the automatic update wrote typo loads into the routines');
+      await simulate({ fake: control, plan, behaviour: { ...b, typoRate: 0, ...carriedBy(first) }, startDate: nextWeek, weeks: 1, seed: 3 });
+      const secondWeek = loggedOn(calls, MONDAY).filter((w) => w.week === 2);
+      assert.equal(secondWeek.length, 3);
+      for (const w of secondWeek) {
+        for (const e of w.exercises) {
+          for (const s of workingSets(e)) assert.ok(isLoad(s.weightKg, LOAD_KG[e.templateId]), `${w.date} ${e.templateId}: ${s.weightKg} kg, plan ${LOAD_KG[e.templateId]} kg`);
+        }
+      }
+    } finally {
+      await fake.close();
+    }
+  });
+
+  test('within one run, what Hevy copies back from the lifter\'s own workouts changes nothing it does: the same workouts as when its ranged sets are left alone', async () => {
+    const b = (rangedExempt) => behaviour({ rangedExempt, typoRate: 0.5, rpe: 'some', progressPerWeekBp: 200, minutesNoiseBp: 1000 });
+    const leftAlone = await onAccount({ plan: buildPlan(KG_SPEC), behaviour: b(true), weeks: 3, seed: 4 });
+    const copiedBack = await onAccount({ plan: buildPlan(KG_SPEC), behaviour: b(false), weeks: 3, seed: 4 });
+    assert.equal(copiedBack.workouts.length, 9);
+    const shown = copiedBack.snapshot.routines.filter((r) => r.folder_id === copiedBack.plan.hevy.folderId)
+      .flatMap((r) => r.exercises.flatMap((e) => e.sets.filter((s) => s.type === 'normal').map((s) => [e.exercise_template_id, s.weight_kg])));
+    assert.ok(shown.some(([id, kg]) => !isLoad(kg, LOAD_KG[id])), 'the automatic update wrote the lifter\'s typos into the routines');
+    const performed = (w) => [w.date, w.startMs, w.endMs, w.exercises];
+    assert.deepEqual(copiedBack.workouts.map(performed), leftAlone.workouts.map(performed));
+  });
+
+  test('a write by the engine (a PUT of the routine between two weekly runs) is followed: the next run logs the routine\'s new loads', async () => {
+    const fake = await openAccount();
+    try {
+      const plan = await savePlan(fake, buildPlan(KG_SPEC));
+      const { control, calls } = recordingControl(fake.control);
+      const first = await simulate({ fake: control, plan, behaviour: behaviour(), startDate: MONDAY, weeks: 1, seed: 6 });
+      const heavier = buildPlan(withTracks(KG_SPEC, { squat: { load: 10500 } }));
+      const routineA = plan.hevy.bindings.A.routineId;
+      await putJson(fake, `/v1/routines/${routineA}`, { routine: { title: 'A - Full Body', notes: 'Warm up first.', exercises: routineExercises(heavier, 'A') } });
+      await simulate({ fake: control, plan, behaviour: behaviour(carriedBy(first)), startDate: nextWeek, weeks: 1, seed: 6 });
+      const secondWeek = loggedOn(calls, MONDAY).filter((w) => w.week === 2);
+      const squatIn = (routineId) => secondWeek.find((w) => w.routineId === routineId).exercises.find((e) => e.templateId === 'D04AC939');
+      assert.deepEqual(squatIn(routineA).sets.map((s) => [s.type, s.weightKg]), [['warmup', 52.5], ['warmup', 72.5], ['normal', 105], ['normal', 105], ['normal', 105]]);
+      assert.deepEqual(workingSets(squatIn(plan.hevy.bindings.C.routineId)).map((s) => s.weightKg), [100, 100, 100], 'routine C, not written, keeps its load');
+    } finally {
+      await fake.close();
+    }
   });
 });
 
@@ -2526,6 +3227,29 @@ describe('preHistory: an account without routines (user-lbs, on the local fake)'
     } finally {
       await fake.close();
     }
+  });
+});
+
+describe('simulate and preHistory against the fake\'s clock (12.2 Timing)', () => {
+  test('throw RangeError, logging nothing, when the fake\'s clock is already past a workout\'s save time', () => {
+    const plan = buildPlan(KG_SPEC);
+    const late = makeFake({ routines: buildRoutines(plan), folders: [folderOf(plan)], templates: catalog(), clockStart: '2026-12-08T00:00:00.000Z' });
+    assert.throws(() => simulate({ fake: late.control, plan, behaviour: behaviour(), startDate: MONDAY, weeks: 1, seed: 1 }), RangeError);
+    assert.deepEqual(late.logged(), []);
+    const latePre = makeFake({ routines: userRoutines(), templates: catalog(), clockStart: '2026-11-24T00:00:00.000Z' });
+    assert.throws(() => preHistory({ fake: latePre.control, behaviour: behaviour(), startDate: PRE_START, weeks: 1, seed: 1 }), RangeError);
+    assert.deepEqual(latePre.logged(), []);
+  });
+
+  test('throws RangeError when a routine it would update automatically changed after the workout\'s save time; with the update off it runs', () => {
+    const plan = buildPlan(KG_SPEC);
+    const routines = buildRoutines(plan).map((r) => (r.id === ROUTINE.A ? { ...r, updated_at: '2026-12-07T23:00:00.000Z' } : r));
+    const on = makeFake({ routines, folders: [folderOf(plan)], templates: catalog() });
+    assert.throws(() => simulate({ fake: on.control, plan, behaviour: behaviour(), startDate: MONDAY, weeks: 1, seed: 1 }), RangeError);
+    assert.deepEqual(on.logged(), []);
+    const off = makeFake({ routines, folders: [folderOf(plan)], templates: catalog() });
+    const result = simulate({ fake: off.control, plan, behaviour: behaviour({ updateRoutineValues: false }), startDate: MONDAY, weeks: 1, seed: 1 });
+    assert.equal(result.workouts, 3);
   });
 });
 

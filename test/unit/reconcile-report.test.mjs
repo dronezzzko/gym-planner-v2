@@ -16,11 +16,15 @@ import assert from 'node:assert/strict';
 import {
   QUESTION_ORDER,
   RS_ROUTINE_ID,
+  designQuestionId,
+  questionRank,
   RS_WORKOUT_ID,
   T,
+  appExercise,
   assertAskable,
   assertClassCount,
   autoUpdate,
+  baselineOf,
   currentOf,
   deepFreeze,
   exOf,
@@ -42,7 +46,10 @@ import {
   rsWorkout,
   substitutedSlot,
   syncFn,
+  syncValue,
   tombstone,
+  tset,
+  twoRampSquatPlan,
   versionsOf,
   withNoClock,
   workout,
@@ -611,10 +618,33 @@ describe('questions (reconciliation design 2.3.10, 7 item 15)', () => {
     assert.deepEqual(r3.questions.map((q) => q.kind), ['stale', 'removal']);
 
     for (const report of [r1, r2, r3]) {
-      const ranks = report.questions.map((q) => QUESTION_ORDER.indexOf(q.kind));
-      assert.ok(ranks.every((r) => r >= 0), 'every kind is one of 2.3.10');
+      const ranks = report.questions.map((q) => questionRank(q.kind));
+      assert.ok(ranks.every((r) => r >= 0), 'every kind is one of DESIGN.md 5.3\'s');
       assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b));
     }
+  });
+
+  test('the exported QUESTION_ORDER is DESIGN.md 5.3\'s asking order: pending, deleted, baseline, folder, validator (with injury-check), stale, removal, set-type, value, range-cleared, the note questions, session-note', () => {
+    const exported = syncValue('QUESTION_ORDER');
+    assert.ok(Array.isArray(exported), 'QUESTION_ORDER is a list of kinds');
+    assert.deepEqual([...exported].filter((k) => k !== 'injury-check'), [...QUESTION_ORDER]);
+    if (exported.includes('injury-check')) assert.equal(exported.indexOf('injury-check'), exported.indexOf('validator') + 1, 'injury-check is asked with validator');
+  });
+
+  test('a baseline question comes after deleted, and a set-type question after removal and before value', () => {
+    const noBaseline = fixtureF();
+    const deletedC = 'deleted';
+    const C = currentOf(fixtureF(), 'B', LATER, (c) => { for (const s of exOf(c, T.SQUAT).sets) if (s.type !== 'warmup') s.weightKg = 102.5; });
+    delete noBaseline.runtime.pushed.B;
+    const r1 = run(noBaseline, { changes: { A: deletedC, B: C } });
+    assert.deepEqual(r1.questions.map((q) => q.kind), ['deleted', 'baseline']);
+    const plan = fixtureF();
+    const r2 = reconcile(plan, workoutCache(liveEntries(w103)), readsFor(plan, {
+      A: currentOf(plan, 'A', LATER, (c) => { exOf(c, T.BENCH).sets[2].type = 'failure'; }),
+      B: e7C(plan),
+      C: e5C(plan, 'C', T.PULL_UP_ASSISTED, 10),
+    }), reconcileCtx(plan));
+    assert.deepEqual(r2.questions.map((q) => q.kind), ['removal', 'set-type', 'value']);
   });
 
   test('question ids are stable across identical runs and change when Hevy\'s state changes', () => {
@@ -669,5 +699,237 @@ describe('reconcile is pure', () => {
     const reversedReads = new Map([...reads].reverse());
     const backward = reconcile(plan, workoutCache(liveEntries(w103, w101)), reversedReads, reconcileCtx(plan));
     assert.deepEqual(backward, forward);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The Stage 4c design delta: DESIGN.md 4.13 `questionId`, 5.3's `baseline` and `set-type` kinds, 16.4 #27, and the
+// removal of every exercise of a routine (the reconciliation design 5, 7 item 21).
+
+describe('questionId (DESIGN.md 4.13; reconciliation design 2.3.10 id rule)', () => {
+  const questionId = (...args) => syncFn('questionId')(...args);
+
+  test('"q-" plus the first 12 hex digits of sha256(canonical({kind, routineId, itemKeys, hash})), hash the sha256 of canonical C', () => {
+    const plan = fixtureF();
+    const C = currentOf(plan, 'B', LATER);
+    const x = { kind: 'validator', routineId: 'routine-B', itemKeys: ['REST_OUTSIDE_RANGE:{"session":"B","slot":"B2"}'], current: C };
+    const id = questionId(x);
+    assert.match(id, /^q-[0-9a-f]{12}$/);
+    assert.equal(id, designQuestionId(x));
+    assert.equal(questionId({ ...x, current: structuredClone(C) }), id, 'stable while C is unchanged');
+  });
+
+  test('each input changes the id: the kind, the routine, the item keys and Hevy\'s state; no current hashes as null', () => {
+    const plan = fixtureF();
+    const C = currentOf(plan, 'B', LATER);
+    const base = { kind: 'validator', routineId: 'routine-B', itemKeys: ['REST_OUTSIDE_RANGE:{"session":"B","slot":"B2"}'], current: C };
+    const ids = [
+      base,
+      { ...base, kind: 'injury-check' },
+      { ...base, routineId: 'routine-A' },
+      { ...base, itemKeys: ['REST_OUTSIDE_RANGE:{"session":"B","slot":"B1"}'] },
+      { ...base, current: currentOf(plan, 'B', LATER, (c) => { c.title = 'Lower B'; }) },
+    ].map((x) => questionId(x));
+    assert.equal(new Set(ids).size, ids.length);
+    const { current: _current, ...without } = base;
+    assert.equal(questionId(without), designQuestionId({ ...without, current: null }));
+  });
+
+});
+
+describe('set-type: a failure or drop set, or a warm-up after a working set, which the plan file cannot hold (DESIGN.md 16.4 #27, 5.3)', () => {
+  function setTypeReport(edit, specEdit = null) {
+    const plan = fixtureF(specEdit);
+    return { plan, report: run(plan, { changes: { A: currentOf(plan, 'A', LATER, edit) } }) };
+  }
+
+  for (const [name, edit] of [
+    ['a failure set', (c) => { exOf(c, T.BENCH).sets[2].type = 'failure'; }],
+    ['a drop set', (c) => { exOf(c, T.BENCH).sets[2].type = 'dropset'; }],
+    ['a warm-up after a working set', (c) => { exOf(c, T.BENCH).sets[2].type = 'warmup'; }],
+  ]) {
+    test(`${name} on Bench, edited in the app: one set-type question, "Put plan's back" first, then "Keep mine unmanaged"; header "Set types"`, () => {
+      const { report } = setTypeReport(edit);
+      const found = questionsOf(report, 'set-type');
+      assert.equal(found.length, 1);
+      const [q] = found;
+      assert.equal(q.header, 'Set types');
+      assert.deepEqual(labelsOf(q), ["Put plan's back", 'Keep mine unmanaged']);
+      assert.equal(recommendedLabel(q), "Put plan's back");
+      assertAskable(q);
+      assert.deepEqual(report.questions.map((x) => x.kind), ['set-type'], 'nothing else is asked about routine-A');
+    });
+  }
+
+  test('a warm-up set added before the working sets is a warm-up count, adopted with no set-type question', () => {
+    const { report } = setTypeReport((c) => { exOf(c, T.BENCH).sets.unshift(nset('warmup', 40, null, [8, 8])); });
+    assert.deepEqual(questionsOf(report, 'set-type'), []);
+  });
+
+  test('on the last managed exercise of a session, "Not now" replaces "Keep mine unmanaged"', () => {
+    const { report } = setTypeReport((c) => { exOf(c, T.BENCH).sets[2].type = 'failure'; }, (spec) => { spec.sessions[0].slots = spec.sessions[0].slots.slice(0, 1); });
+    const [q] = questionsOf(report, 'set-type');
+    assert.ok(q, 'a set-type question');
+    assert.deepEqual(labelsOf(q), ["Put plan's back", 'Not now']);
+    assertAskable(q);
+  });
+});
+
+describe('set-type beyond a set retyped on Bench (DESIGN.md 16.4 #27, 5.3): an exercise swapped in or added with a set the plan cannot hold, an added failure set, a warm-up on an assisted or timed exercise, and a warm-up given back after a working set', () => {
+  function edited(plan, key, edit) {
+    const report = run(plan, { changes: { [key]: currentOf(plan, key, LATER, edit) } });
+    return { report, rr: routineReport(report, plan, key), found: questionsOf(report, 'set-type') };
+  }
+
+  const itemOf = (rr, kind, key, set) => {
+    const found = rr.items.find((x) => x.kind === kind && x.key === key && (set === undefined || x.set === set));
+    assert.ok(found, `a ${kind} item on ${key}${set === undefined ? '' : ` s${set}`}`);
+    return found;
+  };
+
+  function assertOneQuestion(found, items) {
+    assert.equal(found.length, 1, 'one set-type question');
+    const [q] = found;
+    assert.equal(q.header, 'Set types');
+    assert.deepEqual(labelsOf(q), ["Put plan's back", 'Keep mine unmanaged']);
+    assert.equal(recommendedLabel(q), "Put plan's back");
+    assertAskable(q);
+    assert.deepEqual([...q.items].sort(), items.map((x) => x.id).sort(), 'it decides exactly the items whose sets the plan cannot hold');
+    return q;
+  }
+
+  const seatedWithFailure = () => appExercise(T.SEATED_LEG_CURL, [nset('normal', 40, null, [10, 12]), nset('normal', 40, null, [10, 12]), nset('failure', 40, null, [10, 12])]);
+
+  test('Seated Leg Curl (Machine) swapped in for Romanian Deadlift with its last set a failure set: the swap is the question\'s one item, and nothing else is asked', () => {
+    const plan = fixtureF();
+    const { report, rr, found } = edited(plan, 'B', (c) => { c.exercises[2] = seatedWithFailure(); });
+    assertOneQuestion(found, [itemOf(rr, 'swap', `${T.RDL}#0`)]);
+    assert.deepEqual(report.questions.map((x) => x.kind), ['set-type']);
+  });
+
+  test('Face Pull added to routine-B with its last set a drop set: the addition is the question\'s one item', () => {
+    const plan = fixtureF();
+    const { report, rr, found } = edited(plan, 'B', (c) => { c.exercises.push(appExercise(T.FACE_PULL, [nset('normal', 20, null, [12, 15]), nset('normal', 20, null, [12, 15]), nset('dropset', 15, null, [12, 15])], { restSeconds: 60 })); });
+    assertOneQuestion(found, [itemOf(rr, 'added', `${T.FACE_PULL}#new0`)]);
+    assert.deepEqual(report.questions.map((x) => x.kind), ['set-type']);
+  });
+
+  test('the same exercises swapped in or added with normal sets only raise no question', () => {
+    const plan = fixtureF();
+    const normal = () => [0, 1, 2].map(() => nset('normal', 40, null, [10, 12]));
+    assert.deepEqual(edited(plan, 'B', (c) => { c.exercises[2] = appExercise(T.SEATED_LEG_CURL, normal()); }).report.questions, []);
+    assert.deepEqual(edited(plan, 'B', (c) => { c.exercises.push(appExercise(T.FACE_PULL, normal(), { restSeconds: 60 })); }).report.questions, []);
+  });
+
+  test('a failure set added after Bench\'s three sets (a setAdded item beyond B\'s length): one set-type question about that set', () => {
+    const plan = fixtureF();
+    const { rr, found } = edited(plan, 'A', (c) => { exOf(c, T.BENCH).sets.push(nset('failure', 80, null, [6, 10])); });
+    assertOneQuestion(found, [itemOf(rr, 'setAdded', `${T.BENCH}#0`, 3)]);
+  });
+
+  test('a normal set and then a failure set added to Bench: the question holds back only the failure set; the added normal set is a set count the plan can hold', () => {
+    const plan = fixtureF();
+    const { rr, found } = edited(plan, 'A', (c) => { exOf(c, T.BENCH).sets.push(nset('normal', 80, null, [6, 10]), nset('failure', 80, null, [6, 10])); });
+    itemOf(rr, 'setAdded', `${T.BENCH}#0`, 3);
+    assertOneQuestion(found, [itemOf(rr, 'setAdded', `${T.BENCH}#0`, 4)]);
+  });
+
+  test('the first set retyped to a warm-up on Lat Pulldown (Cable) and on Pull Up (Assisted) in one edit: only Pull Up (Assisted)\'s is asked about, since a ramp set is a share of the working load and an assisted exercise\'s load is its assistance (DESIGN.md 8.5); Lat Pulldown\'s is a warm-up count', () => {
+    const plan = fixtureF();
+    const { report, rr, found } = edited(plan, 'C', (c) => {
+      exOf(c, T.LAT_PULLDOWN).sets[0].type = 'warmup';
+      exOf(c, T.PULL_UP_ASSISTED).sets[0].type = 'warmup';
+    });
+    itemOf(rr, 'setType', `${T.LAT_PULLDOWN}#0`, 0);
+    assertOneQuestion(found, [itemOf(rr, 'setType', `${T.PULL_UP_ASSISTED}#0`, 0)]);
+    assert.deepEqual(report.questions.map((x) => x.kind), ['set-type']);
+  });
+
+  test('a warm-up added before Pull Up (Assisted)\'s working sets: one set-type question, which holds back the warm-up in the first place', () => {
+    const plan = fixtureF();
+    const { rr, found } = edited(plan, 'C', (c) => { exOf(c, T.PULL_UP_ASSISTED).sets.unshift(nset('warmup', 40, null, [5, 5])); });
+    assert.equal(found.length, 1, 'one set-type question');
+    assert.deepEqual(labelsOf(found[0]), ["Put plan's back", 'Keep mine unmanaged']);
+    assertAskable(found[0]);
+    assert.ok(found[0].items.includes(itemOf(rr, 'setType', `${T.PULL_UP_ASSISTED}#0`, 0).id), 'the warm-up\'s set is among the items it decides');
+  });
+
+  test('Plank (duration) added with a 20 s warm-up before its two 45 s sets: one set-type question about the addition (C18 allows no ramp set on a timed exercise); without the warm-up, or as Face Pull (weight_reps) with a warm-up first, nothing is asked', () => {
+    const plan = fixtureF();
+    const { rr, found } = edited(plan, 'B', (c) => { c.exercises.push(appExercise(T.PLANK, [tset('warmup', 20), tset('normal', 45), tset('normal', 45)], { restSeconds: 60 })); });
+    assertOneQuestion(found, [itemOf(rr, 'added', `${T.PLANK}#new0`)]);
+    assert.deepEqual(edited(plan, 'B', (c) => { c.exercises.push(appExercise(T.PLANK, [tset('normal', 45), tset('normal', 45)], { restSeconds: 60 })); }).report.questions, []);
+    assert.deepEqual(edited(plan, 'B', (c) => { c.exercises.push(appExercise(T.FACE_PULL, [nset('warmup', 10, null, [10, 10]), nset('normal', 20, null, [12, 15]), nset('normal', 20, null, [12, 15])], { restSeconds: 60 })); }).report.questions, []);
+  });
+
+  test('Squat on two ramp sets, the first retyped to a working set and the second to a drop set: the question holds back both retypes, since giving the second back its warm-up type would leave a warm-up after the first', () => {
+    const plan = twoRampSquatPlan();
+    assert.deepEqual(baselineOf(plan, 'B').exercises[0].sets.map((s) => [s.type, s.weightKg]), [['warmup', 50], ['warmup', 70], ['normal', 100], ['normal', 100], ['normal', 100]]);
+    const { report, rr, found } = edited(plan, 'B', (c) => {
+      exOf(c, T.SQUAT).sets[0].type = 'normal';
+      exOf(c, T.SQUAT).sets[1].type = 'dropset';
+    });
+    assertOneQuestion(found, [itemOf(rr, 'setType', `${T.SQUAT}#0`, 0), itemOf(rr, 'setType', `${T.SQUAT}#0`, 1)]);
+    assert.deepEqual(report.questions.map((x) => x.kind), ['set-type']);
+  });
+
+  test('Squat on two ramp sets: the first alone retyped to a working set is asked about (the second ramp set would follow a working set); the second alone is a warm-up count, adopted with no question', () => {
+    const plan = twoRampSquatPlan();
+    const first = edited(plan, 'B', (c) => { exOf(c, T.SQUAT).sets[0].type = 'normal'; });
+    assertOneQuestion(first.found, [itemOf(first.rr, 'setType', `${T.SQUAT}#0`, 0)]);
+    const second = edited(plan, 'B', (c) => { exOf(c, T.SQUAT).sets[1].type = 'normal'; });
+    itemOf(second.rr, 'setType', `${T.SQUAT}#0`, 1);
+    assert.deepEqual(second.report.questions, []);
+  });
+});
+
+describe('baseline: a routine without a baseline, re-baseline mode (the reconciliation design 5; DESIGN.md 5.3)', () => {
+  function noBaseline(edit) {
+    const C = currentOf(fixtureF(), 'A', LATER, edit);
+    const plan = fixtureF();
+    delete plan.runtime.pushed.A;
+    return { plan, report: run(plan, { changes: { A: C } }) };
+  }
+
+  test('one baseline question for the routine: "Use plan version" first, "Keep Hevy\'s version", "Not now"; header "Baseline"; nothing is classified auto', () => {
+    const { plan, report } = noBaseline((c) => { for (const s of exOf(c, T.BENCH).sets) s.weightKg = 82.5; });
+    const found = questionsOf(report, 'baseline');
+    assert.equal(found.length, 1);
+    const [q] = found;
+    assert.equal(q.header, 'Baseline');
+    assert.deepEqual(labelsOf(q), ['Use plan version', "Keep Hevy's version", 'Not now']);
+    assert.equal(recommendedLabel(q), 'Use plan version');
+    assertAskable(q);
+    assert.deepEqual(report.questions.map((x) => x.kind), ['baseline'], 'only the baseline question is raised for it');
+    assert.ok(routineReport(report, plan, 'A').items.every((i) => i.class !== 'auto'), 'nothing is automatic without a baseline');
+  });
+
+  test('Hevy\'s routine holds a set type the plan cannot hold: "Keep Hevy\'s version" is not offered', () => {
+    const { report } = noBaseline((c) => { exOf(c, T.BENCH).sets[2].type = 'failure'; });
+    const [q] = questionsOf(report, 'baseline');
+    assert.ok(q, 'a baseline question');
+    assert.deepEqual(labelsOf(q), ['Use plan version', 'Not now']);
+    assertAskable(q);
+  });
+
+  test('Hevy\'s routine keeps no managed exercise: "Keep Hevy\'s version" is not offered', () => {
+    const { report } = noBaseline((c) => { c.exercises = [{ templateId: T.RUNNING, trackKey: null, supersetId: null, restSeconds: 0, note: null, sets: [nset('normal', null, null, null, { durationSeconds: 1200, distanceMeters: 3000 })] }]; });
+    const [q] = questionsOf(report, 'baseline');
+    assert.ok(q, 'a baseline question');
+    assert.deepEqual(labelsOf(q), ['Use plan version', 'Not now']);
+  });
+});
+
+describe('every exercise of a routine removed in the editor (the reconciliation design 5, 7 item 21)', () => {
+  test('one removal question, askable, "Put them back" first and "Retire session" instead of "Keep them out"; routine-B is drifted, not deleted', () => {
+    const plan = fixtureF();
+    const report = run(plan, { changes: { B: currentOf(plan, 'B', '2026-11-26T09:00:00.000Z', (c) => { c.exercises = []; }) } });
+    const found = questionsOf(report, 'removal');
+    assert.equal(found.length, 1);
+    assert.deepEqual(labelsOf(found[0]), ['Put them back', 'Retire session']);
+    assert.equal(recommendedLabel(found[0]), 'Put them back');
+    assertAskable(found[0]);
+    assert.equal(routineReport(report, plan, 'B').state, 'drifted');
+    assert.equal(report.nothingNew, false);
   });
 });

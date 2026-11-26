@@ -1,17 +1,25 @@
 // Unit tests for the strength estimate of S4-06 (DESIGN.md 4.6; strength-and-starting-load.md 2.1 to 2.9, 2.14, 6
-// and test list items 1 to 9; REQUIREMENTS R-07-089 to R-07-099, R-07-016). Steps A to G are checked through the
-// exported helpers and through the `strength` block of startingLoads ([STR 4.2]). Every expected value comes from the
-// design's worked examples or from hand calculation with its formulas (node used as a calculator), never from running
-// the implementation.
+// and test list items 1 to 9; DECISIONS D-022; REQUIREMENTS R-07-089 to R-07-099, R-07-016). Steps A to G are checked
+// through the exported helpers and through the `strength` block of startingLoads ([STR 4.2]). Every expected value
+// comes from the design's worked examples or from hand calculation with its formulas (node used as a calculator),
+// never from running the implementation.
 //
 // Readings of points the design leaves open (each is listed in the package's design gaps):
 // - DESIGN.md 4.6 names four modules but not which one exports each function, so each export is looked up across all
 //   four.
-// - startingLoads takes the StartingLoadInput of [STR 4.1] as written: Hevy workouts in snake_case, `templates` and
-//   `database` keyed by template id, `profile.equipment` keyed by load class.
+// - startingLoads takes the StartingLoadInput of [STR 4.1] as written (Hevy workouts in snake_case, `templates` and
+//   `database` keyed by template id, `profile.equipment` keyed by load class) plus 4.6's `wholeHistory`, which these
+//   tests derive from the workouts they pass, since those workouts are the whole history, leaving out the workouts
+//   and sets the overrides skip ([STR 2.2] A2).
+// - The user's answers to the typo guard ([STR 2.6] E2, E22): sets in `excludeSets` are skipped before A5, so they
+//   neither make a training day nor train a movement pattern, while their workout stays a workout of any kind (only
+//   `excludeWorkoutIds` removes one). A kept set of one of two sessions in dispute settles the dispute: that session
+//   is then the level every window session is compared with, brought to the session's day by the plain gap curve.
 // - Numbers the design shows to 4 (or 2) decimals are compared within half a unit of that decimal, so an
 //   implementation may report them rounded or unrounded; loads, reps and statuses are compared exactly.
 // - Flags are collected from the result, its `strength` and its `start` block, since 4.2 does not fix where each goes.
+// - `strength.setAside` and `strength.possibleTypos` hold 4.6's set references; their order is not fixed, so they are
+//   compared sorted by workout, exercise and set.
 // - estimateStrength's Session, ctx and Estimate and the arguments of voteUnit and voteDumbbellConvention are not
 //   defined in section 4, so steps E to G and 2.15 are tested through startingLoads (and history-summary.test.mjs), and
 //   those three exports only for their presence.
@@ -69,6 +77,9 @@ function makeRules(overrides = {}) {
 const R = makeRules();
 const ROWS = readFixture('engine', 'strength-templates.json').rows;
 const AS_OF = '2026-11-21';
+const DAY_MS = 86_400_000;
+const dayOf = (text) => Math.floor(Date.parse(text.length === 10 ? `${text}T00:00:00Z` : text) / DAY_MS);
+const isoOf = (n) => new Date(n * DAY_MS).toISOString().slice(0, 10);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Input builders ([STR 4.1]). A set is written "80x8", "80x8@8" (RPE), "w40x10" (warm-up), "f55x9" (failure),
@@ -89,6 +100,9 @@ function parseSet(spec) {
   };
 }
 
+const blank = { type: 'normal', weight_kg: null, reps: null, rpe: null, duration_seconds: null, distance_meters: null };
+const hold = (seconds) => ({ ...blank, duration_seconds: seconds });
+const carry = (kg, metres) => ({ ...blank, weight_kg: kg, distance_meters: metres });
 const sets = (...specs) => specs.map((spec, index) => ({ index, ...(typeof spec === 'string' ? parseSet(spec) : spec) }));
 
 function workout(id, date, exercises, time = '18:00:00+00:00') {
@@ -105,9 +119,41 @@ function workout(id, date, exercises, time = '18:00:00+00:00') {
   };
 }
 
+// DESIGN.md 4.6's `wholeHistory` when the given workouts are the whole history: the latest workout of any kind on or
+// before asOf, and the last day each database movement pattern was trained ([STR 2.2] A5's "trained"), both without
+// the workouts and sets the overrides skip (A2).
+function wholeHistoryOf(workouts, database, asOf, overrides) {
+  const rowOf = new Map();
+  for (const [templateId, row] of Object.entries(database)) {
+    rowOf.set(templateId, row);
+    for (const alias of row.aliases ?? []) if (!rowOf.has(alias)) rowOf.set(alias, row);
+  }
+  const setKey = (workoutId, exerciseIndex, setIndex) => JSON.stringify([workoutId, exerciseIndex, setIndex]);
+  const skippedWorkouts = new Set(overrides.excludeWorkoutIds);
+  const skippedSets = new Set(overrides.excludeSets.map((r) => setKey(r.workoutId, r.exerciseIndex, r.setIndex)));
+  const asOfDay = dayOf(asOf);
+  let last = null;
+  const patterns = new Map();
+  for (const w of workouts) {
+    const d = dayOf(w.start_time);
+    if (d > asOfDay || skippedWorkouts.has(w.id)) continue;
+    last = last === null ? d : Math.max(last, d);
+    for (const x of w.exercises) {
+      const pattern = rowOf.get(x.exercise_template_id)?.movementPattern ?? null;
+      const trained = x.sets.some((s) => !skippedSets.has(setKey(w.id, x.index, s.index)) && s.type !== 'warmup'
+        && ((s.reps ?? 0) >= 1 || (s.duration_seconds ?? 0) > 0 || (s.distance_meters ?? 0) > 0));
+      if (pattern !== null && trained) patterns.set(pattern, Math.max(patterns.get(pattern) ?? d, d));
+    }
+  }
+  return {
+    lastWorkoutDate: last === null ? null : isoOf(last),
+    patternLastTrained: Object.fromEntries([...patterns.keys()].sort().map((p) => [p, isoOf(patterns.get(p))])),
+  };
+}
+
 function input({
   asOf = AS_OF, weightUnit = 'kg', profile = {}, bodyMeasurements = [], orderKnown = true, workouts = [], rows,
-  knownLifts = [], overrides = {}, prescriptions,
+  knownLifts = [], overrides = {}, prescriptions, wholeHistory,
 }) {
   const templates = {};
   const database = {};
@@ -115,6 +161,7 @@ function input({
     templates[ROWS[name].templateId] = structuredClone(ROWS[name].template);
     database[ROWS[name].templateId] = structuredClone(ROWS[name].database);
   }
+  const allOverrides = { excludeWorkoutIds: [], excludeSets: [], keepSets: [], ...overrides };
   return {
     asOf,
     account: { weightUnit },
@@ -128,14 +175,15 @@ function input({
     templates,
     database,
     knownLifts,
-    overrides: { excludeWorkoutIds: [], excludeSets: [], keepSets: [], ...overrides },
+    overrides: allOverrides,
     prescriptions,
+    wholeHistory: wholeHistory ?? wholeHistoryOf(workouts, database, asOf, allOverrides),
   };
 }
 
 function rx(key, name, start, end, rir = [1, 2], extra = {}) {
   return {
-    key, templateId: ROWS[name].templateId, sets: 3, repRange: { start, end },
+    key, templateId: ROWS[name].templateId, sets: 3, repRange: start === null ? null : { start, end },
     rir: rir === null ? null : { min: rir[0], max: rir[1] }, durationSeconds: null, distanceMeters: null, ...extra,
   };
 }
@@ -159,6 +207,20 @@ function nearList(actual, expected, what) {
   expected.forEach((v, i) => near(actual[i], v, D4, `${what}[${i}]`));
 }
 
+// DESIGN.md 4.6: a set the typo guard set aside or holds in dispute.
+const REF_KEYS = ['workoutId', 'exerciseIndex', 'setIndex', 'date', 'weightKg', 'reps'];
+const ref = (workoutId, setIndex, date, weightKg, reps, exerciseIndex = 0) => ({ workoutId, exerciseIndex, setIndex, date, weightKg, reps });
+const refOrder = (a, b) => (a.workoutId < b.workoutId ? -1 : a.workoutId > b.workoutId ? 1 : a.exerciseIndex - b.exerciseIndex || a.setIndex - b.setIndex);
+
+function assertRefs(actual, expected, what) {
+  assert.ok(Array.isArray(actual), `${what} is an array`);
+  assert.deepEqual(actual.map((r) => pick(r, REF_KEYS)).sort(refOrder), [...expected].sort(refOrder), what);
+}
+
+function assertFind(instruction, reps, rir) {
+  assert.deepEqual(pick(instruction, ['kind', 'reps', 'rir']), { kind: 'find_working_weight', reps, rir });
+}
+
 // [STR 6] E1: Bench Press (Barbell), no RPE, warm-ups logged as normal, an old session outside the window.
 const E1 = () => [
   workout('w-001', '2026-11-19', [['bench', sets('40x10', '60x5', '80x8', '80x7', '80x6')]]),
@@ -168,6 +230,30 @@ const E1 = () => [
 ];
 const BENCH_8_12 = () => [rx('A1', 'bench', 8, 12)];
 const e1Input = (extra = {}) => input({ workouts: E1(), rows: ['bench'], prescriptions: BENCH_8_12(), ...extra });
+
+// [STR 6] E9: extra-digit slips in two of three deadlift sessions.
+const E9 = () => [
+  workout('d-1', '2026-10-31', [['deadlift', sets('140x5', '140x5', '140x5')]]),
+  workout('d-2', '2026-11-07', [['deadlift', sets('245x5', '145x5', '145x5')]]),
+  workout('d-3', '2026-11-14', [['deadlift', sets('145x5', '545x5', '145x4')]]),
+];
+const e9Input = () => input({ workouts: E9(), rows: ['deadlift'], prescriptions: [rx('C1', 'deadlift', 3, 5, [2, 3])] });
+const E9_SLIPS = [ref('d-3', 1, '2026-11-14', 545, 5), ref('d-2', 0, '2026-11-07', 245, 5)];
+
+// [STR 6] E21: one return session after a six-week break.
+const E21 = () => [
+  workout('r-1', '2026-10-01', [['squat', sets('100x5', '100x5', '100x5')]]),
+  workout('r-2', '2026-10-04', [['squat', sets('100x5', '100x5', '100x5')]]),
+  workout('r-3', '2026-11-19', [['squat', sets('90x5', '90x5', '90x4')]]),
+];
+
+// [STR 6] E22: three July bench sessions, then a return session on 11-18 (121 kg is 121 lb logged as kilograms).
+const E22 = (top = '121') => [
+  workout('j-1', '2026-07-01', [['bench', sets('80x8', '80x8', '80x7')]]),
+  workout('j-2', '2026-07-04', [['bench', sets('80x8', '80x8', '80x7')]]),
+  workout('j-3', '2026-07-08', [['bench', sets('80x8', '80x8', '80x7')]]),
+  workout('k-1', '2026-11-18', [['bench', sets(`${top}x8`, `${top}x8`, `${top}x7`)]]),
+];
 
 // ---------------------------------------------------------------------------------------------------------------
 
@@ -340,7 +426,7 @@ describe('experienceForLoading: the more conservative of stated and history [STR
   });
 });
 
-describe('worked examples: the strength estimate [STR 6, E1 to E10]', () => {
+describe('worked examples: the strength estimate [STR 6, E1 to E10, E21, E22]', () => {
   test('E1: lower median of the last three sessions within 84 days, basis 77.5 x 8 with one rep held', () => {
     const r = only(e1Input());
     assert.equal(r.status, 'ok');
@@ -362,7 +448,8 @@ describe('worked examples: the strength estimate [STR 6, E1 to E10]', () => {
     assert.equal(s.gapDays, 2);
     near(s.gapDiscount, 0, 1e-12, 'gapDiscount');
     near(s.heaviestRecentKg, 80, 1e-9, 'heaviestRecentKg');
-    assert.deepEqual(s.setAside, []);
+    assertRefs(s.setAside, [], 'setAside');
+    assertRefs(s.possibleTypos, [], 'possibleTypos');
     assert.equal(flagsOf(r).size, 0, `no flags: ${[...flagsOf(r)]}`);
     assert.equal(r.start.confidence, 'high');
   });
@@ -389,19 +476,16 @@ describe('worked examples: the strength estimate [STR 6, E1 to E10]', () => {
     assert.equal(r.start.confidence, 'high');
   });
 
-  test('E9: an extra-digit slip in one set and one session; the 545 set is set aside, medium', () => {
-    const workouts = [
-      workout('d-1', '2026-10-31', [['deadlift', sets('140x5', '140x5', '140x5')]]),
-      workout('d-2', '2026-11-07', [['deadlift', sets('245x5', '145x5', '145x5')]]),
-      workout('d-3', '2026-11-14', [['deadlift', sets('145x5', '545x5', '145x4')]]),
-    ];
-    const r = only(input({ workouts, rows: ['deadlift'], prescriptions: [rx('C1', 'deadlift', 3, 5, [2, 3])] }));
-    nearList(r.strength.sessionScores, [169.1667, 285.8333, 168], 'sessionScores');
+  test('E9: both extra-digit slips are set aside at 1.6 x their sessions\' level: 169.1667, 174.0, 168.0; medium (D-022)', () => {
+    const r = only(e9Input());
+    nearList(r.strength.sessionScores, [169.1667, 174, 168], 'sessionScores');
     near(r.strength.e1rmKg, 169.1667, D4, 'e1rmKg');
     assert.deepEqual(pick(r.strength.basisSet, ['workoutId', 'weightKg', 'reps', 'rir', 'rirSource']), { workoutId: 'd-3', weightKg: 145, reps: 5, rir: 0, rirSource: 'reps_fell' });
-    assert.equal(r.strength.setAside.length, 1);
+    assertRefs(r.strength.setAside, E9_SLIPS, 'setAside: the 545 and 245 sets');
+    assertRefs(r.strength.possibleTypos, [], 'possibleTypos');
     assert.ok(flagsOf(r).has('possible_typo'));
-    near(r.strength.heaviestRecentKg, 245, 1e-9, 'heaviestRecentKg (the 245 set stays under its limit)');
+    near(r.strength.heaviestRecentKg, 145, 1e-9, 'heaviestRecentKg (the cap 159.5 does not bind)');
+    assert.ok(!flagsOf(r).has('jump_cap'));
     assert.equal(r.start.confidence, 'medium');
     assert.equal(r.start.weightKg, 132.5);
   });
@@ -417,7 +501,7 @@ describe('worked examples: the strength estimate [STR 6, E1 to E10]', () => {
     nearList(r.strength.sessionScores, [116.6667, 116.6667, 113.75], 'sessionScores');
     near(r.strength.e1rmKg, 116.6667, D4, 'e1rmKg');
     assert.equal(r.strength.basisSet.workoutId, 'q-1');
-    assert.deepEqual(r.strength.setAside, []);
+    assertRefs(r.strength.setAside, [], 'setAside');
     assert.ok(!flagsOf(r).has('possible_typo'));
     assert.equal(r.start.confidence, 'medium');
     assert.equal(r.start.weightKg, 87.5);
@@ -429,7 +513,7 @@ describe('worked examples: the strength estimate [STR 6, E1 to E10]', () => {
     const r = only(input({ workouts, rows: ['ohp'], prescriptions: [rx('D1', 'ohp', 6, 10)] }));
     near(r.strength.e1rmKg, 61.6667, D4, 'e1rmKg');
     assert.deepEqual(pick(r.strength.basisSet, ['reps', 'weightKg', 'rir', 'rirSource']), { reps: 6, weightKg: 50, rir: 1, rirSource: 'reps_held' });
-    assert.equal(r.strength.setAside.length, 1);
+    assertRefs(r.strength.setAside, [ref('o-1', 2, '2026-11-16', 500, 6)], 'setAside');
     assert.ok(flagsOf(r).has('possible_typo'));
     assert.equal(r.strength.sessionsUsed, 1);
     assert.equal(r.start.confidence, 'low');
@@ -447,6 +531,54 @@ describe('worked examples: the strength estimate [STR 6, E1 to E10]', () => {
     near(r.strength.e1rmKg, 100, D4, 'e1rmKg');
     assert.deepEqual(pick(r.strength.basisSet, ['workoutId', 'reps', 'rirSource']), { workoutId: 't-2', reps: 20, rirSource: 'reps_fell' });
     assert.equal(r.start.confidence, 'medium');
+  });
+
+  test('E21: one return session after a 46-day break: the window ends at the break, 108.0, medium (persona 5)', () => {
+    const r = only(input({ workouts: E21(), rows: ['squat'], prescriptions: [rx('A0', 'squat', 6, 10)] }));
+    assert.equal(r.status, 'ok');
+    nearList(r.strength.sessionScores, [108], 'sessionScores');
+    assert.equal(r.strength.sessionsUsed, 1);
+    near(r.strength.e1rmAtLastSessionKg, 108, D4, 'e1rmAtLastSessionKg');
+    near(r.strength.e1rmKg, 108, D4, 'e1rmKg');
+    assert.deepEqual(pick(r.strength.basisSet, ['workoutId', 'date', 'weightKg', 'reps', 'rir', 'rirSource']), {
+      workoutId: 'r-3', date: '2026-11-19', weightKg: 90, reps: 5, rir: 1, rirSource: 'reps_held',
+    });
+    assert.equal(r.strength.lastTrained, '2026-11-19');
+    assert.equal(r.strength.gapDays, 2);
+    near(r.strength.gapDiscount, 0, 1e-12, 'gapDiscount');
+    near(r.strength.heaviestRecentKg, 90, 1e-9, 'heaviestRecentKg');
+    assertRefs(r.strength.setAside, [], 'setAside: 10-04 and 10-01 brought forward (111.4286, 110.4) give limits 176.64 and 55.2');
+    assert.ok(!flagsOf(r).has('possible_typo'));
+    assert.equal(r.start.confidence, 'medium');
+  });
+
+  test('E22: pounds logged as kilograms on the return session are set aside against the July sessions brought forward: no_history', () => {
+    const r = only(input({ workouts: E22(), rows: ['bench'], prescriptions: BENCH_8_12() }));
+    assert.equal(r.status, 'no_history');
+    const flags = flagsOf(r);
+    assert.ok(flags.has('all_sets_set_aside'), `flags ${[...flags]}`);
+    assert.ok(flags.has('possible_typo'), `flags ${[...flags]}`);
+    assertRefs(r.strength.setAside, [ref('k-1', 0, '2026-11-18', 121, 8), ref('k-1', 1, '2026-11-18', 121, 8), ref('k-1', 2, '2026-11-18', 121, 7)], 'setAside');
+    assertRefs(r.strength.possibleTypos, [], 'possibleTypos');
+    assert.deepEqual(pick(r.strength, ['kind', 'source', 'lastTrained', 'gapDays']), { kind: 'load', source: null, lastTrained: '2026-11-18', gapDays: 3 });
+    assert.equal(r.start.weightKg, null);
+    assert.equal(r.start.confidence, null);
+    assertFind(r.start.noteInstruction, 10, 2);
+    const text = JSON.stringify(r);
+    for (const id of ['j-1', 'j-2', 'j-3']) assert.ok(!text.includes(id), `${id} appears in the result`);
+  });
+
+  test('E22 logged correctly (55 kg): the July level 86.9143 sets nothing aside; 71.5, medium', () => {
+    const r = only(input({ workouts: E22('55'), rows: ['bench'], prescriptions: BENCH_8_12() }));
+    assert.equal(r.status, 'ok');
+    near(r.strength.e1rmKg, 71.5, D4, 'e1rmKg');
+    assert.equal(r.strength.sessionsUsed, 1);
+    assert.equal(r.strength.basisSet.workoutId, 'k-1');
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assert.ok(!flagsOf(r).has('possible_typo'));
+    assert.equal(r.start.confidence, 'medium');
+    assert.equal(r.start.weightKg, 50);
+    assert.equal(r.start.expectedReps, 10);
   });
 });
 
@@ -500,6 +632,7 @@ describe('step A: sessions and working sets [STR 2.2; test list item 3]', () => 
       assert.equal(r.status, 'no_history', specs.join(','));
       assert.ok(flagsOf(r).has('no_usable_weights'), specs.join(','));
       assert.equal(r.start?.weightKg ?? null, null);
+      assert.deepEqual(pick(r.strength, ['kind', 'source', 'lastTrained', 'gapDays']), { kind: 'load', source: null, lastTrained: '2026-11-19', gapDays: 2 }, `${specs.join(',')}: A5 counts an unusable set as trained`);
     }
     const kept = only(input({ workouts: [workout('n-2', '2026-11-19', [['bench', sets('1000x1', '-x8')]])], rows: ['bench'], prescriptions: BENCH_8_12() }));
     assert.equal(kept.status, 'ok', '1,000 kg is the last plausible load');
@@ -527,7 +660,7 @@ describe('step A: sessions and working sets [STR 2.2; test list item 3]', () => 
     const workouts = [workout('o-1', '2026-11-16', [['ohp', sets('50x6', '50x6', '500x6')]])];
     const r = only(input({ workouts, rows: ['ohp'], prescriptions: [rx('D1', 'ohp', 6, 10)], overrides: { excludeSets: [{ workoutId: 'o-1', exerciseIndex: 0, setIndex: 2 }] } }));
     near(r.strength.e1rmKg, 61.6667, D4, 'e1rmKg');
-    assert.deepEqual(r.strength.setAside, []);
+    assertRefs(r.strength.setAside, [], 'setAside');
     assert.ok(!flagsOf(r).has('possible_typo'));
     assert.equal(r.start.confidence, 'low', 'one session and no effort evidence');
   });
@@ -601,17 +734,35 @@ describe('step D: the best set of a session [STR 2.5; test list item 4]', () => 
   });
 });
 
-describe('step E: window and recency [STR 2.6; test list item 5; R-07-089, R-07-091]', () => {
-  const day = (offset) => {
-    const d = new Date(Date.parse('2026-11-19T00:00:00Z') - offset * 86_400_000);
-    return d.toISOString().slice(0, 10);
-  };
+describe('step E1: the window [STR 2.6; test list item 5; D-022; R-07-089, R-07-091]', () => {
+  const day = (offset) => isoOf(dayOf('2026-11-19') - offset);
   const same = (ids) => ids.map(([id, offset]) => workout(id, day(offset), [['bench', sets('80x8', '80x8', '80x7')]]));
+  const used = (ids, rules = R) => only(input({ workouts: same(ids), rows: ['bench'], prescriptions: BENCH_8_12() }), rules).strength.sessionsUsed;
 
-  test('the window is 84 days from the newest session, inclusive, at most three sessions', () => {
-    assert.equal(only(input({ workouts: same([['a', 0], ['b', 84]]), rows: ['bench'], prescriptions: BENCH_8_12() })).strength.sessionsUsed, 2);
-    assert.equal(only(input({ workouts: same([['a', 0], ['b', 85]]), rows: ['bench'], prescriptions: BENCH_8_12() })).strength.sessionsUsed, 1);
-    assert.equal(only(input({ workouts: same([['a', 0], ['b', 20], ['c', 40], ['d', 60]]), rows: ['bench'], prescriptions: BENCH_8_12() })).strength.sessionsUsed, 3);
+  test('the window ends at the first gap of more than gapKnots[0][0] days: a 21-day gap keeps both sides, a 22-day gap does not', () => {
+    assert.equal(used([['a', 0], ['b', 21]]), 2);
+    assert.equal(used([['a', 0], ['b', 22]]), 1);
+  });
+
+  test('the break is a gap between consecutive sessions: sessions 20 days apart stay together, at most three', () => {
+    assert.equal(used([['a', 0], ['b', 20], ['c', 40], ['d', 60]]), 3);
+  });
+
+  test('sessions before the first break never count, however close together they are', () => {
+    assert.equal(used([['a', 0], ['b', 25], ['c', 27], ['d', 30]]), 1);
+  });
+
+  test('the break follows the first knot: with it at 30 days a 25-day gap keeps both sides', () => {
+    const rules = makeRules({ 'startingLoad.gapKnots': [[30, 0], [56, 0.1], [182, 0.2], [365, 0.3]] });
+    assert.equal(used([['a', 0], ['b', 25]], rules), 2);
+  });
+
+  test('window.days bounds the window from the newest session, inclusive; window.sessions caps it', () => {
+    const month = makeRules({ 'startingLoad.window': { days: 30, sessions: 3 } });
+    assert.equal(used([['a', 0], ['b', 15], ['c', 30]], month), 3);
+    assert.equal(used([['a', 0], ['b', 15], ['c', 31]], month), 2);
+    const two = makeRules({ 'startingLoad.window': { days: 84, sessions: 2 } });
+    assert.equal(used([['a', 0], ['b', 7], ['c', 14]], two), 2);
   });
 
   test('a session outside the window does not drive the estimate (E1 with and without 07-01)', () => {
@@ -624,6 +775,12 @@ describe('step E: window and recency [STR 2.6; test list item 5; R-07-089, R-07-
     const workouts = E1();
     workouts[3] = workout('w-004', '2026-11-17', [['bench', sets('90x8', '90x8', '90x8')]]);
     near(only(e1Input({ workouts })).strength.e1rmKg, 101.3333, D4, '90 x 8 on 11-17');
+  });
+
+  test('E21 against the old reading: the pre-break median (120.0) is not used, so 90 x 5 x 3 stays above the load', () => {
+    const r = only(input({ workouts: E21(), rows: ['squat'], prescriptions: [rx('A0', 'squat', 6, 10)] }));
+    near(r.strength.e1rmKg, 108, D4, 'e1rmKg');
+    assert.ok(r.start.weightKg < 90, `${r.start.weightKg} kg`);
   });
 
   test('two workouts on one UTC day are separate sessions, the later start first', () => {
@@ -644,41 +801,360 @@ describe('step E: window and recency [STR 2.6; test list item 5; R-07-089, R-07-
   });
 });
 
-describe('step E2: the typo guard [STR 2.6; test list item 6; R-07-097, R-07-098]', () => {
+describe('step E2: the typo guard [STR 2.6; test list item 6; D-022; R-07-097, R-07-098]', () => {
+  const good = (id, date) => workout(id, date, [['bench', sets('80x8', '80x8', '80x7')]]);
+  const GOOD = () => [good('g-1', '2026-11-15'), good('g-2', '2026-11-12'), good('g-3', '2026-11-08')];
+
   test('keepSets exempts a set the user confirmed (E9c with the 500 set kept)', () => {
     const workouts = [workout('o-1', '2026-11-16', [['ohp', sets('50x6', '50x6', '500x6')]])];
     const r = only(input({ workouts, rows: ['ohp'], prescriptions: [rx('D1', 'ohp', 6, 10)], overrides: { keepSets: [{ workoutId: 'o-1', exerciseIndex: 0, setIndex: 2 }] } }));
     near(r.strength.e1rmKg, 600, D4, 'e1rmKg');
-    assert.deepEqual(r.strength.setAside, []);
+    assertRefs(r.strength.setAside, [], 'setAside');
     assert.equal(r.start.weightKg, 450);
   });
 
+  test('the upward limit on loads is unitSlipRatio, not typoRatio: at 2 the 245 slip of E9 passes; typoRatio 3 changes nothing', () => {
+    const at2 = only(e9Input(), makeRules({ 'startingLoad.unitSlipRatio': 2 }));
+    nearList(at2.strength.sessionScores, [169.1667, 285.8333, 168], 'unitSlipRatio 2: sessionScores');
+    assertRefs(at2.strength.setAside, [E9_SLIPS[0]], 'unitSlipRatio 2: only the 545 set');
+    near(at2.strength.heaviestRecentKg, 245, 1e-9, 'unitSlipRatio 2: heaviestRecentKg');
+    near(at2.strength.e1rmKg, 169.1667, D4, 'unitSlipRatio 2: the median outvotes the slip');
+    const typo3 = only(e9Input(), makeRules({ 'startingLoad.typoRatio': 3 }));
+    nearList(typo3.strength.sessionScores, [169.1667, 174, 168], 'typoRatio 3: sessionScores');
+    assertRefs(typo3.strength.setAside, E9_SLIPS, 'typoRatio 3: setAside');
+  });
+
   test('a downward slip (8 kg for 80) is outvoted and set aside: the same estimate as without it', () => {
-    const good = (id, date) => workout(id, date, [['bench', sets('80x8', '80x8', '80x7')]]);
-    const history = [good('g-1', '2026-11-15'), good('g-2', '2026-11-12'), good('g-3', '2026-11-08')];
     const slip = workout('slip', '2026-11-19', [['bench', sets('8x8', '8x8', '8x7')]]);
-    const clean = only(input({ workouts: history, rows: ['bench'], prescriptions: BENCH_8_12() }));
-    const slipped = only(input({ workouts: [slip, ...history], rows: ['bench'], prescriptions: BENCH_8_12() }));
+    const clean = only(input({ workouts: GOOD(), rows: ['bench'], prescriptions: BENCH_8_12() }));
+    const slipped = only(input({ workouts: [slip, ...GOOD()], rows: ['bench'], prescriptions: BENCH_8_12() }));
     near(clean.strength.e1rmKg, 104, D4, 'without the slip');
     near(slipped.strength.e1rmKg, 104, D4, 'with the slip');
     assert.equal(slipped.start.weightKg, clean.start.weightKg);
     assert.equal(slipped.start.weightKg, 72.5);
     assert.ok(flagsOf(slipped).has('possible_typo'));
+    assertRefs(slipped.strength.setAside, [ref('slip', 0, '2026-11-19', 8, 8), ref('slip', 1, '2026-11-19', 8, 8), ref('slip', 2, '2026-11-19', 8, 7)], 'setAside');
     assert.equal(slipped.strength.sessionsUsed, 2);
     assert.equal(slipped.start.confidence, 'medium');
   });
 
-  test('two sessions ten times apart: neither is set aside, the lower makes the estimate, confidence low', () => {
+  test('the downward test keeps typoRatio (2): a 45 kg session among 80 kg sessions (0.56 times) is kept', () => {
+    const light = workout('light', '2026-11-19', [['bench', sets('45x8', '45x8', '45x7')]]);
+    const r = only(input({ workouts: [light, ...GOOD()], rows: ['bench'], prescriptions: BENCH_8_12() }));
+    nearList(r.strength.sessionScores, [58.5, 104, 104], 'sessionScores');
+    assert.equal(r.strength.sessionsUsed, 3);
+    near(r.strength.e1rmKg, 104, D4, 'e1rmKg');
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assert.ok(!flagsOf(r).has('possible_typo'));
+    assert.equal(r.start.confidence, 'high');
+  });
+
+  test('two sessions ten times apart: neither is set aside, the lower makes the estimate, both best sets are disputed, low', () => {
     const workouts = [
       workout('p-1', '2026-11-19', [['bench', sets('80x8', '80x8', '80x7')]]),
       workout('p-2', '2026-11-15', [['bench', sets('8x8', '8x8', '8x7')]]),
     ];
     const r = only(input({ workouts, rows: ['bench'], prescriptions: BENCH_8_12() }));
     near(r.strength.e1rmKg, 10.4, D4, 'e1rmKg');
-    assert.deepEqual(r.strength.setAside, []);
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assertRefs(r.strength.possibleTypos, [ref('p-1', 0, '2026-11-19', 80, 8), ref('p-2', 0, '2026-11-15', 8, 8)], 'possibleTypos');
     assert.ok(flagsOf(r).has('possible_typo'));
     assert.equal(r.start.confidence, 'low');
     assert.equal(r.start.weightKg, null);
+  });
+
+  test('two sessions 1.67 times apart are in dispute on loads at unitSlipRatio 1.6, and agree at 2; the load is the same', () => {
+    const workouts = [
+      workout('q-1', '2026-11-19', [['bench', sets('100x8', '100x8', '100x7')]]),
+      workout('q-2', '2026-11-15', [['bench', sets('60x8', '60x8', '60x7')]]),
+    ];
+    const disputed = only(input({ workouts, rows: ['bench'], prescriptions: BENCH_8_12() }));
+    near(disputed.strength.e1rmKg, 78, D4, 'disputed: e1rmKg');
+    assertRefs(disputed.strength.setAside, [], 'disputed: setAside');
+    assertRefs(disputed.strength.possibleTypos, [ref('q-1', 0, '2026-11-19', 100, 8), ref('q-2', 0, '2026-11-15', 60, 8)], 'disputed: possibleTypos');
+    assert.ok(flagsOf(disputed).has('possible_typo'));
+    assert.equal(disputed.start.confidence, 'low');
+    assert.equal(disputed.start.weightKg, 55);
+    const agreed = only(input({ workouts, rows: ['bench'], prescriptions: BENCH_8_12() }), makeRules({ 'startingLoad.unitSlipRatio': 2 }));
+    near(agreed.strength.e1rmKg, 78, D4, 'agreed: e1rmKg');
+    assertRefs(agreed.strength.possibleTypos, [], 'agreed: possibleTypos');
+    assert.ok(!flagsOf(agreed).has('possible_typo'));
+    assert.equal(agreed.start.confidence, 'high');
+    assert.equal(agreed.start.weightKg, 55);
+  });
+
+  test('a dispute across a break: the lower of the two, the older brought forward to 87.2444, low, both listed (DESIGN 16.4 #20)', () => {
+    const workouts = [
+      workout('j-3', '2026-07-08', [['bench', sets('80x8', '80x8', '80x7')]]),
+      workout('k-1', '2026-11-18', [['bench', sets('121x8', '121x8', '121x7')]]),
+    ];
+    const r = only(input({ workouts, rows: ['bench'], prescriptions: BENCH_8_12() }));
+    assert.equal(r.status, 'ok');
+    near(r.strength.e1rmAtLastSessionKg, 87.2444, D4, 'e1rmAtLastSessionKg (104 x (1 - 0.1611))');
+    near(r.strength.e1rmKg, 87.2444, D4, 'e1rmKg (3 days since 11-18)');
+    assert.equal(r.strength.basisSet.workoutId, 'j-3');
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assertRefs(r.strength.possibleTypos, [ref('k-1', 0, '2026-11-18', 121, 8), ref('j-3', 0, '2026-07-08', 80, 8)], 'possibleTypos');
+    assert.ok(flagsOf(r).has('possible_typo'));
+    assert.equal(r.start.confidence, 'low');
+    assert.equal(r.start.weightKg, 60);
+    assert.equal(r.start.expectedReps, 11);
+  });
+
+  test('E22 with the pattern trained in the last 21 days: the bring-forward uses the plain gap curve, so all three sets stay aside', () => {
+    const workouts = [...E22(), workout('db-1', '2026-11-15', [['dbBench', sets('30x10', '30x10', '30x9')]])];
+    const r = only(input({ workouts, rows: ['bench', 'dbBench'], prescriptions: BENCH_8_12() }));
+    assert.equal(r.status, 'no_history', 'with the pattern factor the limit would be 152.73 and keep 121 x 7');
+    assert.ok(flagsOf(r).has('all_sets_set_aside'));
+    assert.equal(r.strength.setAside.length, 3);
+  });
+
+  test('a genuine return session at 98 kg stays for an older adult: the bring-forward has no age factor (limit 139.06, not 125.39)', () => {
+    const r = only(input({ workouts: E22('98'), rows: ['bench'], profile: { olderAdult: true }, prescriptions: BENCH_8_12() }));
+    assert.equal(r.status, 'ok');
+    assertRefs(r.strength.setAside, [], 'setAside');
+    near(r.strength.e1rmAtLastSessionKg, 127.4, D4, 'e1rmAtLastSessionKg (98 x 8 with one rep held)');
+    assert.equal(r.strength.sessionsUsed, 1);
+  });
+
+  test("a lone session's within-session test keeps typoRatio (2): a top set 1.65 times the next is kept", () => {
+    const workouts = [workout('o-2', '2026-11-16', [['ohp', sets('50x6', '50x6', '85x6')]])];
+    const r = only(input({ workouts, rows: ['ohp'], prescriptions: [rx('D1', 'ohp', 6, 10)] }));
+    near(r.strength.e1rmKg, 102, D4, 'e1rmKg');
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assert.ok(!flagsOf(r).has('possible_typo'));
+  });
+
+  test('capacities keep the 2 x upward limit: a 36-rep set against capacities of 20 is kept', () => {
+    const workouts = [
+      workout('c-1', '2026-11-19', [['pushUp', sets('-x36', '-x20')]]),
+      workout('c-2', '2026-11-16', [['pushUp', sets('-x20', '-x19')]]),
+      workout('c-3', '2026-11-12', [['pushUp', sets('-x20', '-x18')]]),
+    ];
+    const r = only(input({ workouts, rows: ['pushUp'], prescriptions: [rx('U1', 'pushUp', 8, 12)] }));
+    assert.equal(r.strength.kind, 'capacity');
+    near(r.strength.repCapacity, 20, D4, 'repCapacity');
+    assertRefs(r.strength.setAside, [], 'setAside (1.6 x 20 = 32 would have set it aside)');
+    assert.ok(!flagsOf(r).has('possible_typo'));
+    assert.equal(r.start.confidence, 'high');
+  });
+
+  test('capacities are brought forward in load terms, (30 + c)(1 - g) - 30: after 133 days a 26-rep set against July capacities of 20 is set aside', () => {
+    const july = ['2026-07-01', '2026-07-04', '2026-07-08'].map((d, i) => workout(`pj-${i + 1}`, d, [['pushUp', sets('-x20', '-x18')]]));
+    const r = only(input({ workouts: [...july, workout('pk-1', '2026-11-18', [['pushUp', sets('-x26', '-x20')]])], rows: ['pushUp'], prescriptions: [rx('U1', 'pushUp', 8, 12)] }));
+    assertRefs(r.strength.setAside, [ref('pk-1', 0, '2026-11-18', null, 26)], 'setAside: the July level 11.7857 gives the limit 23.5714 (c x (1 - g) would give 33.43)');
+    assert.ok(flagsOf(r).has('possible_typo'));
+    near(r.strength.repCapacity, 20, D4, 'repCapacity');
+    assert.equal(r.strength.sessionsUsed, 1);
+    assert.equal(r.start.confidence, 'low', 'one session, no effort evidence left, a set aside');
+  });
+
+  test('holds keep the 2 x upward limit: a 110 s hold against 60 s holds is kept', () => {
+    const workouts = [
+      workout('h-1', '2026-11-19', [['plank', sets(hold(110), hold(60))]]),
+      workout('h-2', '2026-11-16', [['plank', sets(hold(60), hold(55))]]),
+      workout('h-3', '2026-11-12', [['plank', sets(hold(60), hold(50))]]),
+    ];
+    const r = only(input({ workouts, rows: ['plank'], prescriptions: [rx('K1', 'plank', null, null, null, { durationSeconds: 60 })] }));
+    assert.equal(r.strength.kind, 'hold');
+    near(r.strength.holdSeconds, 60, D4, 'holdSeconds');
+    assertRefs(r.strength.setAside, [], 'setAside (1.6 x 60 = 96 would have set it aside)');
+    assert.ok(!flagsOf(r).has('possible_typo'));
+    assert.equal(r.start.confidence, 'medium', 'holds have no effort evidence');
+    assert.equal(r.start.durationSeconds, 45);
+  });
+
+  test('carries are load scores (unitSlipRatio 1.6): a 50 kg carry against 30 kg carries is set aside', () => {
+    const workouts = [
+      workout('f-1', '2026-11-16', [['farmersWalk', sets(carry(50, 40), carry(30, 40))]]),
+      workout('f-2', '2026-11-09', [['farmersWalk', sets(carry(30, 40), carry(30, 40))]]),
+      workout('f-3', '2026-11-02', [['farmersWalk', sets(carry(30, 40), carry(30, 40))]]),
+    ];
+    const r = only(input({ workouts, rows: ['farmersWalk'], prescriptions: [rx('F1', 'farmersWalk', null, null, null, { distanceMeters: 40 })] }));
+    assert.equal(r.strength.kind, 'carry');
+    near(r.strength.carryKg, 30, D4, 'carryKg');
+    assertRefs(r.strength.setAside, [ref('f-1', 0, '2026-11-16', 50, null)], 'setAside (2 x 30 = 60 would have kept it)');
+    assert.ok(flagsOf(r).has('possible_typo'));
+    assert.equal(r.start.confidence, 'low', 'no effort evidence and a set aside');
+    assert.equal(r.start.weightKg, 27.5);
+  });
+});
+
+describe("the user's answers to the typo guard: keepSets and excludeSets [STR 2.2 A2, 2.6 E2, 6 E22; DESIGN 4.6; test list item 6]", () => {
+  const bench = (workouts, overrides) => only(input({ workouts, rows: ['bench'], prescriptions: BENCH_8_12(), overrides }));
+  const setRefs = (workoutId, count) => Array.from({ length: count }, (_, setIndex) => ({ workoutId, exerciseIndex: 0, setIndex }));
+  const K1_SETS = [ref('k-1', 0, '2026-11-18', 121, 8), ref('k-1', 1, '2026-11-18', 121, 8), ref('k-1', 2, '2026-11-18', 121, 7)];
+  // E22's last July session and its return session: 104 brought to 11-18 over 133 days is 87.2444, and 157.3 is more
+  // than 1.6 times that, so the two are in dispute (DESIGN 16.4 #20).
+  const CROSS_BREAK = () => E22().slice(2);
+
+  test('E22 answered "real": keepSets on the three 11-18 sets keeps them above the upward limit: 157.3, medium, 110 kg', () => {
+    const r = bench(E22(), { keepSets: setRefs('k-1', 3) });
+    assert.equal(r.status, 'ok');
+    near(r.strength.e1rmAtLastSessionKg, 157.3, D4, 'e1rmAtLastSessionKg (121 x 8 with one rep held)');
+    near(r.strength.e1rmKg, 157.3, D4, 'e1rmKg (3 days since 11-18: no discount)');
+    nearList(r.strength.sessionScores, [157.3], 'sessionScores');
+    assert.deepEqual(pick(r.strength.basisSet, ['workoutId', 'weightKg', 'reps', 'rir', 'rirSource']), { workoutId: 'k-1', weightKg: 121, reps: 8, rir: 1, rirSource: 'reps_held' });
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assertRefs(r.strength.possibleTypos, [], 'possibleTypos');
+    assert.ok(!flagsOf(r).has('possible_typo'));
+    near(r.strength.heaviestRecentKg, 121, 1e-9, 'heaviestRecentKg');
+    assert.equal(r.start.confidence, 'medium', 'one session; the second set\'s falling reps are effort evidence');
+    near(r.start.targetDisplay, 112.07625, D4, 'targetDisplay (117.975 x 0.95; the cap 133.1 does not bind)');
+    assert.ok(!flagsOf(r).has('jump_cap'));
+    assert.equal(r.start.weightKg, 110);
+    assert.equal(r.start.expectedReps, 10);
+    assert.equal(r.start.noteInstruction?.kind, 'calibrate');
+  });
+
+  test('E22 with only the first 11-18 set kept: the other two stay aside (153.2667 and 149.2333 above 139.0629): 157.3, low, 110 kg', () => {
+    const r = bench(E22(), { keepSets: setRefs('k-1', 1) });
+    assert.equal(r.status, 'ok');
+    near(r.strength.e1rmKg, 157.3, D4, 'e1rmKg');
+    assert.equal(r.strength.sessionsUsed, 1);
+    assertRefs(r.strength.setAside, K1_SETS.slice(1), 'setAside');
+    assert.ok(flagsOf(r).has('possible_typo'));
+    assert.equal(r.start.confidence, 'low', 'one session, a set aside, no effort evidence among the sets left');
+    assert.equal(r.start.weightKg, 110);
+  });
+
+  test('E22 answered "wrong": excludeSets on the three 11-18 sets leaves the July sessions, discounted for the 136 days since 07-08: 86.9968, medium, 60 kg', () => {
+    const r = bench(E22(), { excludeSets: setRefs('k-1', 3) });
+    assert.equal(r.status, 'ok');
+    nearList(r.strength.sessionScores, [104, 104, 104], 'sessionScores');
+    near(r.strength.e1rmAtLastSessionKg, 104, D4, 'e1rmAtLastSessionKg');
+    assert.equal(r.strength.basisSet.workoutId, 'j-3');
+    assert.equal(r.strength.lastTrained, '2026-07-08', 'sets the user called wrong make no training day');
+    assert.equal(r.strength.gapDays, 136);
+    near(r.strength.gapDiscount, 0.163492, D4, 'gapDiscount (0.1 + 0.1 x 80 / 126, not halved: the excluded sets train no pattern)');
+    near(r.strength.e1rmKg, 86.9968, D4, 'e1rmKg');
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assertRefs(r.strength.possibleTypos, [], 'possibleTypos');
+    assert.ok(!flagsOf(r).has('possible_typo'));
+    assert.equal(r.start.confidence, 'medium', 'a gap of 22 to 182 days');
+    assert.equal(r.start.margins.find((m) => m.kind === 'calibration')?.pct, 5, 'the 11-18 workout is still a workout: not returning');
+    assert.equal(r.start.weightKg, 60);
+    assert.equal(r.start.expectedReps, 11);
+    assert.ok(!JSON.stringify(r).includes('k-1'), 'the excluded sets do not appear in the result');
+  });
+
+  test('the downward test spares a session holding a kept set: a 35 kg session (45.5, below 104 / 2) among 80 kg sessions stays with one set kept: 104, high', () => {
+    const workouts = [
+      workout('light', '2026-11-19', [['bench', sets('35x8', '35x8', '35x7')]]),
+      ...[['g-1', '2026-11-15'], ['g-2', '2026-11-12'], ['g-3', '2026-11-08']].map(([id, d]) => workout(id, d, [['bench', sets('80x8', '80x8', '80x7')]])),
+    ];
+    const unanswered = bench(workouts, {});
+    assertRefs(unanswered.strength.setAside, [ref('light', 0, '2026-11-19', 35, 8), ref('light', 1, '2026-11-19', 35, 8), ref('light', 2, '2026-11-19', 35, 7)], 'unanswered: setAside');
+    assert.equal(unanswered.strength.sessionsUsed, 2);
+    assert.equal(unanswered.start.confidence, 'medium');
+    const kept = bench(workouts, { keepSets: [{ workoutId: 'light', exerciseIndex: 0, setIndex: 2 }] });
+    nearList(kept.strength.sessionScores, [45.5, 104, 104], 'sessionScores: the whole session stays, its best set 35 x 8 with one rep held');
+    assert.equal(kept.strength.sessionsUsed, 3);
+    near(kept.strength.e1rmKg, 104, D4, 'e1rmKg (the lower median)');
+    assert.equal(kept.strength.basisSet.workoutId, 'g-1');
+    assertRefs(kept.strength.setAside, [], 'setAside');
+    assert.ok(!flagsOf(kept).has('possible_typo'));
+    assert.equal(kept.start.confidence, 'high');
+    assert.equal(kept.start.weightKg, 72.5);
+    assert.equal(kept.start.expectedReps, 11);
+    assert.equal(kept.start.noteInstruction, null);
+  });
+
+  test('a dispute across a break settled for July (keepSets on 07-08): the 11-18 sets lie above 1.6 x 87.2444 = 139.5911 (not 1.6 x 104 = 166.4): no_history', () => {
+    const r = bench(CROSS_BREAK(), { keepSets: setRefs('j-3', 1) });
+    assert.equal(r.status, 'no_history');
+    const flags = flagsOf(r);
+    assert.ok(flags.has('all_sets_set_aside'), `flags ${[...flags]}`);
+    assert.ok(flags.has('possible_typo'), `flags ${[...flags]}`);
+    assertRefs(r.strength.setAside, K1_SETS, 'setAside');
+    assertRefs(r.strength.possibleTypos, [], 'possibleTypos: the dispute is settled');
+    assert.equal(r.start.weightKg, null);
+    assert.equal(r.start.confidence, null);
+    assertFind(r.start.noteInstruction, 10, 2);
+    assert.ok(!JSON.stringify(r).includes('j-3'), 'the kept July set does not appear in the result');
+  });
+
+  test('a dispute across a break settled for 11-18 (keepSets on its listed set): the session is its own level, so all its sets stay: 157.3, medium, 110 kg', () => {
+    const r = bench(CROSS_BREAK(), { keepSets: setRefs('k-1', 1) });
+    assert.equal(r.status, 'ok');
+    near(r.strength.e1rmKg, 157.3, D4, 'e1rmKg');
+    nearList(r.strength.sessionScores, [157.3], 'sessionScores');
+    assert.equal(r.strength.basisSet.workoutId, 'k-1');
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assertRefs(r.strength.possibleTypos, [], 'possibleTypos');
+    assert.ok(!flagsOf(r).has('possible_typo'));
+    assert.equal(r.start.confidence, 'medium', 'one session; the falling reps are effort evidence');
+    assert.equal(r.start.weightKg, 110);
+    assert.equal(r.start.expectedReps, 10);
+  });
+
+  test('a dispute four days apart (169 against 104) settled by keepSets: the older kept sets 130 x 8 aside (169 > 166.4): 104, medium; the newer kept: nothing aside, 104, high', () => {
+    const workouts = [
+      workout('v-1', '2026-11-19', [['bench', sets('130x8', '130x8', '130x7')]]),
+      workout('v-2', '2026-11-15', [['bench', sets('80x8', '80x8', '80x7')]]),
+    ];
+    const open = bench(workouts, {});
+    nearList(open.strength.sessionScores, [169, 104], 'unanswered: sessionScores');
+    assertRefs(open.strength.possibleTypos, [ref('v-1', 0, '2026-11-19', 130, 8), ref('v-2', 0, '2026-11-15', 80, 8)], 'unanswered: possibleTypos');
+    assert.equal(open.start.confidence, 'low');
+    assert.equal(open.start.weightKg, 72.5);
+
+    const older = bench(workouts, { keepSets: setRefs('v-2', 1) });
+    nearList(older.strength.sessionScores, [164.6667, 104], 'older kept: sessionScores (130 x 8 with falling reps is the best set left)');
+    near(older.strength.e1rmKg, 104, D4, 'older kept: e1rmKg (the lower of two)');
+    assert.equal(older.strength.basisSet.workoutId, 'v-2');
+    assertRefs(older.strength.setAside, [ref('v-1', 0, '2026-11-19', 130, 8)], 'older kept: setAside');
+    assertRefs(older.strength.possibleTypos, [], 'older kept: possibleTypos');
+    assert.ok(flagsOf(older).has('possible_typo'));
+    near(older.strength.heaviestRecentKg, 130, 1e-9, 'older kept: heaviestRecentKg');
+    assert.equal(older.start.confidence, 'medium', 'older kept: a set aside');
+    assert.equal(older.start.weightKg, 72.5);
+    assert.equal(older.start.expectedReps, 11);
+
+    const newer = bench(workouts, { keepSets: setRefs('v-1', 1) });
+    nearList(newer.strength.sessionScores, [169, 104], 'newer kept: sessionScores');
+    near(newer.strength.e1rmKg, 104, D4, 'newer kept: e1rmKg (the lower of two)');
+    assertRefs(newer.strength.setAside, [], 'newer kept: setAside (104 is above 169 / 2)');
+    assertRefs(newer.strength.possibleTypos, [], 'newer kept: possibleTypos');
+    assert.ok(!flagsOf(newer).has('possible_typo'));
+    assert.equal(newer.start.confidence, 'high');
+    assert.equal(newer.start.weightKg, 72.5);
+  });
+
+  test('a dispute answered with excludeSets on every set of the wrong session ends it: the 8 kg session excluded leaves the 80 kg one: 104, medium, 72.5 kg', () => {
+    const workouts = [
+      workout('p-1', '2026-11-19', [['bench', sets('80x8', '80x8', '80x7')]]),
+      workout('p-2', '2026-11-15', [['bench', sets('8x8', '8x8', '8x7')]]),
+    ];
+    const r = bench(workouts, { excludeSets: setRefs('p-2', 3) });
+    assert.equal(r.status, 'ok');
+    nearList(r.strength.sessionScores, [104], 'sessionScores');
+    near(r.strength.e1rmKg, 104, D4, 'e1rmKg');
+    assert.equal(r.strength.basisSet.workoutId, 'p-1');
+    assert.equal(r.strength.lastTrained, '2026-11-19');
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assertRefs(r.strength.possibleTypos, [], 'possibleTypos');
+    assert.ok(!flagsOf(r).has('possible_typo'));
+    assert.equal(r.start.confidence, 'medium', 'one session');
+    assert.equal(r.start.weightKg, 72.5);
+    assert.equal(r.start.expectedReps, 11);
+    assert.ok(!JSON.stringify(r).includes('p-2'), 'the excluded sets do not appear in the result');
+  });
+
+  test('the dispute across a break answered with excludeSets on the 11-18 sets: 07-08 alone, 136 days back: 86.9968, low, 60 kg', () => {
+    const r = bench(CROSS_BREAK(), { excludeSets: setRefs('k-1', 3) });
+    assert.equal(r.status, 'ok');
+    near(r.strength.e1rmAtLastSessionKg, 104, D4, 'e1rmAtLastSessionKg');
+    assert.equal(r.strength.sessionsUsed, 1);
+    assert.equal(r.strength.lastTrained, '2026-07-08');
+    assert.equal(r.strength.gapDays, 136);
+    near(r.strength.gapDiscount, 0.163492, D4, 'gapDiscount');
+    near(r.strength.e1rmKg, 86.9968, D4, 'e1rmKg');
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assertRefs(r.strength.possibleTypos, [], 'possibleTypos');
+    assert.equal(r.start.confidence, 'low', 'one session and a gap of 22 to 182 days');
+    assert.equal(r.start.weightKg, 60);
+    assert.equal(r.start.expectedReps, 11);
   });
 });
 
@@ -719,12 +1195,21 @@ describe('step F: the gap since last trained [STR 2.7; R-07-116]', () => {
     assert.equal(r.start.expectedReps, 9);
   });
 
+  test("E4 with the squat pattern trained 11-15 per wholeHistory, outside the input's workouts: halved too (DESIGN 4.6)", () => {
+    const wholeHistory = { lastWorkoutDate: '2026-11-15', patternLastTrained: { squat: '2026-11-15' } };
+    const r = only(input({ workouts: E4(), rows: ['squat'], profile: beginner, prescriptions: [rx('A0', 'squat', 5, 8, [2, 3])], wholeHistory }));
+    near(r.strength.gapDiscount, 0.0675, D4, 'gapDiscount');
+    assert.equal(r.start.weightKg, 77.5);
+  });
+
   test('older history counts as none: 750 days is stale_history, with no own estimate (6.3)', () => {
     const workouts = [workout('z-1', '2024-11-01', [['bench', sets('80x8', '80x8', '80x7')]])];
     const r = only(input({ workouts, rows: ['bench'], prescriptions: BENCH_8_12() }));
     assert.equal(r.status, 'no_history');
     assert.ok(flagsOf(r).has('stale_history'));
+    assert.deepEqual(pick(r.strength, ['kind', 'source', 'lastTrained', 'gapDays']), { kind: 'load', source: null, lastTrained: '2024-11-01', gapDays: 750 });
     assert.equal(r.start?.weightKg ?? null, null);
+    assert.equal(r.start?.confidence ?? null, null);
     assert.deepEqual(pick(r.start?.noteInstruction ?? r.noteInstruction, ['kind', 'reps', 'rir']), { kind: 'find_working_weight', reps: 10, rir: 2 });
   });
 
@@ -741,14 +1226,40 @@ describe('step F: the gap since last trained [STR 2.7; R-07-116]', () => {
   });
 });
 
-describe('step G: confidence [STR 2.8; test list item 8]', () => {
-  const confidence = (workouts, extra = {}) => only(input({ workouts, rows: ['bench'], prescriptions: BENCH_8_12(), ...extra })).start.confidence;
+describe('step G: confidence [STR 2.8; test list item 8; D-022]', () => {
+  const confidence = (workouts, extra = {}, rules = R) => only(input({ workouts, rows: ['bench'], prescriptions: BENCH_8_12(), ...extra }), rules).start.confidence;
 
   test('no drop: high (E1)', () => assert.equal(confidence(E1()), 'high'));
   test('one session alone: medium', () => assert.equal(confidence([workout('c-1', '2026-11-19', [['bench', sets('80x8', '80x8', '80x7')]])]), 'medium'));
   test('no effort evidence alone: medium (E1b)', () => assert.equal(confidence(E1(), { orderKnown: false }), 'medium'));
   test('a gap of 22 to 182 days alone: medium', () => assert.equal(confidence(E1(), { asOf: '2026-12-19' }), 'medium'));
   test('a gap above 182 days drops two levels: low', () => assert.equal(confidence(E1(), { asOf: '2027-06-07' }), 'low'));
+
+  test('the gap thresholds at the default knots: 21 days costs nothing, 22 one level, 182 one level, 183 two', () => {
+    assert.equal(confidence(E1(), { asOf: '2026-12-10' }), 'high');
+    assert.equal(confidence(E1(), { asOf: '2026-12-11' }), 'medium');
+    assert.equal(confidence(E1(), { asOf: '2027-05-20' }), 'medium');
+    assert.equal(confidence(E1(), { asOf: '2027-05-21' }), 'low');
+  });
+
+  test('with the first knot moved to 28 days, a 25-day gap costs no level (and no discount)', () => {
+    assert.equal(confidence(E1(), { asOf: '2026-12-14' }), 'medium', 'default knots');
+    const rules = makeRules({ 'startingLoad.gapKnots': [[28, 0], [56, 0.1], [182, 0.2], [365, 0.3]] });
+    const r = only(e1Input({ asOf: '2026-12-14' }), rules);
+    assert.equal(r.strength.gapDays, 25);
+    near(r.strength.gapDiscount, 0, 1e-12, 'gapDiscount');
+    assert.equal(r.start.confidence, 'high');
+  });
+
+  test('with the third knot moved to 200 days, a 190-day gap costs one level, not two', () => {
+    assert.equal(confidence(E1(), { asOf: '2027-05-28' }), 'low', 'default knots');
+    const rules = makeRules({ 'startingLoad.gapKnots': [[21, 0], [56, 0.1], [200, 0.2], [365, 0.3]] });
+    const r = only(e1Input({ asOf: '2027-05-28' }), rules);
+    assert.equal(r.strength.gapDays, 190);
+    near(r.strength.gapDiscount, 0.193056, D4, 'gapDiscount');
+    assert.equal(r.start.confidence, 'medium');
+  });
+
   test('two drops: one session without effort evidence is low', () => assert.equal(confidence([workout('c-2', '2026-11-19', [['bench', sets('80x8', '80x8')]])]), 'low'));
   test('the floor is low (E9c drops three levels)', () => {
     const r = only(input({ workouts: [workout('o-1', '2026-11-16', [['ohp', sets('50x6', '50x6', '500x6')]])], rows: ['ohp'], prescriptions: [rx('D1', 'ohp', 6, 10)] }));
@@ -786,6 +1297,15 @@ describe('experience for loading inside startingLoads [STR 2.10, 2.14; E4, E17]'
     assert.equal(r.start.experienceUsed, 'returning');
     assert.equal(r.start.margins.find((m) => m.kind === 'calibration')?.pct, 10);
     assert.equal(r.start.weightKg, 57.5);
+  });
+
+  test("the latest workout of any kind comes from wholeHistory: another exercise 4 days ago is not returning (DESIGN 4.6)", () => {
+    const wholeHistory = { lastWorkoutDate: '2027-02-25', patternLastTrained: { push_horizontal: '2026-11-19', squat: '2027-02-25' } };
+    const r = only(e1Input({ asOf: '2027-03-01', wholeHistory }));
+    assert.equal(r.strength.gapDays, 102);
+    assert.equal(r.start.experienceUsed, 'intermediate');
+    assert.equal(r.start.margins.find((m) => m.kind === 'calibration')?.pct, 5);
+    assert.equal(r.start.weightKg, 60);
   });
 
   test('no stated or apparent experience is unknown and loads cautiously (10 %)', () => {

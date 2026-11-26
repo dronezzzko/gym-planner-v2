@@ -1,6 +1,7 @@
 // deriveProfileFlags and buildGeneratorInput (DESIGN.md 4.11, 8.12; generator.md 2.1 item 2, 4.1, section 5 "Invalid
 // input"), and generatePlan's fail-closed input checks (4.11 Throws: INPUT_INVALID before any work: NaN cap, unknown
-// muscle, missing rules key). Expected flags are DESIGN.md 8.12's rules applied by hand.
+// muscle, missing rules key; unknown movement tags, which would make the injury filter fail open). Expected flags are
+// DESIGN.md 8.12's rules applied by hand.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -124,6 +125,7 @@ describe('buildGeneratorInput (DESIGN.md 4.11, generator.md 4.1)', () => {
 describe('fail closed before any work (DESIGN.md 4.11 INPUT_INVALID; generator.md section 5)', () => {
   const run = (profile, rules = RULES) => () => fn('generatePlan')(build(profile), DB, rules, TAXONOMY);
   const broken = (edit) => makeProfile({ validate: false, raw: edit });
+  const injury = (tags) => ({ region: 'knee', severity: 'moderate', aggravatingTags: [], restrictionTags: [], adviceUnmapped: false, description: 'synthetic test injury', professionalAdvice: null, ...tags });
 
   test('a NaN session cap', () => expectInputInvalid(run(broken((p) => { p.sessionCapMin = Number.NaN; })), 'NaN cap'));
   test('a cap below 1 minute', () => expectInputInvalid(run(broken((p) => { p.sessionCapMin = 0; })), 'cap 0'));
@@ -138,7 +140,20 @@ describe('fail closed before any work (DESIGN.md 4.11 INPUT_INVALID; generator.m
     expectInputInvalid(run(broken((p) => { p.focus = { kind: 'muscle', muscles: ['bicepz'], preferEmphasis: [] }; })), 'unknown focus muscle'));
   test('an unknown equipment item (taxonomy T5: rejected by code)', () =>
     expectInputInvalid(run(broken((p) => { p.equipment = { ...p.equipment, location: 'home_gym', items: ['dumbbells', 'hover_board'], confirmed: [] }; })), 'unknown item'));
+  // The injury filter (2.2 test 5) matches movement-tag ids; an id the taxonomy lacks would match nothing, so the filter
+  // would fail open. Like an unknown equipment item, it is rejected by code (the schema checks the id form only).
+  test('an unknown movement tag among an injury\'s aggravating tags', () =>
+    expectInputInvalid(run(broken((p) => { p.injuries = [injury({ aggravatingTags: ['deep_knee_flex'] })]; })), 'unknown aggravating tag'));
+  test('an unknown movement tag among an injury\'s professional restriction tags', () =>
+    expectInputInvalid(run(broken((p) => { p.injuries = [injury({ restrictionTags: ['no_overhead_work'] })]; })), 'unknown restriction tag'));
+  test('a known movement tag is accepted (the same injury with deep_knee_flexion)', () => {
+    const plan = run(makeProfile({ injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] }))();
+    assert.ok(['ok', 'needsDecision', 'infeasible'].includes(plan.status), plan.status);
+  });
   test('a missing rules key (no default is filled in silently)', () => expectInputInvalid(run(makeProfile(), rulesWithout('volume.bands')), 'missing volume.bands'));
+  for (const key of ['superset.excludedMainClasses', 'superset.maxFatigue', 'superset.beginnerCompoundPairs']) {
+    test(`a missing superset key read from the rules file: ${key} (8.1 change 78)`, () => expectInputInvalid(run(makeProfile(), rulesWithout(key)), `missing ${key}`));
+  }
   test('a missing generator key', () => expectInputInvalid(run(makeProfile(), rulesWithout('generator.musclePreference')), 'missing generator.musclePreference'));
   test('a missing time key', () => expectInputInvalid(run(makeProfile(), rulesWithout('time.transitionSec')), 'missing time.transitionSec'));
 });

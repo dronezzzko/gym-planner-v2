@@ -1704,6 +1704,18 @@ function outcomeOf(action, track) {
   return out;
 }
 
+/**
+ * The cap on a track's range top [PRO 2.2]: `min(repsCap, the C18 limit of the rep class)`, the stall ranking's "near
+ * the cap" reference [PRO 2.12].
+ * @param {object} track
+ * @param {'compound' | 'isolation' | 'smallIsolation' | null} repClass
+ * @param {Rules} R
+ * @returns {number}
+ */
+export function rangeCap(track, repClass, R) {
+  return capFor(track, repClass, R);
+}
+
 function capFor(track, repClass, R) {
   const repsCap = positiveInt(track.repsCap) ?? R.get('loadReps.maxReps');
   const small = R.get('loadReps.smallIsolationMaxReps');

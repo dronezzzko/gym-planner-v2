@@ -551,7 +551,8 @@ export function scoreSessions(workouts, spec, R) {
  *   equipment gives, DESIGN.md 8.11); `rules` gives `olderAdult` (else null, and `startingLoads` derives it from the
  *   profile's `population`) and, without `history`, the apparent experience; `history` is the HistorySummary whose
  *   `experience.apparent` is used; `links` gives user aliases, linked templates and confirmed overrides; `overrides`
- *   are the workouts and sets the user called wrong in the preview
+ *   are the workouts and sets the user called wrong or confirmed as real in a preview, by default the profile's
+ *   `strengthOverrides` (DESIGN.md 6c)
  * @returns {object} the StartingLoadInput of [STR 4.1], plus `profile.population`, `profile.unitByTemplate` (units the
  *   user confirmed per template) and `wholeHistory: {lastWorkoutDate, patternLastTrained}`
  * @throws {import('../util/errors.mjs').EngineError} ASOF_MISSING
@@ -567,7 +568,7 @@ export function buildStrengthInput(ctx) {
   const catalog = catalogIndex(ctx.catalog);
   const overridesOf = isObject(ctx.links?.overrides) ? ctx.links.overrides : {};
   const profile = isObject(ctx.profile) ? ctx.profile : {};
-  const overrides = overridesInput(ctx.overrides);
+  const overrides = overridesInput(ctx.overrides ?? profile.strengthOverrides);
   const bodies = liveBodies(ctx.cache);
   const prescriptions = (Array.isArray(ctx.prescriptions) ? ctx.prescriptions : []).map((rx) => prescriptionInput(rx, resolver));
 

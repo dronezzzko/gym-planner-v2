@@ -230,6 +230,13 @@
       "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
     },
     {
+      "id": "smith_machine_squat", "name": "Squat (Smith Machine)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "DDCC3821", "title": "Squat (Smith Machine)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "squat", "unilateral": false,
+      "equipment": { "class": "smith", "requires": [["smith_machine"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
       "id": "squat_barbell", "name": "Squat (Barbell)", "status": "active",
       "hevy": { "status": "resolved", "templateId": "D04AC939", "title": "Squat (Barbell)", "type": "weight_reps", "aliases": [] },
       "movementPattern": "squat", "unilateral": false,

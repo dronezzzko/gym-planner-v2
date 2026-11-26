@@ -49,7 +49,7 @@ import { day } from '../util/time.mjs';
  * @property {boolean} [olderAdult] `isOlderAdult(profile.population, R)`
  * @property {Iterable<string | {workoutId: string, exerciseIndex: number, setIndex: number}>} [keepSets]
  *   `overrides.keepSets`: sets the guard never sets aside; a session holding one is never set aside as a slip, and
- *   settles a two-session dispute in its favour
+ *   settles a two-session dispute: the session holding it is the level the window is compared with
  */
 
 /**
@@ -68,22 +68,25 @@ import { day } from '../util/time.mjs';
  *   score
  * @property {number | null} heaviestRecent the largest S in the window (load and carry paths)
  * @property {{workoutId: string | null, day: number, score: number, heaviest: number | null, evidence: boolean,
- *   highRep: boolean, basis: ScoredSet}[]} sessions the window after the guard, newest first
+ *   highRep: boolean, basis: ScoredSet}[]} sessions the window after the guard, newest first; for two sessions in
+ *   dispute, both, the older scored at its value brought to the newer's day
  * @property {number} windowSessions sessions in the window before the guard
  * @property {ScoredSet[]} setAside sets the guard set aside, newest session first
- * @property {ScoredSet[]} disputed two reference sessions that disagree by more than `typoRatio` (both kept): the sets
- *   each would lose if the other were the real one (its best set among them), newest session first
+ * @property {ScoredSet[]} disputed the best sets of two reference sessions in dispute (both kept), newest session first
  * @property {number} tier confidence level: 2 high, 1 medium, 0 low (before source caps)
  * @property {string[]} confidenceReasons each drop of step G, in the order of [STR 2.8]
  */
 
 const LOAD = 'load';
 const PATHS = new Set(['load', 'capacity', 'hold', 'carry']);
+// [STR 2.6 E2]: the paths whose upward test uses `unitSlipRatio`; a unit slip cannot change a capacity or a hold.
+const UNIT_SLIP_PATHS = new Set(['load', 'carry']);
 const TIE = 1e-9;
 const HIGH_TIER = 2;
-// [STR 2.8]: "a break over 3 weeks (two levels over 6 months)", engineering thresholds of the design, not rules keys.
-const GAP_ONE_LEVEL_AFTER_DAYS = 21;
-const GAP_TWO_LEVELS_AFTER_DAYS = 182;
+// [STR 2.6 E1, 2.8]: the first gap knot's days end the window and start the one-level confidence drop, the third
+// knot's days start the two-level drop.
+const FREE_GAP_KNOT = 0;
+const LONG_GAP_KNOT = 2;
 const AGE_RANGE_OLDER = '65_plus';
 const AGE_RANGE_FLOOR = 65;
 
@@ -137,22 +140,25 @@ export function lowerMedian(values) {
 }
 
 /**
- * Steps E to G [STR 2.6 to 2.8] over scored sessions: the window of the newest `startingLoad.window.sessions` within
- * `window.days` of the newest session; the cross-session typo guard against the `typoReference` sessions; the lower
- * median of the session scores, leaving out high-rep sessions on load paths while another session exists (not for two
- * sessions that disagree, where the lower one is used); the gap discount; the confidence level.
+ * Steps E to G [STR 2.6 to 2.8] over scored sessions: the window (E1), the typo guard (E2), the lower median of the
+ * session scores, leaving out high-rep sessions on load paths while another session exists (E3), the gap discount (F)
+ * and the confidence level (G).
  *
- * The guard compares every window session with one reference level, the lower median of the raw bests of all
- * `typoReference` sessions (the window's included): from three reference sessions on, one low or high session cannot
- * drag it, a majority decides, and a tie goes to the lower level. A set scoring above `typoRatio` x the level is set
- * aside (upward), and a session without a kept set whose raw best lies below the level / `typoRatio` is set aside
- * whole (downward). Two reference sessions that disagree by more than `typoRatio` with no set of either in `keepSets`:
- * neither is set aside, the lower one is used (even when one of them lies outside the window), confidence is low, and
- * `disputed` lists, for each of the two, the sets that would be set aside if the other were the real one (all sets of
- * the lower session; the sets of the higher one above `typoRatio` x the lower raw best). The user settles it by
- * keeping a set of the real session (`keepSets`), whose raw best then serves as the level, or by excluding every
- * listed set of the wrong one (`excludeSets`). A single reference session: the within-session guard. Sets in
- * `keepSets` are never set aside.
+ * The window holds the newest `startingLoad.window.sessions` sessions within `window.days` of the newest and ends at
+ * the first gap of more than the first gap knot's days between consecutive sessions, so sessions before a break never
+ * mix with a return session. The guard compares each window session with the raw bests of the other `typoReference`
+ * sessions, each older one first brought to the session's day by the plain gap curve (the `gapKnots` curve without the
+ * pattern or age factor; a capacity as `(D + c)(1 - g) - D`). A set scoring above `up` x their lower median is set
+ * aside (upward; `up` is `unitSlipRatio` on load and carry scores, `typoRatio` on capacities and holds), and a session
+ * without a kept set whose raw best lies below the lower median / `typoRatio` is set aside whole (downward); a lower
+ * median at or below 0 (a capacity brought past a long break) sets nothing aside. Two reference sessions whose values,
+ * the older brought to the newer's day, differ by more than `up`, with no set of either in `keepSets`: neither is set
+ * aside, the lower value is the estimate (also when one of them lies outside the window, high-rep sessions included),
+ * `heaviestRecent` stays the window's (E4: a disputed session outside the window never feeds the jump cap),
+ * confidence is low, and `disputed` lists both best sets. Keeping a set of the real session (`keepSets`) settles it:
+ * that session then serves as the level of every window session. A single reference session: the within-session guard.
+ * Sets in `keepSets` are never set aside. The confidence's gap drops start above the first gap knot's days (one level)
+ * and above the third knot's (two levels).
  * @param {Session[]} sessions in any order
  * @param {EstimateContext} ctx
  * @param {Rules} R
@@ -171,26 +177,29 @@ export function estimateStrength(sessions, ctx, R) {
   const d = gapDiscount(gapDays, ctx?.patternTrainedRecently === true, ctx?.olderAdult === true, R);
   if (d === null) return emptyEstimate(path, ['stale_history'], gapDays, lastTrainedDay);
 
-  const newest = raw[0].day;
-  const W0 = raw.filter((z) => newest - z.day <= p.windowDays).slice(0, p.windowSessions);
-  const Ref = raw.filter((z) => newest - z.day <= p.referenceDays).slice(0, p.referenceSessions);
+  const W0 = windowOf(raw, p);
+  const Ref = raw.filter((z) => raw[0].day - z.day <= p.referenceDays).slice(0, p.referenceSessions);
+  const up = UNIT_SLIP_PATHS.has(path) ? p.unitSlipRatio : p.typoRatio;
+  const atDay = (o, dayNumber) => (o.day < dayNumber ? broughtForward(o.score, dayNumber - o.day, path, p) : o.score);
   const kept = keepSetOf(ctx?.keepSets);
   const isKept = (s) => kept.has(s.key);
   const confirmed = (z) => z.sets.some(isKept);
-  const split = Ref.length === 2
-    && Math.max(Ref[0].score, Ref[1].score) > p.typoRatio * Math.min(Ref[0].score, Ref[1].score);
+  const pair = Ref.length === 2 ? [Ref[0].score, atDay(Ref[1], Ref[0].day)] : null;
+  const split = pair !== null && Math.min(...pair) > 0 && Math.max(...pair) > up * Math.min(...pair);
   const settledBy = split ? Ref.filter(confirmed) : [];
   const ambiguous = split && settledBy.length === 0;
 
   const setAside = [];
   let W;
   if (ambiguous) {
-    W = [...Ref];
+    W = Ref.map((z, i) => ({ ...z, score: pair[i] }));
   } else {
-    const level = settledBy.length === 1 ? settledBy[0].score : lowerMedian(Ref.map((o) => o.score));
     W = [];
     for (const z of W0) {
-      const guarded = Ref.length === 1 ? withinSession(z, isKept, path, p) : againstLevel(z, level, isKept, confirmed(z), path, p);
+      const level = settledBy.length === 1
+        ? atDay(settledBy[0], z.day)
+        : lowerMedian(Ref.filter((o) => o !== z).map((o) => atDay(o, z.day)));
+      const guarded = level === null ? withinSession(z, isKept, path, p) : againstLevel(z, level, up, isKept, confirmed(z), path, p);
       setAside.push(...guarded.setAside);
       if (guarded.session !== null) W.push(guarded.session);
     }
@@ -204,7 +213,8 @@ export function estimateStrength(sessions, ctx, R) {
   const M = reliable.length > 0 ? reliable : W;
   const median = lowerMedian(M.map((z) => z.score));
   const basisSession = M.find((z) => Math.abs(z.score - median) < TIE) ?? M[0];
-  const heaviest = W.map((z) => z.heaviest).filter((h) => h !== null);
+  const windowed = ambiguous ? Ref.filter((z) => W0.includes(z)) : W;
+  const heaviest = windowed.map((z) => z.heaviest).filter((h) => h !== null);
   const value = path === 'capacity' ? (p.divisor + median) * (1 - d) - p.divisor : median * (1 - d);
 
   const reasons = [];
@@ -213,11 +223,11 @@ export function estimateStrength(sessions, ctx, R) {
   if (!W.some((z) => z.evidence)) reasons.push('no_effort_evidence');
   if (setAside.length > 0 || W.length < W0.length) reasons.push('possible_typo');
   let drops = reasons.length;
-  if (gapDays > GAP_TWO_LEVELS_AFTER_DAYS) {
-    reasons.push('gap_over_6_months');
+  if (gapDays > p.longGapDays) {
+    reasons.push('long_gap');
     drops += 2;
-  } else if (gapDays > GAP_ONE_LEVEL_AFTER_DAYS) {
-    reasons.push('gap_over_3_weeks');
+  } else if (gapDays > p.freeGapDays) {
+    reasons.push('gap');
     drops += 1;
   }
   if (ambiguous) {
@@ -240,17 +250,37 @@ export function estimateStrength(sessions, ctx, R) {
     sessions: W,
     windowSessions: W0.length,
     setAside,
-    disputed: ambiguous ? disputedSets(Ref, p) : [],
+    disputed: ambiguous ? Ref.map((z) => z.basis) : [],
     tier: Math.max(0, HIGH_TIER - drops),
     confidenceReasons: reasons,
   };
 }
 
+// [STR 2.6 E1]: newest first, ended by the session count, the window's days or the first break longer than the first
+// gap knot's days.
+function windowOf(raw, p) {
+  const out = [];
+  for (const z of raw) {
+    if (out.length === p.windowSessions || raw[0].day - z.day > p.windowDays) break;
+    if (out.length > 0 && out[out.length - 1].day - z.day > p.freeGapDays) break;
+    out.push(z);
+  }
+  return out;
+}
+
+// [STR 2.6 E2]: a raw best brought `days` later by the plain gap curve, without the pattern or age factor.
+function broughtForward(score, days, path, p) {
+  const g = knotValue(days, p.knots);
+  return path === 'capacity' ? (p.divisor + score) * (1 - g) - p.divisor : score * (1 - g);
+}
+
 // [STR 2.6 E2] against the reference level: downward, the whole session when it holds no kept set and its raw best lies
-// below level / typoRatio; upward, each set that is not kept and scores above typoRatio x level.
-function againstLevel(z, level, isKept, confirmed, path, p) {
+// below level / typoRatio; upward, each set that is not kept and scores above up x level. A level at or below 0 has
+// nothing to compare with.
+function againstLevel(z, level, up, isKept, confirmed, path, p) {
+  if (!(level > 0)) return { session: best(z, () => true, path, p), setAside: [] };
   if (!confirmed && z.score < level / p.typoRatio) return { session: null, setAside: [...z.sets].sort(byOrder) };
-  const keep = (s) => isKept(s) || s.score <= p.typoRatio * level;
+  const keep = (s) => isKept(s) || s.score <= up * level;
   return { session: best(z, keep, path, p), setAside: z.sets.filter((s) => !keep(s)).sort(byOrder) };
 }
 
@@ -262,13 +292,6 @@ function withinSession(z, isKept, path, p) {
   while (order.length >= 2 && !isKept(order[0]) && order[0].score > p.typoRatio * order[1].score) out.add(order.shift());
   const keep = (s) => !out.has(s);
   return { session: best(z, keep, path, p), setAside: z.sets.filter((s) => out.has(s)).sort(byOrder) };
-}
-
-// Two reference sessions in dispute, newest first: the sets each would lose if the other were the real one.
-function disputedSets(pair, p) {
-  const lower = pair.reduce((a, b) => (b.score < a.score ? b : a));
-  const limit = p.typoRatio * lower.score;
-  return pair.flatMap((z) => (z === lower ? z.sets : z.sets.filter((s) => s.score > limit)).slice().sort(byOrder));
 }
 
 // [STR 2.5]: the highest-scoring set (load paths: of at most reliableRepsMax reps when there is one), ties to the
@@ -328,6 +351,7 @@ function knotValue(x, knots) {
 function params(R) {
   const window = R.get('startingLoad.window');
   const reference = R.get('startingLoad.typoReference');
+  const knots = [...R.get('startingLoad.gapKnots')].sort((a, b) => a[0] - b[0]);
   return {
     divisor: R.get('strengthModel.epleyDivisor'),
     reliableRepsMax: R.get('startingLoad.reliableRepsMax'),
@@ -336,6 +360,10 @@ function params(R) {
     referenceDays: reference.days,
     referenceSessions: reference.sessions,
     typoRatio: R.get('startingLoad.typoRatio'),
+    unitSlipRatio: R.get('startingLoad.unitSlipRatio'),
+    knots,
+    freeGapDays: knots[FREE_GAP_KNOT][0],
+    longGapDays: knots[LONG_GAP_KNOT][0],
   };
 }
 

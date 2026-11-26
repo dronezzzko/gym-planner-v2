@@ -1,17 +1,21 @@
 /**
  * The line merge of DESIGN.md 10.5 and [SYN 2.3.8]: Hevy's current note against the lines last generated, so the
- * user's text is never removed, moved or rewritten, and the questions of [SYN 2.3.10] that the merge raises.
+ * user's text is never removed, moved or rewritten, the questions of [SYN 2.3.10] that the merge raises, and the
+ * merge's measure of a note against `notes.hardCapChars` (4.18 `NoteWritten`, 10.2).
  *
+ * @typedef {import('../rules/load.mjs').Rules} Rules
  * @typedef {'DO' | 'HOW' | 'PROGRESS' | 'SWAP' | 'STOP' | string} Label
  * @typedef {{id: string, label: string, description?: string}} QuestionOption
  * @typedef {{id: string, kind: 'note-line' | 'note-cleared' | 'note-safety', header: string, text: string,
  *   label?: Label, yours?: string, planned?: string, options: QuestionOption[], recommended: string}} Question
  *   the reconcile-report question form [SYN 4.5]; `id` is the answer key the merge reads (`note-line:<label>`,
  *   `note-cleared`, `note-safety:<label>`), which the reconcile layer may map onto its routine-scoped ids
+ * @typedef {{capped: boolean, hasStop: boolean, withStop: number}} NoteWritten
  */
 
 const NOTE_LABELS = new Set(['DO', 'HOW', 'PROGRESS', 'SWAP', 'STOP']);
 const OWNABLE = ['HOW', 'SWAP'];
+const STOP_LABEL = 'STOP';
 const TRAILING_BLANKS = /[^\S\n]+$/gm;
 const LINE_ENDINGS = /\r\n?/g;
 const LABEL_END = ':';
@@ -23,6 +27,8 @@ const NOTE_LINE = Object.freeze({
 });
 const CLEARED = Object.freeze({ leave: 'leave-empty', restore: 'restore-note' });
 const SAFETY = Object.freeze({ restore: 'restore-line', notNow: 'not-now' });
+const NOTE_LINE_IDS = new Set(Object.values(NOTE_LINE));
+const SAFETY_IDS = new Set(Object.values(SAFETY));
 
 /**
  * A note in the form the merge compares: NFC, LF line breaks, trailing blanks removed from every line, the whole text
@@ -67,7 +73,8 @@ export function userOwnedLabels(last, current) {
  * place. A stored line found neither way was deleted: it is never re-added, only reported, except a safety line, for
  * which `note-safety:<label>` is asked ("Restore line", "Not now"). Labels new in `next` go after our last generated
  * line. A cleared note raises `note-cleared` ("Leave it empty" recommended, or "Restore note" when the note held a
- * safety line or `routineCleared` is set).
+ * safety line or `routineCleared` is set). It applies no length cap: `noteWritten` measures a note against
+ * `notes.hardCapChars`, and the caller sends a note whose measure is `capped` as Hevy holds it (4.13 `mergeNotes`).
  * @param {object} x
  * @param {Record<Label, string>} x.last the stored lines (`generatedLines`); for a swapped-in exercise the replaced
  *   exercise's lines, empty for an added one
@@ -117,6 +124,90 @@ export function mergeNote(x) {
     return { status: 'cleared', note: null, questions: [clearedQuestion(restore)], ...untouched };
   }
 
+  const m = mergeLines(cur, last, next, refreshable, safety, answers, false);
+  if (m.questions.length > 0 || m.skipRoutine) return { status: 'asked', note: null, questions: m.questions, ...m.changes };
+  return { status: m.note === cur ? 'unchanged' : 'refreshed', note: m.note, questions: [], ...m.changes };
+}
+
+/**
+ * The merge's measure of one managed note against `notes.hardCapChars` (DESIGN.md 4.18 `NoteWritten`, 10.1, 10.2,
+ * [SYN 2.3.8]), by `mergeNote`'s rules on Hevy's current note, for `placeStopLine`, C14 and C26. `capped`: the merge
+ * with `next.without`, our intact STOP line kept where it is and none added, passes the cap, so the refresh is
+ * skipped; our copy counts in this run's wording, which the merge writes over it (10.5). `hasStop`: a line of
+ * `current` equals `last.STOP`. `withStop`: the length of the note as it would be sent with the STOP line on it:
+ * Hevy's text when the note is capped and carries our intact copy, otherwise the merge with `next.with` (this run's
+ * STOP line where our copy is, or added as a new line, after our last generated line). A note in the user's mode has
+ * `next` null: its text, our intact copy (the first, which the merge claims) in this run's wording, for `capped` and
+ * `withStop`, and with `stop` after it when it has no copy. A note with no current text measures as the merge writes
+ * it, "Restore note" for a cleared one. The measure is never below what the merge may send: an open question counts
+ * the longer outcome ("Keep mine + new" for `note-line`, "Restore line" for `note-safety`, "Restore note" for
+ * `note-cleared`), and a STOP line the merge would not write (the user's edit of it stands) is counted as added.
+ * Lengths are UTF-16 units of the merged text in `normText` form.
+ * @param {object} x
+ * @param {Record<Label, string>} x.last the stored lines (`generatedLines`); for a note in the user's mode its safety
+ *   lines
+ * @param {string | null} x.current Hevy's current note
+ * @param {{without: Record<Label, string>, with: Record<Label, string>} | null} x.next this run's lines without and
+ *   with the STOP line (the note step's renders, as written), or null for a note in the user's mode
+ * @param {string} x.stop this run's STOP line
+ * @param {Label[]} x.refreshable as for `mergeNote`
+ * @param {Label[]} x.safetyLabels `notes.safetyLabels`
+ * @param {Record<string, string>} [x.answers] option ids by question id, as for `mergeNote`
+ * @param {Rules} R the Rules object (`notes.hardCapChars`)
+ * @returns {NoteWritten}
+ * @throws {TypeError} without the rules or a whole `notes.hardCapChars` of 1 or more, without this run's STOP line,
+ *   or with a `next` that is neither null nor `{without, with}` (a generated note measured without this run's lines
+ *   would come out shorter than the merge writes it)
+ */
+export function noteWritten(x, R) {
+  if (!isObject(x)) throw new TypeError('noteWritten needs {last, current, next, stop, refreshable, safetyLabels, answers}.');
+  if (!isObject(R) || typeof R.get !== 'function') throw new TypeError('noteWritten needs the Rules object (notes.hardCapChars).');
+  const cap = R.get('notes.hardCapChars');
+  if (!Number.isInteger(cap) || cap < 1) throw new TypeError(`The rules value notes.hardCapChars must be a whole number of 1 or more, not ${JSON.stringify(cap)}.`);
+  const userMode = x.next === null;
+  if (!userMode && !(isObject(x.next) && isObject(x.next.without) && isObject(x.next.with))) {
+    throw new TypeError('noteWritten needs next: {without, with}, this run\'s lines, for a generated note, or null for a note in the user\'s mode.');
+  }
+  const stop = storedLine(x.stop) ?? (userMode ? null : storedLine(x.next.with[STOP_LABEL]));
+  if (stop === null) throw new TypeError('noteWritten needs this run\'s STOP line (x.stop).');
+  const last = linesOf(x.last);
+  const cur = normText(x.current);
+  const lines = cur === null ? [] : cur.split('\n');
+  const ourStop = last.get(STOP_LABEL);
+  const hasStop = ourStop !== undefined && lines.includes(ourStop);
+
+  if (userMode) {
+    const kept = hasStop ? lengthOf(withCopyAs(lines, ourStop, stop)) : lengthOf(cur);
+    const capped = kept > cap;
+    if (hasStop) return { capped, hasStop, withStop: capped ? cur.length : kept };
+    return { capped, hasStop, withStop: withLineAdded(cur, stop) };
+  }
+
+  const refreshable = new Set(listOf(x.refreshable));
+  const safety = new Set(listOf(x.safetyLabels));
+  const answers = isObject(x.answers) ? x.answers : {};
+  const withLines = linesOf(x.next.with);
+  if (!withLines.has(STOP_LABEL)) withLines.set(STOP_LABEL, stop);
+  const runStop = withLines.get(STOP_LABEL);
+  const without = linesOf(x.next.without);
+  without.delete(STOP_LABEL);
+  if (hasStop) without.set(STOP_LABEL, runStop);
+  const capped = lengthOf(measuredMerge(cur, last, without, refreshable, safety, answers)) > cap;
+  if (hasStop && capped) return { capped, hasStop, withStop: cur.length };
+  const merged = measuredMerge(cur, last, withLines, refreshable, safety, answers);
+  const written = merged !== null && merged.split('\n').includes(runStop);
+  return { capped, hasStop, withStop: written ? merged.length : withLineAdded(merged, runStop) };
+}
+
+// The note with our intact STOP line in this run's wording, as the merge writes it: only the first copy is ours.
+function withCopyAs(lines, ours, line) {
+  const at = lines.indexOf(ours);
+  return normText(lines.map((text, i) => (i === at ? line : text)).join('\n'));
+}
+
+// mergeNote's line rules on a note that has text ([SYN 2.3.8]). In `measure` mode an open question takes its longer
+// outcome instead of being asked ("Keep mine + new", "Restore line"), so the text is never shorter than what is sent.
+function mergeLines(cur, last, next, refreshable, safety, answers, measure) {
   const lines = cur.split('\n');
   const role = classify(lines, last, next, safety);
   const editedLabels = new Set(role.edited.values());
@@ -143,7 +234,7 @@ export function mergeNote(x) {
       push(line, false);
       return;
     }
-    const answer = answers[questionId('note-line', edited)];
+    const answer = answerOf(answers, questionId('note-line', edited), NOTE_LINE_IDS, measure ? NOTE_LINE.keepBoth : undefined);
     if (answer === NOTE_LINE.useNew) {
       push(next.get(edited), true);
     } else if (answer === NOTE_LINE.keepBoth) {
@@ -160,7 +251,7 @@ export function mergeNote(x) {
   let skipRoutine = false;
   for (const label of last.keys()) {
     if (!role.deleted.has(label) || !safety.has(label) || !next.has(label)) continue;
-    const answer = answers[questionId('note-safety', label)];
+    const answer = answerOf(answers, questionId('note-safety', label), SAFETY_IDS, measure ? SAFETY.restore : undefined);
     if (answer === SAFETY.restore) inserts.push(next.get(label));
     else if (answer === SAFETY.notNow) skipRoutine = true;
     else questions.push(safetyQuestion(label, next.get(label)));
@@ -169,10 +260,29 @@ export function mergeNote(x) {
     const after = ours.lastIndexOf(true);
     out.splice(after === -1 ? out.length : after + 1, 0, ...inserts);
   }
+  return { note: normText(out.join('\n')), questions, skipRoutine, changes };
+}
 
-  if (questions.length > 0 || skipRoutine) return { status: 'asked', note: null, questions, ...changes };
-  const note = out.join('\n');
-  return { status: normText(note) === cur ? 'unchanged' : 'refreshed', note: normText(note), questions: [], ...changes };
+// The text the merge writes for the measure, open questions at their longer outcome; null when it writes nothing.
+function measuredMerge(cur, last, next, refreshable, safety, answers) {
+  if (cur !== null) return mergeLines(cur, last, next, refreshable, safety, answers, true).note;
+  if (last.size > 0 && answers[questionId('note-cleared')] === CLEARED.leave) return null;
+  return next.size === 0 ? null : normText([...next.values()].join('\n'));
+}
+
+// A known option id answers the question; in measure mode anything else takes `fallback`, the longer outcome.
+function answerOf(answers, id, known, fallback) {
+  const given = answers[id];
+  if (fallback === undefined || known.has(given)) return given;
+  return fallback;
+}
+
+function withLineAdded(text, line) {
+  return text === null ? line.length : text.length + 1 + line.length;
+}
+
+function lengthOf(text) {
+  return text === null ? 0 : text.length;
 }
 
 // Our lines are found by exact text, the first copy per label: the stored line of each label, and for a label new in

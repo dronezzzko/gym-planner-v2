@@ -1,7 +1,7 @@
 import { indexTaxonomy } from '../db/load.mjs';
 import { displayLoad } from '../load/grid.mjs';
-import { buildPool, deriveProfileFlags, isMedical } from '../plan/select.mjs';
-import { checkedMuscles, countWeek } from '../plan/volume.mjs';
+import { volumeBands } from '../plan/validate.mjs';
+import { countWeek } from '../plan/volume.mjs';
 import { sessionSec } from '../plan/time.mjs';
 import { slotSets } from './writeplan.mjs';
 
@@ -228,19 +228,24 @@ function metricsSection(plan, sessions, c) {
         rules: c.R,
         resolution: c.resolution ?? undefined,
       });
-      let bands = new Map();
+      let bands = {};
       try {
-        bands = volumeBands(plan, c);
+        bands = volumeBands(plan?.profile, { rules: c.R, taxonomy: c.taxonomy, db: c.db, ...(c.resolution !== null ? { resolution: c.resolution } : {}) });
       } catch (error) {
         if (error?.name !== 'EngineError' && !(error instanceof TypeError)) throw error;
       }
       const bandCells = (id) => {
-        const band = bands.get(id);
+        const band = Object.hasOwn(bands, id) ? bands[id] : undefined;
         return band === undefined ? ` ${DASH} | ${DASH} |` : ` ${halfText(band.floor)} | ${halfText(band.ceiling)} |`;
       };
+      const ix = indexTaxonomy(c.taxonomy);
+      const labelOf = (id) => {
+        const label = ix.muscles.get(id)?.label;
+        return typeof label === 'string' && label.trim() !== '' ? label : id.replace(/_/g, ' ');
+      };
       const rows = Object.entries(report.muscles)
-        .filter(([, m]) => m.role === 'major' || m.weekly > 0)
-        .map(([id, m]) => `| ${cell(id.replace(/_/g, ' '))} | ${halfText(m.weekly)} | ${halfText(m.direct / (report.D || 1))} |${bandCells(id)}`);
+        .filter(([id, m]) => m.role === 'major' || m.weekly > 0 || Object.hasOwn(bands, id))
+        .map(([id, m]) => `| ${cell(oneLine(labelOf(id)))} | ${halfText(m.weekly)} | ${halfText(m.direct / (report.D || 1))} |${bandCells(id)}`);
       out.push('## Weekly sets per muscle', '');
       out.push(
         'Fractional sets a week (a direct set counts 1, an indirect one its share) against your band, the floor and ceiling ' +
@@ -261,37 +266,6 @@ function metricsSection(plan, sessions, c) {
     } catch (error) {
       if (error?.name !== 'EngineError' && !(error instanceof TypeError)) throw error;
     }
-  }
-  return out;
-}
-
-// The volume band of validator check C7 (DESIGN.md section 9, 6b `volume.*`) for each checked muscle, in sets: the
-// band level of the confirmed experience (the returning level, or the medical one), the floor scaled for the muscle's
-// volume tier and a medical reason, the ceiling as given. Muscles the pool excuses need the catalog resolution.
-function volumeBands(plan, c) {
-  const profile = plan?.profile ?? null;
-  const R = c.R;
-  const medical = isMedical(deriveProfileFlags(profile).conservative.reasons);
-  let level = profile?.experience?.returning === true ? R.get('volume.returningBandLevel') : profile?.experience?.confirmed;
-  if (medical) level = R.get('volume.conservative').medicalBandLevel;
-  const band = R.get('volume.bands')?.[level];
-  const out = new Map();
-  if (!Array.isArray(band)) return out;
-  const [lo, hi] = band;
-  const multiplier = R.get('volume.bandFloorMultiplier');
-  const factor = medical ? R.get('volume.conservative').medicalFloorFactor : 1;
-  let excused = [];
-  if (c.resolution !== null) {
-    try {
-      excused = buildPool({ profile, db: c.db, rules: R, taxonomy: c.taxonomy, resolution: c.resolution }).excused;
-    } catch (error) {
-      if (error?.name !== 'EngineError') throw error;
-    }
-  }
-  const ix = indexTaxonomy(c.taxonomy);
-  for (const m of checkedMuscles(profile, { excused }, c.taxonomy)) {
-    const tier = ix.muscles.get(m)?.volumeTier ?? 'large';
-    out.set(m, { floor: Math.round(2 * lo * (multiplier?.[tier] ?? 1) * factor) / 2, ceiling: Math.round(2 * hi) / 2 });
   }
   return out;
 }

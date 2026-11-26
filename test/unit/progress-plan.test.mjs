@@ -16,7 +16,8 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GRID, TAXONOMY, at, ledgerEntry, makeExposure, makePlan, makeSession, makeSlot, makeTrack, runRecalc,
+  GRID, TAXONOMY, at, commit, ledgerEntry, makeExposure, makePlan, makeSession, makeSlot, makeTrack, recordingGenerator, runRecalc, s,
+  uncoveredPaths,
 } from './progress-harness.test.mjs';
 
 const RUN_AT = '2026-11-24T09:00:00Z';
@@ -27,7 +28,8 @@ const PLAN_KINDS = ['EASY_WEEK', 'VOLUME_DOWN', 'RESTRUCTURE_SHORTER', 'RESTRUCT
 const planShown = (candidate) => candidate.proposals.filter((p) => PLAN_KINDS.includes(p.kind) || p.kind.startsWith('RESTRUCTURE'));
 
 /**
- * A plan of `sessions` ({key, slots: [{name, templateId, entryId, sets?, load?, range?}]}), with history `workouts`
+ * A plan of `sessions` ({key, slots: [{name, templateId, entryId, sets?, load?, range?, grid?, track?, slot?}]}; `track`
+ * and `slot` override makeTrack's and makeSlot's fields), with history `workouts`
  * ([id, daysBefore, sessionKey, {name: sets}]): every workout but the last ones (`open` of them) is in the ledger and the
  * consumed exposures; the last `open` ones are this run's exposures.
  */
@@ -40,12 +42,12 @@ function planWith({ sessions, workouts, open = 1, profile = {}, planState = {}, 
     slotOf[`${s.key}:${x.name}`] = { key, trackId };
     if (!tracks.has(trackId)) {
       tracks.set(trackId, makeTrack({
-        templateId: x.templateId, entryId: x.entryId, grid: GRID.BAR, range: x.range ?? [8, 12], effort: [1, 2], load: x.load ?? 6000,
-        target: x.target ?? 8, sets: x.sets ?? 3, slots: [], lastExposureAt: daysBefore(40), role: x.role ?? 'accessory',
+        templateId: x.templateId, entryId: x.entryId, grid: x.grid ?? GRID.BAR, range: x.range ?? [8, 12], effort: [1, 2], load: x.load ?? 6000,
+        target: x.target ?? 8, sets: x.sets ?? 3, slots: [], lastExposureAt: daysBefore(40), role: x.role ?? 'accessory', ...(x.track ?? {}),
       }));
     }
     tracks.get(trackId).slots.push(key);
-    return makeSlot({ key, entryId: x.entryId, templateId: x.templateId });
+    return makeSlot({ key, entryId: x.entryId, templateId: x.templateId, ...(x.slot ?? {}) });
   })));
   const ledger = {};
   const consumed = {};
@@ -93,18 +95,32 @@ const TEN = [[27, 'A'], [25, 'B'], [22, 'C'], [20, 'A'], [18, 'B'], [13, 'D'], [
 
 describe('E13: the time cap ranks above adherence under the one-proposal budget', () => {
   const profile = { schedule: { days: 4, reliable: true }, sessionCapMin: 60 };
+  // The generator builds a restructure proposal's options when it is offered ([PRO 2.13] rows 2 and 3, 2.12 options
+  // header: each checked by the validator when offered; DESIGN.md 4.15 GeneratorApi.restructure kind and days).
+  const offering = () => recordingGenerator({
+    restructure: (args) => ({
+      options: [{ id: 'GENERATED', prescription: structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks }), validatorOk: true }],
+      recommended: 'GENERATED',
+    }),
+  });
 
   test('adherence alone (0.625, 6 missed): RESTRUCTURE_FEWER_DAYS, suggesting round(10 x 7 / 28) = 3 days', () => {
-    const candidate = recalc(planWith({ sessions: FOUR, workouts: TEN, profile }));
+    const generator = offering();
+    const candidate = recalc(planWith({ sessions: FOUR, workouts: TEN, profile }), { generator });
     const shown = planShown(candidate);
     assert.deepEqual(shown.map((p) => p.kind), ['RESTRUCTURE_FEWER_DAYS']);
     assert.ok(JSON.stringify(shown[0]).includes('"days":3'), 'three days a week suggested');
+    const call = generator.calls.find((c) => c.member === 'restructure');
+    assert.equal(call?.args.kind, 'RESTRUCTURE_FEWER_DAYS', 'the generator lays out the fewer-days options');
+    assert.equal(call.args.days, 3);
     assert.ok(!candidate.changelog.some((c) => c.kind === 'RESTRUCTURE'), 'a proposal, nothing applied');
   });
 
   test('with the last six sessions at 58, 67, 71, 64, 69, 200 minutes (overCap 0.6): RESTRUCTURE_SHORTER shown, FEWER_DAYS deferred', () => {
-    const candidate = recalc(planWith({ sessions: FOUR, workouts: TEN, profile, durations: [58, 67, 71, 64, 69, 200] }));
+    const generator = offering();
+    const candidate = recalc(planWith({ sessions: FOUR, workouts: TEN, profile, durations: [58, 67, 71, 64, 69, 200] }), { generator });
     assert.deepEqual(planShown(candidate).map((p) => p.kind), ['RESTRUCTURE_SHORTER']);
+    assert.ok(generator.calls.some((c) => c.member === 'restructure' && c.args.kind === 'RESTRUCTURE_SHORTER'), 'the generator lays out the shorter options');
     assert.deepEqual(candidate.plan.prescription.sessions, planWith({ sessions: FOUR, workouts: TEN, profile }).plan.prescription.sessions);
   });
 
@@ -214,6 +230,55 @@ describe('VOLUME_UP (E13)', () => {
     const candidate = recalc(built(), { checkin: { recovery: 'skipped' } });
     assert.equal(planShown(candidate).filter((p) => p.kind === 'VOLUME_UP').length, 0);
   });
+
+  test('recovery "good" but a volume change 10 days ago (lastVolumeChange): no VOLUME_UP, which waits 21 days after one', () => {
+    const recent = planWith({ sessions, workouts, profile, planState: { lastEasyWeekEnd: daysBefore(20, 9), lastVolumeChange: daysBefore(10, 9) } });
+    const candidate = recalc(recent, { checkin: { recovery: 'good' } });
+    assert.equal(planShown(candidate).filter((p) => p.kind === 'VOLUME_UP').length, 0);
+  });
+});
+
+describe('VOLUME_UP counts a top set\'s back-off sets in the weekly volume (S4-14-R05)', () => {
+  // Mass and strength, four days a week, focus chest and lats. Bench Press (Barbell), a database-main lift, is top set
+  // plus back-off in every session: 1 top set 3-5 and 3 back-off sets 5-6, 4 working sets (rx.sets counts every working
+  // set, as the generator stores a top set). Chest Press (Machine) 2 sets in B and D; Lat Pulldown (Cable) 3 sets in
+  // every session. Weekly fractional sets ([TAX T7], primary credit 1; DESIGN.md 4.9 counts every working set): chest
+  // 4 x 4 + 2 x 2 = 20, the intermediate band's ceiling (10-20), so one more chest set on either chest track (the chest
+  // press has the lower fatigue cost) would leave the band and none is offered; lats 3 x 4 = 12, and one more
+  // pulldown set in each session gives 16. Counting the top-set track as one set a session would give chest 8 and offer
+  // a chest press set first. Fifteen of sixteen sessions in the window, every track's reps rising.
+  const benchTop = {
+    name: 'bench', templateId: '79D0BB3A', entryId: 'bench_press_barbell', role: 'main', range: [3, 5], load: 8000, target: 3,
+    track: { method: 'top_backoff', sets: 4, topSet: { repRange: [3, 5], target: 3 }, backoff: { sets: 3, repRange: [5, 6], load: 7250 } },
+    slot: { scheme: 'top_backoff', restSeconds: 180 },
+  };
+  const press = { name: 'press', templateId: '7EB3F7C3', entryId: 'chest_press_machine', grid: GRID.STACK, load: 5000, sets: 2 };
+  const pull = { name: 'pull', templateId: '6A6C31A5', entryId: 'lat_pulldown_cable', grid: GRID.STACK, load: 5500 };
+  const sessions = [
+    { key: 'A', slots: [benchTop, pull] }, { key: 'B', slots: [benchTop, press, pull] },
+    { key: 'C', slots: [benchTop, pull] }, { key: 'D', slots: [benchTop, press, pull] },
+  ];
+  const days = [27, 26, 24, 22, 20, 19, 17, 15, 13, 12, 10, 8, 6, 5, 3];
+  const workouts = days.map((d, i) => {
+    const r = 8 + Math.floor(i / 4);
+    const key = 'ABCD'[i % 4];
+    const done = { bench: [s(80, 3 + Math.floor(i / 6)), ...at(72.5, 5 + Math.floor(i / 8), 5, 5)], pull: at(55, r, r, r) };
+    if (key === 'B' || key === 'D') done.press = at(50, r, r);
+    return [`w-${String(i + 1).padStart(3, '0')}`, d, key, done];
+  });
+  const profile = {
+    goals: ['mass', 'strength'], schedule: { days: 4, reliable: true }, focus: { kind: 'muscle', muscles: ['chest', 'lats'], preferEmphasis: [] },
+  };
+
+  test('recovery "good": VOLUME_UP for lats only, one more Lat Pulldown set (3 -> 4); chest, at its ceiling with the back-off sets, gets none', () => {
+    const candidate = recalc(planWith({ sessions, workouts, profile, planState: { lastEasyWeekEnd: daysBefore(20, 9), lastVolumeChange: daysBefore(30, 9) } }), { checkin: { recovery: 'good' } });
+    const shown = planShown(candidate);
+    assert.deepEqual(shown.map((p) => p.kind), ['VOLUME_UP']);
+    assert.deepEqual(shown[0].scope.muscles, ['lats']);
+    const add = shown[0].options.find((o) => o.id === shown[0].recommended);
+    assert.ok(add, 'the recommended option, its effect read as VOLUME_DOWN\'s (DESIGN.md 16.4 #28): {tracks: [{trackId, sets}]}');
+    assert.deepEqual(add.effect.tracks.map((t) => [t.trackId, t.sets]), [['tr-6A6C31A5-1', 4]]);
+  });
 });
 
 describe('declined plan proposals: a 14-day snooze unless the signal worsens ([PRO 2.13], edge case 46)', () => {
@@ -230,20 +295,156 @@ describe('declined plan proposals: a 14-day snooze unless the signal worsens ([P
 
   test('declined, then "poor" again 5 days later: no EASY_WEEK', () => {
     const d = declined();
-    const later = runRecalc({ plan: d.plan, exposures: [], runAt: at5, checkin: poor, taxonomy: TAXONOMY });
+    const later = runRecalc({ plan: commit(d), exposures: [], runAt: at5, checkin: poor, taxonomy: TAXONOMY });
     assert.equal(planShown(later).filter((p) => p.kind === 'EASY_WEEK').length, 0);
   });
 
   test('declined, then "poor" with new pain 5 days later: the worsened signal brings EASY_WEEK back', () => {
     const d = declined();
     const pain = { ...poor, pain: [{ region: 'shoulder', status: 'new', quality: 'mild', exercises: [] }] };
-    const later = runRecalc({ plan: d.plan, exposures: [], runAt: at5, checkin: pain, taxonomy: TAXONOMY });
+    const later = runRecalc({ plan: commit(d), exposures: [], runAt: at5, checkin: pain, taxonomy: TAXONOMY });
     assert.equal(planShown(later).filter((p) => p.kind === 'EASY_WEEK').length, 1);
   });
 
   test('declined, then "poor" 15 days later: the snooze is over, EASY_WEEK is offered again', () => {
     const d = declined();
-    const later = runRecalc({ plan: d.plan, exposures: [], runAt: at15, checkin: poor, taxonomy: TAXONOMY });
+    const later = runRecalc({ plan: commit(d), exposures: [], runAt: at15, checkin: poor, taxonomy: TAXONOMY });
     assert.equal(planShown(later).filter((p) => p.kind === 'EASY_WEEK').length, 1);
+  });
+});
+
+describe('plan proposals are snoozed and re-evaluated by proposal, not by kind ([PRO 2.13] ids; S4-14-R11, S4-14-R13)', () => {
+  // The planned easy week is a window proposal ({kind, floor(daysSinceFirstApply / 14)}) of priority 4; the reactive
+  // easy week for poor recovery is {reason, headVersion} of priority 1. Run two is five (or three) days later, with the
+  // sync's ledger holding the first run's workout, so adherence stays at or above 0.75.
+  const later = (first, runAt, extra = {}) => {
+    const next = commit(first);
+    const rebasedPlan = structuredClone(next);
+    rebasedPlan.runtime.ledger['w-012'] = ledgerEntry(daysBefore(2), 'C');
+    return runRecalc({ plan: next, rebased: { plan: rebasedPlan }, exposures: [], runAt, taxonomy: TAXONOMY, ...extra });
+  };
+
+  test('a declined planned easy week does not snooze the reactive one: "poor" five days later offers EASY_WEEK under another id', () => {
+    const built = planWith({ sessions: THREE, workouts: TWELVE, planState: { lastEasyWeekEnd: daysBefore(54, 9) } });
+    const offer = recalc(built);
+    const planned = planShown(offer).find((p) => p.kind === 'EASY_WEEK');
+    assert.ok(planned, 'the planned easy week is offered');
+    const declined = recalc(built, { decisions: { [planned.proposalId]: { action: 'decline' } } });
+    assert.equal(declined.plan.runtime.proposals[planned.proposalId]?.status, 'declined');
+    const run = later(declined, '2026-11-29T09:00:00Z', { checkin: { recovery: 'poor' } });
+    const easy = planShown(run).filter((p) => p.kind === 'EASY_WEEK');
+    assert.equal(easy.length, 1, 'the reactive easy week is offered');
+    assert.notEqual(easy[0].proposalId, planned.proposalId);
+  });
+
+  test('an unanswered reactive easy week is re-evaluated at the next run: once recovery is no longer poor it is not shown again', () => {
+    const built = planWith({ sessions: THREE, workouts: TWELVE, planState: { lastEasyWeekEnd: daysBefore(30, 9) } });
+    const first = recalc(built, { checkin: { recovery: 'poor' } });
+    const easy = planShown(first).find((p) => p.kind === 'EASY_WEEK');
+    assert.ok(easy, 'recovery "poor" offers the reactive easy week');
+    const bench = makeExposure({ id: 'w-1126', slot: 'A0', trackId: 'tr-79D0BB3A-1', at: '2026-11-26T17:00:00Z', sets: at(60, 10, 10, 10) });
+    const next = commit(first);
+    const rebasedPlan = structuredClone(next);
+    rebasedPlan.runtime.ledger['w-012'] = ledgerEntry(daysBefore(2), 'C');
+    const run = runRecalc({ plan: next, rebased: { plan: rebasedPlan }, exposures: [bench], runAt: '2026-11-27T09:00:00Z', taxonomy: TAXONOMY, checkin: { recovery: 'ok' } });
+    assert.deepEqual(planShown(run).filter((p) => p.kind === 'EASY_WEEK').map((p) => p.proposalId), [], 'its signal no longer holds');
+    assert.notEqual(run.plan.runtime.proposals[easy.proposalId]?.status, 'open', 'it is not kept open with stale parameters');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Accepted plan proposals through recalculate (S4-14-RR2-09; [PRO 2.13], 2.16 step 9; DESIGN.md 16.4 #28). Each is
+// offered by one run and accepted by a run on the same inputs, which offers it again under the same id.
+
+describe('VOLUME_DOWN accepted: REMOVE_SETS sets exactly the listed set counts (DESIGN.md 16.4 #28)', () => {
+  // The steady three-day plan with recovery "poor" five days after an easy week ended: no easy week, the reactive
+  // signal's alternative instead, one set fewer on every active track (poor recovery), each keeping at least sets.min
+  // (2) sets and every checked muscle within the checks it passes now.
+  test('bench and squat 3 -> 2 sets (rx and base), each change explained, the proposal no longer open', () => {
+    const built = planWith({ sessions: THREE, workouts: TWELVE, planState: { lastEasyWeekEnd: daysBefore(5, 9) } });
+    const offer = recalc(built, { checkin: { recovery: 'poor' } });
+    const p = planShown(offer).find((x) => x.kind === 'VOLUME_DOWN');
+    assert.ok(p, `VOLUME_DOWN is offered (${planShown(offer).map((x) => x.kind).join(', ') || 'none'})`);
+    const remove = p.options.find((o) => o.id === 'REMOVE_SETS');
+    assert.ok(remove?.validatorOk, 'REMOVE_SETS is offered as passing');
+    const listed = remove.effect.tracks.map((t) => [t.trackId, t.sets]).sort();
+    assert.deepEqual(listed, [['tr-79D0BB3A-1', 2], ['tr-D04AC939-1', 2]]);
+    const accepted = recalc(built, { checkin: { recovery: 'poor' }, decisions: { [p.proposalId]: { action: 'accept', option: 'REMOVE_SETS' } } });
+    for (const [trackId, sets] of listed) {
+      const t = accepted.plan.prescription.tracks[trackId];
+      assert.deepEqual([t.rx.sets, t.base.sets], [sets, sets], `${trackId} holds the option's ${sets} sets`);
+      assert.ok(accepted.changelog.some((c) => c.auto === false && c.paths.some((q) => q === `/tracks/${trackId}/base`)), `${trackId}: an accepted item covers the base`);
+    }
+    assert.notEqual(accepted.plan.runtime.proposals[p.proposalId]?.status, 'open');
+    assert.deepEqual(uncoveredPaths(built.plan.prescription, accepted.plan.prescription, accepted.changelog), []);
+    assert.equal(commit(accepted).validation.passed, true, 'the candidate passes the validator (sets.min, C8)');
+  });
+});
+
+describe('RESTRUCTURE_FEWER_DAYS and RESTRUCTURE_SHORTER accepted: exactly the generator option chosen, not the recommended one ([PRO 2.13], DESIGN.md 4.15 GeneratorApi)', () => {
+  // E13's four-day plan. FEWER_DAYS (adherence 0.625): the generator offers DROP_D (recommended) and DROP_C, each the
+  // current layout without that session. SHORTER (overCap 0.6): CURRENT_LAYOUT (recommended, the layout as it stands)
+  // and FEWER_SETS (two sets on every track). Accepting the second option of each applies that option's sessions and set
+  // counts; a track no slot of the option references is retired; continuing tracks keep their progression state
+  // ([PRO 2.22] step 5, 2.21).
+  const profile = { schedule: { days: 4, reliable: true }, sessionCapMin: 60 };
+  const without = (args, gone) => {
+    const p = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+    p.sessions = p.sessions.filter((s) => s.key !== gone);
+    for (const [id, t] of Object.entries(p.tracks)) {
+      t.slots = t.slots.filter((k) => !k.startsWith(gone));
+      if (t.slots.length === 0) delete p.tracks[id];
+    }
+    return p;
+  };
+  const twoSets = (args) => {
+    const p = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+    for (const t of Object.values(p.tracks)) { t.rx.sets = 2; t.base.sets = 2; }
+    return p;
+  };
+  const generatorFor = (kind) => recordingGenerator({
+    restructure: (args) => {
+      if (args.kind !== kind) throw new Error(`unexpected restructure ${args.kind}`);
+      const options = kind === 'RESTRUCTURE_FEWER_DAYS'
+        ? [{ id: 'DROP_D', prescription: without(args, 'D'), validatorOk: true }, { id: 'DROP_C', prescription: without(args, 'C'), validatorOk: true }]
+        : [{ id: 'CURRENT_LAYOUT', prescription: without(args, 'none'), validatorOk: true }, { id: 'FEWER_SETS', prescription: twoSets(args), validatorOk: true }];
+      return { options, recommended: options[0].id };
+    },
+  });
+
+  test('FEWER_DAYS, DROP_C accepted: sessions A, B and D exactly as laid out, the pulldown (C\'s only track) retired, the others continuing with their loads', () => {
+    const built = planWith({ sessions: FOUR, workouts: TEN, profile });
+    const offer = recalc(built, { generator: generatorFor('RESTRUCTURE_FEWER_DAYS') });
+    const [p] = planShown(offer);
+    assert.equal(p?.kind, 'RESTRUCTURE_FEWER_DAYS');
+    assert.deepEqual([p.options.map((o) => o.id), p.recommended], [['DROP_D', 'DROP_C'], 'DROP_D']);
+    const accepted = recalc(built, { generator: generatorFor('RESTRUCTURE_FEWER_DAYS'), decisions: { [p.proposalId]: { action: 'accept', option: 'DROP_C' } } });
+    const want = without({ plan: built.plan }, 'C');
+    assert.deepEqual(accepted.plan.prescription.sessions, want.sessions, 'the sessions DROP_C laid out');
+    const tracks = accepted.plan.prescription.tracks;
+    assert.equal(tracks['tr-6A6C31A5-1'].state, 'RETIRED');
+    for (const id of ['tr-79D0BB3A-1', 'tr-D04AC939-1', 'tr-2B4B7310-1']) {
+      assert.notEqual(tracks[id].state, 'RETIRED', `${id} continues`);
+      assert.equal(tracks[id].rx.load, 6000, `${id} keeps its load`);
+    }
+    assert.ok(accepted.changelog.some((c) => c.auto === false && c.paths.includes('/sessions')), 'an accepted item covers the sessions');
+    assert.notEqual(accepted.plan.runtime.proposals[p.proposalId]?.status, 'open');
+    assert.deepEqual(uncoveredPaths(built.plan.prescription, accepted.plan.prescription, accepted.changelog), []);
+  });
+
+  test('SHORTER, FEWER_SETS accepted: every track 2 sets (rx and base), the four sessions unchanged otherwise', () => {
+    const built = planWith({ sessions: FOUR, workouts: TEN, profile, durations: [58, 67, 71, 64, 69, 200] });
+    const offer = recalc(built, { generator: generatorFor('RESTRUCTURE_SHORTER') });
+    const [p] = planShown(offer);
+    assert.equal(p?.kind, 'RESTRUCTURE_SHORTER');
+    assert.equal(p.recommended, 'CURRENT_LAYOUT');
+    const accepted = recalc(built, { generator: generatorFor('RESTRUCTURE_SHORTER'), decisions: { [p.proposalId]: { action: 'accept', option: 'FEWER_SETS' } } });
+    assert.deepEqual(accepted.plan.prescription.sessions.map((s) => s.key), ['A', 'B', 'C', 'D']);
+    for (const t of Object.values(accepted.plan.prescription.tracks)) {
+      assert.deepEqual([t.rx.sets, t.base.sets], [2, 2], `${t.trackId} holds FEWER_SETS' 2 sets`);
+      assert.notEqual(t.state, 'RETIRED');
+    }
+    assert.notEqual(accepted.plan.runtime.proposals[p.proposalId]?.status, 'open');
+    assert.deepEqual(uncoveredPaths(built.plan.prescription, accepted.plan.prescription, accepted.changelog), []);
   });
 });

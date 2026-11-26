@@ -1,13 +1,14 @@
 // The structure G3 (generator.md 2.4, 6.5, test list items 5, 6 and 25; DESIGN.md 8.7, 8.8): full-body anchors and
 // their alternation, the rotation demands placed by the exact solver and the smallest count, strength and
-// performance-focus locks, and must-include placement. Read through generatePlan's sessions (generator.md 4.2: each
+// performance-focus locks (a focus lift of an anchor's second pattern group included), and must-include placement with
+// MUST_INCLUDE_OVER_COUNT (2.6, DESIGN.md C6). Read through generatePlan's sessions (generator.md 4.2: each
 // exercise's slot {type, anchor} or {type, muscle}); a long cap keeps the fit-the-minimum step from dropping anything,
 // since the structure is built before allocation.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { entryOf, findingsOf, fn, generate, rangeOf, seededShuffle, sessionOf, weeklyOf, workingSetsOf } from './generator-harness.test.mjs';
+import { accepted, entryOf, findingsOf, fn, generate, rangeOf, scopeOf, seededShuffle, sessionOf, weeklyOf, workingSetsOf } from './generator-harness.test.mjs';
 
 const BEGINNER_FB = (days, extra = {}) => ({ level: 'beginner', goals: ['mass'], days, planType: 'full_body', cap: 90, ...extra });
 
@@ -150,6 +151,30 @@ describe('locks (generator.md 2.4 step 3, 2.7; 6.8)', () => {
     assert.equal(findingsOf(plan, 'FOCUS_LIMITED').length, 0);
   });
 
+  test('6.8: the performance focus\'s volume exposure is double 6-10 at the compound rest 150 / 120, its heavy exposure top set and back-off at 180', () => {
+    const plan = generate({ level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 90, focus: { kind: 'performance', entryId: 'bench_bb' } }).plan;
+    const push = plan.sessions.map((s) => s.exercises.find((x) => x.slot?.anchor === 'push'));
+    assert.deepEqual([push[0].scheme, push[0].restDefault], ['top_backoff', 180]);
+    assert.deepEqual([push[1].entryId, push[1].scheme, rangeOf(push[1].repRange), rangeOf(push[1].rir), push[1].restDefault, push[1].restLow], ['bench_bb', 'double', [6, 10], [1, 2], 150, 120]);
+  });
+
+  test('a performance focus on a lift of the hip anchor\'s second group (the barbell hip thrust, pattern bridge) still locks the hip anchors: heavy A, volume B (2.4 steps 1 and 3)', () => {
+    // The hip anchor accepts [hinge], then [bridge]; the focus lift's lock takes the anchors of its pattern whatever
+    // group order the slot has. The hip thrust is an accessory, so its heavy exposure is 2.7's "double, strengthMain on
+    // an entry top_backoff does not take" row (reps and RIR as compound: 6-10, 1-2; rest 180 / 180) at sets.main 4,
+    // and its volume exposure the double compound row at rest 150 / 120.
+    const plan = generate({ level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 90, focus: { kind: 'performance', entryId: 'hip_thrust_bb' } }).plan;
+    const hip = plan.sessions.map((s) => s.exercises.find((x) => x.slot?.anchor === 'hip'));
+    assert.deepEqual(hip.slice(0, 2).map((x) => x.entryId), ['hip_thrust_bb', 'hip_thrust_bb'], 'two exposures of the focus lift (perf.exposuresPerWeek 2)');
+    assert.deepEqual([hip[0].scheme, rangeOf(hip[0].repRange), rangeOf(hip[0].rir), hip[0].restDefault, hip[0].restLow, workingSetsOf(hip[0])], ['double', [6, 10], [1, 2], 180, 180, 4]);
+    assert.deepEqual([hip[1].scheme, rangeOf(hip[1].repRange), hip[1].restDefault, hip[1].restLow], ['double', [6, 10], 150, 120]);
+    assert.equal(sessionOf(plan, 'A').exercises[0].entryId, 'hip_thrust_bb', 'the heavy exposure opens its session (order class 0)');
+    for (const x of hip.slice(0, 2)) assert.equal(x.supersetGroup, null, 'performance-focus exercises are never paired (2.9)');
+    assert.equal(findingsOf(plan, 'FOCUS_LIMITED').length, 0);
+    assert.equal(findingsOf(plan, 'FOCUS_UNAVAILABLE').length, 0);
+    assert.deepEqual([weeklyOf(plan, 'glutes').class, weeklyOf(plan, 'glutes').target], ['focus', 17.5]);
+  });
+
   test('a performance focus with a single exposure (push/pull/legs, 3 days) is FOCUS_LIMITED (trade-off)', () => {
     const plan = generate({ level: 'intermediate', goals: ['mass'], days: 3, planType: 'push_pull_legs', cap: 90, focus: { kind: 'performance', entryId: 'bench_bb' } }).plan;
     const f = findingsOf(plan, 'FOCUS_LIMITED');
@@ -184,6 +209,26 @@ describe('must-include placement (generator.md 2.4 step 4)', () => {
     const plan = generate(BEGINNER_FB(3, { mustInclude: ['curl_db'] })).plan;
     const curls = plan.sessions.filter((s) => s.exercises.some((x) => x.entryId === 'curl_db')).map((s) => s.key);
     assert.ok(curls.includes('A'), `curl in ${curls}`);
+  });
+
+  test('must-includes that alone push a session above the agreed count give MUST_INCLUDE_OVER_COUNT {session}, not COUNT_TOO_SMALL (2.6; DESIGN.md C6)', () => {
+    // Intermediate, 3 full-body days, an agreed 8, a 120-minute cap, five isolation must-includes: none fills an anchor,
+    // so each takes an extra pinned slot in A (2.4 step 4), which holds 4 anchors + 5 pinned = 9. The rotation demands
+    // (rear delts 1, calves 2, abs 2) then go to B and C (the solver starts at K = 9), so no session holds more than 8
+    // anchor and rotation slots: the excess is A's must-includes alone (C6).
+    const ids = ['curl_db', 'lat_raise_db', 'leg_curl_seated', 'leg_ext', 'pushdown_rope'];
+    const o = { level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 120, count: 8, mustInclude: ids };
+    const { plan } = generate(o);
+    const a = sessionOf(plan, 'A');
+    for (const id of ids) assert.equal(a.exercises.find((x) => x.entryId === id)?.slot?.type, 'pinned', `${id} pinned in A`);
+    assert.equal(a.exercises.length, 9);
+    for (const s of plan.sessions) assert.ok(s.exercises.filter((x) => ['anchor', 'rotation'].includes(x.slot?.type)).length <= 8, s.key);
+    const over = findingsOf(plan, 'MUST_INCLUDE_OVER_COUNT');
+    assert.deepEqual(over.map((f) => [scopeOf(f), f.severity, f.accepted]), [[{ session: 'A' }, 'decision', false]]);
+    assert.equal(findingsOf(plan, 'COUNT_TOO_SMALL').length, 0);
+    const kept = generate({ ...o, acceptedDecisions: [accepted('MUST_INCLUDE_OVER_COUNT', { session: 'A' })] }).plan;
+    assert.deepEqual(findingsOf(kept, 'MUST_INCLUDE_OVER_COUNT').map((f) => f.accepted), [true]);
+    assert.equal(kept.exerciseCount.perSession.A, 9, 'accepting it raises that session\'s count');
   });
 });
 

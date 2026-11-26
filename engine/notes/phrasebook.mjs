@@ -107,10 +107,11 @@ export function personalMarkers(profile, taxonomy, phrasebook = null, db = null)
 
 /**
  * The markers of the current profile that a personal-text check (DESIGN.md 10.7) runs with, read from a context: its
- * `markers` (from `personalMarkers`), else built from its `profile` and `taxonomy`. The phrasebook's own label of each
- * reported region (`region.<id>`, also the English label of each region in `regions`) is added, so the check never
- * misses a region label that the given markers were built without (a phrasebook supplied in this run, for one).
- * @param {{markers?: Markers, profile?: object, taxonomy?: object} | null | undefined} context
+ * `markers` (from `personalMarkers`), else built from its `profile` and `taxonomy`, with its `db` when given (4.18:
+ * the database's English text joins the allow-list). The phrasebook's own label of each reported region
+ * (`region.<id>`, also the English label of each region in `regions`) is added, so the check never misses a region
+ * label that the given markers were built without (a phrasebook supplied in this run, for one).
+ * @param {{markers?: Markers, profile?: object, taxonomy?: object, db?: object} | null | undefined} context
  * @param {Phrasebook | null} phrasebook
  * @param {Iterable<string>} [regions] further reported regions, such as the `region.<id>` requests of `phrasesNeeded`
  * @returns {Markers | null} null when the context carries neither markers nor a profile and a taxonomy: the caller
@@ -120,7 +121,7 @@ export function contextMarkers(context, phrasebook, regions = []) {
   if (!isObject(context)) return null;
   let base = null;
   if (isObject(context.markers) && Array.isArray(context.markers.phrases)) base = context.markers;
-  else if (isObject(context.profile) && isObject(context.taxonomy)) base = personalMarkers(context.profile, context.taxonomy, phrasebook);
+  else if (isObject(context.profile) && isObject(context.taxonomy)) base = personalMarkers(context.profile, context.taxonomy, phrasebook, isObject(context.db) ? context.db : null);
   if (base === null) return null;
   const phrases = base.phrases.filter((phrase) => isObject(phrase) && Array.isArray(phrase.tokens));
   const addPhrase = phraseCollector(phrases);
@@ -228,10 +229,10 @@ export function phrasesNeeded(draft, db, base) {
  * phrasebook's own `region.<id>` labels. Missing phrases are allowed: they fall back to English.
  * @param {Phrasebook} pb
  * @param {PhraseRequest[]} requests from `phrasesNeeded`
- * @param {{R: Rules, markers: Markers} | {R: Rules, profile: object, taxonomy: object}} ctx the rules (the character
- *   rules live in the rules file; `rules` is accepted for `R`) and the current profile, as its `markers`
- *   (`personalMarkers`) or as the profile and the taxonomy to build them from; 4.18 lists neither, but neither check
- *   can run without them, so the call is refused rather than skipping a check
+ * @param {{R: Rules, markers: Markers} | {R: Rules, profile: object, taxonomy: object, db?: object}} ctx the rules
+ *   (the character rules live in the rules file; `rules` is accepted for `R`) and the current profile, as its
+ *   `markers` (`personalMarkers`) or as the profile and the taxonomy (and optionally the database) to build them from;
+ *   neither check can run without them, so the call is refused rather than skipping a check (4.18)
  * @returns {PhraseProblem[]} empty when the phrasebook passes; codes PHRASEBOOK_INVALID, PHRASE_UNKNOWN,
  *   PHRASE_INVALID, PHRASE_EMPTY, PHRASE_LINE_BREAK, PHRASE_PLACEHOLDER, PHRASE_FORBIDDEN_CHAR, PHRASE_MARKUP,
  *   PHRASE_TOO_LONG, PHRASE_LABEL and PHRASE_PERSONAL

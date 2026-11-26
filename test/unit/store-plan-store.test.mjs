@@ -10,6 +10,8 @@
 //   case-insensitively. A clash with a local plan carries its planId; one with a folder carries the folder id.
 // - commitPlan is where the module's rule "never commit a candidate that fails the no-silent-change check" bites when
 //   a version with an unexplained prescription change is handed to it (SILENT_CHANGE, exit 70, nothing written).
+// - A plan folder with no committed plan.json (a build staged but not applied: runs/ or draft/ only) is not a plan
+//   (4.14 listPlans and findNameClash).
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -278,6 +280,14 @@ describe('listPlans (DESIGN.md 4.14, 5.2 plans-list)', () => {
     assert.deepEqual(rows.map((row) => sessionCount(row.sessions)), [1, 2, 2]);
   });
 
+  test('a plan folder without a committed plan.json (a staged build not yet applied) is not listed (4.14)', (t) => {
+    const ts = tempState(t, 'list-staged');
+    ts.writeHead(E17.v7);
+    writeJsonFile(path.join(ts.planDir('upper-lower-2x'), 'runs', 'run-0001', 'preview.json'), { schema: 'preview/1', planId: 'upper-lower-2x', runId: 'run-0001', staged: clone(ROLLBACK.head) });
+    writeJsonFile(path.join(ts.planDir('dumbbell-basics'), 'draft', 'draft.json'), { schema: 'draft/1' });
+    assert.deepEqual(store('listPlans')(ts.paths).map((row) => row.planId), ['full-body-3x']);
+  });
+
   test('changes no file', (t) => {
     const ts = tempState(t, 'list-pure');
     ts.writeHead(E17.v7);
@@ -373,6 +383,36 @@ describe('findNameClash (DESIGN.md 4.14, 8.15; R-07-167)', () => {
     const ts = tempState(t, 'clash-local-only');
     ts.writeHead(E17.v7);
     assert.equal(store('findNameClash')(ts.paths, 'Upper Lower 2x'), null);
+  });
+
+  test('the plan asking and its own folder never clash with it (self: {planId, folderId}, as previews pass it)', (t) => {
+    const ts = tempState(t, 'clash-self');
+    ts.writeHead(E17.v7);
+    const folders = [{ id: 4242, title: 'Full Body 3x' }];
+    assert.equal(store('findNameClash')(ts.paths, 'Full Body 3x', folders, { planId: 'full-body-3x', folderId: 4242 }), null);
+  });
+
+  test('self excludes only itself: another folder with the name still clashes, and so does another local plan', (t) => {
+    const ts = tempState(t, 'clash-self-other');
+    ts.writeHead(E17.v7);
+    ts.writeHead(renamed(E17.v7, 'Full Body 3x', 'full-body-3x-2'));
+    const folders = [
+      { id: 4242, title: 'Full Body 3x' },
+      { id: 9999, title: 'Full Body 3x' },
+    ];
+    const local = store('findNameClash')(ts.paths, 'Full Body 3x', folders, { planId: 'full-body-3x', folderId: 4242 });
+    assert.equal(local?.planId, 'full-body-3x-2', 'the other local plan of that name');
+    const ts2 = tempState(t, 'clash-self-folder');
+    ts2.writeHead(E17.v7);
+    const folder = store('findNameClash')(ts2.paths, 'Full Body 3x', folders, { planId: 'full-body-3x', folderId: 4242 });
+    assert.equal(folder?.folderId, 9999, 'a folder that is not this plan\'s');
+  });
+
+  test('a staged build of another plan (a folder without plan.json) does not clash (4.14)', (t) => {
+    const ts = tempState(t, 'clash-staged');
+    const staged = renamed(ROLLBACK.head, 'Full Body 3x', 'full-body-3x-2');
+    writeJsonFile(path.join(ts.planDir('full-body-3x-2'), 'runs', 'run-0001', 'preview.json'), { schema: 'preview/1', planId: 'full-body-3x-2', runId: 'run-0001', staged });
+    assert.equal(store('findNameClash')(ts.paths, 'Full Body 3x'), null);
   });
 });
 
@@ -502,6 +542,23 @@ describe('commitPlan (DESIGN.md 4.14, 2, 3; [PRO] 2.17; [SYN] 2.7)', () => {
     store('commitPlan')(ts.paths, 'full-body-3x', next);
     const kept = fs.readdirSync(runs).sort();
     assert.deepEqual(kept, Array.from({ length: 20 }, (_, i) => `run-${String(i + 6).padStart(4, '0')}`));
+  });
+
+  test('keeps the run folder named by opts.runId when it prunes, even the oldest (4.14 commitPlan)', (t) => {
+    const ts = tempState(t, 'commit-runs-kept');
+    const { v1, v2 } = chain();
+    store('commitPlan')(ts.paths, 'full-body-3x', clone(v1));
+    const runs = path.join(ts.planDir('full-body-3x'), 'runs');
+    for (let n = 1; n <= 25; n += 1) {
+      writeJsonFile(path.join(runs, `run-${String(n).padStart(4, '0')}`, 'preview.json'), { runId: n });
+    }
+    const next = clone(v2);
+    next.runtime.runCounter = 25;
+    store('commitPlan')(ts.paths, 'full-body-3x', next, { runId: 'run-0001' });
+    const kept = fs.readdirSync(runs).sort();
+    assert.ok(kept.includes('run-0001'), `the named run is kept: ${kept.join(', ')}`);
+    for (let n = 6; n <= 25; n += 1) assert.ok(kept.includes(`run-${String(n).padStart(4, '0')}`), `run ${n}, one of the last 20, is kept`);
+    for (let n = 2; n <= 5; n += 1) assert.ok(!kept.includes(`run-${String(n).padStart(4, '0')}`), `run ${n} is pruned`);
   });
 
   test('rewrites plan.md, the readable twin (UTF-8, LF), naming the plan', (t) => {

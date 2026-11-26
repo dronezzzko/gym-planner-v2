@@ -1,5 +1,6 @@
 // Superset compatibility (generator.md 2.9 "Compatible pair", 6.7, test list items 9 and 45; DESIGN.md 8.6, 8.1 change
-// 78; R-06-030), read through generatePlan. Each 6.7 row is a one-day plan holding exactly the row's two entries: a
+// 78; R-06-030), read through generatePlan, and a forced pair (route 1 overrides.forcePair, 2.14, C17). Each 6.7 row
+// is a one-day plan holding exactly the row's two entries: a
 // two-entry database, one custom session listing their primary muscles, both entries must-included (pinned, so the
 // fit-the-minimum ladder cannot drop them), at a cap whose budget holds the two as a superset but not as straight sets
 // even at the low end of their rests. A compatible pair is then laid out as a superset (mode 1, or mode 2 when only the
@@ -158,6 +159,36 @@ describe('generator.md 6.7: superset compatibility, row by row (test list item 9
       assert.equal(s.estimatedSec, 1075.5, label);
       assert.equal(findingsOf(plan, 'MAIN_SETS_REDUCED').length > 0, true, `${label}: MAIN_SETS_REDUCED`);
     }
+  });
+});
+
+describe('a forced pair (route 1 overrides.forcePair; generator.md 2.14, DESIGN.md C17)', () => {
+  // 6.7's mass-only bench row: the generator never pairs it (row 6 above stays infeasible at 16 minutes), but the user's
+  // forcePair lays it out as any pair (2.10: equal sets, so the order key puts the bench, demand 6, before the row,
+  // demand 3; R 95 at the default rests, 761 s within the 780 s budget) and reports the safety condition it breaks as the
+  // decision SUPERSET_HEAVY {session, slots}, which only the user's scoped decision relaxes (2.14, C17).
+  const forced = (acceptedDecisions = []) =>
+    generate(
+      { level: 'intermediate', goals: ['mass'], days: 1, planType: 'custom', customSessions: [{ kind: 'U' }], cap: 16, overrides: { forcePair: [['bench_bb', 'cs_row_db']] }, acceptedDecisions },
+      { db: dbOf(['bench_bb', 'cs_row_db']) },
+    ).plan;
+
+  test('the pair is formed: bench first at rest 0, the row with the round rest 95, 761 s', () => {
+    const plan = forced();
+    const s = plan.sessions[0];
+    assert.deepEqual(s.exercises.map((x) => [x.entryId, x.supersetGroup, x.restSeconds]), [['bench_bb', 0, 0], ['cs_row_db', 0, 95]]);
+    assert.equal(s.estimatedSec, 761);
+    assert.equal(findingsOf(plan, 'CAP_TOO_SHORT').length, 0);
+  });
+
+  test('SUPERSET_HEAVY {session: A, slots} is a decision; the user\'s scoped decision accepts exactly it', () => {
+    const plan = forced();
+    const slots = plan.sessions[0].exercises.map((x) => x.key);
+    const heavy = findingsOf(plan, 'SUPERSET_HEAVY');
+    assert.deepEqual(heavy.map((f) => [f.scope, f.severity, f.accepted]), [[{ session: 'A', slots }, 'decision', false]]);
+    assert.notEqual(plan.status, 'ok');
+    const kept = forced([{ code: 'SUPERSET_HEAVY', scope: { session: 'A', slots }, choice: 'keep', at: '2026-11-24' }]);
+    assert.deepEqual(findingsOf(kept, 'SUPERSET_HEAVY').map((f) => f.accepted), [true]);
   });
 });
 

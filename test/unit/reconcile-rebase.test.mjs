@@ -1,22 +1,30 @@
 /**
- * The rebase on the user's answers (DESIGN.md 4.13 `rebase`; the reconciliation design 2.4 steps 1 to 6, 2.3.3 step 6,
- * 2.3.10, 2.7, 7 items 8 and 21; E2, E4 to E8, E20). `Rebased` is read as the input DESIGN.md 4.15 `recalculate`
- * takes: `plan` (the head with the run's ledger, exposures, repairs and adopted edits applied), `exposures` (the open
- * exposures this run decides), `pinned` (track ids pinned by adopted values), `adopted` (adopted edits; a swap-in or
- * addition carries `needsTargets: true`, a swap `replaces`), `skipped` and `routines` (one status per session:
- * `resolved`, `skipped`, `recreate` or `retired`). Answers use the `answers/1` file of DESIGN.md 5.4, with
- * reconciliation answers under `reconcile`. Slot keys and track ids follow DESIGN.md 6c: a slot swapped in or added
- * takes the next free index of its session, and a track is `tr-<templateId>-<n>`.
+ * The rebase on the user's answers (DESIGN.md 4.13 `rebase` and `Rebased`; the reconciliation design 2.4 steps 1 to 6,
+ * 2.3.3 steps 1 and 6 and 2.3.9 across two runs, 2.3.10, 2.5 step 2, 2.7, 5, 7 items 8, 21 and 23; E2, E4 to E8, E20;
+ * DESIGN.md 6c `restSource`, `supersetSource` and the split rule, C6, C16, C18, 16.4 #27, and 4.14's no-silent-change
+ * check over the adopted edits' paths). `Rebased` is DESIGN.md 4.13's: `plan` (the head with the run's ledger, exposures,
+ * repairs and adopted edits applied), `exposures` (the open exposures this run decides), `pinned` (track ids pinned by
+ * adopted values), `adopted` (adopted edits; a swap-in or addition carries `needsTargets: true`, a swap `replaces`,
+ * `typeUnknown` or `unmanaged` when no type is known or it cannot be planned), `adoptedSlots`, `skipped`, `workouts`,
+ * `questions` (always empty) and `routines` (one status per session: `resolved`, `skipped` with the open question ids,
+ * `recreate` or `retired`). Answers use the `answers/1` file of DESIGN.md 5.4, with reconciliation answers under
+ * `reconcile`. Slot keys and track ids follow DESIGN.md 6c: a slot swapped in or added takes the next free index of its
+ * session, and a track is `tr-<templateId>-<n>`.
  */
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CUSTOM_TEMPLATE,
+  ENGINE_VERSION,
   RS_ROUTINE_ID,
   R,
   T,
+  TAXONOMY,
+  appExercise,
   autoUpdate,
   currentOf,
+  decideSpy,
   decisionOf,
   deepFreeze,
   exOf,
@@ -27,8 +35,10 @@ import {
   ledgerEntry,
   liveEntries,
   live,
+  makeRules,
   nset,
   optionId,
+  planProblems,
   questionsOf,
   readsFor,
   reconcileCtx,
@@ -37,6 +47,10 @@ import {
   rsWorkout,
   syncFn,
   tombstone,
+  toyCatalog,
+  toyDb,
+  tset,
+  twoRampSquatPlan,
   versionsOf,
   withNoClock,
   workout,
@@ -179,7 +193,7 @@ function e7(edit = null) {
     c.exercises.pop();
   });
   const report = reconcile(plan, workoutCache(liveEntries(w103)), readsFor(plan, { B: C }), reconcileCtx(plan));
-  return { plan, report };
+  return { plan, report, C };
 }
 
 function e2() {
@@ -583,20 +597,19 @@ describe('other fields (2.4 step 4): rest, supersets, title and folder come from
     assert.deepEqual(rebased.pinned, [], 'a rest is not a value');
   });
 
-  test('an app edit that ungroups the Lateral Raise and Curl pair: the first member gets a straight-set plan rest, never 0 s; the last keeps its 90 s', () => {
+  test('an app edit that ungroups the Lateral Raise and Curl pair: the split rule gives every member, the last included, its rest snapped into the isolation range [60, 120] (A3 0 s to 60 s, A4 90 s stays), restSource and supersetSource plan', () => {
     const plan = fixtureF();
+    assert.deepEqual(R.get('rest.ranges').isolation, [60, 120], 'the 6b default the expected values assume');
     const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, (c) => { exOf(c, T.LATERAL).supersetId = null; exOf(c, T.CURL).supersetId = null; }) });
+    assert.deepEqual(report.questions, []);
     const rebased = rebase(plan, report, answersFile(plan, report, {}));
-    const a3 = slotOf(rebased.plan, 'A', 'A3');
-    const a4 = slotOf(rebased.plan, 'A', 'A4');
-    assert.deepEqual([a3.supersetGroup, a4.supersetGroup], [null, null]);
-    const [lo, hi] = R.get('rest.ranges').isolation;
-    assert.ok(a3.restSeconds >= lo && a3.restSeconds <= hi, `A3's rest ${a3.restSeconds} s is a straight-set rest within the isolation range [${lo}, ${hi}]`);
-    assert.equal(a3.restSource, 'plan');
-    assert.deepEqual([a4.restSeconds, a4.restSource], [90, 'plan']);
+    const view = (s) => [s.supersetGroup, s.restSeconds, s.restSource, s.supersetSource];
+    assert.deepEqual(view(slotOf(rebased.plan, 'A', 'A3')), [null, 60, 'plan', 'plan'], 'the first member\'s 0 s served the pair: the range\'s low end');
+    assert.deepEqual(view(slotOf(rebased.plan, 'A', 'A4')), [null, 90, 'plan', 'plan'], 'the last member\'s round rest is snapped too (DESIGN.md 8.1 change 95): 90 s lies in the range');
+    assert.deepEqual(planProblems(rebased.plan), []);
   });
 
-  test('the same ungrouping with the first member\'s timer also set to 90 s keeps 90 s as the user\'s', () => {
+  test('the same ungrouping with the first member\'s timer also set to 90 s keeps 90 s as the user\'s; the last member still gets the plan\'s rest', () => {
     const plan = fixtureF();
     const report = reportFor(plan, {
       A: currentOf(plan, 'A', LATER, (c) => {
@@ -607,7 +620,9 @@ describe('other fields (2.4 step 4): rest, supersets, title and folder come from
     });
     const rebased = rebase(plan, report, answersFile(plan, report, {}));
     const a3 = slotOf(rebased.plan, 'A', 'A3');
-    assert.deepEqual([a3.supersetGroup, a3.restSeconds, a3.restSource], [null, 90, 'user']);
+    assert.deepEqual([a3.supersetGroup, a3.restSeconds, a3.restSource, a3.supersetSource], [null, 90, 'user', 'plan']);
+    const a4 = slotOf(rebased.plan, 'A', 'A4');
+    assert.deepEqual([a4.supersetGroup, a4.restSeconds, a4.restSource, a4.supersetSource], [null, 90, 'plan', 'plan']);
   });
 
   test('a renamed routine moved to another folder: the session takes the user\'s title and the write keeps the user\'s folder', () => {
@@ -686,4 +701,1047 @@ describe('rebase is pure and changes nothing without a cause', () => {
     assert.deepEqual(rebased.exposures, []);
     assert.deepEqual(rebased.plan.prescription, plan.prescription);
   });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The Stage 4c design delta: the split rule at an app ungroup (DESIGN.md 8.1 changes 90 and 95), supersetSource
+// (change 96), the Rebased shape of DESIGN.md 4.13, the template type of an app swap-in (4.13 reconcile ctx), per-set
+// values on a top set plus back-off track and the set-type question (16.4 #27, 5.3), re-baseline mode (5.3, the
+// reconciliation design's 5), and a routine whose every exercise the editor removed (5, 7 item 21).
+
+const slotView = (s) => [s.supersetGroup, s.restSeconds, s.restSource, s.supersetSource];
+
+/**
+ * Fixture F with session A's Row and Incline Bench Press replaced by the generator's 6.11 pair of progression edge
+ * case 76: Bent Over Row (Barbell) first at 0 s and Chest Press (Machine) last at its round rest 90 s, both compounds
+ * under rest.ranges compound [120, 180]; Lateral Raise and Curl become superset 1.
+ */
+function compoundPairPlan() {
+  return fixtureF((spec) => {
+    const a = spec.sessions[0];
+    a.slots[1] = { ...a.slots[1], rest: 0, ss: 0 };
+    a.slots[2] = { key: 'A2', t: T.CHEST_PRESS, entryId: 'chest_press_machine', kg: 50, range: [8, 12], rest: 90, stepKg: 5, ss: 0, swap: 'Incline Bench Press (Dumbbell)' };
+    a.slots[3] = { ...a.slots[3], ss: 1 };
+    a.slots[4] = { ...a.slots[4], ss: 1 };
+  });
+}
+
+describe('the split rule at an app ungroup of a pair the plan formed of two compounds (2.4 step 4; 7 item 23; progression edge case 76)', () => {
+  function ungroup(rowTimer = null) {
+    const plan = compoundPairPlan();
+    const C = currentOf(plan, 'A', LATER, (c) => {
+      exOf(c, T.ROW).supersetId = null;
+      exOf(c, T.CHEST_PRESS).supersetId = null;
+      if (rowTimer !== null) exOf(c, T.ROW).restSeconds = rowTimer;
+    });
+    const report = reportFor(plan, { A: C });
+    return { plan, report, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  }
+
+  test('the head holds the pair the design describes and conforms to the plan schema', () => {
+    const plan = compoundPairPlan();
+    assert.deepEqual(R.get('rest.ranges').compound, [120, 180], 'the 6b default the expected values assume');
+    assert.deepEqual(sessionOf(plan, 'A').slots.map(slotView), [
+      [null, 180, 'plan', 'plan'],
+      [0, 0, 'plan', 'plan'],
+      [0, 90, 'plan', 'plan'],
+      [1, 0, 'plan', 'plan'],
+      [1, 90, 'plan', 'plan'],
+    ]);
+    assert.deepEqual(planProblems(plan), []);
+  });
+
+  test('both timers left as they were: both members get 120 s with restSource and supersetSource plan, and nothing is asked', () => {
+    const { report, rebased } = ungroup();
+    assert.deepEqual(report.questions, []);
+    assert.equal(statusOf(rebased, 'A').status, 'resolved');
+    assert.deepEqual(slotView(slotOf(rebased.plan, 'A', 'A1')), [null, 120, 'plan', 'plan'], 'the row\'s 0 s served the pair: the compound range\'s low end');
+    assert.deepEqual(slotView(slotOf(rebased.plan, 'A', 'A2')), [null, 120, 'plan', 'plan'], 'the chest press\'s round rest 90 s lies below the range: 120 s');
+    const a3 = slotOf(rebased.plan, 'A', 'A3');
+    const a4 = slotOf(rebased.plan, 'A', 'A4');
+    assert.ok(Number.isInteger(a3.supersetGroup) && a3.supersetGroup === a4.supersetGroup, 'Lateral Raise and Curl stay paired');
+    assert.deepEqual([a3.restSeconds, a3.restSource, a3.supersetSource, a4.restSeconds, a4.restSource, a4.supersetSource], [0, 'plan', 'plan', 90, 'plan', 'plan']);
+    assert.deepEqual(rebased.pinned, [], 'a rest is not a value');
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('the row\'s timer set to 150 s in the same edit: 150 s is the user\'s with no question; the chest press, whose timer the edit left, gets 120 s (plan)', () => {
+    const { report, rebased } = ungroup(150);
+    assert.deepEqual(report.questions, []);
+    assert.deepEqual(slotView(slotOf(rebased.plan, 'A', 'A1')), [null, 150, 'user', 'plan']);
+    assert.deepEqual(slotView(slotOf(rebased.plan, 'A', 'A2')), [null, 120, 'plan', 'plan']);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('the row\'s timer set to 90 s: 90 s stays the user\'s, never snapped (C16 asks about it in phase 4); the chest press gets 120 s (plan)', () => {
+    const { report, rebased } = ungroup(90);
+    assert.deepEqual(report.questions, []);
+    assert.deepEqual(slotView(slotOf(rebased.plan, 'A', 'A1')), [null, 90, 'user', 'plan']);
+    assert.deepEqual(slotView(slotOf(rebased.plan, 'A', 'A2')), [null, 120, 'plan', 'plan']);
+  });
+});
+
+describe('the split rule\'s class is C16\'s one rule, per member: under disjoint rest.ranges, and with the taxonomy left out of ctx (2.4 step 4; DESIGN.md 6c, C16, 8.1 changes 95 and 118 (e))', () => {
+  const DISJOINT = makeRules({ 'rest.ranges': { compound: [150, 210], heavyStrength: [180, 300], isolation: [60, 120] } });
+  const ISOLATION_PAIR = [T.LATERAL, T.CURL];
+  const COMPOUND_PAIR = [T.ROW, T.CHEST_PRESS];
+
+  /** C16's class of a fixture slot by its entry's pattern kind: isolation for an isolation, trunk or carry pattern. */
+  function classOf(plan, key, slotKey) {
+    const kind = TAXONOMY.pattern(toyDb().entries.get(slotOf(plan, key, slotKey).entryId).movementPattern)?.kind;
+    return ['isolation', 'trunk', 'carry'].includes(kind) ? 'isolation' : 'compound';
+  }
+
+  function ungroupPair(plan, pair, ctx, rowTimer = null) {
+    const C = currentOf(plan, 'A', LATER, (c) => {
+      for (const t of pair) exOf(c, t).supersetId = null;
+      if (rowTimer !== null) exOf(c, T.ROW).restSeconds = rowTimer;
+    });
+    const report = reconcile(plan, workoutCache(), readsFor(plan, { A: C }), ctx);
+    return { report, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  }
+
+  /** The ungroup with `ctx.taxonomy` deleted: `{error}` when reconcile or rebase refuses it, else its result. */
+  function ungroupWithoutTaxonomy(plan, pair, rules) {
+    const ctx = reconcileCtx(plan, { rules });
+    delete ctx.taxonomy;
+    try {
+      return { error: null, ...ungroupPair(plan, pair, ctx) };
+    } catch (error) {
+      return { error };
+    }
+  }
+
+  test('the premise: compound [150, 210] and isolation [60, 120] share no rest; Lateral Raise and Curl are isolation, Row and Chest Press compound', () => {
+    const [compound, isolation] = [DISJOINT.get('rest.ranges').compound, DISJOINT.get('rest.ranges').isolation];
+    assert.ok(isolation[1] < compound[0]);
+    assert.deepEqual(['A3', 'A4'].map((k) => classOf(fixtureF(), 'A', k)), ['isolation', 'isolation']);
+    assert.deepEqual(['A1', 'A2'].map((k) => classOf(compoundPairPlan(), 'A', k)), ['compound', 'compound']);
+  });
+
+  test('the Lateral Raise and Curl pair ungrouped, both timers left: each member gets its own class\'s range, isolation [60, 120], never the compound one: A3 0 s to 60 s, A4 90 s stays, restSource and supersetSource plan, nothing asked', () => {
+    const plan = fixtureF();
+    const { report, rebased } = ungroupPair(plan, ISOLATION_PAIR, reconcileCtx(plan, { rules: DISJOINT }));
+    assert.deepEqual(report.questions, []);
+    assert.deepEqual(slotView(slotOf(rebased.plan, 'A', 'A3')), [null, 60, 'plan', 'plan']);
+    assert.deepEqual(slotView(slotOf(rebased.plan, 'A', 'A4')), [null, 90, 'plan', 'plan']);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('the compound pair ungrouped, both timers left: the row\'s 0 s and the chest press\'s round rest 90 s both become 150 s, the compound range\'s low end, never the isolation range', () => {
+    const plan = compoundPairPlan();
+    const { report, rebased } = ungroupPair(plan, COMPOUND_PAIR, reconcileCtx(plan, { rules: DISJOINT }));
+    assert.deepEqual(report.questions, []);
+    assert.deepEqual(slotView(slotOf(rebased.plan, 'A', 'A1')), [null, 150, 'plan', 'plan']);
+    assert.deepEqual(slotView(slotOf(rebased.plan, 'A', 'A2')), [null, 150, 'plan', 'plan']);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('the compound pair ungrouped with the row\'s timer set to 120 s: 120 s stays the user\'s although compound [150, 210] rejects it (C16 asks in phase 4), while the chest press gets 150 s (plan)', () => {
+    const plan = compoundPairPlan();
+    const { report, rebased } = ungroupPair(plan, COMPOUND_PAIR, reconcileCtx(plan, { rules: DISJOINT }), 120);
+    assert.deepEqual(report.questions, []);
+    assert.deepEqual(slotView(slotOf(rebased.plan, 'A', 'A1')), [null, 120, 'user', 'plan']);
+    assert.deepEqual(slotView(slotOf(rebased.plan, 'A', 'A2')), [null, 150, 'plan', 'plan']);
+  });
+
+  test('without the taxonomy (4.13\'s ctx does not name it), under the default ranges: either reconcile refuses with a TypeError, or the documented fallback gives both members of the isolation pair 120 s, the one rest inside both the compound and the isolation range', () => {
+    const out = ungroupWithoutTaxonomy(fixtureF(), ISOLATION_PAIR, R);
+    if (out.error !== null) {
+      assert.ok(out.error instanceof TypeError, `a refusal is a TypeError, got ${out.error}`);
+      return;
+    }
+    assert.deepEqual(out.report.questions, []);
+    assert.deepEqual(slotView(slotOf(out.rebased.plan, 'A', 'A3')), [null, 120, 'plan', 'plan']);
+    assert.deepEqual(slotView(slotOf(out.rebased.plan, 'A', 'A4')), [null, 120, 'plan', 'plan']);
+  });
+
+  test('without the taxonomy, under disjoint ranges: no rest fits both classes, so reconcile either refuses with a TypeError or still gives each member of the isolation pair a plan rest inside isolation [60, 120]; the compound range\'s 150 s would be a plan rest C16 rejects, an engine bug (section 9)', () => {
+    const out = ungroupWithoutTaxonomy(fixtureF(), ISOLATION_PAIR, DISJOINT);
+    if (out.error !== null) {
+      assert.ok(out.error instanceof TypeError, `a refusal is a TypeError, got ${out.error}`);
+      return;
+    }
+    for (const key of ['A3', 'A4']) {
+      const slot = slotOf(out.rebased.plan, 'A', key);
+      assert.equal(slot.restSource, 'plan');
+      assert.ok(slot.restSeconds >= 60 && slot.restSeconds <= 120, `${key}'s plan rest ${slot.restSeconds} s lies in its class's range [60, 120]`);
+    }
+  });
+});
+
+describe('supersetSource (2.4 step 4; DESIGN.md 6c, 8.1 change 96)', () => {
+  const view = (s) => [s.key, s.supersetGroup, s.supersetSource, s.restSeconds, s.restSource];
+
+  test('an app edit that groups RDL and Lying Leg Curl gives both supersetSource user and superset 0; their rests and every other slot keep their values and sources', () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { exOf(c, T.RDL).supersetId = 0; exOf(c, T.LEG_CURL).supersetId = 0; }) });
+    assert.deepEqual(report.questions, [], 'a superset edit is adopted (E1); C17 asks in phase 4 when it rejects the pair');
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    assert.deepEqual(sessionOf(rebased.plan, 'B').slots.map(view), [
+      ['B0', null, 'plan', 180, 'plan'],
+      ['B1', null, 'plan', 120, 'plan'],
+      ['B2', 0, 'user', 150, 'plan'],
+      ['B3', 0, 'user', 90, 'plan'],
+    ]);
+    for (const s of sessionOf(rebased.plan, 'A').slots) assert.equal(s.supersetSource, 'plan', `${s.key} keeps its source`);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  function swapCurl(edit = null) {
+    const plan = fixtureF(edit);
+    const C = currentOf(plan, 'A', LATER, (c) => {
+      c.exercises[4] = { templateId: T.TRICEPS_ROPE, trackKey: null, supersetId: 0, restSeconds: 90, note: null, sets: [0, 1, 2].map(() => nset('normal', 25, null, [10, 12])) };
+    });
+    const report = reportFor(plan, { A: C });
+    return { plan, report, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  }
+
+  test('an exercise swapped into a pair takes the replaced slot\'s pair and supersetSource: Triceps Rope Pushdown in Curl\'s place is slot A5, paired with Lateral Raise (plan)', () => {
+    const { report, rebased } = swapCurl();
+    assert.deepEqual(report.questions, []);
+    assert.deepEqual(slotKeys(rebased.plan, 'A'), ['A0', 'A1', 'A2', 'A3', 'A5']);
+    const a5 = slotOf(rebased.plan, 'A', 'A5');
+    assert.deepEqual([a5.templateId, a5.supersetGroup, a5.supersetSource], [T.TRICEPS_ROPE, 0, 'plan']);
+    assert.deepEqual([a5.restSeconds, a5.restSource], [90, 'user'], 'the rest of an exercise swapped in is the user\'s');
+    assert.deepEqual(view(slotOf(rebased.plan, 'A', 'A3')), ['A3', 0, 'plan', 0, 'plan']);
+    assert.deepEqual(swapIns(rebased).map((a) => a.replaces), ['A4']);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('a pair the user formed in an earlier run passes supersetSource user to the exercise swapped into it', () => {
+    const { rebased } = swapCurl((spec) => {
+      for (const s of spec.sessions[0].slots.slice(3)) s.ssSource = 'user';
+    });
+    assert.deepEqual([slotOf(rebased.plan, 'A', 'A3').supersetSource, slotOf(rebased.plan, 'A', 'A5').supersetSource], ['user', 'user']);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('an unrelated adopted edit leaves a pair the user formed in an earlier run as it is: both members keep superset 0 and supersetSource user', () => {
+    const plan = fixtureF((spec) => {
+      const b = spec.sessions[1];
+      b.slots[2] = { ...b.slots[2], ss: 0, ssSource: 'user' };
+      b.slots[3] = { ...b.slots[3], ss: 0, ssSource: 'user' };
+    });
+    assert.deepEqual(planProblems(plan), []);
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { exOf(c, T.SQUAT).restSeconds = 150; }) });
+    assert.deepEqual(report.questions, []);
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    assert.deepEqual(sessionOf(rebased.plan, 'B').slots.map(view), [
+      ['B0', null, 'plan', 150, 'user'],
+      ['B1', null, 'plan', 120, 'plan'],
+      ['B2', 0, 'user', 150, 'plan'],
+      ['B3', 0, 'user', 90, 'plan'],
+    ]);
+  });
+
+  test('an exercise added in the app sits outside any pair: slot B4 with supersetSource plan, its rest the user\'s, on a new track that needs targets and replaces nothing', () => {
+    const plan = fixtureF();
+    const face = { templateId: T.FACE_PULL, trackKey: null, supersetId: null, restSeconds: 60, note: null, sets: [0, 1, 2].map(() => nset('normal', 20, null, [12, 15])) };
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { c.exercises.push(face); }) });
+    assert.deepEqual(report.questions, []);
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    assert.deepEqual(slotKeys(rebased.plan, 'B'), ['B0', 'B1', 'B2', 'B3', 'B4']);
+    assert.deepEqual(view(slotOf(rebased.plan, 'B', 'B4')), ['B4', null, 'plan', 60, 'user']);
+    assert.equal(slotOf(rebased.plan, 'B', 'B4').templateId, T.FACE_PULL);
+    const ins = swapIns(rebased);
+    assert.equal(ins.length, 1);
+    assert.equal(ins[0].replaces ?? null, null, 'an addition replaces no slot');
+    assert.deepEqual(rebased.adoptedSlots, ['B4']);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+});
+
+describe('Rebased (DESIGN.md 4.13)', () => {
+  const KEYS = ['planId', 'runId', 'plan', 'exposures', 'pinned', 'adopted', 'adoptedSlots', 'repairs', 'skipped', 'evidenceOnly', 'workouts', 'questions', 'routines', 'policy'];
+
+  test('rebase returns the fourteen fields of Rebased; questions is always empty, routines has one entry per active routine, policy is the run\'s sync.policy', () => {
+    const { plan, report } = e7();
+    const rebased = rebaseWith(plan, report, ['removal', 'Put them back']);
+    for (const key of KEYS) assert.ok(Object.hasOwn(rebased, key), `Rebased.${key}`);
+    for (const key of KEYS.filter((k) => !['planId', 'runId', 'plan', 'policy'].includes(k))) assert.ok(Array.isArray(rebased[key]), `Rebased.${key} is a list`);
+    assert.equal(rebased.planId, plan.planId);
+    assert.equal(rebased.runId, report.runId);
+    assert.deepEqual(rebased.questions, []);
+    const routines = [...rebased.routines].sort((p, q) => (p.session < q.session ? -1 : 1)).map((r) => [r.session, r.routineId, r.status]);
+    assert.deepEqual(routines, [['A', 'routine-A', 'resolved'], ['B', 'routine-B', 'resolved'], ['C', 'routine-C', 'resolved']]);
+    assert.deepEqual(rebased.policy, plan.runtime.sync.policy);
+    assert.deepEqual(rebased.plan.runtime.sync.policy, rebased.policy);
+    assert.deepEqual(rebased.workouts.find((w) => w.id === 'w-103'), { id: 'w-103', startTime: '2026-11-24T18:15:00.000Z', endTime: '2026-11-24T19:15:00.000Z', routineId: 'routine-B' }, 'the time-cap signal\'s plan workouts (progression design 2.13)');
+  });
+
+  test('an unanswered routine is skipped with the ids of the questions left open, which never reach Rebased.questions', () => {
+    const { plan, report } = e7();
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    const b = statusOf(rebased, 'B');
+    assert.equal(b.status, 'skipped');
+    assert.deepEqual(b.questions, questionsOf(report, 'removal').map((q) => q.id));
+    assert.deepEqual(rebased.questions, []);
+  });
+
+  test('"Not now" on a deleted routine skips it with that question\'s id listed', () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { A: 'deleted' });
+    const rebased = rebaseWith(plan, report, ['deleted', 'Not now']);
+    assert.deepEqual([statusOf(rebased, 'A').status, statusOf(rebased, 'A').questions], ['skipped', questionsOf(report, 'deleted').map((q) => q.id)]);
+  });
+});
+
+describe('the template type of an exercise swapped in or added in the app: the catalog, then the database, then the plan\'s slots, never its sets (DESIGN.md 4.13 reconcile ctx)', () => {
+  const weighted = () => [0, 1, 2].map(() => nset('normal', 40, null, [10, 12]));
+
+  function addToB(templateId, sets, ctx = {}) {
+    const plan = fixtureF();
+    const added = { templateId, trackKey: null, supersetId: null, restSeconds: 90, note: null, sets };
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { c.exercises.push(added); }) }, workoutCache(), ctx);
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    assert.equal(rebased.adoptedSlots.length, 1, 'one slot added in the app');
+    const ins = swapIns(rebased);
+    return { rebased, slot: slotOf(rebased.plan, 'B', rebased.adoptedSlots[0]), item: ins.length === 1 ? ins[0] : null, ins };
+  }
+
+  test('a custom template the catalog holds and the database does not: the catalog\'s type, no database entry', () => {
+    const { rebased, slot, item } = addToB(CUSTOM_TEMPLATE, weighted());
+    assert.deepEqual([slot.key, slot.templateId, slot.templateType, slot.entryId], ['B4', CUSTOM_TEMPLATE, 'weight_reps', null]);
+    assert.ok(item, 'one adopted item needs targets');
+    assert.notEqual(item.typeUnknown, true);
+    assert.equal(rebased.plan.prescription.tracks[slot.trackId].templateType, 'weight_reps');
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('a template the catalog lacks and the database holds: the database entry\'s type and id', () => {
+    const catalog = toyCatalog();
+    catalog.templates = catalog.templates.filter((t) => t.id !== T.FACE_PULL);
+    const { slot, item } = addToB(T.FACE_PULL, weighted(), { catalog });
+    assert.deepEqual([slot.templateType, slot.entryId], ['weight_reps', 'face_pull_cable']);
+    assert.ok(item, 'one adopted item needs targets');
+    assert.notEqual(item.typeUnknown, true);
+  });
+
+  test('local-only mode (catalog null): the database gives the type and entry', () => {
+    const { slot, item } = addToB(T.FACE_PULL, weighted(), { catalog: null });
+    assert.deepEqual([slot.templateType, slot.entryId], ['weight_reps', 'face_pull_cable']);
+    assert.ok(item, 'one adopted item needs targets');
+    assert.notEqual(item.typeUnknown, true);
+  });
+
+  test('a template neither holds that the plan prescribes: the type of the plan\'s own slot of that template, Pull Up (Assisted) bodyweight_assisted, although Hevy shows 20 kg', () => {
+    const db = { ...toyDb(), entries: new Map(), byTemplate: new Map() };
+    const catalog = { ...toyCatalog(), templates: [] };
+    const { slot, item } = addToB(T.PULL_UP_ASSISTED, [0, 1, 2].map(() => nset('normal', 20, null, [6, 10])), { catalog, db });
+    assert.equal(slot.templateType, 'bodyweight_assisted');
+    assert.ok(item, 'one adopted item needs targets');
+    assert.notEqual(item.typeUnknown, true);
+  });
+
+  test('a template no source knows: planned unloaded as reps_only and flagged typeUnknown, never weight_reps guessed from the 40 kg Hevy prefilled', () => {
+    const { rebased, slot, item } = addToB('UNKNOWN-TPL-1', weighted());
+    assert.ok(item, 'one adopted item needs targets');
+    assert.equal(item.typeUnknown, true);
+    assert.equal(item.needsTargets, true);
+    assert.deepEqual([slot.templateType, slot.entryId], ['reps_only', null]);
+    const track = rebased.plan.prescription.tracks[slot.trackId];
+    assert.deepEqual([track.templateType, track.rx.load], ['reps_only', null], 'planned unloaded');
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('a template whose type cannot be planned (Running, distance_duration in the catalog): flagged unmanaged, and its slot is unmanaged', () => {
+    const { rebased, slot } = addToB(T.RUNNING, [nset('normal', null, null, null, { durationSeconds: 1200, distanceMeters: 3000 })]);
+    assert.ok(rebased.adopted.some((a) => a.unmanaged === true), 'the adopted addition is flagged unmanaged');
+    assert.equal(slot.managed, false, 'copied unchanged into every write, never prescribed');
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+});
+
+describe('per-set values on a top set plus back-off track (2.4 step 3; DESIGN.md 16.4 #27)', () => {
+  /** Fixture F with Squat B0 on a top_backoff track: one top set 3-5 at 100 kg, then three back-off sets 5-6 at 90 kg. */
+  function topBackoffPlan() {
+    const plan = fixtureF((spec) => {
+      Object.assign(spec.sessions[1].slots[0], { range: [3, 5], sets: 4, method: 'top_backoff' });
+    });
+    const track = plan.prescription.tracks['tr-D04AC939-1'];
+    track.base = { ...track.base, sets: 4, repRange: [3, 5] };
+    track.rx = { ...track.rx, sets: 4, repRange: [3, 5], target: 3, topSet: { repRange: [3, 5], target: 3 }, backoff: { sets: 3, repRange: [5, 6], load: 9000 } };
+    const squat = plan.runtime.pushed.B.baseline.exercises[0];
+    for (const s of squat.sets.slice(2)) Object.assign(s, { weightKg: 90, repRange: { start: 5, end: 6 } });
+    return plan;
+  }
+
+  function backoffEdit(kgs) {
+    const plan = topBackoffPlan();
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { exOf(c, T.SQUAT).sets.slice(2).forEach((s, i) => { s.weightKg = kgs[i]; }); }) });
+    assert.deepEqual(report.questions, [], 'easier values with no workout since the baseline are edits (V5)');
+    return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  }
+
+  test('the head conforms to the plan schema', () => {
+    assert.deepEqual(planProblems(topBackoffPlan()), []);
+  });
+
+  test('back-off sets edited to 87.5 kg: the back-off load becomes 8750, the top load stays 10000, the track is pinned, and the rebased plan conforms to the schema (no bp in rx.backoff)', () => {
+    const { rebased } = backoffEdit([87.5, 87.5, 87.5]);
+    const rx = rebased.plan.prescription.tracks['tr-D04AC939-1'].rx;
+    assert.deepEqual([rx.load, rx.backoff.load, rx.backoff.sets, rx.backoff.repRange], [10000, 8750, 3, [5, 6]]);
+    assert.deepEqual(rx.topSet, { repRange: [3, 5], target: 3 });
+    assert.deepEqual(rebased.pinned, ['tr-D04AC939-1']);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('back-off sets edited to different loads: the easiest back-off value (85 kg) becomes the back-off load', () => {
+    const { rebased } = backoffEdit([87.5, 85, 87.5]);
+    const rx = rebased.plan.prescription.tracks['tr-D04AC939-1'].rx;
+    assert.deepEqual([rx.load, rx.backoff.load], [10000, 8500]);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+});
+
+describe('set types the plan file cannot hold: the set-type question\'s answers (DESIGN.md 16.4 #27, 5.3)', () => {
+  function failureOnBench(type = 'failure') {
+    const plan = fixtureF();
+    const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, (c) => { exOf(c, T.BENCH).sets[2].type = type; }) });
+    return { plan, report };
+  }
+
+  test('"Put plan\'s back": routine-A is resolved, Bench stays managed on its track with the plan\'s three normal sets', () => {
+    const { plan, report } = failureOnBench();
+    const rebased = rebaseWith(plan, report, ['set-type', "Put plan's back"]);
+    assert.equal(statusOf(rebased, 'A').status, 'resolved');
+    const a0 = slotOf(rebased.plan, 'A', 'A0');
+    assert.deepEqual([a0.managed, a0.trackId], [true, 'tr-79D0BB3A-1']);
+    assert.deepEqual(rebased.plan.prescription.tracks['tr-79D0BB3A-1'].rx, plan.prescription.tracks['tr-79D0BB3A-1'].rx);
+  });
+
+  test('"Keep mine unmanaged": Bench stays in its place, no longer managed', () => {
+    const { plan, report } = failureOnBench('dropset');
+    const rebased = rebaseWith(plan, report, ['set-type', 'Keep mine unmanaged']);
+    assert.equal(statusOf(rebased, 'A').status, 'resolved');
+    assert.deepEqual(slotKeys(rebased.plan, 'A'), ['A0', 'A1', 'A2', 'A3', 'A4']);
+    assert.equal(slotOf(rebased.plan, 'A', 'A0').managed, false);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('unanswered: routine-A is skipped and nothing of it changes', () => {
+    const { plan, report } = failureOnBench();
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    assert.equal(statusOf(rebased, 'A').status, 'skipped');
+    assert.deepEqual(sessionOf(rebased.plan, 'A'), sessionOf(plan, 'A'));
+  });
+});
+
+/** Seated Leg Curl (Machine) as the user swaps it in for Romanian Deadlift (B2): two normal sets and a failure set. */
+const seatedWithFailure = () => appExercise(T.SEATED_LEG_CURL, [nset('normal', 40, null, [10, 12]), nset('normal', 40, null, [10, 12]), nset('failure', 40, null, [10, 12])]);
+/** Face Pull as the user adds it to routine-B: two normal sets and a drop set. */
+const faceWithDropSet = () => appExercise(T.FACE_PULL, [nset('normal', 20, null, [12, 15]), nset('normal', 20, null, [12, 15]), nset('dropset', 15, null, [12, 15])], { restSeconds: 60 });
+/** Plank (duration) as the user adds it to routine-B: a 20 s warm-up, then two 45 s sets. */
+const plankWithWarmup = () => appExercise(T.PLANK, [tset('warmup', 20), tset('normal', 45), tset('normal', 45)], { restSeconds: 60 });
+
+describe('the set-type answers beyond a set retyped on Bench (DESIGN.md 16.4 #27, 5.3; C6): an exercise swapped in or added stays adopted, "Put plan\'s back" keeping only the sets the plan can hold and "Keep mine unmanaged" making it the user\'s', () => {
+  function answered(plan, key, edit, label) {
+    const report = reportFor(plan, { [key]: currentOf(plan, key, LATER, edit) });
+    const rebased = rebaseWith(plan, report, ['set-type', label]);
+    assert.equal(statusOf(rebased, key).status, 'resolved');
+    return rebased;
+  }
+
+  /** Hevy's exercise of a template in the state the rebase acknowledges: its slot key (null when unmanaged) and set types. */
+  function acknowledged(rebased, key, templateId) {
+    const found = statusOf(rebased, key).acknowledge.exercises.find((e) => e.templateId === templateId);
+    assert.ok(found, `the acknowledged state holds ${templateId}`);
+    return [found.trackKey, found.sets.map((s) => s.type)];
+  }
+
+  const counts = (rebased, key) => {
+    const s = sessionOf(rebased.plan, key);
+    return [s.agreedCount, s.slots.filter((x) => x.managed !== false).length];
+  };
+
+  test('Seated Leg Curl swapped in for RDL with a failure set, "Put plan\'s back": the swap stays adopted as slot B4, managed on a new calibrating track with the two normal sets, the failure set left out; RDL\'s track is retired, and agreedCount stays 4', () => {
+    const plan = fixtureF();
+    const rebased = answered(plan, 'B', (c) => { c.exercises[2] = seatedWithFailure(); }, "Put plan's back");
+    assert.deepEqual(slotKeys(rebased.plan, 'B'), ['B0', 'B1', 'B4', 'B3']);
+    const b4 = slotOf(rebased.plan, 'B', 'B4');
+    assert.deepEqual([b4.templateId, b4.managed, b4.warmups], [T.SEATED_LEG_CURL, true, []]);
+    const track = rebased.plan.prescription.tracks[b4.trackId];
+    assert.deepEqual([track.state, track.rx.sets, track.base.sets], ['CALIBRATING', 2, 2]);
+    assert.equal(rebased.plan.prescription.tracks['tr-2B4B7310-1'].state, 'RETIRED');
+    const ins = swapIns(rebased);
+    assert.deepEqual(ins.map((a) => [a.replaces, a.unmanaged === true]), [['B2', false]]);
+    assert.deepEqual(counts(rebased, 'B'), [4, 4]);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('the same swap, "Keep mine unmanaged": slot B4 is the user\'s, unmanaged, with Hevy\'s three sets kept as they are (the failure set included) and counted by a retired stand-in track; RDL\'s track is retired, and agreedCount becomes 3', () => {
+    const plan = fixtureF();
+    const rebased = answered(plan, 'B', (c) => { c.exercises[2] = seatedWithFailure(); }, 'Keep mine unmanaged');
+    assert.deepEqual(slotKeys(rebased.plan, 'B'), ['B0', 'B1', 'B4', 'B3']);
+    const b4 = slotOf(rebased.plan, 'B', 'B4');
+    assert.deepEqual([b4.templateId, b4.managed], [T.SEATED_LEG_CURL, false]);
+    const track = rebased.plan.prescription.tracks[b4.trackId];
+    assert.deepEqual([track.state, track.rx.sets], ['RETIRED', 3]);
+    assert.deepEqual(acknowledged(rebased, 'B', T.SEATED_LEG_CURL), [null, ['normal', 'normal', 'failure']]);
+    assert.equal(rebased.plan.prescription.tracks['tr-2B4B7310-1'].state, 'RETIRED');
+    assert.deepEqual(swapIns(rebased).map((a) => [a.replaces, a.unmanaged === true]), [['B2', true]]);
+    assert.deepEqual(counts(rebased, 'B'), [3, 3]);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('Face Pull added with a drop set: "Put plan\'s back" makes slot B4 managed with the two normal sets (agreedCount 5); "Keep mine unmanaged" leaves it the user\'s with Hevy\'s three sets (agreedCount 4)', () => {
+    const plan = fixtureF();
+    const back = answered(plan, 'B', (c) => { c.exercises.push(faceWithDropSet()); }, "Put plan's back");
+    const b4 = slotOf(back.plan, 'B', 'B4');
+    assert.deepEqual([b4.templateId, b4.managed, back.plan.prescription.tracks[b4.trackId].rx.sets], [T.FACE_PULL, true, 2]);
+    assert.deepEqual(counts(back, 'B'), [5, 5]);
+    assert.deepEqual(planProblems(back.plan), []);
+    const mine = answered(plan, 'B', (c) => { c.exercises.push(faceWithDropSet()); }, 'Keep mine unmanaged');
+    assert.equal(slotOf(mine.plan, 'B', 'B4').managed, false);
+    assert.deepEqual(acknowledged(mine, 'B', T.FACE_PULL), [null, ['normal', 'normal', 'dropset']]);
+    assert.deepEqual(counts(mine, 'B'), [4, 4]);
+    assert.deepEqual(planProblems(mine.plan), []);
+  });
+
+  test('a failure set added after Bench\'s three sets: "Put plan\'s back" leaves it out, so Bench keeps the plan\'s track unchanged and unpinned; "Keep mine unmanaged" leaves Bench the user\'s with Hevy\'s four sets, its track retired (agreedCount 4)', () => {
+    const plan = fixtureF();
+    const edit = (c) => { exOf(c, T.BENCH).sets.push(nset('failure', 80, null, [6, 10])); };
+    const back = answered(plan, 'A', edit, "Put plan's back");
+    assert.equal(slotOf(back.plan, 'A', 'A0').managed, true);
+    assert.deepEqual(back.plan.prescription.tracks['tr-79D0BB3A-1'], plan.prescription.tracks['tr-79D0BB3A-1']);
+    assert.deepEqual(back.pinned, []);
+    assert.deepEqual(counts(back, 'A'), [5, 5]);
+    const mine = answered(plan, 'A', edit, 'Keep mine unmanaged');
+    assert.deepEqual(slotKeys(mine.plan, 'A'), ['A0', 'A1', 'A2', 'A3', 'A4']);
+    assert.equal(slotOf(mine.plan, 'A', 'A0').managed, false);
+    assert.equal(mine.plan.prescription.tracks['tr-79D0BB3A-1'].state, 'RETIRED');
+    assert.deepEqual(acknowledged(mine, 'A', T.BENCH), [null, ['normal', 'normal', 'normal', 'failure']]);
+    assert.deepEqual(counts(mine, 'A'), [4, 4]);
+    assert.deepEqual(planProblems(mine.plan), []);
+  });
+
+  test('a normal set and then a failure set added to Bench, "Put plan\'s back": the added normal set is adopted as a fourth working set and the failure set is left out; the load stays the plan\'s', () => {
+    const plan = fixtureF();
+    const rebased = answered(plan, 'A', (c) => { exOf(c, T.BENCH).sets.push(nset('normal', 80, null, [6, 10]), nset('failure', 80, null, [6, 10])); }, "Put plan's back");
+    const track = rebased.plan.prescription.tracks['tr-79D0BB3A-1'];
+    assert.deepEqual([track.rx.sets, track.rx.load, track.rx.repRange], [4, 8000, [6, 10]]);
+    assert.equal(slotOf(rebased.plan, 'A', 'A0').managed, true);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('Pull Up (Assisted)\'s first set retyped to a warm-up: "Put plan\'s back" gives it back as a working set, so the slot holds no ramp set and the track keeps the plan\'s three sets at 20 kg of assistance; "Keep mine unmanaged" leaves Hevy\'s warm-up and two sets the user\'s (agreedCount 2)', () => {
+    const plan = fixtureF();
+    const edit = (c) => { exOf(c, T.PULL_UP_ASSISTED).sets[0].type = 'warmup'; };
+    const back = answered(plan, 'C', edit, "Put plan's back");
+    const c2 = slotOf(back.plan, 'C', 'C2');
+    assert.deepEqual([c2.managed, c2.warmups], [true, []]);
+    assert.deepEqual(back.plan.prescription.tracks['tr-2C37EC5E-1'], plan.prescription.tracks['tr-2C37EC5E-1']);
+    assert.deepEqual(back.pinned, []);
+    const mine = answered(plan, 'C', edit, 'Keep mine unmanaged');
+    assert.equal(slotOf(mine.plan, 'C', 'C2').managed, false);
+    assert.deepEqual(acknowledged(mine, 'C', T.PULL_UP_ASSISTED), [null, ['warmup', 'normal', 'normal']]);
+    assert.deepEqual(counts(mine, 'C'), [2, 2]);
+    assert.deepEqual(planProblems(mine.plan), []);
+  });
+
+  test('a warm-up added before Pull Up (Assisted)\'s working sets: "Put plan\'s back" keeps the exercise managed with no ramp set and the plan\'s 20 kg of assistance, the 40 kg typed on the warm-up not adopted; "Keep mine unmanaged" leaves Hevy\'s four sets the user\'s', () => {
+    const plan = fixtureF();
+    const edit = (c) => { exOf(c, T.PULL_UP_ASSISTED).sets.unshift(nset('warmup', 40, null, [5, 5])); };
+    const back = answered(plan, 'C', edit, "Put plan's back");
+    const c2 = slotOf(back.plan, 'C', 'C2');
+    assert.deepEqual([c2.managed, c2.warmups], [true, []]);
+    const track = back.plan.prescription.tracks['tr-2C37EC5E-1'];
+    assert.deepEqual([track.rx.load, track.rx.repRange, track.state], [2000, [6, 10], plan.prescription.tracks['tr-2C37EC5E-1'].state]);
+    assert.deepEqual(back.pinned, []);
+    const mine = answered(plan, 'C', edit, 'Keep mine unmanaged');
+    assert.equal(slotOf(mine.plan, 'C', 'C2').managed, false);
+    assert.deepEqual(acknowledged(mine, 'C', T.PULL_UP_ASSISTED), [null, ['warmup', 'normal', 'normal', 'normal']]);
+    assert.deepEqual(counts(mine, 'C'), [2, 2]);
+  });
+
+  test('Plank added with a warm-up: "Put plan\'s back" makes slot B4 a managed duration slot with no ramp set and the two 45 s sets (agreedCount 5); "Keep mine unmanaged" leaves Hevy\'s warm-up and two sets the user\'s (agreedCount 4)', () => {
+    const plan = fixtureF();
+    const back = answered(plan, 'B', (c) => { c.exercises.push(plankWithWarmup()); }, "Put plan's back");
+    const b4 = slotOf(back.plan, 'B', 'B4');
+    assert.deepEqual([b4.templateId, b4.templateType, b4.managed, b4.warmups], [T.PLANK, 'duration', true, []]);
+    const track = back.plan.prescription.tracks[b4.trackId];
+    assert.deepEqual([track.state, track.method, track.rx.sets, track.rx.durationSec, track.rx.repRange], ['CALIBRATING', 'duration', 2, 45, null]);
+    assert.deepEqual(counts(back, 'B'), [5, 5]);
+    assert.deepEqual(planProblems(back.plan), []);
+    const mine = answered(plan, 'B', (c) => { c.exercises.push(plankWithWarmup()); }, 'Keep mine unmanaged');
+    assert.deepEqual([slotOf(mine.plan, 'B', 'B4').templateId, slotOf(mine.plan, 'B', 'B4').managed], [T.PLANK, false]);
+    assert.deepEqual(acknowledged(mine, 'B', T.PLANK), [null, ['warmup', 'normal', 'normal']]);
+    assert.deepEqual(counts(mine, 'B'), [4, 4]);
+    assert.deepEqual(planProblems(mine.plan), []);
+  });
+
+  test('Squat on two ramp sets, the first retyped to a working set and the second to a drop set: "Put plan\'s back" gives both back, so the slot keeps the plan\'s two ramp sets and the track its three working sets, with nothing of the edit adopted; "Keep mine unmanaged" leaves Hevy\'s sets the user\'s (agreedCount 3)', () => {
+    const plan = twoRampSquatPlan();
+    assert.deepEqual(planProblems(plan), [], 'the head conforms to the plan schema');
+    const edit = (c) => {
+      exOf(c, T.SQUAT).sets[0].type = 'normal';
+      exOf(c, T.SQUAT).sets[1].type = 'dropset';
+    };
+    const back = answered(plan, 'B', edit, "Put plan's back");
+    const b0 = slotOf(back.plan, 'B', 'B0');
+    assert.deepEqual([b0.managed, b0.warmups], [true, [{ reps: 8, loadPct: 50 }, { reps: 5, loadPct: 70 }]]);
+    assert.deepEqual(back.plan.prescription.tracks['tr-D04AC939-1'], plan.prescription.tracks['tr-D04AC939-1']);
+    assert.deepEqual(back.adopted, []);
+    assert.deepEqual(back.pinned, []);
+    const mine = answered(plan, 'B', edit, 'Keep mine unmanaged');
+    assert.equal(slotOf(mine.plan, 'B', 'B0').managed, false);
+    assert.deepEqual(acknowledged(mine, 'B', T.SQUAT), [null, ['normal', 'dropset', 'normal', 'normal', 'normal']]);
+    assert.deepEqual(counts(mine, 'B'), [3, 3]);
+    assert.deepEqual(planProblems(mine.plan), []);
+  });
+});
+
+describe('re-baseline mode: a routine without a baseline (the reconciliation design 5; DESIGN.md 5.3 baseline)', () => {
+  function noBaseline() {
+    const C = currentOf(fixtureF(), 'A', LATER, (c) => { for (const s of exOf(c, T.BENCH).sets) s.weightKg = 82.5; });
+    const plan = fixtureF();
+    delete plan.runtime.pushed.A;
+    return { plan, report: reportFor(plan, { A: C }) };
+  }
+
+  test('"Use plan version": routine-A is resolved and Bench keeps the plan\'s 80 kg, unpinned', () => {
+    const { plan, report } = noBaseline();
+    const rebased = rebaseWith(plan, report, ['baseline', 'Use plan version']);
+    assert.equal(statusOf(rebased, 'A').status, 'resolved');
+    assert.deepEqual(rebased.plan.prescription.tracks['tr-79D0BB3A-1'].rx, plan.prescription.tracks['tr-79D0BB3A-1'].rx);
+    assert.deepEqual(rebased.pinned, []);
+  });
+
+  test('"Keep Hevy\'s version": every difference from the prescription is the user\'s edit: Bench 82.5 kg, pinned', () => {
+    const { report, plan } = noBaseline();
+    const rebased = rebaseWith(plan, report, ['baseline', "Keep Hevy's version"]);
+    assert.equal(statusOf(rebased, 'A').status, 'resolved');
+    assert.equal(rebased.plan.prescription.tracks['tr-79D0BB3A-1'].rx.load, 8250);
+    assert.deepEqual(rebased.pinned, ['tr-79D0BB3A-1']);
+  });
+
+  test('"Not now": routine-A is skipped', () => {
+    const { plan, report } = noBaseline();
+    const rebased = rebaseWith(plan, report, ['baseline', 'Not now']);
+    assert.equal(statusOf(rebased, 'A').status, 'skipped');
+    assert.deepEqual(sessionOf(rebased.plan, 'A'), sessionOf(plan, 'A'));
+  });
+});
+
+describe('every exercise of a routine removed in the editor (the reconciliation design 5, 7 item 21; C6)', () => {
+  function emptied() {
+    const plan = fixtureF();
+    const report = reportFor(plan, { B: currentOf(plan, 'B', '2026-11-26T09:00:00.000Z', (c) => { c.exercises = []; }) });
+    return { plan, report };
+  }
+
+  test('with no workout, the removals still raise the removal question, "Put them back" first and "Retire session" instead of "Keep them out"', () => {
+    const { report } = emptied();
+    const found = questionsOf(report, 'removal');
+    assert.equal(found.length, 1, 'one removal question for routine-B');
+    assert.deepEqual(labelsOf(found[0]), ['Put them back', 'Retire session']);
+    assert.equal(found[0].recommended, found[0].options[0].id);
+  });
+
+  test('"Put them back" restores every slot on its track; "Retire session" retires the session and its tracks; unanswered skips it', () => {
+    const { plan, report } = emptied();
+    const back = rebaseWith(plan, report, ['removal', 'Put them back']);
+    assert.equal(statusOf(back, 'B').status, 'resolved');
+    assert.deepEqual(sessionOf(back.plan, 'B').slots.map((s) => [s.key, s.trackId]), sessionOf(plan, 'B').slots.map((s) => [s.key, s.trackId]));
+    const retired = rebaseWith(plan, report, ['removal', 'Retire session']);
+    assert.equal(statusOf(retired, 'B').status, 'retired');
+    assert.equal(sessionOf(retired.plan, 'B').status, 'retired');
+    assert.equal(statusOf(rebase(plan, report, answersFile(plan, report, {})), 'B').status, 'skipped');
+  });
+});
+
+describe('an unmanaged slot keeps its place (DESIGN.md 4.13 Never; [SYN 4.1] trackKey null for an unmanaged exercise)', () => {
+  test('Incline Bench Press unmanaged in the head, its baseline trackKey null: an adopted rest on Row leaves A2 where it was and unchanged, and the acknowledged state keys it null', () => {
+    const plan = fixtureF();
+    slotOf(plan, 'A', 'A2').managed = false;
+    plan.runtime.pushed.A.baseline.exercises[2].trackKey = null;
+    delete plan.runtime.pushed.A.generatedLines.A2;
+    delete plan.runtime.pushed.A.generatedInputs.A2;
+    assert.deepEqual(planProblems(plan), []);
+    const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, (c) => { exOf(c, T.ROW).restSeconds = 120; }) });
+    assert.deepEqual(report.questions, []);
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    assert.deepEqual(slotKeys(rebased.plan, 'A'), ['A0', 'A1', 'A2', 'A3', 'A4']);
+    assert.deepEqual(slotOf(rebased.plan, 'A', 'A2'), slotOf(plan, 'A', 'A2'));
+    assert.deepEqual([slotOf(rebased.plan, 'A', 'A1').restSeconds, slotOf(rebased.plan, 'A', 'A1').restSource], [120, 'user']);
+    const ack = statusOf(rebased, 'A').acknowledge;
+    assert.deepEqual(ack.exercises.map((e) => [e.templateId, e.trackKey]), [[T.BENCH, 'A0'], [T.ROW, 'A1'], [T.INCLINE_DB, null], [T.LATERAL, 'A3'], [T.CURL, 'A4']]);
+  });
+});
+
+describe('every rebased plan of the design\'s examples conforms to schemas/plan.schema.json (restSource and supersetSource on every slot, new slots included)', () => {
+  const cases = [
+    ['E7 "Put them back"', () => { const { plan, report } = e7(); return rebaseWith(plan, report, ['removal', 'Put them back']); }],
+    ['E7 "Keep them out"', () => { const { plan, report } = e7(); return rebaseWith(plan, report, ['removal', 'Keep them out']); }],
+    ['E7 unanswered', () => { const { plan, report } = e7(); return rebase(plan, report, answersFile(plan, report, {})); }],
+    ['E7b', () => { const plan = fixtureF(); const report = reportFor(plan, { B: currentOf(plan, 'B', '2026-11-26T09:00:00.000Z', (c) => { c.exercises.pop(); }) }); return rebase(plan, report, answersFile(plan, report, {})); }],
+    ['E2', () => { const { plan, report } = e2(); return rebase(plan, report, answersFile(plan, report, {})); }],
+    ['E8 "Re-apply plan"', () => { const { plan, report } = e8(); return rebaseWith(plan, report, ['stale', 'Re-apply plan']); }],
+    ['E8 "Keep Hevy\'s layout"', () => { const { plan, report } = e8(); return rebaseWith(plan, report, ['stale', "Keep Hevy's layout"]); }],
+    ['E5 Squat 97.5 kg', () => { const plan = fixtureF(); const report = reportFor(plan, { B: valuesC(plan, 'B', T.SQUAT, 97.5) }); return rebase(plan, report, answersFile(plan, report, {})); }],
+    ['E5 Pull Up (Assisted) 25 kg', () => { const plan = fixtureF(); const report = reportFor(plan, { C: valuesC(plan, 'C', T.PULL_UP_ASSISTED, 25) }); return rebase(plan, report, answersFile(plan, report, {})); }],
+    ['an adopted rest', () => { const plan = fixtureF(); const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, (c) => { exOf(c, T.ROW).restSeconds = 120; }) }); return rebase(plan, report, answersFile(plan, report, {})); }],
+    ['a deleted routine retired', () => { const plan = fixtureF(); const report = reportFor(plan, { A: 'deleted' }); return rebaseWith(plan, report, ['deleted', 'Retire session']); }],
+  ];
+  for (const [name, run] of cases) {
+    test(name, () => {
+      const rebased = run();
+      assert.deepEqual(planProblems(rebased.plan), []);
+      for (const session of rebased.plan.prescription.sessions) {
+        for (const slot of session.slots) {
+          assert.ok(['plan', 'user'].includes(slot.restSource), `${slot.key}.restSource`);
+          assert.ok(['plan', 'user'].includes(slot.supersetSource), `${slot.key}.supersetSource`);
+          if (slot.supersetGroup === null) assert.equal(slot.supersetSource, 'plan', `${slot.key} outside a pair has supersetSource plan (C17)`);
+        }
+      }
+    });
+  }
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Across runs and toward the commit: the second pass when a later run amends the workout or adopts the swap of a
+// routine an earlier run skipped (2.3.3 steps 1 and 6, 2.3.9; 7 item 8), adopted values past the engine's own limits
+// (2.5 step 2; DESIGN.md C16, C18, 8.1 change 71), agreedCount (C6), and the paths every adopted edit names for the
+// commit's no-silent-change check (DESIGN.md 4.13 `Rebased.adopted`, 4.14 `uncoveredPaths`).
+
+/** w-103 amended after the run that matched it: its last Hack Squat set corrected from 10 reps to 8 (2.3.2 AMENDED). */
+const w103Amended = workout({
+  id: 'w-103',
+  routineId: 'routine-B',
+  start: '2026-11-24T18:15:00+00:00',
+  created: '2026-11-24T19:30:00.000Z',
+  updated: '2026-11-26T08:00:00.000Z',
+  exercises: [
+    wx(T.SQUAT, [ws(60, 5, { type: 'warmup' }), ws(102.5, 8), ws(102.5, 7), ws(102.5, 6)]),
+    wx(T.HACK_SQUAT, [[120, 12], [120, 11], [120, 8]]),
+    wx(T.RDL, [[90, 10], [90, 9], [90, 9]]),
+  ],
+});
+
+/** A rebased plan as its run's commit leaves it: version 2, applied after that run. */
+function committedAsVersion2(rebased, kind) {
+  const head = structuredClone(rebased.plan);
+  head.header = { ...head.header, version: 2, parentVersion: 1, kind, source: 'recalc', createdAt: '2026-11-25T08:59:00.000Z', appliedAt: '2026-11-25T09:00:00.000Z' };
+  return head;
+}
+
+/**
+ * E7 answered "Put them back" in run-0007 and committed as version 2: the progression decided each open exposure (a
+ * HOLD per track, `run-0007/<trackId>`), and routine-B, written as B0, B4 (Hack Squat), B2 and B3, was read back as
+ * session B's baseline.
+ */
+function e7Decided() {
+  const { plan: v1, report } = e7();
+  const run = rebaseWith(v1, report, ['removal', 'Put them back']);
+  const v2 = committedAsVersion2(run, 'prescription');
+  for (const e of run.exposures) {
+    const id = `run-0007/${e.trackId}`;
+    const track = v2.prescription.tracks[e.trackId];
+    const outcome = { kind: 'HOLD', load: track.rx.load, target: track.rx.target, repRange: track.rx.repRange, sets: track.rx.sets };
+    v2.runtime.decisions[id] = decisionOf({ runId: 'run-0007', stateBefore: track, basis: [keyOf(e)], outcome, stateAfter: track });
+    v2.runtime.exposures[keyOf(e)].decisionId = id;
+  }
+  const baseline = v2.runtime.pushed.B.baseline;
+  baseline.exercises[1] = { templateId: T.HACK_SQUAT, trackKey: 'B4', supersetId: null, restSeconds: 120, note: null, sets: [0, 1, 2].map(() => nset('normal', null, null, [10, 12])) };
+  baseline.updatedAt = '2026-11-25T09:00:05.000Z';
+  return { v1, v2 };
+}
+
+describe('the second pass across runs (2.3.3 steps 1 and 6, 2.3.9; 7 item 8; I1: one decision per exposure for its whole life)', () => {
+  test('w-103 amended in a later run: the exposure the second pass gave B4 follows the edit and stays with run-0007\'s decision, which is re-decided on the amended sets; nothing is detached or re-opened', () => {
+    const { v1, v2 } = e7Decided();
+    assert.deepEqual(planProblems(v2), [], 'the committed head conforms to the plan schema');
+    assert.ok(!slotKeys(v1, 'B').includes('B4'), 'the premise: version 1, the one the ledger names, has no slot B4');
+    const decide = decideSpy((stateBefore) => {
+      const D = v2.runtime.decisions[`run-0007/${stateBefore.trackId}`];
+      return { outcome: structuredClone(D.outcome), stateAfter: structuredClone(D.stateAfter) };
+    });
+    const ctx = reconcileCtx(v2, { runId: 'run-0008', versions: versionsOf(v1, v2), decide, engineVersion: ENGINE_VERSION });
+    const report = reconcile(v2, workoutCache({ 'w-103': live(w103Amended, [w103]) }), readsFor(v2), ctx);
+    assert.equal(report.workouts.find((w) => w.id === 'w-103')?.transition, 'AMENDED');
+    const rebased = rebase(v2, report, answersFile(v2, report, {}));
+    const L = rebased.plan.runtime.ledger['w-103'];
+    assert.deepEqual(
+      { keys: [...L.exposureKeys].sort(), detached: L.detached, matchedVersion: L.matchedVersion, fingerprint: L.fingerprint },
+      { keys: ['w-103@B0', 'w-103@B2', 'w-103@B4'], detached: {}, matchedVersion: 1, fingerprint: fingerprintOf(w103Amended) },
+    );
+    assert.deepEqual(rebased.plan.runtime.exposures['w-103@B4'], {
+      workoutId: 'w-103',
+      slotKey: 'B4',
+      trackId: 'tr-1E42FD5F-1',
+      matchedBy: 'exercise',
+      startTime: '2026-11-24T18:15:00.000Z',
+      sets: [set(120, 12), set(120, 11), set(120, 8)],
+      extras: [],
+      droppedSets: 0,
+      possiblePlaceholder: false,
+      decisionId: 'run-0007/tr-1E42FD5F-1',
+    });
+    const call = decide.calls.find((c) => c.stateBefore.trackId === 'tr-1E42FD5F-1');
+    assert.ok(call, 'run-0007\'s Hack Squat decision is re-decided');
+    assert.deepEqual(call.exposures.map((e) => [keyOf(e), e.sets.map((s) => s.reps)]), [['w-103@B4', [12, 11, 8]]], 'from its attached basis: the amended sets');
+    const repair = rebased.repairs.find((r) => r.decisionId === 'run-0007/tr-1E42FD5F-1');
+    assert.deepEqual([repair?.result, repair?.basis], ['repaired', ['w-103@B4']]);
+    assert.deepEqual(rebased.exposures, [], 'every exposure of w-103 keeps its decision: none is open for a second one');
+  });
+
+  test('a swap asked about in a run that skipped its routine: the later run that answers "Put them back" gives the new slot B4 w-103\'s Hack Squat sets, although w-103 is not new in that run', () => {
+    const { plan: v1, report: first, C } = e7();
+    const skipped = rebase(v1, first, answersFile(v1, first, {}));
+    assert.equal(statusOf(skipped, 'B').status, 'skipped');
+    const head = committedAsVersion2(skipped, 'state');
+    assert.deepEqual(head.runtime.ledger['w-103'].exposureKeys, ['w-103@B0', 'w-103@B2'], 'run-0007 recorded w-103 with routine-B\'s own exposures, left open');
+    const report = reconcile(head, workoutCache(liveEntries(w103)), readsFor(head, { B: C }), reconcileCtx(head, { runId: 'run-0008', versions: versionsOf(v1, head) }));
+    assert.equal(report.workouts.find((w) => w.id === 'w-103'), undefined, 'w-103 is SAME in run-0008');
+    assert.deepEqual(questionsOf(report, 'removal').map((q) => q.id), questionsOf(first, 'removal').map((q) => q.id), 'asked again under the same id while C is unchanged (2.3.10)');
+    const rebased = rebaseWith(head, report, ['removal', 'Put them back']);
+    assert.equal(statusOf(rebased, 'B').status, 'resolved');
+    assert.deepEqual(slotKeys(rebased.plan, 'B'), ['B0', 'B4', 'B2', 'B3']);
+    assert.deepEqual(rebased.plan.runtime.exposures['w-103@B4'], {
+      workoutId: 'w-103',
+      slotKey: 'B4',
+      trackId: 'tr-1E42FD5F-1',
+      matchedBy: 'exercise',
+      startTime: '2026-11-24T18:15:00.000Z',
+      sets: [set(120, 12), set(120, 11), set(120, 10)],
+      extras: [],
+      droppedSets: 0,
+      possiblePlaceholder: false,
+      decisionId: null,
+    });
+    assert.deepEqual([...rebased.plan.runtime.ledger['w-103'].exposureKeys].sort(), ['w-103@B0', 'w-103@B2', 'w-103@B4']);
+    assert.deepEqual(rebased.exposures.map(keyOf).sort(), ['w-103@B0', 'w-103@B2', 'w-103@B4'], 'decided this run with the exposures run-0007 left open');
+  });
+});
+
+describe('adopted values past the engine\'s own limits reach the validator as the user wrote them, never clamped (2.5 step 2; DESIGN.md C16, C18, 8.1 change 71)', () => {
+  /** Session A edited in the app with no workout since its baseline: Row's timer at 420 s, Curl's sets at 8-40, Lateral Raise's at a fixed 45 reps. */
+  function pastLimits() {
+    const plan = fixtureF();
+    const report = reportFor(plan, {
+      A: currentOf(plan, 'A', LATER, (c) => {
+        exOf(c, T.ROW).restSeconds = 420;
+        for (const s of exOf(c, T.CURL).sets) s.repRange = { start: 8, end: 40 };
+        for (const s of exOf(c, T.LATERAL).sets) Object.assign(s, { repRange: null, reps: 45 });
+      }),
+    });
+    return { plan, report, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  }
+
+  test('the limits the values pass: Hevy\'s rest cap of 300 s (C16) and C18\'s rep limits, 15 and 30 for small isolation (the 6b defaults)', () => {
+    assert.equal(R.get('rest.grid').max, 300);
+    assert.deepEqual([R.get('loadReps.maxReps'), R.get('loadReps.smallIsolationMaxReps')], [15, 30]);
+  });
+
+  test('editor edits with no workout since the baseline: adopted with no phase-2 question, so the validator\'s question in phase 4 is the one that asks', () => {
+    const { report, rebased } = pastLimits();
+    assert.deepEqual(report.questions, []);
+    assert.equal(statusOf(rebased, 'A').status, 'resolved');
+  });
+
+  test('a rest above 300 s: Row keeps 420 s as the user\'s, and its adopted edit carries 420 s', () => {
+    const { rebased } = pastLimits();
+    const a1 = slotOf(rebased.plan, 'A', 'A1');
+    assert.deepEqual([a1.restSeconds, a1.restSource], [420, 'user']);
+    assert.deepEqual(rebased.adopted.find((a) => a.kind === 'rest' && a.scope.slot === 'A1')?.to, { restSeconds: 420, restSource: 'user' });
+  });
+
+  test('a rep range above 30: Curl\'s track takes 8-40 in rx and base, its target 10 still inside it', () => {
+    const { plan, rebased } = pastLimits();
+    const track = rebased.plan.prescription.tracks['tr-37FCC2BB-1'];
+    assert.equal(plan.prescription.tracks['tr-37FCC2BB-1'].rx.target, 10);
+    assert.deepEqual([track.rx.repRange, track.base.repRange, track.rx.target], [[8, 40], [8, 40], 10]);
+  });
+
+  test('fixed reps above 30: Lateral Raise\'s track takes the fixed target [45, 45] with target 45 and is pinned by the adopted reps; the range and the rest pin nothing', () => {
+    const { rebased } = pastLimits();
+    const track = rebased.plan.prescription.tracks['tr-422B08F1-1'];
+    assert.deepEqual([track.rx.repRange, track.base.repRange, track.rx.target], [[45, 45], [45, 45], 45]);
+    assert.deepEqual(rebased.pinned, ['tr-422B08F1-1']);
+  });
+
+  test('an exercise added in the app with its timer at 330 s and sets of 12-40: its new slot keeps 330 s as the user\'s and its new track 12-40', () => {
+    const plan = fixtureF();
+    const face = { templateId: T.FACE_PULL, trackKey: null, supersetId: null, restSeconds: 330, note: null, sets: [0, 1, 2].map(() => nset('normal', 20, null, [12, 40])) };
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { c.exercises.push(face); }) });
+    assert.deepEqual(report.questions, []);
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    const b4 = slotOf(rebased.plan, 'B', 'B4');
+    assert.deepEqual([b4.templateId, b4.restSeconds, b4.restSource], [T.FACE_PULL, 330, 'user']);
+    const track = rebased.plan.prescription.tracks[b4.trackId];
+    assert.deepEqual([track.rx.repRange, track.base.repRange], [[12, 40], [12, 40]]);
+  });
+});
+
+/** The design's examples as a head and its rebase on the answers named, for C6 and the no-silent-change check. */
+const EXAMPLES = {
+  'E7 "Put them back"': () => { const { plan, report } = e7(); return { plan, rebased: rebaseWith(plan, report, ['removal', 'Put them back']) }; },
+  'E7 "Keep them out"': () => { const { plan, report } = e7(); return { plan, rebased: rebaseWith(plan, report, ['removal', 'Keep them out']) }; },
+  'E7b: an editor removal': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { B: currentOf(plan, 'B', '2026-11-26T09:00:00.000Z', (c) => { c.exercises.pop(); }) });
+    return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  },
+  'E2: an app swap and a removed set': () => { const { plan, report } = e2(); return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) }; },
+  'E8 "Keep Hevy\'s layout"': () => { const { plan, report } = e8(); return { plan, rebased: rebaseWith(plan, report, ['stale', "Keep Hevy's layout"]) }; },
+  'E5: Squat 100 to 97.5 kg': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { B: valuesC(plan, 'B', T.SQUAT, 97.5) });
+    return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  },
+  'E6 "Keep Hevy\'s numbers"': () => {
+    const plan = fixtureF();
+    const C = currentOf(plan, 'B', LATER, (c) => {
+      autoUpdate(c, w102);
+      exOf(c, T.SQUAT).sets[3].weightKg = 95;
+    });
+    const report = reportFor(plan, { B: C }, workoutCache(liveEntries(w102)));
+    return { plan, rebased: rebaseWith(plan, report, ['value', "Keep Hevy's numbers"]) };
+  },
+  'a reorder': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, (c) => { const [bench, row] = c.exercises.splice(0, 2); c.exercises.unshift(row, bench); }) });
+    return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  },
+  'an app ungroup of a pair': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, (c) => { exOf(c, T.LATERAL).supersetId = null; exOf(c, T.CURL).supersetId = null; }) });
+    return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  },
+  'a pair grouped in the app': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { exOf(c, T.RDL).supersetId = 0; exOf(c, T.LEG_CURL).supersetId = 0; }) });
+    return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  },
+  'values, a range and a removed set on Squat': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, {
+      B: currentOf(plan, 'B', LATER, (c) => {
+        const squat = exOf(c, T.SQUAT);
+        for (const s of squat.sets) if (s.type !== 'warmup') Object.assign(s, { weightKg: 97.5, repRange: { start: 4, end: 6 } });
+        squat.sets.pop();
+      }),
+    });
+    return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  },
+  'a renamed routine moved to another folder': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, (c) => { c.title = 'Upper A'; c.folderId = 9002; }) });
+    return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  },
+  'an exercise added in the app': () => {
+    const plan = fixtureF();
+    const face = { templateId: T.FACE_PULL, trackKey: null, supersetId: null, restSeconds: 60, note: null, sets: [0, 1, 2].map(() => nset('normal', 20, null, [12, 15])) };
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { c.exercises.push(face); }) });
+    return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  },
+  'a custom template added in the app': () => {
+    const plan = fixtureF();
+    const custom = { templateId: CUSTOM_TEMPLATE, trackKey: null, supersetId: null, restSeconds: 90, note: null, sets: [0, 1, 2].map(() => nset('normal', 40, null, [10, 12])) };
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { c.exercises.push(custom); }) });
+    return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  },
+  'an exercise swapped into a pair': () => {
+    const plan = fixtureF();
+    const rope = { templateId: T.TRICEPS_ROPE, trackKey: null, supersetId: 0, restSeconds: 90, note: null, sets: [0, 1, 2].map(() => nset('normal', 25, null, [10, 12])) };
+    const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, (c) => { c.exercises[4] = rope; }) });
+    return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  },
+  'a warm-up set added': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, (c) => { exOf(c, T.BENCH).sets.unshift(nset('warmup', 40, null, [8, 8])); }) });
+    return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  },
+  'an adopted rest': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, (c) => { exOf(c, T.ROW).restSeconds = 120; }) });
+    return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  },
+  '"Keep mine unmanaged" on a drop set': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, (c) => { exOf(c, T.BENCH).sets[2].type = 'dropset'; }) });
+    return { plan, rebased: rebaseWith(plan, report, ['set-type', 'Keep mine unmanaged']) };
+  },
+  '"Put plan\'s back" on an exercise swapped in with a failure set': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { c.exercises[2] = seatedWithFailure(); }) });
+    return { plan, rebased: rebaseWith(plan, report, ['set-type', "Put plan's back"]) };
+  },
+  '"Keep mine unmanaged" on an exercise swapped in with a failure set': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { c.exercises[2] = seatedWithFailure(); }) });
+    return { plan, rebased: rebaseWith(plan, report, ['set-type', 'Keep mine unmanaged']) };
+  },
+  '"Keep mine unmanaged" on Plank added with a warm-up': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { c.exercises.push(plankWithWarmup()); }) });
+    return { plan, rebased: rebaseWith(plan, report, ['set-type', 'Keep mine unmanaged']) };
+  },
+  '"Put plan\'s back" on a normal and a failure set added to Bench': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, (c) => { exOf(c, T.BENCH).sets.push(nset('normal', 80, null, [6, 10]), nset('failure', 80, null, [6, 10])); }) });
+    return { plan, rebased: rebaseWith(plan, report, ['set-type', "Put plan's back"]) };
+  },
+  '"Keep Hevy\'s version" in re-baseline mode': () => {
+    const C = currentOf(fixtureF(), 'A', LATER, (c) => { for (const s of exOf(c, T.BENCH).sets) s.weightKg = 82.5; });
+    const plan = fixtureF();
+    delete plan.runtime.pushed.A;
+    return { plan, rebased: rebaseWith(plan, reportFor(plan, { A: C }), ['baseline', "Keep Hevy's version"]) };
+  },
+  'a deleted routine retired': () => { const plan = fixtureF(); return { plan, rebased: rebaseWith(plan, reportFor(plan, { A: 'deleted' }), ['deleted', 'Retire session']) }; },
+  'an emptied routine retired': () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { B: currentOf(plan, 'B', '2026-11-26T09:00:00.000Z', (c) => { c.exercises = []; }) });
+    return { plan, rebased: rebaseWith(plan, report, ['removal', 'Retire session']) };
+  },
+};
+
+const managedIn = (session) => session.slots.filter((s) => s.managed !== false).length;
+
+describe('agreedCount follows the managed exercises the rebase leaves (DESIGN.md C6: every active session holds exactly its agreedCount managed exercises, unmanaged ones not counted)', () => {
+  const rows = [
+    ['E7b: an editor removal', 'B', 4, 3],
+    ['E7 "Keep them out"', 'B', 4, 3],
+    ['an exercise added in the app', 'B', 4, 5],
+    ['"Keep mine unmanaged" on a drop set', 'A', 5, 4],
+    ['"Put plan\'s back" on an exercise swapped in with a failure set', 'B', 4, 4],
+    ['"Keep mine unmanaged" on an exercise swapped in with a failure set', 'B', 4, 3],
+    ['"Keep mine unmanaged" on Plank added with a warm-up', 'B', 4, 4],
+    ['E7 "Put them back"', 'B', 4, 4],
+    ['E2: an app swap and a removed set', 'A', 6, 6],
+  ];
+  for (const [name, key, before, after] of rows) {
+    test(`${name}: session ${key}'s agreedCount goes from ${before} to ${after}, the managed exercises it then holds`, () => {
+      const { plan, rebased } = EXAMPLES[name]();
+      assert.deepEqual([sessionOf(plan, key).agreedCount, managedIn(sessionOf(plan, key))], [before, before], 'the head holds its agreedCount');
+      assert.deepEqual([sessionOf(rebased.plan, key).agreedCount, managedIn(sessionOf(rebased.plan, key))], [after, after]);
+    });
+  }
+});
+
+let storeModule = null;
+
+/** DESIGN.md 4.14's prescription diff and no-silent-change check (engine/store/versions.mjs), loaded on first use. */
+async function storeVersions() {
+  storeModule ??= await import('../../engine/store/versions.mjs');
+  return storeModule;
+}
+
+describe('every adopted edit names the paths it changes, keyed down to the session at least and never /sessions alone: the commit\'s no-silent-change check finds every change of the rebase covered (DESIGN.md 4.13 Rebased.adopted, 4.14 uncoveredPaths; [PRO 2.17])', () => {
+  for (const [name, run] of Object.entries(EXAMPLES)) {
+    test(name, async () => {
+      const { prescriptionOf, diffPrescriptions, uncoveredPaths } = await storeVersions();
+      const { plan, rebased } = run();
+      const ops = diffPrescriptions(prescriptionOf(plan), prescriptionOf(rebased.plan));
+      assert.ok(uncoveredPaths(ops, []).length > 0, 'the premise: the rebase changes what the check guards');
+      assert.deepEqual(uncoveredPaths(ops, rebased.adopted), []);
+      const paths = rebased.adopted.flatMap((a) => a.paths);
+      assert.ok(!paths.includes('/sessions'), 'no adopted edit names /sessions alone');
+      for (const p of paths) assert.match(p, /^\/(sessions|tracks)\/[^/]+(\/|$)/, `${p} names one session or one track`);
+      for (const s of rebased.plan.prescription.sessions.filter((x) => x.status === 'active')) {
+        assert.equal(s.agreedCount, managedIn(s), `session ${s.key} holds its agreedCount (C6)`);
+      }
+    });
+  }
 });

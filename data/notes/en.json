@@ -53,6 +53,9 @@
     "change.smallest": "add one weight step",
     "change.lessSmallest": "use one step less assistance",
     "change.harder": "ask for a harder variation",
+    "change.harder.short": "harder variation",
+    "change.easier": "ask for an easier one",
+    "change.easier.short": "easier variation",
     "load.perDumbbell": "per dumbbell",
     "load.perHand": "per hand",
     "swap.none": "none fits your setup; ask when you run recalculate-plan.",
@@ -64,7 +67,8 @@
     "routine.missedFullBody": "Missed a day? Just do the next session.",
     "routine.missedSplit": "Missed a day? Do the next session in order.",
     "routine.pain": "Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.",
-    "routine.disclaimer": "General guidance, not medical advice."
+    "routine.disclaimer": "General guidance, not medical advice.",
+    "routine.retired": "Retired by recalculate-plan. Delete this routine in the Hevy app."
   },
   "stopWords": [
     "a", "about", "above", "across", "actually", "after", "again", "against", "ago", "all", "almost", "alone", "along",

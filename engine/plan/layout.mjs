@@ -339,27 +339,56 @@ export function orderedSlots(G, session) {
 }
 
 /**
- * Ramp sets (DESIGN.md 8.5, generator.md 2.10 step 3): when wanted, before the first compound of each region in the
- * order key's order (upper: push or pull side; lower: knee or hip side), for `weight_reps` and `bodyweight_weighted`
- * entries only; three before a strength main or heavy focus lift, else two (`warmup.ramp`).
+ * Ramp sets (DESIGN.md 8.5, generator.md 2.10 step 3) of exercises in the order given: when wanted, before the first
+ * compound of each region (upper: push or pull side; lower: knee or hip side), for `weight_reps` and
+ * `bodyweight_weighted` entries only; three before a lift of the `strengthMain` category (a strength main or heavy
+ * focus lift, a top set, linear at 5 reps; generator.md 2.7), else two (`warmup.ramp`). The generator gives its slots
+ * in the order key's order; route-2 edits give an edited session's exercises in session order.
+ * @param {object} G
+ * @param {{entry: object | undefined, strengthMain: boolean}[]} items
+ * @returns {[number, number][][]} each item's ramp as [reps, % of the working load], empty for none
+ */
+export function rampsInOrder(G, items) {
+  const out = items.map(() => []);
+  if (!G.warmupSets) return out;
+  const ramp = G.R.get('warmup.ramp');
+  const done = new Set();
+  items.forEach((item, i) => {
+    const pattern = G.ix.patterns.get(item.entry?.movementPattern);
+    if (pattern?.kind !== 'compound') return;
+    const region = UPPER.has(pattern.side) ? 'upper' : LOWER.has(pattern.side) ? 'lower' : null;
+    if (region === null || done.has(region)) return;
+    done.add(region);
+    if (!LOADED_RAMP_TYPES.has(normType(item.entry.hevy?.type, G.ix))) return;
+    out[i] = (item.strengthMain ? ramp.strengthMain : ramp.default).map(([reps, pct]) => [reps, pct]);
+  });
+  return out;
+}
+
+/**
+ * The ramp sets of a session's slots (`rampsInOrder`) in the order key's order, which does not depend on sets, so the
+ * fill times them before the sets are known (generator.md 2.10 step 3).
  * @param {object} G
  * @param {object} session
  */
 export function assignWarmups(G, session) {
   for (const slot of session.slots) slot.warmups = [];
   if (!G.warmupSets) return;
-  const ramp = G.R.get('warmup.ramp');
-  const done = new Set();
-  for (const slot of orderedSlots(G, session)) {
-    const pattern = G.ix.patterns.get(slot.entry.movementPattern);
-    if (pattern?.kind !== 'compound') continue;
-    const region = UPPER.has(pattern.side) ? 'upper' : LOWER.has(pattern.side) ? 'lower' : null;
-    if (region === null || done.has(region)) continue;
-    done.add(region);
-    if (!LOADED_RAMP_TYPES.has(normType(slot.entry.hevy?.type, G.ix))) continue;
-    const scheme = slot.rx.category === 'strengthMain' ? ramp.strengthMain : ramp.default;
-    slot.warmups = scheme.map(([reps, pct]) => [reps, pct]);
-  }
+  const order = orderedSlots(G, session);
+  const ramps = rampsInOrder(G, order.map((slot) => ({ entry: slot.entry, strengthMain: slot.rx.category === 'strengthMain' })));
+  order.forEach((slot, i) => {
+    slot.warmups = ramps[i];
+  });
+}
+
+/**
+ * A ramp's sets in the baseline-plan shape (generator.md 4.2): typed `warmup`, a fixed `{n, n}` range and the share of
+ * the working load that the load module turns into a weight (DESIGN.md 8.5).
+ * @param {[number, number][]} ramp
+ * @returns {{type: 'warmup', repRange: {start: number, end: number}, loadPct: number}[]}
+ */
+export function rampSets(ramp) {
+  return ramp.map(([reps, pct]) => ({ type: 'warmup', repRange: { start: reps, end: reps }, loadPct: pct }));
 }
 
 /**
@@ -439,7 +468,7 @@ export function exerciseOf(G, session, slot, key, group, restSeconds) {
     else if (rx.distanceM) set.distanceM = range(rx.distanceM);
     working.push(set);
   }
-  const warm = slot.warmups.map(([reps, pct]) => ({ type: 'warmup', repRange: { start: reps, end: reps }, loadPct: pct }));
+  const warm = rampSets(slot.warmups);
   const slotInfo = { type: slot.type };
   if (slot.anchor) slotInfo.anchor = slot.anchor;
   if (slot.muscle) slotInfo.muscle = slot.muscle;

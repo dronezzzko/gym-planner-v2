@@ -144,8 +144,10 @@ Runs only if `plans/<plan-id>/journal.json` exists (4.4).
    so progression cannot be applied twice.
 3. Otherwise raise question `pending`:
    - "Finish update" (recommended) re-runs phase 5 for the remaining entries, each after a fresh pre-write check.
-   - "Discard it" commits only the `written` entries: their baselines and their tracks' decisions. The other tracks
-     keep their exposures open.
+   - "Discard it" is offered only while no entry is `written` or `unknown` (`DESIGN.md` 8.1 change 24; otherwise
+     `apply --discard` refuses with `JOURNAL_NOT_DISCARDABLE`, and only "Finish update" remains). It deletes the
+     journal and commits nothing: the head, its baselines and every exposure stay as they were, so the next run decides
+     them again.
    - An `unknown` entry is shown field by field and never resolved silently.
 
 ### 2.2 Phase 1: sync (GET only)
@@ -443,10 +445,11 @@ function mergeNote({ last, current, next, refreshable, safetyLabels, answers }) 
   alone carries the effort target that C2, C3, C19 and an overlay set, and its stored line records no effort, so any
   change of it counts), or when its stored HOW or SWAP line's recorded inputs are no longer safe
   (`DESIGN.md` 10.6: a changed caution set, a named swap that no longer passes the pool, a dropped phrase), the
-  validator's C14 reports `NOTE_AT_CAP`, which holds back that note's routine: it is not written this run (2.6 step 3,
-  2.7: its baseline and `pushed` stay, and its tracks keep their exposures open), the preview's warnings name the
-  session, the exercise and the lines, every other routine is written, and the routine is written once the user
-  shortens that note in the app. The STOP line is never added to such a
+  validator's C14 reports `NOTE_AT_CAP`, which holds back that note's routine: it is not written this run (2.7: its
+  baseline and `pushed` stay, the run's mandatory consequences are committed for it, only its own tracks' progression
+  decisions and the options accepted on them wait, their exposures open, and the session is left pending a write), the
+  preview's warnings name the session, the exercise and the lines, every other routine is written, and the next run
+  writes the routine once the user has shortened that note in the app. The STOP line is never added to such a
   note, nor to any note it would take over the cap: whether Hevy's API accepts a note longer than the web editor's 10,000
   characters is unknown (H-LM-5 and H-APP-5, pending live check 5.1 item 7; the editor's cap is no evidence about the
   API either way), and a rejected PUT saves nothing of the routine (H-LM-3: any 400 on a routine write means "not
@@ -560,12 +563,13 @@ The engine emits questions as data; the skill asks them with AskUserQuestion (CC
   `validator` questions share a diff item, the more cautious answer applies to it: "Drop it", then "Put plan's back",
   then "Keep mine unmanaged", then "Keep my change" and "Doesn't bother it" ("Not now" skips the routine whatever else
   is answered); a "Keep my change" that does not apply records no decision.
-- **An unanswered or timed-out question writes nothing for the routine it touches**: the routine is skipped, its
-  baseline stays, and its tracks keep their exposures open (CC-AQ-1: never treat a missing answer as consent).
+- **An unanswered or timed-out question writes nothing for the routine it touches**: the routine is skipped (it gets
+  no write entry, even when this run's re-fit changes how it renders, `DESIGN.md` 4.14 `planWrites`), its baseline
+  stays, and its tracks keep their exposures open (CC-AQ-1: never treat a missing answer as consent).
 
 | Kind | Header | Raised when | Options (recommended first) | Effect |
 | --- | --- | --- | --- | --- |
-| `pending` | Update | an open journal has unwritten entries (2.1) | "Finish update", "Discard it" | 2.1 |
+| `pending` | Update | an open journal has unwritten entries (2.1) | "Finish update", "Discard it" (only while no entry is written or unknown) | 2.1 |
 | `deleted` | Session | routine status `deleted` | "Recreate it", "Retire session", "Not now" | recreate: POST the plan's prescription (phase 5), with the old id kept in `routineIdHistory`; retire: the session leaves the plan (the validator runs); not now: the session is skipped this run |
 | `folder` | Folder | a recreation needs the plan folder and it is deleted | "Use My Routines", "New plan folder", "Not now" | a new folder is permanent (H-RT-8) |
 | `validator` | Plan check | an adopted edit fails a validator rule, or a value the user set in an earlier run fails one under this run's inputs or check-in: a rest (`restSource` `user`, `DESIGN.md` 6c) that a narrower `rest.ranges` rejects, or a pair the user formed in the app (`supersetSource` `user`) that C17 now rejects (rules and wording owned by the validator design); one question per value, listing every code it fails (above) | by the strictest class among the question's codes: (1) safety (injury, health, failure sets: C2, C3, C19): "Put plan's back" first, then "Drop it"; (2) any other code that cannot be kept (another block, or a `decision` rule other than those of 3 and 4): "Put plan's back" first, then "Keep mine unmanaged"; (3) C17's `SUPERSET_HEAVY` (a pair with a database-main barbell lift, a member above `superset.maxFatigue`, or a beginner's compound pair that is not a stable push and pull), a precaution about safety that the user may still take on: "Put plan's back" first, then "Keep my change"; (4) only `decision` rules on how the user trains (a rest outside `rest.ranges`, C16's `REST_OUTSIDE_RANGE`; a competing or declined superset pair, C17's `SUPERSET_COMPETING` or `SUPERSET_DECLINED`): "Keep my change" first, then "Put plan's back", except that "Put plan's back" comes first for `SUPERSET_DECLINED` when this run's check-in is what declined supersets (the user's newer answer); for the last managed exercise of a session, "Not now" replaces "Drop it" and "Keep mine unmanaged" | "Keep my change" records an accepted decision for every listed code, each with its finding's code and scope, in the candidate's profile (`DESIGN.md` section 9), so the exercise stays managed and keeps progressing with the user's value (R-09-029), and for `SUPERSET_DECLINED` it also sets `supersets` to `if_needed`, unless this run's check-in is what declined supersets: then it keeps only that pair and `supersets` stays `no` (progression design 2.16 step 3; the option's description says which); "Put plan's back" restores the head's value, or, for a value the user set in an earlier run, gives the plan's: the re-fit's rest (`restSource` `plan`), or the user's pair split by the split rule (progression design 2.22 step 4: every member's rest snapped into its class's range, `restSource` and `supersetSource` `plan`), in a `REFIT` item that the answer applies; every answer is applied in the run's next preview at the progression design's 2.16 step 3, before its safety swaps, trial and restructure (2.22), so when a split or the plan's rest takes its session past the cap, the candidate holds a restructure (2.22 step 5 (b)) instead of failing C5, and the engine prices "Put plan's back" on a value the user set in an earlier run when it offers it, by that trial: the question's text then says that the session would be reshaped to fit (progression design edge case 79); an unmanaged exercise is copied unchanged into every write, apart from our intact STOP line, which leaves its note (2.3.8), and never prescribed; a safety-class failure is never kept, because §1 puts safety above preferences; "Not now" skips the routine this run and asks again next run, because C6 and C26 need a managed exercise in every active session |
@@ -634,8 +638,9 @@ For each routine whose questions are all answered:
    (R-09-029); the answers to these questions are applied in the run's next preview before the progression design's
    2.22 trial (its 2.16 step 3), so a "Put plan's back" whose split or plan's rest takes a session past its cap brings
    a restructure there, never a C5 failure here (2.3.10); a proposal option that
-   would fail, alone or with the run's other accepted options on the candidate as the progression design's step 10
-   builds it, re-fit included (its 2.16 step 9), is listed with `validatorOk: false`; profile and check-in changes,
+   would fail, alone when it is offered (the progression design's 2.12) or, once accepted, with the run's other
+   accepted options applied before it, on the candidate as the progression design's step 10 builds it, re-fit included
+   (its 2.16 step 9), is listed with `validatorOk: false` and is not applied; profile and check-in changes,
    inputs that changed since the head
    was validated (rules file, database, catalog) and this run's answers never reach this step unhandled for the head's
    own slots and values, because 2.22 has already put a passing option in the candidate (a safety swap, the re-fit, a
@@ -647,8 +652,15 @@ For each routine whose questions are all answered:
    the skill supplies a shorter translation); and C20 when no option can pass under the free-account cap (four other
    routines already in the account, progression design 2.22 step 5). C14's `NOTE_AT_CAP`, for a note whose refresh
    that cap skips while it would hide a safety change (2.3.8), fails no preview: it holds back that note's routine,
-   which is not written this run (2.6 step 3, 2.7) and is named in the preview's warnings with the session, the
-   exercise and the lines, while every other routine is written, and the user shortens that note in the app. Any
+   which is not written this run and is committed as 2.7 says, and is named in the preview's warnings with the session,
+   the exercise and the lines, while every other routine is written, and the user shortens that note in the app. The
+   preview finds the held routines on this step's candidate, which holds every decision, then gives the plan it stages
+   the form 2.7 commits (`DESIGN.md` 4.14 `withholdDecisions`: each track only they carry that this run decided becomes
+   the re-fit of the head's track, without this run's decision or an option accepted on it) and runs the validator
+   again on that plan with the held set fixed: the set is that first validation's, recorded in `preview.json` (`held`)
+   and passed to every later validation of the run, `apply`'s included, which never derives it again (`DESIGN.md`
+   4.12, 4.19). Only the held routines' own tracks change, so no other routine's note does, and the stamp and `apply`
+   cover the plan the commit keeps. Any
    other failure is an engine bug (exit 70), never a state the user can get stuck in.
 3. Merge every managed exercise note (2.3.8). The note step evaluates `DESIGN.md` 10.6's triggers for each in every run
    that builds a candidate, whether or not the progression design's re-fit ran (a SWAP line whose named swap's template
@@ -677,7 +689,8 @@ For each routine whose questions are all answered:
    in `C` is accepted when it equals `B`'s reps at that position, meaning the server filled it at our last write and
    nothing changed it since. Stage 1b saw such sets; whether Hevy fills them on API writes is live check 5.1 item 4
    (E19). Routines that need no write are skipped, which also keeps writes under 20 PUTs per 5 minutes (H-ACC-2), and
-   so is a routine that C14's `NOTE_AT_CAP` holds back (step 2), whatever `needWrite` says.
+   so are a routine that C14's `NOTE_AT_CAP` holds back (step 2) and one an unanswered question skips (2.3.10),
+   whatever `needWrite` says.
 6. If `needWrite(R)` and `R` is `unexplained`, raise `session-note` (2.3.10).
 7. **Preview** (brief §9): each changed target as old to new with its reason, note diffs, adopted edits ("your change,
    kept"), corrections from 2.3.9 ("safer") and harder results that were kept, and the routines to be written.
@@ -713,8 +726,11 @@ Requires `--confirm` when the proposal contains a Hevy write (D-013).
         `not-written`; anything else is `unknown`. In the last two cases the apply stops, and phase 0 offers to finish
         next time. A POST without an id in its response is never re-sent: search the folder by exact title and
         `created_at` (H-RT-3).
-3. Commit (2.7). Entries that were skipped, failed or not written are partial: their baselines stay, and their tracks'
-   exposures stay open.
+3. Commit (2.7). Entries that ended `changed-during-run` or `failed` are partial: their baselines and `pushed` stay,
+   each track that only such routines carry is committed as 2.7 commits a routine the run does not write (the re-fit
+   of the head's track, its exposures open), a track that a written routine also carries keeps its decision, and the
+   sessions are left pending a write (2.7). An entry left `not-written` or `unknown` stops the apply before any commit
+   (above), and phase 0 finishes it.
 
 ### 2.7 Phase 6: commit (one atomic replace of `plan.json`)
 
@@ -732,6 +748,40 @@ The new state contains:
     among them: unchanged.
 - **Ledger, exposures, decisions and tracks:** this run's transitions, matches, repairs and decisions, each decision
   with its `rulesVersion`, `engineVersion` and `context`.
+- **A routine the run does not write** (one that C14's `NOTE_AT_CAP` holds back at the preview, 2.5 step 2, or one
+  whose entry ends `changed-during-run` or `failed` at apply, 2.6): the run's mandatory consequences of `profile'`,
+  the changed inputs and this run's answers (the progression design's 2.22 steps 3 to 5: the safety swaps, the re-fit,
+  the restructure option) and its check-in transitions are committed in its slots and tracks as for every routine.
+  Only the run's optional changes to the tracks that no written routine carries wait: each such track that this run
+  decided (the progression design's 2.16 step 6) is committed as the re-fit of the head's track, that is its
+  decision's `stateBefore` (the track as the run's steps before the decision left it: repairs, adopted edits, the body
+  weight, re-entry and the check-in transitions) re-fitted as 2.22 step 4 re-fits it (under `profile'` and the run's
+  inputs, against the head's stamp, so nothing changes while that stamp matches). Its decision is not recorded and its
+  exposures stay open, so the next run decides them exactly once; an option accepted on such a track this run waits
+  with it (its proposal stays open under its id and is offered again), and a proposal or question its decision raised
+  is not made. A track that a written routine also carries commits its decision, and an option accepted on it, with
+  that routine, which consumes the exposures of every slot of the track, the unwritten routine's included. One store
+  function gives a plan this form (`DESIGN.md` 4.14 `withholdDecisions`):
+  - the preview applies it to the routines it holds back, before its second validation (2.5 step 2): it names them on
+    the candidate with every decision, gives the plan it stages this form, and validates and stamps that plan with the
+    held set fixed (that first validation's, recorded in `preview.json`, which `apply` passes to its re-validation and
+    never derives again), so the committed head passes the validator under `profile'`, and the next run, with the note
+    shortened, needs no re-fit and writes the routine;
+  - the commit applies it to the routines left unwritten at apply, which no preview could know of, then validates
+    the result with the context of `apply`'s re-check (those sessions added to the held set, since none of their notes
+    is sent) and stamps it when it passes, so the committed head passes the validator here too. Should it fail (a mix
+    of withheld and committed changes that no preview checked), the writes already done are still committed, with
+    the staged stamp, whose `planSha256` then no longer matches; the next run validates its candidate before anything
+    is written, and the progression design's 2.22 step 5 trial turns a check the head's own slots fail into a
+    restructure, never an engine error.
+  (The tracks of a routine skipped by an unanswered question are not decided at all: the rebase leaves them out of the
+  run's exposures, 2.4, 2.3.10, and the routine gets no write entry whatever its rendering.)
+- **Pending writes** (`runtime.sync.pendingWrites`): the active sessions this commit leaves unwritten, a routine held
+  back at the preview (any preview: a recalculation, a rollback or a rebuild) and one whose entry ended
+  `changed-during-run` or `failed`. Every commit replaces the list, so a session leaves it once a later commit writes it
+  or finds that it needs no write (2.5 step 5). While the list is not empty no run is "nothing new" (2.8): the next run
+  builds a candidate and writes those routines, also when every track they carry committed its decision with a written
+  routine and no exposure is open, and the skill explains again a routine that is still held back.
 - **`sync.policy`** and **`sync.observations`**; `version + 1` with a changelog entry per change; `runCounter + 1`.
 
 The order is: copy the old file to `history/v<NNNN>.json`, write the new `plan.json` (temporary file, fsync, rename;
@@ -746,6 +796,8 @@ prescription; the ledger, exposures and decisions stay as they are.
 - every transition is `SAME`, `PRE_PLAN`, `DELETED_IGNORED` or `DELETED_UNSEEN`, or `NEW` for a workout that yields no
   exposure;
 - every routine is `unchanged`, `touched` or `unexplained-update`, and none is `deleted`;
+- no active routine is pending a write (`runtime.sync.pendingWrites` is empty, 2.7), so a routine the last commit held
+  back or left unwritten is written by the next run even when none of its exposures is open;
 - there is no journal, no open exposure and no due temporary state (for example an easy week to reverse, which belongs
   to the progression design).
 
@@ -1024,7 +1076,7 @@ decision it belonged to, so the key re-attaches there if a later edit restores i
 | Drift | One adopted edit that fails several checks (a competing pair that holds a database-main barbell lift) | one `validator` question listing every code, its options by the strictest class; "Keep my change" records every code (2.3.10) |
 | Notes | A note whose merge passes `NOTE_HARD_CAP_CHARS` where the STOP line would go | the refresh is skipped, nothing is added there, and the STOP line goes to the next managed note that can take it, a user-mode note included; with none, C26 blocks the preview and nothing is written (2.3.8) |
 | Notes | Our intact STOP line on a note whose merge with this run's lines passes `NOTE_HARD_CAP_CHARS` | the line stays there, at no cost, and the note is sent as Hevy holds it; C26 passes, even when no other note could take the line (2.3.8) |
-| Notes | A note whose merge passes `NOTE_HARD_CAP_CHARS` while this run changes its DO line (a health flag turns "last set to failure" into "stop 2-3 reps before failure") or while its stored HOW or SWAP line's inputs are no longer safe (a new caution, a named swap now excluded) | C14's `NOTE_AT_CAP` holds back that routine: it is not written this run (its baseline and `pushed` stay, its tracks keep their exposures open), the preview's warnings name the session, the exercise and the lines, and the plan's other routines are written with this run's changes (a health flag's normal sets and raised RIR floors); the routine is written once the user shortens that note in the app; a skipped refresh of other lines (PROGRESS, a HOW refreshed on request) is only reported (`NOTE_REFRESH_SKIPPED`) (2.3.8, 2.5 step 2) |
+| Notes | A note whose merge passes `NOTE_HARD_CAP_CHARS` while this run changes its DO line (a health flag turns "last set to failure" into "stop 2-3 reps before failure") or while its stored HOW or SWAP line's inputs are no longer safe (a new caution, a named swap now excluded) | C14's `NOTE_AT_CAP` holds back that routine: it is not written this run (its baseline and `pushed` stay, the run's mandatory consequences are committed for it, and only its own tracks' progression decisions and the options accepted on them wait, their exposures open, 2.7), the preview's warnings name the session, the exercise and the lines, and the plan's other routines are written with this run's changes (a health flag's normal sets and raised RIR floors); the session is left pending a write, so the next run writes the routine once the user has shortened that note in the app; a skipped refresh of other lines (PROGRESS, a HOW refreshed on request) is only reported (`NOTE_REFRESH_SKIPPED`) (2.3.8, 2.5 step 2) |
 | Notes | The exercise that carries the STOP line swapped in the app for a custom template, its note with our STOP line brought along, then answered "Keep mine unmanaged" | our intact STOP line is removed from the unmanaged exercise's note, which is otherwise copied from `C` unchanged, and goes on the managed note `placeStopLine` names; C26 counts one copy across the routine (2.3.8, 2.5 step 4) |
 | Drift | "Put plan's back" on a pair the user formed in an earlier run, or on a rest the user set, in a session at its time cap | the answer is applied before the progression design's 2.22 trial (its 2.16 step 3), so the split's or the plan's rest's added time is a C5 breach of the plan's own values there: a restructure with its priced options, never exit 70; the option said so when offered (2.3.10; progression design edge case 79) |
 | Local | Nothing new, then the user reports pain or asks for a change | the run folder exists, so the preview runs on the same run id (2.8) |
@@ -1462,9 +1514,20 @@ Fixture-based tests against the local fake API (no network; BUILD-RULES 1):
       `userOwned` and `written` recorded in `preview.json`, places the line on the same note, passes C14 with the
       capped note taken as sent, and sends exactly the payloads the preview checked (`DESIGN.md` 4.12, 4.14);
     - a routine that C14's `NOTE_AT_CAP` held back at the preview gets no journal entry: `apply` re-validates with
-      the recorded `written`, holds back the same routine, writes the others, and the commit keeps the held routine's
-      baseline and `pushed` and leaves its tracks' exposures open (2.5 steps 2 and 5, 2.7).
-20. Phase 0 recovery: E17's three cases, "Finish update" and "Discard it" with partial commits.
+      the recorded `written` and `held`, holds back the same routine, writes the others, and the commit keeps the held
+      routine's baseline and `pushed`, carries the run's re-fit in its slots and tracks so the committed head passes the
+      validator, leaves its own tracks' exposures open with no decision recorded (an option accepted on one of them
+      still open as a proposal), commits the decision of a track it shares with a written routine and lists the
+      session in `pendingWrites`; the next run, with the note shortened and nothing else new, is not "nothing new"
+      (also when the held routine shares every track with a written one and has no open exposure), needs no re-fit,
+      writes the routine and decides its open exposures exactly once (2.5 steps 2 and 5, 2.7, 2.8);
+    - a PUT that Hevy refuses (400) at apply while another routine is written: the commit keeps the refused routine's
+      baseline and `pushed`, commits each track only it carries as the re-fit of the head's track with its exposures
+      open, validates and stamps that plan (the refused session in the held set) and lists the session in
+      `pendingWrites`; the next run, with nothing else new, needs no re-fit, writes that routine and decides those
+      exposures exactly once (2.6 step 3, 2.7).
+20. Phase 0 recovery: E17's three cases, "Finish update", and "Discard it" before any entry is written (nothing is
+    committed; after a write `apply --discard` refuses with `JOURNAL_NOT_DISCARDABLE`, 2.1).
 21. An unanswered question leaves its routine unwritten, with its baseline unchanged and its exposures open; a
     declined preview proposes the same changes next run. No answer leaves a session without a managed exercise: the
     last managed exercise's `validator` and `injury-check` questions offer "Not now" instead of "Keep mine unmanaged"

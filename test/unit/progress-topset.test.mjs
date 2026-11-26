@@ -15,9 +15,16 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { GRID, assertDecision, at, makeExposure, makeTrack, runDecide, s } from './progress-harness.test.mjs';
+import {
+  GRID, assertDecision, at, commit, makeExposure, makePlan, makeSession, makeSlot, makeTrack, runDecide, runRecalc, s,
+} from './progress-harness.test.mjs';
 
 const TRACK_ID = 'tr-C6272009-1';
+// [PRO 2.9] "Two consecutive top sets without RPE add an observation suggesting RPE tracking (H-APP-6)". The design
+// names no code for the observation; this reading takes the package's SUGGEST_RPE_TRACKING with the track's id in
+// params, in DecisionResult.observations ([PRO 4.2]) and in the Candidate's suggestions (DESIGN.md 4.15).
+const RPE_SUGGESTION = 'SUGGEST_RPE_TRACKING';
+const rpeSuggestions = (list) => list.filter((o) => o.code === RPE_SUGGESTION);
 const deadlift = (spec = {}) => makeTrack({
   templateId: 'C6272009', entryId: 'deadlift_barbell', method: 'top_backoff', grid: GRID.BAR, range: [3, 5], effort: [1, 2],
   sets: 1, load: 18000, target: 4,
@@ -108,8 +115,95 @@ describe('top-set details', () => {
     assertDecision(result, { kind: 'LOAD_UP', load: 18250 });
   });
 
-  test('two consecutive top sets without RPE add an observation suggesting RPE tracking (H-APP-6)', () => {
+  test('two consecutive top sets without RPE add one observation suggesting RPE tracking for the track (H-APP-6)', () => {
     const result = runDecide(deadlift(), [session('w-812', '10', s(180, 4)), session('w-813', '13', s(180, 4))]);
-    assert.ok(result.observations.length >= 1, 'an observation is recorded');
+    assert.deepEqual(rpeSuggestions(result.observations).map((o) => o.params.trackId), [TRACK_ID]);
+  });
+
+  test('one top set without RPE is not two in a row: no suggestion', () => {
+    const result = runDecide(deadlift(), [session('w-814', '10', s(180, 4))]);
+    assert.deepEqual(rpeSuggestions(result.observations), []);
+  });
+
+  test('a top set with RPE between two without: no suggestion', () => {
+    const result = runDecide(deadlift(), [
+      session('w-815', '10', s(180, 4)), session('w-816', '13', s(180, 4, { rpe: 8 })), session('w-817', '16', s(180, 4)),
+    ]);
+    assert.deepEqual(rpeSuggestions(result.observations), []);
+  });
+
+  test('RPE logged on the back-off sets only: the top sets are still without RPE, so the suggestion is made', () => {
+    const backoff = [s(160, 6, { rpe: 7 }), s(160, 6, { rpe: 7 }), s(160, 6, { rpe: 8 })];
+    const result = runDecide(deadlift(), [session('w-818', '10', s(180, 4), backoff), session('w-819', '13', s(180, 4), backoff)]);
+    assert.deepEqual(rpeSuggestions(result.observations).map((o) => o.params.trackId), [TRACK_ID]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The suggestion through recalculate, one exposure per run (S4-14-R20; [PRO 2.9], edge case 17 "No RPE anywhere:
+// drop-off and check-in gates only; an observation suggests RPE tracking (H-APP-6)"). A run decides only its own
+// exposures, so "two consecutive" is counted on from the exposures earlier runs consumed (the committed head's
+// runtime.exposures): with one workout per run the second run makes the suggestion. Edge case 17 covers every method,
+// so a double track (no RPE on any set) and a beginner's linear track get it the same way; its count is read as 2.9's
+// two. Plans: Squat (Barbell) first in sessions A, B and C, then Bench Press (Barbell); first applied 2026-11-14, so
+// no plan-level signal has its 14-day window yet.
+
+describe('the RPE-tracking suggestion is counted across runs (S4-14-R20, edge case 17)', () => {
+  const SQUAT = 'tr-D04AC939-1';
+  const BENCH = 'tr-79D0BB3A-1';
+  const LAST = '2026-11-20T17:00:00Z';
+  function rpePlan({ beginner = false } = {}) {
+    // Intermediate, mass and strength: squat 1 top set 3-5 at 100 kg and 3 back-off sets 5-6 (rx.sets 4 counts every
+    // working set, as the generator stores a top set; back-off floor(10000 x 71 / 76) = 9342 -> 92.5 kg), bench double 8-12
+    // at 80 kg. Beginner, strength: squat linear 3 x 5 at 80 kg, bench double 8-12 at 60 kg, RIR 2-3.
+    const squat = beginner
+      ? { method: 'linear', range: [5, 5], effort: [2, 3], load: 8000, target: 5 }
+      : { method: 'top_backoff', range: [3, 5], effort: [1, 2], sets: 4, load: 10000, target: 4, topSet: { repRange: [3, 5], target: 4 }, backoff: { sets: 3, repRange: [5, 6], load: 9250 } };
+    const tracks = [
+      makeTrack({ templateId: 'D04AC939', entryId: 'squat_barbell', grid: GRID.BAR, slots: ['A0', 'B0', 'C0'], lastExposureAt: LAST, ...squat }),
+      makeTrack({
+        templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], effort: beginner ? [2, 3] : [1, 2],
+        load: beginner ? 6000 : 8000, target: 10, slots: ['A1', 'B1', 'C1'], lastExposureAt: LAST,
+      }),
+    ];
+    const sessions = ['A', 'B', 'C'].map((k) => makeSession(k, [
+      makeSlot({ key: `${k}0`, entryId: 'squat_barbell', templateId: 'D04AC939', scheme: squat.method, restSeconds: 180 }),
+      makeSlot({ key: `${k}1`, entryId: 'bench_press_barbell', templateId: '79D0BB3A' }),
+    ]));
+    const profile = beginner
+      ? { experience: { stated: 'beginner', confirmed: 'beginner', returning: false }, goals: ['strength'] }
+      : { goals: ['mass', 'strength'] };
+    return makePlan({
+      tracks, sessions, profile, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' }, runtime: { activeFrom: '2026-11-14T10:00:00Z' },
+      header: { createdAt: '2026-11-21T09:00:00Z' },
+    });
+  }
+  const squatSets = (beginner, rpe) => (beginner ? at(80, 5, 5, 5) : [s(100, 4, rpe === undefined ? {} : { rpe }), ...at(92.5, 6, 6, 6)]);
+  const workout = (day, { beginner = false, squatRpe } = {}) => [
+    makeExposure({ id: `w-11${day}`, slot: 'A0', trackId: SQUAT, at: `2026-11-${day}T17:00:00Z`, sets: squatSets(beginner, squatRpe) }),
+    makeExposure({ id: `w-11${day}`, slot: 'A1', trackId: BENCH, at: `2026-11-${day}T17:00:00Z`, sets: at(beginner ? 60 : 80, 10, 10, 10) }),
+  ];
+  const suggested = (candidate) => rpeSuggestions(candidate.suggestions).map((o) => o.params.trackId).sort();
+  const twoRuns = (opts = {}) => {
+    const first = runRecalc({ plan: rpePlan(opts), exposures: workout('22', opts), runAt: '2026-11-23T09:00:00Z' });
+    const second = runRecalc({ plan: commit(first), exposures: workout('24', { ...opts, squatRpe: opts.secondRpe }), runAt: '2026-11-25T09:00:00Z' });
+    return { first, second };
+  };
+
+  test('no RPE anywhere: nothing in the first run; in the second, one suggestion for the top-set squat and one for the double bench', () => {
+    const { first, second } = twoRuns();
+    assert.deepEqual(suggested(first), []);
+    assert.deepEqual(suggested(second), [SQUAT, BENCH].sort());
+  });
+
+  test('an RPE on the second run\'s top set: no suggestion for the squat; the bench, still without RPE on any set, gets one', () => {
+    const { second } = twoRuns({ secondRpe: 8 });
+    assert.deepEqual(suggested(second), [BENCH]);
+  });
+
+  test('a beginner\'s linear squat and double bench: nothing in the first run, both in the second', () => {
+    const { first, second } = twoRuns({ beginner: true });
+    assert.deepEqual(suggested(first), []);
+    assert.deepEqual(suggested(second), [SQUAT, BENCH].sort());
   });
 });

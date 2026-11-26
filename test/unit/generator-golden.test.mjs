@@ -313,6 +313,15 @@ describe('generator.md 6.12: persona 1 with an agreed count of 3', () => {
     for (const key of ['A', 'B', 'C']) assert.deepEqual(summary(sessionOf(plan, key)), P1_SESSIONS[key], `session ${key}`);
   });
 
+  test('the four-pattern option carries the whole profile fields the user would accept: 4 exercises, the COUNT_TOO_SMALL keep record and the excluded calves and abs (2.6, 2.12; DESIGN.md 5.3)', () => {
+    const plan = run();
+    const four = (plan.options ?? []).find((o) => o.change?.exercisesPerSession === 4);
+    assert.ok(four, `an option at 4 exercises; options were ${JSON.stringify((plan.options ?? []).map((o) => o.change))}`);
+    const keep = (four.change.acceptedDecisions ?? []).filter((d) => d.code === 'COUNT_TOO_SMALL');
+    assert.deepEqual(keep.map((d) => [d.scope, d.choice]), [[{}, 'keep']]);
+    assert.deepEqual([...four.change.excludedMuscles].sort(), ['abs', 'calves'], 'the never-zero guard needs them excluded, which the user confirms');
+  });
+
   test('the option "6 exercises" leaves only the arm floors to decide', () => {
     const plan = run();
     const six = optionWith(plan, { exercisesPerSession: 6 });

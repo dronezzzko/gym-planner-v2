@@ -1098,7 +1098,7 @@
                 "rirOther": { "description": "RIR otherwise.", "$ref": "#/$defs/rirPair" },
                 "restSec": { "description": "Rest [default, low].", "$ref": "#/$defs/restPair" },
                 "strengthMainRestSec": {
-                  "description": "Rest for strength main lifts [default, low].",
+                  "description": "Rest for a strength main lift on a double track [default, low] ([GEN 2.7]); its rest class is compound (DESIGN.md C16, checked at load, 4.8).",
                   "$ref": "#/$defs/restPair"
                 }
               }
@@ -1316,15 +1316,15 @@
           "$ref": "#/$defs/recordE",
           "properties": {
             "value": {
-              "description": "Value of rest.ranges; shape fixed by DESIGN.md 6b.",
+              "description": "Value of rest.ranges; shape fixed by DESIGN.md 6b. A straight-set rest's class is read from the plan file by DESIGN.md C16's rule.",
               "type": "object",
               "required": ["compound", "heavyStrength", "isolation"],
               "additionalProperties": false,
               "properties": {
-                "compound": { "description": "Compound straight sets [lo, hi].", "$ref": "#/$defs/restPair" },
-                "heavyStrength": { "description": "Heavy strength work [lo, hi].", "$ref": "#/$defs/restPair" },
+                "compound": { "description": "Every other track's straight sets [lo, hi], a strengthMain slot on a double track included (DESIGN.md C16).", "$ref": "#/$defs/restPair" },
+                "heavyStrength": { "description": "Straight sets of a top_backoff track and of a linear track at rx.linear.repsStrength [lo, hi] (DESIGN.md C16).", "$ref": "#/$defs/restPair" },
                 "isolation": {
-                  "description": "Isolation, small isolation, trunk and carries [lo, hi] (the rest class follows the generator's category, DESIGN.md 6b).",
+                  "description": "Straight sets of a carry or duration track and of an entry whose pattern kind is isolation, trunk or carry [lo, hi] (DESIGN.md C16).",
                   "$ref": "#/$defs/restPair"
                 }
               }

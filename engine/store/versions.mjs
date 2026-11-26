@@ -478,7 +478,12 @@ function locate(root, segments) {
   return node;
 }
 
-function pointerOf(segments) {
+/**
+ * The JSON pointer of a path in a prescription, in the form the diff's paths take (RFC 6901 escapes).
+ * @param {(string | number)[]} segments
+ * @returns {string}
+ */
+export function pointerOf(segments) {
   return segments.map((s) => `/${String(s).replace(/~/g, '~0').replace(/\//g, '~1')}`).join('');
 }
 

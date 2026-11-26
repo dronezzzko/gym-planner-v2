@@ -3,13 +3,16 @@ import { canonicalJson, contentHash } from '../util/canonical.mjs';
 import { EngineError, fail } from '../util/errors.mjs';
 import { indexTaxonomy, isAvailable, loadClassFor, normType, repClassOf } from '../db/load.mjs';
 import { cToKg, hevyShows, isOnGrid, kgToC } from '../load/grid.mjs';
-import { topOfRange } from '../progress/decide.mjs';
+import { methodFor, topOfRange } from '../progress/decide.mjs';
 import { renderTrack } from '../progress/overlays.mjs';
 import { placeStopLine, renderExerciseNote, renderRoutineNote } from '../notes/render.mjs';
-import { findPersonal, personalMarkers, phrasesNeeded } from '../notes/phrasebook.mjs';
+import { findPersonal, personalMarkers, phraseKey, phrasesNeeded } from '../notes/phrasebook.mjs';
 import { budgetSec, sessionSec, snapRest } from './time.mjs';
 import { checkedMuscles, countWeek, fullBodyCheck } from './volume.mjs';
-import { LEVEL, analysePool, compareKeys, deriveProfileFlags, injuryModification, isMedical, selectionKey, stressAt } from './select.mjs';
+import {
+  CUSTOM_TEMPLATE_PREFIX, LEVEL, analysePool, compareKeys, deriveProfileFlags, injuryModification, isMedical, noteSwapIds, selectionKey,
+  stressAt,
+} from './select.mjs';
 import { KIND_LABELS } from './structure.mjs';
 import { competing, sharedJointStress } from './layout.mjs';
 
@@ -47,13 +50,20 @@ const REP_TYPES = new Set(['weight_reps', 'reps_only', 'bodyweight_weighted', 'b
 const CARRY_TYPES = new Set(['short_distance_weight', 'weight_duration']);
 const REP_METHODS = new Set(['linear', 'top_backoff', 'double']);
 const HYPERTROPHY_METHODS = new Set(['double', 'duration']);
+// `methodFor` tells a beginner from a trained (intermediate or advanced) lifter.
+const METHOD_LEVELS = ['beginner', 'intermediate'];
 const STABLE_CLASSES = new Set(['machine', 'smith', 'cable']);
 const UNITS = new Set(['kg', 'lb']);
 const NOTE_LABELS = ['DO', 'HOW', 'PROGRESS', 'SWAP'];
 const STOP_LABEL = 'STOP';
 const CARRIED = ['HOW', 'SWAP'];
-const SAME_STIMULUS = 'same_stimulus_other_equipment';
-const JOINT_FRIENDLIER = 'joint_friendlier';
+// C14's NOTE_AT_CAP blocks only the write of the routine that holds the note (section 9), so `passed` and `blocking`
+// leave it out and the preview holds that routine back.
+const ROUTINE_WRITE_ONLY = new Set(['NOTE_AT_CAP']);
+const SUPERSET_SOURCES = new Set(['plan', 'user']);
+const APP_RENAME = 'APP_RENAME';
+const STRUCTURAL_TYPES = new Set(['anchor', 'rotation']);
+const SMALLEST_COUNT_TYPES = new Set(['anchor', 'rotation', 'pinned']);
 const LINE_BREAK = /[\r\n\p{Zl}\p{Zp}]/u;
 const TOLERANCE = 1e-9;
 const C_PER_UNIT = 100;
@@ -64,10 +74,15 @@ const C_PER_UNIT = 100;
  * findings are never relaxed. In recalc and rollback mode the notes are measured as the note step writes them: a
  * stored HOW or SWAP line (`pushed[session].generatedLines`) is carried while no trigger of 10.6 renders it again
  * (the exercise changed, the recorded caution ids differ from the slot's, a recorded swap no longer passes the pool,
- * or `ctx.refreshNotes`), and a line named in `userOwned` is not counted (10.2).
+ * or `ctx.refreshNotes`), and a line named in `userOwned` is not counted (10.2). With `written` (recalc, rollback, and
+ * build on a replace) C26 places the STOP line as the merge does, and C14 takes a note whose refresh the hard cap
+ * skips (`capped`) as it is sent, but reports `NOTE_AT_CAP` when that skipped refresh would hide a safety change: its
+ * stored DO line is missing or differs from this run's, or its stored HOW or SWAP line's recorded inputs are no longer
+ * safe. `NOTE_AT_CAP` blocks only the write of its routine: `passed` and `blocking` leave it out.
  * @param {object} plan a Prescription `{sessions, tracks, overlays, planState}`, or a DraftPlan or Plan holding one in
  *   `prescription` (a DraftPlan's `draft.loads[].instruction` gives the week-one note instructions; a Plan's
- *   `header.noteVersion` the routine-note version)
+ *   `header.noteVersion` the routine-note version and its `changelog` the routine titles this version adopts from the
+ *   app, `ADOPTED_EDIT` with reason `APP_RENAME`, C22)
  * @param {object} ctx
  * @param {object} ctx.profile the Profile (6c) the plan is checked against
  * @param {object} ctx.db the Database (`entries` a Map, or an array)
@@ -76,10 +91,16 @@ const C_PER_UNIT = 100;
  * @param {object} ctx.resolution the catalog resolution [TAX 4.4] (`entries`, `templateToEntry`)
  * @param {{isPro: boolean}} [ctx.account] absent in local-only mode (C20 then does not apply)
  * @param {object | null} ctx.phrasebook the plan's translated phrasebook, null for English
- * @param {number} [ctx.retiredCount] the other routines already in the account (C20; the preview supplies it)
+ * @param {number} [ctx.retiredCount] the routines in the account that hold no active session of this plan after the
+ *   write (C20; the preview supplies it)
  * @param {'build' | 'recalc' | 'rollback'} ctx.mode
- * @param {Record<string, object>} [ctx.pushed] the head's `runtime.pushed` (recalc and rollback)
+ * @param {Record<string, object>} [ctx.pushed] the head's `runtime.pushed` (recalc, rollback, and build on a replace)
  * @param {Record<string, Record<string, ('HOW' | 'SWAP')[]>>} [ctx.userOwned] the run's `userOwnedLabels` per slot
+ * @param {Record<string, Record<string, {capped: boolean, hasStop: boolean, withStop: number}>> | Map<string,
+ *   Map<string, object> | object>} [ctx.written] the merge's `NoteWritten` of every managed note by session and slot
+ *   (4.18 `noteWritten`); absent at a build that creates its routines, where every note qualifies for the STOP line
+ * @param {string[]} [ctx.held] the sessions whose routine the preview's first validation held back with
+ *   `NOTE_AT_CAP`: C14 and C26 do not check their notes, and every other check covers their slots and tracks
  * @param {boolean} [ctx.refreshNotes] the run renders every HOW and SWAP again (`REFRESH_NOTES`, a new language)
  * @param {number} [ctx.noteVersion] the routine-note version label (default: the plan header's, else 1)
  * @param {{templates: object[]}} [ctx.catalog] the synced catalog, needed for a slot outside the database (C1)
@@ -88,10 +109,11 @@ const C_PER_UNIT = 100;
  * @param {string} [ctx.asOf]
  * @returns {ValidationResult}
  * @throws {EngineError} INPUT_INVALID: a context without a known mode, profile, rules, database, taxonomy or
- *   resolution; a plan without its sessions and tracks; a profile whose experience, schedule, cap or exercise count
- *   cannot be read; an unknown equipment item, injury region, muscle or neglected group in the profile.
- *   RULES_INVALID: a rules file whose `rest.grid` holds no usable value. NON_FINITE_NUMBER: a passing prescription
- *   holding a non-finite number, which has no content hash for the stamp. Problems in the plan itself are findings.
+ *   resolution, or with a `written` or `held` of the wrong shape; a plan without its sessions and tracks; a profile
+ *   whose experience, schedule, cap or exercise count cannot be read; an unknown equipment item, injury region, muscle
+ *   or neglected group in the profile. RULES_INVALID: a rules file whose `rest.grid` holds no usable value.
+ *   NON_FINITE_NUMBER: a passing prescription holding a non-finite number, which has no content hash for the stamp.
+ *   Problems in the plan itself are findings.
  */
 export function validatePlan(plan, ctx) {
   const V = contextOf(plan, ctx);
@@ -161,8 +183,9 @@ export function stampFor(prescription, ctx) {
  * Whether a plan's stamp still holds (DESIGN.md 4.12, section 9): a passing stamp whose `planSha256` is the hash of
  * the plan's prescription and whose `inputsSha256` is `inputsHash(ctx)` of the current profile, rules, database,
  * taxonomy, phrasebook and account, while every slot of an active session still resolves, in the current resolution,
- * to the template it holds (status available, or available_unverified in local-only mode), and every slot outside the
- * database still has its template, with the slot's type, in the synced catalog (C1).
+ * to the template it holds (status available, or available_unverified in local-only mode; a consented custom
+ * exercise's `custom:<entryId>` placeholder while its resolution is unavailable `not_found`, 4.11 `buildPool`), and
+ * every slot outside the database still has its template, with the slot's type, in the synced catalog (C1).
  * @param {object} plan the Plan (6c): `prescription` and `validation`
  * @param {object} ctx the validator's context with the current inputs (`catalog` for a slot outside the database)
  * @returns {boolean} false for a plan without a stamp, or any mismatch
@@ -190,7 +213,8 @@ export function stampMatches(plan, ctx) {
       if (!isObject(slot)) continue;
       if (slot.entryId !== null && slot.entryId !== undefined) {
         const res = entries === null || typeof slot.entryId !== 'string' ? null : entries[slot.entryId];
-        if (!isObject(res) || !AVAILABLE.has(res.status) || res.templateId !== slot.templateId) return false;
+        const resolved = resolvedTemplateId(ctx?.profile, entryIn(ctx?.db, slot.entryId), res);
+        if (resolved === null || resolved !== slot.templateId) return false;
         continue;
       }
       const template = catalog.get(slot.templateId);
@@ -199,6 +223,37 @@ export function stampMatches(plan, ctx) {
     }
   }
   return true;
+}
+
+/**
+ * C8's band for every checked major muscle (DESIGN.md 4.12, section 9 C8), in sets a week: `floor = round(2 × lo ×
+ * bandFloorMultiplier[tier] × f) / 2` (`f` the medical floor factor for a medical conservative reason, else 1) and
+ * `ceiling = round(2 × hi) / 2`, from the band of the band level (8.12: the returning level, or the medical one); the
+ * same numbers `validatePlan` checks, so the plan file's Markdown twin and recalculation never compute the band
+ * themselves. The checked majors leave out the excluded and opted-out muscles and, when `ctx.db` and
+ * `ctx.resolution` are given, the muscles the pool excuses (C7); without them the excused muscles keep a band.
+ * @param {object} profile the Profile (6c)
+ * @param {{rules: Rules, taxonomy: object, db?: object, resolution?: object}} ctx
+ * @returns {Record<string, {floor: number, ceiling: number, level: string}>} by muscle id, in code-unit order
+ * @throws {EngineError} INPUT_INVALID: without the profile, the rules or the taxonomy, a confirmed experience with no
+ *   band, or an unknown muscle or neglected group in the profile
+ */
+export function volumeBands(profile, ctx) {
+  if (!isObject(profile)) invalid('volumeBands needs the profile.');
+  const R = ctx?.rules;
+  if (!isObject(R) || typeof R.get !== 'function') invalid('volumeBands needs the Rules object of the rules file.');
+  if (!isObject(ctx.taxonomy)) invalid('volumeBands needs the taxonomy.');
+  const ix = indexTaxonomy(ctx.taxonomy);
+  const pool = isObject(ctx.db) && isObject(ctx.resolution?.entries)
+    ? analysePool({ profile, db: databaseOf(ctx.db), rules: R, taxonomy: ctx.taxonomy, resolution: ctx.resolution })
+    : null;
+  const band = bandOf(profile, R, (pool?.flags ?? deriveProfileFlags(profile)).conservative.reasons);
+  const out = {};
+  for (const m of checkedMuscles(profile, pool, ctx.taxonomy)) {
+    const { floor, ceiling } = bandHalves(band, ix, m);
+    out[m] = { floor: floor / 2, ceiling: ceiling / 2, level: band.level };
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -219,22 +274,17 @@ function contextOf(plan, ctx) {
   const db = databaseOf(ctx.db);
   const ix = indexTaxonomy(taxonomy);
   const experience = profile.experience?.confirmed;
-  const bands = R.get('volume.bands');
-  if (typeof experience !== 'string' || !isObject(bands) || !Array.isArray(bands[experience])) {
-    invalid(`The profile's confirmed experience ${describe(experience)} has no volume band in the rules file.`);
-  }
   if (!Number.isInteger(profile.schedule?.days) || profile.schedule.days < 1) invalid('The profile needs its training days, a whole number of 1 or more.');
   if (!isFiniteNumber(profile.sessionCapMin) || profile.sessionCapMin <= 0) invalid('The profile needs its session cap in minutes.');
   const N = profile.exercisesPerSession;
   if (!(N === 'auto' || (Number.isInteger(N) && N >= 1))) invalid('The profile\'s exercise count must be "auto" or a whole number of 1 or more.');
+  const written = writtenOf(ctx.written);
+  const held = heldOf(ctx.held);
 
   const pool = analysePool({ profile, db, rules: R, taxonomy, resolution });
   const flags = pool.flags ?? deriveProfileFlags(profile);
   const reasons = flags.conservative.reasons;
-  const medical = isMedical(reasons);
-  const returning = profile.experience?.returning === true;
-  let bandLevel = returning ? R.get('volume.returningBandLevel') : experience;
-  if (medical) bandLevel = R.get('volume.conservative').medicalBandLevel;
+  const band = bandOf(profile, R, reasons);
 
   const decisions = listOf(profile.acceptedDecisions).filter(isObject);
   const isAccepted = (code, scope) => decisions.some((d) => d.code === code && canonicalJson(d.scope ?? {}) === canonicalJson(scope));
@@ -262,9 +312,9 @@ function contextOf(plan, ctx) {
     level: experience,
     beginner: experience === 'beginner',
     conservative: flags.conservative.value === true,
-    medical,
     healthLimited: flags.health.flag === true || reasons.includes('minor'),
-    bandLevel,
+    band,
+    bandLevel: band.level,
     isAccepted,
     capMin,
     sessions,
@@ -276,6 +326,9 @@ function contextOf(plan, ctx) {
     retiredCount: Number.isInteger(ctx.retiredCount) && ctx.retiredCount >= 0 ? ctx.retiredCount : 0,
     pushed: isObject(ctx.pushed) ? ctx.pushed : {},
     userOwned: isObject(ctx.userOwned) ? ctx.userOwned : {},
+    written,
+    held,
+    adoptedTitles: adoptedTitlesOf(plan),
     refreshNotes: ctx.refreshNotes === true,
     catalog: isObject(ctx.catalog) ? ctx.catalog : null,
     links: isObject(ctx.links) ? ctx.links : null,
@@ -405,6 +458,87 @@ function instructionsOf(plan) {
   return out;
 }
 
+// 4.12 `written`: the merge's NoteWritten by session, then by slot (a Map or a record at each level); null when absent.
+function writtenOf(written) {
+  if (written === undefined || written === null) return null;
+  if (written instanceof Map) return written;
+  if (isObject(written)) return new Map(Object.entries(written));
+  return invalid('The validator\'s written must map each session key to the measures of its managed notes.');
+}
+
+function heldOf(held) {
+  if (held === undefined || held === null) return new Set();
+  if (!Array.isArray(held) || !held.every((key) => typeof key === 'string')) invalid('The validator\'s held must be a list of session keys.');
+  return new Set(held);
+}
+
+function measureOf(sessionWritten, slotKey) {
+  if (sessionWritten instanceof Map) return sessionWritten.get(slotKey);
+  return isObject(sessionWritten) && Object.hasOwn(sessionWritten, slotKey) ? sessionWritten[slotKey] : undefined;
+}
+
+// C22: the routine titles this version adopts from the app ([SYN 2.4] E1), by session: its ADOPTED_EDIT changelog
+// items with reason APP_RENAME, read from a Plan's changelog.
+function adoptedTitlesOf(plan) {
+  const out = new Map();
+  for (const item of isObject(plan) ? listOf(plan.changelog) : []) {
+    if (!isObject(item) || item.kind !== 'ADOPTED_EDIT' || item.reason?.code !== APP_RENAME) continue;
+    const key = item.scope?.session;
+    if (typeof key !== 'string' || typeof item.to !== 'string') continue;
+    if (!out.has(key)) out.set(key, new Set());
+    out.get(key).add(item.to);
+  }
+  return out;
+}
+
+// C8's band (8.12): the returning band level, or the medical one, whose floor is scaled by the medical floor factor.
+function bandOf(profile, R, reasons) {
+  const bands = R.get('volume.bands');
+  const experience = profile.experience?.confirmed;
+  if (typeof experience !== 'string' || !isObject(bands) || !Array.isArray(bands[experience])) {
+    invalid(`The profile's confirmed experience ${describe(experience)} has no volume band in the rules file.`);
+  }
+  const medical = isMedical(reasons);
+  let level = profile.experience?.returning === true ? R.get('volume.returningBandLevel') : experience;
+  if (medical) level = R.get('volume.conservative').medicalBandLevel;
+  const range = bands[level];
+  if (!Array.isArray(range) || range.length !== 2 || !range.every(isFiniteNumber)) invalid(`The band level ${describe(level)} has no volume band in the rules file.`);
+  return {
+    level,
+    lo: range[0],
+    hi: range[1],
+    multiplier: R.get('volume.bandFloorMultiplier'),
+    factor: medical ? R.get('volume.conservative').medicalFloorFactor : 1,
+    medical,
+  };
+}
+
+// The band of one muscle in half-sets a week.
+function bandHalves(band, ix, muscle) {
+  const tier = ix.muscles.get(muscle)?.volumeTier ?? 'large';
+  return { floor: Math.round(2 * band.lo * (band.multiplier?.[tier] ?? 1) * band.factor), ceiling: Math.round(2 * band.hi) };
+}
+
+// C1 and stampMatches: the template an entry's slot holds, or null when the entry resolves to none. A consented
+// custom exercise whose template does not exist yet (`unavailable`, `not_found`, an entry with a custom title) holds
+// `custom:<entryId>` until apply creates it (4.11 `buildPool`, 4.14); local-only mode never reports `not_found`.
+function resolvedTemplateId(profile, entry, res) {
+  if (!isObject(res)) return null;
+  if (AVAILABLE.has(res.status)) return typeof res.templateId === 'string' ? res.templateId : null;
+  return consentedCustom(profile, entry, res) ? `${CUSTOM_TEMPLATE_PREFIX}${entry.id}` : null;
+}
+
+function consentedCustom(profile, entry, res) {
+  return isObject(entry) && typeof entry.id === 'string' && entry.hevy?.status === 'unresolved' && res.status === 'unavailable'
+    && res.reason === 'not_found' && listOf(profile?.consents?.customExercises).includes(entry.id);
+}
+
+function entryIn(db, id) {
+  if (!isObject(db) || typeof id !== 'string') return null;
+  if (db.entries instanceof Map) return db.entries.get(id) ?? null;
+  return listOf(db.entries).find((e) => isObject(e) && e.id === id) ?? null;
+}
+
 function markersOf(V) {
   if (V.markersCache === null) V.markersCache = personalMarkers(V.profile, V.taxonomy, V.phrasebook, V.db);
   return V.markersCache;
@@ -438,7 +572,7 @@ function resultOf(V, ctx, sink) {
     f.accepted = f.severity === 'decision' && !sink.fixed.has(id) && V.isAccepted(f.code, f.scope);
   }
   const blocking = findings
-    .filter((f) => f.severity === 'block' || (f.severity === 'decision' && !f.accepted))
+    .filter((f) => (f.severity === 'block' && !ROUTINE_WRITE_ONLY.has(f.code)) || (f.severity === 'decision' && !f.accepted))
     .map((f) => `${blockingKey(f)}: ${sink.messages.get(`${f.code}|${canonicalJson(f.scope)}`)}`);
   const passed = blocking.length === 0;
   const stamp = passed ? { ...stampFor(V.prescription, ctx), passed: true, at: stampTime(ctx) } : null;
@@ -526,12 +660,20 @@ function checkPlanName(V, sink) {
   }
 }
 
+// C22: a routine is titled `<key> - <kind label>` (8.15) unless the title is the user's own, set in the app and adopted
+// by reconciliation ([SYN 2.4] E1): in the run that adopts it (this version's APP_RENAME item) and later (the head's
+// pushed baseline title). The user's title is exempt from that form and from C14's characters and markers, but not
+// from Hevy's title shape (at most 100 characters, one line).
 function checkRoutineTitle(V, s, sink) {
   const title = s.session.title;
   const expected = `${s.key} - ${KIND_LABELS[s.kind] ?? s.kind}`;
-  const usersOwn = V.mode !== 'build' && typeof title === 'string' && title === V.pushed[s.key]?.baseline?.title;
+  const usersOwn = V.mode !== 'build' && typeof title === 'string'
+    && (title === V.pushed[s.key]?.baseline?.title || V.adoptedTitles.get(s.key)?.has(title) === true);
+  const misshapen = typeof title === 'string' && (title.length > TITLE_MAX_CHARS || LINE_BREAK.test(title));
   if (typeof title !== 'string' || (!usersOwn && title !== expected)) {
     sink.add('ROUTINE_TITLE', 'block', { session: s.key }, { title: typeof title === 'string' ? title : null, expected }, `routine ${s.key} must be titled "${expected}" (at most ${TITLE_MAX_CHARS} characters), not ${describe(title)}.`);
+  } else if (usersOwn && misshapen) {
+    sink.add('ROUTINE_TITLE', 'block', { session: s.key }, { title, expected, max: TITLE_MAX_CHARS }, `the title you gave routine ${s.key} in the app has ${title.length} characters${LINE_BREAK.test(title) ? ' and a line break' : ''}; Hevy titles hold at most ${TITLE_MAX_CHARS} characters on one line.`);
   }
   if (typeof title === 'string' && !usersOwn) {
     const found = breaksOf(title, V.text);
@@ -598,12 +740,13 @@ function checkResolution(V, s, x, scope, name, sink) {
     return;
   }
   const res = V.resolution.entries[entry.id];
-  if (!isObject(res) || !AVAILABLE.has(res.status)) {
+  const resolved = resolvedTemplateId(V.profile, entry, res);
+  if (resolved === null) {
     add('template_unavailable', { status: isObject(res) ? (res.status ?? null) : null, cause: isObject(res) ? (res.reason ?? null) : null }, `${name} in routine ${s.key} does not resolve to a template in your Hevy catalog (${isObject(res) ? (res.reason ?? res.status ?? 'unknown') : 'not resolved'}).`);
     return;
   }
-  if (res.templateId !== slot.templateId) {
-    add('template_mismatch', { resolvedTemplateId: res.templateId ?? null }, `${name} in routine ${s.key} holds template ${slot.templateId}, but the entry resolves to ${describe(res.templateId)} in your catalog.`);
+  if (resolved !== slot.templateId) {
+    add('template_mismatch', { resolvedTemplateId: resolved }, `${name} in routine ${s.key} holds template ${slot.templateId}, but the entry resolves to ${describe(resolved)} in your catalog.`);
   }
   if (x.track !== null && isObject(x.track) && typeof x.track.templateId === 'string' && x.track.templateId !== slot.templateId) {
     add('track_template_mismatch', { trackId: slot.trackId, trackTemplateId: x.track.templateId }, `${name} in routine ${s.key} and its track ${slot.trackId} name different templates.`);
@@ -713,28 +856,57 @@ function checkCautions(V, x, scope, name, sink) {
   }
 }
 
-// The lowest RIR lower bound G5 gives the track's method and category for this lifter before the conservative,
-// injury and health additions ([GEN 2.7]; an entry's per-goal default only narrows it). A double or duration track
-// may also be a strength main lift or a performance exposure, which takes the compound row, so the lower of the two
-// rows is the bound.
+// The RIR lower bound G5 gives the slot before the conservative, injury and health additions ([GEN 2.7]): the rules
+// row of the track's method and category for this lifter, narrowed by the entry's per-goal default (the strength one
+// for the strengthMain category, else the hypertrophy one), as the generator and the re-fit narrow it; a carry's
+// stored effort is the compound row as it stands (6c). The plan file records no lock, so a double or duration track
+// that a strength-main or heavy-focus lock could hold may also be of the strengthMain category (the compound row under
+// the strength default), and the lower of the two bounds is the one required.
 function baseRirLow(V, track, entry) {
   const R = V.R;
-  if (track.method === 'linear') return R.get('rx.linear').rir[0];
-  if (track.method === 'top_backoff') return R.get('rx.topBackoff').topRir[0];
   const comp = R.get('rx.doubleCompound');
-  const compound = (V.beginner ? comp.rirBeginner : comp.rirOther)[0];
-  if (track.method === 'carry') return compound;
+  const compound = V.beginner ? comp.rirBeginner : comp.rirOther;
+  const low = (row, goal) => narrowedLow(row, entry.coaching?.defaults?.[goal]?.rir);
+  if (track.method === 'carry') return compound[0];
+  if (track.method === 'linear') return low(R.get('rx.linear').rir, isStrengthMain(V, track) ? 'strength' : 'hypertrophy');
+  if (track.method === 'top_backoff') return low(R.get('rx.topBackoff').topRir, 'strength');
+  const own = low(ownCategoryRir(V, entry, compound), 'hypertrophy');
+  return strengthLockable(V, track, entry) ? Math.min(own, low(compound, 'strength')) : own;
+}
+
+// The rules row of a double or duration slot outside the strengthMain category ([GEN 2.7]): trunk, isolation (small
+// isolation included) or compound.
+function ownCategoryRir(V, entry, compound) {
   const kind = V.ix.patterns.get(entry.movementPattern)?.kind;
   if (kind === 'trunk') {
-    const trunk = R.get('rx.trunk');
-    return Math.min(compound, (V.beginner ? trunk.rirBeginner : trunk.rirOther)[0]);
+    const trunk = V.R.get('rx.trunk');
+    return V.beginner ? trunk.rirBeginner : trunk.rirOther;
   }
   if (kind === 'isolation') {
-    const iso = R.get('rx.doubleIsolation');
-    const rir = V.beginner ? iso.rirBeginner : zeroAllowed(V, entry) ? iso.rirFailureLowRisk : iso.rirOther;
-    return Math.min(compound, rir[0]);
+    const iso = V.R.get('rx.doubleIsolation');
+    return V.beginner ? iso.rirBeginner : zeroAllowed(V, entry) ? iso.rirFailureLowRisk : iso.rirOther;
   }
   return compound;
+}
+
+// A strength-main or heavy-focus lock ([GEN 2.4] step 3) holds a `main` entry, one with a lift family (a swap keeps
+// the lock within the family) or the profile's performance focus, and puts a double or duration slot in the
+// strengthMain category only where the method that lock gives the entry at some level is the track's (`methodFor`):
+// never on a `main` `weight_reps` lift, which a lock puts on a top set or a linear track.
+function strengthLockable(V, track, entry) {
+  const focus = V.profile.focus;
+  const holds = entry.role === 'main' || (typeof entry.liftFamily === 'string' && entry.liftFamily !== '')
+    || (isObject(focus) && focus.kind === 'performance' && focus.entryId === entry.id);
+  if (!holds) return false;
+  return METHOD_LEVELS.some((level) => methodFor({ level, goals: [], entry, perf: 'heavy' }, V.R) === track.method);
+}
+
+// [GEN 2.7] an entry's per-goal default narrows a rules row and never leaves it: the overlap when there is one, else
+// the row (structure.mjs `prescribeSlot`).
+function narrowedLow(row, limits) {
+  if (!Array.isArray(limits) || limits.length !== 2) return row[0];
+  const lo = Math.max(row[0], limits[0]);
+  return lo <= Math.min(row[1], limits[1]) ? lo : row[0];
 }
 
 function checkHealthEntry(V, x, scope, name, sink) {
@@ -813,12 +985,24 @@ function checkSlotTrack(V, x, scope, name, sink) {
 // ---------------------------------------------------------------------------------------------------------------
 // C17 supersets
 
+// C17 (6c `supersetSource`): who formed a pair. A missing value reads as the plan's, as every module that sets it
+// reads it; any other value than plan or user fails closed.
+function supersetSourceOf(slot) {
+  return slot.supersetSource === undefined || slot.supersetSource === null ? 'plan' : slot.supersetSource;
+}
+
 function checkSupersets(V, s, sink) {
   const groups = new Map();
   const order = [];
   s.items.forEach((x, i) => {
     const g = x.slot.supersetGroup;
-    if (g === null || g === undefined) return;
+    if (g === null || g === undefined) {
+      const source = supersetSourceOf(x.slot);
+      if (source !== 'plan') {
+        sink.add('SUPERSET_SOURCE', 'block', { session: s.key, slots: [x.key] }, { sources: [typeof source === 'string' ? source : null] }, `${exerciseName(V, x)} in routine ${s.key} is in no superset, so its pair source must be the plan's, not ${describe(source)}.`);
+      }
+      return;
+    }
     if (!groups.has(g)) {
       groups.set(g, []);
       order.push(g);
@@ -842,65 +1026,91 @@ function checkSupersets(V, s, sink) {
     if (idx.some((i, k) => k > 0 && i !== idx[k - 1] + 1)) {
       sink.add('SUPERSET_NOT_ADJACENT', 'block', scope, { group: g }, `the exercises of superset ${describe(g)} in routine ${s.key} must stand next to each other.`);
     }
-    const engineMade = members.every((x) => x.slot.restSource !== 'user');
+    const sources = members.map((x) => supersetSourceOf(x.slot));
+    if (sources.some((source) => !SUPERSET_SOURCES.has(source)) || new Set(sources).size > 1) {
+      sink.add('SUPERSET_SOURCE', 'block', scope, { group: g, sources: sources.map((source) => (typeof source === 'string' ? source : null)) }, `the exercises of superset ${describe(g)} in routine ${s.key} must share one pair source, the plan's or yours (${sources.map((source) => describe(source)).join(', ')}).`);
+    }
+    // A pair the user formed in the app keeps the user's rests (C16's grid and cap still apply); the rest rule is for
+    // the pairs the plan formed.
+    const planFormed = sources.every((source) => source === 'plan');
     const minRound = V.R.get('superset.minRoundRestSec');
     const last = members[members.length - 1];
-    if (engineMade && (members.slice(0, -1).some((x) => x.slot.restSeconds !== 0) || !(isFiniteNumber(last.slot.restSeconds) && last.slot.restSeconds >= minRound))) {
-      sink.add('SUPERSET_RESTS', 'block', scope, { group: g, minRoundRestSec: minRound }, `in superset ${describe(g)} of routine ${s.key} every exercise but the last rests 0 s and the last at least ${minRound} s.`);
+    if (planFormed && (members.slice(0, -1).some((x) => x.slot.restSeconds !== 0) || !(isFiniteNumber(last.slot.restSeconds) && last.slot.restSeconds >= minRound))) {
+      sink.add('SUPERSET_RESTS', 'block', scope, { group: g, minRoundRestSec: minRound }, `in superset ${describe(g)} of routine ${s.key}, a pair the plan formed, every exercise but the last rests 0 s and the last at least ${minRound} s.`);
     }
     supersetDecisions(V, s, members, scope, sink);
   }
 }
 
 function supersetDecisions(V, s, members, scope, sink) {
-  const entries = members.map((x) => x.entry);
   const names = members.map((x) => exerciseName(V, x)).join(' and ');
   let compete = false;
   let unknown = false;
-  const heavy = new Set();
-  for (let i = 0; i < entries.length; i += 1) {
-    for (let j = i + 1; j < entries.length; j += 1) {
-      const a = entries[i];
-      const b = entries[j];
-      if (a === null || b === null) {
-        unknown = true;
-        continue;
-      }
-      if (competing(a, b) || sharedJointStress(a, b, V.R.get('superset.maxSharedJointStress'))) compete = true;
-      const reason = heavyReason(V, a, b);
-      if (reason !== null) heavy.add(reason);
+  for (let i = 0; i < members.length; i += 1) {
+    for (let j = i + 1; j < members.length; j += 1) {
+      const a = members[i].entry;
+      const b = members[j].entry;
+      if (a === null || b === null) unknown = true;
+      else if (competing(a, b) || sharedJointStress(a, b, V.R.get('superset.maxSharedJointStress'))) compete = true;
     }
   }
   if (compete || unknown) {
     sink.add('SUPERSET_COMPETING', 'decision', scope, { reason: unknown && !compete ? 'unknown_anatomy' : 'competing' }, `${names} in routine ${s.key} compete for the same muscles or joints, which a superset avoids.`);
   }
-  if (heavy.size > 0) {
-    sink.add('SUPERSET_HEAVY', 'decision', scope, { reasons: [...heavy].sort(byCodeUnits) }, `${names} in routine ${s.key} make a superset the safety rules advise against (${[...heavy].sort(byCodeUnits).join(', ')}).`);
+  const heavy = heavyReasons(V, members);
+  if (heavy.length > 0) {
+    sink.add('SUPERSET_HEAVY', 'decision', scope, { reasons: heavy }, `${names} in routine ${s.key} make a superset the safety rules advise against (${heavy.join(', ')}).`);
   }
   if (V.profile.supersets === 'no') {
     sink.add('SUPERSET_DECLINED', 'decision', scope, {}, `${names} in routine ${s.key} are a superset, and the profile says no supersets.`);
   }
 }
 
-function heavyReason(V, a, b) {
-  const excludedMain = listOf(optionalRule(V.R, 'superset.excludedMainClasses'));
-  if (excludedMain.length > 0 && [a, b].some((e) => e.role === 'main' && excludedMain.includes(e.equipment?.class))) return 'main_class';
+// C17's safety conditions of [GEN 2.9]'s compatibility test: each member's own, whatever its partner (no database-main
+// entry of a class in `superset.excludedMainClasses`, none above `superset.maxFatigue`), and for a beginner each pair's
+// (two compounds only as `superset.beginnerCompoundPairs` allows). A slot outside the database (8.11) has no fatigue
+// level or stability, and without an anatomy override no movement pattern, so these fail closed (§1): its fatigue
+// reads as high, as a missing one does (`unknown_fatigue`), it is never stable, and an unknown pattern may be a
+// compound's.
+function heavyReasons(V, members) {
+  const reasons = new Set();
+  const excludedMain = listOf(V.R.get('superset.excludedMainClasses'));
   const maxFatigue = LEVEL[V.R.get('superset.maxFatigue')] ?? LEVEL.medium;
-  if ((LEVEL[a.fatigue] ?? LEVEL.high) > maxFatigue || (LEVEL[b.fatigue] ?? LEVEL.high) > maxFatigue) return 'fatigue';
+  for (const { entry } of members) {
+    if (entry === null) {
+      if (LEVEL.high > maxFatigue) reasons.add('unknown_fatigue');
+      continue;
+    }
+    if (entry.role === 'main' && excludedMain.includes(entry.equipment?.class)) reasons.add('main_class');
+    if ((LEVEL[entry.fatigue] ?? LEVEL.high) > maxFatigue) reasons.add('fatigue');
+  }
   if (V.beginner) {
-    const pa = V.ix.patterns.get(a.movementPattern);
-    const pb = V.ix.patterns.get(b.movementPattern);
-    if (pa?.kind === 'compound' && pb?.kind === 'compound') {
-      const sides = new Set([pa.side, pb.side]);
-      if (!(sides.has('push') && sides.has('pull'))) return 'beginner_compounds';
-      if (V.R.get('superset.beginnerCompoundPairs') === 'push_pull_stable_only' && !(stable(a) && stable(b))) return 'beginner_compounds';
+    for (let i = 0; i < members.length; i += 1) {
+      for (let j = i + 1; j < members.length; j += 1) {
+        if (beginnerPairFails(V, members[i], members[j])) reasons.add('beginner_compounds');
+      }
     }
   }
-  return null;
+  return [...reasons].sort(byCodeUnits);
+}
+
+function beginnerPairFails(V, a, b) {
+  const pa = memberPattern(V, a);
+  const pb = memberPattern(V, b);
+  const mayBeCompound = (p) => p === null || p.kind === 'compound';
+  if (!mayBeCompound(pa) || !mayBeCompound(pb)) return false;
+  const sides = new Set([pa?.side, pb?.side]);
+  if (!(sides.has('push') && sides.has('pull'))) return true;
+  return V.R.get('superset.beginnerCompoundPairs') === 'push_pull_stable_only' && !(stable(a.entry) && stable(b.entry));
+}
+
+function memberPattern(V, x) {
+  const anatomy = anatomyOf(V, x.entry, x.slot.templateId);
+  return anatomy === null ? null : (V.ix.patterns.get(anatomy.movementPattern) ?? null);
 }
 
 function stable(entry) {
-  return STABLE_CLASSES.has(entry.equipment?.class) || entry.stability === 'high';
+  return entry !== null && (STABLE_CLASSES.has(entry.equipment?.class) || entry.stability === 'high');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -946,7 +1156,16 @@ function timedExercise(V, x, t) {
   return out;
 }
 
+// Section 9 "Unmanaged slots": the user's own exercise counts toward C5's time, C13's sets and C7 to C12's volume
+// through its track, and C23 does not apply to it, so an unmanaged slot without a usable track leaves its session's
+// time unknown.
 function checkSessionTime(V, s, sink) {
+  const untracked = s.items.filter((x) => !x.managed && !usableTrack(x.track));
+  if (untracked.length > 0) {
+    const names = untracked.map((x) => `${exerciseName(V, x)} (${x.key})`).join(', ');
+    sink.add('SESSION_TIME_UNKNOWN', 'block', { session: s.key }, { reason: 'track_missing', slots: untracked.map((x) => x.key), trackIds: untracked.map((x) => x.slot.trackId ?? null) }, `the length of routine ${s.key} cannot be estimated: your own exercise ${names} has no usable track in the plan, so its sets cannot be counted toward the session's time, its set total or the weekly volume.`);
+    return;
+  }
   const items = timedItems(V, s);
   let sec;
   try {
@@ -988,7 +1207,7 @@ function checkExerciseCount(V, s, sink) {
   }
   if (V.mode !== 'build') return;
   const N = V.profile.exercisesPerSession;
-  const smallest = structuralCount(V);
+  const smallest = slotCount(V, SMALLEST_COUNT_TYPES);
   if (N === 'auto') {
     const limit = Math.max(V.R.get('generator.countAutoMax')[V.bandLevel], smallest);
     if (agreed > limit) {
@@ -999,8 +1218,9 @@ function checkExerciseCount(V, s, sink) {
   if (agreed < N) {
     sink.add('COUNT_REDUCED', 'decision', { session: s.key }, { agreed, requested: N }, `routine ${s.key} holds ${agreed} exercises instead of the agreed ${N}.`);
   } else if (agreed > N) {
-    const mustInclude = new Set(listOf(V.profile.preferences?.mustInclude));
-    if (s.items.some((x) => mustInclude.has(x.slot.entryId))) {
+    // [GEN 2.6] as the generator classifies it: with N at least the structure's anchor and rotation slots, a session's
+    // excess is its extra must-include slots; below that N is too small for the structure.
+    if (N >= slotCount(V, STRUCTURAL_TYPES)) {
       sink.add('MUST_INCLUDE_OVER_COUNT', 'decision', { session: s.key }, { agreed, requested: N }, `routine ${s.key} holds ${agreed} exercises, more than the agreed ${N}, to fit your must-include exercises.`);
     } else if (N < smallest) {
       sink.add('COUNT_TOO_SMALL', 'decision', {}, { requested: N, smallestCount: smallest }, `${N} exercises a session cannot hold the plan's structure; the smallest count that does is ${smallest}.`);
@@ -1010,10 +1230,12 @@ function checkExerciseCount(V, s, sink) {
   }
 }
 
-function structuralCount(V) {
+// The largest number of managed slots of the given origins in an active session: with anchor, rotation and pinned the
+// plan's smallestCount (it carries no kStruct), with anchor and rotation the structure without extra must-includes.
+function slotCount(V, types) {
   let max = 0;
   for (const s of V.active) {
-    const n = s.items.filter((x) => x.managed && ['anchor', 'rotation', 'pinned'].includes(x.slot.origin?.slotType)).length;
+    const n = s.items.filter((x) => x.managed && types.has(x.slot.origin?.slotType)).length;
     max = Math.max(max, n);
   }
   return max;
@@ -1343,15 +1565,10 @@ function checkVolume(V, sink) {
   }
   const D = report.D;
   const checked = checkedMuscles(V.profile, V.pool, V.taxonomy);
-  const [lo, hi] = R.get('volume.bands')[V.bandLevel];
-  const multiplier = R.get('volume.bandFloorMultiplier');
-  const factor = V.medical ? R.get('volume.conservative').medicalFloorFactor : 1;
   for (const m of checked) {
     const row = report.muscles[m];
     const half = 2 * row.scaled;
-    const tier = V.ix.muscles.get(m)?.volumeTier ?? 'large';
-    const floor = Math.round(2 * lo * (multiplier[tier] ?? 1) * factor);
-    const ceiling = Math.round(2 * hi);
+    const { floor, ceiling } = bandHalves(V.band, V.ix, m);
     const sets = row.scaled / D;
     if (row.scaled <= TOLERANCE) {
       sink.add('MUSCLE_ZERO', 'block', { muscle: m }, { sets: 0 }, `${muscleText(m)} get no working sets in the week; a major muscle is trained unless you exclude it.`);
@@ -1490,8 +1707,13 @@ function checkMustIncludes(V, sink) {
 // ---------------------------------------------------------------------------------------------------------------
 // C14 notes and C26 the pain rule
 
+// C14 and C26 on every active session but those `held` names, whose notes this run does not send. The STOP line is
+// placed as the merge places it (`written`, 4.18), and a note whose refresh the hard cap skips is taken as it is sent:
+// only NOTE_AT_CAP is derived for it.
 function checkNotes(V, sink) {
   for (const s of V.active) {
+    if (V.held.has(s.key)) continue;
+    const written = V.written === null ? undefined : V.written.get(s.key);
     const rendered = new Map();
     const contexts = new Map();
     for (const x of s.items) {
@@ -1509,25 +1731,139 @@ function checkNotes(V, sink) {
       }
     }
     let placed = null;
+    let failed = false;
     try {
-      placed = placeStopLine(s.session, rendered, V.R);
+      placed = placeStopLine(s.session, rendered, V.R, written);
     } catch (error) {
       if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
+      failed = true;
       sink.add('STOP_LINE_MISSING', 'block', { session: s.key }, { reason: messageOf(error) }, `the pain rule cannot be placed in routine ${s.key}: ${messageOf(error)}`);
     }
-    if (placed === null) {
-      sink.add('STOP_LINE_MISSING', 'block', { session: s.key }, {}, `routine ${s.key} has no planned exercise whose note can carry the pain rule (STOP line).`);
-    }
+    if (placed === null && !failed) stopLineMissing(V, s, written, sink);
     for (const [key, pair] of rendered) {
       const x = s.items.find((item) => item.key === key);
       const nctx = contexts.get(key);
       const here = placed !== null && placed.slot === key;
       let note = here ? pair.with : pair.without;
       if (here && placed.mode === 'overBudget') note = renderExerciseNote(x.slot, { ...nctx, safetyLine: true, stopOutsideBudget: true });
-      checkNote(V, s, x, note, nctx, here, sink);
+      if (measureOf(written, key)?.capped === true) checkCappedNote(V, s, x, note, nctx, sink);
+      else checkNote(V, s, x, note, nctx, here, sink);
     }
     checkRoutineNote(V, s, sink);
   }
+}
+
+// C26: with `written`, a routine whose managed notes all lie at the hard cap without our intact STOP line cannot carry
+// the pain rule; the finding names the notes to shorten in the app (5.1). Without it, the session has no managed
+// exercise (C6 blocks too).
+function stopLineMissing(V, s, written, sink) {
+  const managed = s.items.filter((x) => x.managed).map((x) => x.key);
+  if (written !== undefined && managed.length > 0) {
+    const cap = V.R.get('notes.hardCapChars');
+    sink.add('STOP_LINE_MISSING', 'block', { session: s.key }, { reason: 'hard_cap', slots: managed, hardCapChars: cap }, `no exercise note of routine ${s.key} can take the pain rule (STOP line) within the ${cap}-character limit of a note, and none carries it; shorten one of its notes in the app (${managed.join(', ')}).`);
+    return;
+  }
+  sink.add('STOP_LINE_MISSING', 'block', { session: s.key }, {}, `routine ${s.key} has no planned exercise whose note can carry the pain rule (STOP line).`);
+}
+
+// C14, 10.2: a note whose refresh the hard cap skips is sent as Hevy holds it, so none of its lines is checked against
+// a fresh render or the budget; NOTE_AT_CAP holds back its routine when the skipped refresh would hide a safety change:
+// the stored DO line, the only carrier of the effort target, is missing or differs from this run's DO line, or a
+// stored HOW or SWAP line's recorded inputs are no longer safe (10.6).
+function checkCappedNote(V, s, x, note, nctx, sink) {
+  const pushed = V.pushed[s.key];
+  const stored = isObject(pushed?.generatedLines?.[x.key]) ? pushed.generatedLines[x.key] : {};
+  const inputs = isObject(pushed?.generatedInputs?.[x.key]) ? pushed.generatedInputs[x.key] : null;
+  const labels = [];
+  if (typeof stored.DO !== 'string' || !doLinesOf(V, x, note, nctx).has(lineText(stored.DO))) labels.push('DO');
+  if (storedHowUnsafe(V, x, stored.HOW, inputs)) labels.push('HOW');
+  if (storedSwapUnsafe(V, x, stored.SWAP, inputs)) labels.push('SWAP');
+  if (labels.length === 0) return;
+  sink.add('NOTE_AT_CAP', 'block', { session: s.key, slot: x.key }, { labels }, `the note of ${exerciseName(V, x)} in routine ${s.key} is at Hevy's note limit, so this run cannot refresh its ${labels.join(', ')} line${labels.length === 1 ? '' : 's'}, which ${labels.length === 1 ? 'carries' : 'carry'} a safety change; routine ${s.key} waits until the note is shortened in the app.`);
+}
+
+// This run's DO line in both of its compaction forms (10.2: levels 0 and 1 keep the long effort and find-weight
+// phrases, levels 2 and 3 the short ones), so a change of level alone, from a longer PROGRESS line or a STOP line that
+// moved, is no change of what DO prescribes; the forms come from renders that only the budget separates.
+function doLinesOf(V, x, note, nctx) {
+  const lines = new Set([lineText(note.lines.DO)]);
+  for (const budget of [Number.MAX_SAFE_INTEGER, 1]) {
+    const R = Object.freeze({ ...V.R, get: (key) => (key === 'notes.exerciseBudgetChars' ? budget : V.R.get(key)) });
+    try {
+      lines.add(lineText(renderExerciseNote(x.slot, { ...nctx, R }).lines.DO));
+    } catch (error) {
+      if (!(error instanceof EngineError || error instanceof TypeError || error instanceof RangeError)) throw error;
+    }
+  }
+  return lines;
+}
+
+// A stored HOW is unsafe when its recorded caution set differs from the slot's, its inputs were not recorded, or it
+// used a dropped phrase; with no stored HOW at all, a slot that must carry a caution has none of ours in Hevy (C2).
+function storedHowUnsafe(V, x, line, inputs) {
+  const cautions = listOf(x.slot.cautionIds);
+  if (typeof line !== 'string') return cautions.length > 0;
+  if (inputs === null || !Array.isArray(inputs.cautionIds)) return true;
+  if (!sameMembers(inputs.cautionIds, cautions)) return true;
+  return usesDroppedPhrase(V, line, howPhraseKeys(x.entry, [...new Set([...inputs.cautionIds, ...cautions])]));
+}
+
+// A stored SWAP is unsafe when a swap it names no longer passes the pool, its inputs were not recorded, or it used a
+// dropped phrase.
+function storedSwapUnsafe(V, x, line, inputs) {
+  if (typeof line !== 'string') return false;
+  if (inputs === null || !Array.isArray(inputs.swapIds)) return true;
+  if (!inputs.swapIds.every((id) => V.pool.byId.has(id))) return true;
+  return usesDroppedPhrase(V, line, swapPhraseKeys(x.entry, x.slot, inputs.swapIds));
+}
+
+// The phrase keys a HOW or SWAP line can have been rendered from (4.18): the label, the entry's setup, cues and
+// cautions (a transient slot's general HOW), the names of its swaps and alternatives and the "none fits" phrase.
+function howPhraseKeys(entry, cautionIds) {
+  const keys = [phraseKey.label('HOW')];
+  if (entry === null) return [...keys, 'how.general'];
+  keys.push(phraseKey.setup(entry.id));
+  listOf(entry.note?.cues).forEach((_, i) => keys.push(phraseKey.cue(entry.id, i)));
+  for (const id of cautionIds) if (typeof id === 'string') keys.push(phraseKey.caution(entry.id, id));
+  return keys;
+}
+
+function swapPhraseKeys(entry, slot, swapIds) {
+  const ids = new Set([...listOf(entry?.swaps).map((w) => w?.entryId), ...listOf(slot.alternatives), ...swapIds]);
+  return [phraseKey.label('SWAP'), 'swap.none', ...[...ids].filter((id) => typeof id === 'string').map((id) => phraseKey.name(id))];
+}
+
+// 10.7: a phrase dropped after a later report taints every line that holds its text (a dropped key without its text,
+// every line that could have used it), as the renderer reads `phrasebook.dropped`.
+function usesDroppedPhrase(V, line, keys) {
+  const dropped = droppedPhrases(V.notePhrasebook);
+  for (const key of keys) {
+    if (!dropped.has(key)) continue;
+    const text = dropped.get(key);
+    if (text === null || line.includes(text)) return true;
+  }
+  return false;
+}
+
+function droppedPhrases(phrasebook) {
+  const out = new Map();
+  const given = phrasebook?.dropped;
+  if (Array.isArray(given)) {
+    for (const key of given) if (typeof key === 'string') out.set(key, null);
+  } else if (isObject(given)) {
+    for (const [key, text] of Object.entries(given)) out.set(key, typeof text === 'string' && lineText(text) !== '' ? lineText(text) : null);
+  }
+  return out;
+}
+
+function lineText(text) {
+  return typeof text === 'string' ? text.normalize('NFC').trim() : '';
+}
+
+function sameMembers(a, b) {
+  const left = new Set(a);
+  const right = new Set(b);
+  return left.size === right.size && [...left].every((v) => right.has(v));
 }
 
 function noteContextOf(V, s, x, t) {
@@ -1567,28 +1903,19 @@ function carriedOf(V, s, x) {
   return carried;
 }
 
-// 10.1: the entry's first available swap, preferring same stimulus on other equipment, then its first available
-// joint-friendlier one (any other available swap when it has none), the slot's alternatives filling in; available
-// means passing the pool and not already in the session.
+// 10.1 through the shared `noteSwapIds`: the entry's first available swap, preferring same stimulus on other
+// equipment, then its first available joint-friendlier one (any other available swap when it has none), the slot's
+// alternatives filling in, and for a transient slot after them the pool-safe entries of its override's pattern (8.11);
+// available means passing the pool and not already in the session.
 function swapsOf(V, s, x) {
-  const inSession = new Set(s.items.map((item) => item.slot.entryId).filter((id) => typeof id === 'string'));
-  const usable = (id) => typeof id === 'string' && id !== x.slot.entryId && V.pool.byId.has(id) && !inSession.has(id);
-  const chosen = [];
-  const entry = x.entry;
-  if (entry !== null) {
-    const swaps = listOf(entry.swaps).filter((w) => isObject(w) && usable(w.entryId));
-    const first = swaps.find((w) => listOf(w.reasons).includes(SAME_STIMULUS)) ?? swaps[0];
-    if (first) chosen.push(first.entryId);
-    const second = swaps.find((w) => w !== first && w.entryId !== first?.entryId && listOf(w.reasons).includes(JOINT_FRIENDLIER))
-      ?? swaps.find((w) => w !== first && w.entryId !== first?.entryId);
-    if (second) chosen.push(second.entryId);
-  }
-  const fill = [...listOf(x.slot.alternatives), ...(entry === null ? transientCandidates(V, x) : [])];
-  for (const id of fill) {
-    if (chosen.length >= 2) break;
-    if (usable(id) && !chosen.includes(id)) chosen.push(id);
-  }
-  return chosen.map((id) => ({ entryId: id, title: entryTitle(V, V.db.entries.get(id)) }));
+  const alternatives = [...listOf(x.slot.alternatives), ...(x.entry === null ? transientCandidates(V, x) : [])];
+  const ids = noteSwapIds(x.entry, {
+    selfId: typeof x.slot.entryId === 'string' ? x.slot.entryId : null,
+    alternatives,
+    sessionEntryIds: s.items.map((item) => item.slot.entryId),
+    inPool: (id) => V.pool.byId.has(id),
+  });
+  return ids.map((id) => ({ entryId: id, title: entryTitle(V, V.db.entries.get(id)) }));
 }
 
 function transientCandidates(V, x) {

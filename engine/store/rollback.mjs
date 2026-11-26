@@ -1,6 +1,7 @@
 import { ENGINE_VERSION, harderLoad, newBlock } from '../progress/decide.mjs';
 import { canonicalJson, contentHash } from '../util/canonical.mjs';
 import { fail } from '../util/errors.mjs';
+import { pointerOf } from './versions.mjs';
 
 /**
  * Rollback candidates [PRO 2.19 steps 1 to 3, 6 and 7; E17; edge cases 41 to 44 and 74; section 7 property 6]: a
@@ -205,7 +206,7 @@ function rollbackItems(H, P, to, scope, trackId, heavier) {
     const keys = [...new Set([...before.keys(), ...after.keys()])].filter((k) => before.get(k) !== after.get(k)).sort();
     add({
       scope: { sessions: keys },
-      paths: ['/sessions'],
+      paths: sessionPaths(H.sessions, P.sessions, keys),
       from: { sessions: listOf(H.sessions).map((s) => s.key) },
       to: { sessions: listOf(P.sessions).map((s) => s.key) },
       reason: reason(),
@@ -238,6 +239,34 @@ function rollbackItems(H, P, to, scope, trackId, heavier) {
     });
   }
   return items;
+}
+
+// DESIGN.md 4.14: an item names its paths down to the session (`/sessions/<key>`), since `/sessions` covers every
+// session change of the run and would void the no-silent-change check for the re-fit that follows. The item takes
+// `/sessions` only for what no session's path covers: a new order of the sessions (the diff's `order: true` replace
+// at /sessions) or a session list the diff cannot key.
+function sessionPaths(before, after, keys) {
+  const paths = keys.map((key) => pointerOf(['sessions', key]));
+  if (!keyedList(before) || !keyedList(after) || reordered(before, after)) paths.unshift('/sessions');
+  return paths;
+}
+
+function keyedList(list) {
+  if (!Array.isArray(list)) return false;
+  const seen = new Set();
+  for (const item of list) {
+    if (!isObject(item) || typeof item.key !== 'string' || item.key === '' || seen.has(item.key)) return false;
+    seen.add(item.key);
+  }
+  return true;
+}
+
+function reordered(before, after) {
+  const inBefore = new Set(before.map((s) => s.key));
+  const inAfter = new Set(after.map((s) => s.key));
+  const kept = before.map((s) => s.key).filter((key) => inAfter.has(key));
+  const placed = after.map((s) => s.key).filter((key) => inBefore.has(key));
+  return kept.some((key, i) => key !== placed[i]);
 }
 
 function view(track) {

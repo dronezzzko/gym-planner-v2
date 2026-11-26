@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
 import {
-  GRID, PROPOSAL_ID, api, assertSchema, at, makeDatabase, makeExposure, makePlan, makeSession, makeSlot, makeTrack,
+  GRID, PROPOSAL_ID, api, assertSchema, at, commit, makeDatabase, makeExposure, makePlan, makeSession, makeSlot, makeTrack,
   proposalOf, runChain, runDecide, runRecalc, toyEntry, uncoveredPaths,
 } from './progress-harness.test.mjs';
 
@@ -197,7 +197,7 @@ describe('stall options in a run (E6)', () => {
       exposures: [lat('p1', '2026-11-02', [10, 9, 8]), lat('p2', '2026-11-09', [10, 9, 8]), lat('p3', '2026-11-16', [10, 9, 8])],
     });
     const accepted = runRecalc({
-      plan: opened.plan, db, runAt: '2026-11-18T09:00:00Z', exposures: [],
+      plan: commit(opened, { db }), db, runAt: '2026-11-18T09:00:00Z', exposures: [],
       decisions: { 'pr-cf7d4ebce70d': { action: 'accept', option: 'CHANGE_REP_RANGE' } },
     });
     const t = accepted.plan.prescription.tracks[LAT];
@@ -232,16 +232,16 @@ describe('stall options in a run (E6)', () => {
       exposures: [lat('p1', '2026-11-02', [10, 9, 8]), lat('p2', '2026-11-09', [10, 9, 8]), lat('p3', '2026-11-16', [10, 9, 8])],
     });
     const declined = runRecalc({
-      plan: opened.plan, db, runAt: '2026-11-18T09:00:00Z', exposures: [], decisions: { 'pr-cf7d4ebce70d': { action: 'decline' } },
+      plan: commit(opened, { db }), db, runAt: '2026-11-18T09:00:00Z', exposures: [], decisions: { 'pr-cf7d4ebce70d': { action: 'decline' } },
     });
     assert.equal(declined.plan.prescription.tracks[LAT].state, 'PROGRESSING');
     assert.equal(declined.plan.prescription.tracks[LAT].counters.noProgress, 0);
     const two = runRecalc({
-      plan: declined.plan, db, runAt: '2026-12-01T09:00:00Z',
+      plan: commit(declined, { db }), db, runAt: '2026-12-01T09:00:00Z',
       exposures: [lat('p4', '2026-11-23', [10, 9, 8]), lat('p5', '2026-11-30', [10, 9, 8])],
     });
     assert.equal(two.proposals.filter((p) => p.kind === 'STALL' && p.status === 'open').length, 0);
-    const three = runRecalc({ plan: two.plan, db, runAt: '2026-12-08T09:00:00Z', exposures: [lat('p6', '2026-12-07', [10, 9, 8])] });
+    const three = runRecalc({ plan: commit(two, { db }), db, runAt: '2026-12-08T09:00:00Z', exposures: [lat('p6', '2026-12-07', [10, 9, 8])] });
     const again = three.proposals.find((p) => p.kind === 'STALL' && p.status === 'open');
     assert.ok(again, 'the stall that persists comes back after the snooze');
     assert.notEqual(again.proposalId, 'pr-cf7d4ebce70d');

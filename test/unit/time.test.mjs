@@ -2,21 +2,21 @@
 // and 8; REQUIREMENTS R-06-028 and R-06-078 to R-06-082). Every expected value comes from the design's worked examples
 // or from hand calculation with the formulas of generator.md 2.8, never from running the implementation.
 //
-// The design names TimedExercise and TimedSession without defining them. They are read here as the baseline-plan
-// exercise and session of generator.md 4.2 (workingSets, warmupSets, repRange, backoff, durationSec, restSeconds,
-// supersetGroup, and sets listing warm-ups first) plus the two entry fields the model needs: setup (low, medium, high,
-// the keys of time.transitionSec) and unilateral. A paired exercise carries its own prescribed rest, as generator.md
-// 6.6 computes pairs, or, laid out as the plan stores the pair (generator.md 2.10), rest 0 on the first member and the
-// round rest on the other; the two members of a pair share a supersetGroup. Only exercise(), carry(), session() and
-// workout() below build these shapes. Input that cannot be timed throws an EngineError with code INPUT_INVALID, and a rest grid
-// with nothing to snap to RULES_INVALID (DESIGN.md section 4 and 4.11 fail closed; section 5.1).
+// TimedExercise and TimedSession are those of DESIGN.md 4.10: the baseline-plan exercise of generator.md 4.2
+// (workingSets, warmupSets, repRange, backoff, durationSec, distanceM, restSeconds, supersetGroup, and sets listing
+// warm-ups first) plus the entry's setup (a key of time.transitionSec) and unilateral, with ranges as {start, end},
+// [lo, hi] or a number. A paired exercise carries its own prescribed rest, as generator.md 6.6 computes pairs, or,
+// laid out as the plan stores the pair (generator.md 2.10), rest 0 on the first member and the round rest on the other;
+// the members of a superset share a supersetGroup. Input that cannot be timed throws an EngineError INPUT_INVALID
+// (exit 2); a time constant that is not a number 0 or more in steps of 0.5, or a rest grid with nothing to snap to,
+// throws RULES_INVALID (exit 3) naming the rules key in details.key (DESIGN.md 4.10).
 //
 // Loaded carries (generator.md 2.7: a distance or a duration per set, no reps, rest 90) are timed by generator.md 2.8. A
 // carry by duration (weight_duration) holds seconds and is timed by the duration line. A carry by distance
 // (short_distance_weight, `distanceM`) is timed as a duration set of mid(metres) x time.carrySecPerMetre seconds
-// (CARRY_PACE_KEY; DESIGN.md 6b, default 1 s per metre; 4.10, 8.3), so the default rules time it. Rules without that
-// key make a carry by distance fail closed with RULES_INVALID naming the key: no key is filled with a default
-// (DESIGN.md 4.8), and the time constants change only through the rules file (8.3).
+// (CARRY_PACE_KEY; DESIGN.md 6b, default 1 s per metre; 4.10, 8.3, 8.1 change 93), so the default rules time it. Rules
+// without that key make a carry by distance fail closed with RULES_INVALID naming the key: no key is filled with a
+// default (DESIGN.md 4.8), and the time constants change only through the rules file (8.3).
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -67,8 +67,19 @@ const R = makeRules();
 const P1 = paced(1);
 const NO_PACE = makeRules({}, { omit: [CARRY_PACE_KEY] });
 const INPUT_INVALID = { name: 'EngineError', code: 'INPUT_INVALID' };
-const RULES_INVALID = { name: 'EngineError', code: 'RULES_INVALID' };
-const PACE_MISSING = { ...RULES_INVALID, message: new RegExp(CARRY_PACE_KEY.replaceAll('.', '\\.')) };
+
+function rulesInvalidAt(key, message = null) {
+  return (error) => {
+    assert.equal(error?.name, 'EngineError', String(error));
+    assert.equal(error.code, 'RULES_INVALID', error.message);
+    assert.equal(error.exit, 3, error.message);
+    assert.equal(error.details?.key, key, error.message);
+    if (message) assert.match(error.message, message);
+    return true;
+  };
+}
+
+const PACE_MISSING = rulesInvalidAt(CARRY_PACE_KEY, new RegExp(CARRY_PACE_KEY.replaceAll('.', '\\.')));
 
 // ---------------------------------------------------------------------------------------------------------------
 // Builders.
@@ -203,6 +214,20 @@ test('the rules fixture holds the section 6b defaults these expectations rest on
   assert.deepEqual(R.get('time.margin'), { minMinutes: 3, pct: 5 });
   assert.equal(R.get('superset.minRoundRestSec'), 60);
   assert.deepEqual(R.get('rest.grid'), { segments: [[0, 0, 0], [5, 120, 5], [135, 300, 15]], max: 300 });
+});
+
+test('the shipped rules file holds the same time defaults, the carry pace as 6b\'s engineering key in s/m (F-1)', () => {
+  const shipped = JSON.parse(readFileSync(path.join(HERE, '..', '..', 'data', 'rules.json'), 'utf8')).parameters;
+  const timeKeys = [
+    'time.generalWarmupSec', 'time.warmupSetSec', 'time.transitionSec', 'time.setOverheadSec', 'time.secPerRep',
+    'time.unilateralSwitchSec', 'time.changeoverSec', CARRY_PACE_KEY, 'time.margin', 'superset.minRoundRestSec',
+    'rest.grid',
+  ];
+  for (const key of timeKeys) assert.deepEqual(shipped[key]?.value, R.get(key), key);
+  for (const record of [shipped[CARRY_PACE_KEY], R.meta(CARRY_PACE_KEY)]) {
+    assert.equal(record.unit, 's/m');
+    assert.equal(record.kind, 'engineering');
+  }
 });
 
 describe('budgetSec: (cap - max(3, ceil(5 % x cap))) x 60', () => {
@@ -463,6 +488,76 @@ describe('singleSec: transition + 90 x warm-up sets + the work of every set + (s
     workSec(BENCH(), R);
     assert.deepEqual(x, before);
   });
+
+  test('a rest is required only on a multi-set or superset exercise: one straight set without one -> 120 + 39', () => {
+    assert.equal(singleSec(BENCH({ sets: 1, rest: null }), R), 159);
+    assert.equal(sessionSec(session('A', [BENCH({ sets: 1, rest: null })]), R), 459);
+  });
+});
+
+describe('TimedExercise (DESIGN.md 4.10): ranges as {start, end}, [lo, hi] or a number; an exercise given by its sets', () => {
+  const straight = (setup, sets, rest, fields) => ({ setup, workingSets: sets, warmupSets: 0, restSeconds: rest, ...fields });
+  const rows = (n, set) => Array.from({ length: n }, () => ({ type: 'normal', ...set }));
+
+  test('[lo, hi] ranges (a track\'s base.repRange) time like {start, end}: bench 537, squat 781.5, plank 337.5, walk 435', () => {
+    const bench = straight('high', 3, 150, { repRange: [6, 10] });
+    assert.equal(workSec(bench, R), 39);
+    assert.equal(singleSec(bench, R), 537);
+    assert.equal(singleSec(straight('high', 4, 180, { repRange: [3, 5], backoff: { repRange: [5, 6] } }), R), 781.5);
+    assert.equal(singleSec(straight('low', 3, 60, { durationSec: [30, 45] }), R), 337.5);
+    assert.equal(singleSec(straight('medium', 3, 90, { distanceM: [40, 40] }), R), 435);
+  });
+
+  test('a number is a fixed value: 5 reps 30 s a set (5 x 5 at rest 180 -> 990), 8 reps 39 s, 30 s held 45 s, 40 m 55 s', () => {
+    assert.equal(workSec(straight('high', 5, 180, { repRange: 5 }), R), 30);
+    assert.equal(singleSec(straight('high', 5, 180, { repRange: 5 }), R), 990);
+    assert.equal(singleSec(straight('high', 3, 150, { repRange: 8 }), R), 537);
+    assert.equal(workSec(straight('low', 3, 60, { durationSec: 30 }), R), 45);
+    assert.equal(singleSec(straight('low', 3, 60, { durationSec: 30 }), R), 315);
+    assert.equal(workSec(straight('medium', 3, 90, { distanceM: 40 }), R), 55);
+    assert.equal(singleSec(straight('medium', 3, 90, { distanceM: 40 }), R), 435);
+  });
+
+  test('the first working set is timed on repRange, else durationSec, else distanceM', () => {
+    const all = { repRange: [10, 15], durationSec: [20, 30], distanceM: [40, 40] };
+    assert.equal(workSec(straight('low', 3, 60, all), R), 52.5);
+    assert.equal(workSec(straight('low', 3, 60, { ...all, repRange: null }), R), 40);
+    assert.equal(workSec(straight('low', 3, 60, { ...all, repRange: null, durationSec: null }), R), 55);
+    assert.equal(singleSec(straight('low', 3, 60, all), R), 60 + 3 * 52.5 + 2 * 60);
+  });
+
+  test('without workingSets each set of `sets` is timed on its own range, warm-ups being the sets typed warmup', () => {
+    const benchBySets = {
+      setup: 'high',
+      restSeconds: 150,
+      sets: [
+        { type: 'warmup', repRange: { start: 8, end: 8 }, loadPct: 50 },
+        { type: 'warmup', repRange: { start: 5, end: 5 }, loadPct: 70 },
+        ...rows(3, { repRange: { start: 6, end: 10 } }),
+      ],
+    };
+    assert.equal(singleSec(benchBySets, R), 717);
+    assert.equal(sessionSec(session('A', [benchBySets]), R), 1017);
+    const squatBySets = { setup: 'high', restSeconds: 180, sets: [...rows(1, { repRange: [3, 5] }), ...rows(3, { repRange: [5, 6] })] };
+    assert.equal(singleSec(squatBySets, R), 781.5);
+    assert.equal(singleSec({ ...squatBySets, repRange: [3, 5] }, R), 781.5);
+    assert.equal(singleSec({ setup: 'low', restSeconds: 60, sets: rows(3, { durationSec: [30, 45] }) }, R), 337.5);
+    assert.equal(singleSec({ setup: 'medium', restSeconds: 90, sets: rows(3, { distanceM: 40 }) }, R), 435);
+  });
+
+  test('every set not typed warmup is a working set: curl 2 normal + 1 failure set of 10-15, rest 90 -> 397.5', () => {
+    const curl = {
+      setup: 'low', restSeconds: 90, sets: [...rows(2, { repRange: [10, 15] }), { type: 'failure', repRange: [10, 15] }],
+    };
+    assert.equal(singleSec(curl, R), 397.5);
+  });
+
+  test('a pair given by its sets: row (3 x 6-10, rest 150) + lateral raise (3 x 12-20, rest 75) -> 611, R 70', () => {
+    const rowBySets = { setup: 'low', restSeconds: 150, supersetGroup: 0, sets: rows(3, { repRange: [6, 10] }) };
+    const raiseBySets = { setup: 'low', restSeconds: 75, supersetGroup: 0, sets: rows(3, { repRange: [12, 20] }) };
+    assert.deepEqual(pairOf(rowBySets, raiseBySets), { sec: 611, roundRestSec: 70 });
+    assert.equal(sessionSec({ exercises: [rowBySets, raiseBySets] }, R), 911);
+  });
 });
 
 describe('pairSec: supersets with a round rest that counts the partner\'s work', () => {
@@ -529,6 +624,22 @@ describe('pairSec: supersets with a round rest that counts the partner\'s work',
       pairOf(CS_ROW({ warmups: 2 }), LATERAL_RAISE(), makeRules({ 'time.warmupSetSec': 60 })),
       { sec: 731, roundRestSec: 70 },
     );
+  });
+
+  test('work(x) in the round rest is the first working set, a top_backoff member\'s top set (DESIGN.md 4.10)', () => {
+    // Leg press 3 x 12-20 (63 s a set), rest 150, medium setup, with the 6.6 squat (top 27 s, back-offs 31.5 s, rest
+    // 180): R = snap(max(60, 150 - (27 + 15), 180 - (63 + 15))) = snap(108) = 110; the back-off set would give 105.
+    // 90 + 120 + 3 x (63 + 15) + (27 + 3 x 31.5) + 3 x 110 = 895.5, against 579 + 781.5 as straight sets.
+    const legPress = exercise({ setup: 'medium', sets: 3, reps: [12, 20], rest: 150 });
+    assert.deepEqual(pairOf(legPress, SQUAT_TOP_BACKOFF()), { sec: 895.5, roundRestSec: 110 });
+    assert.deepEqual(pairOf(SQUAT_TOP_BACKOFF(), legPress), { sec: 895.5, roundRestSec: 110 });
+    assert.equal(singleSec(legPress, R) + singleSec(SQUAT_TOP_BACKOFF(), R), 1360.5);
+    const s = session('A', [{ ...SQUAT_TOP_BACKOFF(), supersetGroup: 0 }, { ...legPress, supersetGroup: 0 }]);
+    assert.equal(sessionSec(s, R), 300 + 895.5);
+  });
+
+  test('two members both at rest 0 are not a laid-out pair (no member holds the round rest): R = max(60, -78, -54) = 60 -> 591', () => {
+    assert.deepEqual(pairOf(CS_ROW({ rest: 0 }), LATERAL_RAISE({ rest: 0 })), { sec: 591, roundRestSec: 60 });
   });
 
   test('pairSec leaves its inputs unchanged', () => {
@@ -682,6 +793,58 @@ describe('a laid-out pair (generator 2.10: rest 0 first, the round rest last) ti
     assert.equal(sessionSec(session('A', [CS_ROW({ rest: 0, group: 0 }), LATERAL_RAISE({ sets: 4, rest: 70, group: 0 })]), R), 1044);
     assert.equal(sessionSec(session('A', [LATERAL_RAISE({ sets: 4, rest: 70, group: 0 }), CS_ROW({ rest: 0, group: 0 })]), R), 1044);
   });
+
+  test('the stored round rest is snapped to the grid: row (rest 0) + lateral raise (rest 72) is timed on 70 -> 611', () => {
+    assert.deepEqual(pairOf(CS_ROW({ rest: 0 }), LATERAL_RAISE({ rest: 72 })), { sec: 611, roundRestSec: 70 });
+    assert.deepEqual(pairOf(LATERAL_RAISE({ rest: 72 }), CS_ROW({ rest: 0 })), { sec: 611, roundRestSec: 70 });
+    assert.equal(sessionSec(session('A', [CS_ROW({ rest: 0, group: 0 }), LATERAL_RAISE({ rest: 72, group: 0 })]), R), 911);
+  });
+
+  test('the pair is timed on the stored round rest, also one below superset.minRoundRestSec (a user\'s pair): 30 -> 531', () => {
+    assert.deepEqual(pairOf(CS_ROW({ rest: 0 }), LATERAL_RAISE({ rest: 30 })), { sec: 531, roundRestSec: 30 });
+    assert.equal(sessionSec(session('A', [CS_ROW({ rest: 0, group: 0 }), LATERAL_RAISE({ rest: 30, group: 0 })]), R), 831);
+  });
+});
+
+describe('sessionSec: a superset group of three or more members, and a group of one (DESIGN.md 4.10)', () => {
+  // A group of k members: members sorted by fewest sets, a changeover after every member but the last, and
+  // R = snapRest(max(superset.minRoundRestSec, rest_i - (the other members' work + (k - 1) x changeoverSec))).
+  const HEAVY_PRESS = (o = {}) => exercise({ setup: 'high', sets: 3, reps: [3, 5], rest: 240, ...o });
+
+  test('three members of 3 sets: R = snap(max(60, 240 - (39 + 52.5 + 30), 150 - 109.5, 90 - 96)) = snap(118.5) = 120', () => {
+    // 120 + 60 + 60 + 3 x (27 + 15) + 3 x (39 + 15) + 3 x 52.5 + 2 x 120 = 925.5, against 681 + 477 + 397.5 straight.
+    const trio = session('A', [HEAVY_PRESS({ group: 0 }), CS_ROW({ group: 0 }), CURL({ group: 0 })]);
+    assert.equal(sessionSec(trio, R), 300 + 925.5);
+    assert.equal(sessionSec(session('A', [HEAVY_PRESS(), CS_ROW(), CURL()]), R), 300 + 681 + 477 + 397.5);
+  });
+
+  test('the changeover enters the round rest (k - 1) times: at changeoverSec 20, R = snap(108.5) = 110 -> 935.5', () => {
+    const trio = session('A', [HEAVY_PRESS({ group: 0 }), CS_ROW({ group: 0 }), CURL({ group: 0 })]);
+    assert.equal(sessionSec(trio, makeRules({ 'time.changeoverSec': 20 })), 300 + 935.5);
+  });
+
+  test('unequal sets go fewest first, whatever the listed order: curl (2), row (3), lateral raise (4), R 60 -> 909', () => {
+    // R = snap(max(60, 150 - (63 + 52.5 + 30), 75 - (39 + 52.5 + 30), 90 - (39 + 63 + 30))) = 60;
+    // 3 x 60 + 2 x (52.5 + 15) + 3 x (39 + 15) + 4 x 63 + 3 x 60 = 909.
+    const members = [CS_ROW({ group: 0 }), LATERAL_RAISE({ sets: 4, group: 0 }), CURL({ sets: 2, group: 0 })];
+    assert.equal(sessionSec(session('A', members), R), 300 + 909);
+    assert.equal(sessionSec(session('A', [members[1], members[2], members[0]]), R), 300 + 909);
+    assert.equal(sessionSec(session('A', [members[2], members[0], members[1]]), R), 300 + 909);
+  });
+
+  test('a group of three beside a pair and a straight exercise', () => {
+    const s = session('A', [
+      HEAVY_PRESS({ group: 0 }), CS_ROW({ group: 0 }), CURL({ group: 0 }), BENCH({ group: 1 }), LATERAL_RAISE({ group: 1 }), PLANK(),
+    ]);
+    // Bench + lateral raise: R = snap(max(60, 150 - 78, 75 - 54)) = 70; 120 + 60 + 3 x 54 + 3 x 63 + 2 x 70 = 671.
+    assert.equal(sessionSec(s, R), 300 + 925.5 + 671 + 337.5);
+  });
+
+  test('a group of one is timed as straight sets, its own rest between its sets (rest 150 -> 537; rest 0 -> 237)', () => {
+    assert.equal(sessionSec(session('A', [BENCH({ group: 0 })]), R), 300 + 537);
+    assert.equal(sessionSec(session('A', [BENCH({ rest: 0, group: 0 })]), R), 300 + 237);
+    assert.equal(sessionSec(session('A', [BENCH({ group: 0 }), CS_ROW({ group: 1 }), LATERAL_RAISE({ group: 1 })]), R), 300 + 537 + 611);
+  });
 });
 
 describe('carries (generator 2.7): by duration as 2.8 duration sets; by distance as duration sets of mid(m) x pace', () => {
@@ -787,7 +950,7 @@ describe('carries (generator 2.7): by duration as 2.8 duration sets; by distance
   });
 });
 
-describe('loggedMinutes: end - start in minutes, null when either is missing', () => {
+describe('loggedMinutes: end - start in minutes; null when either is missing or does not parse, or the end is before the start', () => {
   test('a 47-minute workout', () => {
     assert.equal(loggedMinutes(workout('2026-11-26T18:00:00.000Z', '2026-11-26T18:47:00.000Z')), 47);
   });
@@ -817,6 +980,24 @@ describe('loggedMinutes: end - start in minutes, null when either is missing', (
     assert.equal(loggedMinutes({ id: 'w-3', routineId: null, startTime: '2026-11-26T18:00:00.000Z', exercises: [] }), null);
   });
 
+  test('a time that does not parse, or names a day that does not exist, -> null', () => {
+    for (const bad of ['', 'yesterday', '2026-11-31T18:00:00.000Z', '2026-11-26T25:00:00.000Z', '26/11/2026 18:00']) {
+      assert.equal(loggedMinutes(workout(bad, '2026-11-26T18:47:00.000Z')), null, `start ${bad}`);
+      assert.equal(loggedMinutes(workout('2026-11-26T18:00:00.000Z', bad)), null, `end ${bad}`);
+    }
+  });
+
+  test('an end before the start -> null', () => {
+    assert.equal(loggedMinutes(workout('2026-11-26T18:47:00.000Z', '2026-11-26T18:00:00.000Z')), null);
+    assert.equal(loggedMinutes(workout('2026-11-27T00:00:00.000Z', '2026-11-26T23:59:59.000Z')), null);
+  });
+
+  test('instants are compared, never their text: offsets on either time give the elapsed minutes', () => {
+    assert.equal(loggedMinutes(workout('2026-11-26T20:00:00+02:00', '2026-11-26T18:47:00.000Z')), 47);
+    assert.equal(loggedMinutes(workout('2026-11-26T18:00:00.000Z', '2026-11-26T14:15:00-05:00')), 75);
+    assert.equal(loggedMinutes(workout('2026-11-26T18:00:00.000Z', '2026-11-26T19:30:00+02:00')), null);
+  });
+
   test('loggedMinutes never reads the clock and leaves the workout unchanged', () => {
     const w = workout('2026-11-26T18:00:00.000Z', '2026-11-26T18:47:00.000Z');
     const before = structuredClone(w);
@@ -826,7 +1007,7 @@ describe('loggedMinutes: end - start in minutes, null when either is missing', (
   });
 });
 
-describe('failures: INPUT_INVALID for input that cannot be timed, RULES_INVALID for a rest grid with nothing to snap to', () => {
+describe('failures: INPUT_INVALID for input that cannot be timed; RULES_INVALID for a malformed time constant or rest grid', () => {
   test('budgetSec: a cap that is zero, negative or not a finite number', () => {
     for (const cap of [0, -45, Number.NaN, Number.POSITIVE_INFINITY, '45', null, undefined]) {
       assert.throws(() => budgetSec(cap, R), INPUT_INVALID, String(cap));
@@ -896,15 +1077,46 @@ describe('failures: INPUT_INVALID for input that cannot be timed, RULES_INVALID 
     assert.throws(() => sessionSec(null, R), INPUT_INVALID);
   });
 
-  test('RULES_INVALID when rest.grid holds no value at or below its max, wherever a rest is snapped', () => {
+  test('RULES_INVALID (details.key rest.grid) when rest.grid holds no value at or below its max, wherever a rest is snapped', () => {
+    const gridInvalid = rulesInvalidAt('rest.grid');
     for (const grid of [{ segments: [[310, 400, 10]], max: 300 }, { segments: [], max: 300 }]) {
       const rules = makeRules({ 'rest.grid': grid });
       const label = JSON.stringify(grid);
-      assert.throws(() => snapRest(90, rules), RULES_INVALID, label);
-      assert.throws(() => pairSec(CS_ROW(), LATERAL_RAISE(), rules), RULES_INVALID, label);
+      assert.throws(() => snapRest(90, rules), gridInvalid, label);
+      assert.throws(() => pairSec(CS_ROW(), LATERAL_RAISE(), rules), gridInvalid, label);
       const paired = session('A', [CS_ROW({ group: 0 }), LATERAL_RAISE({ group: 0 })]);
-      assert.throws(() => sessionSec(paired, rules), RULES_INVALID, label);
+      assert.throws(() => sessionSec(paired, rules), gridInvalid, label);
     }
+  });
+
+  test('RULES_INVALID naming the key for a time constant that is not a number 0 or more in steps of 0.5', () => {
+    const bad = [15.25, -15, Number.NaN, '15', null];
+    const where = [
+      ['time.setOverheadSec', () => BENCH(), (x, rules) => workSec(x, rules)],
+      ['time.secPerRep', () => BENCH(), (x, rules) => workSec(x, rules)],
+      ['time.unilateralSwitchSec', () => BSS(), (x, rules) => workSec(x, rules)],
+      ['time.warmupSetSec', () => BENCH({ warmups: 2 }), (x, rules) => singleSec(x, rules)],
+      ['time.generalWarmupSec', () => BENCH(), (x, rules) => sessionSec(session('A', [x]), rules)],
+      ['time.changeoverSec', () => CS_ROW(), (x, rules) => pairSec(x, LATERAL_RAISE(), rules)],
+      ['superset.minRoundRestSec', () => CS_ROW(), (x, rules) => pairSec(x, LATERAL_RAISE(), rules)],
+      [CARRY_PACE_KEY, () => FARMERS_WALK(), (x, rules) => workSec(x, rules)],
+    ];
+    for (const [key, make, call] of where) {
+      for (const value of bad) {
+        const rules = makeRules({ [key]: value });
+        assert.throws(() => call(make(), rules), rulesInvalidAt(key), `${key} ${String(value)}`);
+      }
+    }
+    for (const value of bad) {
+      const rules = makeRules({ 'time.transitionSec': { low: 60, medium: 90, high: value } });
+      assert.throws(() => singleSec(BENCH(), rules), rulesInvalidAt('time.transitionSec'), `time.transitionSec.high ${String(value)}`);
+    }
+  });
+
+  test('a half-second constant is exact and accepted: time.setOverheadSec 15.5 -> 39.5 a bench set, time.carrySecPerMetre 1.5', () => {
+    assert.equal(workSec(BENCH(), makeRules({ 'time.setOverheadSec': 15.5 })), 39.5);
+    assert.equal(singleSec(BENCH(), makeRules({ 'time.setOverheadSec': 15.5 })), 538.5);
+    assert.equal(workSec(FARMERS_WALK(), paced(1.5)), 75);
   });
 
   test('RULES_INVALID naming the pace key when the rules hold no pace: no default is filled in (generator 4.1, DESIGN.md 4.8)', () => {

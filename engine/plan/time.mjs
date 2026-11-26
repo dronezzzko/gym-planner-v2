@@ -22,11 +22,12 @@ const CARRY_PACE_KEY = 'time.carrySecPerMetre';
  */
 
 /**
- * One exercise as the time model reads it: the baseline-plan exercise of generator.md 4.2 plus the entry's `setup`
- * and `unilateral` (DESIGN.md 6a). Working sets: `workingSets` sets, the first on the base range (`repRange`, else
- * `durationSec`, else `distanceM`) and the others on `backoff.repRange` when a back-off is given; warm-up sets:
- * `warmupSets`. Without `workingSets`, both come from `sets` (warm-ups are the sets typed `warmup`, each other set is
- * timed on its own range, else the base range). Ranges are the slot's base range, never a widened top (DESIGN.md 8.3).
+ * One exercise as the time model reads it (DESIGN.md 4.10): the baseline-plan exercise of generator.md 4.2 plus the
+ * entry's `setup` and `unilateral` (DESIGN.md 6a). Working sets: `workingSets` sets, the first on the base range
+ * (`repRange`, else `durationSec`, else `distanceM`) and the others on `backoff.repRange` when a back-off is given;
+ * warm-up sets: `warmupSets`. Without `workingSets`, both come from `sets` (warm-ups are the sets typed `warmup`, each
+ * other set is timed on its own range, else the base range). Ranges are the slot's base range, never a widened top
+ * (DESIGN.md 8.3).
  * @typedef {object} TimedExercise
  * @property {'low' | 'medium' | 'high'} setup the entry's setup class, a key of `time.transitionSec`
  * @property {boolean} [unilateral]
@@ -43,6 +44,7 @@ const CARRY_PACE_KEY = 'time.carrySecPerMetre';
  */
 
 /**
+ * One session as the time model reads it (DESIGN.md 4.10).
  * @typedef {object} TimedSession
  * @property {string} [key]
  * @property {TimedExercise[]} exercises in session order
@@ -80,18 +82,18 @@ export function snapRest(sec, R) {
 }
 
 /**
- * The work time of one set at the exercise's base range (generator.md 2.8): `setOverheadSec + secPerRep x mid(reps) x
- * sides`, plus `unilateralSwitchSec` when unilateral; duration sets `mid(seconds) x sides + setOverheadSec`; carries
- * by distance as duration sets of `time.carrySecPerMetre` seconds per metre. `sides` is 2 for a unilateral exercise,
- * else 1. Every time constant must be a multiple of 0.5 s, so sums are exact in any order (DESIGN.md 4.10).
+ * The work time of one set at the exercise's base range (generator.md 2.8, DESIGN.md 8.3): `setOverheadSec + secPerRep
+ * x mid(reps) x sides`, plus `unilateralSwitchSec` when unilateral; duration sets and carries by duration `mid(seconds)
+ * x sides + setOverheadSec`; carries by distance `mid(metres) x time.carrySecPerMetre x sides + setOverheadSec`.
+ * `sides` is 2 for a unilateral exercise, else 1. Every time constant must be a multiple of 0.5 s, so sums are exact in
+ * any order (DESIGN.md 4.10).
  * @param {TimedExercise} x
  * @param {import('../rules/load.mjs').Rules} R
  * @returns {number} seconds
  * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID when the exercise has no rep, duration or distance
- *   range to time, or a range is malformed; RULES_INVALID as `snapRest`, when a time constant (`time.*` in seconds,
- *   `superset.minRoundRestSec`) is not a number 0 or more in steps of 0.5, and for a carry by distance while the rules
- *   define no `time.carrySecPerMetre` (DESIGN.md 6b and generator.md 2.8 give no pace for one) or it is not a number
- *   0 or more in steps of 0.5
+ *   range to time, or a range is malformed; RULES_INVALID (`details.key`) as `snapRest`, when a time constant (`time.*`
+ *   in seconds, `superset.minRoundRestSec`) is not a number 0 or more in steps of 0.5, and, for a carry by distance,
+ *   when `time.carrySecPerMetre` (DESIGN.md 6b) is missing or not a number 0 or more in steps of 0.5
  */
 export function workSec(x, R) {
   requireObject(x, 'An exercise to time');
@@ -192,7 +194,7 @@ function timeParams(R) {
     changeoverSec: seconds('time.changeoverSec'),
     minRoundRestSec: seconds('superset.minRoundRestSec'),
     grid: restGrid(R),
-    // Read only for a carry by distance: DESIGN.md 6b defines no carry pace, so no rules file holds one yet.
+    // Read only when a carry by distance is timed, so rules without the pace still time every other exercise.
     carrySecPerMetre: () => carryPace(R),
   };
 }
@@ -206,7 +208,7 @@ function carryPace(R) {
     fail(
       'RULES_INVALID',
       `A carry prescribed by distance cannot be timed: the rules define no ${CARRY_PACE_KEY}, the seconds per metre `
-        + 'to time it by (DESIGN.md 6b has no such key, and generator.md 2.8 times reps and durations only).',
+        + 'that time it (DESIGN.md 6b and 8.3).',
       { key: CARRY_PACE_KEY },
     );
   }

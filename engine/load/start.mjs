@@ -82,19 +82,18 @@ export function experienceForLoading(x, R) {
  * `capacity`, `hold`, `carry` or `nominal`; `source` `own_history`, `variant`, `related`, `reported` or null when
  * there is none); its `flags` are the history's (`future_session`, `possible_typo`, `no_usable_weights`,
  * `stale_history`, `all_sets_set_aside`, `logged_below_bar`). For a variant or related source, `basisSet` and
- * `sessionScores` are the source's. `setAside` (sets the typo guard set aside) and `possibleTypos` (two sessions in
- * dispute: the sets each would lose if the other were real; the user answers with `keepSets` naming a set of the real
- * session, or `excludeSets` naming every listed set of the wrong one) list the exercise's own sets, also when nothing
- * could be estimated, then a variant or related source's. `needs_input` is returned when the exercise's own sets, or
- * failing any other estimate a source or reported lift, lack body weight or the dumbbell convention; own sets that lack
- * one are asked about before any source is used. `start` is the week-one prescription: `weightKg` (what goes into
- * the routine set's `weight_kg`, null when empty), `display` (`{value, unit, field, routineValue}` in the exercise's
- * unit), `target`, `rawDisplay`, `targetDisplay`, `lossPct` (percent), `margins`, `expectedReps`, `fit`, `nextUp`,
- * `experienceUsed`, `experienceNote`, `confidence` (null when there is no estimate), `confidenceReasons`, `flags`
- * (`jump_cap`, `bodyweight_exceeds_target`, `assistance_not_needed`, `assistance_exceeds_equipment`,
- * `rounded_up_to_minimum`, `below_equipment_minimum`, `large_rounding_loss`, `unit_differs_from_account`,
- * `unit_differs_from_history`), `noteInstruction` and `hint`; holds add `durationSeconds`, carries `distanceMeters`
- * and `durationSeconds`, capacity `repCapacityWeekOne`.
+ * `sessionScores` are the source's. `setAside` (sets the typo guard set aside) and `possibleTypos` (the best sets of
+ * two sessions in dispute; the user answers with `keepSets` naming the real session's set) list the exercise's own
+ * sets, also when nothing could be estimated, then a variant or related source's. `needs_input` is returned when the
+ * exercise's own sets, or failing any other estimate a source or reported lift, lack body weight or the dumbbell
+ * convention; own sets that lack one are asked about before any source is used. `start` is the week-one prescription:
+ * `weightKg` (what goes into the routine set's `weight_kg`, null when empty), `display` (`{value, unit, field,
+ * routineValue}` in the exercise's unit), `target`, `rawDisplay`, `targetDisplay`, `lossPct` (percent), `margins`,
+ * `expectedReps`, `fit`, `nextUp`, `experienceUsed`, `experienceNote`, `confidence` (null when there is no estimate),
+ * `confidenceReasons`, `flags` (`jump_cap`, `bodyweight_exceeds_target`, `assistance_not_needed`,
+ * `assistance_exceeds_equipment`, `rounded_up_to_minimum`, `below_equipment_minimum`, `large_rounding_loss`,
+ * `unit_differs_from_account`, `unit_differs_from_history`), `noteInstruction` and `hint`; holds add
+ * `durationSeconds`, carries `distanceMeters` and `durationSeconds`, capacity `repCapacityWeekOne`.
  * @param {object} input the StartingLoadInput of [STR 4.1] (`buildStrengthInput`); workouts may be in Hevy's shape or
  *   the cache's NWorkout shape; only `orderKnown: true` enables the RIR rules that need set order (a missing flag
  *   reads as false, the cautious reading); `profile.olderAdult` may be null, and is then derived from `profile.population`;

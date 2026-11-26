@@ -15,17 +15,17 @@
 //   Step 6, swap requests: the requested entry when it passes the pool, else the first candidate of step 3's order
 //   (joint-friendlier first for pain); a SWAP item with reason USER_REQUEST and the user's reason; with no eligible
 //   candidate nothing changes and the preview carries NO_ELIGIBLE_SWAP.
-// The pool is the generator's (GEN 2.2). These runs give no taxonomy, so the engine checks the safety tests one entry
-// can be checked against (injury tags and stress, health, must-exclude) itself, and equipment removals come from the
-// injected generator's buildPool (recordingGenerator's `removed`), which is what GEN 2.2 removes for the stated
-// equipment.
+// The pool is the generator's (GEN 2.2), with the taxonomy and the resolution recalcInput always passes; the
+// recordingGenerator's `removed` lists what GEN 2.2 removes for the stated equipment, for an engine that asks the
+// injected generator. 2.22 step 5's trial and every option's validatorOk come from validatePlan (DESIGN.md 4.15).
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { validatePlan } from '../../engine/plan/validate.mjs';
 import {
-  GRID, at, clone, makeDatabase, makeExposure, makePlan, makeProfile, makeRules, makeSession, makeSlot, makeTrack,
-  recordingGenerator, runRecalc, toyEntry, uncoveredPaths,
+  GRID, api, at, clone, commit, deepFreeze, inputsHashOf, makeDatabase, makeExposure, makePlan, makeProfile, makeResolution, makeRules,
+  makeSession, makeSlot, makeTrack, recalcInput, recordingGenerator, runRecalc, toyEntry, uncoveredPaths, validatorContext,
 } from './progress-harness.test.mjs';
 
 const BENCH = 'tr-79D0BB3A-1';
@@ -39,7 +39,10 @@ const injury = (region, spec = {}) => ({
   description: 'synthetic test injury', professionalAdvice: null, ...spec,
 });
 
-function plan({ db, withLateral = false, lateralEffort = [1, 2], sessionKeys = ['A', 'B', 'C'], profile = {}, bench = {}, overlays = {}, runtime = {} } = {}) {
+// The lateral raise (failure-low-risk small isolation) has the generator's intermediate effort 0-2 ([GEN 2.7]), so a
+// re-fit leaves it alone; at 8 kg its top is need = ceil((1000 x (30 + 10 + r) - 800 x (30 + r)) / 800): 20 at r = 0
+// and 21 at r = 1 ([PRO 2.2]).
+function plan({ db, withLateral = false, lateralEffort = [0, 2], sessionKeys = ['A', 'B', 'C'], profile = {}, bench = {}, overlays = {}, runtime = {} } = {}) {
   const slotsOf = (k) => [`${k}0`];
   const tracks = [
     makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], effort: [1, 2], load: 8000, target: 10, slots: sessionKeys.flatMap(slotsOf), lastExposureAt: LAST, ...bench }),
@@ -48,7 +51,7 @@ function plan({ db, withLateral = false, lateralEffort = [1, 2], sessionKeys = [
   if (withLateral) {
     tracks.push(makeTrack({
       templateId: '422B08F1', entryId: 'lateral_raise_dumbbell', grid: GRID.DB, range: [10, 15], effort: lateralEffort, repsCap: 30, load: 800,
-      target: 12, shownTop: 21, slots: sessionKeys.map((k) => `${k}2`), role: 'accessory', lastExposureAt: LAST,
+      target: 12, shownTop: lateralEffort[0] === 0 ? 20 : 21, slots: sessionKeys.map((k) => `${k}2`), role: 'accessory', lastExposureAt: LAST,
     }));
   }
   const sessions = sessionKeys.map((k) => makeSession(k, [
@@ -184,7 +187,7 @@ describe('lost equipment ([PRO 2.22] steps 3 and 5, edge case 59)', () => {
     assert.ok(proposalsOf(candidate, 'SAFETY_SWAP').length >= 1);
     assert.equal(proposalsOf(candidate, 'PROFILE_RESTRUCTURE').length, 0, 'the swapped plan passes: no restructure, so no undo');
     assert.ok(!candidate.proposals.some((p) => p.options.some((o) => o.id === 'UNDO_CHANGE')));
-    assert.ok(!generator.calls.some((c) => c.member === 'restructure'));
+    assert.ok(!generator.calls.some((c) => c.member === 'restructure' && c.args.kind === 'PROFILE_RESTRUCTURE'), 'no PROFILE_RESTRUCTURE is laid out');
     covered(head, candidate);
     assertOneTrack(candidate, 'incline_press_dumbbell', 3);
   });
@@ -228,43 +231,49 @@ describe('PROFILE_RESTRUCTURE options ([PRO 2.22] step 5, edge cases 59, 65, 67)
   const generatorFor = (options, recommended) => recordingGenerator({
     restructure: (args) => ({ options: options.map(([id, keys, mutate]) => ({ id, prescription: layout(args, keys, mutate), validatorOk: true })), recommended }),
   });
-  const supersets = (p) => { for (const s of p.sessions) for (const slot of s.slots) { slot.supersetGroup = 0; slot.restSeconds = 60; } };
+  // A priced option the generator can give for a 20-minute cap ([GEN 2.12]): two sets on every track. The time model
+  // of [GEN 2.8] (no warm-up sets, bench and squat of high setup, 120 s rests): bench 8-12 works 15 + 3 x 10 = 45 s a
+  // set and squat 6-10 39 s, so a session takes 300 + (120 + 3 x 45 + 2 x 120) + (120 + 3 x 39 + 2 x 120) = 1,272 s
+  // (about 21 min) at 3 sets and 300 + (120 + 90 + 120) + (120 + 78 + 120) = 948 s at 2, under the 20-minute budget
+  // 1,200 - max(180, 60) = 1,020 s. Bench and squat are database-main barbell lifts, which C17 never pairs
+  // (SUPERSET_HEAVY), so the generator offers no superset option here.
+  const twoSets = (p) => { for (const t of Object.values(p.tracks)) { t.rx.sets = 2; t.base.sets = 2; } };
 
   test('a shorter cap (60 -> 20 min; each session needs about 21 min): the recommended option, UNDO_CHANGE, no KEEP_CURRENT or KEEP_AS_IS', () => {
     const head = plan();
-    const generator = generatorFor([['SUPERSETS', ['A', 'B', 'C'], supersets], ['SAME', ['A', 'B', 'C']]], 'SUPERSETS');
+    const generator = generatorFor([['FEWER_SETS', ['A', 'B', 'C'], twoSets]], 'FEWER_SETS');
     const candidate = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, generator, profileChanges: { sessionCapMin: 20 } });
     assert.equal(generator.calls.find((c) => c.member === 'restructure')?.args.kind, 'PROFILE_RESTRUCTURE');
     const [p] = proposalsOf(candidate, 'PROFILE_RESTRUCTURE');
     assert.ok(p, 'a PROFILE_RESTRUCTURE proposal');
-    assert.equal(p.recommended, 'SUPERSETS');
+    assert.equal(p.recommended, 'FEWER_SETS');
     assert.ok(optionIds(p).includes('UNDO_CHANGE'));
     assert.ok(!optionIds(p).includes('KEEP_CURRENT'), 'the current plan fails C5 under the new cap');
     assert.ok(!optionIds(p).includes('KEEP_AS_IS'), 'a reported shorter cap is met or undone, never overridden');
-    for (const s of candidate.plan.prescription.sessions) for (const slot of s.slots) assert.equal(slot.supersetGroup, 0, `${slot.key} is in the superset`);
+    for (const t of Object.values(candidate.plan.prescription.tracks)) assert.equal(t.rx.sets, 2, `${t.trackId} holds the option's 2 sets`);
     assert.equal(candidate.plan.profile.sessionCapMin, 20);
     covered(head, candidate);
   });
 
   test('the shorter cap with a decline: decline is not offered, so the candidate still holds the recommended option', () => {
     const head = plan();
-    const options = [['SUPERSETS', ['A', 'B', 'C'], supersets]];
-    const first = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, generator: generatorFor(options, 'SUPERSETS'), profileChanges: { sessionCapMin: 20 } });
+    const options = [['FEWER_SETS', ['A', 'B', 'C'], twoSets]];
+    const first = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, generator: generatorFor(options, 'FEWER_SETS'), profileChanges: { sessionCapMin: 20 } });
     const id = proposalsOf(first, 'PROFILE_RESTRUCTURE')[0].proposalId;
     const declined = runRecalc({
-      plan: head, exposures: [], runAt: RUN_AT, generator: generatorFor(options, 'SUPERSETS'), profileChanges: { sessionCapMin: 20 },
+      plan: head, exposures: [], runAt: RUN_AT, generator: generatorFor(options, 'FEWER_SETS'), profileChanges: { sessionCapMin: 20 },
       decisions: { [id]: { action: 'decline' } },
     });
-    assert.ok(declined.plan.prescription.sessions.every((s) => s.slots.every((slot) => slot.supersetGroup === 0)));
+    assert.ok(Object.values(declined.plan.prescription.tracks).every((t) => t.rx.sets === 2), 'the candidate still holds FEWER_SETS');
   });
 
   test("UNDO_CHANGE keeps the head's cap and the current plan, with no PROFILE_UPDATE for sessionCapMin", () => {
     const head = plan();
-    const options = [['SUPERSETS', ['A', 'B', 'C'], supersets]];
-    const first = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, generator: generatorFor(options, 'SUPERSETS'), profileChanges: { sessionCapMin: 20 } });
+    const options = [['FEWER_SETS', ['A', 'B', 'C'], twoSets]];
+    const first = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, generator: generatorFor(options, 'FEWER_SETS'), profileChanges: { sessionCapMin: 20 } });
     const id = proposalsOf(first, 'PROFILE_RESTRUCTURE')[0].proposalId;
     const undone = runRecalc({
-      plan: head, exposures: [], runAt: RUN_AT, generator: generatorFor(options, 'SUPERSETS'), profileChanges: { sessionCapMin: 20 },
+      plan: head, exposures: [], runAt: RUN_AT, generator: generatorFor(options, 'FEWER_SETS'), profileChanges: { sessionCapMin: 20 },
       decisions: { [id]: { action: 'accept', option: 'UNDO_CHANGE' } },
     });
     assert.equal(undone.plan.profile.sessionCapMin, 60);
@@ -415,6 +424,68 @@ describe('swap requests ([PRO 2.22] step 6, edge case 60)', () => {
   });
 });
 
+// A swap replaces the exercise, not the slot's volume (S4-14-R17). The design gives the swapped-in exercise's set count
+// nowhere in words; this reading keeps the replaced track's working sets, a top set's back-off sets included ([GEN 2.8],
+// 6.6: "Squat (Barbell) strength main, 4 sets: top 3-5, back-off 5-6"; DESIGN.md 4.9 counts every working set), split
+// again by the new method. A top-set track stores its sets as the generator lays them out ([GEN 4.2]: "for top_backoff
+// the first working set is the top set and backoff holds the back-off range"): rx.sets every working set (plan.schema
+// rx.sets "Working sets."), rx.backoff.sets the ones after the top set. An intermediate with a strength goal: Bench Press
+// (Barbell) and Squat (Barbell), database-main weight_reps lifts, are top set plus back-off ([PRO 2.3]): 1 top set 3-5
+// and 3 back-off sets 5-6, rx.sets 4, in sessions A, B and C. With Incline Bench Press (Dumbbell) made a database-main
+// entry, a swap of A0 to it is a top-set track again (4 working sets, 3 of them back-off); Goblet Squat, the squat's
+// first database swap, is an accessory, so double progression: 4 sets.
+describe('a swap keeps the slot\'s working sets, a top set\'s back-off sets included (S4-14-R17, [PRO 2.22] step 6)', () => {
+  const db = makeDatabase({ incline_press_dumbbell: { role: 'main' } });
+  function topSetPlan() {
+    const top = (templateId, entryId, load, backoffLoad, keys) => makeTrack({
+      templateId, entryId, method: 'top_backoff', grid: GRID.BAR, range: [3, 5], effort: [1, 2], sets: 4, load, target: 4,
+      topSet: { repRange: [3, 5], target: 4 }, backoff: { sets: 3, repRange: [5, 6], load: backoffLoad }, slots: keys, lastExposureAt: LAST,
+    });
+    // Back-off loads: floor(L x 71 / 76) on the bar, easier ([PRO 2.9]): 80 kg -> 7473 -> 72.5 kg; 100 kg -> 9342 -> 92.5 kg.
+    const tracks = [top('79D0BB3A', 'bench_press_barbell', 8000, 7250, ['A0', 'B0', 'C0']), top('D04AC939', 'squat_barbell', 10000, 9250, ['A1', 'B1', 'C1'])];
+    const sessions = ['A', 'B', 'C'].map((k) => makeSession(k, [
+      makeSlot({ key: `${k}0`, entryId: 'bench_press_barbell', templateId: '79D0BB3A', scheme: 'top_backoff', restSeconds: 180 }),
+      makeSlot({ key: `${k}1`, entryId: 'squat_barbell', templateId: 'D04AC939', scheme: 'top_backoff', restSeconds: 180 }),
+    ]));
+    return makePlan({
+      tracks, sessions, db, profile: { goals: ['strength'] }, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' },
+      runtime: { activeFrom: '2026-11-14T10:00:00Z' }, header: { createdAt: '2026-11-21T09:00:00Z' },
+    });
+  }
+  const swapped = () => {
+    const head = topSetPlan();
+    const candidate = runRecalc({
+      plan: head, db, exposures: [], runAt: RUN_AT, generator: recordingGenerator(),
+      requests: [{ kind: 'SWAP', slot: 'A0', reason: 'dislike', entryId: 'incline_press_dumbbell' }, { kind: 'SWAP', slot: 'A1', reason: 'dislike' }],
+    });
+    return { head, candidate };
+  };
+  const trackOfEntry = (candidate, entryId) => {
+    const ids = [...new Set(slotsOfEntry(candidate, entryId).map((s) => s.trackId))];
+    assert.equal(ids.length, 1, `one track for ${entryId}`);
+    return candidate.plan.prescription.tracks[ids[0]];
+  };
+
+  test('a top-set lift swapped for another database-main lift keeps one top set and its three back-off sets', () => {
+    const { candidate } = swapped();
+    const incline = trackOfEntry(candidate, 'incline_press_dumbbell');
+    assert.equal(incline.method, 'top_backoff');
+    assert.equal(incline.rx.sets, 4, 'four working sets');
+    assert.equal(incline.rx.backoff?.sets, 3, 'three of them back-off sets, after the top set');
+  });
+
+  test('a top-set lift swapped for an accessory takes its 4 working sets as double-progression sets', () => {
+    const { head, candidate } = swapped();
+    const goblet = trackOfEntry(candidate, 'goblet_squat');
+    assert.equal(goblet.method, 'double');
+    assert.equal(goblet.rx.sets, 4);
+    assert.equal(goblet.base.sets, 4);
+    assert.equal(slotsOfEntry(candidate, 'bench_press_barbell').length, 2, 'B0 and C0 keep bench');
+    assert.equal(slotsOfEntry(candidate, 'squat_barbell').length, 2, 'B1 and C1 keep the squat');
+    covered(head, candidate);
+  });
+});
+
 describe('PAIN with KEEP_REDUCED withheld ([PRO 2.12] PAIN row)', () => {
   // Bench is held for shoulder pain (the head is the candidate of the run that opened the hold). This run reports it
   // "worse" and the skill writes the injury, which a professional restricted for deep shoulder extension (bench's tag),
@@ -424,7 +495,7 @@ describe('PAIN with KEEP_REDUCED withheld ([PRO 2.12] PAIN row)', () => {
     const pain = (status, quality) => ({ pain: [{ region: 'shoulder', status, quality, exercises: [] }] });
     const opened = runRecalc({ plan: plan(), exposures: [], runAt: '2026-11-22T09:00:00Z', checkin: pain('new', 'mild') });
     const candidate = runRecalc({
-      plan: opened.plan, exposures: [], runAt: RUN_AT, generator: recordingGenerator(), checkin: pain('worse', 'increasing'),
+      plan: commit(opened), exposures: [], runAt: RUN_AT, generator: recordingGenerator(), checkin: pain('worse', 'increasing'),
       profileChanges: { injuries: [injury('shoulder', { restrictionTags: ['deep_shoulder_extension'] })] },
       rebased: { adoptedSlots: ['A0', 'B0', 'C0'] },
     });
@@ -444,7 +515,7 @@ describe('the re-fit ([PRO 2.22] step 4): idempotent, and skipped whatever app e
     assert.ok(first.changelog.some((c) => c.kind === 'REFIT'), 'the first run re-fits the squat');
     // A database release that only rewrites the crunch's note: every input the plan uses is the same.
     const release = makeDatabase({ crunch: { note: { ...toyEntry('crunch').note, setup: 'Lie down, knees bent' } } });
-    const again = runRecalc({ plan: first.plan, db: release, exposures: [], runAt: '2026-11-25T09:00:00Z', requests: [{ kind: 'APPLY_RULES' }] });
+    const again = runRecalc({ plan: commit(first), db: release, exposures: [], runAt: '2026-11-25T09:00:00Z', requests: [{ kind: 'APPLY_RULES' }] });
     assert.ok(!again.changelog.some((c) => c.kind === 'REFIT'), `no REFIT (${again.changelog.map((c) => c.kind).join(', ')})`);
     for (const [id, t] of Object.entries(first.plan.prescription.tracks)) {
       assert.deepEqual(again.plan.prescription.tracks[id].rx, t.rx, `${id} rx`);
@@ -468,5 +539,248 @@ describe('the re-fit ([PRO 2.22] step 4): idempotent, and skipped whatever app e
     for (const kind of ['REFIT', 'SWAP', 'RESTRUCTURE']) assert.ok(!candidate.changelog.some((c) => c.kind === kind), kind);
     assert.equal(candidate.proposals.filter((p) => p.kind === 'SAFETY_SWAP' || p.kind === 'PROFILE_RESTRUCTURE').length, 0);
     covered(head, candidate);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Changed inputs with no profile change (S4-14-RR2-09; [PRO 2.22] steps 3 and 5, edge cases 39 and 66; DESIGN.md
+// section 9 "At recalculation", 4.12 inputsHash and stampMatches): a database release, an archived built-in template
+// and a lapsed Pro subscription. A changed input alone is nothing new, so each run asks APPLY_RULES. The plan: Bench
+// Press (Barbell) 3 x 8-12 at 80 kg and Squat (Barbell) 3 x 6-10 at 100 kg in every session, first applied 10 days
+// before the run (no window signal).
+
+const KNEE = injury('knee');
+function liftsPlan({ db, keys = ['A', 'B', 'C'], profile = {}, squat = {}, squatSlot = {}, extra = null } = {}) {
+  const tracks = [
+    makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], load: 8000, target: 10, slots: keys.map((k) => `${k}0`), lastExposureAt: LAST }),
+    makeTrack({ templateId: 'D04AC939', entryId: 'squat_barbell', grid: GRID.BAR, range: [6, 10], load: 10000, target: 7, slots: keys.map((k) => `${k}1`), lastExposureAt: LAST, ...squat }),
+    ...(extra ? [extra.track] : []),
+  ];
+  const sessions = keys.map((k) => makeSession(k, [
+    makeSlot({ key: `${k}0`, entryId: 'bench_press_barbell', templateId: '79D0BB3A' }),
+    makeSlot({ key: `${k}1`, entryId: 'squat_barbell', templateId: 'D04AC939', ...squatSlot }),
+    ...(extra && k === extra.session ? [extra.slot] : []),
+  ]));
+  return makePlan({
+    tracks, sessions, db, profile: { schedule: { days: keys.length, reliable: true }, ...profile }, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' },
+    runtime: { activeFrom: '2026-11-14T10:00:00Z' }, header: { createdAt: '2026-11-21T09:00:00Z' },
+  });
+}
+const applyRules = (spec) => runRecalc({ exposures: [], runAt: RUN_AT, requests: [{ kind: 'APPLY_RULES' }], ...spec });
+const passesUnder = (candidate, { db = makeDatabase(), resolution, account } = {}) => validatePlan(candidate.plan, {
+  ...validatorContext(candidate.plan, { db }), ...(resolution ? { resolution } : {}),
+  ...(account ? { account: { isPro: account.isPro }, retiredCount: account.otherRoutines } : {}),
+});
+
+describe('a database release that raises a joint stress past the injury limit: an INPUT_CHANGE safety swap (edge case 66, [PRO 2.22] step 3)', () => {
+  // The head already holds a moderate knee injury (injury.maxStress 2), under which the squat (knee stress 2) passed with
+  // its knee caution, one more rep in reserve (2-3) and 95 kg. The release rates its knee stress 3 and lists the squat's
+  // swaps as Leg Press ("easier") then Goblet Squat ("joint_friendlier"): for a joint-stress change the joint-friendlier
+  // one comes first ([PRO 2.22] step 3). Goblet Squat (knee stress 1, no caution) is a compound accessory for an
+  // intermediate: [GEN 2.7]'s 6-10 narrowed by its 8-12 default to 8-10, effort 1-2, the replaced track's 3 sets, and the
+  // plan's compound rest, 150 s ([PRO 7]: an engine swap gives its slot the plan's rest).
+  const swaps = [{ entryId: 'leg_press', reasons: ['easier'] }, { entryId: 'goblet_squat', reasons: ['joint_friendlier'] }];
+  const before = makeDatabase({ squat_barbell: { swaps } });
+  const release = makeDatabase({ squat_barbell: { swaps, joints: { ...toyEntry('squat_barbell').joints, knee: 3 } } });
+  const injuredHead = () => liftsPlan({
+    db: before, profile: { injuries: [KNEE] }, squat: { effort: [2, 3], load: 9500 }, squatSlot: { cautionIds: ['knees_follow_toes'], extraRir: 1 },
+  });
+
+  test('the squat slots take Goblet Squat in A, B and C (one new track), with SWAP items of reason INPUT_CHANGE and no profile item', () => {
+    const head = injuredHead();
+    const candidate = applyRules({ plan: head, db: release });
+    assert.equal(slotsOfEntry(candidate, 'squat_barbell').length, 0, 'no active slot keeps the squat');
+    assert.equal(slotsOfEntry(candidate, 'leg_press').length, 0, 'the first-listed swap is not joint-friendlier');
+    assertOneTrack(candidate, 'goblet_squat', 3);
+    for (const s of slotsOfEntry(candidate, 'goblet_squat')) {
+      assert.equal(s.restSeconds, 150, `${s.key}: the plan's compound rest`);
+      assert.equal(s.restSource, 'plan');
+      assert.deepEqual([s.cautionIds, s.extraRir], [[], 0], `${s.key}: knee stress 1 and no knee caution`);
+    }
+    const goblet = candidate.plan.prescription.tracks[slotsOfEntry(candidate, 'goblet_squat')[0].trackId];
+    assert.deepEqual(goblet.base.repRange, [8, 10]);
+    assert.deepEqual(goblet.base.effort, { rirMin: 1, rirMax: 2 });
+    assert.equal(goblet.rx.sets, 3);
+    assert.equal(candidate.plan.prescription.tracks[SQUAT].state, 'RETIRED');
+    const swapItems = candidate.changelog.filter((c) => c.kind === 'SWAP');
+    assert.ok(swapItems.length >= 1, 'SWAP items explain the swap');
+    for (const item of swapItems) assert.equal(item.reason.code, 'INPUT_CHANGE');
+    assert.ok(!candidate.changelog.some((c) => c.kind === 'PROFILE_UPDATE'), 'the profile did not change');
+    assert.deepEqual(candidate.plan.profile.injuries, [KNEE]);
+    covered(head, candidate);
+  });
+
+  test('each SAFETY_SWAP lists Leg Press beside the recommended Goblet Squat and nothing that keeps the squat; no restructure; the candidate passes', () => {
+    const candidate = applyRules({ plan: injuredHead(), db: release });
+    const swapsShown = proposalsOf(candidate, 'SAFETY_SWAP');
+    assert.ok(swapsShown.length >= 1, 'a SAFETY_SWAP proposal is shown');
+    for (const p of swapsShown) {
+      assert.equal(p.options.find((o) => o.id === p.recommended).effect.entryId, 'goblet_squat');
+      assert.ok(p.options.some((o) => o.effect?.entryId === 'leg_press'), 'Leg Press is listed');
+      assert.ok(!p.options.some((o) => o.effect?.entryId === 'squat_barbell' || /^KEEP/.test(o.id)), 'nothing keeps the squat');
+    }
+    assert.equal(proposalsOf(candidate, 'PROFILE_RESTRUCTURE').length, 0);
+    assert.equal(commit(candidate, { db: release }).validation.passed, true, 'the candidate passes the validator under the release (C2)');
+  });
+});
+
+describe('a built-in template Hevy archived: an INPUT_CHANGE safety swap (edge cases 39 and 66, [PRO 2.22] step 3, DESIGN.md 4.12 stampMatches)', () => {
+  // The re-synced catalog no longer holds the squat's template (its resolution `unavailable`), so the head's stamp no
+  // longer matches (an active slot no longer resolves as stamped) and the squat fails the pool (template unavailable).
+  const db = makeDatabase();
+  const archived = (database) => makeResolution(database, { overrides: { squat_barbell: 'unavailable' } });
+
+  test('the squat slots take Goblet Squat, the first passing database swap; SWAP items INPUT_CHANGE; SAFETY_SWAP lists Leg Press; the candidate passes', () => {
+    const head = liftsPlan({ db });
+    const resolution = archived(db);
+    const candidate = applyRules({ plan: head, db, resolution });
+    assert.equal(slotsOfEntry(candidate, 'squat_barbell').length, 0);
+    assertOneTrack(candidate, 'goblet_squat', 3);
+    assert.equal(candidate.plan.prescription.tracks[SQUAT].state, 'RETIRED');
+    const swapItems = candidate.changelog.filter((c) => c.kind === 'SWAP');
+    assert.ok(swapItems.length >= 1, 'SWAP items explain the swap');
+    for (const item of swapItems) assert.equal(item.reason.code, 'INPUT_CHANGE');
+    assert.ok(proposalsOf(candidate, 'SAFETY_SWAP').length >= 1, 'a SAFETY_SWAP proposal is shown');
+    for (const p of proposalsOf(candidate, 'SAFETY_SWAP')) assert.ok(p.options.some((o) => o.effect?.entryId === 'leg_press'), 'Leg Press is listed');
+    covered(head, candidate);
+    assert.equal(passesUnder(candidate, { db, resolution }).passed, true, 'the candidate passes the validator under the archived resolution');
+  });
+
+  test('an archived template is neither an injury nor an equipment cause: the database swaps are tried in their own order (Goblet Squat before a joint-friendlier Leg Press)', () => {
+    // [PRO 2.22] step 3: "joint_friendlier ones first when the cause is an injury or a joint-stress change and
+    // same_stimulus_other_equipment or home_minimal first when it is equipment"; any other cause keeps the database's
+    // order. Here the squat lists Goblet Squat (same stimulus, easier) first and Leg Press (joint-friendlier) second.
+    const reordered = makeDatabase({
+      squat_barbell: { swaps: [{ entryId: 'goblet_squat', reasons: ['same_stimulus_other_equipment', 'easier'] }, { entryId: 'leg_press', reasons: ['joint_friendlier'] }] },
+    });
+    const candidate = applyRules({ plan: liftsPlan({ db: reordered }), db: reordered, resolution: archived(reordered) });
+    assert.equal(slotsOfEntry(candidate, 'leg_press').length, 0, 'Leg Press is not preferred for an archived template');
+    assert.equal(slotsOfEntry(candidate, 'goblet_squat').length, 3, 'the first listed swap that passes the pool');
+  });
+});
+
+describe('a lapsed Pro subscription with four other routines: no option passes C20, so recalculate fails with VALIDATION_FAILED (S4-14-RR2-09, [PRO 2.22] step 5)', () => {
+  // The head was validated for a Pro account (its stamp's inputsSha256 carries isPro true); this run's account is free
+  // with four other routines, so every layout of at least one routine is over Hevy's free cap of 4 (C20, a block no
+  // decision relaxes). Case (b): the generator's options all fail C20, KEEP_CURRENT (the current plan fails),
+  // UNDO_CHANGE (nothing in the profile changed) and KEEP_AS_IS (C20 is not decision-class) are not listed, so the
+  // preview fails with VALIDATION_FAILED naming C20 (DESIGN.md 5.1: exit 1, details.findings the blocking findings of
+  // 4.12 with their code, scope and params; C20's code FREE_ACCOUNT_LIMIT, scope {}), never an engine bug (exit 70).
+  const db = makeDatabase();
+  const proHead = () => {
+    const head = liftsPlan({ db });
+    head.validation.inputsSha256 = inputsHashOf({ profile: head.profile, db, isPro: true });
+    return head;
+  };
+  const blockedOptions = recordingGenerator({
+    restructure: (args) => {
+      const keep = (keys) => {
+        const p = clone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+        p.sessions = p.sessions.filter((s) => keys.includes(s.key));
+        for (const t of Object.values(p.tracks)) t.slots = t.slots.filter((k) => keys.includes(k[0]));
+        return p;
+      };
+      return {
+        options: [
+          { id: 'TWO_ROUTINES', prescription: keep(['A', 'B']), validatorOk: false, blockedBy: 'C20' },
+          { id: 'ONE_ROUTINE', prescription: keep(['A']), validatorOk: false, blockedBy: 'C20' },
+        ],
+        recommended: 'TWO_ROUTINES',
+      };
+    },
+  });
+
+  test('recalculate throws VALIDATION_FAILED (exit 1) whose details.findings hold C20\'s FREE_ACCOUNT_LIMIT once, with scope {} and params', () => {
+    const input = recalcInput({
+      plan: proHead(), exposures: [], runAt: RUN_AT, requests: [{ kind: 'APPLY_RULES' }], account: { isPro: false, otherRoutines: 4 }, generator: blockedOptions,
+    });
+    deepFreeze(input.plan);
+    deepFreeze(input.rebased);
+    assert.throws(() => api('recalculate')(input), (error) => {
+      assert.equal(error?.code, 'VALIDATION_FAILED', `error code (${error?.message})`);
+      assert.equal(error.exit, 1, 'a check failed, not an engine bug');
+      const findings = error.details?.findings;
+      assert.ok(Array.isArray(findings), 'details.findings is an array');
+      const cap = findings.filter((f) => f?.code === 'FREE_ACCOUNT_LIMIT');
+      assert.equal(cap.length, 1, `C20's finding, once (findings: ${JSON.stringify(findings)})`);
+      assert.deepEqual(cap[0].scope, {});
+      assert.equal(typeof cap[0].params, 'object');
+      assert.notEqual(cap[0].params, null);
+      return true;
+    });
+  });
+});
+
+describe('case (b) restructures through validatePlan for C20 and C21 (S4-14-RR2-09, [PRO 2.22] step 5, DESIGN.md 4.15 GeneratorApi failing)', () => {
+  test('a lapsed Pro subscription with one other routine and four sessions (5 > 4): the generator is asked with C20 failing; the candidate holds its three-routine option, which passes C20', () => {
+    // Its option: sessions A, B and C with 4 sets on each track (weekly chest, quads and glutes 12 sets, inside the
+    // intermediate band 10-20). C20 is a block, so no KEEP_AS_IS; the current plan fails, so no KEEP_CURRENT, decline
+    // or defer; nothing in the profile changed, so no UNDO_CHANGE.
+    const db = makeDatabase();
+    const head = liftsPlan({ db, keys: ['A', 'B', 'C', 'D'] });
+    head.validation.inputsSha256 = inputsHashOf({ profile: head.profile, db, isPro: true });
+    const generator = recordingGenerator({
+      restructure: (args) => {
+        const p = clone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+        p.sessions = p.sessions.filter((s) => s.key !== 'D');
+        for (const t of Object.values(p.tracks)) {
+          t.slots = t.slots.filter((k) => !k.startsWith('D'));
+          t.rx.sets = 4;
+          t.base.sets = 4;
+        }
+        return { options: [{ id: 'THREE_ROUTINES', prescription: p, validatorOk: true }], recommended: 'THREE_ROUTINES' };
+      },
+    });
+    const account = { isPro: false, otherRoutines: 1 };
+    const candidate = applyRules({ plan: head, db, account, generator });
+    const call = generator.calls.find((c) => c.member === 'restructure');
+    assert.equal(call?.args.kind, 'PROFILE_RESTRUCTURE');
+    assert.ok(call.args.failing.some((f) => f.code === 'C20' && JSON.stringify(f.scope) === '{}'), `C20 is failing (${JSON.stringify(call.args.failing)})`);
+    const [p] = proposalsOf(candidate, 'PROFILE_RESTRUCTURE');
+    assert.ok(p, 'a PROFILE_RESTRUCTURE proposal');
+    assert.equal(p.recommended, 'THREE_ROUTINES');
+    for (const id of ['KEEP_AS_IS', 'KEEP_CURRENT', 'UNDO_CHANGE']) assert.ok(!optionIds(p).includes(id), `${id} is not offered`);
+    assert.deepEqual(candidate.plan.prescription.sessions.filter((s) => s.status === 'active').map((s) => s.key), ['A', 'B', 'C']);
+    for (const id of [BENCH, SQUAT]) assert.equal(candidate.plan.prescription.tracks[id].rx.sets, 4, `${id} holds the option's 4 sets`);
+    covered(head, candidate);
+    const result = passesUnder(candidate, { db, account });
+    assert.deepEqual(result.blocking, [], 'the candidate passes the validator, C20 included (3 + 1 routines)');
+  });
+
+  test('an archived must-include (C21, decision-class) that the safety swap replaces: KEEP_AS_IS is offered; accepted, MUST_INCLUDE_UNAVAILABLE is recorded and the swapped plan passes', () => {
+    // Goblet Squat is a must-include in session A (A2). Its template is archived: step 3 swaps it for Leg Press (its
+    // first database swap that passes the pool and is not in the session), and the swapped plan lacks the must-include:
+    // MUST_INCLUDE_UNAVAILABLE {entryId: goblet_squat}, a decision. No profile change, so the breach is the changed
+    // input's alone: KEEP_AS_IS records exactly that decision (DESIGN.md section 9, C21).
+    const db = makeDatabase();
+    const extra = {
+      session: 'A',
+      track: makeTrack({ templateId: '3D0C7C75', entryId: 'goblet_squat', grid: GRID.DB, range: [8, 12], load: 2000, target: 10, slots: ['A2'], role: 'accessory', lastExposureAt: LAST }),
+      slot: makeSlot({ key: 'A2', entryId: 'goblet_squat', templateId: '3D0C7C75', slotType: 'pinned' }),
+    };
+    const head = liftsPlan({ db, extra, profile: { preferences: { ...makeProfile().preferences, mustInclude: ['goblet_squat'] } } });
+    const resolution = makeResolution(db, { overrides: { goblet_squat: 'unavailable' } });
+    const gen = () => recordingGenerator({
+      restructure: (args) => ({
+        options: [{ id: 'REBUILT', prescription: clone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks }), validatorOk: true }],
+        recommended: 'REBUILT',
+      }),
+    });
+    const generator = gen();
+    const offer = applyRules({ plan: head, db, resolution, generator });
+    const call = generator.calls.find((c) => c.member === 'restructure');
+    assert.ok(call?.args.failing.some((f) => f.code === 'C21' && f.finding === 'MUST_INCLUDE_UNAVAILABLE' && f.scope?.entryId === 'goblet_squat'),
+      `C21 is failing with its decision code (${JSON.stringify(call?.args.failing)})`);
+    const [p] = proposalsOf(offer, 'PROFILE_RESTRUCTURE');
+    assert.ok(p, 'a PROFILE_RESTRUCTURE proposal');
+    assert.ok(optionIds(p).includes('KEEP_AS_IS'));
+    assert.ok(!optionIds(p).includes('UNDO_CHANGE'), 'nothing in the profile changed');
+    assert.ok(!optionIds(p).includes('KEEP_CURRENT'), 'the current plan fails C21');
+    const kept = applyRules({ plan: head, db, resolution, generator: gen(), decisions: { [p.proposalId]: { action: 'accept', option: 'KEEP_AS_IS' } } });
+    assert.ok(kept.plan.profile.acceptedDecisions.some((d) => d.code === 'MUST_INCLUDE_UNAVAILABLE' && JSON.stringify(d.scope) === '{"entryId":"goblet_squat"}'));
+    assert.equal(slotsOfEntry(kept, 'goblet_squat').length, 0, 'the archived exercise is swapped out all the same');
+    assert.equal(slotsOfEntry(kept, 'leg_press').length, 1, 'Leg Press takes its place in A');
+    covered(head, kept);
+    assert.deepEqual(passesUnder(kept, { db, resolution }).blocking, [], 'the candidate passes the validator');
   });
 });

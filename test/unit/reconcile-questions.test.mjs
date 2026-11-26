@@ -1,0 +1,427 @@
+/**
+ * The phase-4 `validator` and `injury-check` questions (DESIGN.md 4.13 `validatorQuestions(plan, report, rebased,
+ * findings, x: {price?}) => Question[]`; the reconciliation design 2.3.10 and 2.5 step 2, 7 items 15, 21 and 23;
+ * DESIGN.md section 9 "At recalculation", 8.11, 8.1 changes 92, 97, 104 and 113): one question per value, listing every
+ * code it fails; its options by the strictest class among those codes (safety, another block, SUPERSET_HEAVY, the
+ * decisions on how the user trains); ids by 2.3.10's rule, a value no diff item raised taking its findings'
+ * `code + ":" + canonical(scope)` as `itemKeys` and an injury check `"INJURY_CHECK:" + canonical({regions, slot})`;
+ * "Not now" for the last managed exercise of a session; and SUPERSET_DECLINED's order by whether this run's check-in
+ * declined supersets.
+ *
+ * Readings of what 4.13 leaves unnamed (reported as design gaps): `plan` is the candidate the validator checked (its
+ * `profile'` and final slots) and `rebased.plan` the head as the rebase left it, so "this run's check-in declined
+ * supersets" reads as the candidate's `profile.supersets` being `no` where the head's is not; a question lists its
+ * findings as `findings` (`{code, scope}`), which is how DESIGN.md 4.15's `answered` reads a question; findings have
+ * section 9's shape `{code, severity, scope, params, accepted}`. Options are checked by label: the design names them by
+ * label only. `x.price` is read as the caller's trial of "Put plan's back" on a value the user set in an earlier run
+ * (progression design 2.22 step 5, edge case 79), answering `{reshaped}`; the design gives no wording for what the
+ * question then says, so the tests look for "reshape" in the question's text and in that option's description.
+ */
+
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CUSTOM_TEMPLATE,
+  CUSTOM_TEMPLATE_2,
+  F_BASELINE_AT,
+  T,
+  answersFor,
+  assertAskable,
+  currentOf,
+  deepFreeze,
+  designQuestionId,
+  exOf,
+  findingKey,
+  fixtureF,
+  labelsOf,
+  nset,
+  readsFor,
+  reconcileCtx,
+  recommendedLabel,
+  syncFn,
+  withNoClock,
+  workoutCache,
+} from './reconcile-fixtures.test.mjs';
+
+const reconcile = (...args) => syncFn('reconcile')(...args);
+const rebase = (...args) => syncFn('rebase')(...args);
+const validatorQuestions = (...args) => syncFn('validatorQuestions')(...args);
+
+const LATER = '2026-11-25T08:00:00.000Z';
+const KEEP = 'Keep my change';
+const PUT_BACK = "Put plan's back";
+const DROP = 'Drop it';
+const UNMANAGED = 'Keep mine unmanaged';
+const NOT_NOW = 'Not now';
+const CLEARS = "Doesn't bother it";
+
+const finding = (code, severity, scope, params = {}) => ({ code, severity, scope, params, accepted: false });
+
+/** Hevy's routine of a session as `reads` gives it when nothing changed: the baseline, trackKey null (4.1). */
+const unchangedC = (plan, key) => currentOf(plan, key, F_BASELINE_AT);
+
+/**
+ * Reconcile and rebase fixture F (edited by `edit`) on Hevy's states `changes(plan)`, with no answers; the candidate
+ * starts as the rebased plan, and `candidateEdit` gives it this run's `profile'`.
+ */
+function scenario({ edit = null, changes = () => ({}), candidateEdit = null, headProfile = null } = {}) {
+  const plan = fixtureF(edit);
+  if (headProfile) Object.assign(plan.profile, headProfile);
+  const current = changes(plan);
+  const report = reconcile(plan, workoutCache(), readsFor(plan, current), reconcileCtx(plan));
+  const rebased = rebase(plan, report, answersFor(plan, report, {}));
+  const candidate = structuredClone(rebased.plan);
+  if (candidateEdit) candidateEdit(candidate);
+  return { plan, report, rebased, candidate, current };
+}
+
+function ask(s, findings, x = {}) {
+  return validatorQuestions(s.candidate, s.report, s.rebased, findings, x);
+}
+
+const codesOf = (q) => (q.findings ?? []).map((f) => f.code).sort();
+const kindsOf = (questions) => questions.map((q) => q.kind);
+const optionOf = (q, label) => q.options.find((o) => o.label === label);
+const RESHAPED = () => ({ reshaped: true });
+
+function only(questions, kind) {
+  const found = questions.filter((q) => q.kind === kind);
+  assert.equal(found.length, 1, `exactly one ${kind} question (got ${kindsOf(questions).join(', ') || 'none'})`);
+  return found[0];
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Fixture-F variants.
+
+/** Session B with Leg Press and RDL at 120 s, both rests the user set in an earlier run (restSource user). */
+function userRests(spec) {
+  const b = spec.sessions[1];
+  b.slots[1] = { ...b.slots[1], rest: 120, restSource: 'user' };
+  b.slots[2] = { ...b.slots[2], rest: 120, restSource: 'user' };
+}
+
+/** Session A as Bench Press (Barbell), Triceps Pushdown, Bent Over Row (Barbell), then the Lateral Raise and Curl pair. */
+function benchAndPushdown(spec) {
+  const a = spec.sessions[0];
+  a.slots = [
+    a.slots[0],
+    { key: 'A1', t: T.TRICEPS_PUSHDOWN, entryId: 'triceps_pushdown_cable', kg: 25, range: [10, 15], rest: 90, stepKg: 2.5, swap: 'Triceps Rope Pushdown' },
+    { ...a.slots[1], key: 'A2' },
+    a.slots[3],
+    a.slots[4],
+  ];
+}
+
+/** Hevy's routine-A with Bench and the pushdown grouped in the app (superset 0 after relabelling, 2.3.1). */
+function pairedInApp(plan) {
+  return {
+    A: currentOf(plan, 'A', LATER, (c) => {
+      exOf(c, T.BENCH).supersetId = 7;
+      exOf(c, T.TRICEPS_PUSHDOWN).supersetId = 7;
+    }),
+  };
+}
+
+const PAIR = { session: 'A', slots: ['A0', 'A1'] };
+
+/** Hevy's routine-B with RDL swapped in the app for `templateId` (no workout: an editor edit, S3). */
+function rdlSwappedFor(templateId) {
+  return (plan) => ({
+    B: currentOf(plan, 'B', LATER, (c) => {
+      c.exercises[2] = { templateId, trackKey: null, supersetId: null, restSeconds: 45, note: null, sets: [0, 1, 2].map(() => nset('normal', 30, null, [10, 12])) };
+    }),
+  });
+}
+
+const KNEE_AND_BACK = [
+  { region: 'knee', severity: 'mild', aggravatingTags: [], restrictionTags: [], adviceUnmapped: false, description: 'test', professionalAdvice: null },
+  { region: 'lower_back', severity: 'mild', aggravatingTags: [], restrictionTags: [], adviceUnmapped: false, description: 'test', professionalAdvice: null },
+];
+
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('values the user set in an earlier run, which no diff item raised (2.3.10; 7 item 15; DESIGN.md 8.1 change 92)', () => {
+  const fB1 = finding('REST_OUTSIDE_RANGE', 'decision', { session: 'B', slot: 'B1' }, { restSeconds: 120, range: [150, 210] });
+  const fB2 = finding('REST_OUTSIDE_RANGE', 'decision', { session: 'B', slot: 'B2' }, { restSeconds: 120, range: [150, 210] });
+
+  test('two rests the user set, rejected by a narrower rest.ranges: two questions with different ids, each "Keep my change" first, then "Put plan\'s back"', () => {
+    const s = scenario({ edit: userRests });
+    assert.deepEqual(s.report.questions, [], 'B and C agree: nothing is asked in phase 2');
+    const questions = ask(s, [fB1, fB2]);
+    assert.deepEqual(kindsOf(questions), ['validator', 'validator']);
+    for (const q of questions) {
+      assert.equal(q.header, 'Plan check');
+      assert.deepEqual(labelsOf(q), [KEEP, PUT_BACK]);
+      assert.equal(recommendedLabel(q), KEEP);
+      assert.deepEqual([q.session, q.routineId], ['B', 'routine-B']);
+      assertAskable(q);
+    }
+    assert.notEqual(questions[0].id, questions[1].id);
+  });
+
+  test('each id is 2.3.10\'s over the finding\'s code and canonical scope: REST_OUTSIDE_RANGE:{"session":"B","slot":"B2"}', () => {
+    const s = scenario({ edit: userRests });
+    assert.equal(findingKey(fB2), 'REST_OUTSIDE_RANGE:{"session":"B","slot":"B2"}', 'the design\'s own example string');
+    const C = unchangedC(s.plan, 'B');
+    const expected = [fB1, fB2].map((f) => designQuestionId({ kind: 'validator', routineId: 'routine-B', itemKeys: [findingKey(f)], current: C })).sort();
+    assert.deepEqual(ask(s, [fB1, fB2]).map((q) => q.id).sort(), expected);
+  });
+
+  test('each question lists its own finding only, so "Keep my change" on one records REST_OUTSIDE_RANGE for that slot alone', () => {
+    const s = scenario({ edit: userRests });
+    const questions = ask(s, [fB1, fB2]);
+    const listed = questions.map((q) => (q.findings ?? []).map((f) => [f.code, f.scope]));
+    assert.deepEqual(listed.sort((p, q) => (JSON.stringify(p) < JSON.stringify(q) ? -1 : 1)), [
+      [['REST_OUTSIDE_RANGE', { session: 'B', slot: 'B1' }]],
+      [['REST_OUTSIDE_RANGE', { session: 'B', slot: 'B2' }]],
+    ]);
+  });
+
+  test('ids stay the same while C is unchanged and change with it', () => {
+    const first = ask(scenario({ edit: userRests }), [fB1, fB2]).map((q) => q.id);
+    assert.deepEqual(ask(scenario({ edit: userRests }), [fB1, fB2]).map((q) => q.id), first);
+    const renamed = scenario({ edit: userRests, changes: (plan) => ({ B: currentOf(plan, 'B', LATER, (c) => { c.title = 'Lower B'; }) }) });
+    const again = ask(renamed, [fB1, fB2]).map((q) => q.id);
+    assert.equal(again.filter((id) => first.includes(id)).length, 0, 'a different C gives different ids');
+  });
+
+  test('an accepted finding fails nothing and asks nothing', () => {
+    const s = scenario({ edit: userRests });
+    assert.deepEqual(ask(s, [{ ...fB1, accepted: true }]), []);
+  });
+
+  test('"Put plan\'s back" priced by the caller\'s trial (7 item 23; progression design edge case 79: the plan\'s longer rest takes the session past its cap): the question and that option say the session would be reshaped to fit; the order and the id stay', () => {
+    const s = scenario({ edit: userRests });
+    const plain = only(ask(s, [fB2]), 'validator');
+    const q = only(ask(s, [fB2], { price: RESHAPED }), 'validator');
+    assert.deepEqual(labelsOf(q), [KEEP, PUT_BACK]);
+    assert.match(q.text, /reshape/i);
+    assert.match(optionOf(q, PUT_BACK).description, /reshape/i);
+    assert.doesNotMatch(optionOf(q, KEEP).description, /reshape/i);
+    assert.equal(q.id, plain.id, 'the id is 2.3.10\'s, whatever the trial says');
+    assertAskable(q);
+  });
+
+  test('a trial whose plan rest fits the cap, or no trial: nothing is said about reshaping', () => {
+    const s = scenario({ edit: userRests });
+    for (const x of [{}, { price: () => ({ reshaped: false }) }]) {
+      const q = only(ask(s, [fB2], x), 'validator');
+      assert.doesNotMatch(q.text, /reshape/i);
+      assert.doesNotMatch(optionOf(q, PUT_BACK).description, /reshape/i);
+    }
+  });
+});
+
+describe('one value, one question: every code an adopted edit fails, options by the strictest class (2.3.10; 7 item 15; DESIGN.md 8.1 changes 78 and 97)', () => {
+  const competing = finding('SUPERSET_COMPETING', 'decision', PAIR);
+  const heavy = finding('SUPERSET_HEAVY', 'decision', PAIR, { reason: 'excluded_main_class' });
+  const declined = finding('SUPERSET_DECLINED', 'decision', PAIR);
+
+  test('Bench Press (Barbell) paired in the app with a triceps pushdown competes and holds a database-main barbell lift: one question listing both codes, "Put plan\'s back" first, then "Keep my change"', () => {
+    const s = scenario({ edit: benchAndPushdown, changes: pairedInApp });
+    assert.deepEqual(s.report.questions, []);
+    const q = only(ask(s, [competing, heavy]), 'validator');
+    assert.deepEqual(codesOf(q), ['SUPERSET_COMPETING', 'SUPERSET_HEAVY']);
+    assert.deepEqual(labelsOf(q), [PUT_BACK, KEEP]);
+    assertAskable(q);
+    for (const f of q.findings) assert.deepEqual(f.scope, PAIR, 'every listed code keeps the pair\'s {session, slots}');
+  });
+
+  test('under supersets "no" from an earlier run it also fails SUPERSET_DECLINED: still one question, now listing three codes, "Put plan\'s back" first', () => {
+    const s = scenario({ edit: benchAndPushdown, changes: pairedInApp, headProfile: { supersets: 'no' }, candidateEdit: (c) => { c.profile.supersets = 'no'; } });
+    const q = only(ask(s, [competing, heavy, declined]), 'validator');
+    assert.deepEqual(codesOf(q), ['SUPERSET_COMPETING', 'SUPERSET_DECLINED', 'SUPERSET_HEAVY']);
+    assert.deepEqual(labelsOf(q), [PUT_BACK, KEEP]);
+  });
+
+  test('a competing pair alone is a decision on how the user trains: "Keep my change" first (7 item 23)', () => {
+    const s = scenario({ edit: benchAndPushdown, changes: pairedInApp });
+    const q = only(ask(s, [competing]), 'validator');
+    assert.deepEqual(labelsOf(q), [KEEP, PUT_BACK]);
+  });
+
+  test('an adopted swap that fails C2 and C16 at once: one question, "Put plan\'s back" and "Drop it" only (safety is never kept)', () => {
+    const s = scenario({ changes: rdlSwappedFor(T.SEATED_LEG_CURL) });
+    const scope = { session: 'B', slot: 'B4' };
+    const q = only(ask(s, [finding('INJURY_EXCLUDED', 'block', scope, { reason: 'injury_stress' }), finding('REST_OUTSIDE_RANGE', 'decision', scope)]), 'validator');
+    assert.deepEqual(codesOf(q), ['INJURY_EXCLUDED', 'REST_OUTSIDE_RANGE']);
+    assert.deepEqual(labelsOf(q), [PUT_BACK, DROP]);
+    assertAskable(q);
+  });
+
+  test('another block on an adopted swap (equipment lost): "Put plan\'s back" first, then "Keep mine unmanaged"', () => {
+    const s = scenario({ changes: rdlSwappedFor(T.SEATED_LEG_CURL) });
+    const q = only(ask(s, [finding('EQUIPMENT_UNAVAILABLE', 'block', { session: 'B', slot: 'B4' })]), 'validator');
+    assert.deepEqual(labelsOf(q), [PUT_BACK, UNMANAGED]);
+  });
+
+  test('an adopted 90-second rest on a compound under [120, 180]: "Keep my change" first; its id comes from the diff item, not from the finding\'s scope', () => {
+    const s = scenario({ changes: (plan) => ({ B: currentOf(plan, 'B', LATER, (c) => { exOf(c, T.RDL).restSeconds = 90; }) }) });
+    const f = finding('REST_OUTSIDE_RANGE', 'decision', { session: 'B', slot: 'B2' }, { restSeconds: 90, range: [120, 180] });
+    const q = only(ask(s, [f]), 'validator');
+    assert.deepEqual(labelsOf(q), [KEEP, PUT_BACK]);
+    const C = currentOf(s.plan, 'B', LATER, (c) => { exOf(c, T.RDL).restSeconds = 90; });
+    assert.notEqual(q.id, designQuestionId({ kind: 'validator', routineId: 'routine-B', itemKeys: [findingKey(f)], current: C }), 'the finding-key rule is for values no diff item raised');
+  });
+});
+
+describe('the last managed exercise of a session (2.3.10; 7 item 21; DESIGN.md 8.11)', () => {
+  /** Session C reduced to Bench alone, which the user swapped in the app for Chest Press (Machine), slot C1. */
+  const lonely = () => scenario({
+    edit: (spec) => { spec.sessions[2].slots = spec.sessions[2].slots.slice(0, 1); },
+    changes: (plan) => ({ C: currentOf(plan, 'C', LATER, (c) => { c.exercises[0] = { templateId: T.CHEST_PRESS, trackKey: null, supersetId: null, restSeconds: 120, note: null, sets: [0, 1, 2].map(() => nset('normal', 50, null, [10, 12])) }; }) }),
+  });
+
+  test('the swap-in is session C\'s only managed exercise (slot C1)', () => {
+    const s = lonely();
+    const managed = s.candidate.prescription.sessions.find((x) => x.key === 'C').slots.filter((x) => x.managed);
+    assert.deepEqual(managed.map((x) => x.key), ['C1']);
+  });
+
+  test('another block: "Not now" replaces "Keep mine unmanaged"', () => {
+    const q = only(ask(lonely(), [finding('EQUIPMENT_UNAVAILABLE', 'block', { session: 'C', slot: 'C1' })]), 'validator');
+    assert.deepEqual(labelsOf(q), [PUT_BACK, NOT_NOW]);
+    assertAskable(q);
+  });
+
+  test('a safety failure: "Not now" replaces "Drop it"', () => {
+    const q = only(ask(lonely(), [finding('INJURY_EXCLUDED', 'block', { session: 'C', slot: 'C1' }, { reason: 'injury_pattern' })]), 'validator');
+    assert.deepEqual(labelsOf(q), [PUT_BACK, NOT_NOW]);
+  });
+
+  test('an injury check on the session\'s only managed exercise, a custom template swapped in for Bench: "Doesn\'t bother it", "Put plan\'s back" (Bench stood there), then "Not now" instead of "Drop it"', () => {
+    const s = scenario({
+      edit: (spec) => { spec.sessions[2].slots = spec.sessions[2].slots.slice(0, 1); },
+      changes: (plan) => ({ C: currentOf(plan, 'C', LATER, (c) => { c.exercises[0] = { templateId: CUSTOM_TEMPLATE, trackKey: null, supersetId: null, restSeconds: 120, note: null, sets: [0, 1, 2].map(() => nset('normal', 40, null, [10, 12])) }; }) }),
+      candidateEdit: (c) => { c.profile.injuries = structuredClone(KNEE_AND_BACK); },
+    });
+    const managed = s.candidate.prescription.sessions.find((x) => x.key === 'C').slots.filter((x) => x.managed);
+    assert.deepEqual(managed.map((x) => [x.key, x.entryId]), [['C1', null]], 'the premise: the swap-in, outside the database, is session C\'s only managed exercise');
+    const q = only(ask(s, [finding('INJURY_NOT_CLEARED', 'block', { session: 'C', slot: 'C1' }, { regions: ['knee', 'lower_back'] })]), 'injury-check');
+    assert.deepEqual(labelsOf(q), [CLEARS, PUT_BACK, NOT_NOW]);
+    assert.equal(recommendedLabel(q), CLEARS);
+    assertAskable(q);
+  });
+});
+
+describe('injury-check: one question per exercise outside the database, naming every region it is not cleared for (2.3.10; DESIGN.md 8.11)', () => {
+  const notCleared = (slot, regions) => finding('INJURY_NOT_CLEARED', 'block', { session: 'B', slot }, { regions });
+  const injured = (c) => { c.profile.injuries = structuredClone(KNEE_AND_BACK); };
+
+  test('a custom template swapped in for RDL with knee and lower-back injuries reported: one injury-check naming both, "Doesn\'t bother it" first, "Put plan\'s back" (a plan exercise stood there), "Drop it"', () => {
+    const s = scenario({ changes: rdlSwappedFor(CUSTOM_TEMPLATE), candidateEdit: injured });
+    const slot = s.candidate.prescription.sessions.find((x) => x.key === 'B').slots.find((x) => x.templateId === CUSTOM_TEMPLATE);
+    assert.deepEqual([slot.key, slot.entryId], ['B4', null], 'a slot outside the database');
+    const questions = ask(s, [notCleared('B4', ['lower_back', 'knee'])]);
+    assert.deepEqual(kindsOf(questions), ['injury-check'], 'an injury check, never a validator question for the same finding');
+    const [q] = questions;
+    assert.equal(q.header, 'Injury');
+    assert.deepEqual(labelsOf(q), [CLEARS, PUT_BACK, DROP]);
+    assert.equal(recommendedLabel(q), CLEARS);
+    assert.deepEqual([q.session, q.routineId], ['B', 'routine-B']);
+    assertAskable(q);
+  });
+
+  test('its id is 2.3.10\'s over the one item key INJURY_CHECK:{"regions":["knee","lower_back"],"slot":"B4"}', () => {
+    const s = scenario({ changes: rdlSwappedFor(CUSTOM_TEMPLATE), candidateEdit: injured });
+    const [q] = ask(s, [notCleared('B4', ['lower_back', 'knee'])]);
+    const C = rdlSwappedFor(CUSTOM_TEMPLATE)(s.plan).B;
+    assert.equal(q.id, designQuestionId({ kind: 'injury-check', routineId: 'routine-B', itemKeys: ['INJURY_CHECK:{"regions":["knee","lower_back"],"slot":"B4"}'], current: C }));
+  });
+
+  test('an exercise added in the app outside the database: "Doesn\'t bother it" and "Drop it", no "Put plan\'s back" (no plan exercise stood there)', () => {
+    const s = scenario({
+      changes: (plan) => ({ B: currentOf(plan, 'B', LATER, (c) => { c.exercises.push({ templateId: CUSTOM_TEMPLATE, trackKey: null, supersetId: null, restSeconds: 60, note: null, sets: [0, 1, 2].map(() => nset('normal', 20, null, [10, 12])) }); }) }),
+      candidateEdit: injured,
+    });
+    const q = only(ask(s, [notCleared('B4', ['knee', 'lower_back'])]), 'injury-check');
+    assert.deepEqual(labelsOf(q), [CLEARS, DROP]);
+  });
+
+  test('two exercises outside the database in one routine: two injury checks with different ids', () => {
+    const s = scenario({
+      changes: (plan) => ({
+        B: currentOf(plan, 'B', LATER, (c) => {
+          c.exercises[2] = { templateId: CUSTOM_TEMPLATE, trackKey: null, supersetId: null, restSeconds: 60, note: null, sets: [0, 1, 2].map(() => nset('normal', 30, null, [10, 12])) };
+          c.exercises.push({ templateId: CUSTOM_TEMPLATE_2, trackKey: null, supersetId: null, restSeconds: 60, note: null, sets: [0, 1, 2].map(() => nset('normal', 40, null, [10, 12])) });
+        }),
+      }),
+      candidateEdit: injured,
+    });
+    const keys = s.candidate.prescription.sessions.find((x) => x.key === 'B').slots.filter((x) => x.entryId === null).map((x) => x.key).sort();
+    assert.equal(keys.length, 2, 'two slots outside the database');
+    const questions = ask(s, keys.map((k) => notCleared(k, ['knee', 'lower_back'])));
+    assert.deepEqual(kindsOf(questions), ['injury-check', 'injury-check']);
+    assert.notEqual(questions[0].id, questions[1].id);
+  });
+
+  test('the same slot failing an injury check and another block gets both questions: the injury check and one validator question', () => {
+    const s = scenario({ changes: rdlSwappedFor(CUSTOM_TEMPLATE), candidateEdit: injured });
+    const questions = ask(s, [notCleared('B4', ['knee', 'lower_back']), finding('EXERCISE_EXCLUDED', 'block', { session: 'B', slot: 'B4' }, { reason: 'must_exclude' })]);
+    assert.deepEqual(kindsOf(questions).sort(), ['injury-check', 'validator']);
+    assert.deepEqual(codesOf(questions.find((q) => q.kind === 'validator')), ['EXERCISE_EXCLUDED']);
+  });
+});
+
+describe('SUPERSET_DECLINED: which decline the pair is kept against (2.3.10; progression design 2.16 step 3, edge case 78; DESIGN.md 8.1 changes 107 and 113)', () => {
+  /** RDL and Lying Leg Curl, a pair the user formed in the app in an earlier run (supersetSource user, B and C agree). */
+  function userPair(spec) {
+    const b = spec.sessions[1];
+    b.slots[2] = { ...b.slots[2], ss: 0, ssSource: 'user' };
+    b.slots[3] = { ...b.slots[3], ss: 0, ssSource: 'user' };
+  }
+  const declinedB = finding('SUPERSET_DECLINED', 'decision', { session: 'B', slots: ['B2', 'B3'] });
+
+  function checkinDeclined() {
+    return scenario({ edit: userPair, headProfile: { supersets: 'if_needed' }, candidateEdit: (c) => { c.profile.supersets = 'no'; } });
+  }
+
+  function earlierDecline() {
+    return scenario({
+      headProfile: { supersets: 'no' },
+      changes: (plan) => ({ B: currentOf(plan, 'B', LATER, (c) => { exOf(c, T.RDL).supersetId = 0; exOf(c, T.LEG_CURL).supersetId = 0; }) }),
+      candidateEdit: (c) => { c.profile.supersets = 'no'; },
+    });
+  }
+
+  test('this run\'s check-in set supersets to "no" against the user\'s earlier pair: "Put plan\'s back" first (the user\'s newer answer)', () => {
+    const s = checkinDeclined();
+    const q = only(ask(s, [declinedB]), 'validator');
+    assert.deepEqual(labelsOf(q), [PUT_BACK, KEEP]);
+    assert.equal(q.id, designQuestionId({ kind: 'validator', routineId: 'routine-B', itemKeys: [findingKey(declinedB)], current: unchangedC(s.plan, 'B') }));
+  });
+
+  test('a pair formed in the app under a "no" of an earlier run: "Keep my change" first', () => {
+    const q = only(ask(earlierDecline(), [declinedB]), 'validator');
+    assert.deepEqual(labelsOf(q), [KEEP, PUT_BACK]);
+  });
+
+  test('"Put plan\'s back" on the pair priced as reshaping the session (edge case 79: the split costs the time the pair saved): the question and that option say so, and "Put plan\'s back" stays first', () => {
+    const q = only(ask(checkinDeclined(), [declinedB], { price: RESHAPED }), 'validator');
+    assert.deepEqual(labelsOf(q), [PUT_BACK, KEEP]);
+    assert.match(q.text, /reshape/i);
+    assert.match(optionOf(q, PUT_BACK).description, /reshape/i);
+    assert.doesNotMatch(optionOf(q, KEEP).description, /reshape/i);
+  });
+
+  test('the two "Keep my change" options say different things: keep the pair alone with supersets left at "no", or keep it and allow supersets', () => {
+    const keepNow = only(ask(checkinDeclined(), [declinedB]), 'validator').options.find((o) => o.label === KEEP);
+    const keepEarlier = only(ask(earlierDecline(), [declinedB]), 'validator').options.find((o) => o.label === KEEP);
+    assert.equal(typeof keepNow.description, 'string');
+    assert.equal(typeof keepEarlier.description, 'string');
+    assert.notEqual(keepNow.description, keepEarlier.description);
+  });
+});
+
+describe('validatorQuestions is pure', () => {
+  test('it reads no clock, leaves its inputs unchanged and gives the same questions twice', () => {
+    const s = scenario({ edit: userRests });
+    const findings = deepFreeze([
+      finding('REST_OUTSIDE_RANGE', 'decision', { session: 'B', slot: 'B1' }),
+      finding('REST_OUTSIDE_RANGE', 'decision', { session: 'B', slot: 'B2' }),
+    ]);
+    deepFreeze(s);
+    const first = withNoClock(() => validatorQuestions(s.candidate, s.report, s.rebased, findings, {}));
+    assert.deepEqual(withNoClock(() => validatorQuestions(s.candidate, s.report, s.rebased, findings, {})), first);
+  });
+});

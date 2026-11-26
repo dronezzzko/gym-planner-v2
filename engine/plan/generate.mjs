@@ -3,10 +3,10 @@ import { canonicalJson, contentHash } from '../util/canonical.mjs';
 import { indexTaxonomy, normType, repClassOf } from '../db/load.mjs';
 import { budgetSec, sessionSec, workSec } from './time.mjs';
 import { countWeek, fullBodyCheck } from './volume.mjs';
-import { analysePool, compareKeys, deriveProfileFlags, groupHolds, isMedical, plannedMuscleIds, stressAt } from './select.mjs';
+import { analysePool, compareKeys, deriveProfileFlags, groupHolds, isMedical, plannedMuscleIds, slotTemplateId, stressAt } from './select.mjs';
 import { allows, buildStructure, chooseSplit, finding, prescribeSlot } from './structure.mjs';
 import { allocate, countCaps, stateHalf } from './allocate.mjs';
-import { competing, heavyPair, layoutSession, sharedJointStress, snapOn, timeParams, timedOf } from './layout.mjs';
+import { competing, heavyPair, layoutSession, rampSets, rampsInOrder, sharedJointStress, snapOn, timeParams, timedOf } from './layout.mjs';
 import { buildOptions } from './options.mjs';
 
 /**
@@ -24,7 +24,9 @@ const LEVELS = new Set(['beginner', 'intermediate', 'advanced']);
 const GOALS = new Set(['lean', 'strength', 'mass']);
 const SUPERSET_PREFS = new Set(['no', 'if_needed', 'preferred']);
 const CARDIO_LOWER = new Set(['quads', 'hamstrings', 'glutes', 'calves']);
-const REST_CLASS = { strengthMain: 'heavyStrength', compound: 'compound', isolation: 'isolation', small: 'isolation', trunk: 'isolation' };
+const ISOLATION_REST_KINDS = new Set(['isolation', 'trunk', 'carry']);
+// DESIGN.md C5: accepting CAP_TOO_SHORT relaxes nothing; only an accepted CAP_OVERRIDE's value raises the cap.
+const NEVER_ACCEPTED = new Set(['CAP_TOO_SHORT']);
 const SEVERITY_RANK = { block: 0, decision: 1, tradeoff: 2, info: 3 };
 const SCOPE_ORDER = ['session', 'slot', 'slots', 'pair', 'muscle', 'group', 'anchor', 'check', 'entryId'];
 const FIXED_BEFORE_ALLOCATION = new Set([
@@ -123,8 +125,9 @@ export function buildGeneratorInput(x) {
  * @param {object} taxonomy
  * @returns {object} BaselinePlan
  * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID (a NaN or too short cap, days outside 1 to 7, an
- *   unknown muscle, item or region, a missing rules key, a pin outside the pool); CUSTOM_SESSIONS_EXCEED_DAYS;
- *   GENERATOR_SELF_CHECK when the shared checks disagree with the generator's own output (a bug)
+ *   unknown muscle, item or region, a missing rules key, a pin or a forced pair outside the pool);
+ *   CUSTOM_SESSIONS_EXCEED_DAYS; GENERATOR_SELF_CHECK when the shared checks disagree with the generator's own output
+ *   (a bug)
  */
 export function generatePlan(input, db, rules, taxonomy) {
   const { plan, G } = generateCore(input, db, rules, taxonomy);
@@ -226,6 +229,7 @@ function planOf(G, input, split, base, count, st, structural) {
  * @returns {{metrics: object, sessions: {key: string, estimatedSec: number}[], findings: object[], validation:
  *   {passed: boolean, blocking: string[]}}}
  * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID for an exercise naming an entry the database lacks
+ *   and for an input the generator refuses (a forced pair outside the pool)
  */
 export function evaluatePlan(input, plan, db, rules, taxonomy) {
   const G = normalize(input, db, rules, taxonomy);
@@ -252,8 +256,12 @@ export function evaluatePlan(input, plan, db, rules, taxonomy) {
  * or unpair one. A pair is laid out as generator.md 2.10 lays out the generator's: adjacent at the earlier member's
  * position, the member with fewer sets first (ties: the earlier one) with rest 0, the other with the round rest of 2.8
  * from the members' straight-set rests. Every pair that splits (unpair, a moved member, a member paired anew) gives
- * each member the plan's straight-set rest by the split rule (DESIGN.md 6c). Keys never change; the edited plan is
- * re-evaluated (times, metrics, findings, status). An entry outside the pool is refused with its safety reason.
+ * each member the plan's straight-set rest by the split rule (DESIGN.md 6c). A swapped-in exercise keeps a locked
+ * slot's lock only within the lock's lift family; otherwise the slot becomes an unlocked anchor (DESIGN.md 4.11). In
+ * every session a swap, move, pair or unpair changes, the ramp sets are placed again by generator.md 2.10 step 3 on
+ * the edited session order (DESIGN.md 8.5); a set change leaves them. Keys never change; the edited plan is
+ * re-evaluated (times, metrics, findings, status; a session over its budget is `CAP_TOO_SHORT`, so the status is
+ * `infeasible`). An entry outside the pool is refused with its safety reason.
  * @param {object} plan BaselinePlan (not changed)
  * @param {{schema?: string, edits: object[]}} edits
  * @param {{input?: object, profile: object, db: object, rules: Rules, taxonomy: object, resolution?: object, asOf?:
@@ -268,8 +276,13 @@ export function applyEdits(plan, edits, ctx) {
   const out = structuredClone(plan);
   const ops = listOf(edits?.edits);
   if (!Array.isArray(edits?.edits)) fail('INPUT_INVALID', 'The edits document needs its list of edits.', { field: 'edits' });
-  for (const op of ops) applyOne(G, out, op);
+  const changed = new Set();
+  for (const op of ops) {
+    const session = applyOne(G, out, op);
+    if (session !== null) changed.add(session);
+  }
   for (const s of out.sessions) renumberGroups(s);
+  for (const s of changed) placeRamps(G, s);
   const report = evaluatePlan(input, out, ctx.db, ctx.rules, ctx.taxonomy);
   out.sessions.forEach((s, i) => {
     s.estimatedSec = report.sessions[i].estimatedSec;
@@ -283,6 +296,11 @@ export function applyEdits(plan, edits, ctx) {
   return out;
 }
 
+/**
+ * One route-2 edit, in place.
+ * @returns {object | null} the session whose order, pairs or exercises it changed; null when it changed none of them
+ *   (a set change, an unpair of a straight-set exercise, a move of one to its own place)
+ */
 function applyOne(G, plan, op) {
   const locate = (key) => {
     for (const s of plan.sessions) {
@@ -303,8 +321,6 @@ function applyOne(G, plan, op) {
     const lock = x.slot?.lock && G.db.entries.get(x.entryId)?.liftFamily && entry.liftFamily === G.db.entries.get(x.entryId).liftFamily ? { kind: x.slot.lock, entryId: entry.id, family: entry.liftFamily } : null;
     const rx = prescribeSlot(G, entry, { lock });
     const sets = Math.min(x.workingSets, G.setsMax);
-    const loaded = new Set(['weight_reps', 'bodyweight_weighted']).has(normType(entry.hevy?.type, G.ix));
-    const warm = loaded ? listOf(x.sets).filter((s) => s.type === 'warmup') : [];
     const mod = G.pool.mods.get(entry.id);
     const range = (r) => (r ? { start: r[0], end: r[1] } : null);
     Object.assign(x, {
@@ -314,7 +330,7 @@ function applyOne(G, plan, op) {
       role: entry.role === 'main' ? 'main' : 'accessory',
       scheme: rx.scheme,
       workingSets: sets,
-      warmupSets: warm.length,
+      warmupSets: 0,
       repRange: range(rx.repRange),
       rir: rx.rir ? { min: rx.rir[0], max: rx.rir[1] } : null,
       backoff: rx.backoff ? { repRange: range(rx.backoff.repRange), rir: { min: rx.backoff.rir[0], max: rx.backoff.rir[1] } } : null,
@@ -328,8 +344,12 @@ function applyOne(G, plan, op) {
       alternatives: listOf(x.alternatives).filter((id) => id !== entry.id),
       because: 'edited',
     });
-    x.sets = [...warm, ...workingSetsFor(x, sets)];
-    return;
+    if (lock === null && x.slot?.lock !== undefined) {
+      x.slot = { ...x.slot };
+      delete x.slot.lock;
+    }
+    x.sets = workingSetsFor(x, sets);
+    return session;
   }
   if (op?.op === 'sets') {
     const { x } = locate(op.slot);
@@ -337,20 +357,22 @@ function applyOne(G, plan, op) {
     const warm = listOf(x.sets).filter((s) => s.type === 'warmup');
     x.workingSets = op.sets;
     x.sets = [...warm, ...workingSetsFor(x, op.sets)];
-    return;
+    return null;
   }
   if (op?.op === 'move') {
     const { session, index, x } = locate(op.slot);
     if (!Number.isInteger(op.toIndex) || op.toIndex < 0 || op.toIndex >= session.exercises.length) fail('INPUT_INVALID', `The move of ${op.slot} names the position ${JSON.stringify(op.toIndex)}, outside its session.`, { slot: op.slot });
+    if (index === op.toIndex && x.supersetGroup === null) return null;
     if (x.supersetGroup !== null) unpairGroup(G, session, x.supersetGroup);
     session.exercises.splice(index, 1);
     session.exercises.splice(op.toIndex, 0, x);
-    return;
+    return session;
   }
   if (op?.op === 'unpair') {
     const { session, x } = locate(op.slot);
-    if (x.supersetGroup !== null) unpairGroup(G, session, x.supersetGroup);
-    return;
+    if (x.supersetGroup === null) return null;
+    unpairGroup(G, session, x.supersetGroup);
+    return session;
   }
   if (op?.op === 'pair') {
     const keys = listOf(op.slots);
@@ -377,16 +399,45 @@ function applyOne(G, plan, op) {
     last.supersetGroup = fresh;
     first.restSeconds = 0;
     last.restSeconds = roundRest;
-    return;
+    return session;
   }
-  fail('INPUT_INVALID', `The edit operation ${JSON.stringify(op?.op)} is not one of swap, sets, move, pair or unpair.`, { op: op?.op ?? null });
+  return fail('INPUT_INVALID', `The edit operation ${JSON.stringify(op?.op)} is not one of swap, sets, move, pair or unpair.`, { op: op?.op ?? null });
+}
+
+/**
+ * The ramp sets of an edited session (generator.md 2.10 step 3, DESIGN.md 8.5) on its session order, which the edit
+ * set: the first compound of each region takes the ramp its prescription calls for, every other exercise none.
+ * @param {object} G
+ * @param {object} session
+ */
+function placeRamps(G, session) {
+  const ramps = rampsInOrder(G, session.exercises.map((x) => ({ entry: G.db.entries.get(x.entryId), strengthMain: strengthMainOf(G, x) })));
+  session.exercises.forEach((x, i) => {
+    const working = Array.isArray(x.sets) ? x.sets.filter((s) => s?.type !== 'warmup') : workingSetsFor(x, Number.isInteger(x.workingSets) ? x.workingSets : 0);
+    x.warmupSets = ramps[i].length;
+    x.sets = [...rampSets(ramps[i]), ...working];
+  });
+}
+
+/**
+ * Whether a baseline exercise is of the `strengthMain` category (generator.md 2.7), read from what the plan file holds
+ * as C16 reads a rest class: a strength main or heavy focus lock, a `top_backoff` track, or `linear` at R =
+ * `rx.linear.repsStrength`.
+ * @param {object} G
+ * @param {object} x
+ * @returns {boolean}
+ */
+function strengthMainOf(G, x) {
+  if (x.slot?.lock === 'strengthMain' || x.slot?.lock === 'perfHeavy') return true;
+  if (x.scheme === 'top_backoff') return true;
+  const reps = G.R.get('rx.linear').repsStrength;
+  return x.scheme === 'linear' && x.repRange?.start === reps && x.repRange?.end === reps;
 }
 
 /**
  * Splits a pair by the split rule (DESIGN.md 6c): a member's rest served the pair (0 s for the first, the round rest
  * for the last), so each member takes the plan's straight-set rest, that rest snapped into its rest class's
- * `rest.ranges` on Hevy's grid (generator.md 2.7: `strengthMain` in `heavyStrength`, `compound` in `compound`, every
- * other category and every carry in `isolation`), so a split never raises C16's range question.
+ * `rest.ranges` on Hevy's grid (`restClassOf`, C16's rule), so a split never raises C16's range question.
  * @param {object} G
  * @param {object} session
  * @param {number} group
@@ -400,12 +451,28 @@ function unpairGroup(G, session, group) {
   }
 }
 
+/**
+ * The rest class of a straight-set exercise by C16's one rule, read from what the plan file holds (DESIGN.md section
+ * 9 C16, generator.md 2.7): `heavyStrength` for `top_backoff` and for `linear` at `[R, R]` with R =
+ * `rx.linear.repsStrength`; `isolation` for a carry or duration and for a pattern of kind isolation, trunk or carry;
+ * `compound` otherwise, a strength main lift on a `double` track included, since the plan file records no lock.
+ * @param {object} G
+ * @param {object} x a baseline exercise
+ * @param {object} entry its database entry
+ * @returns {'heavyStrength' | 'compound' | 'isolation'}
+ */
+function restClassOf(G, x, entry) {
+  const reps = x.repRange;
+  const strengthReps = G.R.get('rx.linear').repsStrength;
+  if (x.scheme === 'top_backoff' || (x.scheme === 'linear' && reps?.start === reps?.end && reps?.start === strengthReps)) return 'heavyStrength';
+  if (x.scheme === 'carry' || x.scheme === 'duration') return 'isolation';
+  return ISOLATION_REST_KINDS.has(G.ix.patterns.get(entry?.movementPattern)?.kind) ? 'isolation' : 'compound';
+}
+
 function straightSetRest(G, x) {
-  const entry = G.db.entries.get(x.entryId);
-  const lock = typeof x.slot?.lock === 'string' ? { kind: x.slot.lock, entryId: entry.id, family: entry.liftFamily ?? null } : null;
-  const category = prescribeSlot(G, entry, { lock }).category;
-  const range = G.R.get('rest.ranges')[x.scheme === 'carry' ? 'isolation' : REST_CLASS[category]];
-  if (!Array.isArray(range)) fail('RULES_INVALID', `The rules file's rest.ranges has no range for the ${category} rest class.`, { key: 'rest.ranges' });
+  const cls = restClassOf(G, x, G.db.entries.get(x.entryId));
+  const range = G.R.get('rest.ranges')[cls];
+  if (!Array.isArray(range)) fail('RULES_INVALID', `The rules file's rest.ranges has no range for the ${cls} rest class.`, { key: 'rest.ranges' });
   const [lo, hi] = range;
   const clamped = Math.min(Math.max(x.restSeconds, lo), hi);
   const inside = G.P.grid.filter((v) => v >= lo && v <= hi);
@@ -477,7 +544,7 @@ function normalize(input, db, R, taxonomy) {
 
   const accepted = listOf(profile.acceptedDecisions);
   const isAccepted = (code, scope) => accepted.some((d) => d?.code === code && canonicalJson(d.scope ?? {}) === canonicalJson(scope));
-  const override = accepted.find((d) => d?.code === 'CAP_OVERRIDE' && canonicalJson(d.scope ?? {}) === canonicalJson({}) && Number.isFinite(d.value));
+  const override = accepted.find((d) => d?.code === 'CAP_OVERRIDE' && canonicalJson(d.scope ?? {}) === canonicalJson({}) && Number.isFinite(d.value) && d.value > 0);
   const capMin = override ? override.value : profile.sessionCapMin;
   const budget = budgetSec(capMin, R);
   if (!(budget > 0)) fail('INPUT_INVALID', `A session cap of ${capMin} minutes leaves no time once the margin is kept.`, { field: 'sessionCapMin' });
@@ -533,7 +600,8 @@ function normalize(input, db, R, taxonomy) {
   const forbid = listOf(profile.overrides?.forbidPair).filter((p) => Array.isArray(p) && p.length === 2);
   G.forbidden = (a, b) => forbid.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
   G.snap = (sec) => snapOn(sec, P);
-  G.templateOf = (entry) => G.resolutionEntries[entry.id]?.templateId ?? entry.hevy?.templateId ?? null;
+  G.templateOf = (entry) => slotTemplateId(entry, pool, G.resolutionEntries);
+  refuseForcedOutsidePool(G);
 
   const preference = R.get('generator.musclePreference');
   const planned = plannedMuscleIds(profile, ix);
@@ -564,6 +632,23 @@ function normalize(input, db, R, taxonomy) {
   bandsOf(G);
   G.profileFindings = profileFindings(G);
   return G;
+}
+
+/**
+ * generator.md 2.14 route 1: a forced pair that names an entry outside the pool is refused with its safety reason, as
+ * a pin is (2.4), so no override re-admits an entry the pool removed. Members are checked in code-unit order, so the
+ * refusal does not depend on the order of the overrides.
+ * @param {object} G
+ * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID `{entryId, pair, reason}`
+ */
+function refuseForcedOutsidePool(G) {
+  for (const id of [...new Set(G.forcedPairs.flat())].sort(cmp)) {
+    if (G.pool.byId.has(id)) continue;
+    const reason = G.removedById.get(id) ?? 'not_in_database';
+    const pair = G.forcedPairs.filter((p) => p.includes(id)).map((p) => [...p]).sort((p, q) => cmp(p[0], q[0]) || cmp(p[1], q[1]))[0];
+    const why = reason === 'not_in_database' ? `${JSON.stringify(id)} is not in the exercise database` : `the candidate pool removed ${id} (${reason}), and nothing may re-admit it`;
+    fail('INPUT_INVALID', `The forced pair of ${pair[0]} and ${pair[1]} is refused: ${why}.`, { entryId: id, pair, reason });
+  }
 }
 
 function checkProfile(p, ix, R) {
@@ -815,7 +900,7 @@ function deriveFindings(G, c) {
   }
 
   out.push(...planChecks(G, sessions));
-  for (const f of out) f.accepted = f.severity === 'decision' && G.isAccepted(f.code, f.scope);
+  for (const f of out) f.accepted = f.severity === 'decision' && !NEVER_ACCEPTED.has(f.code) && G.isAccepted(f.code, f.scope);
   return dedupe(out).sort(compareFindings);
 }
 
@@ -853,7 +938,9 @@ function evaluateStructure(G, c) {
   const smallest = Number.isInteger(plan?.exerciseCount?.smallestCount) ? plan.exerciseCount.smallestCount : null;
   const N = G.agreedCount;
   const perSession = isObject(plan?.exerciseCount?.perSession) ? plan.exerciseCount.perSession : {};
-  if (N !== null && smallest !== null && N < smallest) {
+  const structural = structuralCount(sessions, smallest);
+  const tooSmall = N !== null && smallest !== null && N < smallest && N < structural;
+  if (tooSmall) {
     const params = { requested: N, smallestCount: smallest };
     if (G.fullBody) params.minimumForPatterns = G.R.get('fullBody.minExercises');
     out.push(finding('COUNT_TOO_SMALL', 'decision', {}, params));
@@ -863,20 +950,33 @@ function evaluateStructure(G, c) {
     const n = s.exercises.length;
     const agreed = Number.isInteger(perSession[s.key]) ? perSession[s.key] : null;
     if (N !== null) {
-      const target = smallest !== null && N < smallest && !G.keepCount ? smallest : N;
+      const target = tooSmall && !G.keepCount ? smallest : N;
       if (n < target) out.push(finding('COUNT_REDUCED', 'decision', { session: s.key }, { count: n, agreed: target }));
-      else if (n > target && !(G.keepCount && agreed === n)) {
-        const pinned = s.exercises.some((x) => listOf(G.profile.preferences?.mustInclude).includes(x.entryId));
-        out.push(finding(pinned ? 'MUST_INCLUDE_OVER_COUNT' : 'COUNT_REDUCED', 'decision', { session: s.key }, { count: n, agreed: target }));
-      }
+      else if (n > N && N >= structural) out.push(finding('MUST_INCLUDE_OVER_COUNT', 'decision', { session: s.key }, { count: n, agreed: N }));
+      else if (n > target && !(G.keepCount && agreed === n)) out.push(finding('COUNT_REDUCED', 'decision', { session: s.key }, { count: n, agreed: target }));
     } else {
       if (agreed !== null && n < agreed) out.push(finding('COUNT_REDUCED', 'decision', { session: s.key }, { count: n, agreed }));
       if (n > Math.max(autoMax, smallest ?? 0)) out.push(finding('COUNT_REDUCED', 'decision', { session: s.key }, { count: n, agreed: Math.max(autoMax, smallest ?? 0) }));
     }
-    if (s.estimatedSec > G.budgetSec) out.push(finding('CAP_TOO_SHORT', 'decision', { session: s.key }, { estimatedSec: s.estimatedSec, budgetSec: G.budgetSec }));
+    if (s.estimatedSec > G.budgetSec) out.push(finding('CAP_TOO_SHORT', 'decision', { session: s.key }, { estimatedSec: s.estimatedSec, budgetSec: G.budgetSec, capMin: G.capMin }));
   }
   if (N === null && smallest !== null && smallest > autoMax) out.push(finding('AUTO_COUNT_RAISED', 'info', {}, { autoMax, smallestCount: smallest }));
   return out;
+}
+
+/**
+ * C6's structural number (DESIGN.md section 9, generator.md 2.6): the largest number of exercises with slot type
+ * anchor or rotation in a session. An agreed count at least this large leaves only extra must-include slots above it
+ * (`MUST_INCLUDE_OVER_COUNT`, also under a kept N), as allocation reads the final slots at build; below it the count
+ * is too small. A plan whose exercises carry no slot types gives the smallest count.
+ * @param {object[]} sessions
+ * @param {number | null} smallest
+ * @returns {number}
+ */
+function structuralCount(sessions, smallest) {
+  const typed = sessions.some((s) => s.exercises.some((x) => typeof x.slot?.type === 'string'));
+  if (!typed) return smallest ?? 0;
+  return Math.max(0, ...sessions.map((s) => s.exercises.filter((x) => x.slot?.type === 'anchor' || x.slot?.type === 'rotation').length));
 }
 
 function planChecks(G, sessions) {
@@ -978,7 +1078,7 @@ function selfCheck(G, plan) {
 }
 
 function statusOf(findings) {
-  if (findings.some((f) => f.code === 'CAP_TOO_SHORT' && !f.accepted)) return 'infeasible';
+  if (findings.some((f) => f.code === 'CAP_TOO_SHORT')) return 'infeasible';
   if (findings.some((f) => f.severity === 'block' || (f.severity === 'decision' && !f.accepted))) return 'needsDecision';
   return 'ok';
 }

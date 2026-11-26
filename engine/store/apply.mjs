@@ -6,6 +6,8 @@ import { normType, resolveEntries } from '../catalog/resolve.mjs';
 import { loadDatabase, loadTaxonomy } from '../db/load.mjs';
 import { tokenInputOf, verifyRun } from '../guard/token.mjs';
 import { stampMatches, validatePlan } from '../plan/validate.mjs';
+import { ALWAYS_SHOWN } from '../progress/proposals.mjs';
+import { refitPlan } from '../progress/recalculate.mjs';
 import { canonRoutine, writeDiffs } from '../sync/canonical.mjs';
 import { canonicalJson, contentHash } from '../util/canonical.mjs';
 import { EngineError, fail } from '../util/errors.mjs';
@@ -41,12 +43,13 @@ import {
   diffPrescriptions,
   planDirOf,
   planFileLabel,
+  pointerOf,
   prescriptionOf,
   readHeadOrNull,
   runDirOf,
   uncoveredPaths,
 } from './versions.mjs';
-import { isTemplatePlaceholder, requestDigest, requestPath } from './writeplan.mjs';
+import { CUSTOM_TEMPLATE_PREFIX, isTemplatePlaceholder, requestDigest, requestPath } from './writeplan.mjs';
 
 /**
  * The only apply path (DESIGN.md 4.14, 5.2 `apply`, 7.5; [SYN 2.6, 2.7]): a dry run by default; with `confirm`, the
@@ -97,10 +100,17 @@ const REFUSALS = new Set([
 const UNSURE = new Set(['HEVY_SERVER_ERROR', 'HEVY_UNREACHABLE']);
 const ROUTINE_KINDS = new Set(['create', 'content', 'label', 'unretire', 'reuse', 'retire']);
 const SESSION_WRITES = new Set(['create', 'content', 'label', 'unretire', 'reuse']);
-const DECISION_ITEM_KINDS = new Set(['LOAD_UP', 'REPS_UP', 'REBASED', 'LOAD_DOWN', 'LINEAR_RESET', 'TOP_SET_AUTOREG', 'CALIBRATED', 'RULES_UPDATE', 'CEILING_CLEARED']);
+const UNWRITTEN = new Set(['changed-during-run', 'failed']);
+// The changelog kinds of a progression decision's rx change ([PRO 2.16] step 6; recalculate.mjs itemsForDecision).
+const DECISION_ITEM_KINDS = new Set(['LOAD_UP', 'REPS_UP', 'REBASED', 'LOAD_DOWN', 'LINEAR_RESET', 'TOP_SET_AUTOREG', 'CALIBRATED', 'RULES_UPDATE']);
+const DECISION_CEILING_RULE = 'progression.ceiling';
+const RUN_REFIT_RULE = 'progression.refit';
+const TRACK_PROPOSAL_KINDS = new Set(['STALL', 'COARSE_STEP', 'PROGRESS_BEYOND', 'AT_MINIMUM_LOAD', 'SKIP']);
+const PLAN_SET_PROPOSALS = new Set(['VOLUME_UP', 'VOLUME_DOWN']);
 const PHRASEBOOK_FILE = 'phrasebook.json';
 const USER_CACHE = ['hevy', 'user.json'];
 const WRITEPLAN_SCHEMA = 'writeplan/1';
+const CREATED_TEMPLATE_RULE = 'apply.customTemplate';
 
 /**
  * Applies a previewed run (DESIGN.md 4.14). Without `confirm` it is a dry run: after the same checks a confirmed
@@ -115,10 +125,18 @@ const WRITEPLAN_SCHEMA = 'writeplan/1';
  * whose read-back failed is read back again on the resume, never re-classified. A 400, 403 or 404 ends that entry
  * with nothing written. A custom exercise is created only when the account has no custom template of that exact title;
  * one of the same type is used instead, and any other same-title template fails the entry, so nothing is bound to a
- * template of another type. When every entry is settled the staged version is committed with the new Hevy ids,
- * baselines and verification (`partial` when an entry was skipped or refused: a track only such routines prescribe
- * drops this run's decision, so its state is the one before it and its exposures stay open); otherwise the journal
- * stays open and the same command resumes it, even after the 24-hour limit, without writing anything twice.
+ * template of another type. The re-validation passes what the preview recorded (4.12): `userOwned` at recalc and
+ * rollback; the head's `pushed`, `written` and the routines held back (`held`) there and at a build that replaces a
+ * plan in place; a build's draft loads as `draft.loads`. When every entry is settled the staged version is committed
+ * ([SYN 2.7]) with the new Hevy ids (a consented custom exercise's slots and tracks take the id of the template created
+ * for it in place of `custom:<entryId>`), the read-back of each written routine as its baseline and the verification; a
+ * resolved routine that got no entry takes the state the preview acknowledged as its baseline with this run's
+ * generated lines; a held or skipped routine, and one whose entry ended `changed-during-run` or `failed`, keeps its
+ * `pushed` record. For those last ones the commit is `partial`: `withholdDecisions` lets their own tracks' decisions
+ * wait (the re-fit of each decision's `stateBefore`, its exposures open) and the result is validated with those
+ * sessions held and stamped when it passes. `runtime.sync.pendingWrites` lists the held and unwritten sessions.
+ * Otherwise the journal stays open and the same command resumes it, even after the 24-hour limit, without writing
+ * anything twice.
  * @param {ApplyContext} ctx
  * @returns {Promise<object>} dry run: `{dryRun: true, writePlan, wouldWrite, localCommit}`; confirmed: `{applied:
  *   true, version, verification, writes, retired, partial}`; discard: `{discarded}`
@@ -192,7 +210,8 @@ async function applyLocked(c) {
   if (preview.token === null || preview.token === undefined) tokenMismatch(c);
 
   const committed = journal !== null && head !== null && head.header.version === journal.toVersion;
-  if (journal !== null && !committed && (head?.header?.version ?? null) !== (journal.fromVersion ?? null)) {
+  const startedFrom = journal?.staged?.header?.parentHash ?? null;
+  if (journal !== null && !committed && ((head?.header?.version ?? null) !== (journal.fromVersion ?? null) || (head?.header?.contentHash ?? null) !== startedFrom)) {
     fail(
       'PLAN_HASH_MISMATCH',
       `${planFileLabel(c.planId, PLAN_FILE)} changed outside the planner while the apply of ${c.runId} was open, so ` +
@@ -218,14 +237,22 @@ async function applyLocked(c) {
   const stop = await executeEntries(c, jr, client, journal !== null);
   if (stop !== null) throw stop;
 
-  const next = committedPlan(c, jr, head);
+  const next = committedPlan(c, jr, head, preview, () => {
+    inputs ??= currentInputs(c, preview);
+    return inputs;
+  });
   saveTemplateLinks(c, jr);
+  if (next.header.contentHash !== jr.staged?.header?.contentHash) {
+    jr.committedHash = next.header.contentHash;
+    writeJournal(c.paths, c.planId, jr);
+  }
   commitPlan(c.paths, c.planId, next, { markdown: markdownContext(c, inputs ?? safeInputs(c, preview)), runId: c.runId });
   return appliedResult(jr, next);
 }
 
 function finishCommitted(c, journal, head) {
-  if (head.header.contentHash !== journal.staged?.header?.contentHash) {
+  const committed = [journal.staged?.header?.contentHash, journal.committedHash].filter((h) => typeof h === 'string');
+  if (!committed.includes(head.header.contentHash)) {
     fail('INTERNAL', `The plan's head is version ${head.header.version} but not the version the open apply staged; nothing was changed. This is a bug in the planner.`);
   }
   const dir = planDirOf(c.paths, c.planId);
@@ -238,8 +265,15 @@ function finishCommitted(c, journal, head) {
 // ---------------------------------------------------------------------------------------------------------------
 // Checks before the journal
 
-function recheck(c, preview, head, inputs) {
-  const staged = preview.staged;
+/**
+ * The validator context `apply` re-validates a staged plan with (DESIGN.md 4.12, 4.14): the current inputs, the
+ * preview's instant as `runAt`, and what the preview recorded in its run folder: `userOwned` (recalc and rollback);
+ * the head's `pushed`, the merge's `written` and the routines held back (`held`) at recalc, at rollback and at a build
+ * that replaces a plan in place; a build's week-one note instructions as the plan's `draft.loads`. `extraHeld` adds the
+ * sessions the commit leaves unwritten.
+ * @returns {{plan: object, vctx: object}} the plan to validate and its context
+ */
+function validationOf(c, preview, head, inputs, staged = preview.staged, extraHeld = []) {
   const mode = ['build', 'recalc', 'rollback'].includes(preview.validationMode) ? preview.validationMode : 'build';
   const vctx = {
     profile: staged.profile,
@@ -255,11 +289,23 @@ function recheck(c, preview, head, inputs) {
   if (inputs.links) vctx.links = inputs.links;
   if (preview.mode !== 'local-only' && isObject(inputs.account)) vctx.account = { isPro: inputs.account.isPro === true };
   if (Number.isInteger(preview.retiredCount)) vctx.retiredCount = preview.retiredCount;
-  if (mode !== 'build') {
+  const replace = mode === 'build' && head !== null && (preview.kind === 'replace' || preview.source === 'rebuild');
+  if (mode !== 'build' || replace) {
     vctx.pushed = head?.runtime?.pushed ?? {};
-    vctx.userOwned = isObject(preview.userOwned) ? preview.userOwned : {};
+    if (isObject(preview.written)) vctx.written = preview.written;
   }
+  if (mode !== 'build') vctx.userOwned = isObject(preview.userOwned) ? preview.userOwned : {};
+  const held = [...new Set([...(mode !== 'build' || replace ? stringList(preview.held) : []), ...extraHeld])].sort(compare);
+  if (held.length > 0) vctx.held = held;
   if (preview.refreshNotes === true) vctx.refreshNotes = true;
+  const loads = mode === 'build' ? listOf(preview.draftLoads).filter(isObject) : [];
+  const plan = loads.length > 0 ? { ...staged, draft: { loads } } : staged;
+  return { plan, vctx };
+}
+
+function recheck(c, preview, head, inputs) {
+  const staged = preview.staged;
+  const { plan, vctx } = validationOf(c, preview, head, inputs);
   if (!stampMatches(staged, vctx)) {
     fail(
       'VALIDATION_STAMP_MISSING',
@@ -269,7 +315,7 @@ function recheck(c, preview, head, inputs) {
       5,
     );
   }
-  const result = validatePlan(staged, vctx);
+  const result = validatePlan(plan, vctx);
   if (result.passed !== true) {
     fail('VALIDATION_FAILED', 'The plan no longer passes the validator against the current inputs, so nothing was written. Run the preview again.', {
       runId: c.runId,
@@ -325,10 +371,13 @@ function tokenMismatch(c) {
 // ---------------------------------------------------------------------------------------------------------------
 // Dry run and discard
 
+// On a resume, the entries `--confirm` may still send: not settled, and neither written nor answered by Hevy, whose
+// outcome a resume reads back instead (DESIGN.md 5.3, 7.5 steps 4 and 5).
 function dryRun(c, preview, journal) {
+  const mayBeSent = (e) => !FINAL_STATUSES.includes(e.status) && !WRITTEN_STATUSES.includes(e.status) && e.answered !== true;
   const requests = journal === null
     ? preview.requests
-    : journal.entries.filter((e) => !FINAL_STATUSES.includes(e.status)).map((e) => ({ method: e.method, path: e.path, routineId: e.routineId, title: e.title, body: e.body, fill: e.fill }));
+    : journal.entries.filter(mayBeSent).map((e) => ({ method: e.method, path: e.path, routineId: e.routineId, title: e.title, body: e.body, fill: e.fill }));
   const doc = {
     schema: WRITEPLAN_SCHEMA,
     planId: c.planId,
@@ -375,7 +424,7 @@ async function discardRun(c, run, journal, head) {
   const client = clientOf(c, false);
   if (client !== null) {
     for (const e of journal.entries) {
-      if (FINAL_STATUSES.includes(e.status) || WRITTEN_STATUSES.includes(e.status) || (e.sentAt === null && e.status !== 'unknown')) continue;
+      if (FINAL_STATUSES.includes(e.status) || WRITTEN_STATUSES.includes(e.status) || e.answered === true || (e.sentAt === null && e.status !== 'unknown')) continue;
       try {
         const found = await classifyEntry(client, e, journal);
         if (found.status === 'not-written') {
@@ -392,7 +441,10 @@ async function discardRun(c, run, journal, head) {
       }
     }
   }
-  const settled = (e) => !WRITTEN_STATUSES.includes(e.status) && e.status !== 'unknown' && !(e.sentAt !== null && !FINAL_STATUSES.includes(e.status));
+  const settled = (e) => {
+    if (WRITTEN_STATUSES.includes(e.status) || e.status === 'unknown') return false;
+    return FINAL_STATUSES.includes(e.status) || (e.sentAt === null && e.answered !== true);
+  };
   if (!journal.entries.every(settled)) {
     writeJournal(c.paths, c.planId, journal);
     const summary = journalSummary(c.planId, journal);
@@ -447,6 +499,7 @@ function newJournal(c, preview) {
         existingIds: [],
         status: 'pending',
         sentAt: null,
+        answered: false,
         newId: null,
         readBack: null,
         fields: [],
@@ -545,6 +598,8 @@ async function runEntry(c, jr, e, client, resumed) {
     save();
     throw error;
   }
+  e.answered = true;
+  save();
   let id;
   try {
     id = await createdId(client, e, response, jr);
@@ -645,7 +700,7 @@ function fillBody(e, jr) {
   if (isObject(e.fill)) {
     if (e.fill.folder === true) {
       const folder = jr.entries.find((x) => x.kind === 'folder');
-      const id = folder?.newId ?? jr.staged?.hevy?.folderId ?? null;
+      const id = folder !== undefined ? (WRITTEN_STATUSES.includes(folder.status) ? folder.newId : null) : (jr.staged?.hevy?.folderId ?? null);
       if (id === null || id === undefined || !Number.isFinite(Number(id))) return false;
       e.body.routine.folder_id = Number(id);
     }
@@ -708,8 +763,187 @@ function changedFields(e, X) {
 // ---------------------------------------------------------------------------------------------------------------
 // The commit
 
-function committedPlan(c, jr, head) {
-  const next = structuredClone(jr.staged);
+// [SYN 2.6] step 3, 2.7: the staged plan with the routines this apply left unwritten (an entry that ended
+// `changed-during-run` or `failed`) in the form a routine the run does not write commits: `withholdDecisions` lets only
+// those routines' own tracks' decisions wait, and the result is validated with the re-check's context, those sessions
+// added to `held`, and stamped when it passes. Should it fail, or the inputs no longer load, the plan is still
+// committed, since its writes are done, with the staged stamp, which then no longer matches; the next run validates its
+// candidate before any write.
+function withheldPlan(c, jr, head, preview, unwritten, inputsOf) {
+  const staged = structuredClone(jr.staged);
+  if (unwritten.length === 0 || head === null) return staged;
+  try {
+    const inputs = inputsOf();
+    const account = preview.mode !== 'local-only' && isObject(inputs.account) ? { isPro: inputs.account.isPro === true } : null;
+    const { plan, tracks } = withholdDecisions(staged, head, {
+      sessions: unwritten,
+      runId: c.runId,
+      db: inputs.db,
+      rules: c.R,
+      resolution: inputs.resolution,
+      taxonomy: inputs.taxonomy,
+      phrasebook: inputs.phrasebook ?? null,
+      account,
+      catalog: inputs.catalog ?? null,
+      runAt: preview.createdAt,
+      adoptedSlots: stringList(preview.adoptedSlots),
+    });
+    if (tracks.length === 0) return staged;
+    const { plan: toCheck, vctx } = validationOf(c, preview, head, inputs, plan, unwritten);
+    const result = validatePlan(toCheck, vctx);
+    if (result.passed === true && isObject(result.stamp)) plan.validation = result.stamp;
+    return plan;
+  } catch (error) {
+    if (error instanceof EngineError) return staged;
+    throw error;
+  }
+}
+
+// DESIGN.md 4.11 `buildPool`, section 9 C1: a consented custom exercise's slots and tracks hold `custom:<entryId>`
+// until the apply creates its template, so the commit gives every slot and track of the plan that holds it the id of
+// the template this apply created or took over, the id the workout matcher and the validator compare with Hevy's.
+// Where a head exists, the slots whose placeholder the head held too (no item of the run explains the change) get one
+// CORRECTION item per entry. The plan is then validated as `withheldPlan` validates it, with the resolution a catalog
+// sync gives once it lists those templates (each entry linked to its template, [TAX T4] step 2, the `links.entries`
+// the commit saves), and stamped when it passes; should it fail, it is committed with the stamp it had, as there.
+function withCreatedTemplates(c, jr, head, preview, plan, unwritten, inputsOf) {
+  const created = createdTemplatesOf(jr);
+  const byPlaceholder = new Map(Object.entries(created).map(([entryId, id]) => [`${CUSTOM_TEMPLATE_PREFIX}${entryId}`, { entryId, id }]));
+  if (byPlaceholder.size === 0 || !isObject(plan.prescription)) return plan;
+  const P = plan.prescription;
+  const filled = [];
+  for (const s of listOf(P.sessions)) {
+    for (const slot of listOf(s?.slots)) {
+      const made = byPlaceholder.get(slot?.templateId);
+      if (made === undefined) continue;
+      filled.push({ ...made, placeholder: slot.templateId, slot: slot.key, trackId: slot.trackId, path: pointerOf(['sessions', s.key, 'slots', slot.key, 'templateId']) });
+      slot.templateId = made.id;
+    }
+  }
+  let tracks = 0;
+  for (const track of Object.values(isObject(P.tracks) ? P.tracks : {})) {
+    const made = byPlaceholder.get(track?.templateId);
+    if (made === undefined) continue;
+    track.templateId = made.id;
+    tracks += 1;
+  }
+  if (filled.length === 0 && tracks === 0) return plan;
+  if (head !== null) explainFilledTemplates(plan, head, filled);
+  plan.header.contentHash = contentHashOf(prescriptionOf(plan));
+  try {
+    const inputs = inputsOf();
+    const linked = { ...inputs, resolution: resolutionWith(inputs.resolution, created) };
+    const { plan: toCheck, vctx } = validationOf(c, preview, head, linked, plan, unwritten);
+    const result = validatePlan(toCheck, vctx);
+    if (result.passed === true && isObject(result.stamp)) plan.validation = result.stamp;
+  } catch (error) {
+    if (!(error instanceof EngineError)) throw error;
+  }
+  return plan;
+}
+
+function explainFilledTemplates(plan, head, filled) {
+  const changelog = listOf(plan.changelog);
+  const uncovered = new Set(uncoveredPaths(diffPrescriptions(prescriptionOf(head), prescriptionOf(plan)), changelog));
+  const byEntry = new Map();
+  for (const f of filled) {
+    if (!uncovered.has(f.path)) continue;
+    if (!byEntry.has(f.entryId)) byEntry.set(f.entryId, []);
+    byEntry.get(f.entryId).push(f);
+  }
+  if (byEntry.size === 0) return;
+  const items = [...changelog];
+  for (const [entryId, list] of [...byEntry.entries()].sort(([a], [b]) => compare(a, b))) {
+    const trackIds = [...new Set(list.map((f) => f.trackId).filter((id) => typeof id === 'string'))];
+    items.push({
+      id: `c${items.length + 1}`,
+      kind: 'CORRECTION',
+      scope: { entryId, ...(trackIds.length === 1 ? { trackId: trackIds[0] } : {}), slots: list.map((f) => f.slot) },
+      paths: list.map((f) => f.path),
+      from: null,
+      to: null,
+      reason: { code: 'CUSTOM_TEMPLATE_CREATED', params: { entryId } },
+      rule: CREATED_TEMPLATE_RULE,
+      auto: true,
+    });
+  }
+  plan.changelog = items;
+}
+
+function resolutionWith(resolution, created) {
+  if (!isObject(resolution?.entries)) return resolution;
+  const out = structuredClone(resolution);
+  for (const [entryId, id] of Object.entries(created)) {
+    out.entries[entryId] = { status: 'available', via: 'user_link', templateId: id, reason: null, titleDrift: null, candidates: [], keptBy: null };
+    if (isObject(out.templateToEntry)) out.templateToEntry[id] = entryId;
+  }
+  return out;
+}
+
+// The custom templates this apply created, or took over from the account (one of the same title and type), by entry.
+function createdTemplatesOf(jr) {
+  const out = {};
+  for (const e of jr.entries) {
+    if (e.kind === 'template' && WRITTEN_STATUSES.includes(e.status) && e.newId !== null && typeof e.entryId === 'string') out[e.entryId] = String(e.newId);
+  }
+  return out;
+}
+
+function unwrittenSessions(jr) {
+  const out = jr.entries.filter((e) => SESSION_WRITES.has(e.kind) && UNWRITTEN.has(e.status) && typeof e.session === 'string').map((e) => e.session);
+  return [...new Set(out)].sort(compare);
+}
+
+// [SYN 2.7] "Pending writes": the active sessions this commit leaves unwritten, the routines the preview held back and
+// those whose entry ended `changed-during-run` or `failed`, in session order; every commit replaces the list.
+function setPendingWrites(next, preview, unwritten) {
+  if (!isObject(next.runtime?.sync)) return;
+  const pending = new Set([...stringList(preview.held), ...unwritten]);
+  const list = listOf(next.prescription?.sessions).filter((s) => isObject(s) && s.status !== 'retired' && pending.has(s.key)).map((s) => s.key);
+  if (list.length > 0) next.runtime.sync.pendingWrites = list;
+  else delete next.runtime.sync.pendingWrites;
+}
+
+// A retire or reuse that found its routine gone from Hevy (404): the binding of the session that routine was leaving
+// the plan with is marked `deleted`. A routine left in Hevy by a retire or reuse that was refused or skipped otherwise
+// keeps its active binding, so the next run's `planWrites` retires or reuses it ([PRO 2.18]).
+function markLeavingDeleted(hevy, e, activeKeys) {
+  if (e.kind !== 'retire' && e.kind !== 'reuse') return;
+  for (const [key, b] of Object.entries(hevy.bindings)) {
+    if (isObject(b) && b.status === 'active' && b.routineId === e.routineId && !activeKeys.has(key)) hevy.bindings[key] = { ...b, status: 'deleted' };
+  }
+}
+
+// [SYN 2.7]: a resolved routine that got no write entry takes Hevy's state as the preview acknowledged it as its
+// baseline, with this run's generated lines and their inputs (DESIGN.md 10.5); its routine note, payload and
+// verification stay, since nothing was sent.
+function acknowledge(next, jr, preview, at, runId) {
+  const pushed = next.runtime.pushed;
+  const held = new Set(stringList(preview.held));
+  const writes = new Set(jr.entries.filter((e) => e.kind !== 'retire' && typeof e.session === 'string').map((e) => e.session));
+  const active = new Set(listOf(next.prescription?.sessions).filter((s) => isObject(s) && s.status !== 'retired').map((s) => s.key));
+  for (const [key, ack] of Object.entries(isObject(preview.acknowledged) ? preview.acknowledged : {})) {
+    if (!isObject(ack) || !isObject(ack.baseline) || !active.has(key) || held.has(key) || writes.has(key)) continue;
+    const old = isObject(pushed[key]) ? pushed[key] : null;
+    const base = old ?? {
+      runId,
+      payloadHash: contentHash(ack.baseline),
+      routineNote: '',
+      routineNoteLines: [],
+      verification: { status: 'unknown', fields: [], routineNote: 'not_readable', at },
+    };
+    pushed[key] = {
+      ...structuredClone(base),
+      baseline: baselineOf(structuredClone(ack.baseline)),
+      generatedLines: isObject(ack.generatedLines) ? structuredClone(ack.generatedLines) : structuredClone(old?.generatedLines ?? {}),
+      generatedInputs: isObject(ack.generatedInputs) ? structuredClone(ack.generatedInputs) : structuredClone(old?.generatedInputs ?? {}),
+    };
+  }
+}
+
+function committedPlan(c, jr, head, preview, inputsOf) {
+  const unwritten = unwrittenSessions(jr);
+  const next = withCreatedTemplates(c, jr, head, preview, withheldPlan(c, jr, head, preview, unwritten, inputsOf), unwritten, inputsOf);
   const at = isoOf(c.now());
   next.hevy = isObject(next.hevy) ? next.hevy : { mode: 'hevy', folderId: null, folderTitle: null, bindings: {}, retired: {}, customTemplates: {} };
   const hevy = next.hevy;
@@ -720,6 +954,7 @@ function committedPlan(c, jr, head) {
   next.runtime.pushed = isObject(next.runtime.pushed) ? next.runtime.pushed : {};
   const pushed = next.runtime.pushed;
   const version = next.header.version;
+  const activeKeys = new Set(listOf(next.prescription?.sessions).filter((s) => isObject(s) && s.status !== 'retired').map((s) => s.key));
   for (const e of jr.entries) {
     const written = WRITTEN_STATUSES.includes(e.status);
     if (e.kind === 'folder') {
@@ -734,9 +969,7 @@ function committedPlan(c, jr, head) {
       continue;
     }
     if (!written) {
-      if (e.kind === 'retire' && e.status === 'failed' && e.error?.code === 'HEVY_ROUTINE_NOT_FOUND' && isObject(hevy.bindings[e.session])) {
-        hevy.bindings[e.session] = { ...hevy.bindings[e.session], status: 'deleted' };
-      }
+      if (e.status === 'failed' && e.error?.code === 'HEVY_ROUTINE_NOT_FOUND') markLeavingDeleted(hevy, e, activeKeys);
       continue;
     }
     const routineId = e.kind === 'create' ? String(e.newId) : e.routineId;
@@ -783,39 +1016,197 @@ function committedPlan(c, jr, head) {
       };
     }
   }
-  keepUnwrittenTracks(next, head, jr);
+  acknowledge(next, jr, preview, at, c.runId);
   next.header.appliedAt = at;
   next.header.verification = verificationOf(next, jr);
   if (head === null) next.runtime.activeFrom = at;
   if (isObject(next.runtime.sync)) next.runtime.sync.lastRunAt = at;
+  setPendingWrites(next, preview, unwritten);
   return next;
 }
 
-// [SYN 2.6] step 3, 2.1 and 4.4: a track whose slots all lie in sessions whose routine this apply did not write keeps
-// the state it had before this run's decision, which is dropped with its changelog items, and the exposures that
-// decision consumed are open again, so the next run decides them against what Hevy holds. A track that a written
-// routine also prescribes keeps its decision; the unwritten routine catches up through needWrite at the next run.
-function keepUnwrittenTracks(next, head, jr) {
-  if (head === null || !isObject(next.runtime?.decisions)) return;
-  const unwritten = new Set(jr.entries.filter((e) => SESSION_WRITES.has(e.kind) && !WRITTEN_STATUSES.includes(e.status)).map((e) => e.session));
-  if (unwritten.size === 0) return;
-  const tracks = next.prescription.tracks ?? {};
-  const reverted = new Set();
-  for (const [trackId, sessions] of trackSessions(next.prescription)) {
-    if (![...sessions].every((key) => unwritten.has(key))) continue;
-    const decisionId = `${jr.runId}/${trackId}`;
-    const decision = next.runtime.decisions[decisionId];
-    if (!isObject(decision) || !isObject(decision.stateBefore) || !isObject(decision.stateAfter) || !isObject(tracks[trackId])) continue;
-    tracks[trackId] = withoutDecision(decision.stateBefore, decision.stateAfter, tracks[trackId]);
-    delete next.runtime.decisions[decisionId];
-    for (const x of Object.values(next.runtime.exposures ?? {})) if (isObject(x) && x.decisionId === decisionId) x.decisionId = null;
-    reverted.add(trackId);
+// ---------------------------------------------------------------------------------------------------------------
+// The routines a run does not write [SYN 2.7]
+
+/**
+ * [SYN 2.7]'s form of the routines a run does not write (DESIGN.md 4.14): the run's mandatory consequences stay in
+ * their slots and tracks, and only their own tracks' progression decisions wait. For every track this run decided
+ * (`runtime.decisions["<runId>/<trackId>"]`) whose active slots, at least one, all lie in `x.sessions`, the track
+ * becomes the re-fit of its decision's `stateBefore` (the track as the run's steps before the decision left it,
+ * [PRO 2.16] steps 1 to 5) by `refitPlan` (mode `recalc`, under `plan.profile` against the head's stamp, so nothing
+ * changes while that stamp matches the inputs, and from the head's profile, so its `REFIT` item names the run's cause
+ * as the run's re-fit does, [PRO 2.22] step 4); the decision is removed and the exposures it consumed are open again;
+ * the decision's changelog items, those of an option accepted (or a decline given) on one of the track's own
+ * proposals ([PRO 2.12]'s `STALL`, `COARSE_STEP`, `PROGRESS_BEYOND`, `AT_MINIMUM_LOAD`, `SKIP`) and the track's share
+ * of a `VOLUME_UP` or `VOLUME_DOWN` set change are dropped, and its re-fit's `REFIT` item is recomputed, while the
+ * items of the steps before the decision stay; those proposals are as the head holds them (an accepted one is open
+ * again, so its option waits with the decision), and a proposal or question the decision raised is not made. The
+ * proposals [PRO 2.13] always shows first (`PAIN`, `REENTRY`, `SAFETY_SWAP`, `PROFILE_RESTRUCTURE`) keep this run's
+ * outcome. A track that a slot outside `x.sessions` also references keeps its decision, and so does one whose waiting
+ * option changed more than the track (a slot's scheme, a swap, a dropped exercise or a new layout), which the plan
+ * cannot undo without the steps before it, and one that an option of those first proposals changed after its decision
+ * (PAIN's `KEEP_REDUCED` at [PRO 2.16] step 9), whose kept outcome its `stateBefore` does not hold.
+ * `header.contentHash` is recomputed; the stamp is left for the caller. A run
+ * without progression decisions (a rollback, a build) leaves the plan unchanged, and so does a result that the
+ * changelog would no longer explain (the no-silent-change check of [PRO 2.17]). Pure.
+ * @param {object} plan the candidate (a Plan with this run's decisions)
+ * @param {object} head the head plan
+ * @param {{sessions: string[], runId: string, db: object, rules: object, resolution: object, taxonomy: object,
+ *   phrasebook?: object | null, account?: {isPro: boolean} | null, catalog?: object | null, runAt?: string,
+ *   adoptedSlots?: string[], pinned?: string[]}} x the re-fit's inputs; `phrasebook`, `account` and `catalog`
+ *   complete the context the head's stamp was made with, and `adoptedSlots` and `pinned` (default: this run's
+ *   `user-edit` decisions) are left alone by the re-fit as in the run
+ * @returns {{plan: object, tracks: string[]}} the plan in that form and the tracks it changed
+ * @throws {TypeError} without the plan, the head or the inputs
+ */
+export function withholdDecisions(plan, head, x) {
+  if (!isObject(plan) || !isObject(plan.prescription) || !isObject(plan.header)) throw new TypeError('withholdDecisions needs the plan');
+  if (!isObject(head) || !isObject(head.prescription)) throw new TypeError('withholdDecisions needs the head plan');
+  if (!isObject(x)) throw new TypeError('withholdDecisions needs {sessions, runId, db, rules, resolution, taxonomy}');
+  const out = structuredClone(plan);
+  const sessions = new Set(stringList(x.sessions));
+  const runId = x.runId;
+  const decisions = isObject(out.runtime?.decisions) ? out.runtime.decisions : null;
+  if (sessions.size === 0 || typeof runId !== 'string' || decisions === null) return { plan: out, tracks: [] };
+  const P = out.prescription;
+  const changelog = listOf(out.changelog);
+  const withheld = [];
+  for (const [trackId, keys] of trackSessions(P)) {
+    const decision = decisions[`${runId}/${trackId}`];
+    if (!isObject(decision) || !isObject(decision.stateBefore) || !isObject(P.tracks?.[trackId])) continue;
+    if (![...keys].every((key) => sessions.has(key))) continue;
+    const waiting = changelog.filter((item) => waitsWith(item, trackId, decision));
+    if (waiting.some((item) => listOf(item.paths).some((p) => typeof p === 'string' && !onTrack(p, trackId)))) continue;
+    if (changelog.some((item) => keepsOutcomeOn(item, trackId))) continue;
+    withheld.push({ trackId, decision, waiting: new Set(waiting) });
   }
-  if (reverted.size === 0) return;
-  const changelog = listOf(next.changelog).filter((item) => !(item?.auto === true && DECISION_ITEM_KINDS.has(item.kind) && reverted.has(item.scope?.trackId)));
-  const ops = diffPrescriptions(prescriptionOf(head), prescriptionOf(next));
-  if (uncoveredPaths(ops, changelog).length === 0) next.changelog = changelog;
-  next.header.contentHash = contentHashOf(prescriptionOf(next));
+  if (withheld.length === 0) return { plan: out, tracks: [] };
+
+  const pinned = new Set(stringList(x.pinned));
+  for (const d of Object.values(decisions)) if (isObject(d) && d.runId === runId && d.source === 'user-edit' && typeof d.trackId === 'string') pinned.add(d.trackId);
+  const removed = new Set();
+  const refitItems = new Map();
+  for (const { trackId, decision, waiting } of withheld) {
+    const id = `${runId}/${trackId}`;
+    P.tracks[trackId] = structuredClone(decision.stateBefore);
+    delete decisions[id];
+    for (const e of Object.values(isObject(out.runtime.exposures) ? out.runtime.exposures : {})) if (isObject(e) && e.decisionId === id) e.decisionId = null;
+    restoreTrackProposals(out, head, trackId, decision.stateBefore);
+    dropRaisedQuestions(out, head, trackId);
+    for (const item of changelog) {
+      if (waiting.has(item)) removed.add(item);
+      else if (isRunRefit(item, trackId)) {
+        removed.add(item);
+        if (!refitItems.has(trackId)) refitItems.set(trackId, item);
+      }
+    }
+  }
+
+  const refit = refitPlan({ ...out, profile: isObject(head.profile) ? head.profile : out.profile }, {
+    profile: out.profile,
+    db: x.db,
+    rules: x.rules,
+    resolution: x.resolution,
+    taxonomy: x.taxonomy,
+    stamp: isObject(head.validation) ? head.validation : null,
+    mode: 'recalc',
+    runAt: typeof x.runAt === 'string' ? x.runAt : undefined,
+    phrasebook: isObject(x.phrasebook) ? x.phrasebook : null,
+    account: isObject(x.account) ? x.account : undefined,
+    catalog: isObject(x.catalog) ? x.catalog : undefined,
+    adoptedSlots: stringList(x.adoptedSlots),
+    pinned: [...pinned].sort(compare),
+  });
+  const fresh = new Map();
+  for (const { trackId } of withheld) {
+    const track = refit.plan?.prescription?.tracks?.[trackId];
+    if (isObject(track)) P.tracks[trackId] = structuredClone(track);
+    const old = refitItems.get(trackId) ?? null;
+    const slotPaths = old === null ? [] : listOf(old.paths).filter((p) => typeof p === 'string' && !onTrack(p, trackId));
+    const items = listOf(refit.changelog).filter((item) => item?.kind === 'REFIT' && item.scope?.trackId === trackId)
+      .map((item) => ({ ...structuredClone(item), paths: [...new Set([...listOf(item.paths), ...slotPaths])] }));
+    if (items.length === 0 && slotPaths.length > 0) {
+      items.push({ ...structuredClone(old), paths: [...new Set(slotPaths)], from: null, to: null });
+    }
+    fresh.set(trackId, items);
+  }
+  const placed = new Set();
+  const next = [];
+  for (const item of changelog) {
+    if (!removed.has(item)) {
+      next.push(item);
+      continue;
+    }
+    const trackId = item.scope?.trackId;
+    if (refitItems.get(trackId) === item && !placed.has(trackId)) {
+      next.push(...(fresh.get(trackId) ?? []));
+      placed.add(trackId);
+    }
+  }
+  for (const { trackId } of withheld) if (!placed.has(trackId)) next.push(...(fresh.get(trackId) ?? []));
+  out.changelog = next.map((item, i) => ({ ...item, id: `c${i + 1}` }));
+  out.header.contentHash = contentHashOf(prescriptionOf(out));
+
+  const before = new Set(uncoveredPaths(diffPrescriptions(prescriptionOf(head), prescriptionOf(plan)), plan.changelog));
+  const after = uncoveredPaths(diffPrescriptions(prescriptionOf(head), prescriptionOf(out)), out.changelog);
+  if (after.some((p) => !before.has(p))) return { plan: structuredClone(plan), tracks: [] };
+  return { plan: out, tracks: withheld.map((w) => w.trackId).sort(compare) };
+}
+
+// The changelog items that wait with a track's decision: the decision's own (2.16 step 6: its rx change, a cleared
+// ceiling, a proposal it opened), an option accepted on one of the track's own proposals, and the track's share of a
+// plan proposal's set change (VOLUME_UP, VOLUME_DOWN).
+function waitsWith(item, trackId, decision) {
+  if (!isObject(item) || item.scope?.trackId !== trackId) return false;
+  if (item.kind === 'PROPOSAL_OPENED') return true;
+  if (item.kind === 'CEILING_CLEARED') return item.auto === true && item.rule === DECISION_CEILING_RULE;
+  if (item.auto === true && DECISION_ITEM_KINDS.has(item.kind)) {
+    const paths = listOf(item.paths);
+    return paths.length > 0 && paths.every((p) => typeof p === 'string' && onTrack(p, trackId)) && item.reason?.code === decision.reason?.code;
+  }
+  const proposalKind = proposalKindOf(item.reason?.code);
+  return item.auto !== true && typeof item.reason?.params?.proposalId === 'string' && (TRACK_PROPOSAL_KINDS.has(proposalKind) || PLAN_SET_PROPOSALS.has(proposalKind));
+}
+
+// An option accepted this run on one of the proposals [PRO 2.13] always shows first that changed the track: applied at
+// [PRO 2.16] step 9, after the decision (PAIN's KEEP_REDUCED, T16), so the decision's `stateBefore` does not hold the
+// outcome that DESIGN.md 4.14 keeps.
+function keepsOutcomeOn(item, trackId) {
+  if (!isObject(item) || item.auto === true || typeof item.reason?.params?.proposalId !== 'string') return false;
+  const code = item.reason.code;
+  if (typeof code !== 'string' || !ALWAYS_SHOWN.some((kind) => code.startsWith(`${kind}_`))) return false;
+  return item.scope?.trackId === trackId || listOf(item.paths).some((p) => typeof p === 'string' && onTrack(p, trackId));
+}
+
+function isRunRefit(item, trackId) {
+  return isObject(item) && item.kind === 'REFIT' && item.rule === RUN_REFIT_RULE && item.scope?.trackId === trackId;
+}
+
+function proposalKindOf(code) {
+  if (typeof code !== 'string') return null;
+  return [...TRACK_PROPOSAL_KINDS, ...PLAN_SET_PROPOSALS].find((kind) => code.startsWith(`${kind}_`)) ?? null;
+}
+
+function onTrack(pointer, trackId) {
+  return pointer === `/tracks/${trackId}` || pointer.startsWith(`/tracks/${trackId}/`);
+}
+
+// The track's own proposals as the head holds them: a declined one, and the open one its `stateBefore` waits on.
+function restoreTrackProposals(out, head, trackId, stateBefore) {
+  const stored = isObject(out.runtime.proposals) ? out.runtime.proposals : {};
+  for (const [id, p] of Object.entries(stored)) if (p?.scope?.trackId === trackId && TRACK_PROPOSAL_KINDS.has(p.kind)) delete stored[id];
+  for (const [id, p] of Object.entries(isObject(head.runtime?.proposals) ? head.runtime.proposals : {})) {
+    if (p?.scope?.trackId !== trackId || !TRACK_PROPOSAL_KINDS.has(p.kind)) continue;
+    if (p.status === 'declined' || (p.status === 'open' && stateBefore.pending === id)) stored[id] = structuredClone(p);
+  }
+  out.runtime.proposals = Object.fromEntries(Object.keys(stored).sort(compare).map((id) => [id, stored[id]]));
+}
+
+function dropRaisedQuestions(out, head, trackId) {
+  const stored = out.runtime.questions;
+  if (!isObject(stored)) return;
+  const before = isObject(head.runtime?.questions) ? head.runtime.questions : {};
+  for (const [id, q] of Object.entries(stored)) if (q?.scope?.trackId === trackId && !Object.hasOwn(before, id)) delete stored[id];
 }
 
 function trackSessions(prescription) {
@@ -828,20 +1219,7 @@ function trackSessions(prescription) {
       out.get(slot.trackId).add(s.key);
     }
   }
-  return out;
-}
-
-// `before` with every change that turned `after` into `staged`: the track without the decision's own effect, keeping
-// what later steps of the run (a re-fit, an accepted proposal, the skip count) changed on top of it.
-function withoutDecision(before, after, staged) {
-  if (canonicalJson(after ?? null) === canonicalJson(staged ?? null)) return before === undefined ? undefined : structuredClone(before);
-  if (!isObject(before) || !isObject(after) || !isObject(staged)) return structuredClone(staged);
-  const out = {};
-  for (const key of new Set([...Object.keys(before), ...Object.keys(after), ...Object.keys(staged)])) {
-    const value = withoutDecision(before[key], after[key], staged[key]);
-    if (value !== undefined) out[key] = value;
-  }
-  return out;
+  return new Map([...out.entries()].sort(([a], [b]) => compare(a, b)));
 }
 
 function pushedRecord(e, runId, at) {
@@ -1033,6 +1411,14 @@ function isFile(file) {
 
 function listOf(value) {
   return Array.isArray(value) ? value : [];
+}
+
+function stringList(value) {
+  return listOf(value).filter((v) => typeof v === 'string' && v !== '');
+}
+
+function compare(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function isObject(value) {

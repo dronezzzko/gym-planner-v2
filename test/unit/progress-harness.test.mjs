@@ -3,9 +3,17 @@
 // docs/design/progression-and-versions.md ([PRO]) and DESIGN.md, or from hand calculation with their formulas, never
 // from running the implementation.
 //
-// DESIGN.md 4.15 names the eight exports but not which of the five modules of engine/progress/ holds each, so api()
-// looks each export up across all five. The design leaves DecideContext, RenderedRx, Signals, Rebased and Candidate
-// open; the builders below are the only places that shape those inputs, so a reading of them changes here only.
+// DESIGN.md 4.15 names the twelve exports but not which of the five modules of engine/progress/ holds each, so api()
+// looks each export up across all five. DESIGN.md 4.13 fixes Rebased and 4.15 the recalculate input (taxonomy always
+// passed, answered, answers); DecideContext, RenderedRx's extra fields, Signals and Candidate's inner shapes stay open,
+// and the builders below are the only places that shape those inputs, so a reading of them changes here only.
+//
+// Heads are validated plans. recalculate takes every option's validatorOk and 2.22 step 5's trial from validatePlan
+// (DESIGN.md 4.15, S4-11) and gates the re-fit on the head's stamp (4.12 inputsHash and stampMatches), so makePlan
+// stamps each head as the validator stamps it and settles it as a confirmed build would: a checked major the plan does
+// not train is one the user excluded (excludedMuscles), and each remaining decision-class finding is one the user
+// accepted (acceptedDecisions, the finding's scope copied whole). validatePlan is used here only to build and check
+// inputs; no expected value is read from it.
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -13,6 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 
 import { loadTaxonomy } from '../../engine/db/load.mjs';
+import { validatePlan } from '../../engine/plan/validate.mjs';
 import { contentHash } from '../../engine/util/canonical.mjs';
 import { validateJson } from '../../engine/util/json-schema.mjs';
 
@@ -22,6 +31,7 @@ export const REPO = path.resolve(HERE, '..', '..');
 export const MODULE_FILES = ['decide', 'overlays', 'signals', 'proposals', 'recalculate'];
 export const EXPORT_NAMES = [
   'methodFor', 'createTrack', 'topOfRange', 'decide', 'renderTrack', 'planSignals', 'proposalId', 'recalculate',
+  'reentryDue', 'dueState', 'refitPlan', 'asPrescriptionVersion',
 ];
 
 export const loadedModules = {};
@@ -382,6 +392,19 @@ export const planProblems = (value) => validateJson(PLAN_SCHEMA, value);
 
 export const HASH = (digit) => `sha256:${String(digit).repeat(64)}`;
 
+/**
+ * The harness lifter's answers to the equipment grid questions ([STR 3.1], profile equipment.grids), in display units:
+ * dumbbells 2 to 30 kg in 2 kg steps, selectorised stacks 5 to 100 kg, assistance 0 to 50 kg in 5 kg steps and a belt
+ * 0 to 40 kg in 2.5 kg steps, so the current grid of a track ([PRO 2.22] step 4's grid sub-step) is GRID.DB,
+ * GRID.STACK, GRID.ASSIST or GRID.BELT; barbells use the default grid, GRID.BAR.
+ */
+export const GRID_ANSWERS = deepFreeze({
+  dumbbell: { unit: 'kg', values: Array.from({ length: 15 }, (_, i) => 2 * (i + 1)) },
+  machine: { unit: 'kg', min: 5, step: 5, max: 100 },
+  assistance: { unit: 'kg', min: 0, step: 5, max: 50 },
+  added_load: { unit: 'kg', min: 0, step: 2.5, max: 40 },
+});
+
 export function makeProfile(overrides = {}) {
   return {
     schema: 'profile/1',
@@ -405,7 +428,7 @@ export function makeProfile(overrides = {}) {
     planType: 'full_body',
     customSessions: null,
     equipment: {
-      location: 'commercial_gym', items: [], confirmed: [], exclude: [], grids: {}, dumbbellConvention: 'per_dumbbell',
+      location: 'commercial_gym', items: [], confirmed: [], exclude: [], grids: clone(GRID_ANSWERS), dumbbellConvention: 'per_dumbbell',
       gymChanged: false,
     },
     units: { weight: 'kg', perEntry: {} },
@@ -425,7 +448,11 @@ export function makeProfile(overrides = {}) {
   };
 }
 
-/** A managed slot of a session, referencing one track. */
+/**
+ * A managed slot of a session, referencing one track. `restSource` and `supersetSource` (DESIGN.md 6c) default to
+ * `plan`: the generator set the rest, and the slot is outside a pair (`supersetGroup` null) or in a pair the plan
+ * formed.
+ */
 export function makeSlot(spec) {
   return {
     key: spec.key,
@@ -433,16 +460,17 @@ export function makeSlot(spec) {
     templateId: spec.templateId,
     templateType: spec.templateType ?? 'weight_reps',
     trackId: spec.trackId ?? `tr-${spec.templateId}-1`,
-    managed: true,
-    noteMode: 'generated',
+    managed: spec.managed ?? true,
+    noteMode: spec.noteMode ?? 'generated',
     origin: { slotType: spec.slotType ?? 'count' },
     scheme: spec.scheme ?? 'double',
     warmups: [],
     restSeconds: spec.restSeconds ?? 120,
-    restSource: 'plan',
-    supersetGroup: null,
-    cautionIds: [],
-    extraRir: 0,
+    restSource: spec.restSource ?? 'plan',
+    supersetGroup: spec.supersetGroup ?? null,
+    supersetSource: spec.supersetSource ?? 'plan',
+    cautionIds: spec.cautionIds ?? [],
+    extraRir: spec.extraRir ?? 0,
     alternatives: [],
     because: 'tier',
     clearedRegions: [],
@@ -461,13 +489,89 @@ export function makeSession(key, slots, spec = {}) {
   };
 }
 
+/** DESIGN.md 4.12 `inputsHash`: contentHash of {profile, rulesHash, databaseHash, taxonomyVersion, phrasebookHash, isPro}. */
+export function inputsHashOf({ profile, rules = R, db, taxonomy = TAXONOMY, phrasebook = null, isPro = null }) {
+  return contentHash({
+    profile, rulesHash: rules.hash, databaseHash: db.hash, taxonomyVersion: taxonomy.taxonomyVersion,
+    phrasebookHash: phrasebook === null ? null : (phrasebook.hash ?? contentHash(phrasebook)), isPro,
+  });
+}
+
+/**
+ * The validator's context for a head in a recalculation (DESIGN.md 4.12, mode recalc), an English plan, no account;
+ * `catalog` (the synced catalog, `{templates}`) when a slot outside the database needs it (C1, DESIGN.md 8.11).
+ */
+export const validatorContext = (plan, { db, rules = R, catalog }) => ({
+  profile: plan.profile, db, rules, taxonomy: TAXONOMY, resolution: makeResolution(db), phrasebook: null, mode: 'recalc',
+  ...(catalog === undefined ? {} : { catalog }),
+});
+
+/** validatePlan (S4-11) on a plan, for building and checking test inputs only. */
+export const headValidation = (plan, opts) => validatePlan(plan, validatorContext(plan, opts));
+
+/** The stamp DESIGN.md 4.12 gives a plan validated under `db` and `rules` (section 9 "Stamp"; plan.schema validation). */
+export function stampOf(plan, { db, rules = R, passed = true }) {
+  return {
+    planSha256: contentHash(plan.prescription), inputsSha256: inputsHashOf({ profile: plan.profile, rules, db }),
+    validatorVersion: '1.0.0', rulesVersion: rules.version, databaseVersion: db.version, passed, at: plan.header.createdAt,
+  };
+}
+
+/**
+ * Settles a head as a confirmed build leaves it: every checked major it does not train is excluded, and every other
+ * decision-class finding is accepted with its scope (the profile's acceptedDecisions). Returns the validation result.
+ */
+function settleHead(plan, opts) {
+  let result = headValidation(plan, opts);
+  const zero = result.findings.filter((f) => f.code === 'MUSCLE_ZERO' && !f.accepted).map((f) => f.scope.muscle);
+  if (zero.length > 0) {
+    plan.profile.excludedMuscles = [...new Set([...plan.profile.excludedMuscles, ...zero])].sort();
+    result = headValidation(plan, opts);
+  }
+  const open = result.findings.filter((f) => f.severity === 'decision' && !f.accepted);
+  if (open.length > 0) {
+    plan.profile.acceptedDecisions = [
+      ...plan.profile.acceptedDecisions,
+      ...open.map((f) => ({ code: f.code, scope: clone(f.scope), choice: 'accept', at: plan.profile.confirmedAt })),
+    ];
+    result = headValidation(plan, opts);
+  }
+  return result;
+}
+
+/**
+ * The committed head of a later run: the candidate's plan as `apply` commits it, validated and stamped under the
+ * run's inputs (DESIGN.md 4.14, 4.19), so the next run sees unchanged inputs unless it changes them.
+ */
+export function commit(candidate, { db = makeDatabase(), rules = R, catalog } = {}) {
+  const plan = clone(candidate.plan);
+  const result = headValidation(plan, { db, rules, catalog });
+  plan.validation = stampOf(plan, { db, rules, passed: result.passed });
+  return plan;
+}
+
 /**
  * A plan holding `tracks` (Track[]) and `sessions` (Session[]); each session is bound to the routine r-<key>.
- * `runtime`, `header`, `planState` and `profile` override their defaults field by field. The plan is stamped with the
- * database it was validated under (`db`, default the toy database) and with the rules `R`, so a run given the same
- * database and rules sees unchanged inputs ([PRO 2.22] step 4); `versions` overrides the stamp field by field.
+ * `runtime`, `header`, `planState` and `profile` override their defaults field by field. The head is settled and
+ * stamped as validated under the database `db` (default the toy database) and the rules `R` (`stampRules`), so a run
+ * given the same database, rules and profile sees unchanged inputs ([PRO 2.22] step 4, DESIGN.md 4.12 stampMatches);
+ * `settle: false` leaves the profile as given (the stamp still says passed). `versions` overrides the versions record
+ * and `validation` the stamp, field by field; `catalog` is the synced catalog the head was validated with.
  */
 export function makePlan(spec) {
+  const plan = buildPlan(spec);
+  const opts = { db: spec.db ?? makeDatabase(), rules: spec.stampRules ?? R, catalog: spec.catalog };
+  const passed = spec.settle === false ? true : settleHead(plan, opts).passed;
+  plan.validation = { ...stampOf(plan, { ...opts, passed }), ...(spec.validation ?? {}) };
+  return plan;
+}
+
+/** Why a head does not pass the validator, for the precondition of runRecalc. */
+export function headProblems(plan, opts) {
+  return headValidation(plan, opts).blocking;
+}
+
+function buildPlan(spec) {
   const tracks = Object.fromEntries(spec.tracks.map((t) => [t.trackId, t]));
   const bindings = Object.fromEntries(spec.sessions.map((s) => [s.key, {
     routineId: `r-${s.key.toLowerCase()}`, routineIdHistory: [], status: s.status === 'retired' ? 'retired' : 'active',
@@ -612,9 +716,22 @@ export const UNUSED_GENERATOR = new Proxy({}, {
 });
 
 /**
- * A GeneratorApi test double (DESIGN.md 4.11, injected into recalculate) that records every call in `calls` as
+ * The plan-level restructure kinds whose options the generator lays out when the proposal is offered ([PRO 2.13] rows
+ * 2 and 3): a plan whose 28-day window holds few plan workouts makes RESTRUCTURE_FEWER_DAYS due in any run that builds
+ * a candidate, whatever else the test is about.
+ */
+export const WINDOW_RESTRUCTURES = Object.freeze(['RESTRUCTURE_FEWER_DAYS', 'RESTRUCTURE_SHORTER']);
+
+const currentLayout = (args) => ({
+  options: [{ id: 'GENERATED', prescription: clone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks }), validatorOk: true }],
+  recommended: 'GENERATED',
+});
+
+/**
+ * A GeneratorApi test double (DESIGN.md 4.15, injected into recalculate) that records every call in `calls` as
  * `{member, args}`. `restructure(args)` answers with `spec.restructure(args)` (`{options: [{id, prescription:
- * {sessions, tracks}, validatorOk, effect?}], recommended}`) and fails the test when the spec has none;
+ * {sessions, tracks}, validatorOk, effect?}], recommended}`); without one it lays out the current plan as the one
+ * option of a window restructure (WINDOW_RESTRUCTURES) and fails the test for any other kind;
  * `buildPool(args)` reports `spec.removed` (`{entryId, reason}[]`) with every other database entry in the pool;
  * `selectForSlot(args)` answers `spec.selectForSlot(args)`, or null (no pool entry left for the slot).
  */
@@ -624,8 +741,9 @@ export function recordingGenerator(spec = {}) {
     calls,
     restructure(args) {
       calls.push({ member: 'restructure', args });
-      if (typeof spec.restructure !== 'function') throw new Error(`GeneratorApi.restructure was called (${args?.kind}) in a run that needs none`);
-      return spec.restructure(args);
+      if (typeof spec.restructure === 'function') return spec.restructure(args);
+      if (WINDOW_RESTRUCTURES.includes(args?.kind)) return currentLayout(args);
+      throw new Error(`GeneratorApi.restructure was called (${args?.kind}) in a run that needs none`);
     },
     buildPool(args) {
       calls.push({ member: 'buildPool', args });
@@ -642,40 +760,141 @@ export function recordingGenerator(spec = {}) {
 }
 
 /**
- * The recalculate() input. `spec.rebased` adds the optional fields of the rebased plan that the sync design's phase 3
- * hands over (open in DESIGN.md 4.15; read as the package documents them): `plan` (the rebased plan, default the
- * head), `pinned` (track ids an adopted value edit pins), `adopted` (ADOPTED_EDIT items), `adoptedSlots` (slot keys the
- * user swapped in or added in the app this run), `repairs` ([SYN 2.3.9]), `skipped` (`{workoutId, startTime, slots}`
- * of plan workouts that left planned slots out), `evidenceOnly` (exposure keys logged under an older, different
- * prescription), `workouts` (`{id, startTime, endTime, routineId}`, for the time cap) and `questions`.
+ * A generator double for runs whose plan-level signals make a restructure proposal due (RESTRUCTURE_FEWER_DAYS on a
+ * plan with no workouts in its window, [PRO 2.13]): the generator lays out a proposal's options when it is offered, so
+ * this one answers every restructure with the current layout as its one option.
+ */
+export function offeringGenerator() {
+  return recordingGenerator({ restructure: currentLayout });
+}
+
+/**
+ * The Rebased record of DESIGN.md 4.13: `{planId, runId, plan, exposures, pinned, adopted, adoptedSlots, repairs,
+ * skipped, evidenceOnly, workouts, questions, routines, policy}`. `spec.rebased` overrides any field: `plan` (the
+ * rebased plan, default the head), `pinned` (track ids an adopted value pins), `adopted` (the app edits as changelog
+ * sources), `adoptedSlots` (slot keys swapped in or added in the app this run), `repairs` ([SYN 2.3.9]), `skipped`
+ * (`{workoutId, startTime, slots}` of this run's new plan workouts), `evidenceOnly` (exposure keys logged under an
+ * older, different prescription), `workouts` (`{id, startTime, endTime, routineId}`, the time-cap signal) and
+ * `routines` (one per active routine, default `resolved` with layout `current`). `questions` is always empty.
+ */
+export function rebasedOf(spec) {
+  const plan = spec.rebased?.plan ?? spec.plan;
+  const runCounter = (spec.plan.runtime?.runCounter ?? 0) + 1;
+  return {
+    planId: spec.plan.planId,
+    runId: `run-${String(runCounter).padStart(4, '0')}`,
+    pinned: [],
+    adopted: [],
+    adoptedSlots: [],
+    repairs: [],
+    skipped: [],
+    evidenceOnly: [],
+    workouts: [],
+    routines: plan.prescription.sessions.filter((s) => s.status === 'active').map((s) => ({
+      session: s.key, routineId: plan.hevy.bindings[s.key]?.routineId ?? null, status: 'resolved', layout: 'current',
+    })),
+    policy: clone(plan.runtime.sync.policy),
+    ...(spec.rebased ?? {}),
+    questions: [],
+    plan,
+    exposures: spec.exposures ?? [],
+  };
+}
+
+/**
+ * The recalculate() input of DESIGN.md 4.15. `taxonomy` is always passed (default the loaded taxonomy) and
+ * `answered` (this run's answered `validator` and `injury-check` questions, see answeredQuestion) defaults to none;
+ * `answers`, `freeText`, `account` (C20's `{isPro, otherRoutines}`), `catalog` and `strength` (4.6's input for new
+ * tracks' starting loads) are passed only when a test gives them.
  */
 export function recalcInput(spec) {
   const db = spec.db ?? makeDatabase();
-  const rebased = spec.rebased ?? {};
   const input = {
     plan: spec.plan,
-    rebased: {
-      pinned: [], adopted: [], questions: [], ...rebased, plan: rebased.plan ?? spec.plan, exposures: spec.exposures ?? [],
-    },
+    rebased: rebasedOf(spec),
     checkin: { ...clone(CHECKIN_NEUTRAL), ...(spec.checkin ?? {}) },
     profileChanges: spec.profileChanges ?? {},
     decisions: spec.decisions ?? {},
+    answered: spec.answered ?? [],
     requests: spec.requests ?? [],
     bodyWeight: spec.bodyWeight ?? null,
     runAt: spec.runAt,
     db,
     rules: spec.rules ?? R,
+    taxonomy: spec.taxonomy ?? TAXONOMY,
     resolution: spec.resolution ?? makeResolution(db),
-    generator: spec.generator ?? UNUSED_GENERATOR,
+    generator: spec.generator ?? recordingGenerator(),
   };
-  if (spec.taxonomy !== undefined) input.taxonomy = spec.taxonomy;
   if (spec.answers !== undefined) input.answers = spec.answers;
+  if (spec.freeText !== undefined) input.freeText = spec.freeText;
+  if (spec.account !== undefined) input.account = spec.account;
+  if (spec.catalog !== undefined) input.catalog = spec.catalog;
+  if (spec.strength !== undefined) input.strength = spec.strength;
   return input;
 }
 
-/** recalculate() on a schema-checked plan with frozen plain inputs; returns the Candidate. */
+/**
+ * The option ids of the answered questions. The design names the options by label only ([SYN 2.3.10]); this reading
+ * gives them these ids (`use-plan` as reconcile's other "Put plan's back" option).
+ */
+export const ANSWER_OPTIONS = deepFreeze({
+  'use-plan': "Put plan's back", 'keep-change': 'Keep my change', drop: 'Drop it', 'keep-unmanaged': 'Keep mine unmanaged',
+  'doesnt-bother': "Doesn't bother it", 'not-now': 'Not now',
+});
+
+const canonicalScope = (scope) => JSON.stringify(Object.fromEntries(Object.entries(scope).sort(([a], [b]) => (a < b ? -1 : 1))));
+const shortId = (value) => `q-${contentHash(value).slice('sha256:'.length, 'sha256:'.length + 12)}`;
+
+/**
+ * One answered `validator` question for `answered` (DESIGN.md 4.15, [SYN 2.3.10]), listing the findings it was raised
+ * for. For a value the user set in an earlier run, which no diff item raised, its `itemKeys` are its findings' `code +
+ * ":" + canonical(scope)` strings, sorted; `itemKeys` gives the keys of the diff items of an adopted edit instead.
+ * `options` (ids of ANSWER_OPTIONS, recommended first) defaults to the decision class's two: "Keep my change" first for
+ * a rest or a competing or declined pair, "Put plan's back" first otherwise.
+ */
+export function answeredQuestion({ session, findings, option, routineId = `r-${session.toLowerCase()}`, itemKeys, options }) {
+  const keys = itemKeys ?? findings.map((f) => `${f.code}:${canonicalScope(f.scope)}`).sort();
+  const putFirst = findings.some((f) => f.code !== 'REST_OUTSIDE_RANGE' && f.code !== 'SUPERSET_COMPETING' && f.code !== 'SUPERSET_DECLINED');
+  const ids = options ?? (putFirst ? ['use-plan', 'keep-change'] : ['keep-change', 'use-plan']);
+  const listed = ids.map((id) => ({ id, label: ANSWER_OPTIONS[id] }));
+  return {
+    question: {
+      questionId: shortId({ kind: 'validator', routineId, itemKeys: keys, hash: null }),
+      kind: 'validator', header: 'Plan check', routineId, session, itemKeys: keys, findings: clone(findings), options: listed, recommended: ids[0],
+    },
+    option,
+  };
+}
+
+/**
+ * One answered `injury-check` question ([SYN 2.3.10]): one per slot outside the database, naming every reported region
+ * it is not cleared for, its one item key `"INJURY_CHECK:" + canonical({regions, slot})` with the regions sorted; its
+ * options "Doesn't bother it", "Put plan's back" when a plan exercise stood there, and "Drop it".
+ */
+export function answeredInjuryCheck({ session, slot, regions, option, routineId = `r-${session.toLowerCase()}`, putBack = false }) {
+  const itemKeys = [`INJURY_CHECK:${canonicalScope({ regions: [...regions].sort(), slot })}`];
+  const ids = ['doesnt-bother', ...(putBack ? ['use-plan'] : []), 'drop'];
+  return {
+    question: {
+      questionId: shortId({ kind: 'injury-check', routineId, itemKeys, hash: null }),
+      kind: 'injury-check', header: 'Injury', routineId, session, itemKeys, findings: [], options: ids.map((id) => ({ id, label: ANSWER_OPTIONS[id] })),
+      recommended: ids[0],
+    },
+    option,
+  };
+}
+
+/**
+ * recalculate() on a schema-checked, validated head with frozen plain inputs; returns the Candidate. A head must pass
+ * the validator under the inputs it was stamped with and carry a current stamp (its planSha256 is its prescription's),
+ * as every committed head does; `headAsIs: true` skips that precondition for a test that needs another head.
+ */
 export function runRecalc(spec) {
   assert.deepEqual(planProblems(spec.plan), [], 'the head plan matches plan.schema.json');
+  if (spec.headAsIs !== true) {
+    assert.equal(spec.plan.validation.passed, true, 'the head is a validated plan');
+    assert.equal(spec.plan.validation.planSha256, contentHash(spec.plan.prescription), 'the head carries its own stamp (commit() a candidate before running it again)');
+  }
   for (const e of spec.exposures ?? []) assertSchema('exposure', e, `exposure ${e.workoutId}`);
   const input = recalcInput(spec);
   deepFreeze(input.plan);
@@ -711,3 +930,55 @@ export function uncoveredPaths(head, candidate, changelog) {
   const covered = (p) => changelog.some((item) => item.paths.some((q) => p === q || p.startsWith(`${q}/`)));
   return diffs.filter((p) => !covered(p));
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// The superset plan of the re-fit and answer tests (DESIGN.md 6c restSource and supersetSource; [PRO 2.22] step 4;
+// edge cases 76 and 78). Sessions A, B and C each start with Squat (Barbell). A pairs Seated Cable Row - V Grip
+// (Cable) (first, rest 0) with Chest Press (Machine) (last, its round rest 90 s), a pair the plan formed; B pairs Lat
+// Pulldown (Cable) (first, timer off) with the chest press (last, 90 s), a pair the user formed in the app in an
+// earlier run (supersetSource user, both rests the user's); C holds the row and the press as straight sets at 120 s.
+// Every track is a compound at the generator's intermediate effort 1-2 and every straight rest lies in compound
+// rest.ranges [120, 180] ([GEN 2.7]); first applied 10 days before 2026-11-24, so a run then raises no window signal.
+
+export const PAIR_TRACKS = Object.freeze({ SQUAT: 'tr-D04AC939-1', ROW: 'tr-0393F233-1', PRESS: 'tr-7EB3F7C3-1', PULL: 'tr-6A6C31A5-1' });
+
+const toySlot = (key, entryId, extra = {}) => makeSlot({ key, entryId, templateId: toyEntry(entryId).hevy.templateId, ...extra });
+
+/**
+ * `a1`, `a2`, `b1`, `b2` override the members' slot fields; `planPair: false` makes A's row and press straight sets and
+ * `userPair: false` B's pulldown and press; `profile`, `db` and `tracks` (by name: squat, row, press, pull) as makePlan.
+ */
+export function pairPlan({ a1 = {}, a2 = {}, b1 = {}, b2 = {}, planPair = true, userPair = true, profile = {}, db, tracks = {} } = {}) {
+  const planFields = planPair ? { supersetGroup: 0, supersetSource: 'plan' } : {};
+  const userFields = userPair ? { supersetGroup: 0, supersetSource: 'user', restSource: 'user' } : {};
+  const last = '2026-11-20T17:00:00Z';
+  const sessions = [
+    makeSession('A', [
+      toySlot('A0', 'squat_barbell'), toySlot('A1', 'cable_row_v', { ...planFields, restSeconds: planPair ? 0 : 120, ...a1 }),
+      toySlot('A2', 'chest_press_machine', { ...planFields, restSeconds: planPair ? 90 : 120, ...a2 }),
+    ]),
+    makeSession('B', [
+      toySlot('B0', 'squat_barbell'), toySlot('B1', 'lat_pulldown_cable', { ...userFields, restSeconds: userPair ? 0 : 120, ...b1 }),
+      toySlot('B2', 'chest_press_machine', { ...userFields, restSeconds: userPair ? 90 : 120, ...b2 }),
+    ]),
+    makeSession('C', [toySlot('C0', 'squat_barbell'), toySlot('C1', 'cable_row_v'), toySlot('C2', 'chest_press_machine')]),
+  ];
+  const trackList = [
+    makeTrack({ templateId: 'D04AC939', entryId: 'squat_barbell', grid: GRID.BAR, range: [6, 10], load: 10000, target: 7, slots: ['A0', 'B0', 'C0'], role: 'main', lastExposureAt: last, ...(tracks.squat ?? {}) }),
+    makeTrack({ templateId: '0393F233', entryId: 'cable_row_v', grid: GRID.STACK, range: [8, 12], load: 5000, target: 10, slots: ['A1', 'C1'], role: 'accessory', lastExposureAt: last, ...(tracks.row ?? {}) }),
+    makeTrack({ templateId: '7EB3F7C3', entryId: 'chest_press_machine', grid: GRID.STACK, range: [8, 12], load: 5000, target: 10, slots: ['A2', 'B2', 'C2'], role: 'accessory', lastExposureAt: last, ...(tracks.press ?? {}) }),
+    makeTrack({ templateId: '6A6C31A5', entryId: 'lat_pulldown_cable', grid: GRID.STACK, range: [8, 12], load: 5500, target: 10, slots: ['B1'], role: 'accessory', lastExposureAt: last, ...(tracks.pull ?? {}) }),
+  ];
+  return makePlan({
+    tracks: trackList, sessions, db, profile: { schedule: { days: 3, reliable: true }, ...profile },
+    planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' }, runtime: { activeFrom: '2026-11-14T10:00:00Z' },
+    header: { createdAt: '2026-11-21T09:00:00Z' },
+  });
+}
+
+export const slotOf = (candidate, key) => candidate.plan.prescription.sessions.flatMap((s) => s.slots).find((s) => s.key === key);
+export const pairFields = (s) => ({ restSeconds: s.restSeconds, restSource: s.restSource, supersetGroup: s.supersetGroup, supersetSource: s.supersetSource });
+export const straightPlan = (rest) => ({ restSeconds: rest, restSource: 'plan', supersetGroup: null, supersetSource: 'plan' });
+/** Whether some changelog item that `filter` accepts covers `path` by prefix ([PRO 2.17]). */
+export const pathCovered = (candidate, path, filter = () => true) =>
+  candidate.changelog.some((c) => filter(c) && c.paths.some((p) => path === p || path.startsWith(`${p}/`)));

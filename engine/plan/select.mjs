@@ -20,6 +20,13 @@ const INJURY_REASONS = new Set(['injury_pattern', 'injury_stress']);
 const COMMERCIAL = 'commercial_gym';
 const SAME_STIMULUS = 'same_stimulus_other_equipment';
 const JOINT_FRIENDLIER = 'joint_friendlier';
+const AVAILABLE = new Set(['available', 'available_unverified']);
+
+/**
+ * The template id a slot of a consented custom exercise holds until `apply` creates its template (DESIGN.md 4.11
+ * `buildPool`, 4.14): `custom:<entryId>`, the placeholder `engine/store/writeplan.mjs` replaces.
+ */
+export const CUSTOM_TEMPLATE_PREFIX = 'custom:';
 
 /** Words of the database (DESIGN.md 8.1 change 9) mapped to 1, 2, 3. */
 export const LEVEL = Object.freeze({ low: 1, medium: 2, high: 3 });
@@ -103,15 +110,18 @@ export function isMedical(reasons) {
  * type, template unavailable, must-exclude or ban, equipment, aggravating or restricted movement tag, joint stress
  * above the limit for the reported severity, high skill or fatigue under a health flag or for a minor, high skill for
  * a beginner unless it is a must-include). Nothing downstream can re-admit a removed entry. Health and minor status
- * are derived from the profile (`deriveProfileFlags`), never read from its stored fields.
+ * are derived from the profile (`deriveProfileFlags`), never read from its stored fields. An unresolved entry the
+ * profile lists in `consents.customExercises` whose resolution is `unavailable` with reason `not_found` passes the
+ * template test (DESIGN.md 4.11): `apply` creates its template, and its slot holds `custom:<entryId>` until then. Only
+ * `not_found` is covered, and local-only mode never gives it (`no_catalog`), so nothing is created there.
  * @param {{profile: object, db: object, rules: Rules, taxonomy: object, resolution: object}} ctx the validator's
  *   context (or the generator's)
  * @returns {{pool: object[], removed: {entryId: string, reason: string}[], restrictedSides: string[],
  *   emptySides: string[], excused: string[]}} `restrictedSides`: balance sides of entries the injury handling
  *   removed; `emptySides`: sides with no pool entry; `excused`: major muscles (and muscles a muscle focus names) that
  *   no pool entry lists as primary; every list sorted
- * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID for an unknown equipment item, injury region or
- *   movement tag
+ * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID for an unknown equipment item, injury region,
+ *   movement tag or injury severity
  */
 export function buildPool(ctx) {
   const out = analysePool(ctx);
@@ -127,7 +137,8 @@ export function buildPool(ctx) {
 /**
  * `buildPool` plus what the generator reads from it: the kept entries by id, the restricted patterns (an entry of the
  * pattern removed by the injury handling), the caution ids and extra reserve of each kept entry at the reported
- * regions, and the normalised injuries and inventory.
+ * regions, the normalised injuries and inventory, and `custom`, the kept entries admitted by the user's consent to
+ * create their custom template (their slots take `slotTemplateId`'s placeholder).
  * @param {{profile: object, db: object, rules: Rules, taxonomy: object, resolution: object}} ctx
  */
 export function analysePool(ctx) {
@@ -144,21 +155,23 @@ export function analysePool(ctx) {
   const beginnerMax = SKILL[R.get('beginner.maxSkill')] ?? SKILL.moderate;
   const maxStress = R.get('injury.maxStress');
   const resolutionEntries = isObject(ctx.resolution?.entries) ? ctx.resolution.entries : {};
+  const consented = new Set(listOf(profile?.consents?.customExercises));
 
   const pool = [];
   const removed = [];
   const highSkillKept = [];
+  const custom = new Set();
   for (const entry of sortedEntries(ctx.db)) {
     const reason = firstFailing(entry);
     if (reason === null) pool.push(entry);
     else removed.push({ entryId: entry.id, reason });
   }
+  for (const entry of pool) if (!AVAILABLE.has(resolutionEntries[entry.id]?.status)) custom.add(entry.id);
 
   function firstFailing(entry) {
     const type = normType(entry?.hevy?.type, ix);
     if (!ix.plannableTypes.has(type)) return 'type_unsupported';
-    const res = resolutionEntries[entry.id];
-    if (!isObject(res) || (res.status !== 'available' && res.status !== 'available_unverified')) return 'template_unavailable';
+    if (!templateUsable(entry, resolutionEntries[entry.id], consented)) return 'template_unavailable';
     if (excludedIds.has(entry.id)) return 'must_exclude';
     if (!isAvailable(entry, inventory)) return 'equipment';
     const tags = listOf(entry.tags);
@@ -208,7 +221,38 @@ export function analysePool(ctx) {
     injuries,
     inventory,
     flags,
+    custom,
   };
+}
+
+/**
+ * The template test of G1 (generator.md 2.2, DESIGN.md 4.11 `buildPool`): the entry's template is in the catalog
+ * resolution (`available`, or `available_unverified` in local-only mode), or the entry is an unresolved one whose
+ * custom title no template has (`unavailable`, `not_found`) and the user consented to creating it. Consent covers
+ * only `not_found`: an entry unavailable for a changed type, an ambiguous title or a duplicate is never created, and a
+ * resolved built-in has no custom title to create.
+ * @param {object} entry
+ * @param {object | undefined} res the entry's resolution record
+ * @param {Set<string>} consented `profile.consents.customExercises`
+ * @returns {boolean}
+ */
+function templateUsable(entry, res, consented) {
+  if (!isObject(res)) return false;
+  if (AVAILABLE.has(res.status)) return true;
+  return consented.has(entry.id) && entry.hevy?.status === 'unresolved' && res.status === 'unavailable' && res.reason === 'not_found';
+}
+
+/**
+ * The template id of a pool entry's slot: `custom:<entryId>` for an entry the pool admitted by consent (`analysePool`
+ * `custom`), else the resolution's template, else the database's.
+ * @param {object} entry
+ * @param {{custom: Set<string>}} pool `analysePool` result
+ * @param {Record<string, object>} resolutionEntries
+ * @returns {string | null}
+ */
+export function slotTemplateId(entry, pool, resolutionEntries) {
+  if (pool?.custom instanceof Set && pool.custom.has(entry.id)) return `${CUSTOM_TEMPLATE_PREFIX}${entry.id}`;
+  return resolutionEntries?.[entry.id]?.templateId ?? entry.hevy?.templateId ?? null;
 }
 
 /**
@@ -388,14 +432,16 @@ export function inventoryOf(profile, ix) {
 }
 
 /**
- * The reported injuries with their severity (`injury.defaultSeverity` when none) and the union of their aggravating
- * and restriction tags. Every tag must be a movement tag of the taxonomy (profile.schema.json leaves that check to
- * code): an unknown one would match no entry and silently skip the injury filter, so it fails closed.
+ * The reported injuries with their severity (`injury.defaultSeverity` when none is given) and the union of their
+ * aggravating and restriction tags. Every tag must be a movement tag of the taxonomy and every given severity a key of
+ * `injury.maxStress` (profile.schema.json leaves the first check to code, and a profile may skip the schema): an
+ * unknown tag would match no entry and silently skip the injury filter, and an unknown severity would plan a severe
+ * injury at the default's looser stress limit, so both fail closed.
  * @param {object} profile
  * @param {Rules} R
  * @param {object} ix
  * @returns {{region: string, severity: string, tags: Set<string>}[]}
- * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID for an unknown region or movement tag
+ * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID for an unknown region, movement tag or severity
  */
 export function injuriesOf(profile, R, ix) {
   const regions = new Set(ix.jointRegions);
@@ -410,8 +456,11 @@ export function injuriesOf(profile, R, ix) {
         }
       }
     }
-    const severity = typeof i.severity === 'string' && Object.hasOwn(maxStress, i.severity) ? i.severity : fallback;
-    return { region: i.region, severity, tags: new Set([...listOf(i.aggravatingTags), ...listOf(i.restrictionTags)]) };
+    const given = i.severity ?? null;
+    if (given !== null && !(typeof given === 'string' && Object.hasOwn(maxStress, given))) {
+      fail('INPUT_INVALID', `The injury at ${i.region} has the severity ${JSON.stringify(given)}, which is not a severity of the rules file's injury.maxStress.`, { field: `injuries[${index}].severity`, severity: given });
+    }
+    return { region: i.region, severity: given ?? fallback, tags: new Set([...listOf(i.aggravatingTags), ...listOf(i.restrictionTags)]) };
   });
 }
 

@@ -4,33 +4,32 @@
  * edits, deleted routines and amended or deleted workouts at their scheduled weeks. All randomness is mulberry32 seeded
  * from `seed`; every timestamp comes from the fake's clock, moved forward only; dates are UTC.
  *
- * Readings where 12.2 is silent (each also listed in the package report):
- * - Weeks are 7-day blocks numbered from 1 at `startDate`; `trainingDays` are UTC weekday numbers (0 or 7 Sunday).
- *   Every week number in a behaviour counts from the run's own `startDate`.
+ * DESIGN.md 12.2 records the calendar, the lifter model, the edits, the events and the timing; the readings it leaves
+ * to this module:
  * - Training days are planned for the active sessions in plan order (round robin), each training day for the session
  *   after the previous day's, starting at the first active session or at a previous run's `carry.nextSession` (a
- *   retired one hands on to the next active session after it; a key the plan lacks starts at the first); attendance is
- *   drawn for each planned session; a missed one is not made up.
- * - A session is performed from its bound routine as the app shows it in the fake: exercise order, sets and their
- *   types, supersets, rest timers, and each set's weight, duration and distance (ticked sets log exactly that). For
- *   the exercises matched to plan slots by template in order of occurrence, the plan's prescription (overlays
- *   rendered) gives the effort and fills what the routine leaves empty. A deleted routine becomes a free workout.
- * - The lifter remembers, per routine, exercise occurrence and set, what the routine showed, what was logged and what
- *   it meant to do: a value Hevy's automatic update copied back from the lifter's own workout (a typo, a short hold,
- *   the reps it managed on a fixed set) is not followed; any other change to the routine (an in-app edit, a write by
- *   the engine) is.
- * - An empty weight starts from the template's last logged working weight (Hevy's placeholder), else from the latent
- *   strength. Exercises the plan does not prescribe keep each routine's own loads, and the lifter adds a load step
- *   once every typed working set beats its reps by 3.
- * - The latent strength is kept per template (two tracks of one template are one lift), anchored so that the
- *   prescription's target reps are what the lifter does at the middle of its effort range.
- * - A workout lasts the time model's estimate of what was performed, plus noise. With a session cap, noise never takes
- *   it past the longer of that estimate and the cap, so a session runs over the cap only in `overCapWeeks` (1.15 to
- *   1.45 times the longer of the two, at most 2.9 times the cap) or when what was performed runs longer (sets or
- *   exercises added in the app); a workout event's `overCap` says whether it lasted longer than the cap.
- * - A workout is saved 10 to 59 s after it ends, and the fake's clock must not be past that instant (RangeError); an
- *   edit happens at 08:00 UTC on its week's first day, or at the fake's current time when that is later.
+ *   retired one hands on to the next active session after it; a key the plan lacks starts at the first).
+ * - The plan's prescription is rendered as [PRO 2.14] renders it, with `effort.rirCap` from data/rules.json, and the
+ *   lifter works at the rendered effort as it stands. A slot's `extraRir` is the injury reserve its track's effort
+ *   already holds (the generator adds it there and the validator's C2 checks it), so it reaches the lifter through
+ *   that effort and is never added again; an overlay's effort therefore stays within the cap. The back-off sets of a
+ *   top-set track are done at [PRO 2.9]'s back-off effort (from the rules' `rx.topBackoff` and the entry's strength
+ *   RIR, as the engine computes it), and their load follows the top load by its relation wherever the plan does not
+ *   hold it: under an overlay, and for a top load the lifter chose itself. Under an overlay the top set stays one set
+ *   and the back-off sets are the rest of the scaled set count.
+ * - A workout lasts the time model's estimate of what was performed, plus noise: the [GEN 2.8] formulas with the
+ *   `time.*`, `superset.minRoundRestSec` and `rest.grid` values of data/rules.json, each exercise's transition from its
+ *   database entry's `setup` (by the slot's entry, else by template id; Hevy's equipment gives a guess only for a
+ *   template outside the database) and, outside the plan, the entry's `unilateral`. A pair laid out as [GEN 2.10] lays
+ *   it out (exactly one member with a rest) rests that member's timer between rounds (4.10 `pairSec`); a superset
+ *   group of three or more is timed as straight sets. With a session cap, noise never takes a workout past the longer
+ *   of the estimate and the cap, so a session runs over the cap only in `overCapWeeks` (1.15 to 1.45 times the longer
+ *   of the two, at most 2.9 times the cap) or when what was performed runs longer (sets or exercises added in the app).
  */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { deriveSeed, randomSource } from './prng.mjs';
 import {
@@ -83,36 +82,28 @@ import {
  */
 
 const DAY_MS = 86_400_000;
+const BP_ONE = 10_000;
 const SESSION_START_SEC = 17 * 3600 + 30 * 60;
 const START_JITTER_SEC = 1200;
 const EDIT_TIME_SEC = 8 * 3600;
 const SAVE_DELAY_SEC = [10, 59];
-const GENERAL_WARMUP_SEC = 300;
-const WARMUP_SET_SEC = 90;
-const SET_OVERHEAD_SEC = 15;
-const SEC_PER_REP = 3;
-const UNILATERAL_EXTRA_SEC = 10;
-const PAIR_CHANGEOVER_SEC = 15;
-const MIN_PAIR_REST_SEC = 60;
 const DEFAULT_REST_SEC = 90;
 const DEFAULT_REPS = 10;
 const DEFAULT_WARMUP_REPS = 5;
 const DEFAULT_ADDED_SETS = 3;
-const CARRY_SEC_PER_M = 0.8;
 const DEFAULT_TIMED_SEC = 45;
 const OVER_CAP_FACTOR = [1.15, 1.45];
 const OVER_CAP_LIMIT = 2.9;
 const MIN_WORKOUT_SEC = 60;
 const MIN_ASSIST_SHARE = 0.1;
 const MIN_EFFECTIVE_KG = 0.5;
-const TRANSITION_SEC = Object.freeze({
-  barbell: 120, machine: 90, plate: 90, other: 90, suspension: 90, dumbbell: 60, kettlebell: 60, none: 60,
-  resistance_band: 60,
+const DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data');
+const SLICE_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+const SETUP_BY_EQUIPMENT = Object.freeze({
+  barbell: 'high', machine: 'medium', plate: 'medium', other: 'medium', suspension: 'medium', dumbbell: 'low',
+  kettlebell: 'low', none: 'low', resistance_band: 'low',
 });
-const REST_GRID = Object.freeze([
-  ...Array.from({ length: 25 }, (_, i) => i * 5),
-  ...Array.from({ length: 12 }, (_, i) => 135 + i * 15),
-]);
+const GUESSED_SETUP = 'medium';
 const REP_TYPES = new Set(['weight_reps', 'reps_only', 'bodyweight_weighted', 'bodyweight_assisted']);
 const LOADED_TYPES = new Set(['weight_reps', 'bodyweight_weighted', 'bodyweight_assisted', 'weight_duration',
   'short_distance_weight']);
@@ -146,6 +137,114 @@ function clockMs(clock) {
 function advanceTo(clock, ms) {
   const now = clockMs(clock);
   if (ms > now) clock.advance(ms - now);
+}
+
+let sharedData = null;
+
+function readData(...parts) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(DATA_DIR, ...parts), 'utf8'));
+  } catch (error) {
+    throw new Error(`the simulator could not read ${['data', ...parts].join('/')}: ${error.message}`);
+  }
+}
+
+function restGridOf(grid) {
+  const values = new Set();
+  for (const segment of Array.isArray(grid?.segments) ? grid.segments : []) {
+    const [from, to, step] = Array.isArray(segment) ? segment : [];
+    if (from < to && step > 0) {
+      for (let value = from; value <= to; value += step) values.add(value);
+    } else {
+      values.add(from);
+      values.add(to);
+    }
+  }
+  const out = [...values].filter((value) => Number.isFinite(value) && value <= grid?.max).sort((a, b) => a - b);
+  if (out.length === 0) throw new Error('data/rules.json rest.grid gives the simulator no rest value');
+  return Object.freeze(out);
+}
+
+function readRules() {
+  const parameters = readData('rules.json')?.parameters ?? {};
+  const value = (key) => {
+    const record = Object.hasOwn(parameters, key) ? parameters[key] : null;
+    if (record === null || typeof record !== 'object' || record.value === undefined) {
+      throw new Error(`data/rules.json has no ${key}, which the simulator reads`);
+    }
+    return record.value;
+  };
+  const amount = (x, key) => {
+    if (typeof x !== 'number' || !Number.isFinite(x) || x < 0) {
+      throw new Error(`data/rules.json ${key} must be a number of 0 or more, not ${JSON.stringify(x)}`);
+    }
+    return x;
+  };
+  const number = (key) => amount(value(key), key);
+  const pair = (x, key) => {
+    if (!Array.isArray(x) || x.length !== 2) throw new Error(`data/rules.json ${key} must be a pair of numbers`);
+    return Object.freeze([amount(x[0], key), amount(x[1], key)]);
+  };
+  const transitionSec = value('time.transitionSec');
+  const topBackoff = value('rx.topBackoff');
+  return Object.freeze({
+    generalWarmupSec: number('time.generalWarmupSec'),
+    warmupSetSec: number('time.warmupSetSec'),
+    setOverheadSec: number('time.setOverheadSec'),
+    secPerRep: number('time.secPerRep'),
+    unilateralSwitchSec: number('time.unilateralSwitchSec'),
+    changeoverSec: number('time.changeoverSec'),
+    carrySecPerMetre: number('time.carrySecPerMetre'),
+    minRoundRestSec: number('superset.minRoundRestSec'),
+    transitionSec: Object.freeze(Object.fromEntries(['low', 'medium', 'high']
+      .map((setup) => [setup, amount(transitionSec?.[setup], `time.transitionSec.${setup}`)]))),
+    restGrid: restGridOf(value('rest.grid')),
+    rirCap: number('effort.rirCap'),
+    epleyDivisor: number('strengthModel.epleyDivisor'),
+    topRir: pair(topBackoff?.topRir, 'rx.topBackoff.topRir'),
+    backoffRir: pair(topBackoff?.backoffRir, 'rx.topBackoff.backoffRir'),
+  });
+}
+
+function readEntries() {
+  const slices = readData('exercises', 'manifest.json')?.slices;
+  const byId = new Map();
+  const byTemplate = new Map();
+  for (const slice of Array.isArray(slices) ? slices : []) {
+    if (typeof slice !== 'string' || !SLICE_NAME.test(slice)) continue;
+    if (!fs.existsSync(path.join(DATA_DIR, 'exercises', `${slice}.json`))) continue;
+    const entries = readData('exercises', `${slice}.json`)?.entries;
+    for (const entry of Array.isArray(entries) ? entries : []) {
+      if (entry === null || typeof entry !== 'object') continue;
+      const rir = entry.coaching?.defaults?.strength?.rir;
+      const rirPair = Array.isArray(rir) && rir.length === 2 && rir.every(Number.isFinite);
+      const info = Object.freeze({
+        setup: typeof entry.setup === 'string' ? entry.setup : null,
+        unilateral: entry.unilateral === true,
+        strengthRir: rirPair ? Object.freeze([...rir]) : null,
+      });
+      if (typeof entry.id === 'string' && !byId.has(entry.id)) byId.set(entry.id, info);
+      const templateId = entry.hevy?.templateId;
+      if (typeof templateId === 'string' && !byTemplate.has(templateId)) byTemplate.set(templateId, info);
+    }
+  }
+  return Object.freeze({ byId, byTemplate });
+}
+
+/** The rules values and database facts the simulator reads, loaded once per process. */
+function dataModel() {
+  if (sharedData === null) sharedData = Object.freeze({ rules: readRules(), entries: readEntries() });
+  return sharedData;
+}
+
+function entryOf(ctx, entryId, templateId) {
+  const { byId, byTemplate } = ctx.data.entries;
+  return (typeof entryId === 'string' ? byId.get(entryId) : undefined) ?? byTemplate.get(templateId) ?? null;
+}
+
+function setupOf(ctx, entry, equipment) {
+  if (typeof entry?.setup === 'string' && Object.hasOwn(ctx.data.rules.transitionSec, entry.setup)) return entry.setup;
+  return SETUP_BY_EQUIPMENT[equipment] ?? GUESSED_SETUP;
 }
 
 function gridLoads(grid) {
@@ -291,10 +390,10 @@ function nearestNotHarder(grid, x, base, assisted) {
 }
 
 function scaleLoad(ctx, track, load, bp, mode) {
-  if (load === null || load === undefined || bp >= 10000) return load ?? null;
+  if (load === null || load === undefined || bp >= BP_ONE) return load ?? null;
   const grid = track.grid ?? null;
   const type = track.templateType;
-  const factor = bp / 10000;
+  const factor = bp / BP_ONE;
   if (type === 'bodyweight_weighted' || type === 'bodyweight_assisted') {
     const bodyweight = trackBodyweightC(ctx, track);
     if (type === 'bodyweight_weighted') {
@@ -337,24 +436,62 @@ function renderTrack(ctx, track) {
   const overlays = overlaysCovering(ctx.plan, track.trackId);
   if (overlays.length > 0) {
     const effect = (key, pick, fallback) => pick(...overlays.map((overlay) => overlay.effects?.[key] ?? fallback));
-    const setsBp = effect('setsBp', Math.min, 10000);
-    const loadBp = effect('loadBp', Math.min, 10000);
+    const setsBp = effect('setsBp', Math.min, BP_ONE);
+    const loadBp = effect('loadBp', Math.min, BP_ONE);
     const rirAdd = effect('rirAdd', Math.max, 0);
     const mode = overlays.some((overlay) => overlay.kind === 'PAIN_REDUCTION') ? 'easier' : 'nearest';
-    out.sets = Math.max(1, Math.ceil((out.sets * setsBp) / 10000));
+    const cap = ctx.data.rules.rirCap;
+    const scaledSets = (sets) => Math.max(1, Math.ceil((sets * setsBp) / BP_ONE));
+    out.sets = scaledSets(out.sets);
     out.load = scaleLoad(ctx, track, out.load, loadBp, mode);
-    out.effort = { rirMin: Math.min(4, out.effort.rirMin + rirAdd), rirMax: Math.min(5, out.effort.rirMax + rirAdd) };
+    out.effort = { rirMin: Math.min(cap, out.effort.rirMin + rirAdd),
+      rirMax: Math.min(cap, out.effort.rirMax + rirAdd) };
     if (out.repRange) out.target = out.repRange[0];
     if (out.topSet) out.topSet = { ...out.topSet, target: out.topSet.repRange?.[0] ?? out.topSet.target };
     if (out.backoff) {
-      const backoffLoad = out.load !== null && Number.isFinite(out.backoff.bp)
-        ? gridFloor(track.grid ?? null, (out.load * out.backoff.bp) / 10000)
-        : scaleLoad(ctx, track, out.backoff.load ?? null, loadBp, mode);
-      out.backoff = { ...out.backoff, sets: Math.max(0, out.sets - 1), load: backoffLoad };
+      out.backoff = { ...out.backoff, sets: scaledSets(1 + (out.backoff.sets ?? 0)) - 1,
+        load: backoffLoadC(ctx, track, out.load, rxTarget(out), out.effort) };
     }
   }
   ctx.rendered.set(track.trackId, out);
   return out;
+}
+
+function narrowed(range, limits) {
+  if (!Array.isArray(limits)) return range;
+  const lo = Math.max(range[0], limits[0]);
+  const hi = Math.min(range[1], limits[1]);
+  return lo <= hi ? [lo, hi] : range;
+}
+
+/**
+ * [PRO 2.9]'s back-off effort for a top effort, as the engine computes it: the rules' `rx.topBackoff.backoffRir`
+ * raised by what the top effort holds above the entry's top RIR, at least the top effort, capped at `effort.rirCap`.
+ */
+function backoffEffortOf(ctx, track, topEffort) {
+  const rules = ctx.data.rules;
+  const topHi = narrowed(rules.topRir, entryOf(ctx, track.entryId, track.templateId)?.strengthRir)[1];
+  const add = Math.max(0, topEffort.rirMax - topHi);
+  const rirMin = Math.min(rules.rirCap, Math.max(rules.backoffRir[0] + add, topEffort.rirMin));
+  return { rirMin, rirMax: Math.min(rules.rirCap, Math.max(rules.backoffRir[1] + add, rirMin)) };
+}
+
+/**
+ * The back-off load (C) that [PRO 2.9] gives a top load `topC`, as the engine computes it: the top load moved by the
+ * shared relation from the top target at the middle of the top effort to the middle of the back-off range at the
+ * middle of the back-off effort, floored on the grid and never above the top load.
+ */
+function backoffLoadC(ctx, track, topC, topTarget, topEffort) {
+  const range = track.rx?.backoff?.repRange;
+  if (topC === null || topC === undefined || !Array.isArray(range)) return null;
+  const back = backoffEffortOf(ctx, track, topEffort);
+  const twoD = 2 * ctx.data.rules.epleyDivisor;
+  const num = twoD + 2 * topTarget + topEffort.rirMin + topEffort.rirMax;
+  const den = twoD + range[0] + range[1] + back.rirMin + back.rirMax;
+  if ((track.templateType ?? 'weight_reps') === 'weight_reps') {
+    return Math.min(topC, gridFloor(track.grid ?? null, Math.floor((topC * num) / den)));
+  }
+  return scaleLoad(ctx, track, topC, Math.min(BP_ONE, (num * BP_ONE) / den), 'easier');
 }
 
 const mid = (range) => (range ? (range[0] + (range[1] ?? range[0])) / 2 : DEFAULT_REPS);
@@ -516,8 +653,7 @@ function planItem(ctx, slot, routineExercise, offset, key = null) {
   const rx = renderTrack(ctx, track);
   const unit = track.unit === 'lb' ? 'lb' : 'kg';
   const grid = track.grid ?? (LOADED_TYPES.has(type) ? defaultGrid(info.equipment, unit) : null);
-  const extra = Number.isInteger(slot.extraRir) ? slot.extraRir : 0;
-  const effort = { rirMin: rx.effort.rirMin + extra, rirMax: Math.max(rx.effort.rirMin, rx.effort.rirMax) + extra };
+  const effort = rx.effort;
   const target = rxTarget(rx);
   let planC = rx.load;
   if (planC === null && LOADED_TYPES.has(type) && type !== 'bodyweight_weighted') {
@@ -536,8 +672,9 @@ function planItem(ctx, slot, routineExercise, offset, key = null) {
   const tickOf = (k, planKg) => (routineExercise ? shown(k)?.weight_kg ?? null : planKg);
   const topBackoff = rx.method === 'top_backoff' && rx.topSet && rx.backoff;
   const plannedCount = topBackoff ? 1 + (rx.backoff.sets ?? Math.max(0, rx.sets - 1)) : rx.sets;
-  const backoffC = topBackoff && rx.load === null && planC !== null && Number.isFinite(rx.backoff.bp)
-    ? gridFloor(grid, (planC * rx.backoff.bp) / 10000) : rx.backoff?.load ?? planC;
+  const backoffC = topBackoff
+    ? rx.backoff.load ?? backoffLoadC(ctx, track, planC, target, rx.effort) ?? planC : planC;
+  const backoffEffort = topBackoff ? backoffEffortOf(ctx, track, rx.effort) : effort;
   const baseRange = track.base?.repRange ?? rx.repRange;
   const working = sourcesOf(isWorkingSet, plannedCount).map((k, i) => {
     const keep = meant(k);
@@ -561,9 +698,10 @@ function planItem(ctx, slot, routineExercise, offset, key = null) {
     const top = topBackoff && i === 0;
     const range = topBackoff ? (top ? rx.topSet.repRange : rx.backoff.repRange) : rx.repRange;
     const planTick = topBackoff ? range?.[0] ?? null : rx.repRange?.[0] ?? rx.target ?? null;
-    return { ...common, kind: 'reps', loadC: keep.loadC ?? (topBackoff && !top ? backoffC : planC), reps: null,
-      target: topBackoff && !top ? range?.[0] ?? target : target,
-      tickKg: tickOf(k, engineKg(topBackoff && !top ? rx.backoff.load : rx.load, unit)),
+    const backoff = topBackoff && !top;
+    return { ...common, kind: 'reps', loadC: keep.loadC ?? (backoff ? backoffC : planC), reps: null,
+      target: backoff ? range?.[0] ?? target : target, effort: backoff ? backoffEffort : effort,
+      tickKg: tickOf(k, engineKg(backoff ? rx.backoff.load : rx.load, unit)),
       tickReps: shownReps(shown(k)) ?? planTick, durationSec: null, distanceM: null, tickSec: null, tickM: null,
       timeReps: mid(topBackoff ? range : baseRange) };
   });
@@ -589,8 +727,9 @@ function planItem(ctx, slot, routineExercise, offset, key = null) {
   return {
     templateId: slot.templateId, key, routineSets: routineExercise ? routineSets : null,
     supersetId: routineExercise ? (routineExercise.superset_id ?? null) : (slot.supersetGroup ?? null),
-    type, equipment: info.equipment, unit, grid, effort, sets: routineOrder([...warmups, ...working, ...drops]),
-    managed: true, restSec: restOf(routineExercise, slot.restSeconds), sides: track.unilateral ? 2 : 1,
+    type, setup: setupOf(ctx, entryOf(ctx, slot.entryId ?? track.entryId, slot.templateId), info.equipment), unit, grid,
+    effort, sets: routineOrder([...warmups, ...working, ...drops]), managed: true,
+    restSec: restOf(routineExercise, slot.restSeconds), sides: track.unilateral ? 2 : 1,
   };
 }
 
@@ -667,9 +806,11 @@ function freeItem(ctx, exercise, offset, key = null) {
     }
     return { ...base, kind: CARRY_TYPES.has(type) ? 'carry' : 'plain', keep };
   });
+  const entry = entryOf(ctx, null, templateId);
   return {
-    templateId, key, routineSets, supersetId: exercise.superset_id ?? null, type, equipment: info.equipment, unit,
-    grid, effort: DEFAULT_EFFORT, sets, managed: false, restSec: restOf(exercise, DEFAULT_REST_SEC), sides: 1,
+    templateId, key, routineSets, supersetId: exercise.superset_id ?? null, type,
+    setup: setupOf(ctx, entry, info.equipment), unit, grid, effort: DEFAULT_EFFORT, sets, managed: false,
+    restSec: restOf(exercise, DEFAULT_REST_SEC), sides: entry?.unilateral ? 2 : 1,
   };
 }
 
@@ -785,7 +926,10 @@ function performItem(ctx, item, p) {
   const store = (value) => storedKg(value, item.unit, factor);
   const fallback = () => defaultStrength(ctx, item.templateId, item.type);
   const e1rmNow = () => latentNow(ctx, item.templateId, 'e1rmKg', offset, fallback);
-  const effortDraw = () => rng.uniform(item.effort.rirMin, item.effort.rirMax);
+  const effortDraw = (plan) => {
+    const effort = plan.effort ?? item.effort;
+    return rng.uniform(effort.rirMin, effort.rirMax);
+  };
   const sets = [];
   const typedReps = [];
   item.sets.forEach((plan, i) => {
@@ -802,7 +946,7 @@ function performItem(ctx, item, p) {
       const anchor = () => anchorHold(plan.durationSec ?? DEFAULT_TIMED_SEC, rirMid(item.effort));
       const hold = latentNow(ctx, item.templateId, 'holdSec', offset, anchor);
       const durationSec = plan.type === 'failure'
-        ? Math.max(1, Math.floor(hold)) : holdFor(hold, effortDraw(), plan.durationSec);
+        ? Math.max(1, Math.floor(hold)) : holdFor(hold, effortDraw(plan), plan.durationSec);
       sets.push(payloadSet(plan.type, { durationSec }));
       return;
     }
@@ -825,7 +969,7 @@ function performItem(ctx, item, p) {
     const type = isDrop ? 'dropset' : failure ? 'failure' : 'normal';
     const effective = effectiveKg(item.type, plan.loadC, item.unit, ctx.bodyweightKg);
     const e1rm = e1rmNow() * (isDrop ? DROP_SET_FATIGUE : 1);
-    const rir = failure ? 0 : isDrop ? rng.uniform(0, 1) : effortDraw();
+    const rir = failure ? 0 : isDrop ? rng.uniform(0, 1) : effortDraw(plan);
     let reps = repsAt(e1rm, effective, rir);
     const rpe = logsRpe ? (failure ? 10 : rpeFor(e1rm, effective, reps)) : null;
     let value = LOADED_TYPES.has(item.type) ? entered(plan.loadC) : null;
@@ -854,7 +998,7 @@ function performItem(ctx, item, p) {
   const beatTargets = typedReps.length > 0 && typedReps.every(({ reps, target }) => target !== null
     && reps >= target + SELF_PROGRESS_EXTRA_REPS && reps <= MAX_REPS);
   const exercise = { exercise_template_id: item.templateId, superset_id: item.supersetId, sets };
-  return { exercise, time: timePart(item, sets), item, progressed: !ticked && !item.managed && beatTargets };
+  return { exercise, time: timePart(ctx, item, sets), item, progressed: !ticked && !item.managed && beatTargets };
 }
 
 /**
@@ -877,68 +1021,63 @@ function remember(ctx, { item, exercise, progressed }) {
   }));
 }
 
-function snapRest(sec) {
-  let best = REST_GRID[0];
-  for (const value of REST_GRID) if (Math.abs(value - sec) < Math.abs(best - sec)) best = value;
+function snapRest(t, sec) {
+  let best = t.restGrid[0];
+  for (const value of t.restGrid) if (Math.abs(value - sec) < Math.abs(best - sec)) best = value;
   return best;
 }
 
-function workSec(item, plan) {
-  if (plan.kind === 'hold') return (plan.durationSec ?? DEFAULT_TIMED_SEC) * item.sides + SET_OVERHEAD_SEC;
+function workSec(t, item, plan) {
+  const timed = (sec) => sec * item.sides + t.setOverheadSec;
+  if (plan.kind === 'hold' || plan.kind === 'plain') return timed(plan.durationSec ?? DEFAULT_TIMED_SEC);
   if (plan.kind === 'carry') {
-    if (plan.distanceM !== null) return SET_OVERHEAD_SEC + plan.distanceM * CARRY_SEC_PER_M;
-    return (plan.durationSec ?? DEFAULT_TIMED_SEC) + SET_OVERHEAD_SEC;
+    return timed(plan.distanceM !== null ? plan.distanceM * t.carrySecPerMetre : plan.durationSec ?? DEFAULT_TIMED_SEC);
   }
-  if (plan.kind === 'plain') return (plan.durationSec ?? DEFAULT_TIMED_SEC) + SET_OVERHEAD_SEC;
-  return SET_OVERHEAD_SEC + SEC_PER_REP * plan.timeReps * item.sides + (item.sides === 2 ? UNILATERAL_EXTRA_SEC : 0);
+  return t.setOverheadSec + t.secPerRep * plan.timeReps * item.sides + (item.sides === 2 ? t.unilateralSwitchSec : 0);
 }
 
-function timePart(item, sets) {
+function timePart(ctx, item, sets) {
+  const t = ctx.data.rules;
   const plans = item.sets;
-  const part = { transition: TRANSITION_SEC[item.equipment] ?? TRANSITION_SEC.other, warmups: 0, works: [], drops: [],
+  const part = { transition: t.transitionSec[item.setup], warmups: 0, works: [], drops: [],
     rest: item.restSec ?? DEFAULT_REST_SEC, supersetId: item.supersetId };
   sets.forEach((set, i) => {
     const plan = plans[i] ?? plans[plans.length - 1];
     if (set.type === 'warmup') part.warmups += 1;
-    else if (set.type === 'dropset') part.drops.push(workSec(item, plan));
-    else part.works.push(workSec(item, plan));
+    else if (set.type === 'dropset') part.drops.push(workSec(t, item, plan));
+    else part.works.push(workSec(t, item, plan));
   });
   return part;
 }
 
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
 
-function singleSec(x) {
-  return x.transition + WARMUP_SET_SEC * x.warmups + sum(x.works) + Math.max(0, x.works.length - 1) * x.rest
+function singleSec(t, x) {
+  return x.transition + t.warmupSetSec * x.warmups + sum(x.works) + Math.max(0, x.works.length - 1) * x.rest
     + sum(x.drops);
 }
 
-function pairSec(first, second) {
+function pairSec(t, first, second) {
   const [a, b] = second.works.length < first.works.length ? [second, first] : [first, second];
-  const workA = sum(a.works) / a.works.length;
-  const workB = sum(b.works) / b.works.length;
-  const round = snapRest(Math.max(MIN_PAIR_REST_SEC, a.rest - (workB + PAIR_CHANGEOVER_SEC),
-    b.rest - (workA + PAIR_CHANGEOVER_SEC)));
-  return a.transition + b.transition + WARMUP_SET_SEC * (a.warmups + b.warmups)
-    + a.works.length * (workA + PAIR_CHANGEOVER_SEC) + b.works.length * workB
+  const holders = [first, second].filter((x) => x.rest !== 0);
+  const round = holders.length === 1 ? snapRest(t, holders[0].rest)
+    : snapRest(t, Math.max(t.minRoundRestSec, a.rest - (b.works[0] + t.changeoverSec),
+      b.rest - (a.works[0] + t.changeoverSec)));
+  return a.transition + b.transition + t.warmupSetSec * (a.warmups + b.warmups)
+    + sum(a.works) + a.works.length * t.changeoverSec + sum(b.works)
     + Math.max(0, b.works.length - 1) * round + sum(a.drops) + sum(b.drops);
 }
 
-function sessionSec(parts) {
-  let total = GENERAL_WARMUP_SEC;
+function sessionSec(t, parts) {
+  let total = t.generalWarmupSec;
   for (let i = 0; i < parts.length;) {
-    const a = parts[i];
-    const b = parts[i + 1];
-    const c = parts[i + 2];
-    const paired = a.supersetId !== null && b && b.supersetId === a.supersetId && (!c || c.supersetId !== a.supersetId)
-      && a.works.length > 0 && b.works.length > 0;
-    if (paired) {
-      total += pairSec(a, b);
-      i += 2;
-    } else {
-      total += singleSec(a);
-      i += 1;
-    }
+    const id = parts[i].supersetId;
+    let end = i + 1;
+    while (id !== null && end < parts.length && parts[end].supersetId === id) end += 1;
+    const group = parts.slice(i, end);
+    if (group.length === 2 && group.every((part) => part.works.length > 0)) total += pairSec(t, group[0], group[1]);
+    else for (const part of group) total += singleSec(t, part);
+    i = end;
   }
   return total;
 }
@@ -975,9 +1114,10 @@ function applyWorkoutChanges(ctx, performed, changes, p) {
       if (change.op === 'addSet') {
         const copy = { ...sets[sets.length - 1] };
         sets.push(copy);
+        const work = () => workSec(ctx.data.rules, entry.item, { kind: 'reps', timeReps: DEFAULT_REPS });
         if (copy.type === 'warmup') time.warmups += 1;
         else if (copy.type === 'dropset') time.drops.push(time.drops[time.drops.length - 1] ?? 0);
-        else time.works.push(time.works[time.works.length - 1] ?? SET_OVERHEAD_SEC + SEC_PER_REP * DEFAULT_REPS);
+        else time.works.push(time.works[time.works.length - 1] ?? work());
       } else {
         const index = change.set ?? sets.length - 1;
         if (!Number.isInteger(index) || index < 0 || index >= sets.length || sets.length === 1) {
@@ -1027,9 +1167,9 @@ function logSession(ctx, draws, { routineId, items, day, week, offset, sessionKe
   if (structure === 'update') performed = applyWorkoutChanges(ctx, performed, structureChanges, p);
   performed = performed.filter((entry) => entry.exercise.sets.length > 0);
   if (performed.length === 0) return null;
-  const estimate = sessionSec(performed.map((entry) => entry.time));
+  const estimate = sessionSec(ctx.data.rules, performed.map((entry) => entry.time));
   const capSec = ctx.capMin === null ? null : ctx.capMin * 60;
-  let seconds = estimate * (1 + (noise * ctx.behaviour.minutesNoiseBp) / 10000);
+  let seconds = estimate * (1 + (noise * ctx.behaviour.minutesNoiseBp) / BP_ONE);
   if (capSec !== null) {
     const longer = Math.max(estimate, capSec);
     seconds = ctx.behaviour.overCapWeeks.includes(week)
@@ -1234,12 +1374,14 @@ function baseContext({ fake, behaviour, startDay, weeks, seed, label }) {
     lastSets: new Map(), pendingUpdates: new Map(), updatesQueued: 0, nextSession: null,
     trackIdsByTemplate: new Map(), updateRoutineValues: behaviour.updateRoutineValues,
     bodyweightKg: DEFAULT_BODYWEIGHT_KG, experience: 'intermediate', capMin: null, trainingDays: [1, 3, 5],
+    data: dataModel(),
   };
 }
 
 const sortedEntries = (map) => Object.fromEntries([...map.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 
-function strengthEvent(ctx) {
+/** The lifter's latent strength per template at the end of the window, in template id order. */
+function finalStrength(ctx) {
   const offset = 7 * ctx.weeks;
   const templates = {};
   const known = ctx.behaviour.strength ?? {};
@@ -1253,9 +1395,13 @@ function strengthEvent(ctx) {
     }
     if (Object.keys(out).length > 0) templates[id] = out;
   }
+  return templates;
+}
+
+function strengthEvent(ctx) {
   const carry = { workouts: ctx.carriedWorkouts + ctx.logged, nextSession: ctx.nextSession,
     chosen: sortedEntries(ctx.chosen), exercises: plainCopy(sortedEntries(ctx.memory)) };
-  return { type: 'strength', date: isoDate(ctx.startDay + offset), templates, carry };
+  return { type: 'strength', date: isoDate(ctx.startDay + 7 * ctx.weeks), templates: finalStrength(ctx), carry };
 }
 
 function rotationStart(plan, sessions, key) {
@@ -1304,8 +1450,11 @@ function reportUnperformedUpdates(ctx) {
  * the fake) when it is applied.
  *
  * The lifter follows each routine as the app shows it, including in-app edits to weights, durations and rest timers,
- * and corrects values that Hevy's automatic update copied back from its own typos. The fake's clock must not be past
- * the save time of any workout of the window (RangeError otherwise, so start the fake's clock before `startDate`).
+ * and corrects values that Hevy's automatic update copied back from its own typos. A set the plan prescribes is done
+ * at an effort drawn in the RIR range of the prescription rendered with its overlays ([PRO 2.14], capped at
+ * `effort.rirCap`), a top-set track's back-off sets at [PRO 2.9]'s back-off effort; a slot's `extraRir` is already in
+ * its track's effort and is not added again. The fake's clock must not be past the save time of any workout of the
+ * window (RangeError otherwise, so start the fake's clock before `startDate`).
  *
  * Weekly runs of one lifter: pass the final `strength` event's `templates` as `behaviour.strength` and its `carry` as
  * `behaviour.carry` (latent strength; the loads, durations and distances it meant for each routine set; the loads it
@@ -1396,15 +1545,19 @@ export function simulate(x) {
  * `overCapWeeks` belong to a plan and are not used here; `strength` and `carry` are read as in `simulate` (except
  * `carry.nextSession`, a plan session), but no carry is returned, so run it over the whole history window at once. The
  * fake's clock must not be past any workout's save time (RangeError otherwise).
+ *
+ * `strength` is the lifter's latent strength at the end of the window, per template it performed or was given (the
+ * `templates` of `simulate`'s final strength event): pass it as `simulate`'s `behaviour.strength`, so the planned
+ * lifter keeps the strength its history shows and a starting load that is too heavy or too light shows in its reps.
  * @param {{fake: FakeControl, behaviour: Partial<Behaviour>, startDate: string, weeks: number, seed: number}} x
- * @returns {{workouts: number}}
+ * @returns {{workouts: number, strength: Record<string, {e1rmKg?: number, holdSec?: number}>}}
  */
 export function preHistory(x) {
   const startDay = checkCommon(x ?? {});
   const behaviour = normaliseBehaviour(x.behaviour);
   const ctx = baseContext({ fake: x.fake, behaviour, startDay, weeks: x.weeks, seed: x.seed, label: 'preHistory' });
   ctx.trainingDays = behaviour.trainingDays ?? [1, 3, 5];
-  if (x.weeks === 0) return { workouts: 0 };
+  if (x.weeks === 0) return { workouts: 0, strength: finalStrength(ctx) };
   readAccount(ctx);
   const weight = ctx.measurements.find((entry) => Number.isFinite(entry.weight_kg) && entry.weight_kg > 0);
   if (weight) ctx.bodyweightKg = weight.weight_kg;
@@ -1438,5 +1591,5 @@ export function preHistory(x) {
         structureChanges: null });
     },
   });
-  return { workouts: ctx.logged };
+  return { workouts: ctx.logged, strength: finalStrength(ctx) };
 }

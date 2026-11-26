@@ -13,7 +13,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GRID, R, api, at, decideContext, deepFreeze, makeExposure, makePlan, makeSession, makeSlot, makeTrack, runChain, runDecide,
+  GRID, R, api, at, commit, decideContext, deepFreeze, makeExposure, makePlan, makeSession, makeSlot, makeTrack, runChain, runDecide,
   runRecalc,
 } from './progress-harness.test.mjs';
 
@@ -184,7 +184,7 @@ describe('property 6: rx.load never rises under an easy week (through recalculat
         const bench = candidate.plan.prescription.tracks[BENCH];
         assert.ok(bench.rx.load <= 6250, `run ${i + 1} (${kg} x ${reps.join(', ')}): ${bench.rx.load}`);
         assert.ok(candidate.plan.prescription.overlays['ov-0003'], `run ${i + 1}: the easy week is still in force`);
-        plan = candidate.plan;
+        plan = commit(candidate);
       });
     });
   }

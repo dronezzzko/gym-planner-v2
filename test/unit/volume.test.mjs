@@ -1,14 +1,16 @@
-// Unit tests for engine/plan/volume.mjs (DESIGN.md 4.9, 8.2, 8.9; taxonomy-and-mapping.md T7 to T10, E1 to E5, test
-// list items 9 to 15; generator.md 2.0, 6.10, test list items 12 and 23). Every expected value comes from the design's
-// worked examples or from hand calculation with the design's formulas, never from running the implementation.
+// Unit tests for engine/plan/volume.mjs (DESIGN.md 4.9, 8.2, 8.8, 8.9; taxonomy-and-mapping.md T4, T7 to T10, E1 to
+// E5, test list items 9 to 15 and 20; generator.md 2.0, 6.10, test list items 12 and 23). Every expected value comes
+// from the design's worked examples or from hand calculation with the design's formulas, never from running the
+// implementation.
 //
-// The design leaves these shapes open: the Vector that vectorFor returns (read here with the field names of the T7/T8
-// pseudo-code: w, direct, side, slot, bucket, source), PoolInfo (read as buildPool's output, generator.md 2.2 and
-// DESIGN.md 4.11), the ctx of fullBodyCheck (given the base ctx plus the checked muscles, the profile and the pool),
-// the Taxonomy object (taxonomy.json [TAX 4.1] plus the muscle, pattern and item index functions of DESIGN.md section
-// 4), the slot waiver of T10 (read as fullBodyCheck's slotsWaived: per session, the missing slots whose every pattern
-// the injury handling emptied), the history window W of T8 (passed as ctx.weeks and reported as weeks), and failures
-// (an EngineError with code INPUT_INVALID for input that cannot be counted: DESIGN.md section 4 and 4.11 fail closed).
+// The shapes are DESIGN.md 4.9's. Vector: {source, entryId?, pattern?, w, direct (a sorted list), bucket, side ("none"
+// when neutral), slot?, reason?}. VolumeReport: taxonomy 4.4's report without its fullBody block, plus weeks (T8's
+// window W, ctx.weeks in history mode, 1 in plan mode) and sessions [{id, timesPerWeek (reduced), k, exercises (the
+// excluded ones left out), slots, muscles (one occurrence)}] in input order. fullBodyCheck takes the checked muscles as
+// ctx.checked, ctx.checkedMuscles, or the profile and pool, and reports slotsWaived (T10's waiver: the missing slots
+// whose every pattern the injury handling emptied) beside slotsMissing. PoolInfo is read as buildPool's output
+// (generator.md 2.2, DESIGN.md 4.11), and the Taxonomy object as taxonomy.json [TAX 4.1] with the muscle, pattern and
+// item index functions of DESIGN.md section 4. Input that cannot be counted throws an EngineError INPUT_INVALID.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -341,8 +343,8 @@ const CATALOG = {
 
 const NO_LINKS = Object.freeze({ entries: {}, aliases: {}, overrides: {} });
 
-function makeCtx({ links = NO_LINKS, catalog = CATALOG, rules = RULES, db = DB } = {}) {
-  return { db, taxonomy: TAXONOMY, links, catalog, rules };
+function makeCtx({ links = NO_LINKS, catalog = CATALOG, rules = RULES, db = DB, ...more } = {}) {
+  return { db, taxonomy: TAXONOMY, links, catalog, rules, ...more };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -408,14 +410,9 @@ function nonZero(record) {
 }
 
 function directList(v) {
-  const d = v.direct;
-  if (d instanceof Set) return [...d].sort();
-  if (Array.isArray(d)) return [...d].sort();
-  return Object.keys(d ?? {}).filter((k) => d[k]).sort();
-}
-
-function isNeutralSide(side) {
-  return side === 'none' || side === null || side === undefined;
+  assert.ok(Array.isArray(v.direct), 'Vector.direct is a list (DESIGN.md 4.9)');
+  assert.deepEqual(v.direct, [...v.direct].sort(), 'Vector.direct is sorted (DESIGN.md 4.9)');
+  return v.direct;
 }
 
 function normPairs(failures) {
@@ -580,7 +577,68 @@ describe('vectorFor: contribution vectors (taxonomy T7)', () => {
     assert.equal(v.side, 'push');
     assert.equal(v.slot, 'upper_push');
     assert.equal(v.source, 'database');
+    assert.equal(v.entryId, 'bench_press_barbell');
+    assert.equal(v.pattern, 'push_horizontal');
     assert.deepEqual(nonZero(v.bucket), {});
+  });
+
+  test('direct lists every primary, sorted: back_squat (quads, glutes) gives [glutes, quads]', () => {
+    const v = vectorFor({ templateId: 'D04AC939' }, makeCtx());
+    assert.deepEqual(directList(v), ['glutes', 'quads']);
+    assert.equal(v.entryId, 'back_squat');
+    assert.equal(v.pattern, 'squat');
+  });
+
+  test('the Warm Up carrier and a cardio template are excluded with their reason; a template nothing knows is unattributed', () => {
+    const ctx = makeCtx();
+    const warmUp = vectorFor({ templateId: '79EF4E4F' }, ctx);
+    assert.equal(warmUp.source, 'excluded');
+    assert.match(warmUp.reason, /non[-_ ]?training/);
+    const treadmill = vectorFor({ templateId: '243710DE' }, ctx);
+    assert.equal(treadmill.source, 'excluded');
+    assert.match(treadmill.reason, /cardio/);
+    const unknown = vectorFor({ templateId: UNKNOWN_TEMPLATE }, ctx);
+    assert.equal(unknown.source, 'unattributed');
+    for (const v of [warmUp, treadmill, unknown]) {
+      assert.deepEqual(nonZero(v.w), {});
+      assert.deepEqual(directList(v), []);
+      assert.equal(v.side, 'none');
+      assert.equal(v.slot ?? null, null);
+    }
+  });
+
+  test('without a catalog there is no Hevy metadata: a template outside the database and the links is unattributed', () => {
+    const { catalog: _catalog, ...noCatalog } = makeCtx();
+    const hexPress = vectorFor({ templateId: 'BE89C631' }, noCatalog);
+    assert.equal(hexPress.source, 'unattributed');
+    assert.deepEqual(nonZero(hexPress.w), {});
+    assert.equal(vectorFor({ templateId: '79EF4E4F' }, noCatalog).source, 'excluded');
+    assert.deepEqual(nonZero(vectorFor({ templateId: '79D0BB3A' }, noCatalog).w), { chest: 1, front_delts: 0.5, triceps: 0.5 });
+  });
+
+  test('without a resolution the stored data are read in T4 order: an entry\'s own template before links.entries', () => {
+    const links = { entries: { reverse_nordic: '79D0BB3A' }, aliases: {}, overrides: {} };
+    const v = vectorFor({ templateId: '79D0BB3A' }, makeCtx({ links }));
+    assert.equal(v.entryId, 'bench_press_barbell');
+    assert.deepEqual(nonZero(v.w), { chest: 1, front_delts: 0.5, triceps: 0.5 });
+  });
+
+  test('links.entries before an entry\'s archived hevy.aliases, and those before the user\'s links.aliases', () => {
+    const userLink = { entries: { reverse_nordic: 'F2FCE72D' }, aliases: {}, overrides: {} };
+    const linked = vectorFor({ templateId: 'F2FCE72D' }, makeCtx({ links: userLink }));
+    assert.equal(linked.entryId, 'reverse_nordic');
+    assert.deepEqual(nonZero(linked.w), { quads: 1 });
+    const userAlias = { entries: {}, aliases: { F2FCE72D: 'leg_press' }, overrides: {} };
+    const aliased = vectorFor({ templateId: 'F2FCE72D' }, makeCtx({ links: userAlias }));
+    assert.equal(aliased.entryId, 'box_squat_barbell');
+    assert.deepEqual(nonZero(aliased.w), { adductors: 0.5, glutes: 1, quads: 1 });
+  });
+
+  test('a user alias never takes a template a user link holds', () => {
+    const links = { entries: { reverse_nordic: REV_NORDIC_CUSTOM }, aliases: { [REV_NORDIC_CUSTOM]: 'leg_press' }, overrides: {} };
+    const v = vectorFor({ templateId: REV_NORDIC_CUSTOM }, makeCtx({ links }));
+    assert.equal(v.entryId, 'reverse_nordic');
+    assert.deepEqual(nonZero(v.w), { quads: 1 });
   });
 
   test('a template id resolves to its database entry when entryId is absent or null', () => {
@@ -628,10 +686,10 @@ describe('vectorFor: contribution vectors (taxonomy T7)', () => {
     assert.equal(v.slot ?? null, null);
   });
 
-  test('a neutral pattern has no balance side (lateral raise)', () => {
+  test('a neutral pattern has no balance side (lateral raise): side "none"', () => {
     const v = vectorFor({ entryId: 'lateral_raise_dumbbell', templateId: '422B08F1' }, makeCtx());
     assert.deepEqual(nonZero(v.w), { side_delts: 1 });
-    assert.ok(isNeutralSide(v.side), `side ${v.side}`);
+    assert.equal(v.side, 'none');
     assert.equal(v.slot ?? null, null);
   });
 
@@ -676,6 +734,8 @@ describe('vectorFor: contribution vectors (taxonomy T7)', () => {
     assert.equal(v.side, 'pull');
     assert.equal(v.slot, 'upper_pull');
     assert.equal(v.source, 'override');
+    assert.equal(v.pattern, 'pull_horizontal');
+    assert.equal(v.entryId ?? null, null);
   });
 
   test('an override does not replace a database entry (it replaces only the fallback)', () => {
@@ -693,8 +753,9 @@ describe('vectorFor: contribution vectors (taxonomy T7)', () => {
     assert.deepEqual(nonZero(v.w), { chest: 1, triceps: 0.5 });
     assert.deepEqual(nonZero(v.bucket), { delts_unspecified: 0.5 });
     assert.deepEqual(directList(v), ['chest']);
-    assert.ok(isNeutralSide(v.side), `side ${v.side}`);
+    assert.equal(v.side, 'none');
     assert.equal(v.slot ?? null, null);
+    assert.equal(v.pattern ?? null, null);
     assert.equal(v.source, 'hevy_fallback');
   });
 
@@ -744,6 +805,77 @@ describe('vectorFor: contribution vectors (taxonomy T7)', () => {
     assert.deepEqual(vectorFor(x, ctx), vectorFor(x, ctx));
     assert.deepEqual(x, before);
     assert.deepEqual(CATALOG, catalogBefore);
+  });
+});
+
+describe("vectorFor and countWeek with the run's resolution: its templateToEntry alone maps a template (T4, T7)", () => {
+  // A live built-in id that T4 step 3 found by exact title for back_squat, whose stored id the catalog lost.
+  const TITLE_RESOLVED = 'B5D2F1A0';
+  const resolutionCtx = (templateToEntry, opts = {}) => makeCtx({
+    ...opts,
+    resolution: { taxonomyVersion: '1.0.0', dbVersion: DB.version, catalogFetchedAt: CATALOG.fetchedAt, entries: {}, templateToEntry },
+  });
+  const MY_ROW_OVERRIDE = { primary: ['upper_back'], secondary: ['rear_delts', 'biceps'], pattern: 'pull_horizontal', confirmedAt: '2026-11-21' };
+
+  test('a title-resolved template counts as its entry; without the resolution nothing knows it', () => {
+    const v = vectorFor({ templateId: TITLE_RESOLVED }, resolutionCtx({ [TITLE_RESOLVED]: 'back_squat' }));
+    assert.equal(v.source, 'database');
+    assert.equal(v.entryId, 'back_squat');
+    assert.deepEqual(nonZero(v.w), { adductors: 0.5, erectors: 0.5, glutes: 1, quads: 1 });
+    assert.equal(v.side, 'knee');
+    assert.equal(v.slot, 'knee_dominant');
+    assert.equal(vectorFor({ templateId: TITLE_RESOLVED }, makeCtx()).source, 'unattributed');
+  });
+
+  test('no stored mapping is read beside it: an entry\'s own template, an archived alias or a user alias it lacks maps to no entry', () => {
+    const bench = vectorFor({ templateId: '79D0BB3A' }, resolutionCtx({}));
+    assert.equal(bench.source, 'hevy_fallback');
+    assert.deepEqual(nonZero(bench.w), { chest: 1, triceps: 0.5 });
+    assert.deepEqual(nonZero(bench.bucket), { delts_unspecified: 0.5 });
+    assert.equal(vectorFor({ templateId: 'F2FCE72D' }, resolutionCtx({})).source, 'unattributed');
+    const links = { entries: {}, aliases: { [BENCH_GYM_2]: 'bench_press_barbell' }, overrides: {} };
+    const aliasDropped = vectorFor({ templateId: BENCH_GYM_2 }, resolutionCtx({}, { links }));
+    assert.equal(aliasDropped.source, 'hevy_fallback');
+    assert.deepEqual(nonZero(aliasDropped.w), { chest: 1 });
+    const aliasCarried = vectorFor({ templateId: BENCH_GYM_2 }, resolutionCtx({ [BENCH_GYM_2]: 'bench_press_barbell' }, { links }));
+    assert.equal(aliasCarried.entryId, 'bench_press_barbell');
+    assert.deepEqual(nonZero(aliasCarried.w), { chest: 1, front_delts: 0.5, triceps: 0.5 });
+  });
+
+  test('an entryId still wins over the template, and a confirmed override still counts a template it does not map', () => {
+    const links = { entries: {}, aliases: {}, overrides: { [MY_ROW]: MY_ROW_OVERRIDE } };
+    const ctx = resolutionCtx({ [TITLE_RESOLVED]: 'back_squat' }, { links });
+    const named = vectorFor({ entryId: 'lat_pulldown_cable', templateId: TITLE_RESOLVED }, ctx);
+    assert.equal(named.entryId, 'lat_pulldown_cable');
+    assert.deepEqual(nonZero(named.w), { biceps: 0.5, lats: 1, upper_back: 0.5 });
+    const override = vectorFor({ templateId: MY_ROW }, ctx);
+    assert.equal(override.source, 'override');
+    assert.deepEqual(nonZero(override.w), { biceps: 0.5, rear_delts: 0.5, upper_back: 1 });
+  });
+
+  test('countWeek counts through it: history under the title-resolved id is back_squat, not unattributed', () => {
+    const workouts = [{ id: 'w1', exercises: [logged(TITLE_RESOLVED, logSets(3, 5))] }];
+    const r = countWeek(workouts, 'history', resolutionCtx({ [TITLE_RESOLVED]: 'back_squat' }));
+    assert.deepEqual(nonZero(muscleTable(r, 'scaled')), { adductors: 1.5, erectors: 1.5, glutes: 3, quads: 3 });
+    assert.deepEqual(nonZero(muscleTable(r, 'direct')), { glutes: 3, quads: 3 });
+    assert.deepEqual(sidesOf(r), { push: 0, pull: 0, knee: 3, hip: 0 });
+    assert.deepEqual(r.unattributed, []);
+    assert.equal(r.buckets.unattributed ?? 0, 0);
+    const without = countWeek(workouts, 'history', makeCtx());
+    assert.deepEqual(nonZero(muscleTable(without, 'scaled')), {});
+    assert.equal(without.buckets.unattributed, 3);
+  });
+
+  test('INPUT_INVALID: a resolution mapping a template to an entry the database lacks, or one without templateToEntry', () => {
+    const lacking = resolutionCtx({ [TITLE_RESOLVED]: 'front_squat_barbell' });
+    assert.throws(() => vectorFor({ templateId: TITLE_RESOLVED }, lacking), INPUT_INVALID);
+    assert.throws(() => countWeek([{ id: 'w1', exercises: [logged(TITLE_RESOLVED, logSets(3))] }], 'history', lacking), INPUT_INVALID);
+    for (const resolution of [{}, { entries: {} }, { templateToEntry: null }]) {
+      const ctx = makeCtx({ resolution });
+      const label = JSON.stringify(resolution);
+      assert.throws(() => vectorFor({ templateId: '79D0BB3A' }, ctx), INPUT_INVALID, label);
+      assert.throws(() => countWeek([{ id: 'w1', exercises: [logged('79D0BB3A', logSets(3))] }], 'history', ctx), INPUT_INVALID, label);
+    }
   });
 });
 
@@ -958,6 +1090,142 @@ describe('countWeek: E2, rotations stay exact (scaled by D)', () => {
     assert.deepEqual(muscleTable(explicit, 'scaled'), muscleTable(absent, 'scaled'));
     assert.deepEqual(muscleTable(explicit, 'sessionsTrained'), muscleTable(absent, 'sessionsTrained'));
   });
+
+  test('D is the lcm of the reduced denominators: [6, 4] is [3, 2], so D = 2, not 4', () => {
+    const r = countWeek([planSession('A', E1_A, [6, 4]), planSession('B', E1_B, [6, 4])], 'plan', makeCtx());
+    assert.equal(r.D, 2);
+    assert.equal(r.muscles.chest.scaled, 9);
+  });
+
+  test('[2, 4] and [1, 3] reduce to a half and a third: D = 6, chest 9 scaled (1.5 a week), calves 6 (1 a week)', () => {
+    const r = countWeek([planSession('A', E1_A, [2, 4]), planSession('B', E1_B, [1, 3])], 'plan', makeCtx());
+    assert.equal(r.D, 6);
+    assert.equal(r.muscles.chest.scaled, 9);
+    assert.equal(r.muscles.chest.weekly, 1.5);
+    assert.equal(r.muscles.calves.scaled, 6);
+    assert.equal(r.muscles.calves.weekly, 1);
+    assert.equal(r.muscles.chest.sessionsTrained, 3);
+    assert.equal(r.muscles.calves.sessionsTrained, 2);
+  });
+});
+
+describe('countWeek: the report\'s weeks and sessions, and what is scaled (DESIGN.md 4.9)', () => {
+  const sessionRows = (r) => r.sessions.map((s) => ({
+    id: s.id, timesPerWeek: s.timesPerWeek, k: s.k, exercises: s.exercises, slots: [...s.slots].sort(), muscles: nonZero(s.muscles),
+  }));
+
+  test('E1: the sessions in input order with rate, k, exercise count, slots and one occurrence of credits; weeks 1', () => {
+    const r = countWeek(e1Sessions(), 'plan', makeCtx());
+    assert.equal(r.weeks, 1);
+    const allSlots = ['hip_dominant', 'knee_dominant', 'upper_pull', 'upper_push'];
+    assert.deepEqual(sessionRows(r), [
+      { id: 'A', timesPerWeek: [1, 1], k: 1, exercises: 6, slots: allSlots.slice(1), muscles: nonZero(E1_PER_SESSION.A) },
+      { id: 'B', timesPerWeek: [1, 1], k: 1, exercises: 8, slots: allSlots, muscles: nonZero(E1_PER_SESSION.B) },
+    ]);
+    const reversed = countWeek([planSession('B', E1_B), planSession('A', E1_A)], 'plan', makeCtx());
+    assert.deepEqual(reversed.sessions.map((s) => s.id), ['B', 'A']);
+  });
+
+  test('E2 (a): each [3, 2] session runs k = 3 times at D = 2, and its muscles stay one occurrence (A chest 3, scaled 9)', () => {
+    const r = countWeek([planSession('A', E1_A, [3, 2]), planSession('B', E1_B, [3, 2])], 'plan', makeCtx());
+    assert.deepEqual(r.sessions.map((s) => [s.id, s.timesPerWeek, s.k]), [['A', [3, 2], 3], ['B', [3, 2], 3]]);
+    assert.deepEqual(nonZero(r.sessions[0].muscles), nonZero(E1_PER_SESSION.A));
+    assert.deepEqual(nonZero(r.sessions[1].muscles), nonZero(E1_PER_SESSION.B));
+    assert.equal(r.muscles.chest.scaled, 9);
+  });
+
+  test('the rates are reported reduced: [6, 4] as [3, 2]; [2, 4] and [1, 3] as [1, 2] (k 3) and [1, 3] (k 2) at D = 6', () => {
+    const unreduced = countWeek([planSession('A', E1_A, [6, 4]), planSession('B', E1_B, [6, 4])], 'plan', makeCtx());
+    assert.deepEqual(unreduced.sessions.map((s) => [s.timesPerWeek, s.k]), [[[3, 2], 3], [[3, 2], 3]]);
+    const mixed = countWeek([planSession('A', E1_A, [2, 4]), planSession('B', E1_B, [1, 3])], 'plan', makeCtx());
+    assert.deepEqual(mixed.sessions.map((s) => [s.timesPerWeek, s.k]), [[[1, 2], 3], [[1, 3], 2]]);
+    const beside = countWeek([planSession('A', E1_A, [3, 2]), planSession('B', E1_B)], 'plan', makeCtx());
+    assert.deepEqual(beside.sessions.map((s) => [s.timesPerWeek, s.k]), [[[3, 2], 3], [[1, 1], 2]]);
+  });
+
+  test('plan mode reports weeks 1 whatever ctx.weeks holds, so weekly stays scaled / D', () => {
+    const r = countWeek(e1Sessions(), 'plan', makeCtx({ weeks: 4 }));
+    assert.equal(r.weeks, 1);
+    assert.deepEqual(muscleTable(r, 'weekly'), E1_WEEKLY);
+  });
+
+  test('history mode ignores timesPerWeek: every workout counts once (D 1, k 1)', () => {
+    const workouts = [
+      { id: 'w1', timesPerWeek: [3, 2], exercises: [logged('422B08F1', logSets(3))] },
+      { id: 'w2', timesPerWeek: [5, 3], exercises: [logged('422B08F1', logSets(2))] },
+    ];
+    const r = countWeek(workouts, 'history', makeCtx());
+    assert.equal(r.D, 1);
+    assert.equal(r.weeks, 1);
+    assert.deepEqual(r.sessions.map((s) => [s.id, s.k]), [['w1', 1], ['w2', 1]]);
+    assert.equal(r.muscles.side_delts.scaled, 5);
+    assert.equal(r.muscles.side_delts.sessionsTrained, 2);
+  });
+
+  test('excluded and unattributed aggregate by template id with sets scaled by D; unknownSetTypes counts raw set rows', () => {
+    const carrier = { entryId: null, templateId: '79EF4E4F', sets: [{ type: 'normal' }] };
+    const swing = (n) => ({ entryId: null, templateId: 'F8A0FCCA', sets: Array.from({ length: n }, () => ({ type: 'normal' })) });
+    const raise = { entryId: 'lateral_raise_dumbbell', templateId: '422B08F1', sets: [{ type: 'normal' }, { type: 'rest_pause' }] };
+    const sessions = [
+      { id: 'A', timesPerWeek: [3, 2], exercises: [planExercise('bench_press_barbell', 3), carrier, swing(2), raise] },
+      { id: 'B', timesPerWeek: [3, 2], exercises: [planExercise('cable_row_bar', 3), carrier, swing(1)] },
+    ];
+    const r = countWeek(sessions, 'plan', makeCtx());
+    assert.equal(r.D, 2);
+    assert.deepEqual(r.excluded.map(({ templateId, sets }) => [templateId, sets]), [['79EF4E4F', 6]]);
+    assert.deepEqual(r.unattributed.map(({ templateId, sets }) => [templateId, sets]), [['F8A0FCCA', 9]]);
+    assert.equal(r.buckets.unattributed, 9);
+    assert.equal(r.unknownSetTypes, 1);
+    assert.equal(r.muscles.side_delts.scaled, 3);
+    assert.deepEqual(r.sessions.map((s) => [s.id, s.exercises]), [['A', 3], ['B', 2]]);
+  });
+
+  test('history sets in NWorkout form count too: durationSeconds or distanceMeters above 0', () => {
+    const r = countWeek([{
+      id: 'w1',
+      exercises: [
+        logged('C6C9B8A0', [
+          { type: 'normal', reps: null, durationSeconds: 45, distanceMeters: null },
+          { type: 'normal', reps: null, durationSeconds: 0, distanceMeters: null },
+        ]),
+        logged(SLED_DRAG, [
+          { type: 'normal', reps: null, durationSeconds: null, distanceMeters: 20 },
+          { type: 'normal', reps: 0, durationSeconds: 0, distanceMeters: 0 },
+        ]),
+      ],
+    }], 'history', makeCtx());
+    assert.equal(r.muscles.abs.scaled, 1);
+    assert.equal(r.muscles.quads.scaled, 1);
+  });
+});
+
+describe('countWeek: balance reads ctx.restrictedSides, else ctx.pool.restrictedSides (DESIGN.md 4.9; taxonomy T9)', () => {
+  const pressOnly = () => [planSession('A', [['bench_press_barbell', 3], ['overhead_press_dumbbell', 3]])];
+
+  test('push 6 against pull 0 fails with nothing restricted; knee and hip are n/a', () => {
+    const r = countWeek(pressOnly(), 'plan', makeCtx());
+    assert.deepEqual(sidesOf(r), { push: 6, pull: 0, knee: 0, hip: 0 });
+    assert.equal(r.balance.pushPull, 'fail');
+    assert.equal(r.balance.kneeHip, 'n/a');
+  });
+
+  test('waived when ctx.restrictedSides holds the deficient side (pull)', () => {
+    assert.equal(countWeek(pressOnly(), 'plan', makeCtx({ restrictedSides: ['pull'] })).balance.pushPull, 'waived');
+  });
+
+  test('without ctx.restrictedSides the pool\'s restrictedSides are read', () => {
+    assert.equal(countWeek(pressOnly(), 'plan', makeCtx({ pool: poolAfter({}, ['pull']) })).balance.pushPull, 'waived');
+  });
+
+  test('ctx.restrictedSides comes first: an empty list beside a pool restricting pull still fails', () => {
+    const r = countWeek(pressOnly(), 'plan', makeCtx({ restrictedSides: [], pool: poolAfter({}, ['pull']) }));
+    assert.equal(r.balance.pushPull, 'fail');
+  });
+
+  test('a restriction on the surplus side (push) does not waive it', () => {
+    assert.equal(countWeek(pressOnly(), 'plan', makeCtx({ restrictedSides: ['push'] })).balance.pushPull, 'fail');
+    assert.equal(countWeek(pressOnly(), 'plan', makeCtx({ pool: poolAfter({}, ['push']) })).balance.pushPull, 'fail');
+  });
 });
 
 describe('countWeek: E4, a three-session full-body week', () => {
@@ -1071,11 +1339,36 @@ describe('countWeek: E5, history fallback over a 4-week window', () => {
     hamstrings: 1, calves: 0, neck: 0,
   };
 
-  test('basis history, every workout once (D = 1), no unknown set types', () => {
+  test('basis history, every workout once (D = 1), no unknown set types, a window of 1 week unless ctx.weeks says', () => {
     const r = report();
     assert.equal(r.basis, 'history');
     assert.equal(r.D, 1);
+    assert.equal(r.weeks, 1);
     assert.equal(r.unknownSetTypes, 0);
+  });
+
+  test('one excluded row per template, Treadmill for cardio and Warm Up as non-training; one unattributed row per template', () => {
+    const byTemplate = (a, b) => (a.templateId < b.templateId ? -1 : a.templateId > b.templateId ? 1 : 0);
+    const r = report();
+    const excluded = [...r.excluded].sort(byTemplate);
+    assert.deepEqual(excluded.map((x) => [x.templateId, x.sets]), [['243710DE', 4], ['79EF4E4F', 4]]);
+    assert.match(excluded[0].reason, /cardio/);
+    assert.match(excluded[1].reason, /non[-_ ]?training/);
+    const unattributed = [...r.unattributed].sort(byTemplate);
+    assert.deepEqual(unattributed.map((x) => [x.templateId, x.sets]), [['9B13BA4B', 4], ['F8A0FCCA', 10], [UNKNOWN_TEMPLATE, 2]]);
+  });
+
+  test('each workout\'s exercise count leaves out the excluded Warm Up and Treadmill, and keeps the unattributed ones', () => {
+    assert.deepEqual(report().sessions.map((s) => [s.id, s.exercises]), [['w-e5-1', 4], ['w-e5-2', 4], ['w-e5-3', 4], ['w-e5-4', 4]]);
+  });
+
+  test('balance compares per week (slack x D x weeks): push 5 against pull 0 fails over 1 or 2 weeks, passes over 3 or 4', () => {
+    const over = (weeks) => countWeek(workouts(), 'history', { ...makeCtx({ links: E5_LINKS }), weeks });
+    assert.equal(over(1).balance.pushPull, 'fail');
+    assert.equal(over(2).balance.pushPull, 'fail');
+    assert.equal(over(3).balance.pushPull, 'pass');
+    assert.equal(over(4).balance.pushPull, 'pass');
+    assert.equal(over(4).balance.kneeHip, 'n/a');
   });
 
   test('4-week totals per fine muscle', () => {
@@ -1445,7 +1738,7 @@ describe('fullBodyCheck: slots, every-pair coverage and the count (taxonomy T10)
     const r = fullBodyCheck(countWeek(sessions, 'plan', makeCtx()), sessions, fullBodyCtx());
     assert.equal(r.pairFailures.length, 1);
     assert.deepEqual([...r.pairFailures[0].missing].sort(), ['calves']);
-    assert.ok(r.pairFailures[0].pair.length >= 1 && r.pairFailures[0].pair.every((s) => s === 'A'));
+    assert.deepEqual(r.pairFailures[0].pair, ['A']);
     assert.deepEqual(missingSlots(r, 'A'), []);
   });
 
@@ -1513,6 +1806,74 @@ describe('fullBodyCheck: slots, every-pair coverage and the count (taxonomy T10)
     }];
     const r2 = fullBodyCheck(countWeek(withFallback, 'plan', makeCtx()), withFallback, fullBodyCtx());
     assert.deepEqual(missingSlots(r2, 'A'), ['upper_pull']);
+  });
+
+  test('sessions null checks every session of the report, as the full list does (E4)', () => {
+    const sessions = e4Sessions();
+    const report = countWeek(sessions, 'plan', makeCtx());
+    const all = fullBodyCheck(report, null, fullBodyCtx());
+    assert.deepEqual(all, fullBodyCheck(report, sessions, fullBodyCtx()));
+    assert.deepEqual(normPairs(all.pairFailures), [
+      { pair: ['A', 'B'], missing: ['abs'] },
+      { pair: ['A', 'C'], missing: ['calves'] },
+    ]);
+    for (const s of ['A', 'B', 'C']) assert.deepEqual(missingSlots(all, s), [], s);
+  });
+
+  test('a list of one session checks that session alone, a pair of one id: E1\'s A misses calves, B abs and chest', () => {
+    const sessions = e1Sessions();
+    const report = countWeek(sessions, 'plan', makeCtx());
+    const onlyA = fullBodyCheck(report, [sessions[0]], fullBodyCtx());
+    assert.deepEqual(normPairs(onlyA.pairFailures), [{ pair: ['A'], missing: ['calves'] }]);
+    assert.deepEqual(missingSlots(onlyA, 'A'), ['hip_dominant']);
+    const onlyB = fullBodyCheck(report, [sessions[1]], fullBodyCtx());
+    assert.deepEqual(normPairs(onlyB.pairFailures), [{ pair: ['B'], missing: ['abs', 'chest'] }]);
+    assert.deepEqual(missingSlots(onlyB, 'B'), []);
+  });
+
+  test('the checked muscles come from ctx.checked, ctx.checkedMuscles, or the profile and the pool alone', () => {
+    const sessions = e4Sessions();
+    const report = countWeek(sessions, 'plan', makeCtx());
+    const base = { rules: RULES, taxonomy: TAXONOMY, db: DB };
+    const noCalves = MAJORS.filter((m) => m !== 'calves');
+    const expected = [{ pair: ['A', 'B'], missing: ['abs'] }];
+    assert.deepEqual(normPairs(fullBodyCheck(report, sessions, { ...base, checked: noCalves }).pairFailures), expected);
+    assert.deepEqual(normPairs(fullBodyCheck(report, sessions, { ...base, checkedMuscles: noCalves }).pairFailures), expected);
+    const derived = { ...base, profile: baseProfile({ excludedMuscles: ['calves'] }), pool: basePool() };
+    assert.deepEqual(normPairs(fullBodyCheck(report, sessions, derived).pairFailures), expected);
+  });
+
+  test('a minor muscle that a focus promotes is checked in every pair (traps, which E4 never trains)', () => {
+    const sessions = e4Sessions();
+    const report = countWeek(sessions, 'plan', makeCtx());
+    const profile = baseProfile({ focus: { kind: 'muscle', muscles: ['traps'], preferEmphasis: [] } });
+    const r = fullBodyCheck(report, sessions, { rules: RULES, taxonomy: TAXONOMY, db: DB, profile, pool: basePool() });
+    assert.deepEqual(normPairs(r.pairFailures), [
+      { pair: ['A', 'B'], missing: ['abs', 'traps'] },
+      { pair: ['A', 'C'], missing: ['calves', 'traps'] },
+      { pair: ['B', 'C'], missing: ['traps'] },
+    ]);
+  });
+
+  test('trained reads one occurrence of a session, whatever its rate: 1 bench set at [3, 2] leaves triceps (0.5) untrained', () => {
+    const sessions = [planSession('A', [['bench_press_barbell', 1]], [3, 2])];
+    const report = countWeek(sessions, 'plan', makeCtx());
+    assert.equal(report.muscles.triceps.scaled, 1.5);
+    assert.equal(report.muscles.triceps.sessionsTrained, 0);
+    const r = fullBodyCheck(report, sessions, fullBodyCtx({ checked: ['chest', 'triceps'] }));
+    assert.deepEqual(normPairs(r.pairFailures), [{ pair: ['A'], missing: ['triceps'] }]);
+  });
+
+  test('the Warm Up carrier is no exercise of the count: a session of 3 exercises and the carrier is below four', () => {
+    const carrier = { entryId: null, templateId: '79EF4E4F', sets: [{ type: 'normal' }] };
+    const four = planSession('A', [['back_squat', 3], ['rdl_barbell', 3], ['bench_press_barbell', 3], ['lat_pulldown_cable', 3]]);
+    const three = planSession('B', [['leg_press', 3], ['hip_thrust_barbell', 3], ['overhead_press_dumbbell', 3]]);
+    const sessions = [{ ...four, exercises: [...four.exercises, carrier] }, { ...three, exercises: [...three.exercises, carrier] }];
+    const report = countWeek(sessions, 'plan', makeCtx());
+    assert.deepEqual(report.sessions.map((s) => [s.id, s.exercises]), [['A', 4], ['B', 3]]);
+    assert.equal(fullBodyCheck(report, sessions, fullBodyCtx()).countBelowFour, true);
+    assert.equal(fullBodyCheck(report, [sessions[0]], fullBodyCtx()).countBelowFour, false);
+    assert.equal(fullBodyCheck(report, [sessions[1]], fullBodyCtx()).countBelowFour, true);
   });
 });
 
@@ -1715,6 +2076,24 @@ describe('failures: EngineError INPUT_INVALID for input that cannot be counted (
       const workout = { id: 'w1', exercises: [logged(MY_ROW, logSets(3))] };
       assert.throws(() => countWeek([workout], 'history', makeCtx({ links })), INPUT_INVALID, label);
     }
+  });
+
+  test('vectorFor and countWeek: a database entry naming an unknown muscle or pattern', () => {
+    const badMuscle = entry('bad_muscle_row', 'A0000003', 'Bad Muscle Row', 'weight_reps', 'pull_horizontal', ['upper_back'], ['delts']);
+    const badPattern = entry('bad_pattern_row', 'A0000004', 'Bad Pattern Row', 'weight_reps', 'row', ['upper_back'], []);
+    const ctx = makeCtx({ db: makeDb([...ENTRIES, badMuscle, badPattern]) });
+    for (const e of [badMuscle, badPattern]) {
+      assert.throws(() => vectorFor({ entryId: e.id, templateId: e.hevy.templateId }, ctx), INPUT_INVALID, e.id);
+      const session = { id: 'A', exercises: [{ entryId: e.id, templateId: e.hevy.templateId, sets: [{ type: 'normal' }] }] };
+      assert.throws(() => countWeek([session], 'plan', ctx), INPUT_INVALID, e.id);
+    }
+  });
+
+  test('fullBodyCheck: a pool injury removal naming an entry the database lacks', () => {
+    const sessions = e1Sessions();
+    const report = countWeek(sessions, 'plan', makeCtx());
+    const pool = { ...basePool(), removed: [{ entryId: 'no_such_entry', reason: 'injury_pattern' }], restrictedSides: ['hip'] };
+    assert.throws(() => fullBodyCheck(report, sessions, fullBodyCtx({ pool })), INPUT_INVALID);
   });
 
   test('balanceCheck: an unknown check', () => {

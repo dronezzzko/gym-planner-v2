@@ -383,6 +383,12 @@
             "lastWorkoutAt": {
               "description": "Start of the latest workout processed, or null.",
               "$ref": "#/$defs/dateTimeOrNull"
+            },
+            "pendingWrites": {
+              "description": "Optional: the active sessions the last commit left unwritten, a routine C14's NOTE_AT_CAP held back at the preview or one whose apply entry ended changed-during-run or failed [SYN 2.7]. Every commit replaces the list; while it is not empty no run is nothing new [SYN 2.8], so the next run writes those routines. Absent means empty.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/sessionKey" }
             }
           }
         },
@@ -430,7 +436,7 @@
       "properties": {
         "planSha256": { "description": "contentHash(prescription) the validator passed.", "$ref": "#/$defs/hash" },
         "inputsSha256": {
-          "description": "contentHash of the inputs the validator checked against: the profile, the rules and database hashes, the taxonomy version, the resolution of the plan's templates, the phrasebook hash and the account's isPro (DESIGN.md section 9, Stamp).",
+          "description": "contentHash of the inputs the validator checked against: the profile, the rules and database hashes, the taxonomy version, the phrasebook hash and the account's isPro (DESIGN.md 4.12 inputsHash, section 9 Stamp). The resolution of the plan's own templates is not hashed: stampMatches checks every slot of an active session against the current resolution and catalog instead.",
           "$ref": "#/$defs/hash"
         },
         "validatorVersion": { "description": "Validator version.", "$ref": "#/$defs/semver" },
@@ -1201,7 +1207,7 @@
           "properties": {
             "status": { "description": "Outcome.", "enum": ["verified", "mismatch", "unknown"] },
             "fields": {
-              "description": "Fields that differed, for example \"A2.sets[1].weight_kg\" or \"updated_at\" (empty when verified).",
+              "description": "Fields that differed: writeDiffs paths (DESIGN.md 4.4), for example \"ex2.s1.weightKg\", or \"updated_at\" when a PUT's read-back did not move (empty when verified).",
               "type": "array",
               "items": { "description": "Field path.", "type": "string", "minLength": 1 }
             },
@@ -1238,7 +1244,7 @@
                   "items": { "description": "Caution id.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
                 },
                 "swapIds": {
-                  "description": "Entry ids the SWAP line names, in order; each must still pass the pool (R-08-033), which the note step checks in every run, also when the stamp's inputsHash (the plan's own templates) is unchanged. A named swap that has since entered the session does not invalidate a carried-over line (not a safety input); it is counted in notesOutdated (DESIGN.md 10.6).",
+                  "description": "Entry ids the SWAP line names, in order; each must still pass the pool (R-08-033), which the note step checks in every run, also when the stamp still matches (stampMatches checks only the plan's own templates, and inputsHash none). A named swap that has since entered the session does not invalidate a carried-over line (not a safety input); it is counted in notesOutdated (DESIGN.md 10.6).",
                   "type": "array",
                   "maxItems": 2,
                   "uniqueItems": true,
@@ -1259,7 +1265,7 @@
       "additionalProperties": false,
       "properties": {
         "proposalId": { "description": "pr- plus 12 hex digits of the content hash.", "type": "string", "pattern": "^pr-[0-9a-f]{12}$" },
-        "kind": { "description": "Proposal kind: STALL, COARSE_STEP, PROGRESS_BEYOND, AT_MINIMUM_LOAD, SKIP, PAIN, REENTRY, EASY_WEEK, RESTRUCTURE_SHORTER, RESTRUCTURE_FEWER_DAYS, RETURN_TO_LEVEL [PRO 2.13], VOLUME_UP, SAFETY_SWAP and PROFILE_RESTRUCTURE [PRO 2.22], or another code the progression module defines.", "$ref": "#/$defs/code" },
+        "kind": { "description": "Proposal kind: STALL, COARSE_STEP, PROGRESS_BEYOND, AT_MINIMUM_LOAD, SKIP, PAIN, REENTRY, EASY_WEEK, RESTRUCTURE_SHORTER, RESTRUCTURE_FEWER_DAYS, RETURN_TO_LEVEL [PRO 2.13], VOLUME_UP, VOLUME_DOWN (the reactive set reduction, DESIGN.md 16.4 #28), SAFETY_SWAP and PROFILE_RESTRUCTURE [PRO 2.22], or another code the progression module defines.", "$ref": "#/$defs/code" },
         "scope": {
           "description": "What it applies to, for example {trackId}. Open: plan-level proposals carry other keys, so any key is allowed.",
           "type": "object",
@@ -1295,7 +1301,7 @@
                 "type": "object",
                 "additionalProperties": true
               },
-              "validatorOk": { "description": "Whether the plan validator accepts it: alone when offered, and once accepted also with the options accepted before it in the same run, in the order of [PRO 2.16] step 9, on the candidate as step 10 builds it (re-fit included); an accepted option that fails there is not applied, and its proposal stays open.", "type": "boolean" },
+              "validatorOk": { "description": "Whether the plan validator accepts it on the candidate as [PRO 2.16] step 10 builds it, re-fitted when step 10 re-fits: on its own when offered, and once accepted also with the options accepted before it in the same run, in the order of step 9. An option that fails when offered is never applied; an accepted option that fails with the earlier ones is not applied, and its proposal stays open.", "type": "boolean" },
               "blockedBy": { "description": "Blocking validator code when validatorOk is false.", "$ref": "#/$defs/code" }
             }
           }

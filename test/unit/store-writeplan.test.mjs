@@ -1,8 +1,14 @@
-// Tests for planWrites (package S4-15; DESIGN.md 4.14, 7.5 step 7, 8.15, 10.3; [PRO] 2.17 `noteVersion`, 2.18, 2.19
-// step 5, 2.21, 4.7, E17, edge cases 35 and 44, section 7 "Write planning"; REQUIREMENTS R-09-085, R-09-096). The
-// expected write plans are E17's, written out by hand, plus the order and priority rules of [PRO] 2.18.
+// Tests for planWrites and desiredRoutine (package S4-15; DESIGN.md 4.14, 4.13 `Rebased.routines`, 7.5 step 7, 8.15,
+// 10.3, 10.5, section 9 C1 and C26; [PRO] 2.17 `noteVersion`, 2.18, 2.19 step 5, 2.21, 4.7, E17, edge cases 35 and 44,
+// section 7 "Write planning"; [SYN] 2.3.10, 2.5 steps 2, 4 and 5, 2.7; REQUIREMENTS R-09-085, R-09-096). The expected
+// write plans are E17's, written out by hand, plus the order and priority rules of [PRO] 2.18 and 4.14's `held`,
+// `routines` and `changed`.
 //
 // Readings of points the design leaves open (listed in the package's test report):
+// - A recreation's folder (4.14: `plan`, `my-routines`, `new-folder`) reaches the request body, which stageRun builds;
+//   at the planWrites level only the entries and their order are checked, and a `new-folder` recreation needs a folder
+//   POST before the routine's write.
+// - A custom-template POST is the entry that names the consented entry (`entryId`) and no session.
 // - A WritePlanEntry is [PRO] 4.7's {op, kind, session, routineId?, title?, consent?}. Kinds `content`, `unretire`,
 //   `create` and `retire` are 4.7's; a reuse of another session's routine is `reuse` (2.18 and E17's word). E17's
 //   "label only" PUT (a routine whose exercises did not change, rewritten for the routine note's version label) may be
@@ -19,6 +25,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { clone, deepFreeze, fixture, makeRules, seal, store } from './store-harness.test.mjs';
+import { DB, RESOLUTION, RULES, TAXONOMY, buildSessions, buildVersion } from './store-fake-harness.test.mjs';
 
 const E17 = fixture('e17');
 const R = makeRules();
@@ -119,6 +126,46 @@ describe('planWrites at build (DESIGN.md 7.5 step 7, 4.14)', () => {
 
   test('in local-only mode nothing is written to Hevy', () => {
     assert.deepEqual(store('planWrites')(null, buildCandidate('local-only'), [], { ...CTX, mode: 'local-only' }), []);
+  });
+
+  const CUSTOM = 'bicep_curl_dumbbell';
+  const unresolved = (reason) => ({
+    taxonomyVersion: '1.1.0',
+    entries: { [CUSTOM]: { status: 'unavailable', via: null, templateId: null, reason, titleDrift: null, candidates: [], keptBy: null } },
+    templateToEntry: {},
+  });
+
+  /** The build candidate with C1's curl a custom exercise the user consented to (H-EX-6), not yet in Hevy. */
+  function customCandidate({ consent = true } = {}) {
+    const p = buildCandidate();
+    p.profile.consents.customExercises = consent ? [CUSTOM] : [];
+    const slot = p.prescription.sessions[2].slots[1];
+    assert.equal(slot.entryId, CUSTOM, 'test setup: C1 is the curl');
+    slot.templateId = `custom:${CUSTOM}`;
+    p.prescription.tracks[slot.trackId].templateId = `custom:${CUSTOM}`;
+    return seal(p);
+  }
+
+  test('a consented custom exercise with no template of its title is created first: its template POST, then the folder, then the routines (7.5 step 7; section 9 C1)', () => {
+    const entries = store('planWrites')(null, customCandidate(), [], { ...CTX, resolution: unresolved('not_found') });
+    assert.equal(entries.length, 5, JSON.stringify(entries));
+    assert.equal(entries[0].op, 'POST');
+    assert.equal(entries[0].entryId, CUSTOM, 'the template POST names the consented entry');
+    assert.equal(entries[0].session ?? null, null, 'and belongs to no session');
+    assert.match(String(entries[1].kind), /folder/i, 'then the folder');
+    assert.deepEqual(view(entries.slice(2)), [post('A'), post('B'), post('C')], 'then one routine per session');
+  });
+
+  test('consent covers only not_found: an entry unavailable for a changed type, an ambiguous title or a duplicate is never created (section 9 C1)', () => {
+    for (const reason of ['type_changed', 'type_mismatch', 'ambiguous_title', 'duplicate_template']) {
+      const entries = store('planWrites')(null, customCandidate(), [], { ...CTX, resolution: unresolved(reason) });
+      assert.deepEqual(entries.filter((e) => e.entryId === CUSTOM), [], `${reason}: no template POST`);
+    }
+  });
+
+  test('without the consent no custom template is created', () => {
+    const entries = store('planWrites')(null, customCandidate({ consent: false }), [], { ...CTX, resolution: unresolved('not_found') });
+    assert.deepEqual(entries.filter((e) => e.entryId === CUSTOM), []);
   });
 });
 
@@ -227,5 +274,199 @@ describe('planWrites for later versions ([PRO] 2.18, E17)', () => {
     const second = store('planWrites')(head, candidate, deleted, CTX);
     assert.deepEqual(first, second);
     assert.deepEqual(view(first), [put('A', 'r-a'), put('B', 'r-b'), post('C')]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Routines this run does not write, changed payloads and recreations (DESIGN.md 4.14 planWrites, 4.13 Rebased).
+
+const routinesOf = (statuses) => Object.entries(statuses).map(([session, status]) => ({ session, routineId: `r-${session.toLowerCase()}`, ...status }));
+
+describe('planWrites: a held or skipped routine gets no entry (DESIGN.md 4.14, 4.13; [SYN] 2.3.10, 2.5 steps 2 and 5, 2.7)', () => {
+  test("a session in held (C14's NOTE_AT_CAP) gets no entry although its rendering changed: E17 v6 -> v7 with B held writes A only", () => {
+    const entries = store('planWrites')(clone(E17.v6), clone(E17.v7), [], { ...CTX, held: ['B'] });
+    assert.deepEqual(view(entries), [put('A', 'r-a')]);
+  });
+
+  test('held withholds a label-only PUT and an un-retire as well: the E17 rollback v7 -> v5 with A and C held writes B only', () => {
+    const candidate = next(E17.v7, E17.v5.prescription, { source: 'rollback', rollbackOf: 5 });
+    const entries = store('planWrites')(clone(E17.v7), candidate, [], { ...CTX, held: ['A', 'C'] });
+    assert.deepEqual(view(entries), [put('B', 'r-b')]);
+    assert.equal(entries[0].kind, 'content');
+  });
+
+  test('a routine the rebase skipped (an unanswered question) gets no entry whatever its rendering', () => {
+    const routines = routinesOf({ A: { status: 'resolved', layout: 'plan' }, B: { status: 'skipped', questions: ['q-0123456789ab'] } });
+    const entries = store('planWrites')(clone(E17.v6), clone(E17.v7), [], { ...CTX, routines });
+    assert.deepEqual(view(entries), [put('A', 'r-a')]);
+  });
+
+  test('resolved routines are planned as without routines', () => {
+    const routines = routinesOf({ A: { status: 'resolved', layout: 'plan' }, B: { status: 'resolved', layout: 'current' } });
+    const entries = store('planWrites')(clone(E17.v6), clone(E17.v7), [], { ...CTX, routines });
+    assert.deepEqual(view(entries), [put('A', 'r-a'), put('B', 'r-b')]);
+    assert.deepEqual(view(entries), view(store('planWrites')(clone(E17.v6), clone(E17.v7), [], CTX)));
+  });
+
+  test('held and skipped together: E17 v6 -> v7 with A skipped and B held writes nothing', () => {
+    const routines = routinesOf({ A: { status: 'skipped', questions: ['q-0123456789ab'] }, B: { status: 'resolved', layout: 'plan' } });
+    assert.deepEqual(store('planWrites')(clone(E17.v6), clone(E17.v7), [], { ...CTX, routines, held: ['B'] }), []);
+  });
+});
+
+describe("planWrites: changed lists the sessions whose payload differs from Hevy's routine ([SYN] 2.5 step 5)", () => {
+  test('in a state version, which writes nothing of its own, a changed session gets a content PUT and no other session is written', () => {
+    const candidate = next(E17.v7, E17.v7.prescription, { kind: 'state', noteVersion: E17.v7.header.noteVersion });
+    candidate.prescription.tracks['tr-0393F233-1'].counters.noProgress = 1;
+    seal(candidate);
+    const entries = store('planWrites')(clone(E17.v7), candidate, [], { ...CTX, changed: ['B'] });
+    assert.deepEqual(view(entries), [put('B', 'r-b')]);
+    assert.equal(entries[0].kind, 'content');
+  });
+
+  test('a changed session that is held still gets no entry', () => {
+    const candidate = next(E17.v7, E17.v7.prescription, { kind: 'state', noteVersion: E17.v7.header.noteVersion });
+    assert.deepEqual(store('planWrites')(clone(E17.v7), candidate, [], { ...CTX, changed: ['B'], held: ['B'] }), []);
+  });
+});
+
+describe("planWrites: a recreation (the routine deleted in the app, the folder question answered) is written by [PRO] 2.18's order (DESIGN.md 4.14, 4.13)", () => {
+  test('with a retired routine of the plan to reuse, the recreation reuses it by a PUT instead of a POST: E17 v7, r-b deleted', () => {
+    const candidate = next(E17.v7, E17.v7.prescription);
+    const routines = routinesOf({ A: { status: 'resolved', layout: 'plan' }, B: { status: 'recreate', folder: 'plan' } });
+    const entries = store('planWrites')(clone(E17.v7), candidate, ['r-b'], { ...CTX, routines });
+    assert.deepEqual(view(entries), [put('A', 'r-a'), put('B', 'r-c')]);
+    assert.equal(entries[1].kind, 'reuse');
+  });
+
+  for (const folder of ['plan', 'my-routines']) {
+    test(`with none to reuse, the recreation (folder ${folder}) is a POST after every PUT, and no folder is created: E17 v5, r-b deleted`, () => {
+      const candidate = next(E17.v5, E17.v5.prescription);
+      const routines = routinesOf({ A: { status: 'resolved', layout: 'plan' }, B: { status: 'recreate', folder }, C: { status: 'resolved', layout: 'plan' } });
+      const entries = store('planWrites')(clone(E17.v5), candidate, ['r-b'], { ...CTX, routines });
+      assert.deepEqual(view(entries), [put('A', 'r-a'), put('C', 'r-c'), post('B')]);
+      assert.equal(entries[2].kind, 'create');
+    });
+  }
+
+  test('a recreation into a new folder: the folder POST comes before the routine POST that goes into it', () => {
+    const candidate = next(E17.v5, E17.v5.prescription);
+    const routines = routinesOf({ A: { status: 'resolved', layout: 'plan' }, B: { status: 'recreate', folder: 'new-folder' }, C: { status: 'resolved', layout: 'plan' } });
+    const entries = store('planWrites')(clone(E17.v5), candidate, ['r-b'], { ...CTX, routines });
+    const folderAt = entries.findIndex((e) => e.op === 'POST' && /folder/i.test(String(e.kind)) && (e.session ?? null) === null);
+    const routineAt = entries.findIndex((e) => e.op === 'POST' && e.session === 'B');
+    assert.ok(folderAt >= 0, `a folder POST: ${JSON.stringify(entries)}`);
+    assert.ok(routineAt > folderAt, 'before the routine POST');
+    assert.deepEqual(view(entries.filter((e, i) => i !== folderAt)), [put('A', 'r-a'), put('C', 'r-c'), post('B')]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// desiredRoutine: an unmanaged exercise is copied from Hevy unchanged but for our intact STOP line (DESIGN.md 4.14,
+// 10.1, 10.5, C26; [SYN] 2.3.8, 2.5 step 4).
+
+describe("desiredRoutine: an unmanaged exercise is Hevy's, but for our intact STOP line (DESIGN.md 4.14, 10.5; [SYN] 2.5 step 4)", () => {
+  const SESSIONS = buildSessions();
+  const STOP = SESSIONS.A.generatedLines.A0.STOP;
+
+  /** The toy plan's v1 with routine A pushed as the build wrote it, and A0 now unmanaged (an exercise that becomes unmanaged). */
+  function planWithUnmanagedA0() {
+    const plan = buildVersion();
+    const session = plan.prescription.sessions[0];
+    plan.runtime.pushed.A = {
+      runId: 'run-0001',
+      payloadHash: `sha256:${'0'.repeat(64)}`,
+      baseline: {
+        title: session.title,
+        folderId: 4242,
+        note: { readable: false },
+        updatedAt: '2026-11-24T10:00:01.000Z',
+        exercises: session.slots.map((slot) => ({ templateId: slot.templateId, trackKey: slot.key, supersetId: slot.supersetGroup, restSeconds: slot.restSeconds, note: SESSIONS.A.notes[slot.key], sets: [] })),
+      },
+      routineNote: 'Full Body 3x v1.',
+      routineNoteLines: ['Full Body 3x v1.'],
+      generatedLines: clone(SESSIONS.A.generatedLines),
+      generatedInputs: {},
+      verification: { status: 'verified', fields: [], routineNote: 'not_readable', at: '2026-11-24T10:00:02.000Z' },
+    };
+    session.slots[0].managed = false;
+    return plan;
+  }
+
+  const setRow = (type, weightKg, reps) => ({ type, weightKg, reps, repRange: null, durationSeconds: null, distanceMeters: null });
+
+  /** A0 as Hevy holds it: the user's own rest and sets, and a note holding `note`. */
+  function hevyA0(plan, note) {
+    return {
+      templateId: plan.prescription.sessions[0].slots[0].templateId,
+      trackKey: 'A0',
+      supersetId: null,
+      restSeconds: 90,
+      note,
+      sets: [setRow('warmup', 20, 10), setRow('normal', 40, 8), setRow('normal', 40, 8)],
+    };
+  }
+
+  function desiredA0(plan, current) {
+    const x = {
+      R: RULES,
+      db: DB,
+      taxonomy: TAXONOMY,
+      phrasebook: null,
+      folderId: 4242,
+      pendingTemplates: [],
+      resolution: RESOLUTION,
+      notes: Object.fromEntries(Object.entries(SESSIONS.A.notes).filter(([slot]) => slot !== 'A0')),
+      routineNote: 'Full Body 3x v1.',
+      current: { A0: current },
+    };
+    const { desired } = store('desiredRoutine')(plan, 'A', x);
+    const e = desired.exercises[0];
+    return { exercise: { templateId: e.templateId, supersetId: e.supersetId ?? null, restSeconds: e.restSeconds, note: e.note, sets: e.sets }, desired };
+  }
+
+  const project = (current) => ({ templateId: current.templateId, supersetId: current.supersetId, restSeconds: current.restSeconds, note: current.note, sets: clone(current.sets) });
+
+  test('test setup: the stored STOP line is the build\'s, on A0', () => {
+    assert.equal(STOP, 'STOP: sharp, rising or lingering pain -> stop and swap.');
+  });
+
+  test('our intact STOP line, the last line, is removed; template, rest, superset, sets and the user\'s lines are copied unchanged', () => {
+    const plan = planWithUnmanagedA0();
+    const current = hevyA0(plan, `Keep the bar close.\n${STOP}`);
+    assert.deepEqual(desiredA0(plan, current).exercise, { ...project(current), note: 'Keep the bar close.' });
+  });
+
+  test('our intact STOP line between two lines of the user is removed and the user\'s lines keep their order', () => {
+    const plan = planWithUnmanagedA0();
+    const current = hevyA0(plan, `Line one.\n${STOP}\nLine two.`);
+    assert.deepEqual(desiredA0(plan, current).exercise, { ...project(current), note: 'Line one.\nLine two.' });
+  });
+
+  test('a STOP line the user edited is their line and stays (10.5)', () => {
+    const plan = planWithUnmanagedA0();
+    const current = hevyA0(plan, 'Keep the bar close.\nSTOP: if it hurts, stop.');
+    assert.deepEqual(desiredA0(plan, current).exercise, project(current));
+  });
+
+  test('a note without our STOP line is copied byte for byte, and so is the whole exercise', () => {
+    const plan = planWithUnmanagedA0();
+    const current = hevyA0(plan, 'Keep the bar close.\nMy own cue.');
+    assert.deepEqual(desiredA0(plan, current).exercise, project(current));
+  });
+
+  test("the managed exercises keep the note step's notes", () => {
+    const plan = planWithUnmanagedA0();
+    const { desired } = desiredA0(plan, hevyA0(plan, `Keep the bar close.\n${STOP}`));
+    for (const [i, slot] of plan.prescription.sessions[0].slots.entries()) {
+      if (i === 0) continue;
+      assert.equal(desired.exercises[i].note, SESSIONS.A.notes[slot.key], slot.key);
+    }
+  });
+
+  test("a session with an unmanaged exercise needs its current form in Hevy: without x.current it is refused, never filled from the plan's prescription", () => {
+    const plan = planWithUnmanagedA0();
+    const x = { R: RULES, db: DB, taxonomy: TAXONOMY, phrasebook: null, folderId: 4242, pendingTemplates: [], resolution: RESOLUTION, notes: SESSIONS.A.notes, routineNote: 'Full Body 3x v1.' };
+    assert.throws(() => store('desiredRoutine')(plan, 'A', x));
   });
 });

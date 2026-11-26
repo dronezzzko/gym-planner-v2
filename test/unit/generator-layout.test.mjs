@@ -1,6 +1,7 @@
 // Prescription G5 and layout G7 (generator.md 2.7, 2.8, 2.10, 6.6, 6.8, test list items 10, 13, 14, 33 and 48;
 // DESIGN.md 8.3, 8.5, 8.6, section 9 C16 to C19): methods, ranges, effort and rest by category; strength main lifts off
-// the barbell (a toy Smith machine bench); carries by distance and by duration (toy entries: the fixture has none);
+// the barbell (a toy Smith machine bench) and of another type than weight_reps (a toy weighted push-up); carries by
+// distance and by duration (toy entries: the fixture has none), their rest class, track effort and assembly;
 // order; superset numbering, adjacency and rests; warm-up sets. Entries the structure would not choose are placed with
 // must-includes, which keep every prescription rule of 2.7 (only the slot is pinned). A long cap keeps every exercise in
 // place. Reading of a shape the design leaves open: a carry's distance and duration per set are read from the
@@ -137,6 +138,50 @@ describe('generator.md 6.8: prescriptions', () => {
   test('a beginner never gets a 0 lower bound, even on failure-low-risk isolation', () => {
     const plan = generate({ ...INTER, level: 'beginner', mustInclude: ['curl_db', 'lat_raise_db', 'leg_ext'] }).plan;
     for (const id of ['curl_db', 'lat_raise_db', 'leg_ext']) assert.deepEqual(rangeOf(find(plan, id).rir), [2, 3], id);
+  });
+
+  test('beginner, the barbell bench (database main) placed by a must-include: linear 8, RIR 2-3, rest 150 (low 120); with a strength goal linear 5, rest 180 (low 180)', () => {
+    const mass = generate({ level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 90, mustInclude: ['bench_bb'] }).plan;
+    const x = find(mass, 'bench_bb');
+    assert.deepEqual([rx(x), x.restLow], [{ scheme: 'linear', reps: [8, 8], rir: [2, 3], rest: 150 }, 120]);
+    const strength = generate({ level: 'beginner', goals: ['strength'], days: 3, planType: 'full_body', cap: 90 }).plan;
+    const benches = exercisesOf(strength).filter((y) => y.entryId === 'bench_bb');
+    assert.ok(benches.length > 0, 'the bench is a strength main lift');
+    for (const y of benches) assert.deepEqual([rx(y), y.restLow], [{ scheme: 'linear', reps: [5, 5], rir: [2, 3], rest: 180 }, 180], y.session);
+  });
+});
+
+describe('a strength main lift of another type than weight_reps (generator.md 2.7 table; DESIGN.md 8.1 change 80, C16, C18)', () => {
+  // A toy database-main weighted push-up (bodyweight_weighted, lift family bench_press, strength tier top) with the
+  // barbell bench excluded: it is the bench family's best main entry, so it takes the strength bench locks. top_backoff
+  // takes database-main weight_reps lifts only, so it is 2.7's "double, strengthMain on an entry top_backoff does not
+  // take" row: reps and RIR as compound (an intermediate's 6-10, 1-2), rest 180 / 180, sets.main 4. C18 checks it with
+  // the compound limits and C16 with the compound class (a double track).
+  const toy = toyEntry('push_up', { id: 'toy_weighted_push_up', templateId: 'F000000B', title: 'Toy Weighted Push Up', type: 'bodyweight_weighted' }, (e) => {
+    Object.assign(e, { role: 'main', liftFamily: 'bench_press' });
+    e.tiers.strength.tier = 'top';
+  });
+  const run = () => generate({ level: 'intermediate', goals: ['strength'], days: 3, planType: 'full_body', cap: 90, mustExclude: ['bench_bb'] }, { db: makeDb([...FIXTURE_ENTRIES, toy]) });
+
+  test('it is locked as a strength main lift and prescribed as a double: 6-10, RIR 1-2, rest 180 / 180, 4 sets', () => {
+    const { plan } = run();
+    const pushes = exercisesOf(plan).filter((x) => x.entryId === 'toy_weighted_push_up');
+    assert.ok(pushes.length >= 1, 'the strength bench locks take it');
+    for (const x of pushes) {
+      assert.deepEqual([rx(x), x.restLow, workingSetsOf(x)], [{ scheme: 'double', reps: [6, 10], rir: [1, 2], rest: 180 }, 180, 4], `${x.session} ${x.key}`);
+      assert.equal(x.supersetGroup, null, 'a strength main lift is never paired');
+    }
+  });
+
+  test('the shared validator passes it: no REP_SCHEME, no REST_OUTSIDE_RANGE, a double track', () => {
+    const out = run();
+    const draft = draftOf(out);
+    const codes = draft.draft.findings.map((f) => f.code);
+    assert.equal(codes.includes('REP_SCHEME'), false);
+    assert.equal(codes.includes('REST_OUTSIDE_RANGE'), false);
+    for (const slot of draft.prescription.sessions.flatMap((s) => s.slots).filter((y) => y.entryId === 'toy_weighted_push_up')) {
+      assert.equal(draft.prescription.tracks[slot.trackId].method, 'double', slot.key);
+    }
   });
 });
 
@@ -410,5 +455,40 @@ describe('carries (generator.md 2.7 carry row, 2.8, 6.6; DESIGN.md 8.3, C18)', (
       const x = sessionOf(plan(entry).plan, 'A').exercises[0];
       assert.equal(x.rir ?? null, null, `${entry.id}: ${JSON.stringify(x.rir)}`);
     }
+  });
+
+  test('a carry rests in the isolation class (8.1 change 83): its 90 s default and 60 s low lie in isolation [60, 120], outside compound', () => {
+    const [lo, hi] = RULES.get('rest.ranges').isolation;
+    for (const entry of [byDistance, byDuration]) {
+      const x = sessionOf(plan(entry).plan, 'A').exercises[0];
+      for (const r of [x.restDefault, x.restSeconds]) assert.ok(r >= lo && r <= hi, `${entry.id}: ${r}`);
+      assert.ok(x.restDefault < RULES.get('rest.ranges').compound[0], `${entry.id}: not the compound class`);
+    }
+  });
+
+  test('a plan holding a carry assembles and passes the shared validator, never GENERATOR_SELF_CHECK (S4-10 review R01)', () => {
+    for (const entry of [byDistance, byDuration]) {
+      const out = plan(entry);
+      let draft;
+      assert.doesNotThrow(() => {
+        draft = draftOf(out);
+      }, entry.id);
+      if (out.plan.status === 'ok') assert.deepEqual(draft.draft.validation.blocking, [], `${entry.id}: an ok plan's draft passes`);
+      assert.equal(draft.draft.findings.some((f) => f.code === 'REP_SCHEME'), false, entry.id);
+    }
+  });
+
+  test('the carry\'s track stores the compound effort row of the lifter\'s level with 2.7\'s adjustments (DESIGN.md 6c): intermediate 1-2, returning intermediate 2-3, beginner 2-3', () => {
+    const effortOf = (extra) => {
+      const out = plan(byDistance, extra);
+      const draft = draftOf(out);
+      const slot = draft.prescription.sessions[0].slots.find((y) => y.entryId === 'toy_walk_distance');
+      const t = draft.prescription.tracks[slot.trackId];
+      assert.equal(t.method, 'carry');
+      return [t.rx.effort.rirMin, t.rx.effort.rirMax];
+    };
+    assert.deepEqual(effortOf({}), [1, 2], 'rx.doubleCompound.rirOther');
+    assert.deepEqual(effortOf({ returning: true }), [2, 3], 'conservative +1');
+    assert.deepEqual(effortOf({ level: 'beginner' }), [2, 3], 'rx.doubleCompound.rirBeginner');
   });
 });

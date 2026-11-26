@@ -22,8 +22,10 @@ const ID_DIGITS = 4;
  * The rendered prescription of a track: its `rx` with every covering overlay applied [PRO 2.14] (sets =
  * `max(1, ceil(sets × setsBp / 10000))`; load = `scale(L, loadBp, easier)` when a pain reduction covers the track,
  * else `scale(L, loadBp, nearest)`; effort `[min(cap, rirMin + rirAdd), min(cap, rirMax + rirAdd)]` with the cap
- * `effort.rirCap` at both ends; target `lo`; a top set's back-off load follows the rendered top set by the e1RM
- * relation [PRO 2.9]; exercises, rep range, duration, distance and frequency unchanged), plus what the notes read
+ * `effort.rirCap` at both ends; target `lo`; on a top-set track `sets` counts the top set and its back-off sets, as
+ * `rx.sets` does, so the rendered back-off sets are the rendered sets less the top set (none when one set is left) and
+ * their load follows the rendered top set by the e1RM relation [PRO 2.9]; exercises, rep range, duration, distance
+ * and frequency unchanged), plus what the notes read
  * (DESIGN.md 4.18 RenderedRx): `next` [PRO 4.8] from the base, `grid`, `base` for a carry (with `ctx.entry`), and
  * `lighter` and the covering `overlays` ids under an overlay. Never changes its inputs.
  * @param {object} track
@@ -66,9 +68,11 @@ export function renderTrack(track, overlays, R, ctx = {}) {
   const lo = Array.isArray(track.base?.repRange) ? track.base.repRange[0] : Array.isArray(rx.repRange) ? rx.repRange[0] : null;
   if (lo !== null) out.target = lo;
   if (out.topSet && lo !== null) out.topSet.target = lo;
-  if (out.backoff) {
-    out.backoff.sets = scaledSets(rx.backoff.sets, setsBp);
+  if (out.backoff && out.sets > 1) {
+    out.backoff.sets = out.sets - 1;
     out.backoff.load = backoffLoad(track, R, { load: out.load, target: out.topSet?.target ?? out.target, effort: out.effort, entry: options.entry ?? null });
+  } else if (out.backoff) {
+    out.backoff = null;
   }
   out.lighter = true;
   out.overlays = list.map((o, i) => o.id ?? `#${i}`).sort();

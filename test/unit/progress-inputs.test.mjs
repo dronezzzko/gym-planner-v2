@@ -18,8 +18,8 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GRID, api, at, clone, deepFreeze, makeDatabase, makeExposure, makePlan, makeResolution, makeRules, makeSession, makeSlot,
-  makeTrack, recalcInput, runRecalc, toyEntry, uncoveredPaths,
+  GRID, api, at, clone, commit, deepFreeze, makeDatabase, makeExposure, makePlan, makeProfile, makeResolution, makeRules, makeSession,
+  makeSlot, makeTrack, recalcInput, runRecalc, toyEntry, uncoveredPaths,
 } from './progress-harness.test.mjs';
 
 const BENCH = 'tr-79D0BB3A-1';
@@ -47,7 +47,7 @@ function sessionsOf(extra = () => []) {
 }
 function plan(spec = {}) {
   return makePlan({
-    tracks: spec.tracks ?? [benchTrack(spec.bench), squatTrack()], sessions: spec.sessions ?? sessionsOf(), db: spec.db,
+    tracks: spec.tracks ?? [benchTrack(spec.bench), squatTrack()], sessions: spec.sessions ?? sessionsOf(), db: spec.db, profile: spec.profile,
     planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' }, runtime: { activeFrom: '2026-09-01T10:00:00Z', ...(spec.runtime ?? {}) },
     header: { createdAt: '2026-11-21T09:00:00Z' },
   });
@@ -226,9 +226,7 @@ describe('a changed rules file ([PRO 2.16] "Rules policy", [PRO 2.22] step 4, ed
   const injuredHead = () => {
     const sessions = sessionsOf();
     for (const s of sessions) Object.assign(s.slots[1], { cautionIds: ['knees_follow_toes'], extraRir: 1 });
-    const head = plan({ tracks: [benchTrack(), squatTrack({ effort: [2, 3], load: 9500 })], sessions });
-    head.profile.injuries = [KNEE];
-    return head;
+    return plan({ tracks: [benchTrack(), squatTrack({ effort: [2, 3], load: 9500 })], sessions, profile: { injuries: [KNEE] } });
   };
 
   test('a rules change alone is nothing new: kind none, the prescription unchanged', () => {
@@ -258,16 +256,18 @@ describe('a changed rules file ([PRO 2.16] "Rules policy", [PRO 2.22] step 4, ed
     covered(head, candidate);
   });
 
-  test('a decision that differs only because of the rules gets a RULES_UPDATE item: the lateral raise top 21 -> 20 at an unchanged 8 kg', () => {
-    // Lateral Raise (Dumbbell) on the 2 kg list at 8 kg, 10-15, repsCap 30: need = ceil((1000 x 41 - 800 x 31) / 800)
-    // = 21, so 10-21. The tuned rules cap small isolations at 20 reps: 10-20 at the same load. 8 x 13, 12, 12 at
-    // target 13 holds under both rules.
+  test('a decision that differs only because of the rules gets a RULES_UPDATE item: the lateral raise top 20 -> 19 at an unchanged 8 kg', () => {
+    // Lateral Raise (Dumbbell) on the 2 kg list at 8 kg, 10-15, repsCap 30, at the generator's intermediate effort 0-2
+    // for a failure-low-risk small isolation ([GEN 2.7]): need = ceil((1000 x 40 - 800 x 30) / 800) = 20, so 10-20.
+    // The tuned rules cap small isolations at 19 reps: 10-19 at the same load. 8 x 13, 12, 12 at target 13 holds under
+    // both rules. The changed rules open the re-fit's gate (the head's stamp names R), and the re-fit after the
+    // decision finds the raise as the generator gives it, so the decision's RULES_UPDATE is the raise's only item.
     const RAISE = 'tr-422B08F1-1';
-    const capped = makeRules({ 'loadReps.smallIsolationMaxReps': 20 });
+    const capped = makeRules({ 'loadReps.smallIsolationMaxReps': 19 });
     const head = plan({
       tracks: [benchTrack(), squatTrack(), makeTrack({
-        templateId: '422B08F1', entryId: 'lateral_raise_dumbbell', grid: GRID.DB, range: [10, 15], effort: [1, 2], repsCap: 30, load: 800,
-        target: 13, shownTop: 21, slots: ['A2', 'B2', 'C2'], role: 'accessory', lastExposureAt: LAST,
+        templateId: '422B08F1', entryId: 'lateral_raise_dumbbell', grid: GRID.DB, range: [10, 15], effort: [0, 2], repsCap: 30, load: 800,
+        target: 13, shownTop: 20, slots: ['A2', 'B2', 'C2'], role: 'accessory', lastExposureAt: LAST,
       })],
       sessions: sessionsOf((k) => [makeSlot({ key: `${k}2`, entryId: 'lateral_raise_dumbbell', templateId: '422B08F1' })]),
     });
@@ -275,7 +275,7 @@ describe('a changed rules file ([PRO 2.16] "Rules policy", [PRO 2.22] step 4, ed
     const candidate = runRecalc({ plan: head, exposures: [exposure], runAt: RUN_AT, rules: capped });
     const raise = track(candidate, RAISE);
     assert.equal(raise.rx.load, 800);
-    assert.deepEqual(raise.rx.repRange, [10, 20]);
+    assert.deepEqual(raise.rx.repRange, [10, 19]);
     const items = candidate.changelog.filter((c) => c.scope?.trackId === RAISE);
     assert.deepEqual(items.map((c) => c.kind), ['RULES_UPDATE']);
     covered(head, candidate);
@@ -320,5 +320,85 @@ describe('local-only mode: every resolved entry is available_unverified ([TAX T4
     const head = plan();
     const candidate = runRecalc({ plan: head, db, resolution, exposures: [], runAt: RUN_AT });
     assert.equal(candidate.kind, 'none');
+  });
+});
+
+describe('FIND_WORKING_WEIGHT answered ENTER_A_WEIGHT with a weight in freeText (S4-14-RR2-09; [PRO 2.3] T3, T4; DESIGN.md 4.15 answers and freeText, 5.4)', () => {
+  // Incline Bench Press (Dumbbell), 3 x 8-12 on the lifter's 2 kg dumbbell list, is CALIBRATING with one calibration run;
+  // a workout logged with no weight is its second, which asks FIND_WORKING_WEIGHT (T4). The next run's answers file
+  // gives ENTER_A_WEIGHT and the weight "as the user logs it" (per dumbbell, or the pair's total under the pair_total
+  // convention): recalculate puts it on the track's grid in the easier direction and ends the calibration with a
+  // CALIBRATED item; a value it cannot read leaves the question open. 23 kg per dumbbell -> 22 kg; top(22 kg) at r = 1:
+  // need = ceil((2400 x 39 - 2200 x 31) / 2200) = ceil(11.55) = 12 -> 8-12.
+  const INCLINE = 'tr-07B38369-1';
+  function calibratingPlan(convention) {
+    return plan({
+      tracks: [benchTrack(), makeTrack({
+        templateId: '07B38369', entryId: 'incline_press_dumbbell', grid: GRID.DB, range: [8, 12], load: null, target: 8, slots: ['A1', 'B1', 'C1'],
+        role: 'accessory', state: 'CALIBRATING', counters: { calibrationRuns: 1 },
+      })],
+      sessions: ['A', 'B', 'C'].map((k) => makeSession(k, [
+        makeSlot({ key: `${k}0`, entryId: 'bench_press_barbell', templateId: '79D0BB3A' }),
+        makeSlot({ key: `${k}1`, entryId: 'incline_press_dumbbell', templateId: '07B38369' }),
+      ])),
+      profile: { equipment: { ...makeProfile().equipment, dumbbellConvention: convention } },
+    });
+  }
+  function asked(convention = 'per_dumbbell') {
+    const unweighed = makeExposure({ id: 'w-1122', slot: 'A1', trackId: INCLINE, at: '2026-11-22T17:00:00Z', sets: at(null, 10, 10, 10) });
+    const first = runRecalc({ plan: calibratingPlan(convention), exposures: [unweighed], runAt: '2026-11-23T09:00:00Z' });
+    const q = Object.values(first.plan.runtime.questions).find((x) => x.kind === 'FIND_WORKING_WEIGHT');
+    assert.ok(q, 'the second calibration run asks FIND_WORKING_WEIGHT (T4)');
+    assert.equal(q.scope.trackId, INCLINE);
+    return { head: commit(first), q };
+  }
+  const answer = ({ head, q }, text) => runRecalc({
+    plan: head, exposures: [], runAt: RUN_AT, answers: { [q.questionId]: 'ENTER_A_WEIGHT' }, freeText: { [q.questionId]: text },
+  });
+
+  test('"23" (per dumbbell): 22 kg, shown 8-12, PROGRESSING, the question closed, a CALIBRATED item for the track', () => {
+    const found = asked();
+    const candidate = answer(found, '23');
+    const incline = track(candidate, INCLINE);
+    assert.equal(incline.rx.load, 2200);
+    assert.deepEqual(incline.rx.repRange, [8, 12]);
+    assert.equal(incline.state, 'PROGRESSING');
+    assert.ok(!Object.hasOwn(candidate.plan.runtime.questions, found.q.questionId), 'the question is answered');
+    assert.ok(candidate.changelog.some((c) => c.kind === 'CALIBRATED' && c.paths.some((p) => `/tracks/${INCLINE}/rx`.startsWith(p))), 'a CALIBRATED item covers the load');
+    assert.equal(candidate.kind, 'prescription');
+    covered(found.head, candidate);
+    assert.equal(commit(candidate).validation.passed, true, 'the entered load is a grid load (C15) and the candidate passes');
+  });
+
+  test('"46" under the pair_total convention is 23 kg per dumbbell: 22 kg', () => {
+    const candidate = answer(asked('pair_total'), '46');
+    assert.equal(track(candidate, INCLINE).rx.load, 2200);
+  });
+
+  test('a value that cannot be read ("about twenty") leaves the question open and the track calibrating', () => {
+    const found = asked();
+    const candidate = answer(found, 'about twenty');
+    assert.ok(Object.hasOwn(candidate.plan.runtime.questions, found.q.questionId), 'the question stays open');
+    assert.equal(track(candidate, INCLINE).rx.load, null);
+    assert.equal(track(candidate, INCLINE).state, 'CALIBRATING');
+    assert.ok(!kinds(candidate).includes('CALIBRATED'));
+  });
+});
+
+describe('a REFRESH_NOTES request alone builds a state candidate (S4-14-RR2-09; DESIGN.md 4.15 "a REFRESH_NOTES run ... builds a state candidate", 4.19; [PRO 2.17])', () => {
+  // The candidate's kind reads the rendered prescription without notes, so the request changes no prescription path;
+  // the note step renders HOW and SWAP again afterwards, and a changed note makes the version a prescription version
+  // (asPrescriptionVersion, with noteVersion its version).
+  test('kind state, a state header with the parent\'s noteVersion, the prescription unchanged', () => {
+    const head = plan();
+    const candidate = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, requests: [{ kind: 'REFRESH_NOTES' }] });
+    assert.equal(candidate.kind, 'state', 'not "nothing new": the note step must run');
+    assert.equal(candidate.plan.header.kind, 'state');
+    assert.equal(candidate.plan.header.version, head.header.version + 1);
+    assert.equal(candidate.plan.header.noteVersion, head.header.noteVersion, 'a state version keeps the routine notes\' version label');
+    assert.deepEqual(candidate.plan.prescription, head.prescription);
+    const asPrescription = api('asPrescriptionVersion')(deepFreeze(clone(candidate)));
+    assert.equal(asPrescription.kind, 'prescription');
+    assert.equal(asPrescription.plan.header.noteVersion, candidate.plan.header.version);
   });
 });

@@ -1,4 +1,5 @@
-// The progression package's public interface (DESIGN.md 4.15): eight exports across engine/progress/decide.mjs,
+// The progression package's public interface (DESIGN.md 4.15): twelve exports (methodFor, createTrack, topOfRange,
+// decide, renderTrack, planSignals, proposalId, recalculate, reentryDue, dueState, refitPlan, asPrescriptionVersion) across engine/progress/decide.mjs,
 // overlays.mjs, signals.mjs, proposals.mjs and recalculate.mjs. The design does not say which module holds which
 // export, so this file only requires that each is a function somewhere in the package and that a name exported by two
 // modules is the same function (a re-export), never two implementations that could disagree.
@@ -85,8 +86,27 @@ describe('the harness builds schema-valid inputs (plan.schema.json, profile.sche
         ledger: { 'w-9': h.ledgerEntry('2026-11-20T17:00:00Z', 'A', ['w-9@A0']) },
         exposures: { 'w-9@A0': ex },
       },
+      settle: false,
     });
     assert.deepEqual(h.planProblems(plan), []);
     assert.deepEqual(h.profileProblems(plan.profile), []);
+  });
+});
+
+describe('the harness stamps heads as the validator does (DESIGN.md 4.12 inputsHash, stampMatches)', () => {
+  // recalculate gates the re-fit on the head's stamp, so a head the harness calls unchanged must match under the
+  // validator's own definition; otherwise every run would re-fit.
+  test('a settled head passes validatePlan, and its stamp matches its profile and the inputs it was built with', async () => {
+    const h = await import('./progress-harness.test.mjs');
+    const { inputsHash, stampMatches } = await import('../../engine/plan/validate.mjs');
+    const plan = h.pairPlan();
+    const db = h.makeDatabase();
+    const ctx = h.validatorContext(plan, { db });
+    assert.equal(plan.validation.passed, true);
+    assert.deepEqual(h.headProblems(plan, { db }), []);
+    assert.equal(plan.validation.inputsSha256, inputsHash(ctx), 'inputsSha256 is inputsHash of the profile and inputs');
+    assert.equal(stampMatches(plan, ctx), true);
+    const changed = { ...ctx, profile: { ...plan.profile, supersets: 'no' } };
+    assert.equal(stampMatches(plan, changed), false, 'a changed profile no longer matches');
   });
 });
