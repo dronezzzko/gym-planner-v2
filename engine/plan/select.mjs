@@ -1,5 +1,5 @@
 import { fail } from '../util/errors.mjs';
-import { indexTaxonomy, isAvailable, itemClosure, loadClassFor, normType } from '../db/load.mjs';
+import { indexTaxonomy, inventoryOf, isAvailable, loadClassFor, normType } from '../db/load.mjs';
 
 /**
  * The candidate pool and the selection key of the plan generator (docs/design/generator.md 2.2 and 2.5, DESIGN.md
@@ -17,7 +17,6 @@ const SCREEN_KEYS = ['heartCondition', 'chestPainOrDizziness', 'advisedToLimit',
 const MEDICAL_REASONS = new Set(['health_flag', 'pregnancy', 'recent_surgery', 'minor', 'older_beginner']);
 const SIDES = ['push', 'pull', 'knee', 'hip'];
 const INJURY_REASONS = new Set(['injury_pattern', 'injury_stress']);
-const COMMERCIAL = 'commercial_gym';
 const SAME_STIMULUS = 'same_stimulus_other_equipment';
 const JOINT_FRIENDLIER = 'joint_friendlier';
 const AVAILABLE = new Set(['available', 'available_unverified']);
@@ -119,7 +118,8 @@ export function isMedical(reasons) {
  * @returns {{pool: object[], removed: {entryId: string, reason: string}[], restrictedSides: string[],
  *   emptySides: string[], excused: string[]}} `restrictedSides`: balance sides of entries the injury handling
  *   removed; `emptySides`: sides with no pool entry; `excused`: major muscles (and muscles a muscle focus names) that
- *   no pool entry lists as primary; every list sorted
+ *   no pool entry lists as primary, a control drill (`hardSets: false`) crediting none (DESIGN.md 8.2); every list
+ *   sorted
  * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID for an unknown equipment item, injury region,
  *   movement tag or injury severity
  */
@@ -202,7 +202,7 @@ export function analysePool(ctx) {
   const present = new Set(pool.map((e) => ix.patterns.get(e.movementPattern)?.side).filter((s) => SIDES.includes(s)));
   const emptySides = SIDES.filter((s) => !present.has(s)).sort(byCodeUnits);
   const planned = plannedMuscleIds(profile, ix);
-  const primaries = new Set(pool.flatMap((e) => listOf(e.muscles?.primary)));
+  const primaries = new Set(pool.flatMap((e) => creditedPrimaries(e)));
   const excused = planned.filter((m) => !primaries.has(m)).sort(byCodeUnits);
 
   const mods = new Map();
@@ -407,31 +407,6 @@ export function groupHolds(group, pattern, ix) {
 }
 
 /**
- * [TAX T5] inventory: the closure of the always and household items with the standard items and the confirmed ones
- * at a commercial gym (else the listed items), less the excluded items, applied after the closure.
- * @param {object} profile
- * @param {object} ix
- * @returns {Set<string>}
- * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID for an unknown item id
- */
-export function inventoryOf(profile, ix) {
-  const eq = isObject(profile?.equipment) ? profile.equipment : {};
-  for (const list of ['items', 'confirmed', 'exclude']) {
-    for (const id of listOf(eq[list])) {
-      if (typeof id !== 'string' || !ix.items.has(id)) {
-        fail('INPUT_INVALID', `The equipment ${list} name ${JSON.stringify(id)}, which is not an item of the taxonomy.`, { field: `equipment.${list}`, item: id ?? null });
-      }
-    }
-  }
-  const items = [...ix.items.values()];
-  const start = items.filter((i) => i.status === 'always' || i.status === 'household').map((i) => i.id);
-  const extra = eq.location === COMMERCIAL ? [...items.filter((i) => i.status === 'standard').map((i) => i.id), ...listOf(eq.confirmed)] : listOf(eq.items);
-  const out = itemClosure([...start, ...extra].sort(byCodeUnits), ix);
-  for (const id of listOf(eq.exclude)) out.delete(id);
-  return out;
-}
-
-/**
  * The reported injuries with their severity (`injury.defaultSeverity` when none is given) and the union of their
  * aggravating and restriction tags. Every tag must be a movement tag of the taxonomy and every given severity a key of
  * `injury.maxStress` (profile.schema.json leaves the first check to code, and a profile may skip the schema): an
@@ -465,21 +440,78 @@ export function injuriesOf(profile, R, ix) {
 }
 
 /**
- * The swaps a SWAP line names (DESIGN.md 10.1, R-08-014), at most two: the entry's first available swap, preferring
- * `same_stimulus_other_equipment`; then its first available `joint_friendlier` swap other than the first (another
- * available swap of its list when none is joint-friendlier); the slot's alternatives fill in while fewer than two
- * are named. Available means passing the pool and not already in the session (the slot's own entry included).
+ * Whether an entry's sets are hard sets (DESIGN.md 6a `hardSets`, default true). A control drill marked false
+ * credits no muscle (8.2) and is never a muscle slot's candidate [GEN 2.5].
+ * @param {object} entry
+ * @returns {boolean}
+ */
+export function hardSetsOf(entry) {
+  return entry?.hardSets !== false;
+}
+
+/**
+ * The primary muscles an entry's sets credit (DESIGN.md 8.2): none for an entry whose sets are not hard sets.
+ * @param {object} entry
+ * @returns {string[]}
+ */
+export function creditedPrimaries(entry) {
+  return hardSetsOf(entry) ? listOf(entry?.muscles?.primary) : [];
+}
+
+/**
+ * The secondary muscles an entry's sets credit (DESIGN.md 8.2): none for an entry whose sets are not hard sets.
+ * @param {object} entry
+ * @returns {string[]}
+ */
+export function creditedSecondaries(entry) {
+  return hardSetsOf(entry) ? listOf(entry?.muscles?.secondary) : [];
+}
+
+/**
+ * DESIGN.md 6a "Swap reasons": `target` is no harsher than `entry` when it shares a primary muscle with it (one of its
+ * primaries is one of the entry's, and its sets are hard sets whenever the entry's are) and no joint region of the
+ * target is above the entry's (a region an entry does not list is at 0).
+ * @param {object | null | undefined} target
+ * @param {object} entry
+ * @returns {boolean}
+ */
+export function isNoHarsher(target, entry) {
+  if (!isObject(target) || !isObject(entry)) return false;
+  const own = new Set(listOf(entry.muscles?.primary));
+  if (!listOf(target.muscles?.primary).some((m) => own.has(m))) return false;
+  if (hardSetsOf(entry) && !hardSetsOf(target)) return false;
+  const regions = new Set([...Object.keys(isObject(target.joints) ? target.joints : {}), ...Object.keys(isObject(entry.joints) ? entry.joints : {})]);
+  for (const region of regions) if (stressAt(target, region) > stressAt(entry, region)) return false;
+  return true;
+}
+
+/**
+ * The swaps a SWAP line names (DESIGN.md 10.1, R-08-014, 8.1 change 122, 16.4 #30), at most two, each available and
+ * no harsher than the entry (`isNoHarsher`, read on the candidate's database entry), since the STOP line's "stop and
+ * swap" cannot tell a lifter in pain which option to take: first the entry's first such swap with reason
+ * `same_stimulus_other_equipment`, else its first such swap; then its first such `joint_friendlier` swap other than
+ * the first, else its first other such swap; the slot's alternatives that are no harsher fill the places left. A line
+ * may name one option or none. Available means passing the pool and not already in the session (the slot's own entry
+ * included). A slot outside the database (entry null) has no joint profile to compare, so its alternatives are
+ * taken as they come (8.11).
  * @param {object | null} entry the slot's database entry (null names only alternatives)
  * @param {{selfId: string | null, alternatives: string[], sessionEntryIds: Iterable<string>, inPool: (id: string)
- *   => boolean}} x
+ *   => boolean, db?: {entries: Map<string, object>}}} x `db` is required for a database entry
  * @returns {string[]} entry ids, in SWAP order
+ * @throws {TypeError} for a database entry without `x.db`: the no-harsher test is never skipped
  */
 export function noteSwapIds(entry, x) {
   const inSession = new Set([...(x.sessionEntryIds ?? [])].filter((id) => typeof id === 'string'));
   const usable = (id) => typeof id === 'string' && id !== x.selfId && x.inPool(id) && !inSession.has(id);
   const chosen = [];
+  let eligible = usable;
   if (isObject(entry)) {
-    const swaps = listOf(entry.swaps).filter((w) => isObject(w) && usable(w.entryId));
+    const entries = x.db?.entries;
+    if (!(entries instanceof Map)) {
+      throw new TypeError(`noteSwapIds needs the database (x.db) to test each candidate of ${entry.id} for being no harsher (DESIGN.md 10.1).`);
+    }
+    eligible = (id) => usable(id) && isNoHarsher(entries.get(id), entry);
+    const swaps = listOf(entry.swaps).filter((w) => isObject(w) && eligible(w.entryId));
     const first = swaps.find((w) => listOf(w.reasons).includes(SAME_STIMULUS)) ?? swaps[0];
     if (first) chosen.push(first.entryId);
     const others = swaps.filter((w) => w !== first && w.entryId !== first?.entryId);
@@ -488,7 +520,7 @@ export function noteSwapIds(entry, x) {
   }
   for (const id of listOf(x.alternatives)) {
     if (chosen.length >= 2) break;
-    if (usable(id) && !chosen.includes(id)) chosen.push(id);
+    if (eligible(id) && !chosen.includes(id)) chosen.push(id);
   }
   return chosen;
 }
@@ -575,4 +607,4 @@ function byCodeUnits(a, b) {
   return a > b ? 1 : 0;
 }
 
-export { byCodeUnits, isObject, listOf };
+export { byCodeUnits, inventoryOf, isObject, listOf };

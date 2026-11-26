@@ -172,15 +172,6 @@
           ]
         },
         {
-          "entryId": "dead_bug",
-          "reasons": [
-            "same_stimulus_other_equipment",
-            "joint_friendlier",
-            "easier",
-            "home_minimal"
-          ]
-        },
-        {
           "entryId": "cable_crunch",
           "reasons": [
             "same_stimulus_other_equipment"
@@ -243,9 +234,9 @@
       },
       "provenance": {
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed (independent slice review pending)",
+        "reviewedBy": "Independent slice reviewer B1 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.89: rolling out from the knees moves everything above the knees. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 100 - 2 x (shank 4.33 + foot 1.37) = 88.60% of body mass, rounded to 0.89; his female column gives about 0.88. Much of that weight rests on the wheel and the knees, so the value is a share moved, not a load felt; no proxy reads it."
+        "notes": "Review record: on 2026-11-25 batch B1 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B1-TCN7-02 (long length and hypertrophy tier); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.89: rolling out from the knees moves everything above the knees. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 100 - 2 x (shank 4.33 + foot 1.37) = 88.60% of body mass, rounded to 0.89; his female column gives about 0.88. Much of that weight rests on the wheel and the knees, so the value is a share moved, not a load felt; no proxy reads it. Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): removed the dead_bug swap: a control drill (hardSets false) is never the swap target of an entry whose sets are hard sets (DESIGN 6a \"Swap reasons\", 8.1 change 126; V4 SWAP_HARD_SETS). The plank swap stays its joint_friendlier, easier and home option. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -306,7 +297,8 @@
         "loadClass": null
       },
       "implements": 1,
-      "bodyweightFraction": 0.3,
+      "bodyweightFraction": 0.25,
+      "hardSets": false,
       "loadModel": "standard",
       "durationKind": null,
       "setup": "low",
@@ -422,7 +414,6 @@
         {
           "entryId": "plank",
           "reasons": [
-            "easier",
             "home_minimal"
           ]
         }
@@ -483,9 +474,9 @@
       },
       "provenance": {
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed (independent slice review pending)",
+        "reviewedBy": "Independent slice reviewer B1 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.30 is the schema minimum, not the measured share. The drill lifts one arm and the opposite leg; de Leva's male segment masses (SRC-karatsidis-2016#1) give 2.71 + 1.62 + 0.61 + 14.16 + 4.33 + 1.37 = 24.80% of body mass, below the schema floor of 0.3 (schemas/exercise.schema.json), so the floor is used. No proxy reads it, so no load maths depend on it."
+        "notes": "Review record: on 2026-11-25 batch B1 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B1-TCN7-06 (hold, RIR and volume credit) and B1-TCN7-07 (secondary muscles); the slice owner fixed B1-TCN7-07 and the in-file part of B1-TCN7-06 in fix round 1 and the hold timing that fix introduced (NEW-2, raised by the round-2 re-check) in round 3, and the re-checks found them resolved; the volume-credit question of B1-TCN7-06 went to the lead. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.25: the drill lifts one arm and the opposite leg; De Leva's male segment masses (SRC-karatsidis-2016#1) give upper arm 2.71 + forearm 1.62 + hand 0.61 + thigh 14.16 + shank 4.33 + foot 1.37 = 24.80% of body mass, rounded to 0.25; his female column (SRC-giraud-2026#1) gives 25.37%. No proxy reads it. Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): hardSets false (DESIGN 6a, 8.2, 8.1 change 126; B1-TCN7-06): its sets end on balance or form before the abs near failure, as its hypertrophy rationale says, so they credit no muscle and it is never a muscle slot's candidate; its swaps to hard-set entries stay allowed. bodyweightFraction moves from the old schema floor 0.30 to its sourced share 0.25 (8.1 change 120; B3-TCN-LPC-04, WDB-14). The plank swap loses easier, since the plank loads the elbow 1 against 0 (8.1 change 123; WDB-12), and keeps home_minimal. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -709,9 +700,9 @@
       },
       "provenance": {
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed (independent slice review pending)",
+        "reviewedBy": "Independent slice reviewer B1 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.97: a two-leg calf raise lifts the whole body except both feet. De Leva's male segment masses (SRC-karatsidis-2016#1; the same foot value in SRC-giraud-2026#1) give 100 - 2 x foot 1.37 = 97.26% of body mass, rounded to 0.97; his female column gives 97.42%. No proxy reads it. Added to the candidates so that the single-leg raise has a genuinely lighter swap (half the load on each side) and the slice has a no-equipment, no-step calf option for beginners. No joint_friendlier swap (whole-database review WDB-01, 2026-11-25; still open for the lead): seated_calf_raise rates the ankle 2 like every other loaded calf raise (B4-TCN-R7-02, safety), because registry 1.1.0 has no verified claim that a bent-knee raise loads the ankle or Achilles less, so its swap here is same_stimulus_other_equipment only. This entry is the least joint-stressful calf entry, and no active entry in any slice has a profile at or below it (ankle 1, every other region 0). V4 therefore reports NO_JOINT_FRIENDLIER here until the lead records the V4 floor exemption and the validator implements it. Do not tag the seated raise joint_friendlier again: at ankle 2 it is not friendlier, and recalculation would prefer the tag."
+        "notes": "Review record: on 2026-11-25 batch B1 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B1-TCN7-05 (ankle caution note); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. In the stage 3 close round the B4-TCN-R7-02 fix (seated_calf_raise rated ankle 2) took joint_friendlier off its seated swap; the round-1 re-check then raised R-trunk-calves-neck-1 and the whole-database review WDB-01 (no joint_friendlier swap), both left to the lead. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.97: a two-leg calf raise lifts the whole body except both feet. De Leva's male segment masses (SRC-karatsidis-2016#1; the same foot value in SRC-giraud-2026#1) give 100 - 2 x foot 1.37 = 97.26% of body mass, rounded to 0.97; his female column gives 97.42%. No proxy reads it. Added to the candidates so that the single-leg raise has a genuinely lighter swap (half the load on each side) and the slice has a no-equipment, no-step calf option for beginners. Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. R-trunk-calves-neck-1 and WDB-01 are settled by the floor-entry rule (DESIGN 6a \"Swap reasons\", V4, 8.1 changes 121 and 122, 16.4 #29): every other calf entry rates the ankle 2, so no active entry sharing the calves has no region above this profile (ankle 1, every other region 0) and a lower total, and the entry needs no joint_friendlier swap. Every swap it lists loads the ankle more, so the SWAP line, which names only no-harsher swaps (10.1), names none of them. Do not tag seated_calf_raise joint_friendlier: at ankle 2 it is harsher (V4 SWAP_JOINT_FRIENDLIER), and registry 1.2.0 has no verified claim that a bent-knee raise loads the ankle or Achilles less. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -790,14 +781,14 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "upper",
-          "rationale": "Loads ab flexion in stack steps, so sets can reach near failure at any rep count; Nippard's minimalist plan uses it for the abs.",
+          "tier": "middle",
+          "rationale": "Loaded ab flexion from an upright start with a slight stretch at most, like the other ab curls; Nippard's minimalist plan uses it.",
           "confidence": "low",
           "sources": [
+            "SRC-pedrosa-2026#1",
+            "SRC-haugen-2023#5",
             "SRC-currier-2026#5",
-            "SRC-currier-2026#61",
-            "SRC-nippard-2023-minimalist#12",
-            "SRC-nippard-2023-5levels#1"
+            "SRC-nippard-2023-minimalist#12"
           ],
           "attributions": [
             {
@@ -839,7 +830,7 @@
           "id": "lighter_stack_shorter_curl",
           "region": "lower_back",
           "complaint": "Lower-back discomfort when crunching under load",
-          "modify": "Use a lighter stack and curl the ribs toward the pelvis through a shorter range, or swap to a floor crunch or a dead bug.",
+          "modify": "Use a lighter stack and curl the ribs toward the pelvis through a shorter range, or swap to a floor crunch or a reverse crunch.",
           "avoid": "Heavy, jerky reps that yank the spine into full flexion.",
           "why": "When an exercise causes discomfort, a technique change or a swap with the same aim keeps the abs training, and a shorter range still works when pain limits the full one.",
           "noteText": "Lighter stack, shorter curl.",
@@ -962,6 +953,12 @@
           "Round the whole back",
           "Hips stay still"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B1 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B1 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier moves from upper to middle. Its old grounds, stack steps that let sets reach near failure at any rep count, are practicalities; on its stimulus, ab flexion from an upright start with a slight stretch at most (long length partial), it rates with the other ab curls, and machines and free weights grow muscle alike (SRC-haugen-2023#5). Nippard's use stays as context with its attribution. Sources: SRC-pedrosa-2026#1 and SRC-haugen-2023#5 added, SRC-currier-2026#61 and SRC-nippard-2023-5levels#1 dropped. Caution text (re-check of B1-TCN7-06; DESIGN 6a \"Swap reasons\", 8.1 changes 122 and 126): the lower-back caution's modify names a floor crunch or a reverse crunch, both no-harsher joint_friendlier swaps of this entry, in place of the dead bug, which is not among its swaps and, with hardSets false, credits no muscle, so its why (the swap keeps the abs training) holds."
       }
     },
     {
@@ -1089,9 +1086,8 @@
           ]
         },
         {
-          "entryId": "dead_bug",
+          "entryId": "reverse_crunch",
           "reasons": [
-            "same_stimulus_other_equipment",
             "joint_friendlier",
             "home_minimal"
           ]
@@ -1163,6 +1159,12 @@
           "Do not let the torso turn",
           "Return slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B1 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B1 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): the dead_bug swap (same_stimulus_other_equipment, joint_friendlier, home_minimal) is replaced by reverse_crunch (joint_friendlier, home_minimal; DESIGN 6a, 8.1 change 126): a control drill is never a hard-set entry's swap target, and the reverse crunch shares the abs, loads no region more (lower back 1 and hip 1, against shoulder 1, lower back 1 and hip 1) and has a lower total, 2 against 3. same_stimulus_other_equipment is not carried over, since trunk flexion is not the anti-rotation stimulus. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -1244,11 +1246,11 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Loadable rotation for the obliques in stack steps, so sets can be pushed near failure; a modest growth stimulus.",
+          "rationale": "Rotates the trunk under cable tension from a slight stretch at the reach, which the body-weight twists lack; a modest growth stimulus.",
           "confidence": "low",
           "sources": [
-            "SRC-currier-2026#61",
-            "SRC-currier-2026#5"
+            "SRC-pedrosa-2026#2",
+            "SRC-pedrosa-2026#1"
           ],
           "attributions": [],
           "basis": "general_practice",
@@ -1325,13 +1327,6 @@
             "same_stimulus_other_equipment",
             "home_minimal"
           ]
-        },
-        {
-          "entryId": "dead_bug",
-          "reasons": [
-            "joint_friendlier",
-            "home_minimal"
-          ]
         }
       ],
       "proxies": [],
@@ -1388,6 +1383,12 @@
           "Turn hips and chest",
           "Arms stay long"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B1 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B1 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): removed the dead_bug swap: a control drill (hardSets false) is never the swap target of an entry whose sets are hard sets (DESIGN 6a \"Swap reasons\", 8.1 change 126; V4 SWAP_HARD_SETS). cable_pallof_press stays its joint_friendlier swap. Tier rule (8.1 change 119): the tier stays middle; the rationale no longer rests on stack steps, a practicality, but on the stimulus, rotation under cable tension from a slight stretch at the reach (long length partial), which the lower-rated body-weight twists lack (SRC-pedrosa-2026#2 and #1 in place of SRC-currier-2026#61 and #5)."
       }
     },
     {
@@ -1557,13 +1558,6 @@
           "reasons": [
             "harder"
           ]
-        },
-        {
-          "entryId": "dead_bug",
-          "reasons": [
-            "joint_friendlier",
-            "home_minimal"
-          ]
         }
       ],
       "proxies": [],
@@ -1622,9 +1616,9 @@
       },
       "provenance": {
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed (independent slice review pending)",
+        "reviewedBy": "Independent slice reviewer B1 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.40: a knee raise moves both legs. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 39.72% of body mass, rounded to 0.40; his female column gives 2 x 20.88 = 41.76%, and Clauser's cadaver table, whose thigh boundary differs, 2 x 16.1 = 32.2% (SRC-clauser-1969#1). No proxy (D-028; whole-database review WDB-05, 2026-11-25, slice owner; not yet independently re-reviewed): the related hanging_knee_raise proxy at ratio 1 is removed. Its one source, the segment-mass table above, backs bodyweightFraction, not a ratio: it shows that both raises lift the same segments, not that the two capacities match, and hanging adds grip and shoulder limits that the ratio ignored. Registry 1.1.0 has no verified claim that compares the two. It is not a variant either (STR 2.9): the loading tool is the same and the support differs, so no ratio is fixed by definition. Without its own history the start takes the no-history path with a find-your-working-weight instruction (STR 2.9, K3). A verified study comparing the two could restore a related proxy."
+        "notes": "Review record: on 2026-11-25 batch B1 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B1-TCN7-03 (equipment, setup, stability, failure note and caution), B1-TCN7-04 (caution note and cue) and B1-TCN7-08 (long length); the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices; it raised WDB-05, which the slice owner fixed and its re-check found resolved. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.40: a knee raise moves both legs. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 39.72% of body mass, rounded to 0.40; his female column gives 2 x 20.88 = 41.76%, and Clauser's cadaver table, whose thigh boundary differs, 2 x 16.1 = 32.2% (SRC-clauser-1969#1). No proxy (D-028; WDB-05): the related hanging_knee_raise proxy at ratio 1 is removed. Its one source, the segment-mass table above, backs bodyweightFraction, not a ratio: it shows that both raises lift the same segments, not that the two capacities match, and hanging adds grip and shoulder limits that the ratio ignored. Registry 1.2.0 has no verified claim that compares the two. It is not a variant either (STR 2.9): the loading tool is the same and the support differs, so no ratio is fixed by definition. Without its own history the start takes the no-history path with a find-your-working-weight instruction (STR 2.9, K3). A verified study comparing the two could restore a related proxy. Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): removed the dead_bug swap: a control drill (hardSets false) is never the swap target of an entry whose sets are hard sets (DESIGN 6a \"Swap reasons\", 8.1 change 126; V4 SWAP_HARD_SETS). reverse_crunch stays its joint_friendlier swap. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -1759,7 +1753,7 @@
           "id": "shoulder_blades_only",
           "region": "lower_back",
           "complaint": "Lower-back discomfort when crunching",
-          "modify": "Lift only the shoulder blades off the floor in a slow, short curl, or swap to a dead bug.",
+          "modify": "Lift only the shoulder blades off the floor in a slow, short curl, or swap to a reverse crunch.",
           "avoid": "Sitting all the way up or yanking the trunk up.",
           "why": "A shorter range or a swap with the same aim keeps the abs working when the full movement hurts.",
           "noteText": "Shoulder blades only, slow.",
@@ -1785,14 +1779,6 @@
           "entryId": "weighted_crunch",
           "reasons": [
             "harder",
-            "home_minimal"
-          ]
-        },
-        {
-          "entryId": "dead_bug",
-          "reasons": [
-            "joint_friendlier",
-            "easier",
             "home_minimal"
           ]
         },
@@ -1876,9 +1862,9 @@
       },
       "provenance": {
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed (independent slice review pending)",
+        "reviewedBy": "Independent slice reviewer B2 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.33: a floor crunch lifts the head, the upper trunk and both arms. De Leva's male segment masses (SRC-karatsidis-2016#1) give head 6.94 + upper trunk 15.96 + 2 x (upper arm 2.71 + forearm 1.62 + hand 0.61) = 32.78% of body mass, rounded to 0.33. Crunch and Crunch (Weighted) use the same value, so their ratio-1 variant proxies stay on one system-load scale."
+        "notes": "Review record: on 2026-11-25 batch B2 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.33: a floor crunch lifts the head, the upper trunk and both arms. De Leva's male segment masses (SRC-karatsidis-2016#1) give head 6.94 + upper trunk 15.96 + 2 x (upper arm 2.71 + forearm 1.62 + hand 0.61) = 32.78% of body mass, rounded to 0.33. Crunch and Crunch (Weighted) use the same value, so their ratio-1 variant proxies stay on one system-load scale; a variant's ratio is fixed by definition (D-028), and the proxy's low confidence is the author's record, which the strength module does not read (8.1 change 127; WDB-11). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): removed the dead_bug swap: a control drill (hardSets false) is never the swap target of an entry whose sets are hard sets (DESIGN 6a \"Swap reasons\", 8.1 change 126; V4 SWAP_HARD_SETS). reverse_crunch stays its joint_friendlier swap. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names. Caution text (re-check of B1-TCN7-06; 8.1 changes 122 and 126): the lower-back caution's modify names the reverse crunch, the no-harsher joint_friendlier swap, in place of the dead bug, which credits no muscle, so its why (the swap keeps the abs working) holds."
       }
     },
     {
@@ -1930,6 +1916,7 @@
       },
       "implements": 1,
       "bodyweightFraction": 0.5,
+      "hardSets": false,
       "loadModel": "standard",
       "durationKind": null,
       "setup": "low",
@@ -2093,9 +2080,9 @@
       },
       "provenance": {
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed (independent slice review pending)",
+        "reviewedBy": "Independent slice reviewer B2 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.50: the drill holds both arms and both legs off the floor and moves them in turn. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (upper arm 2.71 + forearm 1.62 + hand 0.61) + 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 49.60% of body mass, rounded to 0.50; his female column gives 50.74%. No proxy reads it."
+        "notes": "Review record: on 2026-11-25 batch B2 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no finding of its own; B1-TCN7-06 (volume credit) and the hold-timing finding NEW-2 that the round-2 re-check raised cover it with bird_dog; the slice owner fixed NEW-2 in fix round 3 and the round-3 re-check found it resolved, and the volume-credit question went to the lead. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.50: the drill holds both arms and both legs off the floor and moves them in turn. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (upper arm 2.71 + forearm 1.62 + hand 0.61) + 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 49.60% of body mass, rounded to 0.50; his female column gives 50.74%. No proxy reads it. Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): hardSets false (DESIGN 6a, 8.2, 8.1 change 126; B1-TCN7-06): its sets end before the abs near failure, as its hypertrophy rationale says, so they credit no muscle and it is never a muscle slot's candidate. Its own swaps stay, since a swap out of a drill to a hard-set entry is allowed (6a), and the ten hard-set entries of the slice that listed it no longer do. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -2222,9 +2209,9 @@
           "id": "light_slow_side_bend",
           "region": "lower_back",
           "complaint": "Lower-back pain when bending sideways under load",
-          "modify": "Use a light dumbbell and bend slowly only as far as stays comfortable, or train the obliques with a side plank or a suitcase carry instead.",
+          "modify": "Use a light dumbbell and bend slowly only as far as stays comfortable, or swap to a reverse crunch.",
           "avoid": "Heavy, fast side bends or bouncing at the bottom of the bend.",
-          "why": "Cavaliere lists the dumbbell side bend among exercises to stop doing as low reward and high risk; a lighter, shorter bend or a swap keeps the obliques training.",
+          "why": "Cavaliere lists the dumbbell side bend among exercises to stop doing as low reward and high risk; a lighter, shorter bend keeps the obliques training, and a swap with the same aim keeps the abs training.",
           "noteText": "Light, slow, comfortable range.",
           "confidence": "low",
           "sources": [
@@ -2262,7 +2249,7 @@
           ]
         },
         {
-          "entryId": "dead_bug",
+          "entryId": "reverse_crunch",
           "reasons": [
             "joint_friendlier",
             "home_minimal"
@@ -2322,6 +2309,12 @@
           "Pull up with the waist",
           "Hips stay still"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B2 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B2 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): the dead_bug swap (joint_friendlier, home_minimal) is replaced by reverse_crunch with the same reasons (DESIGN 6a, 8.1 change 126): the reverse crunch shares the abs, loads no region more (lower back 1 and hip 1, against wrist 1, lower back 2 and hip 1) and has a lower total, 2 against 4. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names. Caution text (DESIGN 6a \"Swap reasons\", 8.1 change 122: a swap made for pain is never harsher): the lower-back caution's modify names the reverse crunch, its only no-harsher swap, in place of the side plank (shoulder 2 and elbow 1, against 0 and 0) and the suitcase carry (not among its swaps; wrist 2 against 1), and its why now says the swap keeps the abs training, since the reverse crunch has no oblique emphasis."
       }
     },
     {
@@ -2448,7 +2441,7 @@
           "id": "lighter_dumbbells_or_straps",
           "region": "wrist",
           "complaint": "Hand or wrist pain from a heavy grip",
-          "modify": "Carry lighter dumbbells for the distance or use lifting straps, or swap to a plank to keep the trunk work without gripping.",
+          "modify": "Carry lighter dumbbells for the distance or use lifting straps, or swap to an exercise for the same muscles that loads the wrist less.",
           "avoid": "Gripping through sharp hand or wrist pain.",
           "why": "Straps or lighter dumbbells take load off a painful grip while the traps keep working, and a swap with the same aim keeps training going.",
           "noteText": "Lighter dumbbells or straps.",
@@ -2497,23 +2490,22 @@
           ]
         },
         {
-          "entryId": "hammer_curl",
+          "entryId": "dumbbell_reverse_curl",
           "reasons": [
             "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "hammer_curl",
+          "reasons": [
             "home_minimal"
           ]
         },
         {
           "entryId": "plank",
           "reasons": [
-            "joint_friendlier",
             "home_minimal"
-          ]
-        },
-        {
-          "entryId": "cable_pallof_press",
-          "reasons": [
-            "joint_friendlier"
           ]
         }
       ],
@@ -2562,6 +2554,12 @@
           "Shoulders back, no sway",
           "Grip hard all the way"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B2 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B2 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B2-TCN7-04 (wrist caution sources) and B2-TCN7-05 (tiers); the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices; it raised WDB-07, which added the hammer_curl swap as joint_friendlier, and its re-check found that resolved. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): Swap reasons (DESIGN 6a, 8.1 change 121; WDB-06): joint_friendlier is dropped from hammer_curl (biceps), plank and cable_pallof_press (abs), which train none of its primary muscles; hammer_curl and plank keep home_minimal, and cable_pallof_press, left with no reason, is removed. dumbbell_reverse_curl (joint_friendlier, home_minimal) is added: it trains the forearms as a primary muscle, loads no region more (elbow 1 and wrist 1) and has a lower total, 2 against 8, so it also loads the wrist, the region of the first caution, less (the whole-database re-check named it as qualifying). That caution's modify no longer sends the lifter to a plank, which trains none of these muscles. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -2791,9 +2789,9 @@
       },
       "provenance": {
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed (independent slice review pending)",
+        "reviewedBy": "Independent slice reviewer B2 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.40: a knee raise moves both legs. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 39.72% of body mass, rounded to 0.40; his female column gives 2 x 20.88 = 41.76%, and Clauser's cadaver table, whose thigh boundary differs, 2 x 16.1 = 32.2% (SRC-clauser-1969#1). No proxy (D-028; whole-database review WDB-05, 2026-11-25, slice owner; not yet independently re-reviewed): the related captains_chair_knee_raise proxy at ratio 1 is removed. Its one source, the segment-mass table above, backs bodyweightFraction, not a ratio: it shows that both raises lift the same segments, not that the two capacities match, and hanging adds grip and shoulder limits that the ratio ignored. Registry 1.1.0 has no verified claim that compares the two. It is not a variant either (STR 2.9): the loading tool is the same and the support differs, so no ratio is fixed by definition. Without its own history the start takes the no-history path with a find-your-working-weight instruction (STR 2.9, K3). A verified study comparing the two could restore a related proxy. Added to the candidates as the step between the captain's chair and the hanging leg raise, and as the hanging option for a home gym with only a pull-up bar (candidate finding F16)."
+        "notes": "Review record: on 2026-11-25 batch B2 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B2-TCN7-01 (tags, safety); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices; it raised WDB-05, which the slice owner fixed and its re-check found resolved. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.40: a knee raise moves both legs. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 39.72% of body mass, rounded to 0.40; his female column gives 2 x 20.88 = 41.76%, and Clauser's cadaver table, whose thigh boundary differs, 2 x 16.1 = 32.2% (SRC-clauser-1969#1). No proxy (D-028; WDB-05): the related captains_chair_knee_raise proxy at ratio 1 is removed. Its one source, the segment-mass table above, backs bodyweightFraction, not a ratio: it shows that both raises lift the same segments, not that the two capacities match, and hanging adds grip and shoulder limits that the ratio ignored. Registry 1.2.0 has no verified claim that compares the two. It is not a variant either (STR 2.9): the loading tool is the same and the support differs, so no ratio is fixed by definition. Without its own history the start takes the no-history path with a find-your-working-weight instruction (STR 2.9, K3). A verified study comparing the two could restore a related proxy. Added to the candidates as the step between the captain's chair and the hanging leg raise, and as the hanging option for a home gym with only a pull-up bar (candidate finding F16). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -3041,9 +3039,9 @@
       },
       "provenance": {
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed (independent slice review pending)",
+        "reviewedBy": "Independent slice reviewer B2 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.40: a straight-leg raise moves both legs. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 39.72% of body mass, rounded to 0.40; his female column gives 2 x 20.88 = 41.76%, and Clauser's cadaver table, whose thigh boundary differs, 2 x 16.1 = 32.2% (SRC-clauser-1969#1). deep_hip_flexion added (whole-database review WDB-09, 2026-11-25, slice owner; not yet independently re-reviewed): the coached range lifts straight legs to at least hip height with the pelvis curled, at least the hip flexion of hanging_knee_raise, captains_chair_knee_raise and reverse_crunch, which carry the tag, so a hip problem that deep hip flexion aggravates now filters this entry too (GEN 2.2 test 5)."
+        "notes": "Review record: on 2026-11-25 batch B2 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B2-TCN7-01 (tags, safety) and B2-TCN7-03 (caution note); the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices; it raised WDB-09, which added deep_hip_flexion; its re-check found the tag right and this record's reason for it overstated (an optional finding), corrected below. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.40: a straight-leg raise moves both legs. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 39.72% of body mass, rounded to 0.40; his female column gives 2 x 20.88 = 41.76%, and Clauser's cadaver table, whose thigh boundary differs, 2 x 16.1 = 32.2% (SRC-clauser-1969#1). deep_hip_flexion (WDB-09): the coached range holds straight legs at or above hip height with the pelvis curled, about 90 degrees or more of loaded hip flexion on a long lever, so the entry carries the tag like the sibling hanging raises, erring toward exclusion for a hip that is sensitive to flexion (GEN 2.2 test 5; BRIEF §1, safety first). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): provenance only: the WDB-09 reason above is reworded as its re-check suggested; no data change. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -3264,6 +3262,12 @@
           "Pivot feet and hips",
           "Arms long, trunk braced"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B2 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B2 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -3507,6 +3511,12 @@
           "Lower into a deep stretch",
           "Pause at the bottom"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B3 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B3 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B3-TCN-LPC-01 (ankle caution note, safety) and B3-TCN-LPC-02 (setup note, safety); the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (8.1 change 119): the hypertrophy tier stays top on its stimulus, a straight-knee raise with a loaded stretch (SRC-kassiano-2023-calf#1, SRC-kinoshita-2023#1); the missing spinal load is context, not a ground."
       }
     },
     {
@@ -3557,7 +3567,7 @@
         "loadClass": null
       },
       "implements": 1,
-      "bodyweightFraction": 0.3,
+      "bodyweightFraction": 0.07,
       "loadModel": "standard",
       "durationKind": null,
       "setup": "low",
@@ -3715,9 +3725,9 @@
       },
       "provenance": {
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed (independent slice review pending)",
+        "reviewedBy": "Independent slice reviewer B3 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.30 is the schema minimum, not the measured share. Only the head moves: de Leva's male head segment is 6.94% of body mass (SRC-karatsidis-2016#1), far below the schema floor of 0.3 (schemas/exercise.schema.json), so the floor is used. No proxy reads it, so no load maths depend on it."
+        "notes": "Review record: on 2026-11-25 batch B3 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B3-TCN-LPC-04 (bodyweightFraction at the old schema floor), which stayed open because the schema minimum was 0.3. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.07: only the head moves; De Leva's male segment masses (SRC-karatsidis-2016#1) give the head 6.94% of body mass, rounded to 0.07; his female column (SRC-giraud-2026#1) gives 6.18%. No proxy reads it. Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): bodyweightFraction moves from the old schema floor 0.30 to its sourced share 0.07 (8.1 change 120; B3-TCN-LPC-04, WDB-14). The joint_friendlier swap to lying_neck_flexion is kept, as 8.1 change 121 allows for the neck pair (WDB-06): both rate the neck 1 and nothing else, the taxonomy gives both the one neck muscle, and at the bottom of the scale an equal profile meets V4; without the tag the entry would be a floor entry. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -3768,7 +3778,7 @@
         "loadClass": null
       },
       "implements": 1,
-      "bodyweightFraction": 0.3,
+      "bodyweightFraction": 0.07,
       "loadModel": "standard",
       "durationKind": null,
       "setup": "low",
@@ -3926,9 +3936,9 @@
       },
       "provenance": {
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed (independent slice review pending)",
+        "reviewedBy": "Independent slice reviewer B3 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.30 is the schema minimum, not the measured share. Only the head moves: de Leva's male head segment is 6.94% of body mass (SRC-karatsidis-2016#1), far below the schema floor of 0.3 (schemas/exercise.schema.json), so the floor is used. No proxy reads it, so no load maths depend on it."
+        "notes": "Review record: on 2026-11-25 batch B3 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B3-TCN-LPC-04 (bodyweightFraction at the old schema floor), which stayed open because the schema minimum was 0.3. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.07: only the head moves; De Leva's male segment masses (SRC-karatsidis-2016#1) give the head 6.94% of body mass, rounded to 0.07; his female column (SRC-giraud-2026#1) gives 6.18%. No proxy reads it. Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): bodyweightFraction moves from the old schema floor 0.30 to its sourced share 0.07 (8.1 change 120; B3-TCN-LPC-04, WDB-14). The joint_friendlier swap to lying_neck_extension is kept, as 8.1 change 121 allows for the neck pair (WDB-06): both rate the neck 1 and nothing else, the taxonomy gives both the one neck muscle, and at the bottom of the scale an equal profile meets V4; without the tag the entry would be a floor entry. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -4006,11 +4016,11 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Loads ab flexion in stack steps on a stable machine; designs vary, and many limit how far the trunk can curl.",
+          "rationale": "Loaded ab flexion from an upright start, like the other ab curls; designs vary, and many limit how far the trunk can curl.",
           "confidence": "low",
           "sources": [
-            "SRC-currier-2026#61",
-            "SRC-haugen-2023#1"
+            "SRC-pedrosa-2026#1",
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
@@ -4144,6 +4154,12 @@
           "Pull with abs, not arms",
           "Return slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B3 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B3 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): Tier rule (DESIGN 6a, 8.1 change 119): the tier stays middle; the rationale no longer rests on stack steps and a stable machine, which are practicalities, but on the stimulus, loaded ab flexion from an upright start like the other ab curls, with machines and free weights growing muscle alike (SRC-haugen-2023#5 and SRC-pedrosa-2026#1 in place of SRC-currier-2026#61 and SRC-haugen-2023#1)."
       }
     },
     {
@@ -4282,14 +4298,6 @@
           ]
         },
         {
-          "entryId": "dead_bug",
-          "reasons": [
-            "joint_friendlier",
-            "easier",
-            "home_minimal"
-          ]
-        },
-        {
           "entryId": "side_plank",
           "reasons": [
             "harder",
@@ -4348,6 +4356,12 @@
           "Push the floor away",
           "Breathe steadily"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B3 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B3 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): removed the dead_bug swap: a control drill (hardSets false) is never the swap target of an entry whose sets are hard sets (DESIGN 6a \"Swap reasons\", 8.1 change 126; V4 SWAP_HARD_SETS). cable_pallof_press stays its joint_friendlier swap. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -4495,14 +4509,6 @@
           ]
         },
         {
-          "entryId": "dead_bug",
-          "reasons": [
-            "joint_friendlier",
-            "easier",
-            "home_minimal"
-          ]
-        },
-        {
           "entryId": "hanging_knee_raise",
           "reasons": [
             "harder"
@@ -4565,9 +4571,9 @@
       },
       "provenance": {
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed (independent slice review pending)",
+        "reviewedBy": "Independent slice reviewer B3 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.40: a reverse crunch moves both legs. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 39.72% of body mass, rounded to 0.40; his female column gives 2 x 20.88 = 41.76%, and Clauser's cadaver table, whose thigh boundary differs, 2 x 16.1 = 32.2% (SRC-clauser-1969#1)."
+        "notes": "Review record: on 2026-11-25 batch B3 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.40: a reverse crunch moves both legs. De Leva's male segment masses (SRC-karatsidis-2016#1; the same limb values in SRC-giraud-2026#1) give 2 x (thigh 14.16 + shank 4.33 + foot 1.37) = 39.72% of body mass, rounded to 0.40; his female column gives 2 x 20.88 = 41.76%, and Clauser's cadaver table, whose thigh boundary differs, 2 x 16.1 = 32.2% (SRC-clauser-1969#1). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): removed the dead_bug swap: a control drill (hardSets false) is never the swap target of an entry whose sets are hard sets (DESIGN 6a \"Swap reasons\", 8.1 change 126; V4 SWAP_HARD_SETS). It is now a floor entry (DESIGN 6a, V4, 8.1 change 126): no other active hard-set entry that shares the abs has no region above its profile (lower back 1, hip 1) and a lower total, so it needs no joint_friendlier swap. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -4689,7 +4695,7 @@
           "id": "feet_down_small_turns",
           "region": "lower_back",
           "complaint": "Lower-back pain when twisting in a seated lean",
-          "modify": "Keep the heels on the floor and turn the shoulders slowly through a small range, or swap to a dead bug or a Pallof press.",
+          "modify": "Keep the heels on the floor and turn the shoulders slowly through a small range, or swap to a reverse crunch.",
           "avoid": "Fast, wide twists with the feet off the floor or a heavy weight in the hands.",
           "why": "When an exercise causes discomfort, a technique change or a swap with the same aim keeps training going, and a shorter range is a valid option.",
           "noteText": "Feet down, slow small turns.",
@@ -4720,14 +4726,6 @@
           "entryId": "dumbbell_side_bend",
           "reasons": [
             "same_stimulus_other_equipment",
-            "home_minimal"
-          ]
-        },
-        {
-          "entryId": "dead_bug",
-          "reasons": [
-            "joint_friendlier",
-            "easier",
             "home_minimal"
           ]
         },
@@ -4795,9 +4793,9 @@
       },
       "provenance": {
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed (independent slice review pending)",
+        "reviewedBy": "Independent slice reviewer B3 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.49: the twist holds the trunk above the pelvis, the head and both arms off the floor. De Leva's male segment masses (SRC-karatsidis-2016#1) give head 6.94 + upper trunk 15.96 + middle trunk 16.33 + 2 x (upper arm 2.71 + forearm 1.62 + hand 0.61) = 49.11% of body mass, rounded to 0.49. No proxy reads it."
+        "notes": "Review record: on 2026-11-25 batch B3 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B3-TCN-LPC-03 (hypertrophy rationale and caution dissent); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.49: the twist holds the trunk above the pelvis, the head and both arms off the floor. De Leva's male segment masses (SRC-karatsidis-2016#1) give head 6.94 + upper trunk 15.96 + middle trunk 16.33 + 2 x (upper arm 2.71 + forearm 1.62 + hand 0.61) = 49.11% of body mass, rounded to 0.49. No proxy reads it. Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): removed the dead_bug swap: a control drill (hardSets false) is never the swap target of an entry whose sets are hard sets (DESIGN 6a \"Swap reasons\", 8.1 change 126; V4 SWAP_HARD_SETS). reverse_crunch stays its joint_friendlier swap. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names. Caution text (re-check of B1-TCN7-06; 8.1 changes 122 and 126): the lower-back caution's modify names the reverse crunch, the no-harsher joint_friendlier swap, in place of the dead bug, which credits no muscle, and the Pallof press, which is not among its swaps and loads the shoulder more (1 against 0)."
       }
     },
     {
@@ -5013,6 +5011,12 @@
           "Lower into a deep stretch",
           "Pause at the bottom"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B4 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B4 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B4-TCN-R7-01 (ankle caution note, safety) and B4-TCN-R7-02 (ankle rating, safety); the slice owner fixed B4-TCN-R7-01 in fix round 1, which the round-1 re-check found resolved, and B4-TCN-R7-02 in the stage 3 close round's fix round 1 (ankle 1 to 2; the swaps of the bodyweight and single-leg calf raises to it lost joint_friendlier), which that round's re-check found resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -5172,13 +5176,6 @@
             "same_stimulus_other_equipment",
             "joint_friendlier"
           ]
-        },
-        {
-          "entryId": "dead_bug",
-          "reasons": [
-            "joint_friendlier",
-            "home_minimal"
-          ]
         }
       ],
       "proxies": [],
@@ -5225,6 +5222,12 @@
           "Hips high and stacked",
           "Breathe, then switch sides"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B4 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B4 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B4-TCN-R7-03 (hypertrophy sources and rationale); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): removed the dead_bug swap: a control drill (hardSets false) is never the swap target of an entry whose sets are hard sets (DESIGN 6a \"Swap reasons\", 8.1 change 126; V4 SWAP_HARD_SETS). plank and cable_pallof_press stay its joint_friendlier swaps. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -5448,9 +5451,9 @@
       },
       "provenance": {
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed (independent slice review pending)",
+        "reviewedBy": "Independent slice reviewer B4 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.99: a single-leg calf raise lifts the whole body except the standing foot. De Leva's male segment masses (SRC-karatsidis-2016#1; the same foot value in SRC-giraud-2026#1) give 100 - foot 1.37 = 98.63% of body mass, rounded to 0.99; his female column gives 100 - 1.29 = 98.71%. No proxy reads it."
+        "notes": "Review record: on 2026-11-25 batch B4 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B4-TCN-R7-01 (ankle caution note, safety), which the slice owner fixed in fix round 1 and the round-1 re-check found resolved; the B4-TCN-R7-02 fix of the stage 3 close round took joint_friendlier off its seated_calf_raise swap. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.99: a single-leg calf raise lifts the whole body except the standing foot. De Leva's male segment masses (SRC-karatsidis-2016#1; the same foot value in SRC-giraud-2026#1) give 100 - foot 1.37 = 98.63% of body mass, rounded to 0.99; his female column gives 100 - 1.29 = 98.71%. No proxy reads it. Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -5531,17 +5534,23 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "upper",
-          "rationale": "Straight-knee raise off a step with a full stretch; one leg at a time means light dumbbells are enough load.",
+          "tier": "top",
+          "rationale": "Straight-knee raise off a step with a loaded deep stretch, as on a calf machine; one leg at a time makes light dumbbells enough load.",
           "confidence": "moderate",
           "sources": [
             "SRC-kinoshita-2023#3",
             "SRC-kassiano-2023-calf#1",
-            "SRC-schoenfeld-2020-calf#1"
+            "SRC-schoenfeld-2020-calf#1",
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
-          "dissent": null
+          "dissent": {
+            "text": "Haugen and colleagues suggest, untested, that free-weight sets can end on balance or helper muscles before the target muscle fails, which would favour a machine.",
+            "sources": [
+              "SRC-haugen-2023#3"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -5675,6 +5684,12 @@
           "Heel below the step",
           "Dumbbell stays still"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B4 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B4 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B4-TCN-R7-01 (ankle caution note, safety); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier moves from upper to top. Its stimulus is the calf machine's, a straight-knee raise with a loaded deep stretch (SRC-kinoshita-2023#3, SRC-kassiano-2023-calf#1), and the loading modality neither raises nor lowers a tier (SRC-haugen-2023#5 added); the untested idea that balance can end free-weight sets early (SRC-haugen-2023#3) is kept as the dissent."
       }
     },
     {
@@ -5844,7 +5859,6 @@
         {
           "entryId": "plank",
           "reasons": [
-            "joint_friendlier",
             "home_minimal"
           ]
         }
@@ -5893,6 +5907,12 @@
           "Hips low, back flat",
           "Push the full distance"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B4 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B4 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B4-TCN-R7-04 (hypertrophy rationale, attribution and basis); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): Swap reasons (DESIGN 6a, 8.1 change 121): joint_friendlier is dropped from the plank swap, which trains none of its primary muscles; the swap keeps home_minimal, and glute_bridge stays its joint_friendlier swap. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -5974,12 +5994,13 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "upper",
-          "rationale": "The same straight-knee stretch as a calf machine for gyms without one; the bar on the back and the step make it fiddlier.",
+          "tier": "top",
+          "rationale": "Straight-knee raise off a step with a loaded deep stretch, the calf machine's stimulus; the bar on the back and the step make it fiddlier.",
           "confidence": "moderate",
           "sources": [
             "SRC-kinoshita-2023#1",
-            "SRC-kassiano-2023-calf#1"
+            "SRC-kassiano-2023-calf#1",
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
@@ -6135,6 +6156,12 @@
           "Heels below the step",
           "Pause at the bottom"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B4 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B4 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B4-TCN-R7-01 (ankle caution note, safety); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier moves from upper to top. It had been one tier below the calf machine only for the fiddlier setup, a practicality; its stimulus is the same straight-knee raise with a loaded deep stretch (SRC-kinoshita-2023#1, SRC-kassiano-2023-calf#1), and the loading modality neither raises nor lowers a tier (SRC-haugen-2023#5 added)."
       }
     },
     {
@@ -6380,6 +6407,12 @@
           "Lower into a deep stretch",
           "Pause at the bottom"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B4 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B4 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B4-TCN-R7-01 (ankle caution note, safety); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (8.1 change 119): the hypertrophy tier stays top on its stimulus, a straight-knee raise with a loaded deep stretch (SRC-kinoshita-2023#1, SRC-kassiano-2023-calf#1); the Smith and single-leg dumbbell raises now share it."
       }
     },
     {
@@ -6609,6 +6642,12 @@
           "Shoulders level",
           "Switch hands, walk back"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B5 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B5 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B5-SC-1 (lower-back rating and caution, safety), which the slice owner fixed in fix round 1, and the round-1 re-check raised NEW-1 on the caution note that fix added, which the owner fixed in round 2 and the round-2 re-check found resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
       }
     },
     {
@@ -6690,10 +6729,10 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Adds load in small steps once body-weight crunches get easy; the floor still limits the stretch.",
+          "rationale": "The crunch with a held weight: the floor keeps the abs at mid to short length with no loaded stretch, so it rates as the crunch.",
           "confidence": "low",
           "sources": [
-            "SRC-currier-2026#61",
+            "SRC-pedrosa-2026#1",
             "SRC-currier-2026#5"
           ],
           "attributions": [],
@@ -6862,9 +6901,9 @@
       },
       "provenance": {
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed (independent slice review pending)",
+        "reviewedBy": "Independent slice reviewer B5 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: reviewedAt holds the drafting date because the schema requires a date; no independent review has run yet. bodyweightFraction 0.33: a floor crunch lifts the head, the upper trunk and both arms. De Leva's male segment masses (SRC-karatsidis-2016#1) give head 6.94 + upper trunk 15.96 + 2 x (upper arm 2.71 + forearm 1.62 + hand 0.61) = 32.78% of body mass, rounded to 0.33. The added load is the plate or dumbbell on the chest, on top of that share. Crunch and Crunch (Weighted) use the same value, so their ratio-1 variant proxies stay on one system-load scale. Added to the candidates so that trunk flexion can progress with load at home once body-weight crunches pass their 30-rep cap, and as the variant pair of Crunch."
+        "notes": "Review record: on 2026-11-25 batch B5 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B5-WC-1 (held weight against the added-load grid), which stayed open for the lead. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.33: a floor crunch lifts the head, the upper trunk and both arms. De Leva's male segment masses (SRC-karatsidis-2016#1) give head 6.94 + upper trunk 15.96 + 2 x (upper arm 2.71 + forearm 1.62 + hand 0.61) = 32.78% of body mass, rounded to 0.33. The added load is the plate or dumbbell on the chest, on top of that share. Crunch and Crunch (Weighted) use the same value, so their ratio-1 variant proxies stay on one system-load scale; the proxy's low confidence is the author's record, which the strength module does not read (8.1 change 127; WDB-11). Added to the candidates so that trunk flexion can progress with load at home once body-weight crunches pass their 30-rep cap, and as the variant pair of Crunch. Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): B5-WC-1 is settled in the design with no change to requires or smallestStep (8.1 change 125): the added load is gridded on what the user can hold, plates giving the 1.25 kg or 2.5 lb steps and a dumbbell-only inventory the dumbbell list with 0 first (4.7 gridFor, 4.16 addedLoadKit), so the entry keeps plates or dumbbells and the home_minimal swaps of crunch and cable_crunch. Tier rule (8.1 change 119): the tier stays middle; the rationale no longer rests on the small load steps, a practicality, but on the stimulus it shares with the crunch (SRC-pedrosa-2026#1 in place of SRC-currier-2026#61)."
       }
     },
     {
@@ -6945,10 +6984,11 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Direct neck work that progresses in plate steps; the loaded way to train the neck extensors in this database.",
+          "rationale": "Loads the neck extensors beyond head weight from a slight stretch below the bench line, so sets reach near failure within the rep range.",
           "confidence": "low",
           "sources": [
-            "SRC-currier-2026#61"
+            "SRC-currier-2026#3",
+            "SRC-pedrosa-2026#2"
           ],
           "attributions": [],
           "basis": "general_practice",
@@ -7075,6 +7115,12 @@
           "Lower to a slow stretch",
           "Hold the plate firmly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B5 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B5 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B5-WNE-1 (failure note against the RIR); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): Tier rule (DESIGN 6a, 8.1 change 119): the tier stays middle; the rationale no longer rests on plate steps, a practicality, but on the stimulus: load beyond head weight, so sets reach near failure within the rep range (SRC-currier-2026#3), from a slight stretch below the bench line (SRC-pedrosa-2026#2), in place of SRC-currier-2026#61."
       }
     },
     {
@@ -7155,10 +7201,11 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Direct neck work that progresses in plate steps; the loaded way to train the neck flexors in this database.",
+          "rationale": "Loads the neck flexors beyond head weight from a slight stretch below the bench line, so sets reach near failure within the rep range.",
           "confidence": "low",
           "sources": [
-            "SRC-currier-2026#61"
+            "SRC-currier-2026#3",
+            "SRC-pedrosa-2026#2"
           ],
           "attributions": [],
           "basis": "general_practice",
@@ -7285,6 +7332,12 @@
           "Lower to a slow stretch",
           "Hold the plate firmly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B5 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 batch B5 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B5-WNF-1 (failure note against the RIR); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): Tier rule (DESIGN 6a, 8.1 change 119): the tier stays middle; the rationale no longer rests on plate steps, a practicality, but on the stimulus: load beyond head weight, so sets reach near failure within the rep range (SRC-currier-2026#3), from a slight stretch below the bench line (SRC-pedrosa-2026#2), in place of SRC-currier-2026#61."
       }
     }
   ]

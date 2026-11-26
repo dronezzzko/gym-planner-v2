@@ -616,6 +616,22 @@ describe('validateJson on exercise.schema.json', () => {
     expectValid(schema, entry);
   });
 
+  test('bodyweightFraction 0.05 (the floor) and 0.07 (the head, SRC-karatsidis-2016#1) are valid (DESIGN.md 6a, 8.1 change 120)', () => {
+    for (const fraction of [0.05, 0.07]) {
+      const entry = example6a();
+      entry.bodyweightFraction = fraction;
+      expectValid(schema, entry);
+    }
+  });
+
+  test('hardSets is optional and takes true or false (DESIGN.md 6a, 8.1 change 126)', () => {
+    for (const hardSets of [true, false]) {
+      const entry = example6a();
+      entry.hardSets = hardSets;
+      expectValid(schema, entry);
+    }
+  });
+
   const variants = [
     ['a missing required field', (e) => { delete e.fatigue; }, { names: ['fatigue'] }],
     ['an unknown top-level field', (e) => { e.extraField = true; }, { names: ['extraField'] }],
@@ -640,7 +656,9 @@ describe('validateJson on exercise.schema.json', () => {
     ['a rep range of three numbers', (e) => { e.coaching.defaults.strength.repRange = [3, 5, 8]; }, { at: ['coaching', 'defaults', 'strength', 'repRange'] }],
     ['RIR 5', (e) => { e.coaching.defaults.hypertrophy.rir = [1, 5]; }, { at: ['coaching', 'defaults', 'hypertrophy', 'rir', '1'] }],
     ['rest above 300 s', (e) => { e.coaching.defaults.strength.restSec = 330; }, { at: ['coaching', 'defaults', 'strength', 'restSec'] }],
-    ['bodyweightFraction 0.2', (e) => { e.bodyweightFraction = 0.2; }, { at: ['bodyweightFraction'] }],
+    ['bodyweightFraction 0.04, below the 0.05 floor (DESIGN.md 6a, 8.1 change 120)', (e) => { e.bodyweightFraction = 0.04; }, { at: ['bodyweightFraction'] }],
+    ['bodyweightFraction 1.01', (e) => { e.bodyweightFraction = 1.01; }, { at: ['bodyweightFraction'] }],
+    ['hardSets "no" (a boolean, DESIGN.md 6a, 8.1 change 126)', (e) => { e.hardSets = 'no'; }, { at: ['hardSets'] }],
     ['a smallest step of 0 kg', (e) => { e.smallestStep.kg = 0; }, { at: ['smallestStep', 'kg'] }],
     ['repsCap 31', (e) => { e.repsCap = 31; }, { at: ['repsCap'] }],
     ['an unknown adjustment', (e) => { e.adjustments = ['tempo']; }, { at: ['adjustments', '0'] }],

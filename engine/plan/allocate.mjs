@@ -1,6 +1,6 @@
 import { addSlot, chooseMuscle, finding, makeSlot, muscleCandidates, prescribeSlot, sessionHalf, weightOf } from './structure.mjs';
 import { assignWarmups, orderedSlots, pairTime, pairsFor, sessionTime, singleTime } from './layout.mjs';
-import { compareKeys, listOf } from './select.mjs';
+import { compareKeys, creditedPrimaries, creditedSecondaries, hardSetsOf, listOf } from './select.mjs';
 
 /**
  * Exercise count G4 and allocation G6 of the plan generator (docs/design/generator.md 2.6, 2.9): the agreed or
@@ -170,7 +170,7 @@ function weeklyHalf(st, m) {
 
 function directSets(session, m) {
   let n = 0;
-  for (const x of session.slots) if (listOf(x.entry.muscles?.primary).includes(m)) n += x.sets;
+  for (const x of session.slots) if (creditedPrimaries(x.entry).includes(m)) n += x.sets;
   return n;
 }
 
@@ -180,7 +180,7 @@ function wouldZero(G, sessions, slot) {
 
 function bandedOf(G, entry) {
   const out = [];
-  for (const m of [...listOf(entry.muscles?.primary), ...listOf(entry.muscles?.secondary)]) {
+  for (const m of [...creditedPrimaries(entry), ...creditedSecondaries(entry)]) {
     const band = G.bands.get(m);
     if (band && band.ceiling !== null && !out.includes(m)) out.push(m);
   }
@@ -191,7 +191,7 @@ function sides(G, st) {
   const out = { push: 0, pull: 0, knee: 0, hip: 0 };
   for (const s of st.sessions) {
     for (const x of s.slots) {
-      const side = G.ix.patterns.get(x.entry.movementPattern)?.side;
+      const side = hardSetsOf(x.entry) ? G.ix.patterns.get(x.entry.movementPattern)?.side : null;
       if (SIDES.includes(side)) out[side] += x.sets;
     }
   }
@@ -218,7 +218,7 @@ function steerable(G, side) {
 }
 
 function balanceWorse(G, st, entry) {
-  const side = G.ix.patterns.get(entry.movementPattern)?.side;
+  const side = hardSetsOf(entry) ? G.ix.patterns.get(entry.movementPattern)?.side : null;
   if (!SIDES.includes(side)) return false;
   const s = sides(G, st);
   const ratios = G.R.get('balance.ratios');
@@ -238,7 +238,7 @@ function refusal(G, st, slot, balanceGuard) {
   const entry = slot.entry;
   for (const m of bandedOf(G, entry)) if (weeklyHalf(st, m) + weightOf(entry, m) > G.bands.get(m).ceiling) return 'ceiling';
   const session = st.sessions[slot.session];
-  for (const p of listOf(entry.muscles?.primary)) if (directSets(session, p) + 1 > G.sessionDirectCap) return 'session_cap';
+  for (const p of creditedPrimaries(entry)) if (directSets(session, p) + 1 > G.sessionDirectCap) return 'session_cap';
   slot.sets += 1;
   const t = estimate(G, st, session);
   slot.sets -= 1;
@@ -251,7 +251,7 @@ function admission(G, st, session, entry, kind) {
   const slot = makeSlot(G, session, entry, prescribeSlot(G, entry, { lock: null }), { type: kind, reason: kind, muscle: null, anchor: null, pinned: false, lock: null }, [], 'only', st.uid.uid);
   const n = slot.sets;
   for (const m of bandedOf(G, entry)) if (weeklyHalf(st, m) + n * weightOf(entry, m) > G.bands.get(m).ceiling) return 'ceiling';
-  for (const p of listOf(entry.muscles?.primary)) if (directSets(session, p) + n > G.sessionDirectCap) return 'session_cap';
+  for (const p of creditedPrimaries(entry)) if (directSets(session, p) + n > G.sessionDirectCap) return 'session_cap';
   slot.rest = st.lowRest ? slot.rx.restLow : slot.rx.restDefault;
   session.slots.push(slot);
   assignWarmups(G, session);
@@ -290,7 +290,7 @@ function focusRoom(G, st) {
     for (const session of st.sessions) {
       if (!hasFreeSlot(st, session)) continue;
       if (muscleCandidates(G, G.pool, session, m).length === 0) continue;
-      if (session.slots.some((x) => listOf(x.entry.muscles?.primary).includes(m) && !x.fixed)) continue;
+      if (session.slots.some((x) => creditedPrimaries(x.entry).includes(m) && !x.fixed)) continue;
       addAdmitted(G, st, session, m, 'focus', null);
     }
   }
@@ -457,7 +457,7 @@ function topUp(G, st) {
           const half = weeklyHalf(st, m);
           const deficit = band.target - half;
           const rel = band.target > 0 ? deficit / band.target : 0;
-          const direct = session.slots.some((x) => listOf(x.entry.muscles?.primary).includes(m));
+          const direct = session.slots.some((x) => creditedPrimaries(x.entry).includes(m));
           return { m, key: [deficit > 0 ? 0 : 1, direct ? 1 : 0, -rel, G.priorityIndex(m)] };
         })
         .sort((a, b) => compareKeys(a.key, b.key));

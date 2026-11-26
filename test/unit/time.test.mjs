@@ -439,6 +439,15 @@ describe('singleSec: transition + 90 x warm-up sets + the work of every set + (s
     assert.equal(singleSec(exercise({ setup: 'low', sets: 3, seconds: [20, 30], rest: 60, unilateral: true }), R), 375);
   });
 
+  test('a control drill (hardSets false) still counts for time (DESIGN.md 8.2): bird dog 3 x 8-12 a side, rest 60 -> 435', () => {
+    const birdDog = exercise({ setup: 'low', sets: 3, reps: [8, 12], rest: 60, unilateral: true });
+    const flagged = { ...birdDog, hardSets: false };
+    assert.equal(workSec(flagged, R), 85);
+    assert.equal(singleSec(flagged, R), 435);
+    assert.equal(singleSec(birdDog, R), 435);
+    assert.equal(sessionSec(session('A', [flagged]), R), 735);
+  });
+
   test('generator 6.9 singles: leg press 2 sets 330, bench_db 300, leg curl 285, cable row 330', () => {
     assert.equal(singleSec(LEG_PRESS(2), R), 330);
     assert.equal(singleSec(BENCH_DB(2), R), 300);

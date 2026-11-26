@@ -15,6 +15,8 @@
 //   the way [TAX T4] builds it, from the database and the same links (a user alias joins templateToEntry), since
 //   DESIGN.md 4.9 makes a given resolution's templateToEntry the only map from templates to entries; the composition
 //   buildStrengthInput then startingLoads is checked against the worked examples.
+// - A hand-built database row without `addedLoadKit` reads as no kit, which DESIGN.md 4.7's gridFor grids like an
+//   exercise outside the database (the default step grid); a row of buildStrengthInput always states it.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -249,13 +251,18 @@ const E14 = () => [
 ];
 const WALK_40 = () => [rx('F1', 'farmersWalk', null, null, null, { distanceMeters: 40 })];
 
+// [STR 6] E20: plain pull-ups (reps at body weight 80 kg) as the variant source of Pull Up (Weighted), 3 x 6-8.
 const E20 = () => [
-  workout('pl-1', '2026-11-18', [['pullUp', sets('-x6', '-x5', '-x4')]]),
-  workout('pl-2', '2026-11-14', [['pullUp', sets('-x6', '-x5', '-x5')]]),
-  workout('pl-3', '2026-11-11', [['pullUp', sets('-x5', '-x5', '-x4')]]),
+  workout('pl-1', '2026-11-18', [['pullUp', sets('-x12', '-x11', '-x10')]]),
+  workout('pl-2', '2026-11-14', [['pullUp', sets('-x12', '-x11', '-x11')]]),
+  workout('pl-3', '2026-11-11', [['pullUp', sets('-x11', '-x11', '-x10')]]),
 ];
-const e20Input = (extra = {}) =>
-  input({ workouts: E20(), rows: ['pullUpAssisted', 'pullUp'], profile: { bodyweightNowKg: 80 }, prescriptions: [rx('V1', 'pullUpAssisted', 8, 12)], ...extra });
+function e20Input({ kit, profile = {}, weightUnit = 'kg' } = {}) {
+  const inp = input({ workouts: E20(), rows: ['pullUpWeighted', 'pullUp'], weightUnit, profile: { bodyweightNowKg: 80, ...profile }, prescriptions: [rx('V1', 'pullUpWeighted', 6, 8)] });
+  inp.database['729237D1'].proxies = [{ templateId: '1B2B1E7C', ratio: 1.0, kind: 'variant' }];
+  if (kit !== undefined) inp.database['729237D1'].addedLoadKit = kit;
+  return inp;
+}
 
 const E16 = () => [
   workout('l-1', '2026-11-19', [['latPulldown', sets('w30x12', '55x12', '55x11', '55x10', 'd40x8')]]),
@@ -413,21 +420,116 @@ describe('bodyweight_assisted: assistance rounds up [STR 2.3, J1, J4; R-07-118, 
     assert.equal(only(inp).start.weightKg, 30);
   });
 
-  test('E20, a variant: plain pull-ups scored at S = 80 give 96.0; 15 kg assistance; medium (variant cap)', () => {
+  test('E20, the assisted machine with plain pull-up history only: no proxy joins them, so no_history, weight empty, find_working_weight {10, 2} (DESIGN 8.1 change 127)', () => {
+    const r = only(input({ workouts: E20(), rows: ['pullUpAssisted', 'pullUp'], profile: { bodyweightNowKg: 80 }, prescriptions: [rx('V2', 'pullUpAssisted', 8, 12)] }));
+    assert.equal(r.status, 'no_history');
+    assert.equal(r.strength.source, null);
+    assert.equal(weightOf(r), null);
+    assertInstruction(r.start.noteInstruction, { kind: 'find_working_weight', reps: 10, rir: 2 });
+  });
+});
+
+describe('E20, a variant: plain pull-ups to the weighted version [STR 2.9, 6 E20; test list item 11]', () => {
+  test('plain pull-ups scored at S = 80 give 112.0; raw 88.4211, x 0.95 = 84.0; +3.75 kg on the plate grid; expected 8; medium (variant cap); calibrate', () => {
     const r = only(e20Input());
+    assert.equal(r.status, 'ok');
     assert.equal(r.strength.source, 'variant');
     assert.equal(r.strength.from, '1B2B1E7C');
-    near(r.strength.e1rmKg, 96, D4, 'e1rmKg');
-    near(r.start.rawDisplay, 72, D4, 'rawDisplay');
-    near(r.start.targetDisplay, 68.4, D4, 'targetDisplay');
-    assert.ok(!r.start.margins.some((m) => m.kind === 'related' || m.kind === 'reported'));
+    near(r.strength.e1rmKg, 112, D4, 'e1rmKg');
+    near(r.strength.heaviestRecentKg, 80, D4, 'heaviestRecentKg');
+    near(r.start.rawDisplay, 88.4211, D4, 'rawDisplay');
+    near(r.start.targetDisplay, 84, D4, 'targetDisplay (the jump cap 88.0 does not bind)');
+    assert.ok(!flagsOf(r).has('jump_cap'));
     assert.ok(r.start.margins.every((m) => m.kind !== 'variant' || m.pct === 0));
-    assert.deepEqual(display(r), { value: 15, unit: 'kg', field: 'assistance', routineValue: 15 });
-    assert.equal(r.start.weightKg, 15);
-    assert.equal(r.start.expectedReps, 12);
+    assert.deepEqual(display(r), { value: 3.75, unit: 'kg', field: 'added', routineValue: 3.75 });
+    assert.equal(r.start.weightKg, 3.75);
+    assert.equal(r.start.expectedReps, 8, '30 x (112 / 83.75 - 1) - 2 = 8.12');
     assert.equal(r.start.fit, 'in_range');
     assert.equal(r.start.confidence, 'medium');
-    assert.equal(r.start.noteInstruction.kind, 'calibrate');
+    assertInstruction(r.start.noteInstruction, { kind: 'calibrate', upIfRepsAbove: 8, downIfRepsBelow: 6, rir: 2, step: 1.25, unit: 'kg' });
+  });
+
+  test('kit plates (a confirmed dip belt and plates) gives the same +3.75 kg', () => {
+    const r = only(e20Input({ kit: 'plates' }));
+    assert.equal(r.start.weightKg, 3.75);
+    assert.equal(r.start.noteInstruction.step, 1.25);
+  });
+
+  test('kit dumbbells (no dip belt: a dumbbell between the feet): 4.0 rounds down on the dumbbell list with 0 first to +2.5 kg; expected 8 (8.73); calibrate with a 2.5 kg step', () => {
+    const r = only(e20Input({ kit: 'dumbbells' }));
+    assert.deepEqual(display(r), { value: 2.5, unit: 'kg', field: 'added', routineValue: 2.5 });
+    assert.equal(r.start.weightKg, 2.5);
+    assert.equal(r.start.expectedReps, 8);
+    assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 5, expectedReps: 7 });
+    assertInstruction(r.start.noteInstruction, { kind: 'calibrate', step: 2.5, unit: 'kg' });
+  });
+
+  test('a pounds lifter with kit dumbbells and 5 lb steps: 8.8185 lb rounds to 5 lb (0, 5, 10 lb); expected 8; "add 5 lb"', () => {
+    const r = only(e20Input({ kit: 'dumbbells', weightUnit: 'lbs' }));
+    assert.deepEqual(display(r), { value: 5, unit: 'lb', field: 'added', routineValue: 5 });
+    near(r.start.weightKg, 5 / LB_PER_KG, 1e-6, 'weightKg (5 lb stored unrounded)');
+    assert.equal(r.start.expectedReps, 8, '30 x (112 / 82.268 - 1) - 2 = 8.84');
+    assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 10, expectedReps: 7 });
+    assertInstruction(r.start.noteInstruction, { kind: 'calibrate', step: 5, unit: 'lb' });
+  });
+});
+
+describe("the added-load grid follows the entry's kit [STR J2, J3, 3.1; test list item 11; DESIGN 4.7, 8.1 change 125]", () => {
+  // E5a's target, 87.875 on the system scale at body weight 81, is +6.875 kg before rounding; E5's sessions log 10 and
+  // 12.5 kg, so the history votes kg.
+  const withKit = (kit, profile = {}) => {
+    const inp = e5Input(4, 6, { profile: { bodyweightNowKg: 81, ...profile } });
+    if (kit !== undefined) inp.database['729237D1'].addedLoadKit = kit;
+    return only(inp);
+  };
+
+  test('plates: the default step grid, +6.25 kg (E5a)', () => {
+    const r = withKit('plates');
+    assert.equal(r.start.weightKg, 6.25);
+    assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 7.5, expectedReps: 5 });
+  });
+
+  test('dumbbells: the dumbbell list with 0 first, +5 kg; next 7.5 kg', () => {
+    const r = withKit('dumbbells');
+    assert.equal(r.start.weightKg, 5);
+    assert.equal(r.start.expectedReps, 6, '30 x (111 / 86 - 1) - 2 = 6.72');
+    assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 7.5, expectedReps: 5 });
+  });
+
+  test('kettlebells: the kettlebell list with 0 first (0, 4, 6, 8, ...), +6 kg; next 8 kg', () => {
+    const r = withKit('kettlebells');
+    assert.equal(r.start.weightKg, 6);
+    assert.equal(r.start.expectedReps, 6, '30 x (111 / 87 - 1) - 2 = 6.28');
+    assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 8, expectedReps: 5 });
+  });
+
+  test('bodyweight (a dip belt with nothing to hang): the grid [0], body weight alone, no step up', () => {
+    const r = withKit('bodyweight');
+    assert.equal(r.start.weightKg, 0);
+    assert.equal(r.start.display.value, 0);
+    assert.equal(r.start.nextUp, null);
+    assert.equal(r.start.expectedReps, 9, '30 x (111 / 81 - 1) - 2 = 9.11');
+  });
+
+  test('an added_load answer wins over every kit: a 0.5 kg step gives +6.5 kg whatever the kit', () => {
+    for (const kit of ['plates', 'dumbbells', 'kettlebells', 'bodyweight']) {
+      const r = withKit(kit, { equipment: { added_load: { unit: 'kg', step: 0.5 } } });
+      assert.equal(r.start.weightKg, 6.5, kit);
+      assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 7, expectedReps: 5 }, kit);
+    }
+  });
+
+  test("J2: a held dumbbell takes the dumbbell answer's unit: 15.1568 lb rounds to 15 lb on the user's list with 0 first", () => {
+    const r = withKit('dumbbells', { equipment: { dumbbell: { unit: 'lb', values: [5, 10, 15, 20, 25, 30] } } });
+    assert.deepEqual(display(r), { value: 15, unit: 'lb', field: 'added', routineValue: 15 });
+    near(r.start.weightKg, 15 / LB_PER_KG, 1e-6, 'weightKg');
+    assert.equal(r.start.expectedReps, 5, '30 x (111 / 87.8039 - 1) - 2 = 5.93');
+    assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 20, expectedReps: 4 }, 'the next dumbbell, not a 2.5 lb plate step');
+    assert.ok(flagsOf(r).has('unit_differs_from_account'));
+    assert.ok(flagsOf(r).has('unit_differs_from_history'));
+    const plates = withKit('plates', { equipment: { dumbbell: { unit: 'lb', values: [5, 10, 15, 20, 25, 30] } } });
+    assert.equal(plates.start.display.unit, 'kg', 'plates take no unit from the dumbbell answer');
+    assert.equal(plates.start.weightKg, 6.25);
   });
 });
 
@@ -612,6 +714,26 @@ describe('the other paths [STR 2.3, 2.13; test list item 15; DESIGN 4.6 NoteInst
     const moved = only(bandInput({ asOf: '2026-12-14' }), rules);
     assert.equal(moved.start.weightKg, 40, '25 days with the first knot at 28');
     assert.equal(moved.start.noteInstruction.kind, 'calibrate');
+  });
+
+  test('a proxy never joins a nominal entry (band labels follow no load relation): neither as the target nor as the source [STR 2.9; DESIGN 8.1 change 127]', () => {
+    const target = input({ workouts: E20(), rows: ['bandPullUp', 'pullUp'], profile: { bodyweightNowKg: 80 }, prescriptions: [rx('N1', 'bandPullUp', 6, 10)] });
+    target.database.NOMINALB.proxies = [{ templateId: '1B2B1E7C', ratio: 1.0, kind: 'variant' }];
+    const asTarget = only(target);
+    assert.equal(asTarget.status, 'no_history');
+    assert.equal(asTarget.start.weightKg, null);
+    const source = input({ workouts: BAND(), rows: ['pullUpAssisted', 'bandPullUp'], profile: { bodyweightNowKg: 80 }, prescriptions: [rx('V2', 'pullUpAssisted', 8, 12)] });
+    source.database['2C37EC5E'].proxies = [{ templateId: 'NOMINALB', ratio: 1.0, kind: 'variant' }];
+    const asSource = only(source);
+    assert.equal(asSource.status, 'no_history');
+    assert.equal(asSource.strength.source, null);
+  });
+
+  test('a carry and a hold keep their start whatever the RIR in the prescription: the injury reserve is shown in words, not taken off the load (DESIGN 16.4 #33)', () => {
+    const carry = (rir) => only(input({ workouts: E14(), rows: ['farmersWalk'], prescriptions: [rx('F1', 'farmersWalk', null, null, rir, { distanceMeters: 40 })] }));
+    for (const rir of [null, [1, 2], [2, 3], [3, 4]]) assert.equal(carry(rir).start.weightKg, 27.5, `carry at RIR ${JSON.stringify(rir)}`);
+    const holdAt = (rir) => only(input({ workouts: E13(), rows: ['plank'], prescriptions: [rx('K1', 'plank', null, null, rir, { durationSeconds: 60 })] }));
+    for (const rir of [null, [2, 3], [3, 4]]) assert.equal(holdAt(rir).start.durationSeconds, 50, `hold at RIR ${JSON.stringify(rir)}`);
   });
 
   test('cardio durations and distance work are not_applicable; floors and steps are excluded_type; none has a strength or start block', () => {
@@ -980,14 +1102,14 @@ function cacheOf(workouts) {
   return { schema: 'workout-cache/1', since: null, lastFullPullAt: null, knownIds: Object.keys(entries).sort(), workouts: entries };
 }
 
-function profile6c({ stated = 'intermediate', population = { ageRange: '18_39', ageYears: null }, bodyweightKg = null, convention = 'per_dumbbell', knownLifts = [] } = {}) {
+function profile6c({ stated = 'intermediate', population = { ageRange: '18_39', ageYears: null }, bodyweightKg = null, convention = 'per_dumbbell', knownLifts = [], confirmed = [] } = {}) {
   return {
     schema: 'profile/1', planName: 'Test Plan', language: 'en', confirmedAt: '2026-11-20',
     experience: { stated, confirmed: stated, returning: false },
     goals: ['mass'], schedule: { days: 3, reliable: true }, sessionCapMin: 60, exercisesPerSession: 'auto', focus: null, injuries: [],
     health: { screen: { heartCondition: false, chestPainOrDizziness: false, advisedToLimit: false, pregnancy: false, recentSurgery: false }, flag: false, clearance: 'not_needed' },
     population, conservative: { value: false, reasons: [] }, planType: 'full_body', customSessions: null,
-    equipment: { location: 'commercial_gym', items: [], confirmed: [], exclude: [], grids: {}, dumbbellConvention: convention, gymChanged: false },
+    equipment: { location: 'commercial_gym', items: [], confirmed, exclude: [], grids: {}, dumbbellConvention: convention, gymChanged: false },
     units: { weight: 'kg', perEntry: {} },
     bodyweight: { kg: bodyweightKg, source: bodyweightKg === null ? null : 'interview', date: bodyweightKg === null ? null : '2026-11-20' },
     preferences: { loved: [], disliked: [], mustInclude: [], mustExclude: [], notes: '' },
@@ -1063,6 +1185,7 @@ describe('buildStrengthInput then startingLoads [DESIGN 4.6; STR 4.1]', () => {
   test("E7 through the database proxy (an entry id) to the bench's template: 47.5 kg, related, low", () => {
     const { built, result } = viaBuilder(ctxFor({ workouts: E1(), prescriptions: [loadRx('A2', 'incline_bench_press_barbell', 8, 10)] }));
     assert.ok(built.workouts.some((w) => w.id === 'w-001'), 'the proxy history is part of the input');
+    assert.deepEqual(built.database['50DFDFAB'].proxies, [{ templateId: '79D0BB3A', ratio: 0.8, kind: 'related' }], 'only kind and ratio travel; confidence is the author\'s record (8.1 change 127)');
     assert.equal(result.strength.source, 'related');
     assert.equal(result.start.weightKg, 47.5);
     assert.equal(result.start.confidence, 'low');
@@ -1192,17 +1315,59 @@ describe('buildStrengthInput then startingLoads [DESIGN 4.6; STR 4.1]', () => {
     assert.equal(fixed.start.fit, 'above_range');
   });
 
-  test('E20 through the variant proxy, body weight from the profile: 15 kg assistance, medium', () => {
-    const { result } = viaBuilder(ctxFor({ workouts: E20(), profile: profile6c({ bodyweightKg: 80 }), prescriptions: [loadRx('V1', 'pull_up_assisted', 8, 12)] }));
+  test('E20 through the variant proxy, body weight from the profile, a confirmed dip belt: +3.75 kg, medium; the assisted machine stays no_history', () => {
+    const profile = profile6c({ bodyweightKg: 80, confirmed: ['dip_belt'] });
+    const { built, result } = viaBuilder(ctxFor({ workouts: E20(), profile, prescriptions: [loadRx('V1', 'pull_up_weighted', 6, 8)] }));
+    assert.equal(built.database['729237D1'].addedLoadKit, 'plates');
     assert.equal(result.strength.source, 'variant');
-    assert.equal(result.start.weightKg, 15);
+    assert.equal(result.start.weightKg, 3.75);
     assert.equal(result.start.confidence, 'medium');
+    const assisted = viaBuilder(ctxFor({ workouts: E20(), profile, prescriptions: [loadRx('V2', 'pull_up_assisted', 8, 12)] })).result;
+    assert.equal(assisted.status, 'no_history');
+    assert.equal(assisted.start.weightKg, null);
   });
 
-  test('E5 with the body-weight measurements of the cache: +6.25 kg (R-07-067)', () => {
-    const { result } = viaBuilder(ctxFor({ workouts: E5(), bodyWeights: E5_MEASUREMENTS, profile: profile6c({ bodyweightKg: 81 }), prescriptions: [loadRx('W1', 'pull_up_weighted', 4, 6)] }));
+  test('E5 with the body-weight measurements of the cache and a confirmed dip belt: +6.25 kg (R-07-067)', () => {
+    const { result } = viaBuilder(ctxFor({ workouts: E5(), bodyWeights: E5_MEASUREMENTS, profile: profile6c({ bodyweightKg: 81, confirmed: ['dip_belt'] }), prescriptions: [loadRx('W1', 'pull_up_weighted', 4, 6)] }));
     assert.equal(result.start.weightKg, 6.25);
     assert.equal(result.start.display.field, 'added');
+  });
+
+  test('E5 in a commercial gym without a confirmed dip belt holds a dumbbell: +5 kg on the dumbbell list, never a plate step it cannot hang', () => {
+    const { built, result } = viaBuilder(ctxFor({ workouts: E5(), bodyWeights: E5_MEASUREMENTS, profile: profile6c({ bodyweightKg: 81 }), prescriptions: [loadRx('W1', 'pull_up_weighted', 4, 6)] }));
+    assert.equal(built.database['729237D1'].addedLoadKit, 'dumbbells');
+    assert.equal(result.start.weightKg, 5);
+  });
+
+  test('addedLoadKit per entry from the closed inventory (DESIGN 4.16): the first of plates, dumbbells and kettlebells the entry can carry', () => {
+    const prescriptions = [loadRx('K1', 'pull_up_weighted', 6, 8), loadRx('K2', 'crunch_weighted', 10, 15), loadRx('K3', 'chest_dip_weighted', 6, 10), loadRx('K4', 'bench_press_barbell', 8, 12)];
+    const kits = (equipment) => {
+      const profile = profile6c();
+      profile.equipment = { ...profile.equipment, ...equipment };
+      const { database } = buildStrengthInput(ctxFor({ workouts: [], profile, prescriptions }));
+      return Object.fromEntries(['729237D1', 'D928C232', '29472BE1', '79D0BB3A'].map((t) => [t, database[t].addedLoadKit]));
+    };
+    assert.deepEqual(kits({}), { '729237D1': 'dumbbells', D928C232: 'plates', '29472BE1': 'bodyweight', '79D0BB3A': null },
+      'commercial gym: plates and dumbbells are standard, a dip belt is not until confirmed');
+    assert.deepEqual(kits({ confirmed: ['dip_belt'] }), { '729237D1': 'plates', D928C232: 'plates', '29472BE1': 'plates', '79D0BB3A': null }, 'a confirmed belt carries a plate');
+    assert.deepEqual(kits({ location: 'home_gym', items: ['dumbbells', 'pull_up_bar'] }), { '729237D1': 'dumbbells', D928C232: 'dumbbells', '29472BE1': 'bodyweight', '79D0BB3A': null },
+      'a dumbbell-only home gym');
+    assert.deepEqual(kits({ location: 'home_gym', items: ['kettlebells', 'dip_belt', 'pull_up_bar', 'dip_station'] }), { '729237D1': 'kettlebells', D928C232: 'bodyweight', '29472BE1': 'kettlebells', '79D0BB3A': null },
+      'a belt carries a held kettlebell; the crunch lists no kettlebell');
+    assert.deepEqual(kits({ exclude: ['dumbbells'] }), { '729237D1': 'bodyweight', D928C232: 'plates', '29472BE1': 'bodyweight', '79D0BB3A': null }, 'excluded items leave the inventory');
+  });
+
+  test('fail closed: a bodyweight_weighted prescription without a taxonomy is INPUT_INVALID; without one the other prescriptions build', () => {
+    const weighted = ctxFor({ workouts: E5(), profile: profile6c({ bodyweightKg: 81 }), prescriptions: [loadRx('W1', 'pull_up_weighted', 4, 6)], taxonomy: null });
+    assert.throws(() => buildStrengthInput(weighted), { name: 'EngineError', code: 'INPUT_INVALID' });
+    const plain = buildStrengthInput(ctxFor({ workouts: E1(), prescriptions: [loadRx('A1', 'bench_press_barbell', 8, 12)], taxonomy: null }));
+    assert.equal(plain.database['79D0BB3A'].addedLoadKit, null);
+  });
+
+  test('an equipment item the taxonomy lacks is INPUT_INVALID when a weighted entry needs the inventory', () => {
+    const profile = profile6c({ bodyweightKg: 81 });
+    profile.equipment.confirmed = ['not_an_item'];
+    assert.throws(() => buildStrengthInput(ctxFor({ workouts: E5(), profile, prescriptions: [loadRx('W1', 'pull_up_weighted', 4, 6)] })), { name: 'EngineError', code: 'INPUT_INVALID' });
   });
 
   test("E15 with the profile's pair-total convention: routine value 45", () => {

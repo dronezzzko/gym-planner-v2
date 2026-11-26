@@ -50,6 +50,8 @@ import { day } from '../util/time.mjs';
  * @property {Iterable<string | {workoutId: string, exerciseIndex: number, setIndex: number}>} [keepSets]
  *   `overrides.keepSets`: sets the guard never sets aside; a session holding one is never set aside as a slip, and
  *   settles a two-session dispute: the session holding it is the level the window is compared with
+ * @property {boolean} [weighted] a `bodyweight_weighted` template: the guard also compares the typed added loads
+ *   (`weightKg`, null read as 0) [STR 2.6 E2]
  */
 
 /**
@@ -67,8 +69,8 @@ import { day } from '../util/time.mjs';
  * @property {{session: object, set: ScoredSet} | null} basis the best set of the most recent session with the median
  *   score
  * @property {number | null} heaviestRecent the largest S in the window (load and carry paths)
- * @property {{workoutId: string | null, day: number, score: number, heaviest: number | null, evidence: boolean,
- *   highRep: boolean, basis: ScoredSet}[]} sessions the window after the guard, newest first; for two sessions in
+ * @property {{workoutId: string | null, day: number, score: number, heaviest: number | null, added: number,
+ *   evidence: boolean, highRep: boolean, basis: ScoredSet}[]} sessions the window after the guard, newest first; for two sessions in
  *   dispute, both, the older scored at its value brought to the newer's day
  * @property {number} windowSessions sessions in the window before the guard
  * @property {ScoredSet[]} setAside sets the guard set aside, newest session first
@@ -81,6 +83,7 @@ const LOAD = 'load';
 const PATHS = new Set(['load', 'capacity', 'hold', 'carry']);
 // [STR 2.6 E2]: the paths whose upward test uses `unitSlipRatio`; a unit slip cannot change a capacity or a hold.
 const UNIT_SLIP_PATHS = new Set(['load', 'carry']);
+const NO_LIMIT = Infinity;
 const TIE = 1e-9;
 const HIGH_TIER = 2;
 // [STR 2.6 E1, 2.8]: the first gap knot's days end the window and start the one-level confidence drop, the third
@@ -151,12 +154,17 @@ export function lowerMedian(values) {
  * pattern or age factor; a capacity as `(D + c)(1 - g) - D`). A set scoring above `up` x their lower median is set
  * aside (upward; `up` is `unitSlipRatio` on load and carry scores, `typoRatio` on capacities and holds), and a session
  * without a kept set whose raw best lies below the lower median / `typoRatio` is set aside whole (downward); a lower
- * median at or below 0 (a capacity brought past a long break) sets nothing aside. Two reference sessions whose values,
- * the older brought to the newer's day, differ by more than `up`, with no set of either in `keepSets`: neither is set
- * aside, the lower value is the estimate (also when one of them lies outside the window, high-rep sessions included),
- * `heaviestRecent` stays the window's (E4: a disputed session outside the window never feeds the jump cap),
- * confidence is low, and `disputed` lists both best sets. Keeping a set of the real session (`keepSets`) settles it:
- * that session then serves as the level of every window session. A single reference session: the within-session guard.
+ * median at or below 0 (a capacity brought past a long break) sets nothing aside. On a `bodyweight_weighted` template
+ * (`ctx.weighted`), whose body-weight share hides a slip in the added load from the score, a set is also set aside when
+ * its added load exceeds `up` x the lower median of the heaviest added loads of the other reference sessions that log
+ * one above 0 (each older one brought to the session's day by the same curve) and its score exceeds `jumpCap` x the
+ * level (E23). Two reference sessions whose values, the older brought to the newer's day, differ by more than `up`, or
+ * on such a template whose heaviest added loads (both above 0) differ by more than `up` while their values differ by
+ * more than `jumpCap`, with no set of either in `keepSets`: neither is set aside, the lower value is the estimate
+ * (also when one of them lies outside the window, high-rep sessions included), `heaviestRecent` stays the window's
+ * (E4: a disputed session outside the window never feeds the jump cap), confidence is low, and `disputed` lists both
+ * best sets. Keeping a set of the real session (`keepSets`) settles it: that session then serves as the level of every
+ * window session, for the score and the added load. A single reference session: the within-session guard.
  * Sets in `keepSets` are never set aside. The confidence's gap drops start above the first gap knot's days (one level)
  * and above the third knot's (two levels).
  * @param {Session[]} sessions in any order
@@ -171,7 +179,8 @@ export function estimateStrength(sessions, ctx, R) {
   const p = params(R);
   const list = (Array.isArray(sessions) ? sessions : []).filter((z) => Array.isArray(z?.sets) && z.sets.length > 0);
   if (list.length === 0) return emptyEstimate(path, [], null, ctx?.lastTrainedDay ?? null);
-  const raw = list.map((z) => best(z, () => true, path, p)).sort(newestFirst);
+  const weighted = ctx?.weighted === true;
+  const raw = list.map((z) => best(z, () => true, path, p, weighted)).sort(newestFirst);
   const lastTrainedDay = Number.isFinite(ctx?.lastTrainedDay) ? ctx.lastTrainedDay : raw[0].day;
   const gapDays = asOfDay - lastTrainedDay;
   const d = gapDiscount(gapDays, ctx?.patternTrainedRecently === true, ctx?.olderAdult === true, R);
@@ -181,11 +190,14 @@ export function estimateStrength(sessions, ctx, R) {
   const Ref = raw.filter((z) => raw[0].day - z.day <= p.referenceDays).slice(0, p.referenceSessions);
   const up = UNIT_SLIP_PATHS.has(path) ? p.unitSlipRatio : p.typoRatio;
   const atDay = (o, dayNumber) => (o.day < dayNumber ? broughtForward(o.score, dayNumber - o.day, path, p) : o.score);
+  const addedAt = (o, dayNumber) => (o.day < dayNumber ? broughtForward(o.added, dayNumber - o.day, LOAD, p) : o.added);
   const kept = keepSetOf(ctx?.keepSets);
   const isKept = (s) => kept.has(s.key);
   const confirmed = (z) => z.sets.some(isKept);
   const pair = Ref.length === 2 ? [Ref[0].score, atDay(Ref[1], Ref[0].day)] : null;
-  const split = pair !== null && Math.min(...pair) > 0 && Math.max(...pair) > up * Math.min(...pair);
+  const addedPair = weighted && pair !== null && Ref.every((o) => o.added > 0) ? [Ref[0].added, addedAt(Ref[1], Ref[0].day)] : null;
+  const split = pair !== null && Math.min(...pair) > 0
+    && (spreadAbove(pair, up) || (addedPair !== null && spreadAbove(addedPair, up) && spreadAbove(pair, p.jumpCap)));
   const settledBy = split ? Ref.filter(confirmed) : [];
   const ambiguous = split && settledBy.length === 0;
 
@@ -199,7 +211,12 @@ export function estimateStrength(sessions, ctx, R) {
       const level = settledBy.length === 1
         ? atDay(settledBy[0], z.day)
         : lowerMedian(Ref.filter((o) => o !== z).map((o) => atDay(o, z.day)));
-      const guarded = level === null ? withinSession(z, isKept, path, p) : againstLevel(z, level, up, isKept, confirmed(z), path, p);
+      const addedSources = weighted ? (settledBy.length === 1 ? settledBy : Ref.filter((o) => o !== z)).filter((o) => o.added > 0) : [];
+      const addedLevel = lowerMedian(addedSources.map((o) => addedAt(o, z.day)));
+      const guard = { up, addedLimit: addedLevel === null ? NO_LIMIT : up * addedLevel, jump: level === null ? null : p.jumpCap * level };
+      const guarded = level === null
+        ? withinSession(z, isKept, path, p, weighted)
+        : againstLevel(z, level, guard, isKept, confirmed(z), path, p, weighted);
       setAside.push(...guarded.setAside);
       if (guarded.session !== null) W.push(guarded.session);
     }
@@ -275,28 +292,30 @@ function broughtForward(score, days, path, p) {
 }
 
 // [STR 2.6 E2] against the reference level: downward, the whole session when it holds no kept set and its raw best lies
-// below level / typoRatio; upward, each set that is not kept and scores above up x level. A level at or below 0 has
+// below level / typoRatio; upward, each set that is not kept and scores above up x level, or (a weighted template)
+// whose added load is above the added-load limit while it scores above the jump line. A level at or below 0 has
 // nothing to compare with.
-function againstLevel(z, level, up, isKept, confirmed, path, p) {
-  if (!(level > 0)) return { session: best(z, () => true, path, p), setAside: [] };
+function againstLevel(z, level, guard, isKept, confirmed, path, p, weighted) {
+  if (!(level > 0)) return { session: best(z, () => true, path, p, weighted), setAside: [] };
   if (!confirmed && z.score < level / p.typoRatio) return { session: null, setAside: [...z.sets].sort(byOrder) };
-  const keep = (s) => isKept(s) || s.score <= up * level;
-  return { session: best(z, keep, path, p), setAside: z.sets.filter((s) => !keep(s)).sort(byOrder) };
+  const keep = (s) => isKept(s) || (s.score <= guard.up * level && (addedOf(s, weighted) <= guard.addedLimit || s.score <= guard.jump));
+  return { session: best(z, keep, path, p, weighted), setAside: z.sets.filter((s) => !keep(s)).sort(byOrder) };
 }
 
 // [STR 2.6 E2] a single reference session: its top set while at least two sets remain and it scores above typoRatio x
 // the next-best set.
-function withinSession(z, isKept, path, p) {
+function withinSession(z, isKept, path, p, weighted) {
   const order = [...z.sets].sort(byScoreThenOrder);
   const out = new Set();
   while (order.length >= 2 && !isKept(order[0]) && order[0].score > p.typoRatio * order[1].score) out.add(order.shift());
   const keep = (s) => !out.has(s);
-  return { session: best(z, keep, path, p), setAside: z.sets.filter((s) => out.has(s)).sort(byOrder) };
+  return { session: best(z, keep, path, p, weighted), setAside: z.sets.filter((s) => out.has(s)).sort(byOrder) };
 }
 
 // [STR 2.5]: the highest-scoring set (load paths: of at most reliableRepsMax reps when there is one), ties to the
-// earlier set; heaviest is the largest S, evidence any set's effort evidence.
-function best(z, keep, path, p) {
+// earlier set; heaviest is the largest S, added the largest added load of a weighted template, evidence any set's
+// effort evidence.
+function best(z, keep, path, p, weighted) {
   const sets = z.sets.filter(keep).sort(byScoreThenOrder);
   if (sets.length === 0) return null;
   const pick = path === LOAD ? (sets.find((s) => s.reps !== null && s.reps <= p.reliableRepsMax) ?? sets[0]) : sets[0];
@@ -309,9 +328,19 @@ function best(z, keep, path, p) {
     score: pick.score,
     basis: pick,
     heaviest: loads.length > 0 ? Math.max(...loads) : null,
+    added: Math.max(0, ...sets.map((s) => addedOf(s, weighted))),
     evidence: sets.some((s) => s.evidence === true),
     highRep: path === LOAD && pick.reps !== null && pick.reps > p.reliableRepsMax,
   };
+}
+
+// [STR 2.6 E2]: the typed added load of a weighted template's set (weight_kg, null as 0); 0 on every other template.
+function addedOf(s, weighted) {
+  return weighted && typeof s.weightKg === 'number' && s.weightKg > 0 ? s.weightKg : 0;
+}
+
+function spreadAbove(values, ratio) {
+  return Math.max(...values) > ratio * Math.min(...values);
 }
 
 function emptyEstimate(path, flags, gapDays, lastTrainedDay) {
@@ -361,6 +390,7 @@ function params(R) {
     referenceSessions: reference.sessions,
     typoRatio: R.get('startingLoad.typoRatio'),
     unitSlipRatio: R.get('startingLoad.unitSlipRatio'),
+    jumpCap: R.get('startingLoad.jumpCap'),
     knots,
     freeGapDays: knots[FREE_GAP_KNOT][0],
     longGapDays: knots[LONG_GAP_KNOT][0],

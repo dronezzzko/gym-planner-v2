@@ -733,6 +733,101 @@ describe('V3: reps, effort and rest against the rules file', () => {
   });
 });
 
+describe('V3: every default range and range alternative ends at most at repsCap ([GEN 2.7]; DESIGN.md V3, 8.1 change 134)', () => {
+  /** The Nordic curl's case: reps_only, base [5, 8], repsCap 8. */
+  const nordicLike = (alternatives) => (e) => {
+    e.repsCap = 8;
+    e.coaching.defaults.hypertrophy.repRange = [5, 8];
+    e.coaching.defaults.strength.repRange = [3, 5];
+    e.coaching.rangeAlternatives = alternatives;
+  };
+
+  test('ranges that end at repsCap pass', async () => {
+    await expectV3Clean('push_up', nordicLike([[6, 8]]));
+  });
+
+  test('a range alternative above repsCap fails, naming the entry and the alternative (the Nordic curl\'s [6, 10] at repsCap 8)', async () => {
+    await expectV3('push_up', nordicLike([[6, 10]]), { mention: ['rangeAlternatives', 'repsCap'] });
+  });
+
+  test('a default range above repsCap fails, naming the goal', async () => {
+    await expectV3('bench_press_barbell', (e) => { e.repsCap = 9; }, { mention: ['hypertrophy', 'repsCap'] });
+  });
+
+  test('the check needs only the entry: it runs while the rules file is missing', async () => {
+    const result = await runV3('push_up', nordicLike([[6, 10]]), { rules: null });
+    const hits = findProblems(result.report.errors, 'V3', 'push_up').filter((p) => p.code === 'REP_RANGE_ABOVE_CAP');
+    assert.ok(hits.length > 0, `REP_RANGE_ABOVE_CAP without a rules file: ${show(result.report.errors)}`);
+  });
+});
+
+describe('V3: proxies never involve a nominal entry and join an assisted machine only on its own station (DESIGN.md 6a, V3; 8.1 change 127)', () => {
+  const proxy = (entryId, kind = 'variant') => ({ entryId, kind, ratio: 1, confidence: 'low', sources: [] });
+  /** An assisted machine (bodyweight_assisted, class machine) on the assisted pull-up machine's station. */
+  const asAssistedMachine = (e) => {
+    e.hevy.type = 'bodyweight_assisted';
+    e.equipment = { class: 'machine', requires: [['assisted_pull_up_machine']], loadClass: null };
+    e.station = 'assisted_pull_up_machine';
+    e.bodyweightFraction = 1;
+    e.loadModel = 'standard';
+    e.smallestStep = { kg: 5, lb: 10, basis: 'one step of assistance' };
+  };
+
+  test('the toy nominal band lateral raise is nominal (test setup)', () => {
+    assert.equal(entryOf(BASE, 'lateral_raise_band').loadModel, 'nominal');
+    assert.equal(entryOf(BASE, 'lateral_raise_dumbbell').loadModel, 'standard');
+  });
+
+  test('a proxy to a nominal entry fails (PROXY_NOMINAL)', async () => {
+    await expectV3('lateral_raise_dumbbell', (e) => { e.proxies = [proxy('lateral_raise_band', 'related')]; }, { mention: ['lateral_raise_band', 'nominal'] });
+  });
+
+  test('a nominal entry carrying a proxy fails (PROXY_NOMINAL)', async () => {
+    await expectV3('lateral_raise_band', (e) => { e.proxies = [proxy('lateral_raise_dumbbell', 'related')]; }, { mention: ['nominal'] });
+  });
+
+  test('the same proxy between standard entries passes', async () => {
+    await expectV3Clean('lateral_raise_dumbbell', (e, byId) => {
+      byId('lateral_raise_band').loadModel = 'standard';
+      e.proxies = [proxy('lateral_raise_band', 'related')];
+    });
+  });
+
+  test('an assisted machine with a proxy to an entry of another station fails (PROXY_ASSISTED_STATION)', async () => {
+    await expectV3('lat_pulldown_cable', (e) => {
+      asAssistedMachine(e);
+      e.proxies = [proxy('push_up')];
+    }, { mention: ['push_up', 'station'] });
+  });
+
+  test('a proxy to an assisted machine from an entry of another station fails, in that direction too', async () => {
+    await expectV3('push_up', (e, byId) => {
+      asAssistedMachine(byId('lat_pulldown_cable'));
+      e.proxies = [proxy('lat_pulldown_cable')];
+    }, { mention: ['lat_pulldown_cable', 'station'] });
+  });
+
+  test('two entries on the assisted machine\'s own station may be proxies of each other', async () => {
+    await expectV3Clean('lat_pulldown_cable', (e, byId) => {
+      asAssistedMachine(e);
+      asAssistedMachine(byId('cable_row_v'));
+      e.proxies = [proxy('cable_row_v')];
+      byId('cable_row_v').proxies = [proxy('lat_pulldown_cable')];
+    });
+  });
+
+  test('a band-assisted entry of class bodyweight is not an assisted machine: its proxies need no shared station', async () => {
+    await expectV3Clean('lat_pulldown_band', (e) => {
+      e.hevy.type = 'bodyweight_assisted';
+      e.equipment = { class: 'bodyweight', requires: [['pull_up_bar'], ['resistance_bands']], loadClass: null };
+      e.bodyweightFraction = 1;
+      e.loadModel = 'standard';
+      e.smallestStep = { kg: 5, lb: 10, basis: 'one step of assistance' };
+      e.proxies = [proxy('push_up')];
+    });
+  });
+});
+
 describe('V3: movement tags and cautions', () => {
   test('an unknown movement tag', async () => {
     await expectV3('bench_press_barbell', (e) => { e.tags = ['horizontal_press', 'bench_pressing']; }, { mention: ['bench_pressing'] });

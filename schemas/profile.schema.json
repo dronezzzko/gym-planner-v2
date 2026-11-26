@@ -286,7 +286,7 @@
             "dumbbell": { "description": "Each dumbbell.", "$ref": "#/$defs/gridAnswer" },
             "kettlebell": { "description": "Each kettlebell.", "$ref": "#/$defs/gridAnswer" },
             "machine": { "description": "Selectorised machines and cable stacks.", "$ref": "#/$defs/gridAnswer" },
-            "added_load": { "description": "Belt, vest or held weight on bodyweight work.", "$ref": "#/$defs/gridAnswer" },
+            "added_load": { "description": "Belt, vest or held weight on bodyweight work. Without this answer each entry's grid follows what it can carry from the closed inventory (DESIGN.md 4.7 gridFor, 4.16 addedLoadKit): weight plates it lists, or a dip belt it lists and the user has with plates, give the default step grid; otherwise a held dumbbell gives the dumbbell grid, else a held kettlebell the kettlebell grid, each with 0 added; nothing to add gives 0 alone.", "$ref": "#/$defs/gridAnswer" },
             "assistance": { "description": "Assistance on assisted bodyweight work.", "$ref": "#/$defs/gridAnswer" },
             "plate_held": { "description": "A single held plate.", "$ref": "#/$defs/gridAnswer" }
           }

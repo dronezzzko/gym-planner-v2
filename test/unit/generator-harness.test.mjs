@@ -595,7 +595,8 @@ export function oracleSessionSec(session, R = RULES, db = DB) {
 
 /**
  * Fractional counting [TAX T7, T8] over the plan's working sets: per muscle direct and indirect set counts, half-sets
- * per session (`perSession`) and direct sets per session (`directPerSession`).
+ * per session (`perSession`) and direct sets per session (`directPerSession`). An entry with `hardSets: false` (a
+ * control drill) credits no muscle and no balance side (DESIGN.md 6a, 8.2).
  */
 export function oracleWeekly(plan, db = DB) {
   const muscles = {};
@@ -604,6 +605,7 @@ export function oracleWeekly(plan, db = DB) {
   for (const s of plan.sessions) {
     for (const x of s.exercises) {
       const e = entryOf(x.entryId, db);
+      if (e.hardSets === false) continue;
       const n = workingSetsOf(x);
       const primary = new Set(e.muscles.primary);
       for (const m of primary) {

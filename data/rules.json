@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "rulesVersion": "1.0.0",
-  "registryVersion": "1.1.0",
+  "registryVersion": "1.2.0",
   "generated": "2026-11-21",
   "parameters": {
     "balance.ratios": {

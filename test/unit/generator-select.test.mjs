@@ -6,7 +6,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { entriesWith, entryOf, findingsOf, generate, makeDb, sessionOf } from './generator-harness.test.mjs';
+import { accepted, draftOf, entriesWith, entryOf, findingsOf, fn, generate, makeDb, oracleWeekly, sessionOf, weeklyOf, workingSetsOf } from './generator-harness.test.mjs';
 
 const anchor = (plan, key, slot) => sessionOf(plan, key).exercises.find((x) => x.slot?.anchor === slot);
 const P1 = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 };
@@ -168,5 +168,148 @@ describe('§5 practicalities decide between candidates equal on components 1 to 
     assert.equal(withInjury.entryId, 'zz_incline_copy');
     const without = anchor(generate({ ...ONE_DAY, disliked: ['zz_incline_copy'] }, { db }).plan, 'A', 'push');
     assert.equal(without.entryId, 'incline_db', 'without an injury the dislike (component 3) decides before 12f');
+  });
+});
+
+describe('noteSwapIds: every option the SWAP line names is no harsher than the entry (DESIGN.md 10.1, 6a "Swap reasons", 8.1 change 122, 16.4 #29 and #30)', () => {
+  // Toy entries built in place: `joints` lists only the regions above 0 (an unlisted region is at 0), `swaps` gives
+  // [entryId, reasons] pairs. Every candidate passes the pool and none is in the session unless a case says so.
+  const swapIds = fn('noteSwapIds');
+  const toy = (id, primary, joints, swaps = [], extra = {}) => ({ id, muscles: { primary, secondary: [], emphasis: [] }, joints, swaps: swaps.map(([entryId, reasons]) => ({ entryId, reasons })), ...extra });
+  const dbOf = (...entries) => ({ entries: new Map(entries.map((e) => [e.id, e])) });
+  const run = (entry, db, { alternatives = [], inPool = () => true, sessionEntryIds = [entry?.id] } = {}) =>
+    swapIds(entry, { selfId: entry?.id ?? null, alternatives, sessionEntryIds, inPool, db });
+  const SS = 'same_stimulus_other_equipment';
+  const JF = 'joint_friendlier';
+
+  test('option 1: a harsher same_stimulus_other_equipment swap is passed over for the next no-harsher one; option 2: the first no-harsher joint_friendlier swap', () => {
+    const press = toy('press', ['front_delts'], { shoulder: 2 }, [['press_harsh', [SS]], ['press_machine', [SS]], ['press_elbow', [JF]], ['press_landmine', [JF]]]);
+    const db = dbOf(
+      press,
+      toy('press_harsh', ['front_delts'], { shoulder: 3 }),
+      toy('press_machine', ['front_delts'], { shoulder: 2 }),
+      toy('press_elbow', ['front_delts'], { shoulder: 1, elbow: 1 }),
+      toy('press_landmine', ['front_delts'], { shoulder: 1 }),
+    );
+    assert.deepEqual(run(press, db), ['press_machine', 'press_landmine'], 'shoulder 3 and elbow 1 are each above the press (shoulder 2, elbow 0)');
+  });
+
+  test('a joint_friendlier tag on a swap that trains another muscle never makes it an option; with no joint_friendlier option left, option 2 is the next no-harsher swap', () => {
+    const press = toy('press', ['front_delts'], { shoulder: 2 }, [['raise', [JF]], ['press_machine', [SS]], ['press_cable', ['home_minimal']]]);
+    const db = dbOf(press, toy('raise', ['side_delts'], { shoulder: 1 }), toy('press_machine', ['front_delts'], { shoulder: 1 }), toy('press_cable', ['front_delts'], { shoulder: 2 }));
+    assert.deepEqual(run(press, db), ['press_machine', 'press_cable']);
+  });
+
+  test('a floor entry whose every swap loads a joint more names none (the bodyweight calf raise at ankle 1 against calf raises at ankle 2), and harsher alternatives never fill in', () => {
+    const calf = toy('calf_bw', ['calves'], { ankle: 1 }, [['calf_seated', [SS]], ['calf_single_db', [SS, 'harder']]]);
+    const db = dbOf(calf, toy('calf_seated', ['calves'], { ankle: 2 }), toy('calf_single_db', ['calves'], { wrist: 1, knee: 1, ankle: 2 }), toy('calf_machine', ['calves'], { ankle: 2, lower_back: 1 }));
+    assert.deepEqual(run(calf, db, { alternatives: ['calf_machine'] }), []);
+  });
+
+  test('alternatives fill the places left only when no harsher: one sharing no primary muscle, or loading a region more, is skipped', () => {
+    const row = toy('row', ['upper_back'], { elbow: 1 }, [['row_cable', [SS]]]);
+    const db = dbOf(row, toy('row_cable', ['upper_back'], { elbow: 1 }), toy('row_db', ['lats', 'upper_back'], { elbow: 1, lower_back: 1 }), toy('curl', ['biceps'], { elbow: 1 }), toy('row_machine', ['upper_back', 'lats'], {}));
+    assert.deepEqual(run(row, db, { alternatives: ['row_db', 'curl', 'row_machine'] }), ['row_cable', 'row_machine']);
+  });
+
+  test('a control drill (hardSets false) is never an option for an entry whose sets are hard sets; a drill\'s own no-harsher swap to a hard-set entry is', () => {
+    const crunch = toy('crunch', ['abs'], { lower_back: 1 }, [['dead_bug', [JF, 'home_minimal']]]);
+    const deadBug = toy('dead_bug', ['abs'], {}, [['reverse_crunch', ['harder']], ['plank', ['harder']]], { hardSets: false });
+    const db = dbOf(crunch, deadBug, toy('reverse_crunch', ['abs'], {}), toy('plank', ['abs'], { lower_back: 1 }));
+    assert.deepEqual(run(crunch, db, { alternatives: ['dead_bug'] }), [], 'the drill credits no muscle (8.2), so it shares none with the crunch');
+    assert.deepEqual(run(deadBug, db), ['reverse_crunch'], 'the plank loads the lower back above the drill');
+  });
+
+  test('pool and session filters still apply before the no-harsher test', () => {
+    const press = toy('press', ['front_delts'], { shoulder: 2 }, [['a', [SS]], ['b', [JF]], ['c', [JF]]]);
+    const db = dbOf(press, toy('a', ['front_delts'], { shoulder: 1 }), toy('b', ['front_delts'], { shoulder: 1 }), toy('c', ['front_delts'], { shoulder: 2 }));
+    assert.deepEqual(run(press, db, { inPool: (id) => id !== 'a', sessionEntryIds: ['press', 'b'] }), ['c']);
+  });
+
+  test('a slot outside the database (entry null) has no joint profile to compare: its alternatives are named as they come (8.11)', () => {
+    assert.deepEqual(swapIds(null, { selfId: null, alternatives: ['x', 'y', 'z'], sessionEntryIds: [], inPool: (id) => id !== 'x' }), ['y', 'z']);
+  });
+
+  test('a database entry without the database is refused (TypeError): the no-harsher test is never skipped', () => {
+    const press = toy('press', ['front_delts'], { shoulder: 2 }, [['a', [SS]]]);
+    assert.throws(() => swapIds(press, { selfId: 'press', alternatives: [], sessionEntryIds: [], inPool: () => true }), TypeError);
+  });
+
+  test('isNoHarsher: a shared primary muscle and no region above, an unlisted region read as 0', () => {
+    const noHarsher = fn('isNoHarsher');
+    const e = toy('e', ['quads', 'glutes'], { knee: 2, hip: 1 });
+    assert.equal(noHarsher(toy('t1', ['glutes'], { knee: 1 }), e), true);
+    assert.equal(noHarsher(toy('t2', ['quads'], { knee: 2, hip: 1 }), e), true, 'equal stress is no harsher');
+    assert.equal(noHarsher(toy('t3', ['quads'], { knee: 2, lower_back: 1 }), e), false, 'lower back 1 against 0');
+    assert.equal(noHarsher(toy('t4', ['hamstrings'], {}), e), false, 'no shared primary muscle');
+    assert.equal(noHarsher(undefined, e), false, 'an entry the database lacks is never an option');
+  });
+});
+
+describe('a control drill (hardSets false) is never a muscle slot\'s candidate and credits no muscle (generator.md 2.5; DESIGN.md 6a, 8.2, 8.1 change 126)', () => {
+  // The fixture's dead bug marked `hardSets: false`; everything else as in the fixture.
+  const db = makeDb(entriesWith((entries, byId) => {
+    byId('dead_bug').hardSets = false;
+  }));
+  const muscleSlots = (plan) => plan.sessions.flatMap((s) => s.exercises.filter((x) => x.slot?.muscle).map((x) => ({ ...x, session: s.key })));
+  const abs = ['cable_crunch', 'plank'];
+
+  test('persona 1\'s abs rotation slot in B, the dead bug\'s with the fixture as given, takes the plank, and the drill is no muscle slot\'s alternative', () => {
+    const given = sessionOf(generate(P1).plan, 'B').exercises.find((x) => x.slot?.muscle === 'abs');
+    assert.equal(given.entryId, 'dead_bug', 'control: with hard sets the dead bug wins the slot');
+    const { plan } = generate(P1, { db });
+    assert.equal(plan.sessions.some((s) => s.exercises.some((x) => x.entryId === 'dead_bug')), false);
+    assert.equal(sessionOf(plan, 'B').exercises.find((x) => x.slot?.muscle === 'abs').entryId, 'plank');
+    for (const x of muscleSlots(plan)) assert.ok(!x.alternatives.includes('dead_bug'), `${x.session} ${x.key}`);
+  });
+
+  test('a must-included drill is placed as a pinned slot; its sets credit no muscle, so the abs still get hard-set work and their weekly sets count only it', () => {
+    for (const o of [{ ...P1, mustInclude: ['dead_bug'] }, { ...ONE_DAY, mustInclude: ['dead_bug'] }]) {
+      const { plan } = generate(o, { db });
+      const exercises = plan.sessions.flatMap((s) => s.exercises);
+      const drill = exercises.filter((x) => x.entryId === 'dead_bug');
+      assert.deepEqual(drill.map((x) => x.slot?.type), ['pinned'], JSON.stringify(o));
+      const hard = exercises.filter((x) => abs.includes(x.entryId));
+      assert.ok(hard.length > 0, `${JSON.stringify(o)}: an abs exercise with hard sets is planned`);
+      const sets = (list) => list.reduce((t, x) => t + workingSetsOf(x), 0);
+      assert.ok(sets(drill) > 0);
+      assert.equal(weeklyOf(plan, 'abs').direct, sets(hard), `${JSON.stringify(o)}: the drill's sets are not abs sets`);
+      assert.equal(weeklyOf(plan, 'abs').direct, oracleWeekly(plan, db).muscles.abs.direct);
+    }
+  });
+
+  test('the generator never chooses a drill for an anchor either: a hard-set-free copy of the barbell RDL that would win the hip anchor is passed over, and must-included it holds that anchor', () => {
+    const drillDb = dbWithCopy('rdl_bb', 'aa_hinge_drill', 'TESTHINGE', (e) => {
+      e.hardSets = false;
+    });
+    const control = dbWithCopy('rdl_bb', 'aa_hinge_drill', 'TESTHINGE');
+    assert.equal(anchor(generate(P1, { db: control }).plan, 'A', 'hip').entryId, 'aa_hinge_drill', 'control: with hard sets the copy wins on the id');
+    const { plan } = generate(P1, { db: drillDb });
+    for (const s of plan.sessions) {
+      const hip = s.exercises.find((x) => x.slot?.anchor === 'hip');
+      assert.notEqual(hip.entryId, 'aa_hinge_drill', s.key);
+      assert.ok(!hip.alternatives.includes('aa_hinge_drill'), s.key);
+    }
+    const pinned = anchor(generate({ ...P1, mustInclude: ['aa_hinge_drill'] }, { db: drillDb }).plan, 'A', 'hip');
+    assert.equal(pinned.entryId, 'aa_hinge_drill');
+  });
+
+  test('w(e, m) is 0 for every muscle of a drill, and the 2 and 1 of generator.md 2.0 for a hard-set entry', () => {
+    const weightOf = fn('weightOf');
+    const bird = { id: 'toy_bird_dog', muscles: { primary: ['abs'], secondary: ['glutes'] }, hardSets: false };
+    assert.deepEqual([weightOf(bird, 'abs'), weightOf(bird, 'glutes')], [0, 0]);
+    const hard = { ...bird, hardSets: true };
+    assert.deepEqual([weightOf(hard, 'abs'), weightOf(hard, 'glutes')], [2, 1]);
+  });
+
+  test('an ok plan holding a must-included drill assembles and passes the shared validator, which counts the drill as the generator does', () => {
+    const o = { ...ONE_DAY, mustInclude: ['dead_bug'] };
+    const first = generate(o, { db }).plan;
+    const open = first.findings.filter((f) => f.severity === 'decision' && f.accepted !== true);
+    const out = generate({ ...o, acceptedDecisions: open.map((f) => accepted(f.code, f.scope)) }, { db });
+    assert.equal(out.plan.status, 'ok', JSON.stringify(out.plan.findings.filter((f) => f.severity === 'decision').map((f) => f.code)));
+    const draft = draftOf(out);
+    assert.deepEqual(draft.draft.validation.blocking, []);
+    assert.equal(draft.draft.validation.passed, true);
   });
 });

@@ -1,7 +1,7 @@
 import { fail } from '../util/errors.mjs';
 import { repClassOf } from '../db/load.mjs';
 import { methodFor } from '../progress/decide.mjs';
-import { TIER, becauseOf, compareKeys, groupHolds, rankCandidates, isObject, listOf, byCodeUnits } from './select.mjs';
+import { TIER, becauseOf, compareKeys, creditedPrimaries, creditedSecondaries, groupHolds, hardSetsOf, rankCandidates, isObject, listOf, byCodeUnits } from './select.mjs';
 
 /**
  * The split G2, the structure G3 and the slot prescription G5 of the plan generator (docs/design/generator.md 2.3,
@@ -332,7 +332,8 @@ function fillAnchor(G, pool, spec, usage, split, findings) {
   const family = spec.anchor;
   const slotSpec = { family, groups: spec.groups, lock: spec.lock, strengthTier: spec.lock !== null && LOCK_FIXED.has(spec.lock.kind), sessionIndex: session.index };
   const keyCtx = G.keyContext(usage);
-  const all = pool.pool.filter((e) => allows(session, e) && !inSession(session, e.id) && spec.groups.some((g) => groupHolds(g, e.movementPattern, G.ix)));
+  // generator.md 2.5: a control drill (`hardSets: false`) enters a plan only as a must-include, a pin or a swap.
+  const all = pool.pool.filter((e) => hardSetsOf(e) && allows(session, e) && !inSession(session, e.id) && spec.groups.some((g) => groupHolds(g, e.movementPattern, G.ix)));
   const ranked = rankCandidates(all, slotSpec, keyCtx);
   let chosen;
   let because;
@@ -369,7 +370,7 @@ function rotationDemands(G, pool, sessions, split, findings) {
   for (const m of G.checked) {
     const half = sessions.map((s) => sessionHalf(s, m));
     const T = sessions.filter((s, i) => half[i] >= theta);
-    const D = sessions.filter((s) => s.slots.some((x) => listOf(x.entry.muscles?.primary).includes(m)));
+    const D = sessions.filter((s) => s.slots.some((x) => creditedPrimaries(x.entry).includes(m)));
     const E = sessions.filter((s) => muscleCandidates(G, pool, s, m).length > 0);
     if (E.length === 0) {
       if (T.length === 0) findings.push(finding('MUSCLE_NOT_SCHEDULED', 'decision', { muscle: m }, {}));
@@ -394,7 +395,8 @@ function rotationDemands(G, pool, sessions, split, findings) {
  * Candidates for a muscle slot (generator.md 2.5): pool entries with the muscle among their primaries whose pattern
  * is in the muscle's preference list (`generator.musclePreference`; for a minor muscle a focus promotes, isolation
  * then the compound patterns that allow it as a primary), eligible in the session, not already in it, and within the
- * pattern caps (one isolation or trunk entry per primary muscle, two entries of one compound pattern).
+ * pattern caps (one isolation or trunk entry per primary muscle, two entries of one compound pattern). An entry whose
+ * sets are not hard sets (`hardSets: false`, a control drill) credits no muscle and is never a candidate.
  * @param {object} G
  * @param {object} pool
  * @param {object} session
@@ -405,7 +407,7 @@ export function muscleCandidates(G, pool, session, m) {
   const groups = G.preferenceFor(m);
   const caps = G.R.get('generator.patternCaps');
   return pool.pool.filter((e) => {
-    if (!listOf(e.muscles?.primary).includes(m)) return false;
+    if (!hardSetsOf(e) || !listOf(e.muscles?.primary).includes(m)) return false;
     if (!groups.some((g) => groupHolds(g, e.movementPattern, G.ix))) return false;
     if (!allows(session, e) || inSession(session, e.id)) return false;
     return withinCaps(G, session, e, caps);
@@ -418,7 +420,7 @@ function withinCaps(G, session, e, caps) {
     for (const p of listOf(e.muscles?.primary)) {
       const n = session.slots.filter((x) => {
         const k = G.ix.patterns.get(x.entry.movementPattern)?.kind;
-        return (k === 'isolation' || k === 'trunk') && listOf(x.entry.muscles?.primary).includes(p);
+        return (k === 'isolation' || k === 'trunk') && creditedPrimaries(x.entry).includes(p);
       }).length;
       if (n >= caps.isolationPerPrimary) return false;
     }
@@ -532,7 +534,8 @@ export function noteUsage(usage, family, entryId, sessionIndex) {
  * null; its track's stored effort is `carryTrackEffort`), the default and low rest snapped to Hevy's grid, and the
  * initial sets (strength main lifts and the heavy focus exposure fixed at `sets.main`, the volume exposure at
  * `sets.perfVolumeStart`, everything else at `sets.min`). A database entry's per-goal defaults may narrow a range or
- * tighten an effort target, never leave the rules limits.
+ * tighten an effort target, never leave the rules limits; on a `double` track whose category range overlaps the
+ * entry's default in fewer than two rep counts, the entry's default is the base range (`doubleBase`).
  * @param {object} G
  * @param {object} entry
  * @param {{lock: object | null}} spec
@@ -608,7 +611,8 @@ export function prescribeSlot(G, entry, spec) {
 
   const defaults = entry.coaching?.defaults?.[category === 'strengthMain' ? 'strength' : 'hypertrophy'];
   if (isObject(defaults)) {
-    if (repRange !== null && scheme !== 'linear') repRange = narrowed(repRange, defaults.repRange);
+    if (repRange !== null && scheme === 'double') repRange = doubleBase(repRange, defaults.repRange);
+    else if (repRange !== null && scheme !== 'linear') repRange = narrowed(repRange, defaults.repRange);
     if (backoff !== null) backoff.repRange = narrowed(backoff.repRange, defaults.repRange);
     if (rir !== null) rir = narrowed(rir, defaults.rir);
   }
@@ -671,6 +675,21 @@ function narrowed(range, limits) {
   return lo <= hi ? [lo, hi] : range;
 }
 
+/**
+ * The base range of a `double` track (generator.md 2.7, DESIGN.md 8.1 change 134): the overlap of the category's
+ * range and the entry's default, or the entry's default as given when the overlap holds fewer than two rep counts
+ * (disjoint, or meeting at one end), since a one-count overlap would fix the reps the entry's range leaves open.
+ * @param {[number, number]} range the category's range
+ * @param {[number, number] | undefined} limits the entry's default range
+ * @returns {[number, number]}
+ */
+export function doubleBase(range, limits) {
+  if (!Array.isArray(limits) || limits.length !== 2) return range;
+  const lo = Math.max(range[0], limits[0]);
+  const hi = Math.min(range[1], limits[1]);
+  return hi - lo >= 1 ? [lo, hi] : [limits[0], limits[1]];
+}
+
 function halfCap(cap, step) {
   if (!Number.isInteger(cap) || cap <= 0) return step;
   return Math.max(step, Math.floor(cap / 2 / step) * step);
@@ -710,14 +729,15 @@ export function sessionHalf(session, m) {
 }
 
 /**
- * w(e, m) of generator.md 2.0: 2 for a primary muscle, 1 for a secondary one, else 0.
+ * w(e, m) of generator.md 2.0: 2 for a primary muscle, 1 for a secondary one, else 0; 0 for every muscle of an entry
+ * whose sets are not hard sets (DESIGN.md 8.2).
  * @param {object} entry
  * @param {string} m
  * @returns {number}
  */
 export function weightOf(entry, m) {
-  if (listOf(entry.muscles?.primary).includes(m)) return 2;
-  return listOf(entry.muscles?.secondary).includes(m) ? 1 : 0;
+  if (creditedPrimaries(entry).includes(m)) return 2;
+  return creditedSecondaries(entry).includes(m) ? 1 : 0;
 }
 
 /**

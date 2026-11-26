@@ -1,6 +1,6 @@
 import { fail } from '../util/errors.mjs';
 import { day as dayOfIso, isoDay, parseInstant } from '../util/time.mjs';
-import { indexTaxonomy, loadClassFor } from '../db/load.mjs';
+import { addedLoadKit, indexTaxonomy, inventoryOf, loadClassFor } from '../db/load.mjs';
 import { isOlderAdult, refKey } from './estimate.mjs';
 
 /**
@@ -61,6 +61,7 @@ const HEVY_EQUIPMENT_LOAD_CLASS = Object.freeze({
   plate: 'plate_held',
 });
 const NO_LOAD_CLASS = 'none';
+const ADDED_LOAD_CLASS = 'added_load';
 
 /**
  * A template type in its read-side form (D-015): `bodyweight_reps` reads as `bodyweight_weighted`,
@@ -538,7 +539,9 @@ export function scoreSessions(workouts, spec, R) {
  * with a confirmed anatomy override of a prescribed movement pattern, [STR 2.9] item 4), each with only those
  * exercises, in Hevy's shape; `templates` describes the relevant templates; `database` holds a row, keyed by the user's
  * template, for each prescribed entry and each of its proxies (aliases and proxies named by template) and for each
- * template with a confirmed override (`confirmedOverride: true`). `wholeHistory` keeps what the filtered workouts
+ * template with a confirmed override (`confirmedOverride: true`). Each row of a `bodyweight_weighted` entry carries
+ * `addedLoadKit`, what this user can add to it from the profile's closed inventory (DESIGN.md 4.16; null on every other
+ * row), which `startingLoads` grids its added load by [STR J3]. `wholeHistory` keeps what the filtered workouts
  * cannot show: the date of the latest workout of any kind ([STR 2.14] returning) and the last day each database
  * movement pattern was trained ([STR 2.7]). `orderKnown` is true (the cache keeps set order).
  * @param {{asOf: string, account?: {weightUnit?: string} | null, profile?: object | null, cache?: any,
@@ -548,14 +551,17 @@ export function scoreSessions(workouts, spec, R) {
  *   a prescription is [STR 4.1]'s (`repRange` as `{start, end}` or `[lo, hi]`, or `reps`; `rir` as `{min, max}` or
  *   `[min, max]`, or `effort: {rirMin, rirMax}`), naming its template by `templateId` or `entryId`; `taxonomy` gives
  *   the load class of entries that do not state one [TAX T6] (without it, `startingLoads` takes the class their Hevy
- *   equipment gives, DESIGN.md 8.11); `rules` gives `olderAdult` (else null, and `startingLoads` derives it from the
- *   profile's `population`) and, without `history`, the apparent experience; `history` is the HistorySummary whose
- *   `experience.apparent` is used; `links` gives user aliases, linked templates and confirmed overrides; `overrides`
+ *   equipment gives, DESIGN.md 8.11) and the inventory the added-load kits come from; `rules` gives `olderAdult` (else
+ *   null, and `startingLoads` derives it from the profile's `population`) and, without `history`, the apparent
+ *   experience; `history` is the HistorySummary whose `experience.apparent` is used; `links` gives user aliases, linked
+ *   templates and confirmed overrides; `overrides`
  *   are the workouts and sets the user called wrong or confirmed as real in a preview, by default the profile's
  *   `strengthOverrides` (DESIGN.md 6c)
  * @returns {object} the StartingLoadInput of [STR 4.1], plus `profile.population`, `profile.unitByTemplate` (units the
  *   user confirmed per template) and `wholeHistory: {lastWorkoutDate, patternLastTrained}`
- * @throws {import('../util/errors.mjs').EngineError} ASOF_MISSING
+ * @throws {import('../util/errors.mjs').EngineError} ASOF_MISSING; INPUT_INVALID for a prescribed `bodyweight_weighted`
+ *   entry without `taxonomy` (no inventory, so no added load is gridded on plates the user may not own), or an
+ *   equipment item of the profile that the taxonomy lacks (`inventoryOf`)
  */
 export function buildStrengthInput(ctx) {
   const asOf = ctx?.asOf;
@@ -563,7 +569,8 @@ export function buildStrengthInput(ctx) {
   if (!Number.isFinite(asOfDay)) {
     fail('ASOF_MISSING', 'Building the strength input needs asOf, the date it is made for (YYYY-MM-DD); there is no hidden clock.');
   }
-  const ix = indexTaxonomy(isObject(ctx.taxonomy) ? ctx.taxonomy : {});
+  const hasTaxonomy = isObject(ctx.taxonomy);
+  const ix = indexTaxonomy(hasTaxonomy ? ctx.taxonomy : {});
   const resolver = entryResolver({ db: ctx.db, resolution: ctx.resolution, links: ctx.links });
   const catalog = catalogIndex(ctx.catalog);
   const overridesOf = isObject(ctx.links?.overrides) ? ctx.links.overrides : {};
@@ -580,6 +587,18 @@ export function buildStrengthInput(ctx) {
     const id = resolver.entryIdOf(rx.templateId) ?? (resolver.entry(rx.entryId) === null ? null : rx.entryId);
     if (id !== null) prescribedEntries.add(id);
   }
+  if (!hasTaxonomy) {
+    const weighted = [...prescribedEntries].sort().find((id) => loadClassFor(resolver.entry(id), ix) === ADDED_LOAD_CLASS);
+    if (weighted !== undefined) {
+      fail('INPUT_INVALID', `The prescription of ${weighted} adds load to body weight; its strength input needs the taxonomy, which gives the inventory its added-load grid follows [STR 4.1, J3].`, { entryId: weighted });
+    }
+  }
+  let inventory = null;
+  const kitOf = (entry) => {
+    if (!hasTaxonomy || loadClassFor(entry, ix) !== ADDED_LOAD_CLASS) return null;
+    inventory ??= inventoryOf(profile, ix);
+    return addedLoadKit(entry, inventory, ix);
+  };
   const entryIds = new Set(prescribedEntries);
   for (const id of prescribedEntries) {
     for (const proxy of Array.isArray(resolver.entry(id).proxies) ? resolver.entry(id).proxies : []) {
@@ -591,7 +610,7 @@ export function buildStrengthInput(ctx) {
   for (const id of [...entryIds].sort()) {
     const t = resolver.templateOf(id);
     if (t === null) continue;
-    const row = databaseRow(resolver.entry(id), t, resolver, ix);
+    const row = databaseRow(resolver.entry(id), t, resolver, ix, kitOf(resolver.entry(id)));
     database[t] = row;
     relevant.add(t);
     for (const alias of row.aliases) relevant.add(alias);
@@ -860,7 +879,7 @@ export function liveBodies(cache) {
   return out;
 }
 
-function databaseRow(entry, templateId, resolver, ix) {
+function databaseRow(entry, templateId, resolver, ix, kit) {
   const proxies = [];
   for (const proxy of Array.isArray(entry.proxies) ? entry.proxies : []) {
     const t = resolver.templateOf(proxy?.entryId);
@@ -879,6 +898,7 @@ function databaseRow(entry, templateId, resolver, ix) {
     durationKind: typeof entry.durationKind === 'string' ? entry.durationKind : null,
     aliases: resolver.templatesOf(entry.id).filter((t) => t !== templateId),
     proxies,
+    addedLoadKit: kit,
   };
 }
 
@@ -894,6 +914,7 @@ function overrideRow(template, override) {
     durationKind: null,
     aliases: [],
     proxies: [],
+    addedLoadKit: null,
     confirmedOverride: true,
   };
 }

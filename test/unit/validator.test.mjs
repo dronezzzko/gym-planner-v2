@@ -312,9 +312,16 @@ const ENTRY_SPECS = [
     station: 'cable_station', swaps: [['lat_pulldown', 'harder']],
     note: ['Arms long, slight hinge', 'Sweep the bar to the thighs', 'Control the way up'],
   },
+  {
+    id: 'weighted_pull_up', title: 'Pull Up (Weighted)', templateId: 'C0000025', type: 'bodyweight_weighted', pattern: 'pull_vertical',
+    primary: ['lats'], secondary: ['upper_back', 'biceps'], liftFamily: 'pull_up', cls: 'bodyweight',
+    requires: [['pull_up_bar'], ['dip_belt', 'dumbbells']], setup: 'low', skill: 'moderate', stability: 'medium', fatigue: 'medium',
+    joints: { shoulder: 2, elbow: 1 }, tags: ['hanging'], cautions: [['wpu_range', 'shoulder', 'Stop short of a full hang.']],
+    swaps: [['pull_up', 'easier']], note: ['Hang with straight arms', 'Pull the chest to the bar', 'Lower all the way'],
+  },
 ];
 
-const TEST_ONLY_ENTRIES = new Set(['triceps_pushdown', 'long_title_press', 'plank', 'suitcase_hold', 'farmers_walk', 'straight_arm_pulldown']);
+const TEST_ONLY_ENTRIES = new Set(['triceps_pushdown', 'long_title_press', 'plank', 'suitcase_hold', 'farmers_walk', 'straight_arm_pulldown', 'weighted_pull_up']);
 
 function caution([id, region, noteText]) {
   return {
@@ -342,7 +349,7 @@ function makeEntry(x) {
     movementPattern: x.pattern, unilateral: x.unilateral ?? false, liftFamily: x.liftFamily ?? null, role: x.role ?? 'accessory',
     assistance: [], longLength: { value: 'partial', note: 'Toy entry.', sources: [SOURCE], confidence: 'low' },
     equipment: { class: x.cls, requires: structuredClone(x.requires), loadClass: null }, implements: 1,
-    bodyweightFraction: type === 'reps_only' ? 0.95 : null, loadModel: 'standard', durationKind: x.durationKind ?? null,
+    bodyweightFraction: type === 'reps_only' || type === 'bodyweight_weighted' ? 0.95 : null, loadModel: 'standard', durationKind: x.durationKind ?? null,
     setup: x.setup, skill: x.skill ?? 'low', stability: x.stability ?? 'high', fatigue: x.fatigue ?? 'low',
     smallestStep: { kg, lb, basis: 'the default step of the load class' },
     failure: { lowRisk: x.failureLowRisk ?? false, note: 'Toy failure note.' },
@@ -1468,6 +1475,26 @@ describe('C2 injury exclusions are honoured (block)', () => {
     assertBlock(run(hold(0, [1, 2])), 'INJURY_RESERVE_MISSING', { session: 'B', slot: 'B4' });
   });
 
+  // 8.1 change 133, C2 and 10.1: a hold or a carry prescribes no RIR, so its DO line shows the injury reserve only as the
+  // reserve phrase, which the slot's extraRir sets; a track that stores the reserve without it leaves the lifter with
+  // the uninjured prescription. The suitcase hold (a carry by duration) and the plank (a trunk hold, the trunk row 1-2
+  // of an intermediate, 2-3 with the reserve) load the shoulder at 2 here and carry their shoulder caution.
+  test('a hold or a carry at stress 2 or more needs its slot\'s extraRir even when its track already stores the reserve', () => {
+    const shoulderHold = (entryId, rest, rx, extraRir) => {
+      const fx = withTimed(baseFixture(), entryId, rest, { ...rx, effort: [2, 3] });
+      const e = entryOf(fx, entryId);
+      e.joints.shoulder = 2;
+      e.cautions.push(caution([`${entryId}_shoulder`, 'shoulder', 'Keep the shoulder packed.']));
+      withShoulderInjury(fx);
+      Object.assign(slotOf(fx, 'B4'), { cautionIds: [`${entryId}_shoulder`], extraRir });
+      return fx;
+    };
+    for (const [entryId, rest, rx] of [['suitcase_hold', 90, HOLD_RX], ['plank', 60, PLANK_RX]]) {
+      assertPasses(run(shoulderHold(entryId, rest, rx, 1)));
+      assertBlock(run(shoulderHold(entryId, rest, rx, 0)), 'INJURY_RESERVE_MISSING', { session: 'B', slot: 'B4' }, { extraRir: 0, required: 1 });
+    }
+  });
+
   test('an accepted decision with a block finding\'s code and scope relaxes nothing', () => {
     const fx = withKneeInjury(baseFixture());
     slotOf(fx, 'A0').cautionIds = [];
@@ -1896,6 +1923,31 @@ describe('C9 frequency and C12 the full-body rule', () => {
     assert.ok(!r.findings.some((f) => ['PATTERN_WAIVED', 'COVERAGE_GAP', 'COUNT_TOO_SMALL'].includes(f.code)));
   });
 
+  // Abs are checked (trunk not opted out) and absent from the upper/lower plan, so they are trained in 0 sessions. The
+  // plank lists abs alone and is eligible in U and L; the glute bridge, given abs as a second primary, is eligible in L
+  // alone, since glutes are not an upper muscle (split.kinds).
+  const absAbsent = (plankHardSets) => {
+    const fx = baseFixture();
+    fx.profile.planType = 'upper_lower';
+    fx.profile.optOuts = ['rear_delts', 'calves'];
+    addEntry(fx, 'plank');
+    entryOf(fx, 'plank').hardSets = plankHardSets;
+    entryOf(fx, 'glute_bridge').muscles.primary = ['glutes', 'abs'];
+    fx.plan = upperLowerPlan('U', 'L');
+    return fx;
+  };
+
+  test('a session may train a muscle only through an entry whose sets credit it: a hardSets false drill does not count ([GEN 2.11]; 8.1 change 126)', () => {
+    const drill = findingOf(run(absAbsent(false)), 'FREQUENCY_ONCE', { muscle: 'abs' });
+    assert.ok(drill, 'FREQUENCY_ONCE for abs is reported');
+    assert.equal(drill.severity, 'tradeoff');
+    assert.equal(drill.params.maySessions, 1);
+    const hard = findingOf(run(absAbsent(true)), 'FREQUENCY_ONCE', { muscle: 'abs' });
+    assert.ok(hard, 'FREQUENCY_ONCE for abs is reported');
+    assert.equal(hard.severity, 'decision');
+    assert.equal(hard.params.maySessions, 2);
+  });
+
   test('the same sessions as a full-body plan miss two anchors each and train every muscle once: decisions', () => {
     const fx = baseFixture();
     fx.plan = upperLowerPlan('FB', 'FB');
@@ -2318,6 +2370,31 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
         assertPasses(run(fx));
       }
     });
+
+    // 10.7 (8.1 change 131): a stored phrasebook in another language than English that lacks the label of a region
+    // reported after it was supplied cannot show where a phrase names that region, so every stored phrase whose request
+    // does not concern that region is dropped until a phrasebook with the label is supplied. Bench's cue concerns the
+    // regions bench loads (shoulder, elbow, wrist), so a knee report drops it and an elbow report (stress 1, no caution
+    // to carry) keeps it; at a 240-character budget the English note fits exactly at level 2 and the longer cue does not.
+    test('at recalculation and rollback a phrasebook without a reported region\'s label renders every phrase not concerning it in English', () => {
+      for (const mode of ['recalc', 'rollback']) {
+        const unlabeled = (region, { lang = 'de', cue = 'Bis zur Brust absenken', label = null } = {}) => {
+          const fx = notesFixture();
+          Object.assign(fx, { mode, rules: { 'notes.exerciseBudgetChars': 240 } });
+          fx.profile.language = lang.split('-')[0];
+          fx.profile.injuries.push(injury(region));
+          fx.phrasebook = { schema: 'phrasebook/1', lang, phrases: { 'entry.bench_press.cue.1': cue } };
+          if (label !== null) fx.phrasebook.phrases[`region.${region}`] = label;
+          return fx;
+        };
+        const over = ['NOTE_OVER_BUDGET', { session: 'A', slot: 'A0' }];
+        assertPasses(run(unlabeled('knee')));
+        assertBlock(run(unlabeled('knee', { label: 'Knie' })), ...over);
+        assertBlock(run(unlabeled('elbow')), ...over);
+        // An English phrasebook (primary subtag en) needs no label: the English one is a marker already.
+        assertBlock(run(unlabeled('knee', { lang: 'en-GB', cue: 'Lower to the mid-chest' })), ...over);
+      }
+    });
   });
 
   describe('carried-over HOW and SWAP lines at recalculation (10.2, 10.6)', () => {
@@ -2404,6 +2481,99 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
       assertPasses(run(fx));
       fx.profile.overrides.ban = ['chest_press_machine'];
       assertBlock(run(fx), 'NOTE_OVER_BUDGET', { session: 'A', slot: 'A0' });
+    });
+  });
+
+  // 10.1 and 16.4 #30 (8.1 change 122): every option the SWAP line names is no harsher than the entry (6a "Swap
+  // reasons": a shared primary muscle, a hard-set target for a hard-set entry, and no joint region above the entry's).
+  // Bench (chest; shoulder 2, elbow 1, wrist 1) names Bench Press (Dumbbell) (shoulder 1, elbow 1, wrist 1; same
+  // stimulus) and Chest Press (Machine) (shoulder 1, elbow 1; joint-friendlier). Knee stress 1, which bench does not
+  // load, makes a target harsher. The 347-character title of the floor press (chest; shoulder 1, elbow 1), added as a
+  // further joint-friendlier swap, cannot fit the note at any level, so NOTE_OVER_BUDGET shows that it is named.
+  describe('every option the SWAP line names is no harsher than the entry (10.1, 10.6)', () => {
+    const BENCH = { session: 'A', slot: 'A0' };
+    const noneFits = (r) => findingOf(r, 'SWAP_NONE', BENCH);
+    const withLongSwap = (fx) => {
+      addEntry(fx, 'long_title_press');
+      entryOf(fx, 'bench_press').swaps.push({ entryId: 'long_title_press', reasons: ['joint_friendlier'] });
+      return fx;
+    };
+    const harsher = (fx, ...ids) => {
+      for (const id of ids) entryOf(fx, id).joints.knee = 1;
+      return fx;
+    };
+
+    test('with both of bench\'s swaps harsher the line names none: SWAP_NONE, an info finding only', () => {
+      const plain = run(notesFixture());
+      assertPasses(plain);
+      assert.equal(noneFits(plain), undefined);
+      const none = run(harsher(notesFixture(), 'bench_press_dumbbell', 'chest_press_machine'));
+      assertPasses(none);
+      assert.equal(noneFits(none)?.severity, 'info');
+    });
+
+    test('a harsher joint-friendlier swap is left off option 2: the next no-harsher swap takes the place', () => {
+      assertPasses(run(withLongSwap(notesFixture())));
+      assertBlock(run(harsher(withLongSwap(notesFixture()), 'chest_press_machine')), 'NOTE_OVER_BUDGET', BENCH);
+      // With the floor press harsher too, the line names one option and fits.
+      const one = run(harsher(withLongSwap(notesFixture()), 'chest_press_machine', 'long_title_press'));
+      assertPasses(one);
+      assert.equal(noneFits(one), undefined);
+    });
+
+    test('a harsher same-equipment swap is left off option 1: the first no-harsher swap takes it', () => {
+      // Option 1 becomes the chest press machine, so option 2 is the next no-harsher joint-friendlier swap.
+      assertBlock(run(harsher(withLongSwap(notesFixture()), 'bench_press_dumbbell')), 'NOTE_OVER_BUDGET', BENCH);
+    });
+
+    test('a target that trains another muscle, or a control drill (hardSets false), is never named', () => {
+      const only = (swap) => {
+        const fx = notesFixture();
+        entryOf(fx, 'bench_press').swaps = [swap];
+        return fx;
+      };
+      const incline = run(only({ entryId: 'incline_press', reasons: ['same_stimulus_other_equipment'] }));
+      assertPasses(incline);
+      assert.equal(noneFits(incline), undefined);
+      // The pulldown loads no region above bench's, but trains the lats.
+      assert.equal(noneFits(run(only({ entryId: 'lat_pulldown', reasons: ['joint_friendlier'] })))?.severity, 'info');
+      const drill = only({ entryId: 'chest_press_machine', reasons: ['joint_friendlier'] });
+      entryOf(drill, 'chest_press_machine').hardSets = false;
+      assert.equal(noneFits(run(drill))?.severity, 'info');
+    });
+
+    test('the slot\'s alternatives fill a place only when no harsher', () => {
+      const alternative = () => {
+        const fx = harsher(notesFixture(), 'bench_press_dumbbell', 'chest_press_machine');
+        slotOf(fx, 'A0').alternatives = ['incline_press'];
+        return fx;
+      };
+      const named = run(alternative());
+      assertPasses(named);
+      assert.equal(noneFits(named), undefined);
+      assert.equal(noneFits(run(harsher(alternative(), 'incline_press')))?.severity, 'info');
+    });
+
+    test('a transient slot, which has no joint profile, keeps 8.11\'s list whatever its candidates\' joints', () => {
+      const fx = pulloverFixture();
+      addEntry(fx, 'straight_arm_pulldown');
+      entryOf(fx, 'straight_arm_pulldown').joints = { ...ZERO_JOINTS, shoulder: 3, elbow: 3, lower_back: 3 };
+      const r = run(fx);
+      assertPasses(r);
+      assert.equal(findingOf(r, 'SWAP_NONE', { session: 'A', slot: 'A4' }), undefined);
+    });
+
+    // The stored SWAP names Bench Press (Dumbbell) / Chest Press (Machine); carried over it fits, rendered again with the
+    // floor press as option 2 it cannot.
+    test('a carried-over SWAP naming a swap a database release made harsher is rendered again', () => {
+      assertPasses(run(withLongSwap(carriedFixture({ longSetup: false }))));
+      assertBlock(run(harsher(withLongSwap(carriedFixture({ longSetup: false })), 'chest_press_machine')), 'NOTE_OVER_BUDGET', BENCH);
+    });
+
+    test('so is one whose entry a release rated lower than a swap it names (bench at wrist 0, the dumbbell press at 1)', () => {
+      const fx = withLongSwap(carriedFixture({ longSetup: false }));
+      entryOf(fx, 'bench_press').joints.wrist = 0;
+      assertBlock(run(fx), 'NOTE_OVER_BUDGET', BENCH);
     });
   });
 
@@ -2503,6 +2673,91 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
       entryOf(fx, 'chest_press_machine').joints.elbow = 3;
       fx.profile.injuries.push(injury('elbow'));
       assertHeldBack(run(fx), ['SWAP']);
+    });
+
+    // 10.6 and 8.1 change 122: a database release now rates the chest press machine at knee 1, which bench (knee 0) does
+    // not load, so the stored SWAP names a harsher exercise; no injury is reported and the machine stays in the pool.
+    test('a stored SWAP naming a swap that a release made harsher than the entry: labels SWAP', () => {
+      const fx = capped();
+      entryOf(fx, 'chest_press_machine').joints.knee = 1;
+      assertHeldBack(run(fx), ['SWAP']);
+    });
+
+    // 8.1 change 133: the suitcase hold (a carry by duration, 3 x 30 s at 20 kg, rest 90) at a moderate shoulder report,
+    // which it now loads at 2, carries the reserve on DO as 10.1's reserve phrase; a DO line stored before the report
+    // lacks it, so the skipped refresh would hide the reserve. Its only swap, the shrug, trains another muscle, so the
+    // stored SWAP is the "none fits" line, which names no swap.
+    test('a capped hold whose stored DO lacks the reserve phrase its slot now carries: labels DO', () => {
+      const RESERVE_DO = 'DO: 3 x 30 s. Rest 1 min 30 s. Keep every set short of your limit.';
+      const hold = (storedDo) => {
+        const fx = notesFixture();
+        fx.mode = 'recalc';
+        addEntry(fx, 'suitcase_hold');
+        const e = entryOf(fx, 'suitcase_hold');
+        e.joints.shoulder = 2;
+        e.cautions.push(caution(['hold_shoulder', 'shoulder', 'Keep the shoulder packed.']));
+        fx.profile.injuries.push(injury('shoulder'));
+        const slot = { ...makeSlot('A0', 'suitcase_hold', 90, rotation('forearms')), scheme: 'carry', cautionIds: ['hold_shoulder'], extraRir: 1 };
+        const session = sessionOf(fx, 'A');
+        session.slots = [slot];
+        fx.plan.tracks = { [slot.trackId]: timedTrack('suitcase_hold', ['A0'], { ...HOLD_RX, effort: [2, 3] }) };
+        const lines = {
+          DO: storedDo, HOW: 'HOW: Keep the shoulder packed. Bell at the side, stand tall. Stay level, do not lean.',
+          PROGRESS: 'PROGRESS: all sets done -> add 5 s.', SWAP: 'SWAP: none fits your setup; ask when you run recalculate-plan.',
+          STOP: EXAMPLE_NOTE.STOP,
+        };
+        fx.pushed = {
+          A: {
+            runId: 'run-0001', payloadHash: `sha256:${'1'.repeat(64)}`,
+            baseline: {
+              title: session.title, folderId: 4242, note: { readable: false }, updatedAt: '2026-11-20T10:00:00Z',
+              exercises: [{ templateId: slot.templateId, trackKey: 'A0', supersetId: null, restSeconds: 90, note: Object.values(lines).join('\n'), sets: [] }],
+            },
+            routineNote: 'Push Day 1x v1.', routineNoteLines: ['Push Day 1x v1.'], generatedLines: { A0: lines },
+            generatedInputs: { A0: { cautionIds: ['hold_shoulder'], swapIds: [], databaseVersion: '1.0.0', phrasebookHash: null } },
+            verification: { status: 'verified', fields: [], routineNote: 'not_readable', at: '2026-11-20T10:00:05Z' },
+          },
+        };
+        fx.userOwned = {};
+        fx.written = { A: { A0: { capped: true, hasStop: true, withStop: 9995 } } };
+        return fx;
+      };
+      const kept = run(hold(RESERVE_DO));
+      assertPasses(kept);
+      assert.deepEqual(atCap(kept), []);
+      assertHeldBack(run(hold('DO: 3 x 30 s. Rest 1 min 30 s.')), ['DO']);
+    });
+
+    // 10.1 and 10.6: a transient slot has no joint profile to compare, so the swaps its stored SWAP names need only pass
+    // the pool. The cable pullover (A4) names the straight-arm pulldown, rated here far above anything a database
+    // entry would be compared with.
+    test('a capped transient note whose stored SWAP names a pool-safe swap: no SWAP label, whatever the swap\'s joints', () => {
+      const fx = pulloverFixture();
+      fx.mode = 'recalc';
+      addEntry(fx, 'straight_arm_pulldown');
+      entryOf(fx, 'straight_arm_pulldown').joints = { ...ZERO_JOINTS, shoulder: 3, elbow: 3, lower_back: 3 };
+      const lines = {
+        DO: 'DO: 3 x 10-15, stop 1-2 reps before failure. Rest 2 min.', HOW: 'HOW: Move slowly and under control. Stop if it hurts.',
+        PROGRESS: 'PROGRESS: all sets at 15 -> add 5 kg, restart at 10.', SWAP: 'SWAP: Straight Arm Pulldown (Cable)', STOP: EXAMPLE_NOTE.STOP,
+      };
+      const session = sessionOf(fx, 'A');
+      fx.pushed = {
+        A: {
+          runId: 'run-0001', payloadHash: `sha256:${'1'.repeat(64)}`,
+          baseline: {
+            title: session.title, folderId: 4242, note: { readable: false }, updatedAt: '2026-11-20T10:00:00Z',
+            exercises: session.slots.map((s) => ({ templateId: s.templateId, trackKey: s.key, supersetId: null, restSeconds: s.restSeconds, note: s.key === 'A4' ? Object.values(lines).join('\n') : null, sets: [] })),
+          },
+          routineNote: 'Full Body 2x v1.', routineNoteLines: ['Full Body 2x v1.'], generatedLines: { A4: lines },
+          generatedInputs: { A4: { cautionIds: [], swapIds: ['straight_arm_pulldown'], databaseVersion: '1.0.0', phrasebookHash: null } },
+          verification: { status: 'verified', fields: [], routineNote: 'not_readable', at: '2026-11-20T10:00:05Z' },
+        },
+      };
+      fx.userOwned = {};
+      fx.written = { ...roomyWritten(fx.plan), A: { ...roomyWritten(fx.plan).A, A4: { capped: true, hasStop: false, withStop: 9999 } } };
+      const r = run(fx);
+      assertPasses(r);
+      assert.equal((atCapOf(r, 'A', 'A4')?.params?.labels ?? []).includes('SWAP'), false, `no SWAP label: ${r.findings.map(keyOf).join('; ')}`);
     });
 
     test('a shoulder report at stress 2 changes the caution set and the effort: labels DO and HOW', () => {
@@ -2817,6 +3072,37 @@ describe('C15 loads are round numbers in the user\'s unit (block LOAD_NOT_ROUND)
       const fx = baseFixture();
       fx.profile.units.perEntry = { bench_press: 'lb' };
       assertBlock(run(fx), 'LOAD_NOT_ROUND', { trackId: 'tr-C0000003-1' });
+    });
+  });
+
+  // 8.4 (8.1 change 125): an added load with no answer of its own takes the unit of the answer of the class its kit
+  // holds (4.16 addedLoadKit). A weighted pull-up (a pull-up bar, and a dip belt or a dumbbell) in a commercial gym,
+  // where dumbbells and plates are standard and a dip belt is not until confirmed, holds a dumbbell, so the dumbbell
+  // answer in pounds sets its unit though the account is in kilograms; with a confirmed dip belt it hangs plates, which
+  // have no answer here, and the account's kilograms hold. Its track holds 10 lb or 5 kg, each on its grid with 0 first.
+  describe('the unit of an added load follows its kit (8.4)', () => {
+    const TRACK = `tr-${ENTRY_BY_ID.weighted_pull_up.hevy.templateId}-1`;
+    const weighted = (unit, { belt = false } = {}) => {
+      const fx = notesFixture();
+      addEntry(fx, 'weighted_pull_up');
+      fx.profile.equipment.grids = { dumbbell: { unit: 'lb', values: [5, 10, 15, 20, 25] } };
+      if (belt) fx.profile.equipment.confirmed = ['dip_belt'];
+      const step = unit === 'lb' ? 500 : 250;
+      const grid = { kind: 'list', unit, loads: Array.from({ length: 6 }, (_, i) => step * i) };
+      const slot = makeSlot('A1', 'weighted_pull_up', 120, anchor('pull'));
+      sessionOf(fx, 'A').slots.push(slot);
+      fx.plan.tracks[slot.trackId] = makeTrack('weighted_pull_up', ['A1'], { grid, load: 2 * step, sets: 3, range: [6, 10], target: 8 });
+      return fx;
+    };
+
+    test('held as a dumbbell, the dumbbell answer\'s pounds are its unit: 10 lb passes and 5 kg blocks (not_user_unit)', () => {
+      assertNo(run(weighted('lb')), 'LOAD_NOT_ROUND', { trackId: TRACK });
+      assertBlock(run(weighted('kg')), 'LOAD_NOT_ROUND', { trackId: TRACK }, { userUnit: 'lb' });
+    });
+
+    test('hung from a confirmed dip belt as plates, the account\'s kilograms are its unit', () => {
+      assertNo(run(weighted('kg', { belt: true })), 'LOAD_NOT_ROUND', { trackId: TRACK });
+      assertBlock(run(weighted('lb', { belt: true })), 'LOAD_NOT_ROUND', { trackId: TRACK }, { userUnit: 'kg' });
     });
   });
 });
@@ -3143,6 +3429,64 @@ describe('C17 supersets', () => {
       assertOpen(run(fx), [['SUPERSET_COMPETING', scope], ['SUPERSET_HEAVY', scope]]);
       accept(fx, 'SUPERSET_COMPETING', scope);
       assertOpen(run(fx), [['SUPERSET_HEAVY', scope]]);
+    });
+
+    // Section 9 C17 states the safety conditions per member, and they apply to slots outside the database (8.11) and to
+    // unmanaged slots: the squat, a database-main barbell lift, fails its own condition whatever its partner is, and a
+    // slot outside the database has no fatigue level, so it reads as above superset.maxFatigue (fail closed, §1).
+    const squatWith = (fx, key, source) => {
+      const a = sessionOf(fx, 'A');
+      const other = a.slots.find((s) => s.key === key);
+      a.slots = [a.slots[0], other, ...a.slots.slice(1).filter((s) => s !== other)];
+      return pairUp(fx, 'A0', key, 0, 120, { source });
+    };
+
+    test('the squat paired with a transient slot needs SUPERSET_HEAVY beside SUPERSET_COMPETING; accepting the competition alone does not pass', () => {
+      const fx = squatWith(capOverride(pulloverFixture(), 90), 'A4', 'plan');
+      const scope = { session: 'A', slots: ['A0', 'A4'] };
+      const r = run(fx);
+      assertOpen(r, [['SUPERSET_COMPETING', scope], heavy('A', ['A0', 'A4'])]);
+      assert.deepEqual(findingOf(r, 'SUPERSET_HEAVY', scope).params.reasons, ['main_class', 'unknown_fatigue']);
+      accept(fx, 'SUPERSET_COMPETING', scope);
+      assertOpen(run(fx), [heavy('A', ['A0', 'A4'])]);
+      accept(fx, ...heavy('A', ['A0', 'A4']));
+      assertPasses(run(fx));
+    });
+
+    test('a pair the user formed of the squat and the user\'s unmanaged own exercise needs SUPERSET_HEAVY too', () => {
+      const fx = withOwnExercise(capOverride(baseFixture(), 90), 'A', 'A5');
+      fx.mode = 'recalc';
+      squatWith(fx, 'A5', 'user');
+      const scope = { session: 'A', slots: ['A0', 'A5'] };
+      const r = run(fx);
+      assertOpen(r, [['SUPERSET_COMPETING', scope], heavy('A', ['A0', 'A5'])]);
+      assert.deepEqual(findingOf(r, 'SUPERSET_HEAVY', scope).params.reasons, ['main_class', 'unknown_fatigue']);
+      accept(fx, 'SUPERSET_COMPETING', scope, { choice: 'keep' });
+      assertOpen(run(fx), [heavy('A', ['A0', 'A5'])]);
+    });
+
+    // With superset.maxFatigue high an unknown fatigue raises nothing, so the beginner rule decides alone: an own
+    // exercise with no anatomy override has no movement pattern, so it may be a compound's, and the dumbbell incline
+    // press (a push compound, an accessory) may pair with it only as a push and a pull of stable members.
+    test('a beginner\'s compound paired with an exercise of unknown pattern outside the database needs it (beginner_compounds)', () => {
+      const pair = (level) => {
+        const fx = asLevel(withOwnExercise(baseFixture(), 'B', 'B5'), level);
+        fx.mode = 'recalc';
+        fx.rules = { 'superset.maxFatigue': 'high' };
+        const b = sessionOf(fx, 'B');
+        b.slots = [b.slots[0], b.slots[1], b.slots[2], b.slots[5], b.slots[3], b.slots[4]];
+        return pairUp(fx, 'B2', 'B5', 0, 120, { source: 'user' });
+      };
+      const scope = { session: 'B', slots: ['B2', 'B5'] };
+      // The superset findings alone: the own exercise's sets also count toward a beginner's upper-back band.
+      const supersetOpen = (r) => {
+        checkResult(r);
+        return open(r).filter((f) => f.code.startsWith('SUPERSET_')).map(keyOf).sort();
+      };
+      const beginner = run(pair('beginner'));
+      assert.deepEqual(supersetOpen(beginner), [dkey('SUPERSET_COMPETING', scope), dkey(...heavy('B', ['B2', 'B5']))]);
+      assert.deepEqual(findingOf(beginner, 'SUPERSET_HEAVY', scope).params.reasons, ['beginner_compounds']);
+      assert.deepEqual(supersetOpen(run(pair('intermediate'))), [dkey('SUPERSET_COMPETING', scope)]);
     });
   });
 
@@ -3958,5 +4302,16 @@ describe('purity and failing closed', () => {
     const fx = baseFixture();
     fx.mode = 'deploy';
     failsClosed(() => run(fx));
+  });
+
+  // profile.schema.json requires injuries, and 4.18's phrasesNeeded (8.1 change 132) never reads a missing list as no
+  // reported region; a missing list would skip C2 the same way, so it is refused as INPUT_INVALID.
+  test('a profile without its injuries list fails closed (INPUT_INVALID), in every mode', () => {
+    for (const mode of ['build', 'recalc', 'rollback']) {
+      const fx = withKneeInjury(baseFixture());
+      fx.mode = mode;
+      delete fx.profile.injuries;
+      assert.throws(() => run(fx), (error) => error?.name === 'EngineError' && error.code === 'INPUT_INVALID');
+    }
   });
 });

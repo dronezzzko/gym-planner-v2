@@ -20,7 +20,8 @@ const TOLERANCE = 1e-9;
  * The contribution vector of one exercise [TAX T7]. `w` holds fine-muscle credits (a muscle listed twice keeps the
  * larger credit), `direct` the muscles credited as primary, `bucket` the `delts_unspecified` credit and the
  * `unattributed` share of the set count (1 for the whole set); `side` and `slot` come from the movement pattern and
- * are `none` and null for the Hevy fallback.
+ * are `none` and null for the Hevy fallback. An entry with `hardSets: false` (a control drill, DESIGN.md 6a) credits
+ * no muscle: empty `w` and `direct`, side `none` (DESIGN.md 8.2).
  * @typedef {object} Vector
  * @property {'database' | 'override' | 'hevy_fallback' | 'excluded' | 'unattributed'} source
  * @property {string | null} entryId the database entry the exercise counts as
@@ -87,7 +88,8 @@ const TOLERANCE = 1e-9;
  * resolution is given; without one, the entry its template resolves to in the stored data: an entry's own template, a
  * template the user linked to an entry, an entry's archived-id alias, then a user alias, earlier sources winning),
  * else the user's confirmed override, else nothing for a non-training template, else the Hevy fallback from the
- * catalog's metadata, else unattributed.
+ * catalog's metadata, else unattributed. An entry with `hardSets: false` gives every muscle credit 0 and no balance
+ * side (DESIGN.md 4.9, 8.2); `countWeek` still counts it as an exercise.
  * @param {{entryId?: string | null, templateId: string}} x
  * @param {{db: object, taxonomy: object, links?: object, catalog?: object | null, rules: object,
  *   resolution?: {templateToEntry: Record<string, string>} | null}} ctx
@@ -372,10 +374,11 @@ function vectorOf(x, ix, resolver, credit) {
 function entryVector(entry, ix, credit) {
   const where = `the entry ${entry.id}`;
   const muscles = isObject(entry.muscles) ? entry.muscles : {};
-  return anatomyVector(ix, credit, muscles.primary, muscles.secondary ?? [], entry.movementPattern, where, {
+  const v = anatomyVector(ix, credit, muscles.primary, muscles.secondary ?? [], entry.movementPattern, where, {
     source: 'database',
     entryId: entry.id,
   });
+  return entry.hardSets === false ? { ...v, w: {}, direct: [], side: NO_SIDE } : v;
 }
 
 function overrideVector(override, templateId, ix, credit) {

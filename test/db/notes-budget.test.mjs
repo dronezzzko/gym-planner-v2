@@ -602,3 +602,67 @@ describe('V8: the top-set DO line is in the worst case of every main weight_reps
     assert.ok(!reportsPending(twin.report, 'V8'), `V8 rendered the twin: ${show(twin.report)}`);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// The injury reserve of a hold or a carry belongs to the worst case (DESIGN.md 6a V8, 10.1, C2; 8.1 change 133). A
+// hold or a carry prescribes no RIR, so at a reported region at stress 2 or more (`effort.injuryExtraRir.atStress`)
+// its DO line carries the reserve phrase. A subject at knee stress 2 and its twin at knee stress 1 carry the same knee
+// caution (a caution shows from stress 1, 10.1 HOW) and differ only by the reserve, so the subject fails at a shorter
+// swap title than the twin; a weight_reps entry, whose DO line states its RIR, gets no phrase and fails where its twin
+// does. The search is the one above.
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('V8: the reserve phrase of a hold or a carry at stress 2 or more is in the worst case (8.1 change 133)', () => {
+  const KNEE_CAUTION = entryOf(BASE, 'squat_barbell').cautions.find((c) => c.region === 'knee');
+
+  function reserveSubject(kind, kneeStress) {
+    const e = clone(entryOf(BASE, 'goblet_squat'));
+    Object.assign(e, { id: `reserve_${kind}`, name: `Reserve ${kind}` });
+    e.hevy = { ...e.hevy, templateId: `TOYRES${kind.toUpperCase()}`, title: `Reserve ${kind}` };
+    e.joints = { ...e.joints, knee: kneeStress };
+    e.cautions = [clone(KNEE_CAUTION)];
+    e.swaps = SWAP_TARGETS.map((entryId) => ({ entryId, reasons: ['joint_friendlier'] }));
+    if (kind === 'carry') {
+      e.hevy.type = 'short_distance_weight';
+      e.movementPattern = 'carry';
+      e.liftFamily = null;
+      e.distanceCapM = 40;
+      e.coaching.progression = 'carry';
+    } else if (kind === 'hold') {
+      e.hevy.type = 'duration';
+      e.durationKind = 'hold';
+      e.durationCapSec = 60;
+      e.bodyweightFraction = null;
+      e.coaching.progression = 'duration';
+      e.smallestStep = { kg: null, lb: null, basis: 'no load: a wall sit progresses by time' };
+    }
+    return e;
+  }
+
+  test('the subjects are valid entries (V1, V3)', async () => {
+    for (const kind of ['carry', 'hold', 'reps']) {
+      for (const stress of [1, 2]) {
+        const entry = reserveSubject(kind, stress);
+        const result = await run({ written: writeDb({ entries: [entry, ...swapTargets(LONGEST_BUILTIN_TITLE)] }), checks: ['V1', 'V3'] });
+        expectNoError(result, ['V1', 'V3'], entry.id);
+      }
+    }
+  });
+
+  for (const kind of ['carry', 'hold']) {
+    test(`a ${kind} at knee stress 2 fails at a shorter swap title than its twin at stress 1`, async () => {
+      const stressed = reserveSubject(kind, 2);
+      if (await renderPending(stressed)) return;
+      const length = await failingTitleLength(stressed);
+      const twin = reserveSubject(kind, 1);
+      expectNoError(await v8With(twin, length), ['V8'], twin.id);
+      assert.ok((await failingTitleLength(twin)) > length, `the twin without the reserve fits a longer title than ${length}`);
+    });
+  }
+
+  test('a weight_reps entry at knee stress 2 gets no reserve phrase: it fails at exactly the title its twin at stress 1 does', async () => {
+    const stressed = reserveSubject('reps', 2);
+    if (await renderPending(stressed)) return;
+    assert.equal(await failingTitleLength(stressed), await failingTitleLength(reserveSubject('reps', 1)));
+  });
+});

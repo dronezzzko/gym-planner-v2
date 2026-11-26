@@ -17,7 +17,8 @@
 // Design readings now settled in the text: slots share a track only when they prescribe one template the same way,
 // the whole base prescription included (DESIGN.md 4.11, 6c, 8.16 step 1); 8.16 step 2's empty load is a loaded
 // type's, so a reps_only track (load none) is PROGRESSING at [lo, cap] (PRO 2.10, 2.2); 10.1's SWAP rule names the
-// first available joint_friendlier swap other than the first, else the next available swap.
+// first available joint_friendlier swap other than the first, else the next available swap, and every option it
+// names is no harsher than the entry (6a "Swap reasons", 8.1 change 122).
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -394,17 +395,30 @@ const lineOf = (note, label) => linesOf(note).find((l) => l.startsWith(`${label}
 const labelsOf = (note) => linesOf(note).map((l) => l.slice(0, l.indexOf(':')));
 
 /**
- * 10.1's SWAP line for one baseline exercise: the entry's first available swap with reason
- * same_stimulus_other_equipment, else its first available swap; then its first available joint_friendlier swap other
- * than the first, else its next available swap (read as the first available swap in database order other than the
- * first: the fixture lists every same_stimulus_other_equipment swap first, so "next after the first" reads the same);
- * the slot's alternatives fill in when fewer than two of its swaps are available. "Available" = passing the pool's
- * catalog, equipment, must-exclude, ban, injury and health tests for the profile and not already in the session.
+ * DESIGN.md 6a "Swap reasons": `t` is no harsher than `e` when one of its primary muscles is one of e's (and its sets
+ * are hard sets whenever e's are) and no joint region of t is above e's.
+ */
+function noHarsher(t, e) {
+  const shares = t.muscles.primary.some((m) => e.muscles.primary.includes(m)) && (e.hardSets === false || t.hardSets !== false);
+  return shares && Object.keys({ ...t.joints, ...e.joints }).every((r) => (t.joints[r] ?? 0) <= (e.joints[r] ?? 0));
+}
+
+/**
+ * 10.1's SWAP line for one baseline exercise (8.1 change 122): among the swaps that are available and no harsher than
+ * the entry, its first with reason same_stimulus_other_equipment, else its first; then its first joint_friendlier one
+ * other than the first, else its next one (read as the first such swap in database order other than the first: the
+ * fixture lists every same_stimulus_other_equipment swap first, so "next after the first" reads the same); the slot's
+ * alternatives that are available and no harsher fill in when fewer than two are named. "Available" = passing the
+ * pool's catalog, equipment, must-exclude, ban, injury and health tests for the profile and not already in the
+ * session. `harsher` counts the available swaps left off for being harsher.
  */
 function expectedSwap(out, session, x) {
   const inSession = new Set(session.exercises.map((y) => y.entryId));
-  const available = (id) => !inSession.has(id) && poolReasons(entryOf(id, out.db), out.profile, out.resolution).filter((r) => r !== 'beginner_skill').length === 0;
-  const swaps = entryOf(x.entryId, out.db).swaps.filter((w) => available(w.entryId));
+  const own = entryOf(x.entryId, out.db);
+  const poolSafe = (id) => !inSession.has(id) && poolReasons(entryOf(id, out.db), out.profile, out.resolution).filter((r) => r !== 'beginner_skill').length === 0;
+  const available = (id) => poolSafe(id) && noHarsher(entryOf(id, out.db), own);
+  const harsher = own.swaps.filter((w) => poolSafe(w.entryId) && !available(w.entryId)).length;
+  const swaps = own.swaps.filter((w) => available(w.entryId));
   const first = swaps.find((w) => w.reasons.includes('same_stimulus_other_equipment')) ?? swaps[0];
   const second = swaps.find((w) => w !== first && w.reasons.includes('joint_friendlier')) ?? swaps.find((w) => w !== first);
   const names = [first, second].filter(Boolean).map((w) => w.entryId);
@@ -417,8 +431,8 @@ function expectedSwap(out, session, x) {
     }
   }
   const line = names.length === 0 ? SWAP_NONE : `SWAP: ${names.map((id) => entryOf(id, out.db).hevy.title).join(' / ')}`;
-  const skipped = entryOf(x.entryId, out.db).swaps.some((w) => inSession.has(w.entryId));
-  return { line, names, filled, skipped };
+  const skipped = own.swaps.some((w) => inSession.has(w.entryId));
+  return { line, names, filled, skipped, harsher };
 }
 
 describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
@@ -514,8 +528,8 @@ describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
     assert.deepEqual(medium.draft.loads.find((l) => l.slot === press).instruction, instruction, 'draft.loads carries the instruction');
   });
 
-  test('SWAP: two available swaps by 10.1\'s rule, a swap already in the session skipped, the alternatives filling in, one name or none', () => {
-    const seen = { skipped: 0, filled: 0, one: 0, none: 0, checked: 0 };
+  test('SWAP: two available swaps by 10.1\'s rule, a swap already in the session skipped, a harsher one left off, the alternatives filling in, one name or none', () => {
+    const seen = { skipped: 0, harsher: 0, filled: 0, one: 0, none: 0, checked: 0 };
     for (const o of personas) {
       const out = generate(o);
       const draft = assemble(out);
@@ -524,7 +538,9 @@ describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
           const want = expectedSwap(out, s, x);
           seen.checked += 1;
           if (want.skipped) seen.skipped += 1;
+          if (want.harsher > 0) seen.harsher += 1;
           if (want.filled.length > 0) seen.filled += 1;
+          for (const id of want.names) assert.ok(noHarsher(entryOf(id, out.db), entryOf(x.entryId, out.db)), `${s.key} ${x.key}: ${id} is no harsher than ${x.entryId}`);
           if (want.names.length === 1) seen.one += 1;
           if (want.names.length === 0) {
             seen.none += 1;
@@ -691,6 +707,83 @@ describe('the exercise\'s unit (DESIGN.md 8.4, STR J2): the equipment answer\'s 
   });
 });
 
+describe('the added-load grid follows what the entry can carry from the closed inventory (DESIGN.md 4.7 gridFor, 4.11, 4.16 addedLoadKit, 8.4, 8.1 change 125)', () => {
+  // A toy weighted crunch like the database's: bodyweight_weighted, requires [["floor"], ["weight_plates",
+  // "dumbbells"]], must-included in persona 1's plan. 4.7: with no added_load answer, plates give the default step grid,
+  // a held dumbbell the dumbbell grid with 0 first, and an added_load answer wins over every kit; 8.4: such a dumbbell
+  // exercise takes the dumbbell answer's unit. `grids.added_load` is never read.
+  const crunch = toyEntry('push_up', { id: 'toy_weighted_crunch', templateId: 'F00000C1', title: 'Toy Weighted Crunch', type: 'bodyweight_weighted' }, (e) => {
+    e.equipment = { class: 'bodyweight', requires: [['floor'], ['weight_plates', 'dumbbells']], loadClass: null };
+  });
+  const db = makeDb([...FIXTURE_ENTRIES, crunch]);
+  const DUMBBELLS_ONLY = { location: 'home_gym', items: ['dumbbells', 'flat_bench'] };
+  const draftFor = (o, { grids = GRIDS_KG, raw = null } = {}) => {
+    const profile = makeProfile({ ...P1, mustInclude: [crunch.id], ...o, raw: raw ?? undefined });
+    const out = generate({ profile }, { db });
+    const draft = assemble(out, {}, { grids });
+    return trackFor(draft, crunch.id);
+  };
+
+  test('in the commercial gym (plates standard) the kit is plates: the default added-load step grid, 1.25 kg', () => {
+    const track = draftFor({});
+    assert.equal(track.unit, 'kg');
+    assert.deepEqual(track.grid, gridFor('added_load', 'kg', null, RULES, 'plates'));
+    assert.deepEqual([track.grid.kind, track.grid.base, track.grid.step], ['linear', 0, 125]);
+  });
+
+  test('with dumbbells and no plates on a pound account the kit is a held dumbbell: the dumbbell list in lb with 0 first, never a 2.5 lb step', () => {
+    const track = draftFor({ equipment: DUMBBELLS_ONLY, unit: 'lb' }, { grids: gridsIn('lb') });
+    assert.equal(track.unit, 'lb');
+    assert.deepEqual(track.grid, gridFor('added_load', 'lb', null, RULES, 'dumbbells'));
+    assert.equal(track.grid.kind, 'list');
+    assert.deepEqual(track.grid.loads.slice(0, 3), [0, 500, 1000]);
+    assert.ok(track.grid.loads.every((c) => c % 500 === 0), 'every added load is a 5 lb dumbbell step');
+  });
+
+  test('a dumbbell answer in kg sets the held dumbbell\'s unit on a pound account (8.4), and its list is the grid with 0 first', () => {
+    const answer = { unit: 'kg', values: [4, 8, 12] };
+    const track = draftFor({ equipment: DUMBBELLS_ONLY, unit: 'lb' }, { raw: (p) => { p.equipment.grids = { dumbbell: answer }; } });
+    assert.equal(track.unit, 'kg');
+    assert.deepEqual(track.grid, gridFor('added_load', 'kg', { dumbbell: answer }, RULES, 'dumbbells'));
+    assert.deepEqual(track.grid.loads, [0, 400, 800, 1200]);
+  });
+
+  test('an added_load answer wins over every kit, and the caller\'s grids.added_load is not read', () => {
+    const answer = { unit: 'kg', min: 0, step: 2.5 };
+    const bogus = { ...GRIDS_KG, added_load: { kind: 'linear', unit: 'kg', base: 0, step: 1, max: null } };
+    const track = draftFor({ equipment: DUMBBELLS_ONLY }, { grids: bogus, raw: (p) => { p.equipment.grids = { added_load: answer }; } });
+    assert.deepEqual(track.grid, gridFor('added_load', 'kg', { added_load: answer }, RULES));
+    assert.deepEqual([track.grid.kind, track.grid.step], ['linear', 250]);
+    const plates = draftFor({}, { grids: bogus });
+    assert.deepEqual([plates.grid.kind, plates.grid.step], ['linear', 125], 'plates: the default step, not the caller\'s');
+  });
+});
+
+describe('a nominal entry with a carried value assembles (Stage 4d arms NEW-1; DESIGN.md 4.6 NoteInstruction, [STR K3])', () => {
+  // A toy band hammer curl like the database's (loadModel nominal, no load step, Hevy weight_reps, bands only),
+  // must-included in a home gym with bands. Logged within 21 days, the strength module carries its band value forward
+  // with a calibrate instruction whose step is null (no load step): the plan build must render it, never throw.
+  const band = toyEntry('hammer_curl', { id: 'toy_band_curl', templateId: 'F00000D1', title: 'Toy Hammer Curl (Band)' }, (e) => {
+    e.loadModel = 'nominal';
+    e.smallestStep = { kg: null, lb: null, basis: 'No load step: add reps, then a stronger band.' };
+    e.equipment = { class: 'band', requires: [['resistance_bands']], loadClass: null };
+  });
+
+  test('a calibrate instruction without a step renders a calibration line that names no load step, and assembly does not throw', () => {
+    const equipment = { location: 'home_gym', items: ['resistance_bands', 'dumbbells', 'flat_bench'] };
+    const out = generate({ ...P1, mustInclude: [band.id], equipment }, { db: makeDb([...FIXTURE_ENTRIES, band]) });
+    const instruction = { kind: 'calibrate', upIfRepsAbove: 15, downIfRepsBelow: 12, rir: 2, step: null, unit: 'kg' };
+    let draft;
+    assert.doesNotThrow(() => {
+      draft = assemble(out, { [band.id]: { value: 10, unit: 'kg', confidence: 'medium', instruction } });
+    });
+    const slot = slotsOf(draft).find((x) => x.entryId === band.id);
+    const progress = lineOf(noteOf(draft, slot.session, slot.key), 'PROGRESS');
+    assert.ok(progress.startsWith('PROGRESS: week 1'), progress);
+    assert.ok(!/\d+(\.\d+)? ?(kg|lb)/.test(progress), `${progress}: a band has no load step`);
+  });
+});
+
 describe('the DraftPlan (DESIGN.md 4.11 assembleDraft, 8.16)', () => {
   const LOAD_KEYS = ['slot', 'trackId', 'load', 'unit', 'state', 'status', 'confidence', 'instruction', 'flags'];
 
@@ -751,47 +844,43 @@ describe('the DraftPlan (DESIGN.md 4.11 assembleDraft, 8.16)', () => {
   /** A load for every loaded exercise of persona 1, in kg on its default grid (barbell 20 + 2.5 k, machine 5 + 5 k, the dumbbell list). */
   const P1_LOADS_KG = { rdl_bb: 60, hack_squat: 80, cs_row_db: 20, chest_press_m: 50, face_pull: 25, cable_crunch: 30, rdl_db: 20, leg_press: 100, calf_machine: 50, ohp_db: 15, lat_pulldown: 45, calf_db: 20, lat_raise_cable: 5 };
 
-  test('the week-one instructions decide the verdict: at a 210-character budget the dumbbell row\'s calibration notes do not fit, so the draft fails C14 unstamped, as validatePlan finds on {prescription, draft: {loads}} and not on the bare prescription (S4-10 review R05, RR03)', () => {
+  test('the week-one instructions decide the verdict: at a 220-character budget the dumbbell shoulder press\'s calibration note does not fit, so the draft fails C14 unstamped, as validatePlan finds on {prescription, draft: {loads}} and not on the bare prescription (S4-10 review R05, RR03)', () => {
     // Persona 1 with both arm floors accepted, every loaded exercise at high confidence without an instruction, except
-    // the chest-supported dumbbell row (A2 and C4, one track): 20 kg at medium confidence with [STR K3]'s calibrate
-    // instruction (its range 8-12, RIR target 3, the dumbbell list's 2.5 kg step at 20 kg). top(20) = max(12,
-    // ceil((22.5 x 40 - 20 x 32) / 20)) = 13. A2 at level 3 (10.2; no caution and two cues, so level 2's short forms):
-    // lines of 39, 39, 89 and 48 characters and 3 line breaks, 218 > 210, NOTE_OVER_BUDGET; C4, the pair's second
-    // member, rests 60 s ("Rest 1 min.", 2 more): 220. Without the instruction (a bare prescription, 4.12) PROGRESS is
-    // the double line "PROGRESS: all sets at 13 -> add 2.5 kg per dumbbell, restart at 8." (66): A2 fits at level 0
-    // (DO with "stop 2-3 reps before failure", 53): 53 + 39 + 66 + 48 + 3 = 209; C4 at level 2: 197.
-    const budget = 210;
+    // the seated dumbbell shoulder press (B3, its own track): 15 kg at medium confidence with [STR K3]'s calibrate
+    // instruction (its base range 8-12, RIR target 3, the dumbbell list's 2.5 kg step at 15 kg); top(15) = 15. Its SWAP
+    // line names no option (10.1, 8.1 change 122: its one swap, the lateral raise, trains another muscle, and its
+    // alternatives are the harsher barbell press and two chest presses), so it reads the 62-character "none fits"
+    // line. B3 at level 3 (10.2; no caution and two cues, so level 2's short forms): lines of 41, 39, 89 and 62
+    // characters and 3 line breaks, 234 > 220, NOTE_OVER_BUDGET. Without the instruction (a bare prescription, 4.12)
+    // PROGRESS is the double line "PROGRESS: all sets at 15 -> add 2.5 kg per dumbbell, restart at 8." (66): at level 3
+    // 41 + 39 + 66 + 62 + 3 = 211, within 220. Every other note fits 220.
+    const budget = 220;
     const out = generate(P1_OK, { rules: rulesWith({ 'notes.exerciseBudgetChars': budget }) });
     assert.equal(out.plan.status, 'ok');
     const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 3, step: 2.5, unit: 'kg' };
-    const draft = assemble(out, { ...P1_LOADS_KG, cs_row_db: { value: 20, unit: 'kg', confidence: 'medium', instruction } });
-    const rows = slotsOf(draft).filter((x) => x.entryId === 'cs_row_db');
-    assert.deepEqual(rows.map((x) => `${x.session} ${x.key}`), ['A A2', 'C C4']);
-    assert.equal(rows[0].trackId, rows[1].trackId, 'one track: one template, scheme and base prescription');
-    for (const x of rows) assert.deepEqual(draft.draft.loads.find((l) => l.slot === x.key).instruction, instruction, `${x.key}: draft.loads carries the instruction`);
+    const draft = assemble(out, { ...P1_LOADS_KG, ohp_db: { value: 15, unit: 'kg', confidence: 'medium', instruction } });
+    const presses = slotsOf(draft).filter((x) => x.entryId === 'ohp_db');
+    assert.deepEqual(presses.map((x) => `${x.session} ${x.key}`), ['B B3']);
+    assert.deepEqual(draft.draft.loads.find((l) => l.slot === 'B3').instruction, instruction, 'draft.loads carries the instruction');
 
-    const a2 = noteOf(draft, 'A', 'A2');
-    assert.equal(a2.text, [
-      'DO: 3 x 8-13, 2-3 reps short. Rest 0 s.',
+    const b3 = noteOf(draft, 'B', 'B3');
+    assert.equal(b3.text, [
+      'DO: 4 x 8-15, 2-3 reps short. Rest 1 min.',
       'HOW: Synthetic setup. Cue one. Cue two.',
       'PROGRESS: week 1: set 1 over 12 -> +2.5 kg per dumbbell; under 8 -> -2.5 kg per dumbbell.',
-      'SWAP: Seated Cable Row - Bar Grip / Dumbbell Row',
+      SWAP_NONE,
     ].join('\n'));
-    assert.deepEqual([a2.length, a2.level, a2.overBudget], [218, 3, true]);
-    const c4 = noteOf(draft, 'C', 'C4');
-    assert.equal(lineOf(c4, 'DO'), 'DO: 3 x 8-13, 2-3 reps short. Rest 1 min.');
-    assert.equal(lineOf(c4, 'PROGRESS'), lineOf(a2, 'PROGRESS'));
-    assert.deepEqual([c4.length, c4.level, c4.overBudget], [220, 3, true]);
-    for (const x of slotsOf(draft).filter((y) => y.entryId !== 'cs_row_db')) {
+    assert.deepEqual([b3.length, b3.level, b3.overBudget], [234, 3, true]);
+    for (const x of slotsOf(draft).filter((y) => y.entryId !== 'ohp_db')) {
       const note = noteOf(draft, x.session, x.key);
       assert.ok(note.overBudget === false && note.length <= budget, `${x.session} ${x.key} ${x.entryId}: ${note.length} characters`);
     }
 
     const key = (f) => `${f.code}|${canonical(scopeOf(f))}`;
     const blocks = draft.draft.findings.filter((f) => f.severity === 'block').map(key).sort();
-    assert.deepEqual(blocks, [{ session: 'A', slot: 'A2' }, { session: 'C', slot: 'C4' }].map((scope) => key({ code: 'NOTE_OVER_BUDGET', scope })));
+    assert.deepEqual(blocks, [key({ code: 'NOTE_OVER_BUDGET', scope: { session: 'B', slot: 'B3' } })]);
     assert.equal(draft.draft.validation.passed, false);
-    assert.equal(draft.draft.validation.blocking.length, 2);
+    assert.equal(draft.draft.validation.blocking.length, 1);
     assert.equal(draft.validation, null, 'no stamp without a pass');
     assert.deepEqual(deepValues(draft, 'planSha256'), [], 'no stamp anywhere in the draft');
 

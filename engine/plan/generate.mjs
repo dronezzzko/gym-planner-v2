@@ -3,7 +3,7 @@ import { canonicalJson, contentHash } from '../util/canonical.mjs';
 import { indexTaxonomy, normType, repClassOf } from '../db/load.mjs';
 import { budgetSec, sessionSec, workSec } from './time.mjs';
 import { countWeek, fullBodyCheck } from './volume.mjs';
-import { analysePool, compareKeys, deriveProfileFlags, groupHolds, isMedical, plannedMuscleIds, slotTemplateId, stressAt } from './select.mjs';
+import { analysePool, compareKeys, creditedPrimaries, creditedSecondaries, deriveProfileFlags, groupHolds, hardSetsOf, isMedical, plannedMuscleIds, slotTemplateId, stressAt } from './select.mjs';
 import { allows, buildStructure, chooseSplit, finding, prescribeSlot } from './structure.mjs';
 import { allocate, countCaps, stateHalf } from './allocate.mjs';
 import { competing, heavyPair, layoutSession, rampSets, rampsInOrder, sharedJointStress, snapOn, timeParams, timedOf } from './layout.mjs';
@@ -806,7 +806,7 @@ function metricsOf(G, sessions) {
     for (const s of sessions) {
       for (const x of s.exercises) {
         const e = G.db.entries.get(x.entryId);
-        if (!listOf(e?.muscles?.primary).includes(m) && listOf(e?.muscles?.secondary).includes(m)) indirect += workingCount(x);
+        if (!creditedPrimaries(e).includes(m) && creditedSecondaries(e).includes(m)) indirect += workingCount(x);
       }
     }
     const band = G.bands.get(m);
@@ -867,7 +867,7 @@ function deriveFindings(G, c) {
     for (const m of G.checked) {
       const trained = c.weekly.muscles[m].trainedIn.length;
       if (trained >= minSessions) continue;
-      const may = G.sessionsInfo.filter((s) => (s.allowed === null || s.allowed.has(m)) && G.pool.pool.some((e) => listOf(e.muscles?.primary).includes(m) && allows(s, e))).length;
+      const may = G.sessionsInfo.filter((s) => (s.allowed === null || s.allowed.has(m)) && G.pool.pool.some((e) => creditedPrimaries(e).includes(m) && allows(s, e))).length;
       out.push(finding('FREQUENCY_ONCE', may < minSessions ? 'tradeoff' : 'decision', { muscle: m }, { sessions: trained, maySessions: may }));
     }
   }
@@ -932,7 +932,7 @@ function evaluateStructure(G, c) {
     }
   });
   for (const m of G.checked) {
-    const scheduled = G.sessionsInfo.some((s) => (s.allowed === null || s.allowed.has(m)) && G.pool.pool.some((e) => listOf(e.muscles?.primary).includes(m) && allows(s, e) && G.preferenceFor(m).some((g) => groupHolds(g, e.movementPattern, G.ix))));
+    const scheduled = G.sessionsInfo.some((s) => (s.allowed === null || s.allowed.has(m)) && G.pool.pool.some((e) => hardSetsOf(e) && listOf(e.muscles?.primary).includes(m) && allows(s, e) && G.preferenceFor(m).some((g) => groupHolds(g, e.movementPattern, G.ix))));
     if (!scheduled && c.weekly.muscles[m].trainedIn.length === 0) out.push(finding('MUSCLE_NOT_SCHEDULED', 'decision', { muscle: m }, {}));
   }
   const smallest = Number.isInteger(plan?.exerciseCount?.smallestCount) ? plan.exerciseCount.smallestCount : null;

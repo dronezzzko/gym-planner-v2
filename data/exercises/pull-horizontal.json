@@ -253,6 +253,12 @@
           "Squeeze shoulder blades",
           "Slow return"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Independent slice reviewer B1 (build agent), with independent re-reviewers for each fix round",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B1 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding."
       }
     },
     {
@@ -307,7 +313,7 @@
         "loadClass": null
       },
       "implements": 1,
-      "bodyweightFraction": 0.3,
+      "bodyweightFraction": 0.099,
       "loadModel": "nominal",
       "durationKind": null,
       "setup": "low",
@@ -335,15 +341,20 @@
       "tiers": {
         "hypertrophy": {
           "tier": "lower",
-          "rationale": "Band work builds muscle compared with none, but tension is lowest where the rear delts are stretched and steps are coarse.",
+          "rationale": "A home rear-delt fly: bands are shown to grow muscle only against no exercise; in a raise trial the load profile alone made no difference.",
           "confidence": "low",
           "sources": [
             "SRC-currier-2026#20",
-            "SRC-pedrosa-2026#1"
+            "SRC-pedrosa-2026#4"
           ],
           "attributions": [],
           "basis": "general_practice",
-          "dissent": null
+          "dissent": {
+            "text": "Load-profile reasoning says band tension is lowest where the rear delts are stretched, which would cost growth against the dumbbell, cable and machine flies.",
+            "sources": [
+              "SRC-pedrosa-2026#1"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -475,9 +486,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B1 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. bodyweightFraction 0.3 is the schema minimum, not a body-weight share: the band supplies the resistance, body weight does not resist the pull-apart itself, and the only body weight the arms hold up is their own, about 9.8 to 9.9 % for both arms (SRC-clauser-1969#1: whole arm 4.9 % each; SRC-giraud-2026#1, de Leva male values: 2.71 + 1.62 + 0.61 = 4.94 % each), below the schema floor of 0.3. Hevy types this built-in reps_only, which requires a fraction (V3), and without one the engine answers no_load_model, which would also block estimates from the user's own pull-apart history. The value is not inert: the user's own history gives a rep capacity without it, and loadModel nominal keeps the entry from serving as a load source, but with no own history the engine converts a confirmed custom-template override of the same pattern whose load class is none (a weight-typed band template, for example) into a rep capacity through 0.3 x body weight, which has no physical meaning for a band. Open for the lead and the strength-design and engine owners: allow a null fraction for band reps_only entries and require it only when a load source is converted, or skip that conversion for nominal entries."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B1 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. bodyweightFraction 0.099 is the share of body mass the arms hold up, their own: the band supplies the resistance, and body weight does not resist the pull-apart itself. De Leva 1996, male: 2 x (2.71 + 1.62 + 0.61) % = 9.88 % (SRC-giraud-2026#1, SRC-karatsidis-2016#1), stored as 0.099. Cross-checks: Clauser et al. 1969, whole arm 4.9 % each, 9.8 % for both (SRC-clauser-1969#1); de Leva 1996, female: 2 x (2.55 + 1.38 + 0.56) % = 8.98 % (SRC-giraud-2026#1). Hevy types this built-in reps_only, which requires a fraction (V3), and without one the engine answers no_load_model, which would also block estimates from the user's own pull-apart history. The value is not inert: the user's own history gives a rep capacity without it, and loadModel nominal keeps the entry from serving as a load source, but with no own history the engine converts a confirmed custom-template override of the same pattern whose load class is none (a weight-typed band template, for example) into a rep capacity through f x body weight, which has no physical meaning for a band. Open for the lead and the strength-design and engine owners: allow a null fraction for band reps_only entries and require it only when a load source is converted, or skip that conversion for nominal entries. Stage 4d (2026-11-26, slice owner; made after the reviews above and not covered by them): bodyweightFraction is 0.099, the derived share above, instead of 0.3, the old schema floor, now that the floor is 0.05 (DESIGN.md 6a, 8.1 change 120; WDB-14). No proxy names this entry, and none may, since it is nominal (STR 2.9). Also Stage 4d, with the rear-delt flies' re-rating (tier rule, 8.1 change 119; R-push-vertical-2 and its re-check): the hypertrophy tier stays lower, one tier under the flies, on SRC-currier-2026#20 (bands are shown to grow muscle only against no exercise), the reading push-vertical's band_lateral_raise takes. The rationale drops the band's low tension at the stretch, now the dissent (SRC-pedrosa-2026#1), since a lateral-raise trial found the load profile alone did not change delt growth (SRC-pedrosa-2026#4, citing SRC-larsen-2025#1), and drops the coarse load step, a practicality the rule never uses as a ground."
       }
     },
     {
@@ -567,19 +578,21 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "middle",
-          "rationale": "Heavy rowing for the upper back and lats in small steps, but the lower back can end a bent-over set before the back muscles do.",
+          "tier": "upper",
+          "rationale": "Heavy row loading the upper back stretched as the bar hangs at the bottom; the bent-over stance is not shown to change growth.",
           "confidence": "low",
           "sources": [
-            "SRC-haugen-2023#3",
-            "SRC-schoenfeld-2021-iusca#4"
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-pedrosa-2026#1",
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
           "dissent": {
-            "text": "A meta-analysis found free-weight and machine training grew muscle about equally, so the bent-over stance may matter less than this rating assumes.",
+            "text": "Meta-analysis authors speculate, untested, that the lower back can end a bent-over set before the back muscles; lats and traps are untested for long-length effects.",
             "sources": [
-              "SRC-haugen-2023#5"
+              "SRC-haugen-2023#3",
+              "SRC-pedrosa-2026#5"
             ]
           }
         },
@@ -777,9 +790,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B1 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related one_arm_dumbbell_row proxy at ratio 2.0 (per side) is removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no dumbbell row), so its ratio had no source. With only one-arm dumbbell row history this entry gets find-your-working-weight, unless the user reports a lift."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B1 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. No proxies (closing round 1, 2026-11-25, D-028): the related one_arm_dumbbell_row proxy at ratio 2.0 (per side) is removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no dumbbell row), so its ratio had no source. With only one-arm dumbbell row history this entry gets find-your-working-weight, unless the user reports a lift. Stage 4d (2026-11-26, slice owner; made after the reviews above and not covered by them): Hypertrophy tier re-checked under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119; R-push-vertical-2): the tier was middle because the lower back can end a bent-over set before the back muscles (SRC-haugen-2023#3, the authors' untested speculation), a modality ground the rule excludes. On the stimulus it rates with the other loaded rows: the hanging bar loads the upper back at length, pulling the shoulder blades apart (longLength partial, whose note says the lats get little tension there; SRC-pedrosa-2026#1, SRC-schoenfeld-2021-iusca#4), and free-weight and machine training grew muscle alike (SRC-haugen-2023#5), so it is now upper at low confidence; #3 moves to the dissent with SRC-pedrosa-2026#5. The lower back's stress 3, its caution, its moderate skill and its low stability still act in selection and the injury filter, outside the tier. The strength tier is outside the rule and unchanged. Re-check of R-push-vertical-2: the rationale's stretched-loading clause named the lats too, against the entry's own longLength note; it now names the upper back alone. The tier and its sources are unchanged."
       }
     },
     {
@@ -1018,9 +1031,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B1 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related smith_machine_shrug proxy at ratio 1.0 and the related dumbbell_shrug proxy at ratio 2.0 (per dumbbell) are removed, because no registry claim compares shrug variants, so their ratios had no source. Neither pair is a variant (STR 2.9): Smith bars vary in weight and dumbbells are held at the sides, so neither ratio is fixed by definition. With only Smith machine or dumbbell shrug history this entry gets find-your-working-weight, unless the user reports a lift."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B1 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. No proxies (closing round 1, 2026-11-25, D-028): the related smith_machine_shrug proxy at ratio 1.0 and the related dumbbell_shrug proxy at ratio 2.0 (per dumbbell) are removed, because no registry claim compares shrug variants, so their ratios had no source. Neither pair is a variant (STR 2.9): Smith bars vary in weight and dumbbells are held at the sides, so neither ratio is fixed by definition. With only Smith machine or dumbbell shrug history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -1103,11 +1116,13 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Minimal-kit rear-delt isolation, which Nippard says compound work can under-train; the hinge, not the delts, can end the set.",
+          "rationale": "Minimal-kit rear-delt isolation Nippard says compounds can under-train; rated as cable flies, as dumbbell and cable raises grew delts alike.",
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-5levels#1",
-            "SRC-schoenfeld-2021-iusca#4"
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-larsen-2025#1",
+            "SRC-pedrosa-2026#4"
           ],
           "attributions": [
             {
@@ -1117,9 +1132,11 @@
           ],
           "basis": "named_expert",
           "dissent": {
-            "text": "By EMG, compound pulls also activate the rear delts strongly, so isolation work may matter less than practice suggests.",
+            "text": "Load-profile reasoning says hanging dumbbells barely load the stretched rear delts; by EMG, compound pulls work them hard; untested speculation says the hinge can end a set first.",
             "sources": [
-              "SRC-rabello-2024#1"
+              "SRC-pedrosa-2026#1",
+              "SRC-rabello-2024#1",
+              "SRC-haugen-2023#3"
             ]
           }
         },
@@ -1288,9 +1305,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B1 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related chest_supported_reverse_fly proxy at ratio 1.0 (the same dumbbell movement with the chest supported) is removed, because no registry claim compares the two loads, so its ratio had no source. Only the support differs, not the loading tool, so the pair is not a variant (STR 2.9). With only chest-supported reverse fly history this entry gets find-your-working-weight, unless the user reports a lift."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B1 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. No proxies (closing round 1, 2026-11-25, D-028): the related chest_supported_reverse_fly proxy at ratio 1.0 (the same dumbbell movement with the chest supported) is removed, because no registry claim compares the two loads, so its ratio had no source. Only the support differs, not the loading tool, so the pair is not a variant (STR 2.9). With only chest-supported reverse fly history this entry gets find-your-working-weight, unless the user reports a lift. Stage 4d (2026-11-26, slice owner; made after the reviews above and not covered by them): hypertrophy tier re-rated under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119; R-push-vertical-2 and its independent re-check) so that the four rear-delt flies (machine, cable, chest-supported and bent-over dumbbell) are rated alike, at middle with low confidence. The longitudinal evidence closest to them is a level-2 trial in trained lifters in which cable and dumbbell lateral raises grew the side delts equally (SRC-larsen-2025#1; SRC-pedrosa-2026#4), the reading push-vertical takes for its lateral raises and push-horizontal for its flies. So the load-profile argument that a cable or a machine loads the stretched rear delts and hanging dumbbells do not (SRC-pedrosa-2026#1, a narrative review, and each fly's longLength record) is the dissent, not the ground, and a machine rates as its free-weight counterpart (SRC-haugen-2023#5). The level is middle, not upper: no registry trial measures rear-delt growth from any fly, or from isolation against compound pulls; the rear-delt grounds are Nippard's view that compound pulls can under-train them (SRC-nippard-2023-5levels#1, expert opinion) against EMG data that compound pulls work them hard (SRC-rabello-2024#1, support only); and the lateral-raise trial is used only to show that the load profile does not separate the variants, not to set their level. The longLength records are mechanical and unchanged. The tier stays middle, but no longer on the hanging dumbbells' low load at the stretch, which is now the dissent with SRC-rabello-2024#1 and SRC-haugen-2023#3 (the hinge ending the set, untested), the ground the first Stage 4d rewrite removed; SRC-schoenfeld-2021-iusca#4 stays for combining single-joint with multi-joint work."
       }
     },
     {
@@ -1372,13 +1389,14 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "upper",
-          "rationale": "Crossed cables load the rear delts stretched with constant tension; isolation covers what compound pulls can under-train.",
+          "tier": "middle",
+          "rationale": "Rear-delt isolation Nippard says compound pulls can under-train; rated as dumbbell flies, since cable and dumbbell raises grew delts alike.",
           "confidence": "low",
           "sources": [
-            "SRC-schoenfeld-2021-iusca#4",
             "SRC-nippard-2023-5levels#1",
-            "SRC-pedrosa-2026#1"
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-larsen-2025#1",
+            "SRC-pedrosa-2026#4"
           ],
           "attributions": [
             {
@@ -1388,9 +1406,9 @@
           ],
           "basis": "named_expert",
           "dissent": {
-            "text": "A cable that moved peak tension toward the stretch matched dumbbells for lateral-raise growth, so the cable's edge here is unproven.",
+            "text": "Load-profile reasoning says crossed cables load the stretched rear delts, which hanging dumbbells do not, and would rate this fly above the dumbbell flies.",
             "sources": [
-              "SRC-pedrosa-2026#4"
+              "SRC-pedrosa-2026#1"
             ]
           }
         },
@@ -1527,6 +1545,12 @@
           "Fixed elbow bend",
           "Slow return"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Independent slice reviewer B1 (build agent), with independent re-reviewers for each fix round",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B1 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. Stage 4d (2026-11-26, slice owner; made after the reviews above and not covered by them): hypertrophy tier re-rated under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119; R-push-vertical-2 and its independent re-check) so that the four rear-delt flies (machine, cable, chest-supported and bent-over dumbbell) are rated alike, at middle with low confidence. The longitudinal evidence closest to them is a level-2 trial in trained lifters in which cable and dumbbell lateral raises grew the side delts equally (SRC-larsen-2025#1; SRC-pedrosa-2026#4), the reading push-vertical takes for its lateral raises and push-horizontal for its flies. So the load-profile argument that a cable or a machine loads the stretched rear delts and hanging dumbbells do not (SRC-pedrosa-2026#1, a narrative review, and each fly's longLength record) is the dissent, not the ground, and a machine rates as its free-weight counterpart (SRC-haugen-2023#5). The level is middle, not upper: no registry trial measures rear-delt growth from any fly, or from isolation against compound pulls; the rear-delt grounds are Nippard's view that compound pulls can under-train them (SRC-nippard-2023-5levels#1, expert opinion) against EMG data that compound pulls work them hard (SRC-rabello-2024#1, support only); and the lateral-raise trial is used only to show that the load profile does not separate the variants, not to set their level. The longLength records are mechanical and unchanged. The tier moves from upper to middle: it rested on the crossed cables loading the stretch (SRC-pedrosa-2026#1), which is now the dissent; SRC-schoenfeld-2021-iusca#4 stays for combining single-joint with multi-joint work."
       }
     },
     {
@@ -1758,6 +1782,12 @@
           "Pause at the top",
           "Slow, full lowering"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Independent slice reviewer B1 (build agent), with independent re-reviewers for each fix round",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B1 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding."
       }
     },
     {
@@ -1848,18 +1878,20 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Chest support takes the lower back out, so the back muscles rather than the trunk end the set; a stable free-weight row.",
+          "rationale": "Loads the upper back stretched as the dumbbells hang; consensus favours long lengths, and chest support is not shown to add growth.",
           "confidence": "low",
           "sources": [
             "SRC-schoenfeld-2021-iusca#4",
-            "SRC-haugen-2023#3"
+            "SRC-pedrosa-2026#1",
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
           "dissent": {
-            "text": "Free weights and machines grew muscle alike in a meta-analysis, so support is a matter of comfort and preference rather than extra growth.",
+            "text": "Lats and traps are untested for long-length effects; meta-analysis authors also speculate, untested, that support lets the back end the set, favouring this row.",
             "sources": [
-              "SRC-haugen-2023#5"
+              "SRC-pedrosa-2026#5",
+              "SRC-haugen-2023#3"
             ]
           }
         },
@@ -1925,8 +1957,7 @@
         {
           "entryId": "chest_supported_t_bar_row",
           "reasons": [
-            "same_stimulus_other_equipment",
-            "easier"
+            "same_stimulus_other_equipment"
           ]
         },
         {
@@ -1999,9 +2030,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B2 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related one_arm_dumbbell_row proxy at ratio 0.8 and the related barbell_bent_over_row proxy at ratio 0.35 (both per dumbbell) are removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no dumbbell row), so their ratios had no source. With only one-arm dumbbell row or barbell row history this entry gets find-your-working-weight, unless the user reports a lift."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B2 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. No proxies (closing round 1, 2026-11-25, D-028): the related one_arm_dumbbell_row proxy at ratio 0.8 and the related barbell_bent_over_row proxy at ratio 0.35 (both per dumbbell) are removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no dumbbell row), so their ratios had no source. With only one-arm dumbbell row or barbell row history this entry gets find-your-working-weight, unless the user reports a lift. Stage 4d (2026-11-26, slice owner; made after the reviews above and not covered by them): easier is dropped from the chest_supported_t_bar_row swap, which loads the wrist at 1 against 0 here: an easier swap never raises a region (DESIGN.md 6a, 8.1 change 123; WDB-12). The swap stays same_stimulus_other_equipment. Hypertrophy tier re-checked under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119; R-push-vertical-2): the rationale rested on chest support letting the back rather than the trunk end the set (SRC-haugen-2023#3, untested) and on stability, which the rule excludes. It now rests on the stimulus: the hanging dumbbells load the upper back at length with the shoulder blades spread (longLength partial; SRC-pedrosa-2026#1, SRC-schoenfeld-2021-iusca#4), and support is not shown to change growth (SRC-haugen-2023#5). The tier stays upper; #3 moves to the dissent with SRC-pedrosa-2026#5. Re-check of R-push-vertical-2: the rationale's stretched-loading clause named the lats too, which the longLength record does not support (the slice gives the lats little tension under a vertical hang, as on barbell_bent_over_row); it now names the upper back alone. The tier and its sources are unchanged."
       }
     },
     {
@@ -2087,16 +2118,28 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Stable rear-delt isolation that is easy to take close to failure, but dumbbells give little tension where the rear delts stretch.",
+          "rationale": "Rear-delt isolation Nippard says compound pulls can under-train; rated as the cable flies, since dumbbell and cable raises grew delts alike.",
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-5levels#1",
-            "SRC-pedrosa-2026#1",
-            "SRC-haugen-2023#3"
+            "SRC-larsen-2025#1",
+            "SRC-pedrosa-2026#4"
           ],
-          "attributions": [],
-          "basis": "general_practice",
-          "dissent": null
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2023-5levels#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Load-profile reasoning says hanging dumbbells barely load the stretched rear delts; by EMG, compound pulls work them hard; untested speculation says support lets sets go nearer failure.",
+            "sources": [
+              "SRC-pedrosa-2026#1",
+              "SRC-rabello-2024#1",
+              "SRC-haugen-2023#3"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -2234,9 +2277,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B2 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related bent_over_dumbbell_reverse_fly proxy at ratio 1.0 (the same dumbbell movement without chest support) is removed, because no registry claim compares the two loads, so its ratio had no source. Only the support differs, not the loading tool, so the pair is not a variant (STR 2.9). With only bent-over dumbbell reverse fly history this entry gets find-your-working-weight, unless the user reports a lift."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B2 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. No proxies (closing round 1, 2026-11-25, D-028): the related bent_over_dumbbell_reverse_fly proxy at ratio 1.0 (the same dumbbell movement without chest support) is removed, because no registry claim compares the two loads, so its ratio had no source. Only the support differs, not the loading tool, so the pair is not a variant (STR 2.9). With only bent-over dumbbell reverse fly history this entry gets find-your-working-weight, unless the user reports a lift. Stage 4d (2026-11-26, slice owner; made after the reviews above and not covered by them): hypertrophy tier re-rated under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119; R-push-vertical-2 and its independent re-check) so that the four rear-delt flies (machine, cable, chest-supported and bent-over dumbbell) are rated alike, at middle with low confidence. The longitudinal evidence closest to them is a level-2 trial in trained lifters in which cable and dumbbell lateral raises grew the side delts equally (SRC-larsen-2025#1; SRC-pedrosa-2026#4), the reading push-vertical takes for its lateral raises and push-horizontal for its flies. So the load-profile argument that a cable or a machine loads the stretched rear delts and hanging dumbbells do not (SRC-pedrosa-2026#1, a narrative review, and each fly's longLength record) is the dissent, not the ground, and a machine rates as its free-weight counterpart (SRC-haugen-2023#5). The level is middle, not upper: no registry trial measures rear-delt growth from any fly, or from isolation against compound pulls; the rear-delt grounds are Nippard's view that compound pulls can under-train them (SRC-nippard-2023-5levels#1, expert opinion) against EMG data that compound pulls work them hard (SRC-rabello-2024#1, support only); and the lateral-raise trial is used only to show that the load profile does not separate the variants, not to set their level. The longLength records are mechanical and unchanged. The tier stays middle, but no longer on the hanging dumbbells' low load at the stretch, which is now the dissent with SRC-rabello-2024#1 and SRC-haugen-2023#3 (stability and safe failure, untested), the ground the first Stage 4d rewrite removed."
       }
     },
     {
@@ -2325,19 +2368,20 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Heavy plate-loaded rowing with the chest supported, so the back ends the set; machine and free-weight training grow muscle alike.",
+          "rationale": "Row whose hanging lever loads the upper back with the shoulder blades spread; consensus favours loading muscles long.",
           "confidence": "low",
           "sources": [
-            "SRC-haugen-2023#1",
             "SRC-schoenfeld-2021-iusca#4",
-            "SRC-haugen-2023#3"
+            "SRC-pedrosa-2026#1",
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
           "dissent": {
-            "text": "The lats and traps have not been studied for long-length effects, so the value of the stretch under load is a mechanical argument, not tested growth.",
+            "text": "Lats and traps are untested for long-length effects; meta-analysis authors also speculate, untested, that support lets the back end the set, favouring this row.",
             "sources": [
-              "SRC-pedrosa-2026#5"
+              "SRC-pedrosa-2026#5",
+              "SRC-haugen-2023#3"
             ]
           }
         },
@@ -2480,6 +2524,12 @@
           "Handles to lower ribs",
           "Lower to straight arms"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Independent slice reviewer B2 (build agent), with independent re-reviewers for each fix round",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B2 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. Stage 4d (2026-11-26, slice owner; made after the reviews above and not covered by them): Hypertrophy tier re-checked under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119; R-push-vertical-2): the rationale rested on heavy loading with the chest supported so the back ends the set (SRC-haugen-2023#3, untested), which the rule excludes. It now rests on the stimulus: the hanging lever loads the upper back at length (SRC-pedrosa-2026#1, SRC-schoenfeld-2021-iusca#4), and machine and free-weight training grew muscle alike (SRC-haugen-2023#5, in place of #1). The tier stays upper; the dissent keeps SRC-pedrosa-2026#5, which now answers the rationale's long-length case, and adds #3."
       }
     },
     {
@@ -2627,28 +2677,14 @@
       ],
       "swaps": [
         {
-          "entryId": "chest_supported_reverse_fly",
-          "reasons": [
-            "joint_friendlier"
-          ]
-        },
-        {
-          "entryId": "face_pull",
-          "reasons": [
-            "joint_friendlier"
-          ]
-        },
-        {
           "entryId": "band_pull_apart",
           "reasons": [
-            "joint_friendlier",
             "home_minimal"
           ]
         },
         {
           "entryId": "machine_reverse_fly",
           "reasons": [
-            "joint_friendlier",
             "easier"
           ]
         }
@@ -2706,6 +2742,12 @@
           "Shoulder blades down",
           "Thumbs point up"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Independent slice reviewer B2 (build agent), with independent re-reviewers for each fix round",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B2 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. Stage 4d (2026-11-26, slice owner; made after the reviews above and not covered by them): joint_friendlier is dropped from its four swaps to rear-delt flies (chest_supported_reverse_fly, face_pull, band_pull_apart, machine_reverse_fly): each trains another primary muscle (rear_delts, against upper_back here) at the same joint stress, so none is a friendlier option for this muscle (DESIGN.md 6a \"Swap reasons\", 8.1 change 121; WDB-06). The swaps to chest_supported_reverse_fly and face_pull had no other reason and are removed; band_pull_apart keeps home_minimal and machine_reverse_fly keeps easier. The entry is a floor entry: no other active entry with upper_back as a primary muscle has no region above its shoulder 1 and a lower total (every row adds at least elbow 1), so it needs no joint_friendlier swap (16.4 #29); when it hurts, the plan modifies it (its cautions, a shorter range, a lighter load) or drops it. None of its swaps shares its primary muscle, so the SWAP line names none of them (10.1, 8.1 change 122)."
       }
     },
     {
@@ -2939,9 +2981,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B2 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related barbell_shrug proxy at ratio 0.4 (per dumbbell) is removed, because no registry claim compares shrug variants, so its ratio had no source. The pair is not a variant (STR 2.9): dumbbells are held at the sides and a bar in front, so the ratio is not fixed by definition. With only barbell shrug history this entry gets find-your-working-weight, unless the user reports a lift."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B2 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. No proxies (closing round 1, 2026-11-25, D-028): the related barbell_shrug proxy at ratio 0.4 (per dumbbell) is removed, because no registry claim compares shrug variants, so its ratio had no source. The pair is not a variant (STR 2.9): dumbbells are held at the sides and a bar in front, so the ratio is not fixed by definition. With only barbell shrug history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -3181,6 +3223,12 @@
           "Thumbs end pointing back",
           "Elbows below shoulders"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Independent slice reviewer B2 (build agent), with independent re-reviewers for each fix round",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B2 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding."
       }
     },
     {
@@ -3452,9 +3500,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B2 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. bodyweightFraction 0.7 is a direct measurement, not a segment-mass estimate: SRC-vural-2023#1 (verified) found the arms carried 69.49 % of body weight in a 90-degree hold and 73.38 % during repetitions of a strap inverted row with the straps vertical, the body straight and the feet on the floor, the same supports as a bar inverted row with the heels down; their mean is 71.4 %, stored as 0.7. It holds for the coached waist-height bar, where the body hangs close to horizontal: a higher bar makes the body more upright and puts less weight on the arms (SRC-melrose-2015#1, verified, low: 68 % at 60 degrees and 53 % at 45 degrees from vertical in a strap lean-back), and bent knees also lower it. Variant proxy to suspension_row: the same movement on straps, ratio 1 on the system-load scale (fraction times body weight); no study compares the two, so confidence is low."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B2 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. bodyweightFraction 0.7 is a direct measurement, not a segment-mass estimate: SRC-vural-2023#1 (verified) found the arms carried 69.49 % of body weight in a 90-degree hold and 73.38 % during repetitions of a strap inverted row with the straps vertical, the body straight and the feet on the floor, the same supports as a bar inverted row with the heels down; their mean is 71.4 %, stored as 0.7. It holds for the coached waist-height bar, where the body hangs close to horizontal: a higher bar makes the body more upright and puts less weight on the arms (SRC-melrose-2015#1, verified, low: 68 % at 60 degrees and 53 % at 45 degrees from vertical in a strap lean-back), and bent knees also lower it. Variant proxy to suspension_row: the same movement on straps, ratio 1 on the system-load scale (fraction times body weight); no study compares the two, so confidence is low. Stage 4d (2026-11-26, slice owner; made after the reviews above and not covered by them): The variant proxy's confidence low is the author's record for the review: the strength module reads only kind and ratio (STR 2.9; DESIGN.md 6a, 8.1 change 127; WDB-11), so an estimate from the other row's history takes the variant path (margin 0, confidence at most medium, then week-one calibration). The pair joins no assisted machine and no nominal entry, so V3 allows it."
       }
     },
     {
@@ -3542,15 +3590,21 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "A solid row for kettlebell-only setups, but coarse bell jumps and the bent-over stance limit how hard the back can be pushed.",
+          "rationale": "Two-bell row whose bells rest on the floor at the bottom, so the stretched upper back carries little load; high effort still grows muscle.",
           "confidence": "low",
           "sources": [
-            "SRC-currier-2026#3",
-            "SRC-haugen-2023#3"
+            "SRC-pedrosa-2026#1",
+            "SRC-currier-2026#3"
           ],
           "attributions": [],
           "basis": "general_practice",
-          "dissent": null
+          "dissent": {
+            "text": "Lats and traps are untested for long-length effects, so the dead stop may cost little; untested speculation also says the hinge can end a set before the back.",
+            "sources": [
+              "SRC-pedrosa-2026#5",
+              "SRC-haugen-2023#3"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -3722,9 +3776,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B3 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related one_arm_dumbbell_row proxy at ratio 0.9 (per bell) is removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no dumbbell or kettlebell row), so its ratio had no source. With only one-arm dumbbell row history this entry gets find-your-working-weight, unless the user reports a lift."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B3 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. No proxies (closing round 1, 2026-11-25, D-028): the related one_arm_dumbbell_row proxy at ratio 0.9 (per bell) is removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no dumbbell or kettlebell row), so its ratio had no source. With only one-arm dumbbell row history this entry gets find-your-working-weight, unless the user reports a lift. Stage 4d (2026-11-26, slice owner; made after the reviews above and not covered by them): Hypertrophy tier re-checked under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119; R-push-vertical-2): the rationale rested on coarse bell jumps (a load step) and on the bent-over stance ending sets (SRC-haugen-2023#3, untested), both excluded by the rule. It now rests on the stimulus: each bell returns to the floor, so the stretched upper back carries load only as the bell breaks from a dead stop (longLength partial; SRC-pedrosa-2026#1: long-length growth needs load at the long position), while high effort with any load still grows muscle (SRC-currier-2026#3). The tier stays middle; the dissent cites SRC-pedrosa-2026#5 and #3."
       }
     },
     {
@@ -3806,25 +3860,21 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "upper",
-          "rationale": "The most stable rear-delt isolation, easy to take close to failure; isolation covers what compound pulls can under-train.",
+          "tier": "middle",
+          "rationale": "Rated as the dumbbell flies: machines grew muscle like free weights, and in a raise trial the load profile alone did not change delt growth.",
           "confidence": "low",
           "sources": [
-            "SRC-nippard-2023-5levels#1",
-            "SRC-schoenfeld-2021-iusca#4",
-            "SRC-haugen-2023#3"
+            "SRC-haugen-2023#5",
+            "SRC-larsen-2025#1",
+            "SRC-pedrosa-2026#4"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#1"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": {
-            "text": "By EMG, compound pulls also activate the rear delts strongly, so isolation work may matter less than practice suggests.",
+            "text": "Load-profile reasoning says the machine loads the stretched rear delts, which hanging dumbbells do not; untested speculation says machines let sets end nearer failure.",
             "sources": [
-              "SRC-rabello-2024#1"
+              "SRC-pedrosa-2026#1",
+              "SRC-haugen-2023#3"
             ]
           }
         },
@@ -3968,6 +4018,12 @@
           "Fixed elbow bend",
           "Slow return"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Independent slice reviewer B3 (build agent), with independent re-reviewers for each fix round",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B3 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. Stage 4d (2026-11-26, slice owner; made after the reviews above and not covered by them): hypertrophy tier re-rated under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119; R-push-vertical-2 and its independent re-check) so that the four rear-delt flies (machine, cable, chest-supported and bent-over dumbbell) are rated alike, at middle with low confidence. The longitudinal evidence closest to them is a level-2 trial in trained lifters in which cable and dumbbell lateral raises grew the side delts equally (SRC-larsen-2025#1; SRC-pedrosa-2026#4), the reading push-vertical takes for its lateral raises and push-horizontal for its flies. So the load-profile argument that a cable or a machine loads the stretched rear delts and hanging dumbbells do not (SRC-pedrosa-2026#1, a narrative review, and each fly's longLength record) is the dissent, not the ground, and a machine rates as its free-weight counterpart (SRC-haugen-2023#5). The level is middle, not upper: no registry trial measures rear-delt growth from any fly, or from isolation against compound pulls; the rear-delt grounds are Nippard's view that compound pulls can under-train them (SRC-nippard-2023-5levels#1, expert opinion) against EMG data that compound pulls work them hard (SRC-rabello-2024#1, support only); and the lateral-raise trial is used only to show that the load profile does not separate the variants, not to set their level. The longLength records are mechanical and unchanged. The tier moves from upper to middle; it had rested first on stability and safe failure (SRC-haugen-2023#3, untested), then on the machine's load at the stretch, and #3 stays in the dissent with SRC-pedrosa-2026#1."
       }
     },
     {
@@ -4056,16 +4112,22 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "The most stable row: easy to learn and safe to take close to failure, and machines grow muscle as well as free weights.",
+          "rationale": "Loads the upper back with the shoulder blades spread as the handles pull forward; machines grew muscle as free weights did.",
           "confidence": "low",
           "sources": [
-            "SRC-haugen-2023#1",
-            "SRC-haugen-2023#3",
-            "SRC-iversen-2021#21"
+            "SRC-pedrosa-2026#1",
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
-          "dissent": null
+          "dissent": {
+            "text": "Meta-analysis authors speculate, untested, that a machine lets the back rather than the trunk end the set; lats and traps are untested for long-length effects.",
+            "sources": [
+              "SRC-haugen-2023#3",
+              "SRC-pedrosa-2026#5"
+            ]
+          }
         },
         "strength": {
           "tier": "middle",
@@ -4199,6 +4261,12 @@
           "Elbows drive back",
           "Slow reach forward"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 pull-horizontal slice author (build agent)",
+        "reviewedBy": "Independent slice reviewer B3 (build agent), with independent re-reviewers for each fix round",
+        "reviewedAt": "2026-11-25",
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B3 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. Stage 4d (2026-11-26, slice owner; made after the reviews above and not covered by them): Hypertrophy tier re-checked under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119; R-push-vertical-2): the rationale rested on stability, low skill and safe failure (SRC-haugen-2023#3, SRC-iversen-2021#21), which the rule excludes. It now rests on the stimulus, as its free-weight counterpart chest_supported_dumbbell_row does: the handles load the upper back at length (SRC-pedrosa-2026#1, SRC-schoenfeld-2021-iusca#4), and machines grew muscle as free weights did (SRC-haugen-2023#5, in place of #1). The tier stays upper, level with the free-weight rows, so it has no tier edge over them; the dissent, null before, cites #3 and SRC-pedrosa-2026#5."
       }
     },
     {
@@ -4474,9 +4542,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B3 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related barbell_bent_over_row proxy at ratio 0.45 (per side) is removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no dumbbell row), so its ratio had no source. With only barbell row history this entry gets find-your-working-weight, unless the user reports a lift."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B3 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. No proxies (closing round 1, 2026-11-25, D-028): the related barbell_bent_over_row proxy at ratio 0.45 (per side) is removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no dumbbell row), so its ratio had no source. With only barbell row history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -4566,10 +4634,10 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Steady cable tension and quick pin changes; Nippard puts a row in every pull day, and cables grow muscle like free weights.",
+          "rationale": "The cable loads the upper back stretched as it pulls the shoulder blades forward; Nippard puts a row in every pull day.",
           "confidence": "low",
           "sources": [
-            "SRC-haugen-2023#1",
+            "SRC-pedrosa-2026#1",
             "SRC-schoenfeld-2021-iusca#4",
             "SRC-nippard-2023-pull#3"
           ],
@@ -4580,7 +4648,12 @@
             }
           ],
           "basis": "named_expert",
-          "dissent": null
+          "dissent": {
+            "text": "The lats and traps have not been studied for long-length effects, so the value of the stretch under load is a mechanical argument, not tested growth.",
+            "sources": [
+              "SRC-pedrosa-2026#5"
+            ]
+          }
         },
         "strength": {
           "tier": "middle",
@@ -4742,9 +4815,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B3 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Mapped to Seated Cable Row - Bar Grip (F1D60854), the most common built-in seated cable row (priority 10 in Hevy's public web library, against 0 for the V-grip template the candidate named); the V grip is kept as seated_cable_row_v_grip. No proxies (closing round 1, 2026-11-25, D-028): the related seated_cable_row_v_grip proxy at ratio 1.0 (the same station and pull with another handle) is removed, because no registry claim compares handles on the cable row, so its ratio had no source. A handle change is not another loading tool, so the pair is not a variant either (STR 2.9). With only V-grip history this entry gets find-your-working-weight, unless the user reports a lift."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B3 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. Mapped to Seated Cable Row - Bar Grip (F1D60854), the most common built-in seated cable row (priority 10 in Hevy's public web library, against 0 for the V-grip template the candidate named); the V grip is kept as seated_cable_row_v_grip. No proxies (closing round 1, 2026-11-25, D-028): the related seated_cable_row_v_grip proxy at ratio 1.0 (the same station and pull with another handle) is removed, because no registry claim compares handles on the cable row, so its ratio had no source. A handle change is not another loading tool, so the pair is not a variant either (STR 2.9). With only V-grip history this entry gets find-your-working-weight, unless the user reports a lift. Stage 4d (2026-11-26, slice owner; made after the reviews above and not covered by them): Hypertrophy tier re-checked under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119; R-push-vertical-2): the rationale rested in part on quick pin changes (a load step) and on \"cables grow muscle like free weights\", which stretched SRC-haugen-2023#1 (it compares free weights with machines). It now rests on the stimulus: the cable loads the upper back at length (SRC-pedrosa-2026#1, SRC-schoenfeld-2021-iusca#4), plus Nippard's row on every pull day (SRC-nippard-2023-pull#3). The tier stays upper; the dissent, null before, cites SRC-pedrosa-2026#5, as on one_arm_dumbbell_row."
       }
     },
     {
@@ -5003,9 +5076,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B3 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Added: the candidate list mapped its seated cable row to this V-grip template, while seated_cable_row now holds the more common bar-grip template; this entry keeps V-grip history attributed and gives the straight-bar rows a neutral-grip, wrist-friendlier swap. No proxies (closing round 1, 2026-11-25, D-028): the related seated_cable_row proxy at ratio 1.0 (the same station and pull with another handle) is removed, because no registry claim compares handles on the cable row, so its ratio had no source. A handle change is not another loading tool, so the pair is not a variant either (STR 2.9). With only bar-grip history this entry gets find-your-working-weight, unless the user reports a lift."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B3 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. Added: the candidate list mapped its seated cable row to this V-grip template, while seated_cable_row now holds the more common bar-grip template; this entry keeps V-grip history attributed and gives the straight-bar rows a neutral-grip, wrist-friendlier swap. No proxies (closing round 1, 2026-11-25, D-028): the related seated_cable_row proxy at ratio 1.0 (the same station and pull with another handle) is removed, because no registry claim compares handles on the cable row, so its ratio had no source. A handle change is not another loading tool, so the pair is not a variant either (STR 2.9). With only bar-grip history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -5240,9 +5313,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B3 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. Added (candidate finding F01): scapular_elevation had exactly three options and one minimal-kit witness; this adds a fourth option and the Smith class. No proxies (closing round 1, 2026-11-25, D-028): the related barbell_shrug proxy at ratio 1.0 (the same movement on a free bar) is removed, because no registry claim compares shrug variants, so its ratio had no source. The pair is not a variant (STR 2.9): Smith bars vary in weight, so the ratio is not fixed by definition. With only barbell shrug history this entry gets find-your-working-weight, unless the user reports a lift."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B3 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. Added (candidate finding F01): scapular_elevation had exactly three options and one minimal-kit witness; this adds a fourth option and the Smith class. No proxies (closing round 1, 2026-11-25, D-028): the related barbell_shrug proxy at ratio 1.0 (the same movement on a free bar) is removed, because no registry claim compares shrug variants, so its ratio had no source. The pair is not a variant (STR 2.9): Smith bars vary in weight, so the ratio is not fixed by definition. With only barbell shrug history this entry gets find-your-working-weight, unless the user reports a lift."
       }
     },
     {
@@ -5436,8 +5509,7 @@
           "entryId": "one_arm_dumbbell_row",
           "reasons": [
             "same_stimulus_other_equipment",
-            "home_minimal",
-            "easier"
+            "home_minimal"
           ]
         },
         {
@@ -5512,9 +5584,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B4 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. bodyweightFraction 0.53 is a direct measurement: SRC-melrose-2015#1 (verified, low: abstract only, journal not indexed in PubMed) found that leaning back from the feet under the anchor on straight arms put 52.88 % of body mass on the straps at 45 degrees from vertical, stored as 0.53 for the coached 45-degree lean. Leaning further back raises the share (68.08 % at 60 degrees, 79.38 % at 75 degrees), and a strap row with the body parallel to the floor carried 69 to 73 % (SRC-vural-2023#1, verified); standing more upright lowers it (37.44 % at 30 degrees). These are arm's-length start-position shares; bending the arms lowers the share on the straps (SRC-giancotti-2021#1). Variant proxy to inverted_row: the same movement on a bar, ratio 1 on the system-load scale (fraction times body weight); no study compares the two, so confidence is low."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B4 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. bodyweightFraction 0.53 is a direct measurement: SRC-melrose-2015#1 (verified, low: abstract only, journal not indexed in PubMed) found that leaning back from the feet under the anchor on straight arms put 52.88 % of body mass on the straps at 45 degrees from vertical, stored as 0.53 for the coached 45-degree lean. Leaning further back raises the share (68.08 % at 60 degrees, 79.38 % at 75 degrees), and a strap row with the body parallel to the floor carried 69 to 73 % (SRC-vural-2023#1, verified); standing more upright lowers it (37.44 % at 30 degrees). These are arm's-length start-position shares; bending the arms lowers the share on the straps (SRC-giancotti-2021#1). Variant proxy to inverted_row: the same movement on a bar, ratio 1 on the system-load scale (fraction times body weight); no study compares the two, so confidence is low. Stage 4d (2026-11-26, slice owner; made after the reviews above and not covered by them): easier is dropped from the one_arm_dumbbell_row swap, which loads the wrist at 1 against 0 here: an easier swap never raises a region (DESIGN.md 6a, 8.1 change 123; WDB-12). The swap keeps same_stimulus_other_equipment and home_minimal. The variant proxy's confidence low is the author's record for the review: the strength module reads only kind and ratio (STR 2.9; DESIGN.md 6a, 8.1 change 127; WDB-11), so an estimate from the other row's history takes the variant path (margin 0, confidence at most medium, then week-one calibration). The pair joins no assisted machine and no nominal entry, so V3 allows it."
       }
     },
     {
@@ -5770,9 +5842,9 @@
       },
       "provenance": {
         "draftedBy": "S3 pull-horizontal slice author (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent slice reviewer B4 (build agent), with independent re-reviewers for each fix round",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date (2026-11-25) until the independent slice review replaces both review fields. No proxies (closing round 1, 2026-11-25, D-028): the related seated_cable_row proxy at ratio 0.9 (the bar-grip row on the same station) is removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no cable row), so its ratio had no source. With only bar-grip seated cable row history this entry gets find-your-working-weight, unless the user reports a lift. Muscles (fix round 1): rear_delts are secondary, not primary, because no verified registry claim shows the posterior deltoid limiting a wide-grip row and compound rows count as indirect rear-delt work (SRC-nippard-2023-5levels#1), so the plan keeps direct rear-delt isolation; lats stay secondary because the elbows-out path trades shoulder extension for horizontal abduction, an authoring judgement with no registry claim."
+        "notes": "reviewedAt is the date of the independent slice review. Review record: drafted by the slice author on 2026-11-25 (workflow wf_af74c343-117); reviewed the same day by independent slice reviewer B4 (one of four reviewers, B1 to B4, who split the slice's 23 entries and did not write them); each of fix rounds 1 to 3 was then checked by an independent re-reviewer, and the close round (workflow wf_0817b67f-962, 2026-11-25: the D-028 removal of unsourced related proxies) by two more independent re-check rounds, the last reporting no open entry finding. No proxies (closing round 1, 2026-11-25, D-028): the related seated_cable_row proxy at ratio 0.9 (the bar-grip row on the same station) is removed, because no verified registry claim compares the loads of two row variants (the only row-to-row comparison, SRC-nieto-acevedo-2023#1, is refuted and includes no cable row), so its ratio had no source. With only bar-grip seated cable row history this entry gets find-your-working-weight, unless the user reports a lift. Muscles (fix round 1): rear_delts are secondary, not primary, because no verified registry claim shows the posterior deltoid limiting a wide-grip row and compound rows count as indirect rear-delt work (SRC-nippard-2023-5levels#1), so the plan keeps direct rear-delt isolation; lats stay secondary because the elbows-out path trades shoulder extension for horizontal abduction, an authoring judgement with no registry claim."
       }
     }
   ]

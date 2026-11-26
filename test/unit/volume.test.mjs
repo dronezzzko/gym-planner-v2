@@ -879,6 +879,119 @@ describe("vectorFor and countWeek with the run's resolution: its templateToEntry
   });
 });
 
+// Control drills (DESIGN.md 6a hardSets, 8.2, 4.9 vectorFor; 8.1 change 126; 16.4 #31): an entry with hardSets false
+// credits no muscle, so the hard sets, "trained", the balance sides and the neglected-area minimum never count it,
+// while its sets still count for time and the exercise count. The bird dog and dead bug copy the shipped entries'
+// muscles, pattern, side and Hevy template; the push drill is synthetic, on a sided pattern.
+describe('control drills: an entry with hardSets false credits no muscle (DESIGN.md 4.9, 8.2)', () => {
+  const drill = (e) => ({ ...e, hardSets: false });
+  const BIRD_DOG = drill(entry('bird_dog', 'BD0AD077', 'Bird Dog', 'reps_only', 'trunk_bracing', ['abs'], ['glutes'], { unilateral: true }));
+  const DEAD_BUG = drill(entry('dead_bug', 'D8911FC4', 'Dead Bug', 'reps_only', 'trunk_bracing', ['abs'], [], { unilateral: true }));
+  const PUSH_DRILL = drill(entry('push_drill', null, 'Push Drill', 'reps_only', 'push_horizontal', ['chest'], ['triceps', 'front_delts']));
+  const PUSH_DRILL_TEMPLATE = 'a1c0ffee-0000-4000-8000-0000000000d1';
+  const MY_BIRD_DOG = 'a1c0ffee-0000-4000-8000-0000000000d2';
+  const DRILL_DB = makeDb([...ENTRIES, BIRD_DOG, DEAD_BUG, PUSH_DRILL]);
+  const drillCtx = (more = {}) => makeCtx({ db: DRILL_DB, ...more });
+  const sets = (n) => Array.from({ length: n }, () => ({ type: 'normal' }));
+  const row = (entryId, n) => ({
+    entryId,
+    templateId: DRILL_DB.entries.get(entryId).hevy.templateId ?? PUSH_DRILL_TEMPLATE,
+    sets: sets(n),
+  });
+
+  test('vectorFor: the bird dog gives every muscle credit 0 and no direct muscle; it stays its database entry and pattern', () => {
+    const before = structuredClone(BIRD_DOG);
+    const v = vectorFor({ entryId: 'bird_dog', templateId: 'BD0AD077' }, drillCtx());
+    assert.deepEqual(nonZero(v.w), {});
+    assert.deepEqual(directList(v), []);
+    assert.deepEqual(nonZero(v.bucket), {});
+    assert.equal(v.source, 'database');
+    assert.equal(v.entryId, 'bird_dog');
+    assert.equal(v.pattern, 'trunk_bracing');
+    assert.equal(v.side, 'none');
+    assert.deepEqual(vectorFor({ templateId: 'BD0AD077' }, drillCtx()), v, 'its template alone resolves to the same vector');
+    assert.deepEqual(BIRD_DOG, before);
+  });
+
+  test('a drill on a sided pattern counts on no balance side (8.2: the balance sides never count it)', () => {
+    const v = vectorFor({ entryId: 'push_drill', templateId: PUSH_DRILL_TEMPLATE }, drillCtx());
+    assert.deepEqual(nonZero(v.w), {});
+    assert.deepEqual(directList(v), []);
+    assert.equal(v.side, 'none');
+    assert.equal(v.pattern, 'push_horizontal');
+  });
+
+  test('hardSets true, written out, is the default: the cable crunch gives the same vector with or without the field', () => {
+    const flagged = makeDb(ENTRIES.map((e) => (e.id === 'cable_crunch' ? { ...e, hardSets: true } : e)));
+    const withField = vectorFor({ entryId: 'cable_crunch', templateId: '23A48484' }, makeCtx({ db: flagged }));
+    const without = vectorFor({ entryId: 'cable_crunch', templateId: '23A48484' }, makeCtx());
+    assert.deepEqual(withField, without);
+    assert.deepEqual(nonZero(without.w), { abs: 1 });
+    assert.deepEqual(directList(without), ['abs']);
+  });
+
+  test('plan: cable crunch 2 + bird dog 3 + dead bug 2 -> abs 2 (direct 2, trunk direct 2), glutes 0, 3 exercises', () => {
+    const r = countWeek([{ id: 'A', exercises: [row('cable_crunch', 2), row('bird_dog', 3), row('dead_bug', 2)] }], 'plan', drillCtx());
+    assert.deepEqual(nonZero(muscleTable(r, 'scaled')), { abs: 2 });
+    assert.deepEqual(nonZero(muscleTable(r, 'direct')), { abs: 2 });
+    assert.deepEqual(r.muscles.abs.source, { database: 2, override: 0, hevy_fallback: 0 });
+    assert.equal(halfSets(r, 'abs'), 4);
+    assert.equal(halfSets(r, 'abs', 'A'), 4);
+    assert.deepEqual(nonZero(r.directByGroup), { trunk: 2 });
+    assert.deepEqual(nonZero(r.byRegion), { trunk: 2 });
+    assert.deepEqual(nonZero(r.byHevyGroup), { abdominals: 2 });
+    assert.deepEqual(nonZero(r.buckets), {});
+    assert.equal(r.sessions[0].exercises, 3);
+    assert.equal(r.muscles.abs.sessionsTrained, 1);
+  });
+
+  test('"trained" (D-018): a session holding only drills trains no muscle and still counts its exercises', () => {
+    const r = countWeek([{ id: 'A', exercises: [row('bird_dog', 3), row('dead_bug', 3)] }], 'plan', drillCtx());
+    assert.deepEqual(nonZero(muscleTable(r, 'scaled')), {});
+    assert.deepEqual(nonZero(muscleTable(r, 'sessionsTrained')), {});
+    assert.deepEqual(nonZero(r.sessions[0].muscles), {});
+    assert.deepEqual(nonZero(r.directByGroup), {});
+    assert.equal(r.sessions[0].exercises, 2);
+  });
+
+  test('history: a logged bird dog credits nothing, by its template or through the run\'s resolution, and is not unattributed', () => {
+    const workout = (templateId) => ({ id: 'w1', exercises: [logged(templateId, logSets(3, 10)), logged('422B08F1', logSets(2, 12))] });
+    const stored = countWeek([workout('BD0AD077')], 'history', drillCtx());
+    const resolved = countWeek([workout(MY_BIRD_DOG)], 'history', drillCtx({
+      resolution: { templateToEntry: { [MY_BIRD_DOG]: 'bird_dog', '422B08F1': 'lateral_raise_dumbbell' } },
+    }));
+    for (const [label, r] of [['stored', stored], ['resolved', resolved]]) {
+      assert.deepEqual(nonZero(muscleTable(r, 'scaled')), { side_delts: 2 }, label);
+      assert.deepEqual(nonZero(r.directByGroup), {}, label);
+      assert.deepEqual(r.unattributed, [], label);
+      assert.equal(r.buckets.unattributed, 0, label);
+      assert.equal(r.sessions[0].exercises, 2, label);
+    }
+  });
+
+  test('balance: bench 2 + push drill 4 against no pulling is push 2, pull 0, which passes (counted, push 6 would fail)', () => {
+    const r = countWeek([{ id: 'A', exercises: [row('bench_press_barbell', 2), row('push_drill', 4)] }], 'plan', drillCtx());
+    assert.deepEqual(sidesOf(r), { push: 2, pull: 0, knee: 0, hip: 0 });
+    assert.equal(r.balance.pushPull, 'pass');
+    assert.equal(balanceCheck({ push: 6, pull: 0 }, 'pushPull', { rules: RULES, D: 1, restrictedSides: [] }), 'fail');
+  });
+
+  test('the exercise count still counts a drill: three lifts and a bird dog make four, so countBelowFour is false', () => {
+    const lifts = [row('back_squat', 3), row('bench_press_barbell', 3), row('cable_row_bar', 3)];
+    const withDrill = [{ id: 'A', exercises: [...lifts, row('bird_dog', 3)] }];
+    const withoutDrill = [{ id: 'A', exercises: lifts }];
+    const ctx = { rules: RULES, taxonomy: TAXONOMY, db: DRILL_DB, checked: [] };
+    assert.equal(fullBodyCheck(countWeek(withDrill, 'plan', drillCtx()), null, ctx).countBelowFour, false);
+    assert.equal(fullBodyCheck(countWeek(withoutDrill, 'plan', drillCtx()), null, ctx).countBelowFour, true);
+  });
+
+  test('INPUT_INVALID: a drill naming a muscle the taxonomy lacks is still rejected', () => {
+    const bad = drill(entry('bad_drill', 'A0000003', 'Bad Drill', 'reps_only', 'trunk_bracing', ['abs', 'hip_flexors'], []));
+    const ctx = makeCtx({ db: makeDb([...ENTRIES, bad]) });
+    assert.throws(() => vectorFor({ entryId: 'bad_drill', templateId: 'A0000003' }, ctx), INPUT_INVALID);
+  });
+});
+
 describe('countWeek: E1, a two-session plan week (taxonomy T8)', () => {
   const report = () => countWeek(e1Sessions(), 'plan', makeCtx());
 

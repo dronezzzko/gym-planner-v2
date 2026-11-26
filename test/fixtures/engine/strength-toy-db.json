@@ -53,6 +53,13 @@
       "implements": 1, "bodyweightFraction": 0.3, "loadModel": "standard", "durationKind": null, "proxies": []
     },
     {
+      "id": "crunch_weighted", "name": "Crunch (Weighted)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "D928C232", "title": "Crunch (Weighted)", "type": "bodyweight_weighted", "aliases": [] },
+      "movementPattern": "trunk_flexion", "unilateral": false,
+      "equipment": { "class": "bodyweight", "requires": [["floor"], ["weight_plates", "dumbbells"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": 0.3, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
       "id": "deadlift_barbell", "name": "Deadlift (Barbell)", "status": "active",
       "hevy": { "status": "resolved", "templateId": "C6272009", "title": "Deadlift (Barbell)", "type": "weight_reps", "aliases": [] },
       "movementPattern": "hinge", "unilateral": false,
@@ -184,15 +191,15 @@
       "hevy": { "status": "resolved", "templateId": "2C37EC5E", "title": "Pull Up (Assisted)", "type": "bodyweight_assisted", "aliases": [] },
       "movementPattern": "pull_vertical", "unilateral": false,
       "equipment": { "class": "machine", "requires": [["assisted_pull_up_machine"]], "loadClass": null },
-      "implements": 1, "bodyweightFraction": 1.0, "loadModel": "standard", "durationKind": null,
-      "proxies": [{ "entryId": "pull_up", "kind": "variant", "ratio": 1.0, "confidence": "moderate", "sources": [] }]
+      "implements": 1, "bodyweightFraction": 1.0, "loadModel": "standard", "durationKind": null, "proxies": []
     },
     {
       "id": "pull_up_weighted", "name": "Pull Up (Weighted)", "status": "active",
       "hevy": { "status": "resolved", "templateId": "729237D1", "title": "Pull Up (Weighted)", "type": "bodyweight_weighted", "aliases": [] },
       "movementPattern": "pull_vertical", "unilateral": false,
-      "equipment": { "class": "bodyweight", "requires": [["pull_up_bar"]], "loadClass": null },
-      "implements": 1, "bodyweightFraction": 1.0, "loadModel": "standard", "durationKind": null, "proxies": []
+      "equipment": { "class": "bodyweight", "requires": [["pull_up_bar"], ["dip_belt", "dumbbells"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": 1.0, "loadModel": "standard", "durationKind": null,
+      "proxies": [{ "entryId": "pull_up", "kind": "variant", "ratio": 1.0, "confidence": "moderate", "sources": [] }]
     },
     {
       "id": "push_up", "name": "Push Up", "status": "active",

@@ -1,11 +1,11 @@
-import { indexTaxonomy, loadClassFor } from '../db/load.mjs';
+import { addedLoadKit, indexTaxonomy, inventoryOf, loadClassFor } from '../db/load.mjs';
 import { gapDiscount, isOlderAdult } from '../load/estimate.mjs';
 import { gridFor, kgToC, toC } from '../load/grid.mjs';
 import { buildStrengthInput, loadClassOfHevyEquipment, readSideType } from '../load/history.mjs';
 import { startingLoads } from '../load/start.mjs';
 import { competing, heavyPair, sharedJointStress } from '../plan/layout.mjs';
-import { buildPool, deriveProfileFlags, injuryModification, isMedical } from '../plan/select.mjs';
-import { carryTrackEffort } from '../plan/structure.mjs';
+import { buildPool, deriveProfileFlags, injuryModification, isMedical, isNoHarsher } from '../plan/select.mjs';
+import { carryTrackEffort, doubleBase } from '../plan/structure.mjs';
 import { budgetSec, sessionSec, snapRest } from '../plan/time.mjs';
 import { stampMatches, validatePlan } from '../plan/validate.mjs';
 import { checkedMuscles, countWeek, halfSets } from '../plan/volume.mjs';
@@ -52,9 +52,9 @@ const DECISION_CLASS_CHECKS = new Set(['C5', 'C8', 'C9', 'C10', 'C11', 'C12', 'C
 // The volume and balance checks (DESIGN.md section 9) whose failure on a safety swap's DROP makes it
 // DROP_AND_REDISTRIBUTE ([PRO 2.22] step 3).
 const VOLUME_CHECKS = new Set(['C7', 'C8', 'C9', 'C10', 'C11', 'C12']);
-// The pool causes (GEN 2.2 tests 5 and 6) and the swap request reason for which joint-friendlier swaps come first
-// ([PRO 2.22] steps 3 and 6).
-const INJURY_CAUSES = new Set(['injury_pattern', 'injury_stress', 'injury']);
+// The pool causes (GEN 2.2 tests 5 and 6) and the pain cause (the PAIN proposal's SWAP and a swap requested for pain)
+// for which joint-friendlier swaps come first ([PRO 2.12], 2.22 steps 3 and 6).
+const INJURY_CAUSES = new Set(['injury_pattern', 'injury_stress', 'pain']);
 // A catalog resolution status a slot's entry may stand on (DESIGN.md C1: `available_unverified` in local-only mode).
 const USABLE_STATUSES = new Set(['available', 'available_unverified']);
 const FREE_ROUTINE_CAP = 4;
@@ -65,6 +65,8 @@ const CHANGELOG_OF = {
   LINEAR_RESET: 'LINEAR_RESET', TOP_SET_AUTOREG: 'TOP_SET_AUTOREG', DURATION_UP: 'REPS_UP', DISTANCE_UP: 'REPS_UP',
 };
 const BODYWEIGHT_TYPES = new Set(['bodyweight_weighted', 'bodyweight_assisted']);
+// DESIGN.md 4.7: the grid answer a held added load follows, by its kit.
+const KIT_GRID_CLASS = Object.freeze({ dumbbells: 'dumbbell', kettlebells: 'kettlebell' });
 const LOWER_SIDES = new Set(['knee', 'hip']);
 const UPPER_SIDES = new Set(['push', 'pull']);
 const RAMP_TYPES = new Set(['weight_reps', 'bodyweight_weighted']);
@@ -393,7 +395,9 @@ function nothingNew(run) {
   const proposals = [];
   const due = reentryProposal(run);
   if (due && run.plan.runtime.proposals[due.proposalId]?.status !== 'declined') proposals.push(due);
-  for (const p of storedOpen(run)) if (ALWAYS_SHOWN.includes(p.kind) && !proposals.some((q) => q.proposalId === p.proposalId)) proposals.push(p);
+  for (const p of storedOpen(run)) {
+    if (ALWAYS_SHOWN.includes(p.kind) && !proposals.some((q) => q.proposalId === p.proposalId)) proposals.push(p.kind === 'PAIN' ? shownPain(run, p) : p);
+  }
   return {
     plan: structuredClone(run.base),
     changelog: [],
@@ -402,6 +406,15 @@ function nothingNew(run) {
     suggestions: run.suggestions,
     kind: 'none',
   };
+}
+
+// A stored PAIN as a run that prices nothing lists it: its SWAP still held to the no-harsher rule under the database
+// given (`painSwapBlocked`), so a release alone never shows a lifter in pain a harsher exercise; nothing is written.
+function shownPain(run, p) {
+  const shown = structuredClone(p);
+  for (const o of shown.options) if (o.validatorOk) painSwapBlocked(run, shown, o);
+  rerank(run, shown);
+  return shown;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -962,10 +975,11 @@ function poolOf(run) {
 }
 
 // Candidates of [PRO 2.22] step 3, first passing wins: the entry's database swaps in order (joint-friendlier first for
-// an injury cause, a stress past a reported injury's limit included, and for a swap requested for pain; same stimulus
-// or home-minimal first for equipment; the database's own order for any other cause, an archived template, a
-// must-exclude, a health limit or a preference), then the slot's alternatives, then the generator's best pool entry
-// for the slot.
+// an injury cause, a stress past a reported injury's limit included, and for `pain`; same stimulus or home-minimal
+// first for equipment; the database's own order for any other cause, an archived template, a must-exclude, a health
+// limit or a preference), then the slot's alternatives, then the generator's best pool entry for the slot. For `pain`
+// (the PAIN proposal's SWAP and a swap requested for pain, [PRO 2.12] and 2.22 step 6) each candidate must also be no
+// harsher than the entry (DESIGN.md 6a, 8.1 change 122), so a floor entry may have none.
 function swapCandidates(run, entry, session, slot, cause) {
   const inSession = new Set(session.slots.map((s) => s.entryId).filter(Boolean));
   const swaps = arrayOf(entry.swaps).filter((s) => typeof s?.entryId === 'string');
@@ -978,6 +992,7 @@ function swapCandidates(run, entry, session, slot, cause) {
   const consider = (id) => {
     const e = run.entries.get(id);
     if (!e || e.status === 'retired' || inSession.has(id) || out.some((c) => c.id === id)) return;
+    if (cause === 'pain' && !isNoHarsher(e, entry)) return;
     if (poolFailure(run, e) !== null) return;
     out.push(e);
   };
@@ -990,6 +1005,12 @@ function swapCandidates(run, entry, session, slot, cause) {
     if (typeof picked === 'string') consider(picked);
   }
   return out;
+}
+
+// [PRO 2.12] PAIN's recommendation order: stop and swap, else stop, for sharp, increasing or lingering pain or pain
+// that got worse; otherwise keep it reduced first.
+function painOrder(report) {
+  return report?.status === 'worse' || SWAP_FIRST_QUALITIES.has(report?.quality) ? ['SWAP', 'DROP', 'KEEP_REDUCED'] : ['KEEP_REDUCED', 'SWAP', 'DROP'];
 }
 
 // [PRO 2.22] step 5: a restructure for schedule, time, goal, experience, focus or conservative-reason changes (case
@@ -1316,20 +1337,23 @@ function candidateFailures(run) {
 const PRICED_OPTIONS = new Set(['CHANGE_REP_RANGE', 'SET_COUNT', 'SWAP_VARIATION', 'SWAP', 'DROP', 'EASY_WEEK', 'SWITCH_TO_DOUBLE', 'TAKE_THE_JUMP', 'KEEP_REDUCED', 'ADD_SETS', 'REMOVE_SETS']);
 
 // Every open proposal's options checked on their own on the candidate [PRO 2.12] ("each checked by the validator when
-// it is offered"): an option that fails gets `validatorOk: false` and `blockedBy`, and a blocked recommendation gives
-// way to the first option that passes. Runs after the plan-level step (2.16 step 8), on the candidate holding every
-// decision, so the answers of step 9 meet the options as offered.
+// it is offered"): an option that fails gets `validatorOk: false` and `blockedBy`, and the recommendation is ranked
+// again (`rerank`). Runs after the plan-level step (2.16 step 8), on the candidate holding every decision, so the
+// answers of step 9 meet the options as offered. A PAIN's SWAP is also held to the no-harsher rule
+// (`painSwapBlocked`), which needs no validator.
 function priceOptions(run) {
-  if (!validatorReady(run)) return;
-  const base = candidateFailures(run);
+  const ready = validatorReady(run);
+  const base = ready ? candidateFailures(run) : null;
   const open = new Map();
   for (const p of storedOpen(run)) if (!SKIP_PRICING.has(p.kind)) open.set(p.proposalId, { p, stored: true });
   for (const [id, p] of run.runProposals) if (p.status === 'open' && !SKIP_PRICING.has(p.kind)) open.set(id, { p, stored: false });
   for (const id of [...open.keys()].sort()) {
     const { p, stored } = open.get(id);
+    if (!ready && p.kind !== 'PAIN') continue;
     const priced = structuredClone(p);
     for (const o of priced.options) {
       if (!PRICED_OPTIONS.has(o.id) || o.effect?.generated === true || !(o.validatorOk || repriceable(o))) continue;
+      if (painSwapBlocked(run, priced, o) || !ready) continue;
       const blocked = optionBlock(run, (trial) => applyOption(trial, priced, o), base);
       if (blocked !== null) {
         o.validatorOk = false;
@@ -1339,7 +1363,7 @@ function priceOptions(run) {
         delete o.blockedBy;
       }
     }
-    if (!priced.options.some((o) => o.id === priced.recommended && o.validatorOk)) priced.recommended = recommendedAfterPricing(run, priced);
+    rerank(run, priced);
     if (canonicalJson(priced) === canonicalJson(p)) continue;
     if (stored && !run.runProposals.has(id)) run.plan.runtime.proposals[id] = priced;
     else run.runProposals.set(id, priced);
@@ -1355,10 +1379,37 @@ function repriceable(o) {
   return o.id !== 'KEEP_REDUCED' && typeof o.blockedBy === 'string' && (/^C\d+$/.test(o.blockedBy) || o.blockedBy === 'TIME_CAP');
 }
 
-// The recommendation once the validator blocked the one a proposal opened with: a STALL is ranked again by [PRO
-// 2.12]'s rows over the priced options (the first matching rule whose option passes; fatigue is what made its set
-// option −1), any other proposal recommends its first passing option.
+// A PAIN's SWAP checked again against the database as it is now, whenever it is priced or accepted (8.1 change 122;
+// [PRO 2.16] step 9, its own guard): a release may have changed either exercise's joints, or removed one, since it was
+// offered. A target that is no longer no harsher than the exercise, or whose stress can no longer be compared, blocks
+// the option (`NO_ELIGIBLE_SWAP`, cause `harsher` or `not_in_database`); true when it did.
+function painSwapBlocked(run, p, o) {
+  if (p.kind !== 'PAIN' || o.id !== 'SWAP') return false;
+  const track = run.plan.prescription.tracks[p.scope?.trackId];
+  const own = track ? run.entries.get(track.entryId) : undefined;
+  const target = typeof o.effect?.entryId === 'string' ? run.entries.get(o.effect.entryId) : undefined;
+  if (own && target && isNoHarsher(target, own)) return false;
+  o.validatorOk = false;
+  o.blockedBy = 'NO_ELIGIBLE_SWAP';
+  o.effect = { ...o.effect, cause: own && target ? 'harsher' : 'not_in_database' };
+  return true;
+}
+
+// [PRO 2.12]: a priced proposal never recommends a blocked option while another passes, and a PAIN recommends the first
+// passing option of its order whenever it is priced, so an option that passes again takes its place back.
+function rerank(run, p) {
+  if (p.kind === 'PAIN' || !p.options.some((o) => o.id === p.recommended && o.validatorOk)) p.recommended = recommendedAfterPricing(run, p);
+}
+
+// The recommendation over the priced options: a STALL is ranked again by [PRO 2.12]'s rows (the first matching rule
+// whose option passes; fatigue is what made its set option −1), a PAIN takes the first passing option of its order (a
+// blocked SWAP under sharp pain gives DROP, never KEEP_REDUCED while DROP passes), any other proposal recommends its
+// first passing option.
 function recommendedAfterPricing(run, p) {
+  if (p.kind === 'PAIN') {
+    const order = painOrder(p.reason?.params);
+    return order.find((id) => p.options.some((o) => o.id === id && o.validatorOk)) ?? order[0];
+  }
   const first = (p.options.find((o) => o.validatorOk) ?? p.options[0]).id;
   const track = p.kind === 'STALL' && typeof p.scope?.trackId === 'string' ? run.plan.prescription.tracks[p.scope.trackId] : null;
   if (!track) return first;
@@ -1943,23 +1994,24 @@ function painHoldsOf(run, trackId) {
 
 // The one PAIN proposal of a held track ([PRO 2.12], 2.13 "PAIN (per track)"), over every pain reduction covering it:
 // its trigger is the latest of their check-in versions, so a region added later is a new episode with a new id;
-// KEEP_REDUCED keeps the load all of them render (their minimum `loadBp`); SWAP is recommended when any of this run's
-// reports on its regions is worse or sharp, increasing or lingering (§10's pain rule).
+// KEEP_REDUCED keeps the load all of them render (their minimum `loadBp`); SWAP takes only a no-harsher candidate, and a
+// track outside the database, whose stress is unknown, has none (cause `not_in_database`); the recommendation is the
+// first passing option of `painOrder` for the lead report, the first of this run's reports that is worse or sharp,
+// increasing or lingering (§10's pain rule).
 function offerPain(run, track, reports) {
   const entry = run.entries.get(track.entryId);
   const session = sessionsOfTrack(run, track.trackId)[0]?.session ?? null;
-  const swap = entry && session ? swapCandidates(run, entry, session, slotsOfTrack(run, track.trackId)[0] ?? {}, 'injury')[0] ?? null : null;
+  const swap = entry && session ? swapCandidates(run, entry, session, slotsOfTrack(run, track.trackId)[0] ?? {}, 'pain')[0] ?? null : null;
   const failsPool = entry ? poolFailure(run, entry) !== null : false;
   const holds = painHoldsOf(run, track.trackId);
   const reduced = painReducedLoad(track, holds, run.R);
   const options = [
-    swap ? option('SWAP', { entryId: swap.id, templateId: swap.hevy?.templateId ?? null }) : option('SWAP', {}, 'NO_ELIGIBLE_SWAP'),
+    swap ? option('SWAP', { entryId: swap.id, templateId: swap.hevy?.templateId ?? null }) : option('SWAP', entry ? {} : { cause: 'not_in_database' }, 'NO_ELIGIBLE_SWAP'),
     option('KEEP_REDUCED', { load: reduced }, failsPool ? 'C2' : null),
     option('DROP', {}, lastManaged(run, track) ? 'C6' : null),
   ];
-  const swapFirstOf = (r) => r.status === 'worse' || SWAP_FIRST_QUALITIES.has(r.quality);
-  const lead = reports.find(swapFirstOf) ?? reports[0];
-  const order = swapFirstOf(lead) ? ['SWAP', 'DROP', 'KEEP_REDUCED'] : ['KEEP_REDUCED', 'SWAP', 'DROP'];
+  const lead = reports.find((r) => painOrder(r)[0] === 'SWAP') ?? reports[0];
+  const order = painOrder(lead);
   const recommended = order.find((id) => options.some((o) => o.id === id && o.validatorOk)) ?? order[0];
   const versions = holds.map((o) => o.reason?.params?.checkinVersion ?? o.appliedIn).filter(Number.isInteger);
   const checkinVersion = versions.length > 0 ? Math.max(...versions) : run.version;
@@ -2032,7 +2084,9 @@ function painOverlaysFor(run, region) {
 // (`optionBlock`, as every option of 2.22 is checked), so a swap request never brings the candidate a failure it did
 // not have. A requested entry that the validator blocks is reported (`SWAP_ENTRY_BLOCKED`, its blocking check); with
 // no candidate left, nothing changes and NO_ELIGIBLE_SWAP carries the cause (the first blocking check, or why there
-// was no candidate).
+// was no candidate). For pain every candidate is no harsher than the exercise (8.1 change 122): a requested entry that
+// is harsher changes nothing (cause `harsher`; the user picked it, so no other takes its place), and a slot outside the
+// database has no pain swap (cause `not_in_database`).
 function applySwapRequests(run) {
   for (const req of run.requests.filter((r) => r.kind === 'SWAP')) {
     const found = findSlot(run, req.slot);
@@ -2042,12 +2096,19 @@ function applySwapRequests(run) {
     }
     const { session, slot } = found;
     const entry = run.entries.get(slot.entryId);
-    const candidates = [];
-    if (typeof req.entryId === 'string') {
-      const e = run.entries.get(req.entryId);
-      if (e && poolFailure(run, e) === null && !session.slots.some((s) => s.entryId === e.id)) candidates.push(e);
+    const pain = req.reason === 'pain';
+    if (pain && !entry) {
+      run.suggestions.push({ code: 'NO_ELIGIBLE_SWAP', params: { slot: slot.key, cause: 'not_in_database' } });
+      continue;
     }
-    const cause = req.reason === 'pain' ? 'injury' : req.reason === 'equipment' ? 'equipment' : 'preference';
+    const requested = typeof req.entryId === 'string' ? run.entries.get(req.entryId) : undefined;
+    if (pain && requested && !isNoHarsher(requested, entry)) {
+      run.suggestions.push({ code: 'NO_ELIGIBLE_SWAP', params: { slot: slot.key, cause: 'harsher', entryId: requested.id } });
+      continue;
+    }
+    const candidates = [];
+    if (requested && poolFailure(run, requested) === null && !session.slots.some((s) => s.entryId === requested.id)) candidates.push(requested);
+    const cause = pain ? 'pain' : req.reason === 'equipment' ? 'equipment' : 'preference';
     if (entry) for (const e of swapCandidates(run, entry, session, slot, cause)) if (!candidates.includes(e)) candidates.push(e);
     if (candidates.length === 0) {
       run.suggestions.push({ code: 'NO_ELIGIBLE_SWAP', params: { slot: slot.key, cause: entry ? 'no_pool_safe_swap' : 'not_in_database' } });
@@ -2711,6 +2772,7 @@ function applyAnswers(run) {
       if (blocked !== null) {
         chosen.validatorOk = false;
         chosen.blockedBy = blocked;
+        rerank(run, p);
         p.status = 'open';
         run.runProposals.set(id, p);
         run.suggestions.push({ code: 'OPTION_BLOCKED', params: { proposalId: id, option: chosen.id, blockedBy: blocked } });
@@ -2748,11 +2810,12 @@ function compareAnswered(a, b) {
   return cmp(a.proposalId, b.proposalId);
 }
 
-// An accepted option checked on the cumulative candidate [PRO 2.16] step 9: VOLUME_UP's own band guard (weekly sets
-// stay within the band, 2.13), then the validator (`optionBlock`, which covers the time cap). A generator's option
-// comes priced by the generator.
+// An accepted option checked on the cumulative candidate [PRO 2.16] step 9: a PAIN's SWAP by the no-harsher rule
+// (`painSwapBlocked`), VOLUME_UP's own band guard (weekly sets stay within the band, 2.13), then the validator
+// (`optionBlock`, which covers the time cap). A generator's option comes priced by the generator.
 function acceptedBlock(run, p, chosen) {
   if (chosen.effect?.generated === true || !PRICED_OPTIONS.has(chosen.id)) return null;
+  if (painSwapBlocked(run, p, chosen)) return chosen.blockedBy;
   if (chosen.id === 'ADD_SETS') {
     const add = new Map();
     for (const pick of arrayOf(chosen.effect?.tracks)) {
@@ -3161,7 +3224,10 @@ function refitTrack(run, track, entry, extraRir, oldExtra, grids) {
     track.rx.load = onGridEasier(track, assistedRaw(track, raw, k, before.rirMin, D, t));
   }
   const adopted = run.pinned.has(track.trackId);
-  if (!adopted && grids) {
+  // An added load's grid also follows its kit (DESIGN.md 8.1 change 125), which the equipment, the entry's `requires`
+  // and the taxonomy's items decide, so it is rebuilt at every re-fit: lost plates move a weighted crunch onto the
+  // dumbbell grid. Under unchanged inputs it is the grid the build gave it.
+  if (!adopted && (grids || loadClassOfEntry(run, entry) === 'added_load')) {
     const grid = gridOfTrack(run, track, entry);
     if (grid !== undefined && canonicalJson(grid) !== canonicalJson(track.grid ?? null)) track.grid = grid;
   }
@@ -3267,18 +3333,36 @@ function gridInputsChanged(run) {
 }
 
 // The track's grid under the current answers and rules (`gridFor` of its load class, DESIGN.md 4.7, with the answer
-// for that class only when it is in the track's unit, as the strength module reads it); undefined when its load class
-// cannot be told (no taxonomy and no stated class) or the answer is not a grid.
+// for that class only when it is in the track's unit, as the strength module reads it, and an added load's kit);
+// undefined when its load class cannot be told (no taxonomy and no stated class) or the answer is not a grid.
 function gridOfTrack(run, track, entry) {
   const loadClass = loadClassOfEntry(run, entry);
   if (loadClass === null) return undefined;
-  const answer = run.plan.profile?.equipment?.grids?.[loadClass];
   try {
-    return gridFor(loadClass, track.unit, isObject(answer) && answer.unit === track.unit ? { [loadClass]: answer } : null, run.R);
+    return gridInUnit(run, entry, loadClass, track.unit);
   } catch (error) {
     if (error?.code === 'GRID_INVALID') return undefined;
     throw error;
   }
+}
+
+// `gridFor` with the answer for a class only when it is in `unit`; an added load without an `added_load` answer of any
+// unit is gridded by its kit, a held dumbbell or kettlebell on that class's answer (8.1 change 125).
+function gridInUnit(run, entry, loadClass, unit) {
+  const grids = run.plan.profile?.equipment?.grids;
+  const inUnit = (cls) => (isObject(grids?.[cls]) && grids[cls].unit === unit ? { [cls]: grids[cls] } : null);
+  if (loadClass !== 'added_load' || isObject(grids?.added_load)) return gridFor(loadClass, unit, inUnit(loadClass), run.R);
+  const kit = kitOf(run, entry);
+  const held = KIT_GRID_CLASS[kit];
+  return gridFor(loadClass, unit, held === undefined ? null : inUnit(held), run.R, kit);
+}
+
+// DESIGN.md 4.16 `addedLoadKit` under the run's profile; undefined without the taxonomy (which gives the items), so the
+// default step grid applies, as for an exercise outside the database (4.7).
+function kitOf(run, entry) {
+  if (!isObject(run.taxonomy)) return undefined;
+  const ix = taxonomyIndex(run);
+  return addedLoadKit(entry, inventoryOf(run.plan.profile, ix), ix) ?? undefined;
 }
 
 function loadClassOfEntry(run, entry) {
@@ -3794,7 +3878,8 @@ function retireIfUnused(run, track, slotKey) {
 // A swapped-in exercise's prescription for its slot [GEN 2.7] (structure.mjs `prescribeSlot`, which needs the
 // generator's whole input): the method shared with the generator; the rules file's range for the method and category
 // (linear `[R, R]`, the top set and its back-off, compound, isolation, small isolation, trunk, duration, carry),
-// narrowed by the entry's per-goal default and kept inside C18; the effort of `generatorEffort`; the category's default
+// narrowed by the entry's per-goal default (on a double track by the build's own rule, structure.mjs `doubleBase`, 8.1
+// change 134) and kept inside C18 and the entry's `repsCap`; the effort of `generatorEffort`; the category's default
 // rest on Hevy's grid inside its class's range; and the replaced track's working sets, so the slot's volume stays. A
 // top set is stored as the generator stores it: `rx.sets` every working set, `rx.backoff.sets` = `rx.sets` − 1.
 function prescribeSwapIn(run, entry, oldTrack) {
@@ -3833,7 +3918,7 @@ function prescribeSwapIn(run, entry, oldTrack) {
     if (kind === 'trunk') range = R.get('rx.trunk').reps;
     else if (small) range = R.get('rx.doubleSmall').reps;
     else if (kind === 'isolation') range = R.get('rx.doubleIsolation').reps;
-    rx.repRange = narrowed(range, defaults?.repRange);
+    rx.repRange = doubleBase(range, defaults?.repRange);
   }
   const limit = Math.min(entry.repsCap ?? R.get('loadReps.maxReps'), R.get(repClassOf(run, entry) === 'smallIsolation' ? 'loadReps.smallIsolationMaxReps' : 'loadReps.maxReps'));
   if (Array.isArray(rx.repRange)) {
@@ -3874,11 +3959,9 @@ function startFor(run, entry, rx, key) {
 }
 
 // A new track's grid in its unit (DESIGN.md 4.7, [STR J3]): the equipment answer for its load class only when the
-// answer is in that unit, as `gridOfTrack` reads it, else the default grid.
+// answer is in that unit, as `gridOfTrack` reads it, else the default grid, or for an added load its kit's.
 function gridForEntry(run, entry, unit) {
-  const loadClass = newTrackLoadClass(run, entry);
-  const answer = run.plan.profile?.equipment?.grids?.[loadClass];
-  return gridFor(loadClass, unit, isObject(answer) && answer.unit === unit ? { [loadClass]: answer } : null, run.R);
+  return gridInUnit(run, entry, newTrackLoadClass(run, entry), unit);
 }
 
 // [TAX T6] for a new track: the read-side type first, then the stated load class, then the class default, else the
@@ -4252,11 +4335,14 @@ function nextSlotKey(session) {
 }
 
 // [STR J2] (DESIGN.md 8.4), as assemble.mjs and the validator's C15 read it: the unit of the equipment answer for the
-// entry's load class, else the entry's history vote (`units.perEntry`), else the account's.
+// entry's load class (for an added load with no answer of its own, the answer of the class its kit holds), else the
+// entry's history vote (`units.perEntry`), else the account's.
 function unitFor(run, entry) {
   const profile = run.plan.profile;
+  const grids = profile?.equipment?.grids;
   const loadClass = newTrackLoadClass(run, entry);
-  const answer = loadClass === 'none' ? null : profile?.equipment?.grids?.[loadClass];
+  let answer = loadClass === 'none' ? null : grids?.[loadClass];
+  if (loadClass === 'added_load' && !isObject(answer)) answer = grids?.[KIT_GRID_CLASS[kitOf(run, entry)]];
   return [answer?.unit, profile?.units?.perEntry?.[entry.id], profile?.units?.weight].find((u) => u === 'kg' || u === 'lb') ?? 'kg';
 }
 

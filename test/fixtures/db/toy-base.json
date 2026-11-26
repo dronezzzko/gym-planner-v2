@@ -2513,7 +2513,7 @@
       "cautions": [],
       "swaps": [
         {
-          "entryId": "cable_row_v",
+          "entryId": "dumbbell_row",
           "reasons": [
             "joint_friendlier"
           ]

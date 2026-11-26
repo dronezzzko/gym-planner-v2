@@ -74,12 +74,17 @@
     "pullUpAssisted": {
       "templateId": "2C37EC5E", "title": "Pull Up (Assisted)",
       "template": { "type": "bodyweight_assisted", "equipment": "machine", "is_custom": false },
-      "database": { "loadClass": "assistance", "implements": 1, "unilateral": false, "bodyweightFraction": 1.0, "movementPattern": "pull_vertical", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [{ "templateId": "1B2B1E7C", "ratio": 1.0, "kind": "variant" }] }
+      "database": { "loadClass": "assistance", "implements": 1, "unilateral": false, "bodyweightFraction": 1.0, "movementPattern": "pull_vertical", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
     },
     "pullUp": {
       "templateId": "1B2B1E7C", "title": "Pull Up",
       "template": { "type": "reps_only", "equipment": "machine", "is_custom": false },
       "database": { "loadClass": "none", "implements": 1, "unilateral": false, "bodyweightFraction": 1.0, "movementPattern": "pull_vertical", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "dipWeighted": {
+      "templateId": "29472BE1", "title": "Chest Dip (Weighted)",
+      "template": { "type": "bodyweight_weighted", "equipment": "other", "is_custom": false },
+      "database": { "loadClass": "added_load", "implements": 1, "unilateral": false, "bodyweightFraction": 0.955, "movementPattern": "push_horizontal", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
     },
     "pushUp": {
       "templateId": "392887AA", "title": "Push Up",

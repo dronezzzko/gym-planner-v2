@@ -198,17 +198,32 @@ only underestimate strength. The floor in rule 2 reads each half step at the low
     sets it aside on any day up to about 27 % below the level the other sessions lead one to expect (1.6 / 2.20462 =
     0.726), and extra digits are far larger; a genuine session 60 % above that level is rare, and the user who
     confirms it (`keepSets`) keeps it;
+  - *added load* (`bodyweight_weighted` only): the body-weight share in the score hides a slip in the added load, since
+    pounds typed into the kilogram field multiply only the added part (a 20 kg belt load at 80 kg body weight and `f`
+    0.955 raises the score 1.25 times, under `up` until the added load reaches about `f × BW`). So the typed added
+    loads are compared as well: `others'` are the heaviest added loads (`weight_kg`) of the other `Ref` sessions that
+    log one above 0, each one older than `z` brought to `z`'s day by the plain gap curve (× (1 − g)). A set of `z` is
+    set aside when its added load exceeds `up` × the lower median of `others'` **and** its score exceeds
+    `startingLoad.jumpCap` (1.1) × the lower median of `others`: the first test finds a jump of the size a unit slip
+    makes in the typed number, and the second leaves alone an ordinary step at a small added load (+2.5 kg on +5 kg),
+    which moves the system load less than a start may ever rise above recent work (I's jump cap). It catches the slip
+    on any day whose real added load is at least about 73 % (1.6 / 2.20462) of the brought-forward level, whenever the
+    slip lifts the score by more than 10 %, that is for real added loads above about 9 % of `f × BW` (7 kg at 76.4
+    kg); a smaller slip raises the start by less than 10 %, which week one's calibration absorbs (E23).
+    With no other `Ref` session logging an added load, nothing is compared and the score test alone applies;
   - *downward* (R-07-098's misplaced decimal, 8 kg for 80): when `z`'s raw best is below the lower median of `others`
     ÷ `typoRatio`, every set of `z` is set aside (E9's lowest session, 168.0, is above 285.8 ÷ 2);
   - *two sessions only*: when `Ref` holds exactly two sessions whose raw bests (the older brought to the newer's day)
-    differ by more than `up`, nothing tells which one is wrong, so neither is set aside: the estimate uses the lower
-    (E3), confidence drops to `low`, both best sets are listed under `possible_typo`, and the preview asks the user
-    which one is real (`keepSets` or `excludeSets`).
+    differ by more than `up`, or, on a `bodyweight_weighted` entry, whose heaviest added loads (both above 0, the older
+    brought forward) differ by more than `up` while their raw bests differ by more than `jumpCap`, nothing tells which
+    one is wrong, so neither is set aside: the estimate uses the lower (E3), confidence drops to `low`, both best sets
+    are listed under `possible_typo`, and the preview asks the user which one is real (`keepSets` or `excludeSets`).
   When `W` holds one session and `Ref` no other, the top set is set aside while at least two sets remain and its score
   exceeds `typoRatio` (2) × the next-best set's score. Sets in `overrides.keepSets` (the user confirmed them) are never
   set aside. A session left with no sets drops out of `W`. Each set aside is listed under the flag `possible_typo`.
   The guard catches extra digits, decimal slips and pounds typed into a kilogram field (also on a return session
-  after a break, E22), yet leaves a genuine lone top set after light, unlabelled warm-ups alone, because the
+  after a break, E22, and in the added load of a weighted bodyweight exercise, E23), yet leaves a genuine lone top set
+  after light, unlabelled warm-ups alone, because the
   comparison is with the lifter's other sessions. Kilograms typed into a pound field (0.4536 times the real load) fall
   to the downward test or can only lower the estimate. A template with a single logged session has nothing to be
   compared with: only the within-session test applies, its confidence drops for the one session, and week one
@@ -246,7 +261,8 @@ instruction (K3).
 ### 2.9 Step H: sources when the exercise has no usable own history
 
 1. **Variant** (database `proxies[]` with `kind: "variant"`: the same movement with another loading tool, such as
-   Pull Up 1B2B1E7C, Pull Up (Weighted) 729237D1 and Pull Up (Assisted) 2C37EC5E; `ratio` 1.0 on system load). The
+   Pull Up 1B2B1E7C and Pull Up (Weighted) 729237D1; `ratio` 1.0 on system load; an assisted machine such as Pull Up
+   (Assisted) 2C37EC5E is a variant only of an entry on its own machine, below). The
    source's own estimate (steps A to G; a `reps_only` source is scored as a load set with `S = f × BW(day)`) must be
    `ok` with confidence `high` or `medium`. `e1rmNow = source × ratio`, margin 0, confidence at most `medium`,
    `heaviestRecent = source heaviest × ratio`.
@@ -262,8 +278,15 @@ instruction (K3).
    --templates`, and the user confirms the override). Without a confirmed override it is never used: Hevy's coarse
    groups cannot tell a curl from a hammer curl.
 
-There are no chains (a proxy's own proxies are never used). Among the candidates, the highest confidence wins and
-ties go to the lowest target (step I). A reported lift for an exercise that has its own history is used only when it
+There are no chains (a proxy's own proxies are never used). A proxy never involves a `nominal` entry (band labels and
+eccentric loads follow no load relation, 2.13), and joins an assisted-machine entry (`bodyweight_assisted`, class
+`machine`) only with an entry of the same station: a counterweight's number is not the kilograms of support it gives
+(lever and cable ratios differ by machine), so its system load is comparable only against its own machine, and the
+sign of the error toward the plain or weighted dip and pull-up is unknown (`DESIGN.md` V3, 8.1 change 127). Such a
+target without other sources takes the `no_history` path, and week one finds its working load. The engine reads a
+proxy's `kind` and `ratio` only; its `confidence` records the author's view for the review, and a variant's ratio is
+fixed by definition (D-028). Among the candidates, the highest confidence wins and ties go to the lowest target (step
+I). A reported lift for an exercise that has its own history is used only when it
 gives a lower target. No candidate: `no_history`, or `needs_input` when own sets exist but lack body weight or the
 dumbbell convention.
 
@@ -289,13 +312,22 @@ With `mCal` 0.05 the first set lands about two reps above `start` at `rirT` (exa
   0 with flag `bodyweight_exceeds_target` (body weight alone meets the target; the skill may choose the plain
   variant). `bodyweight_assisted`: `v = f × BWnow − T`; at or below 0 it is 0 with flag `assistance_not_needed`.
 - **J2 Unit for this exercise**, first that applies: the unit of the interview's equipment answer for this load class
-  (§7 question 9); the unit voted by this exercise's history (2.15); the account's `weight_unit` (`lbs` → lb; missing →
+  (§7 question 9; for an added load with no answer of its own, the answer of the class its kit holds, `dumbbell` or
+  `kettlebell`, J3); the unit voted by this exercise's history (2.15); the account's `weight_unit` (`lbs` → lb; missing →
   kg, H-RD-1). Flags `unit_differs_from_account` and `unit_differs_from_history` let the skill confirm the exercise's
   unit in Hevy once (PLATFORM-FACTS 4.4, units per exercise).
 - **J3 Grid** in that unit, from the interview's answers, else the defaults in 3.1: barbell `{min: bar, step: 2 ×
   smallest plate}`; EZ bar likewise; plate-loaded, Smith and other `{min: 0, step: 2 × smallest plate}`; dumbbells and
   kettlebells as lists of the implements available (per implement); stacks `{min: first plate, step, max?}`; added
-  load `{min: 0, step: smallest plate}`; assistance `{min: 0, step, max?}`.
+  load `{min: 0, step: smallest plate}`; assistance `{min: 0, step, max?}`. An added load is what the user hangs on a
+  belt, wears or holds on this exercise, so without an `added_load` answer its grid follows the entry's kit
+  (`DESIGN.md` 4.7 `gridFor` and 4.16 `addedLoadKit`, carried in the input as `database[templateId].addedLoadKit`,
+  4.1): the first of weight plates, dumbbells and kettlebells that the closed inventory holds and the entry can carry
+  (an item its `requires` lists, or any of them when it lists a dip belt the user has). Plates give the default step
+  grid; a dumbbell the dumbbell grid with 0 first (one dumbbell held between the feet or on the chest); a kettlebell
+  the kettlebell grid with 0 first; nothing to add (a dip belt alone) the grid `[0]`. A dumbbell-only lifter's weighted
+  crunch therefore starts and progresses in dumbbell steps (`add 5 lb`), and a weighted pull-up in a gym without a
+  confirmed dip belt in dumbbell steps, never in steps of a plate the lifter cannot hang.
 - **J4 Rounding.** Loads and added loads round **down** to the largest grid value ≤ `x + 1e-9`; assistance rounds
   **up** to the smallest grid value ≥ `x − 1e-9`; results are rounded to 1e-6. An external load below the grid's
   minimum (the empty bar, the lightest dumbbell, the first plate) becomes the minimum only if the minimum is at most
@@ -395,6 +427,7 @@ function best(session, keep) {                                        // step D
   if (!sets.length) return null;
   const pick = sets.find((s) => s.reps <= R.reliableRepsMax) ?? sets[0];
   return { ...session, score: pick.score, basis: pick, heaviest: Math.max(...sets.map((s) => s.S)),
+           added: Math.max(0, ...sets.map((s) => s.added ?? 0)),     // heaviest added load (bodyweight_weighted)
            evidence: sets.some((s) => s.evidence), setAside: session.sets.filter((s) => !keep(s)) };
 }
 
@@ -412,14 +445,21 @@ function estimateFromSessions(sessions, lastTrainedDay, ctx) {        // steps E
   const atDay = (o, d) => o.score * (1 - curve(Math.max(0, d - o.day)));   // E2: an older session brought to day d
   const kept = (s) => ctx.keepSets.has(s.id);
   const up = R.unitSlipRatio;                                         // load path; capacities and holds use typoRatio
+  const addAt = (o, d) => o.added * (1 - curve(Math.max(0, d - o.day)));   // E2 added load brought to day d; ctx.weighted:
+                                                                      // a bodyweight_weighted template (set.added = weight_kg ?? 0)
+  const spread = (v, k) => Math.max(...v) > k * Math.min(...v);
   const pair = Ref.length === 2 ? [Ref[0].score, atDay(Ref[1], Ref[0].day)] : null;
-  const ambiguousPair = pair !== null && Math.max(...pair) > up * Math.min(...pair);
+  const addPair = ctx.weighted && pair !== null && Ref.every((o) => o.added > 0) ? [Ref[0].added, addAt(Ref[1], Ref[0].day)] : null;
+  const ambiguousPair = pair !== null && (spread(pair, up) || (addPair !== null && spread(addPair, up) && spread(pair, R.jumpCap)));
   const W = W0.map((z) => {
     const others = Ref.filter((o) => o !== z).map((o) => atDay(o, z.day));
     if (ambiguousPair) return { ...best(z, () => true), possibleTypo: true };          // E2: two sessions, no majority
     if (others.length) {
       if (z.score < lowerMedian(others) / R.typoRatio && !z.sets.some(kept)) return null;  // E2 downward: whole session
-      const limit = up * lowerMedian(others); return best(z, (s) => kept(s) || s.score <= limit);   // E2 upward
+      const limit = up * lowerMedian(others), jump = R.jumpCap * lowerMedian(others);
+      const adds = ctx.weighted ? Ref.filter((o) => o !== z && o.added > 0).map((o) => addAt(o, z.day)) : [];
+      const addLimit = adds.length ? up * lowerMedian(adds) : Infinity;   // E2 added load (bodyweight_weighted, E23)
+      return best(z, (s) => kept(s) || (s.score <= limit && ((s.added ?? 0) <= addLimit || s.score <= jump)));   // E2 upward
     }
     const order = [...z.sets].sort((a, b) => b.score - a.score || a.order - b.order), out = new Set();
     while (order.length >= 2 && !kept(order[0]) && order[0].score > R.typoRatio * order[1].score) out.add(order.shift());
@@ -506,7 +546,7 @@ before release; until then they are working defaults.
 | Unit-vote tolerances | 0.005 kg to a 0.25-kg grid; 0.02 lb to a 0.5-lb grid; ≥ 2 votes and ≥ 80 % | kg, lb | Engineering | Absorb float noise and two-decimal storage |
 | Default grids | 3.1 | display unit | Engineering | Replaced by the interview's answers (§7 question 9) |
 | `bodyweightFraction` (database) | per entry | fraction | Evidence-dependent: sourced with the database | Required for every bodyweight load |
-| `proxies[]` (database) | per pair: `{templateId, ratio, kind: variant or related}` | ratio | Evidence-dependent: sourced with the database | Same pattern, similar equipment; no chains; never between machines of different stations |
+| `proxies[]` (database) | per pair: `{templateId, ratio, kind: variant or related}` | ratio | Evidence-dependent: sourced with the database | Same pattern, similar equipment; no chains; never between machines of different stations, so an assisted machine only with an entry of its own station; never a `nominal` entry (2.9) |
 
 ### 3.1 Default equipment grids (when the interview has no answer; stored in the plan profile)
 
@@ -518,7 +558,7 @@ before release; until then they are working defaults.
 | dumbbell (per dumbbell) | 2.5 to 50 by 2.5 | 5 to 120 by 5 | down |
 | kettlebell | 4, 6, 8, 12, 16, 20, 24, 28, 32 | 10 to 50 by 5, 53, 62, 70 | down |
 | machine or cable stack | min 5, step 5 | min 10, step 10 | down |
-| added load (belt, vest, held weight) | min 0, step 1.25 | min 0, step 2.5 | down |
+| added load (belt, vest, held weight) | min 0, step 1.25 when the entry's kit is plates; the dumbbell or kettlebell grid with 0 first when it is a held dumbbell or kettlebell; `[0]` with nothing to add (J3) | min 0, step 2.5, likewise | down |
 | assistance (machine or band labels) | min 0, step 5 | min 0, step 10 | up |
 | bodyweight only, band, suspension | no grid: no weight | no grid | — |
 
@@ -554,6 +594,7 @@ caches and plan files only (§10), never in a repository file.
   "database": {
     "50DFDFAB": { "loadClass": "barbell", "implements": 1, "unilateral": false, "bodyweightFraction": null,
                   "movementPattern": "horizontal_press", "loadModel": "standard", "durationKind": null, "aliases": [],
+                  "addedLoadKit": null,
                   "proxies": [ { "templateId": "79D0BB3A", "ratio": 0.80, "kind": "related" } ] }
   },
   "knownLifts": [ { "templateId": "D57C2EC7", "weightKg": 100, "reps": 10, "rpe": null, "date": "2026-10-22" } ],
@@ -563,7 +604,10 @@ caches and plan files only (§10), never in a repository file.
 }
 ```
 
-The ratio above is a synthetic test value, not a sourced one. `excludeSets` and `keepSets` hold
+The ratio above is a synthetic test value, not a sourced one. `addedLoadKit` is `"plates"`, `"dumbbells"`,
+`"kettlebells"` or `"bodyweight"` on a `bodyweight_weighted` entry (what this user can add to it, `DESIGN.md` 4.16,
+computed by `buildStrengthInput` from the profile's closed inventory) and null on every other entry; J3 grids the
+added load by it, and the input holds no item list of its own. `excludeSets` and `keepSets` hold
 `{workoutId, exerciseIndex, setIndex}`. `dumbbellConvention` is `per_dumbbell`, `pair_total` or `unknown`.
 `experienceStated` is one of §7's four answers or null; `experienceApparent` comes from the history-profile module.
 `olderAdult` is `isOlderAdult(profile.population)` (`DESIGN.md` 4.6): true for `ageYears` of 65 or more, or for
@@ -630,6 +674,8 @@ array position) and `orderKnown` is false.
 | Reps 0 or null; above 30; above 12 | Dropped; excluded from load maths but still "trained"; kept, with sets of 12 or fewer preferred and a confidence drop when the basis set has more |
 | A typo in one set or one whole session | Cross-session guard and the lower median (E9), in both directions: a downward slip (8 kg for 80) sets the session aside when other sessions in the 365-day reference outvote it |
 | Pounds typed into a kilogram field (2.20462 times too heavy), also on the only session since a break | The upward test at `unitSlipRatio` (1.6) against the other sessions brought forward by the gap curve sets those sets aside and the preview asks (E22); without other sessions only the within-session test and week one's calibration apply |
+| The same slip in the added load of a weighted dip, pull-up, push-up, back extension or crunch, which the body-weight share hides from the score | The added-load test (E2): the typed added load against the other sessions' heaviest added loads at 1.6 times, when the score also rises past the jump cap (E23) |
+| A held-weight exercise whose added load the lifter can only hold: dumbbells and no plates, or a weighted pull-up or dip without a dip belt | The added load rounds on the dumbbell grid with 0 first (J3: the entry's kit), so every start and step is a dumbbell the lifter owns and can hold on that exercise; a dip belt with nothing to hang gives `[0]` |
 | Only two sessions, one more than 1.6 times the other (loads; 2 times for capacities and holds) | Neither is set aside: the lower one makes the estimate, confidence `low`, both are listed under `possible_typo`, and the preview asks which is real |
 | High-rep sessions next to normal ones | Left out of the median while a session with a best set of 12 or fewer reps exists (E3; R-07-096) |
 | A typo in the only session | Within-session guard and a confidence drop (E9c); the preview shows the set aside, and `keepSets` restores it if it was real |
@@ -821,11 +867,23 @@ no RPE; 3 × 8–12 at RIR 1–2.
 - Steps: 44.4167 (`reps_held`), 43.3333 (`reps_fell`), 41.0 → **43.3333**; `raw` 32.5; × 0.95 = 30.875 → **30 kg**
   dumbbell; expected **11** per side.
 
-**E20. Variant: plain pull-ups to the assisted version.** Pull Up (Assisted) 2C37EC5E, no history; proxy Pull Up
-1B2B1E7C (`reps_only`), `kind: variant`, ratio 1.0; `f` 1.0; body weight 80 kg; 3 × 8–12 at RIR 1–2.
-- Input (reps at body weight): 11-18: 6, 5, 4. 11-14: 6, 5, 5. 11-11: 5, 5, 4.
-- Steps: S = 80; 96.0 (`reps_fell`), 96.0, 96.0 (5 + 1, `reps_held`) → **96.0**. `raw` 72.0; × 0.95 = 68.4; assistance
-  80 − 68.4 = 11.6 → **15 kg**; expected **12**; confidence **medium** (variant cap); `calibrate`.
+**E20. Variant: plain pull-ups to the weighted version.** Pull Up (Weighted) 729237D1, no history; proxy Pull Up
+1B2B1E7C (`reps_only`), `kind: variant`, ratio 1.0; `f` 1.0 for both; body weight 80 kg; 3 × 6–8 at RIR 1–2; the
+added-load grid min 0, step 1.25 (a confirmed dip belt and plates, kit `plates`, J3; the shared setup's added-load
+grid).
+- Input (reps at body weight): 11-18: 12, 11, 10. 11-14: 12, 11, 11. 11-11: 11, 11, 10.
+- Steps: S = 80; 112.0 (12 + 0, `reps_fell`), 112.0 (12 + 0, `reps_fell`; the second set's 11 + 1 `reps_held` ties
+  it), 112.0 (11 + 1, `reps_held`) → **112.0**, high, so the variant source is usable; `e1rmNow` 112.0, margin 0,
+  confidence **medium** (variant cap); `heaviestRecent` 80.
+- Target: `raw` = 112 × 30 / 38 = 88.4211; × 0.95 = **84.0**; the jump cap (1.10 × 80 = 88.0) does not bind; added
+  84.0 − 80 = 4.0 → **+3.75 kg**; expected **8** (30 × (112 / 83.75 − 1) − 2 = 8.12), in range; `calibrate` (step
+  1.25 kg). With the kit `dumbbells` (no dip belt: a dumbbell held between the feet) the same 4.0 rounds down on the
+  dumbbell list with 0 first to **+2.5 kg**, expected 8 (8.73), `calibrate` with a 2.5 kg step.
+- The assisted machine with the same history: Pull Up (Assisted) 2C37EC5E has no proxy to Pull Up or Pull Up
+  (Weighted), because a counterweight's number is not the kilograms of support it gives (2.9, `DESIGN.md` 8.1 change
+  127), so with no history of its own it is `no_history`: prescribed 3 × 8–12 at RIR 1–2, weight empty,
+  `find_working_weight` {reps 10, RIR 2}, and
+  week one finds its assistance (E6 covers assistance rounding up).
 
 **E21. One return session after a six-week break (persona 5's case).** Squat (Barbell) D04AC939; 3 × 6–10 at RIR 1–2.
 - Input: 10-01: 100×5 ×3. 10-04: 100×5 ×3. 11-19: 90×5, 90×5, 90×4.
@@ -853,6 +911,28 @@ latest workout of any kind on 11-18.
   53.6 kg the lifter can do for 8 reps at 2 RIR (e1RM 71.5); an undiscounted 1.6 × 104 = 166.4 would have kept them
   too. Logged correctly (55×8, 55×8, 55×7: 71.5) nothing is set aside: **71.5**, medium, `raw` 53.625 × 0.95 =
   50.9375 → **50 kg**, expected **10**.
+
+**E23. Pounds logged as kilograms in the added load of a weighted dip.** Chest Dip (Weighted) (`bodyweight_weighted`,
+`f` 0.955), body weight 80 kg throughout (`f × BW` 76.4); 3 × 6–10 at RIR 1–2; the dates of E22.
+- Input: 07-01, 07-04, 07-08: +20×8, +20×8, +20×7 each. 11-18: the lifter hangs 20 kg (44 lb) and logs +44×8, +44×8,
+  +44×7 in the kilogram field.
+- Score test alone: raw bests 125.32 (96.4 × 39 / 30, `reps_held`) for each July session and 156.52 for 11-18, which
+  alone makes up `W`; the July sessions brought to 11-18 (140, 137 and 133 days: g = 0.1667, 0.1643 and 0.1611) are
+  104.4333, 104.7317 and 105.1296; their lower median 104.7317 gives the upward limit 167.5707, above every set of
+  11-18 (156.52, 152.5067, 148.4933), so all three are kept. The estimate would be 156.52: `raw` 123.5684 × 0.95 =
+  117.39, added 40.99 → **+40 kg**, which at the real e1RM (125.32) leaves about 2 reps to failure against a
+  prescribed 6 or more at 2 left.
+- Added-load test: the July sessions' heaviest added loads, 20 kg each, brought to 11-18 are 16.6667, 16.7143 and
+  16.7778; their lower median 16.7143 gives the limit 26.7429, and the jump test's line is 1.1 × 104.7317 = 115.2049.
+  Every set of 11-18 has +44 > 26.7429 and a score above 115.2049, so all three are set aside (`possible_typo`), the
+  session drops out of `W`, and the result is `no_history` with `all_sets_set_aside`: weight empty,
+  `find_working_weight` {reps 8, RIR 2}, and the preview asks whether the sets were real (`keepSets`) or wrong
+  (`excludeSets`).
+- Logged correctly (+20×8, +20×8, +20×7), +20 is under 26.7429, so nothing is set aside: **125.32**, medium (one
+  session since the break), `raw` 98.9368 × 0.95 = 93.99, added 17.59 → **+17.5 kg** on the 1.25 kg grid, expected
+  **8**, `calibrate`. A lifter progressing in small steps at the same reps (+2.5, +3.75, +5, +6.25, +7.5, now +8.75, no
+  break) has an added load above 1.6 × the others' median of 5 but a score (85.15 × 1.3 = 110.695) under 1.1 × theirs
+  (1.1 × 105.82 = 116.402), so nothing is set aside either.
 
 ### 6.1 Rounding in kilograms and pounds (§11)
 
@@ -919,7 +999,11 @@ exact outputs.
    the same estimate as without it; two sessions at 80 and 8 kg are both flagged, confidence `low`, and the user is
    asked (R-07-097, R-07-098); pounds logged as kilograms on a return session after a 133-day break are set aside
    (E22), while the same session logged correctly is kept; the older sessions are brought to the session's day by the
-   gap curve without the pattern or age factor; capacities and holds keep the 2 × upward limit.
+   gap curve without the pattern or age factor; capacities and holds keep the 2 × upward limit; on a
+   `bodyweight_weighted` template the same slip in the added load is set aside by the added-load test though the score
+   test keeps it, the correct session and a small-step progression are kept, a template whose other sessions log no
+   added load is left to the score test, and two sessions whose added loads differ by more than 1.6 × and whose scores
+   differ by more than 1.1 × are both flagged with confidence `low` (E23).
 7. Gap discount: the 6.2 table, the pattern factor, the age factor (`ageYears` 70; `ageRange` `65_plus` with
    `ageYears` null gives the same 0.2024 at 100 days; none for `40_64` or no answer), the cap, `stale_history`.
 8. Confidence: each drop alone, combinations down to the floor, source caps (E4, E7, E9c, E10, E13, E20); the gap
@@ -929,8 +1013,15 @@ exact outputs.
    `experienceNote` when stated and apparent differ (E4, E17).
 10. Target: anchor at the bottom of the range, `rirT` raised to 1 for failure prescriptions, margins per source (E7,
     E18), jump cap (E10), `gymChanged` on machine classes.
-11. Fields: added load (E5a), body weight exceeding the target (E5b), assistance rounding up (E6, E20), assistance
-    not needed, assistance above the machine's maximum.
+11. Fields: added load (E5a, E20), body weight exceeding the target (E5b), assistance rounding up (E6), assistance
+    not needed, assistance above the machine's maximum; the added-load grid by the entry's kit (J3): with no
+    `added_load` answer, plates give the 1.25 kg step grid, a held dumbbell the dumbbell list with 0 first (a pounds
+    lifter with 5 lb steps gets 0, 5, 10 lb and "add 5 lb"; E20's dumbbell case), a held kettlebell the kettlebell
+    list with 0 first, and a dip belt with nothing to hang `[0]`; the kit is per entry (a weighted pull-up whose
+    `requires` lists a dip belt or dumbbells holds a dumbbell in a commercial gym without a confirmed belt, while a
+    weighted crunch there takes plates); an answer wins over every kit; a `bodyweight_weighted` prescription whose
+    input record lacks `addedLoadKit` because `buildStrengthInput` had no taxonomy is refused there (`INPUT_INVALID`);
+    an assisted machine with only plain pull-up history is `no_history` (E20).
 12. Rounding: linear and list grids, `max` clamp, epsilon cases (70 − 1e-12 rounds to 70, 72.49999 to 70), the
     minimum rule both ways (E11), the 6.1 table.
 13. Storage and display: `lb / 2.20462` unrounded; `round2(weight_kg × 2.20462)` equals the grid value; both pound

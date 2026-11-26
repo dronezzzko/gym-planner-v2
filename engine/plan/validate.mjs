@@ -1,17 +1,17 @@
 import { createRequire } from 'node:module';
 import { canonicalJson, contentHash } from '../util/canonical.mjs';
 import { EngineError, fail } from '../util/errors.mjs';
-import { indexTaxonomy, isAvailable, loadClassFor, normType, repClassOf } from '../db/load.mjs';
+import { addedLoadKit, indexTaxonomy, isAvailable, loadClassFor, normType, repClassOf } from '../db/load.mjs';
 import { cToKg, hevyShows, isOnGrid, kgToC } from '../load/grid.mjs';
 import { methodFor, topOfRange } from '../progress/decide.mjs';
 import { renderTrack } from '../progress/overlays.mjs';
 import { placeStopLine, renderExerciseNote, renderRoutineNote } from '../notes/render.mjs';
-import { findPersonal, personalMarkers, phraseKey, phrasesNeeded } from '../notes/phrasebook.mjs';
+import { findPersonal, personalMarkers, phraseKey, phrasesNeeded, withDroppedPhrases } from '../notes/phrasebook.mjs';
 import { budgetSec, sessionSec, snapRest } from './time.mjs';
 import { checkedMuscles, countWeek, fullBodyCheck } from './volume.mjs';
 import {
-  CUSTOM_TEMPLATE_PREFIX, LEVEL, analysePool, compareKeys, deriveProfileFlags, injuryModification, isMedical, noteSwapIds, selectionKey,
-  stressAt,
+  CUSTOM_TEMPLATE_PREFIX, LEVEL, analysePool, compareKeys, creditedPrimaries, deriveProfileFlags, injuryModification, isMedical,
+  isNoHarsher, noteSwapIds, selectionKey, stressAt,
 } from './select.mjs';
 import { KIND_LABELS } from './structure.mjs';
 import { competing, sharedJointStress } from './layout.mjs';
@@ -64,6 +64,8 @@ const SUPERSET_SOURCES = new Set(['plan', 'user']);
 const APP_RENAME = 'APP_RENAME';
 const STRUCTURAL_TYPES = new Set(['anchor', 'rotation']);
 const SMALLEST_COUNT_TYPES = new Set(['anchor', 'rotation', 'pinned']);
+// 8.4: the load class whose equipment answer sets the unit of an added load held as a dumbbell or a kettlebell.
+const KIT_ANSWER_CLASS = { dumbbells: 'dumbbell', kettlebells: 'kettlebell' };
 const LINE_BREAK = /[\r\n\p{Zl}\p{Zp}]/u;
 const TOLERANCE = 1e-9;
 const C_PER_UNIT = 100;
@@ -73,8 +75,9 @@ const C_PER_UNIT = 100;
  * same code and an equal scope (canonical JSON), C5's cap only through an accepted `CAP_OVERRIDE` value; `block`
  * findings are never relaxed. In recalc and rollback mode the notes are measured as the note step writes them: a
  * stored HOW or SWAP line (`pushed[session].generatedLines`) is carried while no trigger of 10.6 renders it again
- * (the exercise changed, the recorded caution ids differ from the slot's, a recorded swap no longer passes the pool,
- * or `ctx.refreshNotes`), and a line named in `userOwned` is not counted (10.2). With `written` (recalc, rollback, and
+ * (the exercise changed, the recorded caution ids differ from the slot's, a recorded swap no longer passes the pool or
+ * is now harsher than the entry, or `ctx.refreshNotes`), and a line named in `userOwned` is not counted (10.2). Every
+ * swap a SWAP line names is no harsher than a database slot's entry (10.1). With `written` (recalc, rollback, and
  * build on a replace) C26 places the STOP line as the merge does, and C14 takes a note whose refresh the hard cap
  * skips (`capped`) as it is sent, but reports `NOTE_AT_CAP` when that skipped refresh would hide a safety change: its
  * stored DO line is missing or differs from this run's, or its stored HOW or SWAP line's recorded inputs are no longer
@@ -110,8 +113,8 @@ const C_PER_UNIT = 100;
  * @returns {ValidationResult}
  * @throws {EngineError} INPUT_INVALID: a context without a known mode, profile, rules, database, taxonomy or
  *   resolution, or with a `written` or `held` of the wrong shape; a plan without its sessions and tracks; a profile
- *   whose experience, schedule, cap or exercise count cannot be read; an unknown equipment item, injury region, muscle
- *   or neglected group in the profile. RULES_INVALID: a rules file whose `rest.grid` holds no usable value.
+ *   whose experience, schedule, cap, exercise count or injuries list cannot be read; an unknown equipment item, injury
+ *   region, muscle or neglected group in the profile. RULES_INVALID: a rules file whose `rest.grid` holds no usable value.
  *   NON_FINITE_NUMBER: a passing prescription holding a non-finite number, which has no content hash for the stamp.
  *   Problems in the plan itself are findings.
  */
@@ -276,6 +279,7 @@ function contextOf(plan, ctx) {
   const experience = profile.experience?.confirmed;
   if (!Number.isInteger(profile.schedule?.days) || profile.schedule.days < 1) invalid('The profile needs its training days, a whole number of 1 or more.');
   if (!isFiniteNumber(profile.sessionCapMin) || profile.sessionCapMin <= 0) invalid('The profile needs its session cap in minutes.');
+  if (!Array.isArray(profile.injuries)) invalid('The profile needs its injuries list (empty when none is reported); a missing one is never read as no reported injury.');
   const N = profile.exercisesPerSession;
   if (!(N === 'auto' || (Number.isInteger(N) && N >= 1))) invalid('The profile\'s exercise count must be "auto" or a whole number of 1 or more.');
   const written = writtenOf(ctx.written);
@@ -347,30 +351,16 @@ function contextOf(plan, ctx) {
   return V;
 }
 
-// 10.7: after a later report a stored phrase that names a reported region its source does not concern is dropped,
-// so the notes that used it are rendered again in English (in build mode the phrasebook was checked when supplied,
-// and C14 checks it again below).
+// 10.7 and 4.18 `dropped`: after a later report a stored phrase that names a reported region its source does not
+// concern is dropped, and so, while a phrasebook in another language than English lacks a reported region's label, is
+// every stored phrase whose source does not concern that region, so the notes that used them are rendered again in
+// English (in build mode the phrasebook was checked when supplied, and C14 checks it again below). Both rules need a
+// reported region.
 function phrasebookForNotes(V) {
   const pb = V.phrasebook;
-  if (V.mode === 'build' || !isObject(pb?.phrases)) return pb;
-  const markers = personalMarkers(V.profile, V.taxonomy, pb, V.db);
-  const regions = { phrases: markers.phrases.filter((ph) => typeof ph?.region === 'string'), freeTokens: new Set(), freeText: [] };
-  if (regions.phrases.length === 0) return pb;
-  const requests = new Map(phrasesNeeded({ prescription: V.prescription, profile: V.profile }, V.db, null).map((r) => [r.key, r]));
-  const dropped = {};
-  if (Array.isArray(pb.dropped)) for (const key of pb.dropped) if (typeof key === 'string') dropped[key] = null;
-  if (isObject(pb.dropped)) Object.assign(dropped, pb.dropped);
-  let added = false;
-  for (const key of Object.keys(pb.phrases).sort(byCodeUnits)) {
-    const text = pb.phrases[key];
-    if (key.startsWith('region.') || typeof text !== 'string' || Object.hasOwn(dropped, key)) continue;
-    const concerns = listOf(requests.get(key)?.concerns);
-    if (findPersonal(text, regions, { phraseKey: key, concerns }).length > 0) {
-      dropped[key] = text;
-      added = true;
-    }
-  }
-  return added ? { ...pb, dropped } : pb;
+  if (V.mode === 'build' || !isObject(pb?.phrases) || V.pool.injuries.length === 0) return pb;
+  const requests = phrasesNeeded({ prescription: V.prescription, profile: V.profile }, V.db, null);
+  return withDroppedPhrases(pb, requests, { markers: personalMarkers(V.profile, V.taxonomy, pb, V.db) });
 }
 
 function databaseOf(db) {
@@ -1476,12 +1466,17 @@ function checkLoads(V, t, scope, base, name, sink) {
   }
 }
 
+// 8.4: the equipment answer's unit for the load class (for an added load with no answer of its own, the answer of the
+// class its kit holds, dumbbell or kettlebell), else the exercise's unit vote, else the account's.
 function unitFor(V, entry) {
   const p = V.profile;
   if (entry !== null && entry !== undefined) {
     const loadClass = loadClassFor(entry, V.ix);
     const answer = loadClass === null ? null : p.equipment?.grids?.[loadClass];
     if (isObject(answer) && UNITS.has(answer.unit)) return answer.unit;
+    const kitClass = loadClass === 'added_load' ? KIT_ANSWER_CLASS[addedLoadKit(entry, V.pool.inventory, V.ix)] : undefined;
+    const kitAnswer = kitClass === undefined ? null : p.equipment?.grids?.[kitClass];
+    if (isObject(kitAnswer) && UNITS.has(kitAnswer.unit)) return kitAnswer.unit;
     const per = unitName(p.units?.perEntry?.[entry.id]);
     if (per !== null) return per;
   }
@@ -1613,10 +1608,8 @@ function maySessions(V, m) {
   for (const s of V.active) {
     const allowed = allowedMuscles(V, s);
     if (allowed !== null && !allowed.has(m)) continue;
-    const fits = V.pool.pool.some((e) => {
-      const primary = listOf(e.muscles?.primary);
-      return primary.includes(m) && (allowed === null || primary.every((p) => allowed.has(p)));
-    });
+    const fits = V.pool.pool.some((e) => creditedPrimaries(e).includes(m)
+      && (allowed === null || listOf(e.muscles?.primary).every((p) => allowed.has(p))));
     if (fits) n += 1;
   }
   return n;
@@ -1808,13 +1801,20 @@ function storedHowUnsafe(V, x, line, inputs) {
   return usesDroppedPhrase(V, line, howPhraseKeys(x.entry, [...new Set([...inputs.cautionIds, ...cautions])]));
 }
 
-// A stored SWAP is unsafe when a swap it names no longer passes the pool, its inputs were not recorded, or it used a
-// dropped phrase.
+// A stored SWAP is unsafe when a swap it names no longer passes the pool or is now harsher than the entry, its inputs
+// were not recorded, or it used a dropped phrase.
 function storedSwapUnsafe(V, x, line, inputs) {
   if (typeof line !== 'string') return false;
   if (inputs === null || !Array.isArray(inputs.swapIds)) return true;
-  if (!inputs.swapIds.every((id) => V.pool.byId.has(id))) return true;
+  if (!inputs.swapIds.every((id) => swapSafe(V, x, id))) return true;
   return usesDroppedPhrase(V, line, swapPhraseKeys(x.entry, x.slot, inputs.swapIds));
+}
+
+// 10.1 and 10.6: a swap a SWAP line may name passes the pool and, for a database slot, is no harsher than its entry; a
+// transient slot has no joint profile to compare, so its swaps need the pool only.
+function swapSafe(V, x, id) {
+  if (!V.pool.byId.has(id)) return false;
+  return x.entry === null || isNoHarsher(V.db.entries.get(id), x.entry);
 }
 
 // The phrase keys a HOW or SWAP line can have been rendered from (4.18): the label, the entry's setup, cues and
@@ -1885,7 +1885,8 @@ function noteContextOf(V, s, x, t) {
 }
 
 // 10.6: a stored HOW or SWAP stays unless the exercise changed, the slot's caution set differs from the one HOW was
-// rendered from, or a swap SWAP names no longer passes the pool; the renderer applies the remaining triggers.
+// rendered from, or a swap SWAP names no longer passes the pool or is now harsher than the entry; the renderer
+// applies the remaining triggers.
 function carriedOf(V, s, x) {
   if (V.mode === 'build' || V.refreshNotes) return {};
   const pushed = V.pushed[s.key];
@@ -1899,14 +1900,15 @@ function carriedOf(V, s, x) {
   const current = listOf(x.slot.cautionIds);
   const sameCautions = recorded.length === current.length && recorded.every((id) => current.includes(id));
   if (typeof stored.HOW === 'string' && sameCautions) carried.HOW = stored.HOW;
-  if (typeof stored.SWAP === 'string' && Array.isArray(inputs.swapIds) && inputs.swapIds.every((id) => V.pool.byId.has(id))) carried.SWAP = stored.SWAP;
+  if (typeof stored.SWAP === 'string' && Array.isArray(inputs.swapIds) && inputs.swapIds.every((id) => swapSafe(V, x, id))) carried.SWAP = stored.SWAP;
   return carried;
 }
 
 // 10.1 through the shared `noteSwapIds`: the entry's first available swap, preferring same stimulus on other
 // equipment, then its first available joint-friendlier one (any other available swap when it has none), the slot's
 // alternatives filling in, and for a transient slot after them the pool-safe entries of its override's pattern (8.11);
-// available means passing the pool and not already in the session.
+// available means passing the pool, not already in the session and, for a database slot, no harsher than its entry
+// (read from `db`).
 function swapsOf(V, s, x) {
   const alternatives = [...listOf(x.slot.alternatives), ...(x.entry === null ? transientCandidates(V, x) : [])];
   const ids = noteSwapIds(x.entry, {
@@ -1914,6 +1916,7 @@ function swapsOf(V, s, x) {
     alternatives,
     sessionEntryIds: s.items.map((item) => item.slot.entryId),
     inPool: (id) => V.pool.byId.has(id),
+    db: V.db,
   });
   return ids.map((id) => ({ entryId: id, title: entryTitle(V, V.db.entries.get(id)) }));
 }

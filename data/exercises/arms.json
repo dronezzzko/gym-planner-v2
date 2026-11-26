@@ -88,15 +88,20 @@
       "tiers": {
         "hypertrophy": {
           "tier": "lower",
-          "rationale": "Works at home or when travelling, but band tension is lowest in the stretch and progression comes in coarse band steps.",
+          "rationale": "Band tension is lowest at the stretched bottom, so the elbow flexors get little load at long lengths; a home or travel curl.",
           "confidence": "low",
           "sources": [
-            "SRC-currier-2026#20",
-            "SRC-pedrosa-2026#1"
+            "SRC-pedrosa-2026#1",
+            "SRC-currier-2026#20"
           ],
           "attributions": [],
           "basis": "general_practice",
-          "dissent": null
+          "dissent": {
+            "text": "Shifting only where the resistance peaks did not change growth in a cable versus dumbbell lateral-raise comparison.",
+            "sources": [
+              "SRC-pedrosa-2026#4"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -224,6 +229,12 @@
           "Band taut at the bottom",
           "Slow on the way down"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B1 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B1 reviewed this entry independently and raised B1-F-12, and the round-3 re-check raised NEW-1; both lie on the engine side (the note wording and the starting load of a nominal band entry), were handed to the engine owners, and every re-check found the entry data right; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). The entry needs no change for B1-F-12 or NEW-1: loadModel nominal (a band label is not a load, STR 2.13), no load step and no proxies (V3 keeps proxies off nominal entries). Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which found the entry data right and left B1-F-12 open on the engine side only): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier stays lower; the rationale now rests on the band's resistance profile (little torque at long lengths, SRC-pedrosa-2026#1), one tier below the dumbbell hammer curl as the kickback sits below the pushdowns, instead of on the coarse band steps, a practicality; SRC-pedrosa-2026#4 is kept as the dissent."
       }
     },
     {
@@ -469,9 +480,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B1 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-08) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: the related proxy from rope_pushdown (ratio 1.0, an unsourced build heuristic) was removed, because registry 1.1.0 has no claim that measures loads between pushdown handles and D-028 keeps no unsourced related ratio. The one proxy left, from overhead_cable_triceps_extension at 1.5, cites SRC-maeo-2023#2: overhead cable loads and 1RM were 34 to 39% lower than neutral-arm (pushdown-style) loads, a pushdown / overhead ratio of 1.52 to 1.64, so 1.5 sits just below it; confidence low (one trial, unilateral cable work). With no history of its own or of that extension, the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known bar-pushdown lift (STR 2.9 H3)."
+        "notes": "Review record: on 2026-11-25 round-1 batch B1 reviewed this entry independently and raised finding B1-F-08; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: the related proxy from rope_pushdown (ratio 1.0, an unsourced build heuristic) was removed, because registry 1.1.0 has no claim that measures loads between pushdown handles and D-028 keeps no unsourced related ratio. The one proxy left, from overhead_cable_triceps_extension at 1.5, cites SRC-maeo-2023#2: overhead cable loads and 1RM were 34 to 39% lower than neutral-arm (pushdown-style) loads, a pushdown / overhead ratio of 1.52 to 1.64, so 1.5 sits just below it; confidence low (one trial, unilateral cable work). With no history of its own or of that extension, the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known bar-pushdown lift (STR 2.9 H3)."
       }
     },
     {
@@ -552,7 +563,7 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "The heaviest, most finely loadable curl; curls grew the elbow flexors about twice as much as rows in a within-subject trial.",
+          "rationale": "Curls grew the elbow flexors about twice as much as rows in a within-subject trial; light and heavy sets to failure grew them alike.",
           "confidence": "low",
           "sources": [
             "SRC-mannarino-2021#1",
@@ -743,9 +754,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
-        "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-05, B1-F-10) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures loads between curl variants, so the related proxies from ez_bar_curl (1.0) and dumbbell_curl (2.0), both unsourced build heuristics, were removed. SRC-vandentillaar-2012#1, which the old note named for the dumbbell / bar factor, measured the bench press, not curls, so it cannot back a curl ratio. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known barbell-curl lift (STR 2.9 H3). The proxy from ez_bar_curl was not relabelled as a variant (STR 2.9: the same movement with another loading tool, margin 0): the EZ bar also changes the grip, so whether the two count as the same movement is left to the lead. A verified study comparing these loads could restore a related proxy."
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B1 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B1 reviewed this entry independently and raised findings B1-F-05 and B1-F-10; the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures loads between curl variants, so the related proxies from ez_bar_curl (1.0) and dumbbell_curl (2.0), both unsourced build heuristics, were removed. SRC-vandentillaar-2012#1, which the old note named for the dumbbell / bar factor, measured the bench press, not curls, so it cannot back a curl ratio. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known barbell-curl lift (STR 2.9 H3). The proxy from ez_bar_curl was not relabelled as a variant (STR 2.9: the same movement with another loading tool, margin 0): the EZ bar also changes the grip, so whether the two count as the same movement is left to the lead. A verified study comparing these loads could restore a related proxy. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier stays upper; the rationale no longer leads with the bar's load steps, a practicality, and names the growth evidence it cites (SRC-mannarino-2021#1, SRC-schoenfeld-2015-load#1)."
       }
     },
     {
@@ -830,7 +841,7 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Loads the elbow flexors hardest near full extension, the long position that grew them more in a short trial, in fine 2.5 kg steps.",
+          "rationale": "Loads the elbow flexors hardest near full extension, the long position that grew them more in a short trial.",
           "confidence": "low",
           "sources": [
             "SRC-sato-2021#1",
@@ -983,9 +994,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
-        "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B2-AR7-06 and B3-F2, which name this entry as having the same dissent gap) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures preacher-curl loads against standing curls, so the related proxies from ez_bar_curl and barbell_curl (0.8 each, unsourced build heuristics) were removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known preacher-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Hevy files this template as a barbell exercise; it is coached with an EZ bar, the usual preacher bar, so its load class is ez_bar."
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B1 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B1 reviewed this entry independently; findings B2-AR7-06 and B3-F2, raised on the dumbbell and machine preacher curls, named the same dissent gap here, which the slice owner fixed in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures preacher-curl loads against standing curls, so the related proxies from ez_bar_curl and barbell_curl (0.8 each, unsourced build heuristics) were removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known preacher-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Hevy files this template as a barbell exercise; it is coached with an EZ bar, the usual preacher bar, so its load class is ez_bar. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier stays upper; the fine 2.5 kg step, a practicality, was taken out of the rationale, which rests on long-length loading (SRC-sato-2021#1, SRC-kassiano-2023-rom#1, SRC-pedrosa-2026#1)."
       }
     },
     {
@@ -1150,7 +1161,6 @@
         {
           "entryId": "hammer_curl",
           "reasons": [
-            "joint_friendlier",
             "home_minimal"
           ]
         }
@@ -1211,9 +1221,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
-        "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-03, B1-F-06, B1-F-07) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures reverse-curl loads against dumbbell reverse curls or palms-up curls, so the related proxies from dumbbell_reverse_curl (2.0) and barbell_curl (0.7), both unsourced build heuristics, were removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known reverse-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B1 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B1 reviewed this entry independently and raised findings B1-F-03, B1-F-06 and B1-F-07; the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures reverse-curl loads against dumbbell reverse curls or palms-up curls, so the related proxies from dumbbell_reverse_curl (2.0) and barbell_curl (0.7), both unsourced build heuristics, were removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known reverse-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): joint_friendlier was removed from the swap to hammer_curl, whose primary muscle is the biceps, not the forearms (DESIGN 6a \"Swap reasons\", 8.1 change 121); the swap stays for its home_minimal reason."
       }
     },
     {
@@ -1463,9 +1473,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B1 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-02) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Fix round 2 (finding B2-AR7-05), applied by the slice owner on 2026-11-25 and not yet independently re-reviewed, removed joint_friendlier from the swap to dumbbell_overhead_triceps_extension: that entry's elbow is now 2 as well, so both rate shoulder 1, elbow 2, wrist 1 and neither is friendlier; rope_pushdown and overhead_cable_triceps_extension remain its joint-friendlier swaps. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures skull-crusher loads against overhead dumbbell extensions (SRC-maeo-2023#2 compares cable positions only), so the related proxy from dumbbell_overhead_triceps_extension (1.2, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known skull-crusher lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Hevy files this template as a barbell exercise; it is coached with an EZ bar, whose angled grips are the usual change for uncomfortable triceps work, so its load class is ez_bar."
+        "notes": "Review record: on 2026-11-25 round-1 batch B1 reviewed this entry independently and raised finding B1-F-02; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Fix round 2 (finding B2-AR7-05, which the round-1 re-check found not yet applied), applied by the slice owner on 2026-11-25 and found resolved by the round-2 re-check, removed joint_friendlier from the swap to dumbbell_overhead_triceps_extension: that entry's elbow is now 2 as well, so both rate shoulder 1, elbow 2, wrist 1 and neither is friendlier; rope_pushdown and overhead_cable_triceps_extension remain its joint-friendlier swaps. Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures skull-crusher loads against overhead dumbbell extensions (SRC-maeo-2023#2 compares cable positions only), so the related proxy from dumbbell_overhead_triceps_extension (1.2, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known skull-crusher lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Hevy files this template as a barbell exercise; it is coached with an EZ bar, whose angled grips are the usual change for uncomfortable triceps work, so its load class is ez_bar."
       }
     },
     {
@@ -1547,7 +1557,7 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Direct wrist-flexor work with both hands on one bar for finer load steps; light, high-rep sets grow small muscles well.",
+          "rationale": "Direct work for the wrist flexors, both hands on one bar; light loads at high reps grow small muscles about as well as heavy ones.",
           "confidence": "low",
           "sources": [
             "SRC-refalo-2021#1",
@@ -1635,7 +1645,6 @@
         {
           "entryId": "hammer_curl",
           "reasons": [
-            "joint_friendlier",
             "home_minimal"
           ]
         },
@@ -1703,9 +1712,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
-        "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-04, B1-F-09, B1-F-11) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-curl loads between a bar and dumbbells, so the related proxy from dumbbell_wrist_curl (1.8, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Added to the candidate list so that wrist_and_grip keeps more than the minimum three options after the wrist roller was dropped."
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B1 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B1 reviewed this entry independently and raised findings B1-F-04, B1-F-09 and B1-F-11; the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-curl loads between a bar and dumbbells, so the related proxy from dumbbell_wrist_curl (1.8, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Added to the candidate list so that wrist_and_grip keeps more than the minimum three options after the wrist roller was dropped. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): joint_friendlier was removed from the swap to hammer_curl, whose primary muscle is the biceps, not the forearms (DESIGN 6a \"Swap reasons\", 8.1 change 121); the swap stays for its home_minimal reason. Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier stays middle; the finer load step, a practicality, is no longer given as a reason; the tier rests on the cited load-range evidence (SRC-refalo-2021#1, SRC-schoenfeld-2020-calf#1), as the dumbbell wrist curl's does."
       }
     },
     {
@@ -1789,12 +1798,12 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "lower",
-          "rationale": "Body-weight triceps work for days without equipment; loading is coarse, and the bottom strains the front of the shoulder.",
+          "tier": "middle",
+          "rationale": "Loads the triceps most deep in the elbow bend, but arms behind the body shorten the long head, which grew more when lengthened overhead.",
           "confidence": "low",
           "sources": [
-            "SRC-currier-2026#20",
-            "SRC-bonilla-2022#3"
+            "SRC-maeo-2023#1",
+            "SRC-pedrosa-2026#1"
           ],
           "attributions": [],
           "basis": "general_practice",
@@ -1969,9 +1978,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
-        "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B2-AR7-03) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. bodyweightFraction 0.75 is derived, not measured: no registry claim measures the share of body weight on the hands in a bench dip. Model (a stated simplification, unverified): with the knees bent and the feet on the floor, the hands carry the head, trunk and both arms plus half of the thighs; the other half of the thighs rests on the knees and so on the feet, which also carry the shanks and feet. de Leva's male segment masses (verified claims SRC-giraud-2026#1 and SRC-karatsidis-2016#1): 6.94 + 43.46 + 2 x (2.71 + 1.62 + 0.61) = 60.28%, plus half of 2 x 14.16 = 14.16%, gives 74.4%. The female column gives 57.73 + 14.78 = 72.5% (its head value is doubtful, see the dissent of SRC-giraud-2026#1), and Clauser's cadaver table (SRC-clauser-1969#1) gives 7.3 + 50.7 + 2 x 4.9 + 10.3 = 78.1%. Taken as 0.75. The model's bounds are 0.60 (no thigh weight on the hands) and 0.89 (all of it); straighter legs move the share up. No proxies: Hevy has no weighted or assisted bench dip, and no other elbow-extension entry uses similar equipment, so neither a variant nor a related proxy applies (strength design 2.9). The engine reads the fraction only where a proxy links this entry to a load-based lift, in either direction (engine/load/start.mjs, capacity and source paths); no proxy does, so it changes no estimate today."
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B2 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B2 reviewed this entry independently and raised finding B2-AR7-03; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.75 is derived, not measured: no registry claim measures the share of body weight on the hands in a bench dip. Model (a stated simplification, unverified): with the knees bent and the feet on the floor, the hands carry the head, trunk and both arms plus half of the thighs; the other half of the thighs rests on the knees and so on the feet, which also carry the shanks and feet. de Leva's male segment masses (verified claims SRC-giraud-2026#1 and SRC-karatsidis-2016#1): 6.94 + 43.46 + 2 x (2.71 + 1.62 + 0.61) = 60.28%, plus half of 2 x 14.16 = 14.16%, gives 74.4%. The female column gives 57.73 + 14.78 = 72.5% (its head value is doubtful, see the dissent of SRC-giraud-2026#1), and Clauser's cadaver table (SRC-clauser-1969#1) gives 7.3 + 50.7 + 2 x 4.9 + 10.3 = 78.1%. Taken as 0.75. The model's bounds are 0.60 (no thigh weight on the hands) and 0.89 (all of it); straighter legs move the share up. No proxies: Hevy has no weighted or assisted bench dip, and no other elbow-extension entry uses similar equipment, so neither a variant nor a related proxy applies (strength design 2.9). The engine reads the fraction only where a proxy links this entry to a load-based lift, in either direction (engine/load/start.mjs, capacity and source paths); no proxy does, so it changes no estimate today. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier moved from lower to middle; the lower rating rested on its coarse loading (a practicality) and its shoulder strain (joint stress, which joints, cautions and the selection key already carry). On its stimulus it loads the elbow extensors at long elbow angles with the long head short (SRC-maeo-2023#1, SRC-pedrosa-2026#1): at least the kickback's stimulus, below the pushdowns'."
       }
     },
     {
@@ -2203,6 +2212,12 @@
           "Elbows at your sides",
           "Lower to straight arms"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B2 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: on 2026-11-25 round-1 batch B2 reviewed this entry independently and raised finding B2-AR7-07; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). It has no proxy, so without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3)."
       }
     },
     {
@@ -2368,7 +2383,6 @@
         {
           "entryId": "hammer_curl",
           "reasons": [
-            "joint_friendlier",
             "home_minimal"
           ]
         }
@@ -2419,9 +2433,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "not reviewed yet: independent slice review pending",
-        "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date; no review has taken place yet. A hold of the duration type: each set is one hang, so both rep ranges read [1, 1]; the prescribed seconds come from the generator and durationCapSec (60 s). Hevy has no weighted hang, so the hold progresses by time only."
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B2 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B2 reviewed this entry independently and raised no requirement, correctness or safety finding on it; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). A hold of the duration type: each set is one hang, so both rep ranges read [1, 1]; the prescribed seconds come from the generator and durationCapSec (60 s). Hevy has no weighted hang, so the hold progresses by time only. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): joint_friendlier was removed from the swap to hammer_curl, whose primary muscle is the biceps, not the forearms (DESIGN 6a \"Swap reasons\", 8.1 change 121); the swap stays for its home_minimal reason."
       }
     },
     {
@@ -2502,7 +2516,7 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "A minimal-kit curl with free wrist rotation; single-joint curls out-grew rows for elbow-flexor size in a within-subject trial.",
+          "rationale": "Curls grew the elbow flexors about twice as much as rows in a within-subject trial; dumbbells make it a minimal-kit curl.",
           "confidence": "low",
           "sources": [
             "SRC-mannarino-2021#1",
@@ -2669,9 +2683,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "not reviewed yet: independent slice review pending",
-        "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date; no review has taken place yet. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures loads between curl variants, so the related proxies from barbell_curl (0.4), ez_bar_curl (0.4) and hammer_curl (0.9), all unsourced build heuristics, were removed. SRC-vandentillaar-2012#1, which the old note named for the dumbbell / bar factor, measured the bench press, not curls, so it cannot back a curl ratio. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B2 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B2 reviewed this entry independently and raised no requirement, correctness or safety finding on it; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures loads between curl variants, so the related proxies from barbell_curl (0.4), ez_bar_curl (0.4) and hammer_curl (0.9), all unsourced build heuristics, were removed. SRC-vandentillaar-2012#1, which the old note named for the dumbbell / bar factor, measured the bench press, not curls, so it cannot back a curl ratio. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier stays upper; the rationale now leads with the growth evidence it cites; the minimal kit stays as context only."
       }
     },
     {
@@ -2884,9 +2898,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "not reviewed yet: independent slice review pending",
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B2 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date; no review has taken place yet. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures kickback loads against overhead dumbbell extensions, so the related proxy from dumbbell_overhead_triceps_extension (0.35, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known kickback lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
+        "notes": "Review record: on 2026-11-25 round-1 batch B2 reviewed this entry independently and raised no requirement, correctness or safety finding on it; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures kickback loads against overhead dumbbell extensions, so the related proxy from dumbbell_overhead_triceps_extension (0.35, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known kickback lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
       }
     },
     {
@@ -2969,11 +2983,13 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "upper",
-          "rationale": "Same overhead arm position that grew the triceps about 1.4-fold with cables; one dumbbell makes it a home option.",
+          "tier": "top",
+          "rationale": "As the overhead cable extension: arms overhead grew the triceps about 1.4-fold, and machines and free weights grew muscle alike.",
           "confidence": "low",
           "sources": [
-            "SRC-maeo-2023#1"
+            "SRC-maeo-2023#1",
+            "SRC-maeo-2023#3",
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
@@ -3156,9 +3172,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
-        "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B2-AR7-01, B2-AR7-04) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Fix round 2 (finding B2-AR7-05), applied by the slice owner on 2026-11-25 and not yet independently re-reviewed, raised the elbow from 1 to 2, the skull crusher's level: both lower a free weight held in a fixed two-hand grip into deep elbow flexion with the long head lengthened, and a failed or dropped rep lands in that position. No registry claim measures elbow stress for either (SRC-maeo-2023#2 notes that joint stress was not measured), so this judgement takes the more cautious level. The rope version, overhead_cable_triceps_extension, stays at 1: a rope lets the hands and wrists find their own path, the change SRC-bonilla-2022#3 gives for uncomfortable triceps work, and its stack lowers safely at failure. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures overhead dumbbell extension loads against skull crushers (SRC-maeo-2023#2 compares cable positions only), so the related proxy from barbell_skullcrusher (0.7, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known overhead dumbbell extension lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B2 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B2 reviewed this entry independently and raised findings B2-AR7-01 and B2-AR7-04; the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Fix round 2 (finding B2-AR7-05, which the round-1 re-check found not yet applied), applied by the slice owner on 2026-11-25 and found resolved by the round-2 re-check, raised the elbow from 1 to 2, the skull crusher's level: both lower a free weight held in a fixed two-hand grip into deep elbow flexion with the long head lengthened, and a failed or dropped rep lands in that position. No registry claim measures elbow stress for either (SRC-maeo-2023#2 notes that joint stress was not measured), so this judgement takes the more cautious level. The rope version, overhead_cable_triceps_extension, stays at 1: a rope lets the hands and wrists find their own path, the change SRC-bonilla-2022#3 gives for uncomfortable triceps work, and its stack lowers safely at failure. Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures overhead dumbbell extension loads against skull crushers (SRC-maeo-2023#2 compares cable positions only), so the related proxy from barbell_skullcrusher (0.7, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known overhead dumbbell extension lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Stage 4d (2026-11-26, slice owner; finding R-push-vertical-2, arms part, raised by the independent stage 4d re-check, workflow wf_9f57d0c4-683; no independent re-check of this fix is recorded yet): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier moved from upper to top, rated as overhead_cable_triceps_extension, the first option the re-check offered. Both entries put the arms overhead with the long head lengthened (longLength yes on SRC-maeo-2023#1), with the same stability and skill, so the one-tier gap rested on the trial's loading tool (cables), and the tier rule says the loading modality neither raises nor lowers a tier (SRC-haugen-2023#5, now cited, as on machine_preacher_curl). The second option, keeping upper because a dumbbell's torque falls at the deepest stretch (SRC-pedrosa-2026#1), was not taken: with the upper arm vertical, a dumbbell's elbow torque is greatest at 90 degrees of elbow bend, the longest position of the trial's 90-0 degree range (abstract), and falls only beyond it (geometry, not a registry claim), so no source shows a lower stimulus within what the trial tested. The confidence stays low (the cable entry's is moderate) because no trial has tested the dumbbell version. Nippard's pick (SRC-nippard-2023-minimalist#5) names the cable version, so it is not attributed here and the basis stays general_practice; SRC-maeo-2023#3 (the same trial, recorded in the Nippard research unit) is cited for the trial result only. Its failure.lowRisk false is a practicality that the prescription already handles (GEN 2.7, C19), never a tier ground. The SRC-wolf-2023#7 dissent is kept."
       }
     },
     {
@@ -3402,9 +3418,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B2 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B2-AR7-06) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures preacher-curl loads against standing curls, so the related proxy from dumbbell_curl (0.8, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known preacher-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
+        "notes": "Review record: on 2026-11-25 round-1 batch B2 reviewed this entry independently and raised finding B2-AR7-06; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures preacher-curl loads against standing curls, so the related proxy from dumbbell_curl (0.8, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known preacher-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
       }
     },
     {
@@ -3487,12 +3503,11 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "A palms-down curl for the brachioradialis and wrist extensors; dumbbells let each forearm settle at a comfortable angle.",
+          "rationale": "A palms-down curl that adds brachioradialis and wrist-extensor work, as the bar version does; varying curls grew the arm at more sites.",
           "confidence": "low",
           "sources": [
-            "SRC-mannarino-2021#1",
             "SRC-costa-2021#1",
-            "SRC-bonilla-2022#3"
+            "SRC-mannarino-2021#1"
           ],
           "attributions": [],
           "basis": "general_practice",
@@ -3551,15 +3566,8 @@
           ]
         },
         {
-          "entryId": "hammer_curl",
-          "reasons": [
-            "joint_friendlier"
-          ]
-        },
-        {
           "entryId": "band_hammer_curl",
           "reasons": [
-            "joint_friendlier",
             "home_minimal"
           ]
         }
@@ -3620,9 +3628,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
-        "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F5) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures reverse-curl loads against barbell reverse curls or palms-up curls, so the related proxies from barbell_reverse_curl (0.4) and dumbbell_curl (0.7), both unsourced build heuristics, were removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known reverse-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Added to the candidate list (finding F10) as the joint-friendlier, minimal-kit counterpart of the barbell reverse curl."
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B3 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B3 reviewed this entry independently and raised finding B3-F5; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures reverse-curl loads against barbell reverse curls or palms-up curls, so the related proxies from barbell_reverse_curl (0.4) and dumbbell_curl (0.7), both unsourced build heuristics, were removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known reverse-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Added to the candidate list (finding F10) as the joint-friendlier, minimal-kit counterpart of the barbell reverse curl. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): The swap to hammer_curl, tagged joint_friendlier alone, was removed, and joint_friendlier was removed from the swap to band_hammer_curl, which stays for home_minimal: both train the biceps as their primary muscle, not the forearms (DESIGN 6a \"Swap reasons\", 8.1 change 121). The entry is now a floor entry: every other forearm-primary entry rates some region at 2, so none is no harsher with a lower total, and it needs no joint_friendlier swap. The SWAP line takes no option from its own swaps (barbell_reverse_curl rates the elbow and wrist higher, and the other two train the biceps), so a pain swap never leads to a harsher exercise (8.1 change 122). Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier stays middle; the comfort of a free wrist angle (joint context, SRC-bonilla-2022#3) is no longer the reason; the tier matches the barbell reverse curl on the same stimulus evidence."
       }
     },
     {
@@ -3788,7 +3796,6 @@
         {
           "entryId": "hammer_curl",
           "reasons": [
-            "joint_friendlier",
             "home_minimal"
           ]
         },
@@ -3856,9 +3863,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
-        "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F4) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-extension loads against wrist curls, so the related proxy from dumbbell_wrist_curl (0.5, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known reverse wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B3 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B3 reviewed this entry independently and raised finding B3-F4; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-extension loads against wrist curls, so the related proxy from dumbbell_wrist_curl (0.5, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known reverse wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): joint_friendlier was removed from the swap to hammer_curl, whose primary muscle is the biceps, not the forearms (DESIGN 6a \"Swap reasons\", 8.1 change 121); the swap stays for its home_minimal reason."
       }
     },
     {
@@ -4026,7 +4033,6 @@
         {
           "entryId": "hammer_curl",
           "reasons": [
-            "joint_friendlier",
             "home_minimal"
           ]
         },
@@ -4094,9 +4100,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
-        "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F1) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-curl loads between dumbbells and a bar, so the related proxy from barbell_wrist_curl (0.45, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B3 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B3 reviewed this entry independently and raised finding B3-F1; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-curl loads between dumbbells and a bar, so the related proxy from barbell_wrist_curl (0.45, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): joint_friendlier was removed from the swap to hammer_curl, whose primary muscle is the biceps, not the forearms (DESIGN 6a \"Swap reasons\", 8.1 change 121); the swap stays for its home_minimal reason."
       }
     },
     {
@@ -4177,12 +4183,11 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Nippard's heavier, tracked biceps lift: it loads like a barbell curl while the angled grip eases the wrists.",
+          "rationale": "Loads the elbow flexors like a barbell curl, and curls out-grew rows in a within-subject trial; Nippard tracks it like a main lift.",
           "confidence": "low",
           "sources": [
-            "SRC-nippard-2023-pull#6",
             "SRC-mannarino-2021#1",
-            "SRC-bonilla-2022#3"
+            "SRC-nippard-2023-pull#6"
           ],
           "attributions": [
             {
@@ -4365,9 +4370,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
-        "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B1-F-10) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures loads between curl variants, so the related proxies from barbell_curl (1.0) and dumbbell_curl (2.0), both unsourced build heuristics, were removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known EZ-bar-curl lift (STR 2.9 H3). The proxy from barbell_curl was not relabelled as a variant (STR 2.9: the same movement with another loading tool, margin 0): the EZ bar also changes the grip, so whether the two count as the same movement is left to the lead. A verified study comparing these loads could restore a related proxy."
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B3 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B3 reviewed this entry independently; fix round 1 applied finding B1-F-10, raised on barbell_curl, here as well, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures loads between curl variants, so the related proxies from barbell_curl (1.0) and dumbbell_curl (2.0), both unsourced build heuristics, were removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known EZ-bar-curl lift (STR 2.9 H3). The proxy from barbell_curl was not relabelled as a variant (STR 2.9: the same movement with another loading tool, margin 0): the EZ bar also changes the grip, so whether the two count as the same movement is left to the lead. A verified study comparing these loads could restore a related proxy. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier stays upper; the rationale names the stimulus evidence (rated as the barbell curl, SRC-mannarino-2021#1) and keeps Nippard's pick cited as his; the angled grip's wrist comfort (SRC-bonilla-2022#3) is joint context, not a tier ground."
       }
     },
     {
@@ -4583,9 +4588,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "not reviewed yet: independent slice review pending",
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B3 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date; no review has taken place yet. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures hammer-curl loads against palms-up curls, so the related proxy from dumbbell_curl (1.0, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known hammer-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
+        "notes": "Review record: on 2026-11-25 round-1 batch B3 reviewed this entry independently and raised no requirement, correctness or safety finding on it; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures hammer-curl loads against palms-up curls, so the related proxy from dumbbell_curl (1.0, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known hammer-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
       }
     },
     {
@@ -4669,17 +4674,22 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "middle",
-          "rationale": "No more growth than a standing curl, yet it needs an incline bench and loads the front of the shoulder.",
+          "tier": "upper",
+          "rationale": "Grows the elbow flexors like a standing curl: adding shoulder extension neither added nor cost growth in a matched 10-week trial.",
           "confidence": "low",
           "sources": [
             "SRC-larsen-2026#1",
-            "SRC-pedrosa-2026#1",
-            "SRC-zabaleta-korta-2023#1"
+            "SRC-mannarino-2021#1",
+            "SRC-pedrosa-2026#1"
           ],
           "attributions": [],
           "basis": "general_practice",
-          "dissent": null
+          "dissent": {
+            "text": "In trained women over 9 weeks no incline-curl site grew significantly while one preacher-curl site did, though the groups did not differ.",
+            "sources": [
+              "SRC-zabaleta-korta-2023#1"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -4832,9 +4842,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
-        "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B3-F3, B3-F6) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: no related proxy. Registry 1.1.0 has no verified claim that measures incline-curl loads against standing curls, so the related proxy from dumbbell_curl (0.8, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known incline-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy."
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B3 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B3 reviewed this entry independently and raised findings B3-F3 and B3-F6; the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures incline-curl loads against standing curls, so the related proxy from dumbbell_curl (0.8, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known incline-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier moved from middle to upper; the middle rating rested on needing an incline bench (equipment) and loading the front of the shoulder (joint stress, carried by its joints and the selection key). On its stimulus it matches the standing dumbbell curl (SRC-larsen-2026#1), the first option B3-F3 offered; SRC-zabaleta-korta-2023#1 is kept as the dissent."
       }
     },
     {
@@ -4915,20 +4925,21 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Long-length preacher loading on a stable path that is safe to take to failure; machines matched free weights for growth.",
+          "rationale": "As the free-weight preacher curl: the pad keeps load near full extension, the long position that grew the flexors more in a short trial.",
           "confidence": "low",
           "sources": [
             "SRC-sato-2021#1",
             "SRC-pedrosa-2026#2",
-            "SRC-haugen-2023#1"
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
           "dissent": {
-            "text": "A 12-study meta-analysis found only trivial extra growth at longer muscle lengths, and preacher and incline curls did not differ over 9 weeks in trained women.",
+            "text": "A 12-study meta-analysis found only trivial extra growth at longer lengths, preacher and incline curls did not differ in trained women, and machines may let sets end nearer failure (untested).",
             "sources": [
               "SRC-varovic-2025#1",
-              "SRC-zabaleta-korta-2023#1"
+              "SRC-zabaleta-korta-2023#1",
+              "SRC-haugen-2023#3"
             ]
           }
         },
@@ -5063,6 +5074,12 @@
           "Lower to near-straight arms",
           "Curl to vertical forearms"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B3 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B3 reviewed this entry independently and raised finding B3-F2; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Fix round 1 (B3-F2) lowered the hypertrophy tier from top to upper and set the dissent to the longer-length meta-analysis and the preacher-versus-incline trial. It has no proxy, so without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3). Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier stays upper; the stable path and safe failure are practicalities and no longer reasons; it is rated as its free-weight counterparts on the long-length evidence, with machines and free weights growing muscle alike (SRC-haugen-2023#5 in place of #1), and the untested failure argument (SRC-haugen-2023#3) is kept in the dissent."
       }
     },
     {
@@ -5140,16 +5157,20 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Arms forward on the pad partly lengthen the long head; stable, stack-loaded and safe to take to failure; machines matched free weights.",
+          "rationale": "Arms forward on the pad put the long head between the pushdown and overhead positions, both of which grew the triceps over 12 weeks.",
           "confidence": "low",
           "sources": [
             "SRC-maeo-2023#1",
-            "SRC-haugen-2023#1",
-            "SRC-refalo-2023#7"
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
-          "dissent": null
+          "dissent": {
+            "text": "Haugen et al. suggest, untested, that machines let sets end closer to failure, which would favour the machine.",
+            "sources": [
+              "SRC-haugen-2023#3"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -5276,6 +5297,12 @@
           "Extend to straight arms",
           "Return slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-10 arms slice owner (build agent)",
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B4 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
+        "reviewedAt": "2026-11-26",
+        "notes": "Review record: on 2026-11-25 round-1 batch B4 reviewed this entry independently and raised findings B4-TRI-R-02, B4-TRI-R-03 and B4-TRI-R-04; the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Fix round 1 raised the hypertrophy tier from middle to upper (B4-TRI-R-02) and rewrote the elbow caution (B4-TRI-R-03) and the third cue (B4-TRI-R-04). It has no proxy, so without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3). Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier stays upper; stability, the stack and safe failure are practicalities and no longer reasons (SRC-refalo-2023#7 dropped); the tier rests on the long-head position (SRC-maeo-2023#1) with machines and free weights growing muscle alike (SRC-haugen-2023#5 in place of #1); SRC-haugen-2023#3 is kept as the dissent."
       }
     },
     {
@@ -5552,9 +5579,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "not reviewed yet: independent slice review pending",
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B4 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the drafting date; no review has taken place yet. Proxy ratios from SRC-maeo-2023#2: overhead cable loads and 1RM were 34 to 39% lower than in the neutral-arm (pushdown-style) position, so the overhead extension takes 0.6 of either pushdown, the low end, with confidence low (one trial, unilateral cable work)."
+        "notes": "Review record: on 2026-11-25 round-1 batch B4 reviewed this entry independently and raised no requirement, correctness or safety finding on it; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Proxy ratios from SRC-maeo-2023#2: overhead cable loads and 1RM were 34 to 39% lower than in the neutral-arm (pushdown-style) position, so the overhead extension takes 0.6 of either pushdown, the low end, with confidence low (one trial, unilateral cable work)."
       }
     },
     {
@@ -5787,9 +5814,9 @@
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B4 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the review date. Fix round 1 (findings B4-TRI-R-05, B4-TRI-R-06) was applied by the slice owner on 2026-11-25 and is not yet independently re-reviewed. Closing round 2 (R-arms-1, D-028), applied by the slice owner on 2026-11-25 and not yet independently reviewed: the related proxy from bar_pushdown (ratio 0.9, an unsourced build heuristic) was removed, because registry 1.1.0 has no claim that measures loads between pushdown handles and D-028 keeps no unsourced related ratio. The one proxy left, from overhead_cable_triceps_extension at 1.5, cites SRC-maeo-2023#2: overhead cable loads and 1RM were 34 to 39% lower than neutral-arm (pushdown-style) loads, a pushdown / overhead ratio of 1.52 to 1.64, so 1.5 sits just below it; confidence low (one trial, unilateral cable work). With no history of its own or of that extension, the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known rope-pushdown lift (STR 2.9 H3)."
+        "notes": "Review record: on 2026-11-25 round-1 batch B4 reviewed this entry independently and raised findings B4-TRI-R-05 and B4-TRI-R-06; the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: the related proxy from bar_pushdown (ratio 0.9, an unsourced build heuristic) was removed, because registry 1.1.0 has no claim that measures loads between pushdown handles and D-028 keeps no unsourced related ratio. The one proxy left, from overhead_cable_triceps_extension at 1.5, cites SRC-maeo-2023#2: overhead cable loads and 1RM were 34 to 39% lower than neutral-arm (pushdown-style) loads, a pushdown / overhead ratio of 1.52 to 1.64, so 1.5 sits just below it; confidence low (one trial, unilateral cable work). With no history of its own or of that extension, the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known rope-pushdown lift (STR 2.9 H3)."
       }
     }
   ]

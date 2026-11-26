@@ -447,7 +447,7 @@ function validatorGraph() {
  * A temporary copy of the validator's module graph and the schemas it reads, without the files `without`, imported
  * from its own folder (so it is a module instance of its own). Returns the copy's engine/db/validate.mjs.
  */
-async function validatorCopy(without = []) {
+async function validatorCopy(without = [], edit = () => {}) {
   const root = fs.mkdtempSync(path.join(TMP, 'validator-'));
   for (const rel of validatorGraph()) {
     if (without.includes(rel)) continue;
@@ -456,6 +456,7 @@ async function validatorCopy(without = []) {
   }
   fs.cpSync(path.join(REPO, 'schemas'), path.join(root, 'schemas'), { recursive: true });
   for (const rel of without) assert.equal(fs.existsSync(path.join(root, rel)), false, `the copy lacks ${rel}`);
+  edit(root);
   return import(pathToFileURL(path.join(root, VALIDATOR_FILE)).href);
 }
 
@@ -607,6 +608,142 @@ describe('a full run while a lazily loaded module is missing never passes (DESIG
         assert.deepEqual(report.errors, expected.errors, `${entry}: the same errors`);
         assert.equal(report.pass, false, `${entry}: a full run with ${checks.join(' and ')} pending never passes`);
         assert.equal(report.release, false, `${entry}: and is never a release`);
+      }
+    });
+  }
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// db-validate reports a rules file that cannot be read or loaded as a failure of V10, whatever the error (B3-PH7-17,
+// B1-PH7-01). runDbValidate's contract (DESIGN.md 4.16: "a file that cannot be loaded is reported as a failure of its
+// check ... rules V10 instead of being thrown"; 6a: "a check that cannot run is a failure") covers an error that is
+// not an EngineError too: the rules loader's own drift check (its RULE_KEYS against its schema) and an unreadable file.
+// V3 and V8 then report their rules-file parts as not checked (validateDatabase's rulesError).
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('db-validate never throws on a rules file that cannot be read or loaded (B3-PH7-17)', () => {
+  /** A toy repository with the toy registry, the 6b defaults at data/rules.json and the phrasebook. */
+  function toyRepository() {
+    const written = writeDb();
+    writeRootFile(written.root, ['data', 'evidence', 'registry.json'], REGISTRY);
+    writeRootFile(written.root, ['data', 'rules.json'], RULES_RAW);
+    writeRootFile(written.root, ['data', 'notes', 'en.json'], NOTES_EN);
+    return written;
+  }
+  /** The copy's rules schema lists one key the engine's RULE_KEYS lack: its loader throws a plain Error. */
+  const schemaDrift = (root) => {
+    const file = path.join(root, 'schemas', 'rules.schema.json');
+    const schema = JSON.parse(fs.readFileSync(file, 'utf8'));
+    schema.properties.parameters.properties['toy.extraKey'] = { type: 'object' };
+    schema.properties.parameters.required = [...(schema.properties.parameters.required ?? []), 'toy.extraKey'];
+    fs.writeFileSync(file, JSON.stringify(schema), 'utf8');
+  };
+  const codesOf = (report, check) => findProblems(report.errors, check).map((p) => p.code);
+
+  test('a rules loader whose engine and schema disagree: V10 fails with RULES_INVALID, V3 reports its limits unchecked', async () => {
+    const copy = await validatorCopy([], schemaDrift);
+    const written = toyRepository();
+    let report;
+    await assert.doesNotReject(async () => { report = await copy.runDbValidate(pathsFor(written.root), { checks: ['V3', 'V10'] }); });
+    if (!RULES_LOADER_PRESENT) {
+      assert.ok(reportsPending(report, 'V10'), `without the rules loader V10 is pending: ${show(report)}`);
+      return;
+    }
+    assert.equal(report.status.V10, 'fail', show(report.status));
+    assert.ok(codesOf(report, 'V10').includes('RULES_INVALID'), show(report.errors));
+    assert.ok(findProblems(report.errors, 'V10').some((p) => /different rules keys/.test(p.message)), `the loader's message is reported: ${show(report.errors)}`);
+    assert.equal(report.status.V3, 'fail', show(report.status));
+    assert.ok(codesOf(report, 'V3').includes('RULES_UNREADABLE'), show(report.errors));
+    assert.equal(report.pass, false);
+  });
+
+  test('the same drift on a full run: a report with V10 failed, no pass and no release', async () => {
+    if (!RULES_LOADER_PRESENT) return;
+    const copy = await validatorCopy([], schemaDrift);
+    const report = await copy.runDbValidate(pathsFor(toyRepository().root));
+    assert.deepEqual(ranOf(report), ALL_CHECKS);
+    assert.equal(report.status.V10, 'fail', show(report.status));
+    assert.equal(report.pass, false);
+    assert.equal(report.release, false);
+  });
+
+  test('an unreadable data/rules.json: V10 fails with RULES_INVALID naming the file, V3 reports its limits unchecked', async (t) => {
+    const written = toyRepository();
+    const file = path.join(written.root, 'data', 'rules.json');
+    fs.chmodSync(file, 0o000);
+    try {
+      let readable = true;
+      try {
+        fs.readFileSync(file);
+      } catch {
+        readable = false;
+      }
+      if (readable) {
+        t.skip('this process reads a file without read permission (it runs as root), so the case cannot be made');
+        return;
+      }
+      let report;
+      await assert.doesNotReject(async () => { report = await validateModule.runDbValidate(pathsFor(written.root), { checks: ['V3', 'V10'] }); });
+      assert.equal(report.status.V10, 'fail', show(report.status));
+      const v10 = findProblems(report.errors, 'V10');
+      assert.ok(v10.some((p) => p.code === 'RULES_INVALID' && /rules\.json/.test(textOf(p))), show(report.errors));
+      assert.ok(codesOf(report, 'V3').includes('RULES_UNREADABLE'), show(report.errors));
+    } finally {
+      fs.chmodSync(file, 0o644);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The same contract for the other data files db-validate reads (B3-PH7-17): a file that exists but cannot be read is
+// a failure of its check (taxonomy V2, database V1, registry V11, English phrasebook V8), never a throw. A missing
+// file keeps its own codes (TAXONOMY_UNREADABLE, DB_UNREADABLE, FILE_MISSING). Each case skips when the process still
+// reads a file without read permission (it runs as root).
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('db-validate never throws on another data file that cannot be read (B3-PH7-17)', () => {
+  const UNREADABLE_CASES = [
+    { rel: ['data', 'taxonomy.json'], check: 'V2', code: 'TAXONOMY_UNREADABLE', names: /data\/taxonomy\.json/ },
+    { rel: ['data', 'exercises', 'manifest.json'], check: 'V1', code: 'DB_UNREADABLE', names: /manifest\.json/ },
+    { rel: ['data', 'exercises', 'arms.json'], check: 'V1', code: 'DB_UNREADABLE', names: /arms\.json/ },
+    { rel: ['data', 'evidence', 'registry.json'], check: 'V11', code: 'FILE_UNREADABLE', names: /registry\.json/ },
+    { rel: ['data', 'notes', 'en.json'], check: 'V8', code: 'FILE_UNREADABLE', names: /en\.json/ },
+  ];
+
+  for (const { rel, check, code, names } of UNREADABLE_CASES) {
+    test(`an unreadable ${rel.join('/')}: ${check} fails with ${code} naming the file, in a full run and a ${check} run`, async (t) => {
+      const { root } = writeDb();
+      writeRootFile(root, ['data', 'evidence', 'registry.json'], REGISTRY);
+      writeRootFile(root, ['data', 'rules.json'], RULES_RAW);
+      writeRootFile(root, ['data', 'notes', 'en.json'], NOTES_EN ?? {});
+      const file = path.join(root, ...rel);
+      fs.chmodSync(file, 0o000);
+      try {
+        let readable = true;
+        try {
+          fs.readFileSync(file);
+        } catch {
+          readable = false;
+        }
+        if (readable) {
+          t.skip('this process reads a file without read permission (it runs as root), so the case cannot be made');
+          return;
+        }
+        for (const checks of [undefined, [check]]) {
+          const label = checks === undefined ? 'full run' : `${check} run`;
+          let report;
+          await assert.doesNotReject(async () => {
+            report = await validateModule.runDbValidate(pathsFor(root), checks === undefined ? {} : { checks });
+          }, `${label}: db-validate reports instead of throwing`);
+          assert.equal(report.status[check], 'fail', `${label}: ${show(report.status)}`);
+          const hits = findProblems(report.errors, check).filter((p) => p.code === code);
+          assert.ok(hits.some((p) => names.test(textOf(p))), `${label}: a ${check} ${code} naming the file: ${show(report.errors)}`);
+          assert.ok(report.ran.includes(check), `${label}: ${check} is among the checks run: ${show(report.ran)}`);
+          assert.equal(report.pass, false, label);
+          assert.equal(report.release, false, label);
+        }
+      } finally {
+        fs.chmodSync(file, 0o644);
       }
     });
   }

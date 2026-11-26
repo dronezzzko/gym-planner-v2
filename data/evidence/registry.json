@@ -1,6 +1,6 @@
 {
-  "registry_version": "1.1.0",
-  "generated": "2026-11-24",
+  "registry_version": "1.2.0",
+  "generated": "2026-11-26",
   "policy": "Evidence hierarchy (docs/BRIEF.md §3): level 1, systematic reviews, meta-analyses and position stands built on longitudinal training studies; level 2, individual controlled trials; level 3, acute, EMG, mechanistic and observational studies, and reviews whose included studies are of that kind; level 4, expert opinion (articles, videos and podcasts by named experts and coaches, narrative reviews, consensus statements and guidelines not built on a systematic review, qualitative interview studies). When sources disagree, the higher level wins and the dissenting view is kept as a note; an expert's \"never do this exercise\" becomes a caution with a rationale and a confidence level, not a ban, unless the evidence supports a ban. Every claim records a confidence level and every preprint is flagged. A claim is verified only when an agent that did not find the source opened it and confirmed the specific claim; claims that could not be confirmed, including expert statements not found in the expert's own words (video title, description or chapters, or the expert's own article, paper, post or show notes; DECISIONS D-017), stay unverified, and refuted claims are kept only as a record. Only verified claims may back a top-tier or upper-tier exercise rating, an injury caution or a recommendation attributed to a named person, and a named attribution must link to where that person said it; otherwise the database cites the research principle and labels it general evidence-based practice.",
   "applies_to_vocabulary": [
     "db.cautions",
@@ -25930,7 +25930,8 @@
       "expert": null,
       "access": "abstract-only",
       "found_in_units": [
-        "lift-ratios"
+        "lift-ratios",
+        "stage4d-push-vertical"
       ],
       "verification": {
         "checked_by": [
@@ -25960,6 +25961,21 @@
           "dissent": null,
           "status": "verified",
           "status_note": "verify:lift-ratios: Abstract: 15 healthy men (no training status) were tested for 1-RM and EMG in seated and standing barbell and dumbbell shoulder presses. The standing dumbbell 1-RM was ~7% below the standing barbell (p = 0.002) and ~10% below the seated dumbbell (p < 0.001); the quote matches. No other 1-RM comparison is reported, and per hand or pair is not stated."
+        },
+        {
+          "id": "SRC-saeterbakken-2013-shoulder#2",
+          "claim": "[EMG/acute] In the same 15 healthy men, EMG of the anterior, medial and posterior deltoids, biceps and triceps was recorded in seated and standing barbell and dumbbell shoulder presses at a load of 80% of 1RM (the abstract implies, without saying so, that each press used its own 1RM). Seated versus standing, dumbbells: medial deltoid 15% lower (p = 0.008), posterior deltoid ~24% lower (p = 0.002), and a trend for the anterior deltoid (~8% lower, p = 0.070). Seated versus standing, barbell: posterior deltoid ~25% lower (p < 0.001), and a trend for the medial deltoid (~7% lower, p = 0.062). Barbell versus dumbbells: anterior deltoid ~11% lower seated (p = 0.038) and ~15% lower standing (p < 0.001); medial deltoid ~7% lower standing (p = 0.050). Arms: biceps ~33% higher with the barbell seated (p = 0.002; a trend standing, 16%, p = 0.074) and ~23% lower seated than standing with dumbbells (p < 0.001); triceps ~39% higher with the barbell standing (p < 0.001) and a trend for ~20% lower seated than standing with the barbell (p = 0.094). The abstract lists only the differences and trends it observed. The authors conclude that the most stability-demanding press, standing with dumbbells, gave the highest deltoid activity and the lowest 1RM. The abstract does not say whether the seated presses had a back support. EMG amplitude is not hypertrophy: no growth was measured.",
+          "locator": "Abstract (results and conclusion)",
+          "quote": "the exercise with the greatest stability requirement (standing and dumbbells) demonstrated the highest neuromuscular activity of the deltoid muscles",
+          "confidence": "moderate",
+          "applies_to": [
+            "db.tier_hypertrophy",
+            "db.stability_skill",
+            "db.selection_principles"
+          ],
+          "dissent": "EMG amplitude is a weak guide to growth: higher glute EMG in the hip thrust did not consistently predict glute growth (SRC-plotkin-2023#1, level 2), and free-weight and machine training gave similar hypertrophy (SRC-haugen-2023#5, level 1). It points the other way from the untested speculation that more stable presses let the target muscles be trained closer to failure (SRC-haugen-2023#3). The registry holds no training study comparing deltoid growth between these presses.",
+          "status": "verified",
+          "status_note": "verify:stage4d-push-vertical: opened the PubMed E-utilities efetch XML record for PMID 23096062 on 2026-11-26 (the pubmed.ncbi.nlm.nih.gov page returned only a bot check). Citation (authors, title, J Strength Cond Res 2013;27(7):1824-31, DOI), type acute-study, evidence level 3 and preprint false confirmed. Abstract: 15 healthy men, EMG of the anterior, medial and posterior deltoids, biceps and triceps at a load of 80% of the 1-RM; all 13 EMG percentages, directions and p-values in the claim match the abstract, the conclusion is reported as worded, and the quote is verbatim (19 words). Caveats: the abstract says only \"80% of the 1-RM\", so a per-press 1RM is an inference, as the claim says; it lists \"differences or trends\" without saying which is which, so calling p = 0.062 to 0.094 trends is the claim's reading, and p = 0.050 (medial deltoid, standing barbell versus dumbbells) is borderline; training status and back support are not stated. Acute EMG only: it can inform a hypertrophy-tier rationale as context but cannot by itself back a tier rating."
         }
       ]
     },

@@ -1158,6 +1158,118 @@ describe("the user's answers to the typo guard: keepSets and excludeSets [STR 2.
   });
 });
 
+describe('step E2 on an added load: the unit slip a body-weight share hides [STR 2.6 E2, 6 E23; test list item 6; DESIGN 8.1 change 130; D-022]', () => {
+  // [STR 6] E23: Chest Dip (Weighted), f 0.955, body weight 80 kg throughout (f x BW 76.4), 3 x 6-10 at RIR 1-2, the
+  // dates of E22. A set at +a with 8 reps and one held scores (76.4 + a) x 39 / 30.
+  const DIP_6_10 = () => [rx('D1', 'dipWeighted', 6, 10)];
+  const dip = (workouts, extra = {}) => only(input({ workouts, rows: ['dipWeighted'], profile: { bodyweightNowKg: 80 }, prescriptions: DIP_6_10(), ...extra }), extra.rules ?? R);
+  const session = (id, date, added) => workout(id, date, [['dipWeighted', sets(`${added}x8`, `${added}x8`, `${added}x7`)]]);
+  const E23 = (top = 44) => [
+    session('dj-1', '2026-07-01', 20), session('dj-2', '2026-07-04', 20), session('dj-3', '2026-07-08', 20), session('dk-1', '2026-11-18', top),
+  ];
+  const DK1_SETS = [ref('dk-1', 0, '2026-11-18', 44, 8), ref('dk-1', 1, '2026-11-18', 44, 8), ref('dk-1', 2, '2026-11-18', 44, 7)];
+  const setRefs = (workoutId, count) => Array.from({ length: count }, (_, setIndex) => ({ workoutId, exerciseIndex: 0, setIndex }));
+
+  test('E23: +44 typed for 44 lb passes the score test (156.52 under 1.6 x 104.7317 = 167.5707) but not the added-load test (44 above 1.6 x 16.7143 = 26.7429, scores above 1.1 x 104.7317 = 115.2049): no_history', () => {
+    const r = dip(E23());
+    assert.equal(r.status, 'no_history');
+    const flags = flagsOf(r);
+    assert.ok(flags.has('all_sets_set_aside'), `flags ${[...flags]}`);
+    assert.ok(flags.has('possible_typo'), `flags ${[...flags]}`);
+    assertRefs(r.strength.setAside, DK1_SETS, 'setAside');
+    assertRefs(r.strength.possibleTypos, [], 'possibleTypos');
+    assert.deepEqual(pick(r.strength, ['kind', 'source', 'lastTrained', 'gapDays']), { kind: 'load', source: null, lastTrained: '2026-11-18', gapDays: 3 });
+    assert.equal(r.start.weightKg, null, 'not the +40 kg the score test alone gives');
+    assert.equal(r.start.confidence, null);
+    assertFind(r.start.noteInstruction, 8, 2);
+    for (const id of ['dj-1', 'dj-2', 'dj-3']) assert.ok(!JSON.stringify(r).includes(id), `${id} appears in the result`);
+  });
+
+  test('E23 logged correctly (+20): under 26.7429, nothing set aside: 125.32, medium, +17.5 kg on the 1.25 kg grid, expected 8, calibrate', () => {
+    const r = dip(E23(20));
+    assert.equal(r.status, 'ok');
+    near(r.strength.e1rmKg, 125.32, D4, 'e1rmKg (96.4 x 39 / 30; 3 days, no discount)');
+    assert.equal(r.strength.sessionsUsed, 1);
+    assert.equal(r.strength.basisSet.workoutId, 'dk-1');
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assert.ok(!flagsOf(r).has('possible_typo'));
+    near(r.start.rawDisplay, 98.9368, D4, 'rawDisplay (125.32 x 30 / 38)');
+    near(r.start.targetDisplay, 93.99, D4, 'targetDisplay (x 0.95)');
+    assert.deepEqual(pick(r.start.display, ['value', 'unit', 'field', 'routineValue']), { value: 17.5, unit: 'kg', field: 'added', routineValue: 17.5 });
+    assert.equal(r.start.weightKg, 17.5);
+    assert.equal(r.start.expectedReps, 8, '30 x (125.32 / 93.9 - 1) - 2 = 8.04');
+    assert.equal(r.start.confidence, 'medium', 'one session since the break');
+    assert.deepEqual(pick(r.start.noteInstruction, ['kind', 'step', 'unit']), { kind: 'calibrate', step: 1.25, unit: 'kg' });
+  });
+
+  test('E23 answered "real": keepSets on the three 11-18 sets keeps them: 156.52, +40 kg', () => {
+    const r = dip(E23(), { overrides: { keepSets: setRefs('dk-1', 3) } });
+    assert.equal(r.status, 'ok');
+    near(r.strength.e1rmKg, 156.52, D4, 'e1rmKg');
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assert.equal(r.start.weightKg, 40, '156.52 x 30 / 38 x 0.95 = 117.39, less 76.4 is 40.99');
+  });
+
+  test('a small-step progression at the same reps (+2.5 to +8.75, no break) is kept: +8.75 is above 1.6 x 5, but 110.695 is under 1.1 x 105.82 = 116.402', () => {
+    const steps = [['ds-1', '2026-11-03', 2.5], ['ds-2', '2026-11-06', 3.75], ['ds-3', '2026-11-09', 5], ['ds-4', '2026-11-12', 6.25], ['ds-5', '2026-11-15', 7.5], ['ds-6', '2026-11-18', 8.75]];
+    const workouts = steps.map(([id, date, added]) => session(id, date, added));
+    const r = dip(workouts);
+    assert.equal(r.status, 'ok');
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assert.ok(!flagsOf(r).has('possible_typo'));
+    nearList(r.strength.sessionScores, [110.695, 109.07, 107.445], 'sessionScores');
+    near(r.strength.e1rmKg, 109.07, D4, 'e1rmKg');
+    const strict = dip(workouts, { rules: makeRules({ 'startingLoad.jumpCap': 1.04 }) });
+    assertRefs(strict.strength.setAside, [ref('ds-6', 0, '2026-11-18', 8.75, 8)], 'jumpCap 1.04: only the set scoring above 1.04 x 105.82 = 110.0528');
+  });
+
+  test('other sessions without an added load leave the score test alone: +20 after three body-weight sessions is kept; after three +5 sessions it is set aside', () => {
+    const at = (added) => [session('db-1', '2026-11-10', added), session('db-2', '2026-11-13', added), session('db-3', '2026-11-15', added), session('db-4', '2026-11-18', 20)];
+    const plain = dip(at(0));
+    assertRefs(plain.strength.setAside, [], 'body weight before: setAside');
+    near(plain.strength.e1rmKg, 99.32, D4, 'e1rmKg (the median of 99.32, 99.32, 125.32)');
+    const loaded = dip(at(5));
+    assertRefs(loaded.strength.setAside, [ref('db-4', 0, '2026-11-18', 20, 8), ref('db-4', 1, '2026-11-18', 20, 8), ref('db-4', 2, '2026-11-18', 20, 7)],
+      '+5 before: 20 is above 8, and 125.32, 122.1067 and 118.8933 are above 1.1 x 105.82 = 116.402');
+    assert.ok(flagsOf(loaded).has('possible_typo'));
+    near(loaded.strength.e1rmKg, 105.82, D4, 'e1rmKg from the three +5 sessions');
+  });
+
+  test('two sessions whose added loads differ more than 1.6 x and whose scores differ more than 1.1 x are both flagged: the lower, 125.32, low', () => {
+    const r = dip([session('dp-1', '2026-11-10', 20), session('dp-2', '2026-11-18', 44)]);
+    assert.equal(r.status, 'ok');
+    near(r.strength.e1rmKg, 125.32, D4, 'e1rmKg');
+    assertRefs(r.strength.possibleTypos, [ref('dp-1', 0, '2026-11-10', 20, 8), ref('dp-2', 0, '2026-11-18', 44, 8)], 'possibleTypos');
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assert.ok(flagsOf(r).has('possible_typo'));
+    assert.equal(r.start.confidence, 'low');
+    assert.equal(r.start.weightKg, 17.5);
+  });
+
+  test('the same pair with scores within 1.1 x (+5 and +8.75: 105.82 and 110.695) is no dispute, and nothing is set aside', () => {
+    const r = dip([session('dq-1', '2026-11-10', 5), session('dq-2', '2026-11-18', 8.75)]);
+    assertRefs(r.strength.possibleTypos, [], 'possibleTypos');
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assert.ok(!flagsOf(r).has('possible_typo'));
+    near(r.strength.e1rmKg, 105.82, D4, 'e1rmKg (the lower of two)');
+    assert.equal(r.start.confidence, 'high');
+  });
+
+  test('keepSets settles the added-load dispute: keeping the +20 session sets the +44 sets aside against its level; keeping the +44 session keeps both', () => {
+    const pair = () => [session('dp-1', '2026-11-10', 20), session('dp-2', '2026-11-18', 44)];
+    const real20 = dip(pair(), { overrides: { keepSets: setRefs('dp-1', 1) } });
+    assertRefs(real20.strength.setAside, [ref('dp-2', 0, '2026-11-18', 44, 8), ref('dp-2', 1, '2026-11-18', 44, 8), ref('dp-2', 2, '2026-11-18', 44, 7)],
+      'setAside: 44 above 1.6 x 20 = 32 and every score above 1.1 x 125.32 = 137.852');
+    assertRefs(real20.strength.possibleTypos, [], 'possibleTypos');
+    assert.equal(real20.strength.sessionsUsed, 1);
+    near(real20.strength.e1rmKg, 125.32, D4, 'e1rmKg');
+    const real44 = dip(pair(), { overrides: { keepSets: setRefs('dp-2', 1) } });
+    assertRefs(real44.strength.setAside, [], 'setAside');
+    assertRefs(real44.strength.possibleTypos, [], 'possibleTypos');
+    assert.equal(real44.strength.sessionsUsed, 2);
+  });
+});
+
 describe('step F: the gap since last trained [STR 2.7; R-07-116]', () => {
   const E4 = () => [
     workout('k-1', '2026-08-13', [['squat', sets('100x5', '100x5', '100x4')]]),

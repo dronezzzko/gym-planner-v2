@@ -715,6 +715,59 @@ describe('loadDatabase: the runtime load refuses an invalid database (DESIGN.md 
   });
 });
 
+// ---------------------------------------------------------------------------------------------------------------
+// A data file that exists but cannot be read (B3-PH7-17): loadTaxonomy "throws TAXONOMY_INVALID" for an unreadable
+// file and loadDatabase throws DB_INVALID for "an unreadable or non-JSON manifest or slice" (DESIGN.md 4.16), never the
+// file system's own error. Each case skips when the process still reads a file without read permission (root).
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('the loaders on a data file the process cannot read (B3-PH7-17)', () => {
+  /** Runs `fn` while `rel` under `root` has no permissions; false (and nothing run) when it stays readable. */
+  async function whileUnreadable(t, root, rel, fn) {
+    const file = path.join(root, ...rel);
+    fs.chmodSync(file, 0o000);
+    try {
+      try {
+        fs.readFileSync(file);
+        t.skip('this process reads a file without read permission (it runs as root), so the case cannot be made');
+        return;
+      } catch {
+        // the case can be made
+      }
+      await fn();
+    } finally {
+      fs.chmodSync(file, 0o644);
+    }
+  }
+
+  test('loadTaxonomy throws TAXONOMY_INVALID (exit 3) naming data/taxonomy.json', async (t) => {
+    const { root } = writeDb();
+    await whileUnreadable(t, root, ['data', 'taxonomy.json'], async () => {
+      const error = await captureError(() => loadTaxonomy(pathsFor(root)));
+      assert.ok(error instanceof EngineError, `an EngineError, not ${error?.name}: ${error?.message}`);
+      assert.equal(error.code, 'TAXONOMY_INVALID', errorText(error));
+      assert.equal(error.exit, 3);
+      assert.ok(/data\/taxonomy\.json/.test(errorText(error)), `the error names the file: ${errorText(error)}`);
+    });
+  });
+
+  for (const [rel, tokens] of [
+    [['data', 'exercises', 'manifest.json'], ['manifest.json']],
+    [['data', 'exercises', 'arms.json'], ['arms']],
+  ]) {
+    test(`loadDatabase throws DB_INVALID (exit 3) on an unreadable ${rel.at(-1)}, with and without its options`, async (t) => {
+      const { root } = writeDb();
+      const paths = pathsFor(root);
+      const taxonomy = await loadTaxonomy(paths);
+      await whileUnreadable(t, root, rel, async () => {
+        for (const [label, opts] of [['without options', undefined], ['allowPending', { allowPending: true }], ['verify false', { verify: false }]]) {
+          expectDbInvalid(await captureError(() => loadDatabase(paths, taxonomy, opts)), tokens, label);
+        }
+      });
+    });
+  }
+});
+
 describe('V1: manifest, entry schema, slices and stray files', () => {
   test('the toy database has no V1 error', async () => {
     const result = await run({ checks: ['V1'] });

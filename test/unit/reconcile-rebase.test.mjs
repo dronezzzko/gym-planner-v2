@@ -545,6 +545,82 @@ describe('values (2.4 step 3): adopted values become targets and pin the track; 
   });
 });
 
+/**
+ * Fixture F with a second slot on each of two tracks, prescribed as the first one is, so the sessions share the track
+ * (DESIGN.md 6c and 8.16 step 1; the progression design's Track definition: "squat in sessions A and C of a full-body
+ * plan"): Squat as C3 on B0's track tr-D04AC939-1, and
+ * Pull Up (Assisted) as A5 on C2's track tr-2C37EC5E-1.
+ */
+function sharedTracksPlan() {
+  return fixtureF((spec) => {
+    spec.sessions[2].slots.push({ key: 'C3', t: T.SQUAT, entryId: 'squat_barbell', kg: 100, range: [5, 8], rest: 180, stepKg: 2.5 });
+    spec.sessions[0].slots.push({ key: 'A5', t: T.PULL_UP_ASSISTED, entryId: 'pull_up_assisted', type: 'bodyweight_assisted', kg: 20, range: [6, 10], rest: 120, stepKg: 5 });
+  });
+}
+
+/** The shared-tracks plan with one template's working sets set in the app to `kgs[session]` in each named session. */
+function sharedEdit(templateId, kgs) {
+  const plan = sharedTracksPlan();
+  const changes = Object.fromEntries(Object.entries(kgs).map(([key, kg]) => [key, valuesC(plan, key, templateId, kg)]));
+  const report = reportFor(plan, changes);
+  return { plan, report, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+}
+
+describe('a track that two sessions share, its values edited in both (2.4 step 3; DESIGN.md 16.4 #27: one load per track, never a heavier set than one the user chose)', () => {
+  const SQUAT = 'tr-D04AC939-1';
+  const ASSISTED = 'tr-2C37EC5E-1';
+  const valueRecords = (rebased, trackId) => rebased.adopted.filter((a) => a.scope?.trackId === trackId && a.kind === 'values');
+
+  test('the premise: B0 and C3 share Squat\'s track, A5 and C2 the assisted pull-up\'s, and the head conforms to the plan schema', () => {
+    const plan = sharedTracksPlan();
+    assert.deepEqual(plan.prescription.tracks[SQUAT].slots, ['B0', 'C3']);
+    assert.deepEqual(plan.prescription.tracks[ASSISTED].slots, ['A5', 'C2']);
+    assert.deepEqual(planProblems(plan), []);
+  });
+
+  const squatRows = [
+    { name: 'B lowered to 95 kg, C to 97.5 kg', kgs: { B: 95, C: 97.5 }, load: 9500 },
+    { name: 'B lowered to 97.5 kg, C to 95 kg (the easier value in the routine processed last)', kgs: { B: 97.5, C: 95 }, load: 9500 },
+    { name: 'B raised one step to 102.5 kg, C lowered to 97.5 kg', kgs: { B: 102.5, C: 97.5 }, load: 9750 },
+    { name: 'B lowered to 97.5 kg, C raised one step to 102.5 kg', kgs: { B: 97.5, C: 102.5 }, load: 9750 },
+  ];
+  for (const row of squatRows) {
+    test(`Squat ${row.name}: both are edits with no question, and the track takes the easiest, ${row.load}, so neither session is written heavier than the user set it there`, () => {
+      const { plan, report, rebased } = sharedEdit(T.SQUAT, row.kgs);
+      assert.deepEqual(report.questions, [], 'values set with no workout since the baseline are edits (V5)');
+      const track = rebased.plan.prescription.tracks[SQUAT];
+      assert.equal(track.rx.load, row.load);
+      for (const [key, kg] of Object.entries(row.kgs)) assert.ok(track.rx.load <= kg * 100, `session ${key} is written at most at the ${kg} kg the user set there`);
+      assert.deepEqual([track.rx.sets, track.rx.repRange], [plan.prescription.tracks[SQUAT].rx.sets, plan.prescription.tracks[SQUAT].rx.repRange]);
+      assert.deepEqual(rebased.pinned, [SQUAT]);
+      const records = valueRecords(rebased, SQUAT);
+      assert.deepEqual(records.map((a) => a.scope.slot).sort(), ['B0', 'C3'], 'one adopted item per edited slot');
+      for (const a of records) {
+        assert.deepEqual([a.from.load, a.to.load], [10000, row.load], `${a.scope.slot}'s item shows the track as the run found it and as it leaves it, never a raise the user did not make`);
+      }
+      assert.deepEqual(planProblems(rebased.plan), []);
+    });
+  }
+
+  const assistedRows = [
+    { name: 'A to 25 kg of assistance, C to 15 kg', kgs: { A: 25, C: 15 } },
+    { name: 'A to 15 kg of assistance, C to 25 kg (the easier value in the routine processed last)', kgs: { A: 15, C: 25 } },
+  ];
+  for (const row of assistedRows) {
+    test(`Pull Up (Assisted) ${row.name}: the track takes the most assistance, 2500, in whichever routine it was set`, () => {
+      const { report, rebased } = sharedEdit(T.PULL_UP_ASSISTED, row.kgs);
+      assert.deepEqual(report.questions, []);
+      const track = rebased.plan.prescription.tracks[ASSISTED];
+      assert.equal(track.rx.load, 2500);
+      assert.deepEqual(rebased.pinned, [ASSISTED]);
+      const records = valueRecords(rebased, ASSISTED);
+      assert.deepEqual(records.map((a) => a.scope.slot).sort(), ['A5', 'C2']);
+      for (const a of records) assert.deepEqual([a.from.load, a.to.load], [2000, 2500], a.scope.slot);
+      assert.deepEqual(planProblems(rebased.plan), []);
+    });
+  }
+});
+
 describe('ranges cleared with an automatic update (2.3.10 range-cleared)', () => {
   function e4b() {
     const plan = fixtureF();
@@ -1589,6 +1665,10 @@ const EXAMPLES = {
     const plan = fixtureF();
     const report = reportFor(plan, { B: valuesC(plan, 'B', T.SQUAT, 97.5) });
     return { plan, rebased: rebase(plan, report, answersFile(plan, report, {})) };
+  },
+  'a shared track\'s Squat lowered in both sessions that prescribe it': () => {
+    const { plan, rebased } = sharedEdit(T.SQUAT, { B: 97.5, C: 95 });
+    return { plan, rebased };
   },
   'E6 "Keep Hevy\'s numbers"': () => {
     const plan = fixtureF();

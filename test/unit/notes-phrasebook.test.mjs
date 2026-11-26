@@ -158,6 +158,9 @@ function makeProfile({ planName = 'Upper Lower 4x', language = 'en', injuries = 
 function germanPhrasebook(phrases) {
   return { schema: 'phrasebook/1', lang: 'de', phrases };
 }
+// A German phrasebook that translates any phrase carries the label of every reported region (10.7, 8.1 change 131):
+// the toy draft reports the knee.
+const labelledGerman = (phrases) => germanPhrasebook({ 'region.knee': 'Knie', ...phrases });
 
 const tokensOf = (marker) => marker.tokens.join(' ');
 const names = (words, needle) => words.some((w) => String(w).toLowerCase().includes(needle));
@@ -612,13 +615,13 @@ describe('validatePhrasebook (DESIGN.md 10.4)', () => {
 
   test('a partial phrasebook passes: missing phrases fall back to English', () => {
     const reqs = requests();
-    const pb = germanPhrasebook({ [keyOf(reqs, BENCH.note.setup)]: 'Füße fest, Schulterblätter zusammen' });
+    const pb = labelledGerman({ [keyOf(reqs, BENCH.note.setup)]: 'Füße fest, Schulterblätter zusammen' });
     assert.deepEqual(validatePhrasebook(pb, reqs), []);
   });
 
   test('a German translation of entry text passes when it keeps the limits (each no longer than its English)', () => {
     const reqs = requests();
-    const pb = germanPhrasebook({
+    const pb = labelledGerman({
       [keyOf(reqs, BENCH.note.setup)]: 'Füße fest, Schulterblätter zusammen',
       [keyOf(reqs, BENCH.note.cues[0])]: 'Zur Brustmitte',
       [keyOf(reqs, 'Box depth, slow descent.')]: 'Boxtiefe, langsam ab.',
@@ -635,7 +638,7 @@ describe('validatePhrasebook (DESIGN.md 10.4)', () => {
     assert.notEqual(dropped, template.en);
     const pb = { ...identity(reqs), phrases: { ...identity(reqs).phrases, [template.key]: dropped } };
     assert.deepEqual(problemList(validatePhrasebook(pb, reqs)), [['PHRASE_PLACEHOLDER', template.key]]);
-    const gained = germanPhrasebook({ [template.key]: `${template.en} {foo}` });
+    const gained = labelledGerman({ [template.key]: `${template.en} {foo}` });
     const gainedProblems = problemList(validatePhrasebook(gained, reqs));
     assert.ok(gainedProblems.some(([code, key]) => code === 'PHRASE_PLACEHOLDER' && key === template.key), JSON.stringify(gainedProblems));
     assert.ok(gainedProblems.every(([, key]) => key === template.key), JSON.stringify(gainedProblems));
@@ -644,7 +647,7 @@ describe('validatePhrasebook (DESIGN.md 10.4)', () => {
   test('a phrase with "@" (notes.forbiddenChars) is PHRASE_FORBIDDEN_CHAR for its key', () => {
     const reqs = requests();
     const key = keyOf(reqs, BENCH.note.cues[0]);
-    const pb = germanPhrasebook({ [key]: 'Brust @ RPE 8' });
+    const pb = labelledGerman({ [key]: 'Brust @ RPE 8' });
     assert.deepEqual(problemList(validatePhrasebook(pb, reqs)), [['PHRASE_FORBIDDEN_CHAR', key]]);
   });
 
@@ -652,7 +655,7 @@ describe('validatePhrasebook (DESIGN.md 10.4)', () => {
     const reqs = requests();
     const key = keyOf(reqs, BENCH.note.cues[0]);
     for (const marker of ['**', '__', '#', '`']) {
-      const pb = germanPhrasebook({ [key]: `${marker}Brust${marker}` });
+      const pb = labelledGerman({ [key]: `${marker}Brust${marker}` });
       assert.deepEqual(problemList(validatePhrasebook(pb, reqs)), [['PHRASE_MARKUP', key]], marker);
     }
   });
@@ -662,32 +665,32 @@ describe('validatePhrasebook (DESIGN.md 10.4)', () => {
     const request = reqs.find((r) => r.en === BENCH.note.cues[1]);
     assert.ok(request);
     const atLimit = 'x'.repeat(request.maxLength);
-    assert.deepEqual(validatePhrasebook(germanPhrasebook({ [request.key]: atLimit }), reqs), []);
-    assert.deepEqual(problemList(validatePhrasebook(germanPhrasebook({ [request.key]: `${atLimit}x` }), reqs)), [['PHRASE_TOO_LONG', request.key]]);
+    assert.deepEqual(validatePhrasebook(labelledGerman({ [request.key]: atLimit }), reqs), []);
+    assert.deepEqual(problemList(validatePhrasebook(labelledGerman({ [request.key]: `${atLimit}x` }), reqs)), [['PHRASE_TOO_LONG', request.key]]);
   });
 
   test('labels must end in ":" and stay unique, a translated label also against an English one left as it is (PHRASE_LABEL)', () => {
     const reqs = requests();
     const doKey = keyOf(reqs, 'DO:');
     const howKey = keyOf(reqs, 'HOW:');
-    const noColon = germanPhrasebook({ [doKey]: 'TU' });
+    const noColon = labelledGerman({ [doKey]: 'TU' });
     assert.deepEqual(problemList(validatePhrasebook(noColon, reqs)), [['PHRASE_LABEL', doKey]], 'a label without its colon');
-    for (const pb of [germanPhrasebook({ [doKey]: 'TU:', [howKey]: 'TU:' }), germanPhrasebook({ [doKey]: 'HOW:' })]) {
+    for (const pb of [labelledGerman({ [doKey]: 'TU:', [howKey]: 'TU:' }), labelledGerman({ [doKey]: 'HOW:' })]) {
       const problems = problemList(validatePhrasebook(pb, reqs));
       assert.equal(problems.length, 1, JSON.stringify(problems));
       assert.equal(problems[0][0], 'PHRASE_LABEL');
       assert.ok([doKey, howKey].includes(problems[0][1]), JSON.stringify(problems));
     }
-    assert.deepEqual(validatePhrasebook(germanPhrasebook({ [doKey]: 'TU:', [howKey]: 'WIE:' }), reqs), []);
+    assert.deepEqual(validatePhrasebook(labelledGerman({ [doKey]: 'TU:', [howKey]: 'WIE:' }), reqs), []);
   });
 
   test('a label ends in its only ":" (10.4, PHRASE_LABEL): "TU:N:", "T:UN:" and ":TUN:" are refused, "TUN:" passes', () => {
     const reqs = requests();
     const doKey = keyOf(reqs, 'DO:');
     for (const label of ['TU:N:', 'T:UN:', ':TUN:']) {
-      assert.deepEqual(problemList(validatePhrasebook(germanPhrasebook({ [doKey]: label }), reqs)), [['PHRASE_LABEL', doKey]], label);
+      assert.deepEqual(problemList(validatePhrasebook(labelledGerman({ [doKey]: label }), reqs)), [['PHRASE_LABEL', doKey]], label);
     }
-    assert.deepEqual(validatePhrasebook(germanPhrasebook({ [doKey]: 'TUN:' }), reqs), []);
+    assert.deepEqual(validatePhrasebook(labelledGerman({ [doKey]: 'TUN:' }), reqs), []);
   });
 
   test('a phrasebook that is not the 5.4 inbox shape {schema: "phrasebook/1", lang, phrases} is PHRASEBOOK_INVALID with no key', () => {
@@ -715,7 +718,7 @@ describe('validatePhrasebook (DESIGN.md 10.4)', () => {
   test('a key the plan does not ask for is PHRASE_UNKNOWN: an entry the plan does not use, a region nobody reported', () => {
     const reqs = requests();
     for (const key of ['entry.no_such_entry.setup', `entry.${UNUSED.id}.setup`, 'region.shoulder']) {
-      assert.deepEqual(problemList(validatePhrasebook(germanPhrasebook({ [key]: 'Irgendwas' }), reqs)), [['PHRASE_UNKNOWN', key]], key);
+      assert.deepEqual(problemList(validatePhrasebook(labelledGerman({ [key]: 'Irgendwas' }), reqs)), [['PHRASE_UNKNOWN', key]], key);
     }
   });
 
@@ -723,10 +726,10 @@ describe('validatePhrasebook (DESIGN.md 10.4)', () => {
     const reqs = requests();
     const key = keyOf(reqs, BENCH.note.cues[0]);
     for (const value of [42, null, ['Zur Brustmitte'], { de: 'Zur Brustmitte' }]) {
-      assert.deepEqual(problemList(validatePhrasebook(germanPhrasebook({ [key]: value }), reqs)), [['PHRASE_INVALID', key]], JSON.stringify(value));
+      assert.deepEqual(problemList(validatePhrasebook(labelledGerman({ [key]: value }), reqs)), [['PHRASE_INVALID', key]], JSON.stringify(value));
     }
     for (const value of ['', '   ']) {
-      assert.deepEqual(problemList(validatePhrasebook(germanPhrasebook({ [key]: value }), reqs)), [['PHRASE_EMPTY', key]], JSON.stringify(value));
+      assert.deepEqual(problemList(validatePhrasebook(labelledGerman({ [key]: value }), reqs)), [['PHRASE_EMPTY', key]], JSON.stringify(value));
     }
   });
 
@@ -734,7 +737,7 @@ describe('validatePhrasebook (DESIGN.md 10.4)', () => {
     const reqs = requests();
     const key = keyOf(reqs, BENCH.note.cues[0]);
     for (const value of ['Zur\nBrustmitte', 'Zur\r\nBrustmitte', 'Zur\rBrustmitte']) {
-      assert.deepEqual(problemList(validatePhrasebook(germanPhrasebook({ [key]: value }), reqs)), [['PHRASE_LINE_BREAK', key]], JSON.stringify(value));
+      assert.deepEqual(problemList(validatePhrasebook(labelledGerman({ [key]: value }), reqs)), [['PHRASE_LINE_BREAK', key]], JSON.stringify(value));
     }
   });
 
@@ -818,7 +821,7 @@ describe('phrasesNeeded: each request\'s limit and the regions its source concer
     assert.deepEqual(request.placeholders, []);
     assert.deepEqual(request.concerns, []);
     assert.equal(request.maxLength, 82);
-    assert.deepEqual(validatePhrasebook(germanPhrasebook({ 'routine.retired': 'Von recalculate-plan stillgelegt. Lösche diese Routine in der Hevy-App.' }), reqs), []);
+    assert.deepEqual(validatePhrasebook(labelledGerman({ 'routine.retired': 'Von recalculate-plan stillgelegt. Lösche diese Routine in der Hevy-App.' }), reqs), []);
   });
 });
 
@@ -1046,5 +1049,194 @@ describe('the routine note after a later report (DESIGN.md 10.3, 10.7, 16.4 #16)
     assert.deepEqual(withDb.lines, ['Pinched Blades 3x v5.', ...tail]);
     assert.deepEqual(withDb, renderRoutineNote(session(), { ...ctx, markers: personalMarkers(profile, TAXONOMY, null, toyDb()) }));
     assert.deepEqual(renderRoutineNote(session(), ctx).lines, ['Plan v5.', ...tail]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Stage 4d: phrasesNeeded's input (8.1 change 132), the region labels of a translation and the drop after a later
+// report (8.1 change 131). Readings: a phrasebook "translates any phrase" when it holds a key other than a
+// `region.<id>` label; a label that is empty or has no letter does not count as carried; the problems come one per
+// missing region in region order, after the other problems; the dropped set (`withDroppedPhrases`, this module's
+// export for 4.18's `dropped`) maps each newly dropped key to the text it had.
+
+describe('phrasesNeeded takes {prescription, profile} (DESIGN.md 4.18, 8.1 change 132; S4-12-RR-04)', () => {
+  test('{prescription, profile} lists what the plan with its profile lists; base null or left out is data/notes/en.json', () => {
+    const plan = toyDraft();
+    const x = { prescription: plan.prescription, profile: plan.profile };
+    const expected = phrasesNeeded(plan, swapDb(), EN());
+    assert.deepEqual(phrasesNeeded(x, swapDb(), EN()), expected);
+    assert.deepEqual(phrasesNeeded(x, swapDb(), null), expected);
+    assert.deepEqual(phrasesNeeded(x, swapDb()), expected);
+    assert.ok(expected.some((r) => r.key === 'region.knee'));
+  });
+
+  test('a DraftPlan of 4.11 ({schema, name, prescription, draft, validation}: no profile) is a TypeError, never read as "no reported region"', () => {
+    const plan = toyDraft();
+    const draftPlan = { schema: 'draft-plan/1', name: plan.name, prescription: plan.prescription, draft: { loads: [], findings: [] }, validation: null };
+    assert.throws(() => phrasesNeeded(draftPlan, swapDb(), null), TypeError);
+  });
+
+  test('a profile that is missing or whose injuries is not an array is a TypeError; an empty injuries array lists no region label', () => {
+    const { prescription, profile } = toyDraft();
+    for (const bad of [undefined, null, 'plan', { prescription }, { prescription, profile: null }, { prescription, profile: { ...profile, injuries: undefined } }, { prescription, profile: { ...profile, injuries: { knee: true } } }]) {
+      assert.throws(() => phrasesNeeded(bad, swapDb(), null), TypeError, JSON.stringify(bad)?.slice(0, 60));
+    }
+    const none = phrasesNeeded({ prescription, profile: { ...profile, injuries: [] } }, swapDb(), null);
+    assert.ok(!none.some((r) => r.key.startsWith('region.')));
+    assert.ok(none.some((r) => r.key === 'entry.bench_press_barbell.setup'));
+  });
+});
+
+
+// The German stored phrasebook of 10.7's case: supplied before the knee report, so it carries no region label. Its
+// bench cue names the knee ("Knie ruhig, zur Brustmitte"), which no check could see then.
+const STORED_PHRASES = Object.freeze({
+  'label.HOW': 'WIE:',
+  'label.SWAP': 'TAUSCH:',
+  'entry.bench_press_barbell.setup': 'Füße fest, Schulterblätter zusammen',
+  'entry.bench_press_barbell.cue.1': 'Knie ruhig, zur Brustmitte',
+  'entry.bench_press_barbell.cue.2': 'Ausatmen beim Drücken',
+  'entry.squat_barbell.setup': 'Stange auf dem Rücken, Knie stabil',
+  'entry.squat_barbell.cue.2': 'Knie über den Zehen',
+  'name.leg_extension_machine': 'Knie-Strecker (Maschine)',
+  'name.push_up': 'Liegestütz',
+  'stop.line': 'stechender Schmerz -> stoppen und tauschen.',
+});
+const storedGerman = (extra = {}) => germanPhrasebook({ ...STORED_PHRASES, ...extra });
+const kneeProfile = () => toyDraft().profile;
+const requestsFor = (profile) => phrasesNeeded({ prescription: toyDraft().prescription, profile }, swapDb(), null);
+
+describe('validatePhrasebook: the label of every reported region in a translation (PHRASE_REGION_MISSING; DESIGN.md 10.4, 10.7, 8.1 change 131; S4-12-RR-03)', () => {
+  const check = (pb, profile = kneeProfile()) => exported('validatePhrasebook')(pb, requestsFor(profile), { R, profile, taxonomy: TAXONOMY });
+
+  test('10.7\'s German case: without region.knee the phrasebook is refused with PHRASE_REGION_MISSING for that key, where its bench cue naming "Knie" passed unseen before', () => {
+    const problems = check(storedGerman());
+    assert.deepEqual(problemList(problems), [['PHRASE_REGION_MISSING', 'region.knee']]);
+    assert.ok(typeof problems[0].message === 'string' && problems[0].message.includes('region.knee'));
+    assert.ok(!/schmerzt|treppen/i.test(problems[0].message), 'the message repeats nothing of the profile');
+  });
+
+  test('with the label the same phrasebook gets the bench cue\'s PHRASE_PERSONAL instead, and the phrases that concern the knee pass', () => {
+    assert.deepEqual(problemList(check(storedGerman({ 'region.knee': 'Knie' }))), [['PHRASE_PERSONAL', 'entry.bench_press_barbell.cue.1']]);
+    assert.deepEqual(check(storedGerman({ 'region.knee': 'Knie', 'entry.bench_press_barbell.cue.1': 'Zur Brustmitte' })), []);
+  });
+
+  test('the same with the markers in the context ({R, markers}, built with the phrasebook)', () => {
+    const pb = storedGerman();
+    const markers = personalMarkers(kneeProfile(), TAXONOMY, pb);
+    assert.deepEqual(problemList(exported('validatePhrasebook')(pb, requestsFor(kneeProfile()), { R, markers })), [['PHRASE_REGION_MISSING', 'region.knee']]);
+  });
+
+  test('one problem per missing region, in region order: shoulder and knee reported, then only the shoulder once the knee is labelled', () => {
+    const profile = makeProfile({ language: 'de', injuries: [{ region: 'knee', description: '' }, { region: 'shoulder', description: '' }] });
+    const pb = germanPhrasebook({ 'entry.bench_press_barbell.setup': 'Füße fest, Schulterblätter zusammen' });
+    assert.deepEqual(problemList(check(pb, profile)), [['PHRASE_REGION_MISSING', 'region.shoulder'], ['PHRASE_REGION_MISSING', 'region.knee']]);
+    const knee = germanPhrasebook({ ...pb.phrases, 'region.knee': 'Knie' });
+    assert.deepEqual(problemList(check(knee, profile)), [['PHRASE_REGION_MISSING', 'region.shoulder']]);
+    assert.deepEqual(check(germanPhrasebook({ ...knee.phrases, 'region.shoulder': 'Schulter' }), profile), []);
+  });
+
+  test('no label is needed in English (lang "en" or "en-GB": the English label is a marker already), with no reported region, or in a phrasebook that holds region labels only', () => {
+    const english = (lang) => ({ schema: 'phrasebook/1', lang, phrases: { 'stop.line': 'sharp, rising or lingering pain -> stop, then swap.' } });
+    assert.deepEqual(check(english('en')), []);
+    assert.deepEqual(check(english('en-GB')), []);
+    assert.deepEqual(check(storedGerman(), makeProfile({ language: 'de' })), []);
+    assert.deepEqual(check(germanPhrasebook({ 'region.knee': 'Knie' })), []);
+    assert.deepEqual(check(germanPhrasebook({})), []);
+  });
+
+  test('an empty label is not a label: PHRASE_EMPTY and PHRASE_REGION_MISSING', () => {
+    assert.deepEqual(problemList(check(storedGerman({ 'region.knee': ' ' }))), [['PHRASE_EMPTY', 'region.knee'], ['PHRASE_REGION_MISSING', 'region.knee']]);
+  });
+
+  test('a label without a letter names no region and is not carried: "...", "—" and "12" are PHRASE_REGION_MISSING, so the bench cue naming "Knie" is never passed unseen (S4-12-RR-03-a)', () => {
+    for (const label of ['...', '—', '12', '- / -']) {
+      const problems = check(storedGerman({ 'region.knee': label }));
+      assert.deepEqual(problemList(problems), [['PHRASE_REGION_MISSING', 'region.knee']], label);
+      assert.ok(problems[0].message.includes('region.knee'), label);
+    }
+    assert.deepEqual(problemList(check(storedGerman({ 'region.knee': '(Knie)' }))), [['PHRASE_PERSONAL', 'entry.bench_press_barbell.cue.1']]);
+  });
+});
+
+describe('withDroppedPhrases: the stored phrases a later report withdraws (DESIGN.md 4.18 dropped, 10.4, 10.7, 8.1 change 131; S4-12-RR-03)', () => {
+  const dropFor = (pb, profile = kneeProfile()) => exported('withDroppedPhrases')(pb, requestsFor(profile), { profile, taxonomy: TAXONOMY });
+  // Every stored phrase whose request does not concern the knee: the bench's setup and cues (shoulder, elbow, wrist),
+  // Push Up's name (shoulder, elbow, wrist) and the templates (none). The squat's setup and cue and the leg
+  // extension's name concern the knee and stay.
+  const WITHDRAWN = ['entry.bench_press_barbell.cue.1', 'entry.bench_press_barbell.cue.2', 'entry.bench_press_barbell.setup', 'label.HOW', 'label.SWAP', 'name.push_up', 'stop.line'];
+
+  test('is exported', () => {
+    assert.equal(typeof api.withDroppedPhrases, 'function', `withDroppedPhrases missing${loadErrors.length > 0 ? `: ${loadErrors.join('; ')}` : ''}`);
+  });
+
+  test('before the report nothing is dropped: the phrasebook comes back as it is', () => {
+    const pb = storedGerman();
+    assert.equal(dropFor(pb, makeProfile({ language: 'de' })), pb);
+  });
+
+  test('after a knee report, without region.knee, every stored phrase whose request does not concern the knee is dropped with its text, the bench cue included', () => {
+    const pb = storedGerman();
+    const before = structuredClone(pb);
+    const out = dropFor(pb);
+    assert.deepEqual(Object.keys(out.dropped).sort(), WITHDRAWN);
+    for (const key of WITHDRAWN) assert.equal(out.dropped[key], STORED_PHRASES[key], key);
+    assert.deepEqual(out.phrases, pb.phrases, 'the phrases themselves stay stored');
+    assert.deepEqual(pb, before, 'the input is not changed');
+  });
+
+  test('the notes then read in English wherever a phrase was dropped, and in German where its source concerns the knee (10.7\'s German case)', () => {
+    const phrasebook = dropFor(storedGerman());
+    const render = exported('renderExerciseNote');
+    const rx = { load: 6000, sets: 3, repRange: [8, 12], target: 8, effort: { rirMin: 1, rirMax: 2 }, topSet: null, backoff: null, durationSec: null, distanceM: null, next: { allSetsAt: 12, load: 6250, restartAt: 8 }, grid: { kind: 'linear', unit: 'kg', base: 2000, step: 250, max: null } };
+    const base = { unit: 'kg', instruction: null, stressByRegion: {}, safetyLine: false, carried: {}, phrasebook, R };
+    const bench = render(toySlot('A1', BENCH), { ...base, entry: BENCH, rx, swaps: [{ entryId: PUSH_UP.id, title: PUSH_UP.hevy.title }], cautionIds: [] });
+    assert.equal(bench.lines.HOW, 'HOW: Feet planted, shoulder blades pinched. Lower to mid-chest. Press up and slightly back.');
+    assert.equal(bench.lines.SWAP, 'SWAP: Push Up');
+    const squat = render(toySlot('A0', SQUAT, ['box_depth_slow_descent']), { ...base, entry: SQUAT, rx, swaps: [{ entryId: UNUSED.id, title: UNUSED.hevy.title }], cautionIds: ['box_depth_slow_descent'], stressByRegion: { knee: 2 } });
+    assert.equal(squat.lines.HOW, 'HOW: Box depth, slow descent. Stange auf dem Rücken, Knie stabil. Sit between the hips. Knie über den Zehen. Drive up through mid-foot.');
+    assert.equal(squat.lines.SWAP, 'SWAP: Knie-Strecker (Maschine)');
+  });
+
+  test('once the skill supplies the label, only a phrase that names the knee from a source that does not concern it is dropped', () => {
+    const out = dropFor(storedGerman({ 'region.knee': 'Knie' }));
+    assert.deepEqual(out.dropped, { 'entry.bench_press_barbell.cue.1': 'Knie ruhig, zur Brustmitte' });
+    const clean = storedGerman({ 'region.knee': 'Knie', 'entry.bench_press_barbell.cue.1': 'Zur Brustmitte' });
+    assert.equal(dropFor(clean), clean);
+  });
+
+  test('a stored label without a letter ("..." or "—") is no label: every stored phrase whose request does not concern the knee is dropped, as without it (S4-12-RR-03-a)', () => {
+    for (const label of ['...', '—']) {
+      const out = dropFor(storedGerman({ 'region.knee': label }));
+      assert.deepEqual(Object.keys(out.dropped).sort(), WITHDRAWN, label);
+      assert.equal(out.dropped['entry.bench_press_barbell.cue.1'], 'Knie ruhig, zur Brustmitte', label);
+    }
+  });
+
+  test('an English stored phrasebook needs no label: only a phrase naming the knee from a source that does not concern it is dropped', () => {
+    const english = (phrases) => ({ schema: 'phrasebook/1', lang: 'en', phrases });
+    const kept = english({ 'stop.line': 'sharp pain -> stop and swap.' });
+    assert.equal(dropFor(kept), kept);
+    assert.deepEqual(dropFor(english({ 'stop.line': 'knee pain -> stop and swap.' })).dropped, { 'stop.line': 'knee pain -> stop and swap.' });
+  });
+
+  test('keys dropped before stay dropped as given; the markers may come in the context instead of the profile', () => {
+    const pb = { ...storedGerman(), dropped: ['name.push_up'] };
+    const out = dropFor(pb);
+    assert.equal(out.dropped['name.push_up'], null);
+    assert.deepEqual(Object.keys(out.dropped).sort(), WITHDRAWN);
+    const markers = personalMarkers(kneeProfile(), TAXONOMY, storedGerman());
+    assert.deepEqual(exported('withDroppedPhrases')(storedGerman(), requestsFor(kneeProfile()), { markers }).dropped, dropFor(storedGerman()).dropped);
+  });
+
+  test('a phrasebook without phrases comes back as it is; without the requests or the current profile the call is refused (TypeError), never skipped', () => {
+    const fn = exported('withDroppedPhrases');
+    const reqs = requestsFor(kneeProfile());
+    const ctx = { profile: kneeProfile(), taxonomy: TAXONOMY };
+    assert.equal(fn(null, reqs, ctx), null);
+    const empty = { schema: 'phrasebook/1', lang: 'de' };
+    assert.equal(fn(empty, reqs, ctx), empty);
+    for (const requests of [undefined, null, {}]) assert.throws(() => fn(storedGerman(), requests, ctx), TypeError);
+    for (const context of [undefined, null, {}, { profile: kneeProfile() }, { taxonomy: TAXONOMY }]) assert.throws(() => fn(storedGerman(), reqs, context), TypeError);
   });
 });

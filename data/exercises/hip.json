@@ -242,9 +242,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "bodyweightFraction 0.6 is derived from verified segment-mass claims, not measured for this exercise. Over the pad the head, trunk and both arms swing about the hips: de Leva's young-adult male values (reproduced in SRC-giraud-2026#1 and SRC-karatsidis-2016#1) give 6.94 + 43.46 + 2 x (2.71 + 1.62 + 0.61) = 60.28% of body mass, and the female column of SRC-giraud-2026#1 gives 6.18 + 42.57 + 2 x (2.55 + 1.38 + 0.56) = 57.73%. The cadaver tables give 67.8% (Clauser: 7.3 + 50.7 + 2 x 4.9, SRC-clauser-1969#1; Dempster adjusted: 8.1 + 49.7 + 2 x 5.0, SRC-clauser-1969#2) because they cut the trunk lower on the thigh (thigh 10.3% against 14.16%); de Leva's boundary at the hip joint centre (SRC-deleva-1996#1, samples in SRC-otmani-2023#1) matches a movement that pivots there. Rounded to 0.6. Back Extension (Hyperextension) and its weighted version use the same value, so their ratio-1 variant proxies stay consistent on the system-load scale. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "bodyweightFraction 0.6 is derived from verified segment-mass claims, not measured for this exercise. Over the pad the head, trunk and both arms swing about the hips: de Leva's young-adult male values (reproduced in SRC-giraud-2026#1 and SRC-karatsidis-2016#1) give 6.94 + 43.46 + 2 x (2.71 + 1.62 + 0.61) = 60.28% of body mass, and the female column of SRC-giraud-2026#1 gives 6.18 + 42.57 + 2 x (2.55 + 1.38 + 0.56) = 57.73%. The cadaver tables give 67.8% (Clauser: 7.3 + 50.7 + 2 x 4.9, SRC-clauser-1969#1; Dempster adjusted: 8.1 + 49.7 + 2 x 5.0, SRC-clauser-1969#2) because they cut the trunk lower on the thigh (thigh 10.3% against 14.16%); de Leva's boundary at the hip joint centre (SRC-deleva-1996#1, samples in SRC-otmani-2023#1) matches a movement that pivots there. Rounded to 0.6. Back Extension (Hyperextension) and its weighted version use the same value, so their ratio-1 variant proxies stay consistent on the system-load scale. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the variant proxy's low confidence is the author's record, which the strength module does not read (DESIGN 8.1 change 127, WDB-11): the proxy takes the variant margin, 0, and it joins no assisted machine, so V3 keeps it."
       }
     },
     {
@@ -324,14 +324,20 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Direct, finely loaded back-extensor work with little skill; machines grow muscle about as well as free weights.",
+          "rationale": "Direct back-extensor work from a forward-bent start; no trial measured its growth, and the guided path is not shown to add any.",
           "confidence": "low",
           "sources": [
-            "SRC-haugen-2023#1"
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
-          "dissent": null
+          "dissent": {
+            "text": "Meta-analysis authors speculate, untested, that machines isolate a muscle more easily and let it be trained closer to failure, which would favour this machine.",
+            "sources": [
+              "SRC-haugen-2023#3"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -393,7 +399,6 @@
         {
           "entryId": "glute_bridge",
           "reasons": [
-            "joint_friendlier",
             "home_minimal",
             "easier"
           ]
@@ -402,14 +407,7 @@
           "entryId": "superman",
           "reasons": [
             "same_stimulus_other_equipment",
-            "home_minimal",
-            "easier"
-          ]
-        },
-        {
-          "entryId": "cable_pull_through",
-          "reasons": [
-            "joint_friendlier"
+            "home_minimal"
           ]
         }
       ],
@@ -466,6 +464,12 @@
           "Stop at upright",
           "Controlled return"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-09 hip slice owner (build agent)",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swaps to glute_bridge and cable_pull_through lose joint_friendlier, because both train other muscles (DESIGN 6a Swap reasons, 8.1 change 121): glute_bridge keeps home_minimal and easier, and cable_pull_through, left with no reason, is removed. The swap to superman loses easier, since superman loads the shoulder (1 against 0; change 123), and keeps same_stimulus_other_equipment and home_minimal. This is a floor entry: no other active entry that shares the erectors has no region above lower back 2 and hip 1 and a lower total (back_extension and weighted_back_extension tie at 3; superman and barbell_good_morning load more), so it needs no joint_friendlier swap (change 121). Its hypertrophy rationale no longer rests on fine loading and low skill (tier rule, 6a and change 119; its stack step is 5 kg): the middle tier now rests on direct back-extensor work from a forward-bent start, with SRC-haugen-2023#5 for machines and free weights growing muscle alike and SRC-haugen-2023#3 kept as the dissent."
       }
     },
     {
@@ -688,9 +692,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-10; applied by the slice owner on 2026-11-25, not yet independently reviewed). axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): the band, anchored under the feet and held in the hands, pulls straight down through the arms, a load the trunk bears down the spine that is heaviest at lockout. cable_pull_through stays untagged: its low pulley behind the lifter pulls the hands mostly backward between the legs, along the hinge rather than down the spine. No provenance was recorded for this entry before this round; reviewedAt holds the date of this change until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-10; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): the band, anchored under the feet and held in the hands, pulls straight down through the arms, a load the trunk bears down the spine that is heaviest at lockout. cable_pull_through stays untagged: its low pulley behind the lifter pulls the hands mostly backward between the legs, along the hinge rather than down the spine. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -969,9 +973,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). No related proxy: the proxy from conventional_deadlift (0.4, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures good-morning loads against any other lift. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known good-morning lift (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (was 1) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the bar on the back is lowered on a long lever to the bottom of the hinge with the hips flexed under load, so the entry gains the hip caution stance_and_depth_without_pinch; Norton did a lot of good mornings through a hip injury (SRC-norton-2017-legion#3), so tolerance varies, which the caution's why records. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxy from conventional_deadlift (0.4, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures good-morning loads against any other lift. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known good-morning lift (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (was 1) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the bar on the back is lowered on a long lever to the bottom of the hinge with the hips flexed under load, so the entry gains the hip caution stance_and_depth_without_pinch; Norton did a lot of good mornings through a hip injury (SRC-norton-2017-legion#3), so tolerance varies, which the caution's why records. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -1232,9 +1236,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). No related proxy: the proxy from smith_machine_hip_thrust (0.9, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures hip-thrust loads between a free bar and a Smith machine, and a Smith pair is related, not a variant (smith_machine_hip_thrust's provenance). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known barbell hip thrust (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a heavy bar on the front of the hips is driven to full extension, where the hip caution treats a pinch at the top; the heavy hinges now rate hip 2 too, so a hip thrust no longer rates above a deadlift, and conventional_deadlift lists this entry as a joint_friendlier swap (lower back 1 against 3). Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxy from smith_machine_hip_thrust (0.9, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures hip-thrust loads between a free bar and a Smith machine, and a Smith pair is related, not a variant (smith_machine_hip_thrust's provenance). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known barbell hip thrust (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a heavy bar on the front of the hips is driven to full extension, where the hip caution treats a pinch at the top; the heavy hinges now rate hip 2 too, so a hip thrust no longer rates above a deadlift, and conventional_deadlift lists this entry as a joint_friendlier swap (lower back 1 against 3). Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -1553,9 +1557,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). No related proxy: the proxies from conventional_deadlift (0.7) and dumbbell_romanian_deadlift (2.0 per dumbbell), both unsourced build heuristics, were removed, because registry 1.1.0 has no verified claim that measures RDL loads against the deadlift or between a bar and dumbbells. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known barbell RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (was 1) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the bar is lowered to a deep hamstring stretch with the hips flexed under a heavy load, so the entry gains the hip caution stance_and_depth_without_pinch. axial_load added: the slice tags by how the load is carried, not by its size, as the knee slice does (knee.json sissy_squat, the dumbbell lunges and step-ups) and as the trunk slice tags its carries. A bar, dumbbell, kettlebell or band held in the hands is a load the trunk bears down the spine, as in the deadlifts that carry the tag, so a lower-back problem that axial loading aggravates now filters this entry too. The tier's top rating rests on SRC-kassiano-2025-variation#1 (a stiff-leg deadlift programme) and SRC-bourne-2017#1 (hip-extension training); Nippard is cited only for RDL technique, not as favouring the lift (candidate review F06). Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxies from conventional_deadlift (0.7) and dumbbell_romanian_deadlift (2.0 per dumbbell), both unsourced build heuristics, were removed, because registry 1.1.0 has no verified claim that measures RDL loads against the deadlift or between a bar and dumbbells. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known barbell RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (was 1) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the bar is lowered to a deep hamstring stretch with the hips flexed under a heavy load, so the entry gains the hip caution stance_and_depth_without_pinch. axial_load added: the slice tags by how the load is carried, not by its size, as the knee slice does (knee.json sissy_squat, the dumbbell lunges and step-ups) and as the trunk slice tags its carries. A bar, dumbbell, kettlebell or band held in the hands is a load the trunk bears down the spine, as in the deadlifts that carry the tag, so a lower-back problem that axial loading aggravates now filters this entry too. The tier's top rating rests on SRC-kassiano-2025-variation#1 (a stiff-leg deadlift programme) and SRC-bourne-2017#1 (hip-extension training); Nippard is cited only for RDL technique, not as favouring the lift (candidate review F06). Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -1712,8 +1716,7 @@
           "entryId": "floor_glute_kickback",
           "reasons": [
             "same_stimulus_other_equipment",
-            "home_minimal",
-            "easier"
+            "home_minimal"
           ]
         }
       ],
@@ -1770,6 +1773,12 @@
           "Stop at a straight hip",
           "Slow return"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-09 hip slice owner (build agent)",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swap to floor_glute_kickback loses easier, since the floor kickback loads the wrist and the knee (1 against 0; DESIGN 6a Swap reasons, 8.1 change 123); it keeps same_stimulus_other_equipment and home_minimal."
       }
     },
     {
@@ -1999,6 +2008,12 @@
           "Torso upright",
           "Slow return"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-09 hip slice owner (build agent)",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -2210,9 +2225,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "The cuff sits just above the knee by default (review finding B2-F04). From an ankle strap the cable pulls the shank sideways below the knee and loads the knee in valgus; just above the knee it pulls on the thigh, where the adduction machine's knee pads push, so no sideways load crosses the knee and knee stress stays 0. The suggested fix, the abduction entry's ankle default with knee 1 and a knee caution, was not used: Hip Adduction (Machine) would then have no joint-friendlier swap (V4), because the 2026-11-20 catalog has no other built-in with the adductors as primary muscle and a template takes only one entry (taxonomy E8), and a knee marked excluded would keep no adductor option but the machine. A load logged with an ankle strap is easier above the knee, so starting loads taken from that history err light. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "The cuff sits just above the knee by default (review finding B2-F04). From an ankle strap the cable pulls the shank sideways below the knee and loads the knee in valgus; just above the knee it pulls on the thigh, where the adduction machine's knee pads push, so no sideways load crosses the knee and knee stress stays 0. The suggested fix, the abduction entry's ankle default with knee 1 and a knee caution, was not used: Hip Adduction (Machine) would then have no joint-friendlier swap (V4), because the 2026-11-20 catalog has no other built-in with the adductors as primary muscle and a template takes only one entry (taxonomy E8), and a knee marked excluded would keep no adductor option but the machine. A load logged with an ankle strap is easier above the knee, so starting loads taken from that history err light. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -2371,8 +2386,7 @@
         {
           "entryId": "back_extension",
           "reasons": [
-            "same_stimulus_other_equipment",
-            "easier"
+            "same_stimulus_other_equipment"
           ]
         },
         {
@@ -2437,6 +2451,12 @@
           "Arms long, back flat",
           "Squeeze glutes to stand"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-09 hip slice owner (build agent)",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swap to back_extension loses easier, since the back extension loads the lower back more (2 against 1; DESIGN 6a Swap reasons, 8.1 change 123); it keeps same_stimulus_other_equipment."
       }
     },
     {
@@ -2673,12 +2693,6 @@
           ]
         },
         {
-          "entryId": "trap_bar_deadlift",
-          "reasons": [
-            "easier"
-          ]
-        },
-        {
           "entryId": "cable_pull_through",
           "reasons": [
             "same_stimulus_other_equipment",
@@ -2776,9 +2790,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Proxy ratios. From Deadlift (Trap bar): 0.93 = 1 / 1.08, the conservative end of the trap-bar to straight-bar 1RM ratios 1.00 (SRC-camara-2016#1), 1.06 (SRC-lake-2017#1) and 1.08 (SRC-swinton-2011#1). Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). The related proxies from sumo_deadlift (0.9) and barbell_romanian_deadlift (1.2), both unsourced build heuristics, were removed, because registry 1.1.0 has no verified claim that measures deadlift loads against the sumo style or the RDL (SRC-haugen-2023#1, which the old note named, shows that strength is specific to the lift trained but measures no ratio). With only sumo or RDL history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known deadlift (STR 2.9 H3); trap-bar history still gives a related estimate, and a verified study comparing the other loads could restore their proxies. Hip 2 (was 1) by the hip rule the slice applies to its deadlifts, hinges and hip thrusts, which matches the knee slice's barbell and machine squats (hip 2, with a hip caution) against its goblet and dumbbell squats (hip 1): a heavy bar, Smith bar or machine that the hips lift from deep flexion (a pull from the floor, the bottom of a hinge), through a wide stance or to full extension against a bar or pad on the front of the hips rates hip 2 with a hip caution, and dumbbells, kettlebells, bands, cables or body weight in the same lifts rate hip 1. Each rep here starts from the floor with the hips deeply flexed under a heavy bar, so the entry gains the hip caution stance_and_start_without_pinch; Norton's almost pain-free conventional pulls through a hip injury (SRC-norton-2017-legion#3) show that tolerance varies, so the caution adjusts stance and start height before the lift is dropped. barbell_hip_thrust is added as a joint_friendlier swap after the hinge swaps (lower back 1 against 3, no region higher), so a safety swap can offer the lower-back caution's switch to a hip thrust, which Norton suggests with a good morning when deadlifts are out (SRC-norton-2017-legion#3). With a cable station the SWAP line is unchanged (dumbbell RDL, cable pull-through); without one or a back-extension bench, its joint-friendly option is now the hip thrust instead of the trap bar, which loads the knee more. Erectors are credited as a secondary muscle although they mostly work isometrically, because they bear the largest back-extensor moment of any hinge and often end the set (candidate review F18). Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Proxy ratios. From Deadlift (Trap bar): 0.93 = 1 / 1.08, the conservative end of the trap-bar to straight-bar 1RM ratios 1.00 (SRC-camara-2016#1), 1.06 (SRC-lake-2017#1) and 1.08 (SRC-swinton-2011#1). Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). The related proxies from sumo_deadlift (0.9) and barbell_romanian_deadlift (1.2), both unsourced build heuristics, were removed, because registry 1.1.0 has no verified claim that measures deadlift loads against the sumo style or the RDL (SRC-haugen-2023#1, which the old note named, shows that strength is specific to the lift trained but measures no ratio). With only sumo or RDL history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known deadlift (STR 2.9 H3); trap-bar history still gives a related estimate, and a verified study comparing the other loads could restore their proxies. Hip 2 (was 1) by the hip rule the slice applies to its deadlifts, hinges and hip thrusts, which matches the knee slice's barbell and machine squats (hip 2, with a hip caution) against its goblet and dumbbell squats (hip 1): a heavy bar, Smith bar or machine that the hips lift from deep flexion (a pull from the floor, the bottom of a hinge), through a wide stance or to full extension against a bar or pad on the front of the hips rates hip 2 with a hip caution, and dumbbells, kettlebells, bands, cables or body weight in the same lifts rate hip 1. Each rep here starts from the floor with the hips deeply flexed under a heavy bar, so the entry gains the hip caution stance_and_start_without_pinch; Norton's almost pain-free conventional pulls through a hip injury (SRC-norton-2017-legion#3) show that tolerance varies, so the caution adjusts stance and start height before the lift is dropped. barbell_hip_thrust is added as a joint_friendlier swap after the hinge swaps (lower back 1 against 3, no region higher), so a safety swap can offer the lower-back caution's switch to a hip thrust, which Norton suggests with a good morning when deadlifts are out (SRC-norton-2017-legion#3). With a cable station the SWAP line is unchanged (dumbbell RDL, cable pull-through); without one or a back-extension bench, its joint-friendly option is now the hip thrust instead of the trap bar, which loads the knee more. Erectors are credited as a secondary muscle although they mostly work isometrically, because they bear the largest back-extensor moment of any hinge and often end the set (candidate review F18). Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swap to trap_bar_deadlift is removed: its only reason, easier, no longer holds because the trap bar loads the knee more (2 against 1; DESIGN 6a Swap reasons, 8.1 change 123, WDB-12). The trap-bar proxy is unchanged. Under the SWAP line rule of change 122 the options stay those named above: the dumbbell RDL first, then the first available no-harsher joint_friendlier swap."
       }
     },
     {
@@ -2970,6 +2984,12 @@
           "Body in one straight line",
           "Hold, then lower slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-09 hip slice owner (build agent)",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -3251,9 +3271,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). No related proxy: the proxy from barbell_romanian_deadlift (0.4 per dumbbell, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures RDL loads between a bar and dumbbells (its per-dumbbell bench ratios measure another lift). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 1 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the same hinge with hand-held dumbbells. axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): dumbbells held in the hands are a load the trunk bears down the spine, as the knee slice tags its dumbbell lunges and step-ups, so a lower-back problem that axial loading aggravates now filters this entry too. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxy from barbell_romanian_deadlift (0.4 per dumbbell, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures RDL loads between a bar and dumbbells (its per-dumbbell bench ratios measure another lift). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 1 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the same hinge with hand-held dumbbells. axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): dumbbells held in the hands are a load the trunk bears down the spine, as the knee slice tags its dumbbell lunges and step-ups, so a lower-back problem that axial loading aggravates now filters this entry too. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -3308,7 +3328,7 @@
         "loadClass": null
       },
       "implements": 1,
-      "bodyweightFraction": 0.3,
+      "bodyweightFraction": 0.2,
       "loadModel": "standard",
       "durationKind": null,
       "setup": "low",
@@ -3479,9 +3499,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "bodyweightFraction is set to the schema minimum, 0.3, which overstates the share: a kneeling kickback moves only one leg, 14.16 + 4.33 + 1.37 = 19.86% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 14.78 + 4.81 + 1.29 = 20.88% in the female column and 16.1% in Clauser's cadaver table (SRC-clauser-1969#1). The schema allows 0.3 to 1.0. The engine reads the fraction of a reps_only entry in two directions. Turning another exercise's estimate into reps for this one, the larger body load gives fewer reps, which errs safe; this entry lists no proxy. Scoring this entry's sets as fraction x body weight for another entry that names it as a proxy, 0.3 would overstate that estimate by 44 to 86% and so raise the other entry's starting load; no entry names it as a proxy, and none should until the floor is lowered. Its own history is counted in reps, so the fraction does not change it. Open for the schema and design owners (review finding B2-F10): the 0.3 floor (exercise.schema.json, DESIGN.md 6a) does not fit one-leg isolation entries; once it is lowered, the derived 0.2 replaces 0.3. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "bodyweightFraction 0.2 is derived from verified segment-mass claims, not measured for this exercise: a kneeling kickback moves only one leg, 14.16 + 4.33 + 1.37 = 19.86% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 14.78 + 4.81 + 1.29 = 20.88% in the female column and 16.1% in Clauser's cadaver table (SRC-clauser-1969#1). Rounded to 0.2 from de Leva's values, whose segment boundary at the hip joint centre the slice's other fractions also use. The engine reads the fraction of a reps_only entry when it turns another exercise's estimate into reps for this one (this entry lists no proxy) and when it scores this entry's sets as fraction x body weight for an entry that names it as a proxy (none does); its own history is counted in reps, so the fraction does not change it. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): bodyweightFraction is now the derived 0.2, since the schema floor is now 0.05 (DESIGN 6a, 8.1 change 120); it was the old floor of 0.3, which overstated the share by 44 to 86% (review findings B2-F10 and WDB-14; the close round's two slice re-review rounds re-checked the note that recorded it)."
       }
     },
     {
@@ -3701,9 +3721,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "bodyweightFraction 0.55 is derived from verified segment-mass claims, not measured for this exercise. The pelvis, middle trunk and both thighs rise while the head, upper trunk, arms, shanks and feet stay down: de Leva's 16-segment male values (SRC-karatsidis-2016#1) give 11.17 + 16.33 + 2 x 14.16 = 55.82% of body mass. Rounded down to 0.55. The thighs pivot about the knees, so this is the mass that moves, more than the load the hips lift; no proxy reads it. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "bodyweightFraction 0.55 is derived from verified segment-mass claims, not measured for this exercise. The pelvis, middle trunk and both thighs rise while the head, upper trunk, arms, shanks and feet stay down: de Leva's 16-segment male values (SRC-karatsidis-2016#1) give 11.17 + 16.33 + 2 x 14.16 = 55.82% of body mass. Rounded down to 0.55. The thighs pivot about the knees, so this is the mass that moves, more than the load the hips lift; no proxy reads it. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -3923,9 +3943,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "bodyweightFraction 0.88 is derived from verified segment-mass claims, not measured for this exercise. The body pivots about the knees, which stay on the pad, so everything above them moves: 100 - 2 x (4.33 + 1.37) = 88.60% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 99.49 - 2 x (4.81 + 1.29) = 87.29% in the female column (whose printed total is 99.49%), and 100 - 2 x 5.8 = 88.4% in Clauser's cadaver table (SRC-clauser-1969#1). 0.88. Open for the engine owner (review finding B3-HIP7-02): the generator intersects the hypertrophy range [6,10] with the isolation base [10,15] (prescribeSlot and narrowed in engine/plan/structure.mjs), so plans get base [10,10], written 10-12 because a reps_only track runs to repsCap 12; the 6-10 intent applies only once prescribeSlot keeps an entry range that lies inside the rules limits. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "bodyweightFraction 0.88 is derived from verified segment-mass claims, not measured for this exercise. The body pivots about the knees, which stay on the pad, so everything above them moves: 100 - 2 x (4.33 + 1.37) = 88.60% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 99.49 - 2 x (4.81 + 1.29) = 87.29% in the female column (whose printed total is 99.49%), and 100 - 2 x 5.8 = 88.4% in Clauser's cadaver table (SRC-clauser-1969#1). 0.88. Review finding B3-HIP7-02 (re-checked in the close round's two slice re-review rounds): the generator intersected the hypertrophy range [6,10] with the isolation base [10,15], so plans got base [10,10], written 10-12 because a reps_only track runs to repsCap 12. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): B3-HIP7-02 is settled by the engine rule of DESIGN 8.1 change 134 (an overlap of fewer than two rep counts keeps the entry default [6,10] as the base, in the build and the recalculation swap-in); repsCap stays 12, so per change 134 and GEN 2.7 the reps_only track shows [lo, cap] and a plan prescribes 6-12 instead of 10-12, asking for a harder variation at 12; the range alternative [8,12] already lies within the cap as V3 requires."
       }
     },
     {
@@ -4160,9 +4180,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-08, WDB-10; applied by the slice owner on 2026-11-25, not yet independently reviewed). Hip 1 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a kettlebell. axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): the bell hangs from both hands as a dumbbell does, so the trunk bears it down the spine, and a lower-back problem that axial loading aggravates now filters this entry as it does the deadlifts. No provenance was recorded for this entry before this round; reviewedAt holds the date of this change until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-08, WDB-10; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). Hip 1 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a kettlebell. axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): the bell hangs from both hands as a dumbbell does, so the trunk bears it down the spine, and a lower-back problem that axial loading aggravates now filters this entry as it does the deadlifts. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -4383,9 +4403,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "bodyweightFraction 0.8 is derived from verified segment-mass claims, not measured for this exercise. Each step puts the body on one leg, where the stance-side abductors hold the pelvis level against everything above that hip, the body minus the stance leg: 100 - (14.16 + 4.33 + 1.37) = 80.14% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 99.49 - (14.78 + 4.81 + 1.29) = 78.61% in the female column. Rounded to 0.8. No proxy reads it. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "bodyweightFraction 0.8 is derived from verified segment-mass claims, not measured for this exercise. Each step puts the body on one leg, where the stance-side abductors hold the pelvis level against everything above that hip, the body minus the stance leg: 100 - (14.16 + 4.33 + 1.37) = 80.14% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 99.49 - (14.78 + 4.81 + 1.29) = 78.61% in the female column. Rounded to 0.8. No proxy reads it. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -4546,12 +4566,14 @@
         {
           "entryId": "seated_leg_curl",
           "reasons": [
+            "same_stimulus_other_equipment",
             "joint_friendlier"
           ]
         },
         {
           "entryId": "standing_leg_curl",
           "reasons": [
+            "same_stimulus_other_equipment",
             "joint_friendlier"
           ]
         },
@@ -4625,6 +4647,12 @@
           "Pause near full bend",
           "Lower slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-09 hip slice owner (build agent)",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swaps to seated_leg_curl and standing_leg_curl gain same_stimulus_other_equipment, which now covers another machine of the same class at another station (DESIGN 6a Swap reasons, 8.1 change 124; review finding B4-HIP-M7-04), and keep joint_friendlier; both come before the Nordic curl, so the SWAP line's first option is a machine curl."
       }
     },
     {
@@ -4706,15 +4734,21 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Stable, guided glute isolation that is safe to push close to failure; machines grow muscle about as well as free weights.",
+          "rationale": "Direct glute isolation from a bent hip, like the cable kickback; the stable path and safe failure are not shown to add growth.",
           "confidence": "low",
           "sources": [
-            "SRC-haugen-2023#1",
-            "SRC-schoenfeld-2021-iusca#11"
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-haugen-2023#5",
+            "SRC-refalo-2023#1"
           ],
           "attributions": [],
           "basis": "general_practice",
-          "dissent": null
+          "dissent": {
+            "text": "Meta-analysis authors speculate, untested, that machines isolate a muscle more easily and let it be trained closer to failure, which would favour the machine.",
+            "sources": [
+              "SRC-haugen-2023#3"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -4779,8 +4813,7 @@
           "entryId": "floor_glute_kickback",
           "reasons": [
             "same_stimulus_other_equipment",
-            "home_minimal",
-            "easier"
+            "home_minimal"
           ]
         }
       ],
@@ -4837,6 +4870,12 @@
           "Stop at a straight hip",
           "Slow return"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-09 hip slice owner (build agent)",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swap to floor_glute_kickback loses easier, since the floor kickback loads the wrist and the knee (1 against 0; DESIGN 6a Swap reasons, 8.1 change 123); it keeps same_stimulus_other_equipment and home_minimal. Its hypertrophy rationale no longer rests on stability and safe failure (tier rule, 6a and change 119): the middle tier now rests on direct glute isolation from a bent hip, rated like the cable kickback, with SRC-haugen-2023#5 and SRC-refalo-2023#1 (failure adds no growth) and SRC-haugen-2023#3 kept as the dissent."
       }
     },
     {
@@ -5057,6 +5096,12 @@
           "Pause at the widest point",
           "Close slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-09 hip slice owner (build agent)",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -5264,6 +5309,12 @@
           "Pause when pads meet",
           "Open slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-09 hip slice owner (build agent)",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -5348,15 +5399,20 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Stable, quickly loaded hip thrust; the RCT where thrusts matched squats for glute growth used a thrust apparatus.",
+          "rationale": "Rated as the barbell thrust: thrusts matched squats for glute growth in a 9-week RCT; the stable machine path is not shown to add growth.",
           "confidence": "moderate",
           "sources": [
             "SRC-plotkin-2023#1",
-            "SRC-haugen-2023#1"
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
-          "dissent": null
+          "dissent": {
+            "text": "Meta-analysis authors speculate, untested, that technique breakdown or synergist fatigue can end free-weight sets before the target muscle, which would favour a machine thrust.",
+            "sources": [
+              "SRC-haugen-2023#3"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -5505,9 +5561,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-08; applied by the slice owner on 2026-11-25, not yet independently reviewed). Hip 2 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a heavy machine load presses a pad or belt on the front of the hips and is driven to full extension, where the hip caution treats a pinch at the top. No provenance was recorded for this entry before this round; reviewedAt holds the date of this change until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-08; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). Hip 2 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a heavy machine load presses a pad or belt on the front of the hips and is driven to full extension, where the hip caution treats a pinch at the top. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): its hypertrophy rationale no longer rests on stability and quick loading, and no longer says the RCT used a thrust apparatus, which SRC-plotkin-2023#1 does not state (tier rule, DESIGN 6a and 8.1 change 119): the upper tier rests on that RCT, rated as the barbell hip thrust, with SRC-haugen-2023#5 for machines and free weights growing muscle alike and SRC-haugen-2023#3 kept as the dissent."
       }
     },
     {
@@ -5578,7 +5634,7 @@
       },
       "portable": false,
       "station": null,
-      "repsCap": 10,
+      "repsCap": 8,
       "durationCapSec": null,
       "distanceCapM": null,
       "adjustments": [
@@ -5665,22 +5721,14 @@
         {
           "entryId": "lying_leg_curl",
           "reasons": [
-            "same_stimulus_other_equipment",
-            "easier"
-          ]
-        },
-        {
-          "entryId": "glute_ham_raise",
-          "reasons": [
-            "easier"
+            "same_stimulus_other_equipment"
           ]
         },
         {
           "entryId": "dumbbell_romanian_deadlift",
           "reasons": [
             "same_stimulus_other_equipment",
-            "home_minimal",
-            "easier"
+            "home_minimal"
           ]
         }
       ],
@@ -5722,7 +5770,7 @@
         "rangeAlternatives": [
           [
             6,
-            10
+            8
           ]
         ]
       },
@@ -5736,9 +5784,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "bodyweightFraction 0.88 is derived from verified segment-mass claims, not measured for this exercise. The body pivots about the knees, which stay on the pad, so everything above them moves: 100 - 2 x (4.33 + 1.37) = 88.60% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 99.49 - 2 x (4.81 + 1.29) = 87.29% in the female column (whose printed total is 99.49%), and 100 - 2 x 5.8 = 88.4% in Clauser's cadaver table (SRC-clauser-1969#1). 0.88. Open for the engine owner (review finding B4-HIP-M7-01, safety): the hypertrophy range [5,8] does not overlap the isolation base [10,15], so prescribeSlot (engine/plan/structure.mjs) keeps [10,15] and a reps_only track stops at repsCap 10, which prescribes about 10 reps a set, roughly twice the intent, until prescribeSlot keeps an entry range that lies inside the rules limits. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "bodyweightFraction 0.88 is derived from verified segment-mass claims, not measured for this exercise. The body pivots about the knees, which stay on the pad, so everything above them moves: 100 - 2 x (4.33 + 1.37) = 88.60% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 99.49 - 2 x (4.81 + 1.29) = 87.29% in the female column (whose printed total is 99.49%), and 100 - 2 x 5.8 = 88.4% in Clauser's cadaver table (SRC-clauser-1969#1). 0.88. Review finding B4-HIP-M7-01 (safety; re-checked in the close round's two slice re-review rounds): the hypertrophy range [5,8] does not overlap the isolation base [10,15], so the build and the recalculation swap-in prescribed a fixed 10 reps a set, about twice the intent. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): B4-HIP-M7-01 is settled: on a double track whose category range overlaps the entry default in fewer than two rep counts, the build and the recalculation swap-in keep the entry default as the base (generator.md 2.7; DESIGN 8.1 change 134), so repsCap is now 8 and the range alternative [6,10] is now [6,8], within the cap as V3 requires; plans prescribe 5-8 and ask for a harder variation at 8. The swaps to lying_leg_curl (lower back 1 against 0) and dumbbell_romanian_deadlift (wrist 1, lower back 2, hip 1 against 0) lose easier and keep their other reasons, and the swap to glute_ham_raise, whose only reason was easier, is removed (lower back 1 against 0; DESIGN 6a Swap reasons, change 123)."
       }
     },
     {
@@ -5959,6 +6007,12 @@
           "Stop at straight",
           "Lower slowly, no swing"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-09 hip slice owner (build agent)",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -6106,15 +6160,16 @@
       ],
       "swaps": [
         {
-          "entryId": "lying_leg_curl",
+          "entryId": "standing_leg_curl",
           "reasons": [
-            "easier"
+            "same_stimulus_other_equipment",
+            "joint_friendlier"
           ]
         },
         {
-          "entryId": "standing_leg_curl",
+          "entryId": "lying_leg_curl",
           "reasons": [
-            "joint_friendlier"
+            "same_stimulus_other_equipment"
           ]
         },
         {
@@ -6190,9 +6245,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "The swap to Lying Leg Curl (Machine) carries easier in the sense V4 checks (no more skill, no less stable): the two machines tie on skill, stability, fatigue and setup, and no reason fits better, because same_stimulus_other_equipment needs another equipment class (V4) and both are machines. Dropping the swap would make the SWAP line in a commercial gym without the standing curl read Nordic Hamstrings Curls / Romanian Deadlift (Dumbbell), with no machine curl. Open for the lead (review finding B4-HIP-M7-04): a reason for another machine of the same class would make the tag exact; until then a recalculation at the lightest load may offer the lying curl as the easier variation. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Review finding B4-HIP-M7-04 (re-checked in the close round's two slice re-review rounds): the swap to Lying Leg Curl (Machine) carried only easier, although the lying curl loads the lower back (1 against 0), so a recalculation at the lightest load offered it as the easier variation. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): B4-HIP-M7-04 is settled: same_stimulus_other_equipment now covers another machine of the same class at another station (DESIGN 6a Swap reasons, 8.1 change 124), so the swap to lying_leg_curl carries it and no longer easier (change 123), and the swap to standing_leg_curl carries it with joint_friendlier. Both machine curls come before the Nordic curl, standing_leg_curl first because it is no harsher, so the SWAP line's first option is a machine curl."
       }
     },
     {
@@ -6420,6 +6475,12 @@
           "Keep the hips level",
           "Pause, lower slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3-09 hip slice owner (build agent)",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -6644,9 +6705,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "bodyweightFraction 0.6 is derived from verified segment-mass claims, not measured for this exercise. The pelvis, middle trunk, the working thigh and the raised leg (held straight) rise: de Leva's male values (SRC-karatsidis-2016#1, SRC-giraud-2026#1) give 11.17 + 16.33 + 14.16 + (14.16 + 4.33 + 1.37) = 61.52% of body mass. Rounded down to 0.6. No proxy reads it. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "bodyweightFraction 0.6 is derived from verified segment-mass claims, not measured for this exercise. The pelvis, middle trunk, the working thigh and the raised leg (held straight) rise: de Leva's male values (SRC-karatsidis-2016#1, SRC-giraud-2026#1) give 11.17 + 16.33 + 14.16 + (14.16 + 4.33 + 1.37) = 61.52% of body mass. Rounded down to 0.6. No proxy reads it. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -6786,12 +6847,6 @@
       ],
       "swaps": [
         {
-          "entryId": "dumbbell_romanian_deadlift",
-          "reasons": [
-            "easier"
-          ]
-        },
-        {
           "entryId": "cable_pull_through",
           "reasons": [
             "same_stimulus_other_equipment",
@@ -6874,9 +6929,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). No related proxy: the proxy from dumbbell_romanian_deadlift (0.8, one dumbbell on one leg against one dumbbell of the two-leg pair, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures one-leg against two-leg RDL loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known single-leg RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 1 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a dumbbell. axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): a dumbbell held in the hand is a load the trunk bears down the spine. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxy from dumbbell_romanian_deadlift (0.8, one dumbbell on one leg against one dumbbell of the two-leg pair, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures one-leg against two-leg RDL loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known single-leg RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 1 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a dumbbell. axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): a dumbbell held in the hand is a load the trunk bears down the spine. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swap to dumbbell_romanian_deadlift is removed: its only reason, easier, no longer holds because the two-leg RDL loads the wrist and the lower back more (1 against 0, 2 against 1; DESIGN 6a Swap reasons, 8.1 change 123, WDB-12)."
       }
     },
     {
@@ -6964,15 +7019,20 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Guided hip thrust that is quick to load; hip thrusts matched squats for glute growth in a 9-week RCT.",
+          "rationale": "Rated as the barbell thrust: thrusts matched squats for glute growth in a 9-week RCT; the guided bar is not shown to add growth.",
           "confidence": "moderate",
           "sources": [
             "SRC-plotkin-2023#1",
-            "SRC-haugen-2023#1"
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
-          "dissent": null
+          "dissent": {
+            "text": "Meta-analysis authors speculate, untested, that technique breakdown or synergist fatigue can end free-weight sets before the target muscle, which would favour a guided bar.",
+            "sources": [
+              "SRC-haugen-2023#3"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -7121,9 +7181,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). No related proxy: the proxy from barbell_hip_thrust (1.0, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures hip-thrust loads between a Smith machine and a free bar. The pair is not a variant either (STR 2.9: a ratio fixed by definition): a guided Smith bar changes the load a lifter can move, which is why the squat and bench entries cite measured ratios for their Smith pairs. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known Smith hip thrust (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a heavy bar on the front of the hips is driven to full extension, where the hip caution treats a pinch at the top; the heavy hinges now rate hip 2 too, so the hip thrusts no longer rate above the deadlift. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxy from barbell_hip_thrust (1.0, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures hip-thrust loads between a Smith machine and a free bar. The pair is not a variant either (STR 2.9: a ratio fixed by definition): a guided Smith bar changes the load a lifter can move, which is why the squat and bench entries cite measured ratios for their Smith pairs. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known Smith hip thrust (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a heavy bar on the front of the hips is driven to full extension, where the hip caution treats a pinch at the top; the heavy hinges now rate hip 2 too, so the hip thrusts no longer rate above the deadlift. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): its hypertrophy rationale no longer rests on the guided bar and quick loading (tier rule, DESIGN 6a and 8.1 change 119): the upper tier rests on SRC-plotkin-2023#1, rated as the barbell hip thrust, with SRC-haugen-2023#5 for machines and free weights growing muscle alike and SRC-haugen-2023#3 kept as the dissent."
       }
     },
     {
@@ -7179,7 +7239,7 @@
         "loadClass": null
       },
       "implements": 1,
-      "bodyweightFraction": 0.3,
+      "bodyweightFraction": 0.2,
       "loadModel": "standard",
       "durationKind": null,
       "setup": "low",
@@ -7341,9 +7401,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "bodyweightFraction is set to the schema minimum, 0.3, which overstates the share: a standing side leg raise moves only one leg, 14.16 + 4.33 + 1.37 = 19.86% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 14.78 + 4.81 + 1.29 = 20.88% in the female column and 16.1% in Clauser's cadaver table (SRC-clauser-1969#1). The schema allows 0.3 to 1.0. The engine reads the fraction of a reps_only entry in two directions. Turning another exercise's estimate into reps for this one, the larger body load gives fewer reps, which errs safe; this entry lists no proxy. Scoring this entry's sets as fraction x body weight for another entry that names it as a proxy, 0.3 would overstate that estimate by 44 to 86% and so raise the other entry's starting load; no entry names it as a proxy, and none should until the floor is lowered. Its own history is counted in reps, so the fraction does not change it. Open for the schema and design owners (review finding B2-F10): the 0.3 floor (exercise.schema.json, DESIGN.md 6a) does not fit one-leg isolation entries; once it is lowered, the derived 0.2 replaces 0.3. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "bodyweightFraction 0.2 is derived from verified segment-mass claims, not measured for this exercise: a standing side leg raise moves only one leg, 14.16 + 4.33 + 1.37 = 19.86% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 14.78 + 4.81 + 1.29 = 20.88% in the female column and 16.1% in Clauser's cadaver table (SRC-clauser-1969#1). Rounded to 0.2 from de Leva's values, whose segment boundary at the hip joint centre the slice's other fractions also use. The engine reads the fraction of a reps_only entry when it turns another exercise's estimate into reps for this one (this entry lists no proxy) and when it scores this entry's sets as fraction x body weight for an entry that names it as a proxy (none does); its own history is counted in reps, so the fraction does not change it. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): bodyweightFraction is now the derived 0.2, since the schema floor is now 0.05 (DESIGN 6a, 8.1 change 120); it was the old floor of 0.3, which overstated the share by 44 to 86% (review findings B2-F10 and WDB-14; the close round's two slice re-review rounds re-checked the note that recorded it)."
       }
     },
     {
@@ -7486,13 +7546,14 @@
         {
           "entryId": "seated_leg_curl",
           "reasons": [
+            "same_stimulus_other_equipment",
             "joint_friendlier"
           ]
         },
         {
           "entryId": "lying_leg_curl",
           "reasons": [
-            "easier"
+            "same_stimulus_other_equipment"
           ]
         },
         {
@@ -7560,9 +7621,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "The swap to Lying Leg Curl (Machine) carries easier in the sense V4 checks (no more skill, no less stable): the two machines tie on skill, stability, fatigue and setup, and no reason fits better, because same_stimulus_other_equipment needs another equipment class (V4) and both are machines. Open for the lead (review finding B4-HIP-M7-04): a reason for another machine of the same class would make the tag exact; until then a recalculation at the lightest load may offer the lying curl as the easier variation. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Review finding B4-HIP-M7-04 (re-checked in the close round's two slice re-review rounds): the swap to Lying Leg Curl (Machine) carried only easier, although the lying curl loads the lower back (1 against 0), so a recalculation at the lightest load offered it as the easier variation. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): B4-HIP-M7-04 is settled: same_stimulus_other_equipment now covers another machine of the same class at another station (DESIGN 6a Swap reasons, 8.1 change 124), so the swap to lying_leg_curl carries it and no longer easier (change 123), and the swap to seated_leg_curl carries it with joint_friendlier. Both machine curls come before the Nordic curl, seated_leg_curl first because it is no harsher, so the SWAP line's first option is a machine curl."
       }
     },
     {
@@ -7771,22 +7832,10 @@
           ]
         },
         {
-          "entryId": "conventional_deadlift",
-          "reasons": [
-            "easier"
-          ]
-        },
-        {
           "entryId": "cable_pull_through",
           "reasons": [
             "same_stimulus_other_equipment",
             "joint_friendlier",
-            "easier"
-          ]
-        },
-        {
-          "entryId": "trap_bar_deadlift",
-          "reasons": [
             "easier"
           ]
         }
@@ -7847,9 +7896,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, not yet independently reviewed). No related proxy: the proxy from conventional_deadlift (0.9, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures sumo against conventional deadlift loads (SRC-haugen-2023#1, which the old note named, shows that strength is specific to the lift trained but measures no ratio). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known sumo deadlift (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a heavy bar pulled from the floor in a wide stance. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxy from conventional_deadlift (0.9, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures sumo against conventional deadlift loads (SRC-haugen-2023#1, which the old note named, shows that strength is specific to the lift trained but measures no ratio). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known sumo deadlift (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a heavy bar pulled from the floor in a wide stance. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swaps to conventional_deadlift (lower back 3 against 2) and trap_bar_deadlift (knee 2 against 1) are removed: easier, their only reason, no longer holds when the target loads a region more (DESIGN 6a Swap reasons, 8.1 change 123)."
       }
     },
     {
@@ -8007,7 +8056,6 @@
         {
           "entryId": "glute_bridge",
           "reasons": [
-            "joint_friendlier",
             "home_minimal",
             "easier"
           ]
@@ -8016,12 +8064,14 @@
           "entryId": "back_extension_machine",
           "reasons": [
             "same_stimulus_other_equipment",
+            "joint_friendlier",
             "harder"
           ]
         },
         {
           "entryId": "back_extension",
           "reasons": [
+            "joint_friendlier",
             "harder"
           ]
         }
@@ -8082,9 +8132,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "bodyweightFraction 0.7 is derived from verified segment-mass claims, not measured for this exercise. Lying face down, the head, upper trunk and both arms lift at one end and both legs at the other, while the middle trunk and pelvis stay on the floor: de Leva's 16-segment male values (SRC-karatsidis-2016#1; limb values as in SRC-giraud-2026#1) give 6.94 + 15.96 + 2 x (2.71 + 1.62 + 0.61) + 2 x (14.16 + 4.33 + 1.37) = 72.50% of body mass. Rounded down to 0.7. No proxy reads it. lower_back is rated 2 like the slice's back extensions: in Callaghan, Gunning and McGill 1998 (Phys Ther 78:8-18, PMID 9442191; abstract opened 2026-11-25, not in the registry) the exercises involving active trunk extension produced the highest joint forces and muscle activity of the extensor exercises tested. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "bodyweightFraction 0.7 is derived from verified segment-mass claims, not measured for this exercise. Lying face down, the head, upper trunk and both arms lift at one end and both legs at the other, while the middle trunk and pelvis stay on the floor: de Leva's 16-segment male values (SRC-karatsidis-2016#1; limb values as in SRC-giraud-2026#1) give 6.94 + 15.96 + 2 x (2.71 + 1.62 + 0.61) + 2 x (14.16 + 4.33 + 1.37) = 72.50% of body mass. Rounded down to 0.7. No proxy reads it. lower_back is rated 2 like the slice's back extensions: in Callaghan, Gunning and McGill 1998 (Phys Ther 78:8-18, PMID 9442191; abstract opened 2026-11-25, not in the registry) the exercises involving active trunk extension produced the highest joint forces and muscle activity of the extensor exercises tested. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swap to glute_bridge loses joint_friendlier, because the bridge trains the glutes, not the erectors (DESIGN 6a Swap reasons, 8.1 change 121); it keeps home_minimal and easier. back_extension_machine and back_extension gain joint_friendlier: both share the erectors, load no region more (shoulder 0 against 1) and have a lower total (3 against 4), so the entry, which is not a floor entry, keeps a same-muscle joint_friendlier swap (change 121)."
       }
     },
     {
@@ -8383,9 +8433,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Proxy ratio from Deadlift (Barbell): 1.0, the conservative end of the trap-bar to straight-bar 1RM ratios 1.00 (SRC-camara-2016#1), 1.06 (SRC-lake-2017#1) and 1.08 (SRC-swinton-2011#1). Hamstrings are secondary, as on the sumo pull: the abstracts of SRC-camara-2016 (greater biceps femoris EMG with the straight bar, greater vastus lateralis EMG with the hex bar) and SRC-swinton-2011 (lower peak hip and lumbar moments, higher knee moment with the hex bar), opened 2026-11-25, show the work shifting from the hip to the knee; the registry records only their 1RM ratios. Closing round of the whole-DB review (WDB-08; applied by the slice owner on 2026-11-25, not yet independently reviewed). Hip 2 (was 1) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): from the low handles each rep starts near the floor with the hips flexed under a heavy bar; the shift of work toward the knee noted above lowers the hip's share, but the hips still lift a heavy bar from flexion, so the entry gains the hip caution high_handles_without_pinch, whose high handles raise the start. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "Proxy ratio from Deadlift (Barbell): 1.0, the conservative end of the trap-bar to straight-bar 1RM ratios 1.00 (SRC-camara-2016#1), 1.06 (SRC-lake-2017#1) and 1.08 (SRC-swinton-2011#1). Hamstrings are secondary, as on the sumo pull: the abstracts of SRC-camara-2016 (greater biceps femoris EMG with the straight bar, greater vastus lateralis EMG with the hex bar) and SRC-swinton-2011 (lower peak hip and lumbar moments, higher knee moment with the hex bar), opened 2026-11-25, show the work shifting from the hip to the knee; the registry records only their 1RM ratios. Closing round of the whole-DB review (WDB-08; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). Hip 2 (was 1) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): from the low handles each rep starts near the floor with the hips flexed under a heavy bar; the shift of work toward the knee noted above lowers the hip's share, but the hips still lift a heavy bar from flexion, so the entry gains the hip caution high_handles_without_pinch, whose high handles raise the start. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
       }
     },
     {
@@ -8473,7 +8523,7 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Hip extension at long length that can be loaded in small steps; hip-extension training grew the hamstrings' long head more than Nordics.",
+          "rationale": "The back extension with added load: hip extension at long length, which grew the hamstrings' long head more than Nordic training.",
           "confidence": "low",
           "sources": [
             "SRC-bourne-2017#1",
@@ -8638,9 +8688,9 @@
       },
       "provenance": {
         "draftedBy": "S3-09 hip slice owner (build agent)",
-        "reviewedBy": "Pending: no independent review yet",
+        "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "bodyweightFraction 0.6 is derived from verified segment-mass claims, not measured for this exercise. Over the pad the head, trunk and both arms swing about the hips: de Leva's young-adult male values (reproduced in SRC-giraud-2026#1 and SRC-karatsidis-2016#1) give 6.94 + 43.46 + 2 x (2.71 + 1.62 + 0.61) = 60.28% of body mass, and the female column of SRC-giraud-2026#1 gives 6.18 + 42.57 + 2 x (2.55 + 1.38 + 0.56) = 57.73%. The cadaver tables give 67.8% (Clauser: 7.3 + 50.7 + 2 x 4.9, SRC-clauser-1969#1; Dempster adjusted: 8.1 + 49.7 + 2 x 5.0, SRC-clauser-1969#2) because they cut the trunk lower on the thigh (thigh 10.3% against 14.16%); de Leva's boundary at the hip joint centre (SRC-deleva-1996#1, samples in SRC-otmani-2023#1) matches a movement that pivots there. Rounded to 0.6. Back Extension (Hyperextension) and its weighted version use the same value, so their ratio-1 variant proxies stay consistent on the system-load scale. The chest-held load acts farther from the hip than the upper body's centre of mass, so the system-load scale undercounts it: added loads estimated from body-weight sets err heavy, and week one calibrates them. Drafted 2026-11-25; reviewedAt holds the drafting date until an independent slice review replaces this record."
+        "notes": "bodyweightFraction 0.6 is derived from verified segment-mass claims, not measured for this exercise. Over the pad the head, trunk and both arms swing about the hips: de Leva's young-adult male values (reproduced in SRC-giraud-2026#1 and SRC-karatsidis-2016#1) give 6.94 + 43.46 + 2 x (2.71 + 1.62 + 0.61) = 60.28% of body mass, and the female column of SRC-giraud-2026#1 gives 6.18 + 42.57 + 2 x (2.55 + 1.38 + 0.56) = 57.73%. The cadaver tables give 67.8% (Clauser: 7.3 + 50.7 + 2 x 4.9, SRC-clauser-1969#1; Dempster adjusted: 8.1 + 49.7 + 2 x 5.0, SRC-clauser-1969#2) because they cut the trunk lower on the thigh (thigh 10.3% against 14.16%); de Leva's boundary at the hip joint centre (SRC-deleva-1996#1, samples in SRC-otmani-2023#1) matches a movement that pivots there. Rounded to 0.6. Back Extension (Hyperextension) and its weighted version use the same value, so their ratio-1 variant proxies stay consistent on the system-load scale. The chest-held load acts farther from the hip than the upper body's centre of mass, so the system-load scale undercounts it: added loads estimated from body-weight sets err heavy, and week one calibrates them. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the hypertrophy rationale now names the stimulus its upper tier rests on, the long-length hip extension of the bodyweight version, instead of the small load steps (tier rule, DESIGN 6a and 8.1 change 119); the tier is unchanged. The variant proxy's low confidence is the author's record, which the strength module does not read (8.1 change 127, WDB-11): the proxy takes the variant margin, 0, so the heavy error above is left to week one's calibration."
       }
     }
   ]

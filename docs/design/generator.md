@@ -326,7 +326,9 @@ the rules file's `musclePreference[m]`, an ordered list of patterns or groups in
 isolation pattern (for example chest `[isolation, push_horizontal]`, quads `[isolation, {squat, single_leg}]`,
 hamstrings `[isolation]`, glutes `[bridge]`, abs `[trunk_flexion, trunk_rotation, trunk_bracing]`), eligible, not
 already in the session, within the **pattern caps**: at most one isolation entry per primary muscle and two entries of
-one compound pattern per session.
+one compound pattern per session. An entry with `hardSets: false` is never a muscle slot's candidate: a control drill
+credits no muscle (`DESIGN.md` 6a and 8.2), so it cannot serve the slot, and it enters a plan only as a must-include, a
+pin or the user's swap.
 
 **Key** (ascending; compared element by element):
 
@@ -353,7 +355,11 @@ one compound pattern per session.
 
 Safety (1, 2, 2b) precedes preference (3 to 5), which precedes coaching quality (6 to 12f), as §1 orders them. The §5
 practicalities (12a to 12f) sit after the established coaching components and before the id, so they decide between
-candidates that are otherwise equal (the fixture's hack squat and leg press still tie on them and on 6.4's id). Each chosen
+candidates that are otherwise equal (the fixture's hack squat and leg press still tie on them and on 6.4's id). Setup
+(12) stays ahead of them by decision (`DESIGN.md` 8.1 change 129): where joint stress, skill and stability decide
+safety they already rank first (keys 2 and 2b for a reported injury, 7 and 8 for beginners and cautious lifters), so
+for an uninjured intermediate in a commercial gym the dumbbell Bulgarian split squat (upper tier, low setup) is the
+intended first knee anchor, and the variety key (4) gives the other sessions other knee exercises. Each chosen
 exercise keeps up to three runners-up as `alternatives` (all already safety-checked) and `because`, the name of the
 first component in which it beat the runner-up; the skill uses both to explain choices and offer swaps.
 
@@ -413,9 +419,20 @@ only up to that limit.
   4.8).
 - The progression module creates its tracks from these prescriptions unchanged (its T1). A database entry's per-goal
   defaults (§5 "default rep ranges, effort target and rest by goal") may narrow a range or tighten an effort target but
-  never leave the rules limits (strength 1-6, compounds at most 15, nothing above 30, R-06-019).
+  never leave the rules limits (strength 1-6, compounds at most 15, nothing above 30, R-06-019). On a `double` track
+  the entry's default range narrows the category's range to their overlap; when the overlap holds fewer than two rep
+  counts (the two are disjoint, or meet at one end) the entry's own default is the base range as given, which V3 keeps
+  inside its rep class's limits and at most at its `repsCap`: the Nordic curl's 5-8 lies below the isolation 10-15, and
+  the glute-ham raise's 6-10 meets it only at 10 (`DESIGN.md` 8.1 change 134); both are `reps_only`, whose track shows
+  `[lo, cap]` (progression design 2.10), so they read 5-8 with the Nordic curl's `repsCap` of 8 and 6-12 with the
+  glute-ham raise's 12. Top sets, back-off sets, linear tracks and effort targets keep the overlap, and an empty
+  overlap keeps the category's value. The same rule gives a recalculation swap-in its range (the new track of
+  progression design 2.22 steps 3 and 6), so build and recalculation cannot disagree, while the re-fit keeps a
+  continuing track's range, clamped to its `repsCap` (2.22 step 4); the week-one instruction's reps follow the range
+  (strength design K3).
 - RIR adjustments, applied in order and capped at 4 (Hevy's RPE 6 means "4+", H-RD-10): +1 when conservative; +1 when
-  the entry's stress at a reported region is at least 2 (§6 "lower the loads"); a health flag or the conservative reason
+  the entry's stress at a reported region is at least 2 (§6 "lower the loads"; the slot's `extraRir`, which a hold or a
+  carry, prescribing no RIR, shows on its DO line as the reserve phrase, `DESIGN.md` 10.1 and 8.1 change 133); a health flag or the conservative reason
   `minor` raises both ends to at least 2. A 0 lower bound appears only on failure-low-risk entries for non-beginners
   without a health flag or the reason `minor` (R-06-022); heavy compounds never go below 1 (R-06-021). No set is
   typed `failure` except on failure-low-risk entries under the same conditions (validator C19).
@@ -1405,7 +1422,8 @@ Cross-design notes for the lead (not questions):
 ## Appendix A. Fixture database used by the examples (illustrative)
 
 Hevy ids, titles and read-side types are public built-ins, verified against the cached catalog (D-010). Every other
-value is a synthetic assumption for the tests, not a database claim. Patterns are the taxonomy design's ids, and every
+value is a synthetic assumption for the tests, not a database claim: the tiers here exist to exercise the selection key,
+and `DESIGN.md` 6a's tier rule binds the shipped database, not this fixture (so `chest_press_m` stays `upper`). Patterns are the taxonomy design's ids, and every
 primary is allowed for its pattern there (its E2). Setup, skill (1-3 for `low`, `moderate`, `high`), stability (1-3),
 fatigue (1-3); joint stress on the taxonomy's 0-3 scale; tiers top, upper, middle, lower.
 

@@ -1,6 +1,6 @@
 import { canonicalJson } from '../util/canonical.mjs';
 import { fail } from '../util/errors.mjs';
-import { indexTaxonomy, loadClassFor, repClassOf } from '../db/load.mjs';
+import { addedLoadKit, indexTaxonomy, loadClassFor, repClassOf } from '../db/load.mjs';
 import { floorG, gridFor, kgToC } from '../load/grid.mjs';
 import { createTrack } from '../progress/decide.mjs';
 import { renderTrack } from '../progress/overlays.mjs';
@@ -21,6 +21,9 @@ import { stampFor, validatePlan } from './validate.mjs';
  */
 
 const LOWER_SIDES = new Set(['knee', 'hip']);
+const ADDED_LOAD = 'added_load';
+// DESIGN.md 8.4: the answer whose unit an added load without its own answer takes, by its kit (4.16 `addedLoadKit`).
+const KIT_CLASS = { dumbbells: 'dumbbell', kettlebells: 'kettlebell' };
 const GENERATOR_CODES = new Set([
   'VOLUME_BELOW_FLOOR', 'VOLUME_ABOVE_CEILING', 'MUSCLE_ZERO', 'FREQUENCY_ONCE', 'COVERAGE_GAP', 'NEGLECTED_MISSING',
   'BALANCE_OUT_OF_TOLERANCE', 'PATTERN_WAIVED', 'COUNT_TOO_SMALL', 'COUNT_REDUCED', 'MUST_INCLUDE_UNAVAILABLE',
@@ -35,8 +38,10 @@ const GENERATOR_CODES = new Set([
  * @param {{baseline: object, loads: object[], profile: object, db: object, rules: object, taxonomy: object,
  *   grids: Record<string, object | null> | null, phrasebook: object | null, asOf: string, resolution?: object,
  *   account?: {isPro: boolean}}} x `grids`: the Grid per load class in the profile's unit (gridFor), used where it is
- *   in the exercise's unit [STR J2] and otherwise built again in that unit; `resolution`: the catalog resolution the
- *   baseline was generated with (else rebuilt from the baseline's templates and removals)
+ *   in the exercise's unit [STR J2] and otherwise built again in that unit; `grids.added_load` is not read, since an
+ *   added load's grid depends on the entry: `gridFor` with the entry's kit (`addedLoadKit` on the profile's closed
+ *   inventory, DESIGN.md 4.7, 4.16, 8.1 change 125); `resolution`: the catalog resolution the baseline was generated
+ *   with (else rebuilt from the baseline's templates and removals)
  * @returns {{schema: string, prescription: object, draft: {loads: object[], findings: object[], notes: object,
  *   routineNotes: object, stop: object, warmupLoads: object, validation: {passed: boolean, blocking: string[]}},
  *   validation: object | null}} `validation` is the stamp of a passing draft, else null
@@ -75,8 +80,9 @@ export function assembleDraft(x) {
         trackId = `tr-${ex.templateId}-${n}`;
         trackByKey.set(shareKey, trackId);
         const loadClass = loadClassFor(entry, ix) ?? 'none';
-        const unit = unitOf(profile, entry, loadClass);
-        const grid = gridOf(x.grids, loadClass, unit, profile, R);
+        const kit = loadClass === ADDED_LOAD ? addedLoadKit(entry, pool.inventory, ix) : null;
+        const unit = unitOf(profile, entry, loadClass, kit);
+        const grid = loadClass === ADDED_LOAD ? gridFor(ADDED_LOAD, unit, profile?.equipment?.grids ?? null, R, kit) : gridOf(x.grids, loadClass, unit, profile, R);
         const bodyweightC = bodyweightKg === null ? null : kgToC(bodyweightKg, unit, R);
         const side = ix.patterns.get(entry.movementPattern)?.side;
         tracks[trackId] = createTrack({
@@ -238,11 +244,14 @@ function rxOf(ex, entry, effortCtx) {
 
 /**
  * The exercise's unit [STR J2], DESIGN.md 8.4, read from the profile as the validator's C15 reads it: the equipment
- * answer's unit for the entry's load class, else the entry's history vote (`units.perEntry`), else the account's.
- * A starting load in another unit is converted when the track is created.
+ * answer's unit for the entry's load class (for an added load with no answer of its own, the answer of the class its
+ * kit holds, `dumbbell` or `kettlebell`, so the unit and `gridFor`'s kit grid agree), else the entry's history vote
+ * (`units.perEntry`), else the account's. A starting load in another unit is converted when the track is created.
  */
-function unitOf(profile, entry, loadClass) {
-  const answer = loadClass === 'none' ? null : profile?.equipment?.grids?.[loadClass];
+function unitOf(profile, entry, loadClass, kit) {
+  const grids = profile?.equipment?.grids;
+  let answer = loadClass === 'none' ? null : grids?.[loadClass];
+  if (loadClass === ADDED_LOAD && !isObject(answer)) answer = grids?.[KIT_CLASS[kit]];
   const own = unitName(answer?.unit) ?? unitName(profile?.units?.perEntry?.[entry.id]);
   return own ?? unitName(profile?.units?.weight) ?? 'kg';
 }
@@ -267,6 +276,7 @@ function noteContext(slot, session, track, c, result) {
     alternatives: slot.alternatives,
     sessionEntryIds: session.slots.map((x) => x.entryId),
     inPool: (id) => pool.byId.has(id),
+    db,
   }).map((id) => ({ entryId: id, title: swapTitle(db.entries.get(id), c.resolution) }));
   const bodyweightC = c.bodyweightKg === null ? null : kgToC(c.bodyweightKg, track.unit, R);
   return {
@@ -343,5 +353,9 @@ function translated(phrasebook) {
 
 function listOf(value) {
   return Array.isArray(value) ? value : [];
+}
+
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 

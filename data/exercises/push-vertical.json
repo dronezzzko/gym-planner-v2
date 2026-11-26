@@ -82,16 +82,22 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "lower",
-          "rationale": "A home front raise: band tension peaks at the top and steps are coarse, and presses already train the front delts.",
+          "tier": "middle",
+          "rationale": "Rated as the dumbbell front raise: neither loads the front delts at the bottom, and presses already count as direct front-delt work.",
           "confidence": "low",
           "sources": [
-            "SRC-currier-2026#20",
-            "SRC-pelland-2024#18"
+            "SRC-pelland-2024#18",
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-currier-2026#20"
           ],
           "attributions": [],
           "basis": "general_practice",
-          "dissent": null
+          "dissent": {
+            "text": "Long-length reasoning would rate it lower: band tension climbs toward the top, where the front delts are shortest.",
+            "sources": [
+              "SRC-pedrosa-2026#2"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -146,7 +152,6 @@
         {
           "entryId": "band_lateral_raise",
           "reasons": [
-            "joint_friendlier",
             "home_minimal"
           ]
         },
@@ -213,9 +218,9 @@
       },
       "provenance": {
         "draftedBy": "S3 push-vertical slice owner (build agent)",
-        "reviewedBy": "Independent slice reviewer B1 (build agent); the fix round 1 change below is not yet re-reviewed",
+        "reviewedBy": "Independent slice reviewer B1 (review:push-vertical:1, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Fix round 1 (2026-11-25, slice owner; B1-PV7-02): band_lateral_raise stays the joint_friendlier swap as a different-muscle fallback, a side-delt raise rather than a front-delt one, because no front-delt entry has a lower or equal joint profile. This entry is shoulder 1 and nothing else; the dumbbell and cable front raises add elbow 1, the plate front raise elbow 1 and wrist 1, and every press loads the elbow and wrist, so none of them passes V4 (for an entry whose highest region is 1, the target may have no region above it). The entries that pass are raises, flies and pulls that load only the shoulder, at 1; the band lateral raise is the closest delt exercise among them that needs only a band, so the slot keeps a home delt raise, and presses already count as direct front-delt work (SRC-pelland-2024#18), which is why the shoulder caution says the front raise can be left out."
+        "notes": "Review record: independent slice reviewer B1 (review:push-vertical:1, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. Fix round 1 (2026-11-25, slice owner; B1-PV7-02): band_lateral_raise stays the joint_friendlier swap as a different-muscle fallback, a side-delt raise rather than a front-delt one, because no front-delt entry has a lower or equal joint profile. This entry is shoulder 1 and nothing else; the dumbbell and cable front raises add elbow 1, the plate front raise elbow 1 and wrist 1, and every press loads the elbow and wrist, so none of them passes V4 (for an entry whose highest region is 1, the target may have no region above it). The entries that pass are raises, flies and pulls that load only the shoulder, at 1; the band lateral raise is the closest delt exercise among them that needs only a band, so the slot keeps a home delt raise, and presses already count as direct front-delt work (SRC-pelland-2024#18), which is why the shoulder caution says the front raise can be left out. Stage 4d (2026-11-26, slice owner; WDB-06, DESIGN.md 8.1 change 121): the band_lateral_raise swap loses joint_friendlier and keeps home_minimal, because a joint_friendlier target must share a primary muscle (6a 'Swap reasons'); this supersedes the fix round 1 reasoning above. This entry is a floor entry (shoulder 1, total 1: no other active front-delt entry loads no region more and has a lower total), so it needs no joint_friendlier swap; when it hurts, its caution narrows the range or leaves it out. Tier rule (change 119): the hypertrophy rationale no longer cites the band's tension profile and coarse steps (coarseness ranks in selection, key 12e, and a dumbbell front raise also carries no load at the bottom); the tier stays lower on the evidence, band training shown to grow muscle only against no exercise, not against free weights (SRC-currier-2026#20). Stage 4d re-check fix (2026-11-26, slice owner; R-push-vertical-2, band tiers): re-rated middle (was lower), level with dumbbell_front_raise and plate_front_raise, at low confidence; this supersedes the stage 4d tier note above. The lower tier rested on the loading modality alone: band training is shown to grow muscle only against no exercise (SRC-currier-2026#20), a gap in the evidence that belongs in the confidence, while 6a's tier rule says the loading modality neither raises nor lowers a tier. No source shows that the band loads the front delts differently: the band and the dumbbell both leave them unloaded at the bottom, where they are longest (longLength no on both), and both load them most at the top of the raise. The sources are the dumbbell front raise's (SRC-pelland-2024#18, SRC-schoenfeld-2021-iusca#4), with SRC-currier-2026#20 kept as context; the long-length reading that band tension climbs toward the short end is the dissent (SRC-pedrosa-2026#2). This change answers the stage 4d independent re-check and has had no independent review yet."
       }
     },
     {
@@ -293,16 +298,22 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "middle",
-          "rationale": "A home lateral raise: band work builds muscle, and in a lateral-raise trial the load profile alone made no difference; steps are coarse.",
+          "tier": "top",
+          "rationale": "Rated as the dumbbell raise: neither loads the side delts at the bottom, and a raise trial found the load profile alone made no difference.",
           "confidence": "low",
           "sources": [
-            "SRC-currier-2026#20",
-            "SRC-pedrosa-2026#4"
+            "SRC-larsen-2025#1",
+            "SRC-pedrosa-2026#4",
+            "SRC-currier-2026#20"
           ],
           "attributions": [],
           "basis": "general_practice",
-          "dissent": null
+          "dissent": {
+            "text": "Long-length reasoning would rate it lower: band tension climbs toward the top, where the side delts are shortest.",
+            "sources": [
+              "SRC-pedrosa-2026#2"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -434,6 +445,12 @@
           "Lead with the elbows",
           "Slow down, no snap"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B1 (review:push-vertical:1, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: independent slice reviewer B1 (review:push-vertical:1, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. Stage 4d (2026-11-26, slice owner; tier rule, change 119): the hypertrophy rationale no longer cites the coarse band steps, which rank in selection (key 12e); the tier stays middle on the evidence: band training is shown to grow muscle only against no exercise (SRC-currier-2026#20), and in one lateral-raise trial a resistance profile alone made no difference (SRC-pedrosa-2026#4). Stage 4d re-check fix (2026-11-26, slice owner; R-push-vertical-2, band tiers): re-rated top (was middle), level with dumbbell_lateral_raise, at low confidence; this supersedes the stage 4d tier note above. The middle tier rested on the loading modality alone: band training is shown to grow muscle only against no exercise (SRC-currier-2026#20), a gap in the evidence that belongs in the confidence, while 6a's tier rule says the loading modality neither raises nor lowers a tier. On the stimulus, the band and the dumbbell both leave the side delts almost unloaded at the bottom, where they are longest (longLength no on both), and in resistance-trained lifters a raise whose load profile moved peak torque toward the long length (cable against dumbbell) grew the side delts no more (SRC-larsen-2025#1, SRC-pedrosa-2026#4), so no source shows that the band's steeper climb toward the top changes growth. machine_lateral_raise is top on the same evidence. Confidence is low because no trial tested a band raise against a free-weight raise; SRC-currier-2026#20 stays as context, and the long-length reading that band tension climbs toward the short end is the dissent (SRC-pedrosa-2026#2). This change answers the stage 4d independent re-check and has had no independent review yet."
       }
     },
     {
@@ -532,9 +549,10 @@
           "attributions": [],
           "basis": "general_practice",
           "dissent": {
-            "text": "Meta-analysis authors speculate, untested, that trunk fatigue can end standing barbell presses before the delts, which would favour back-supported or machine presses.",
+            "text": "Untested speculation: trunk fatigue ends standing sets early, favouring a back pad. EMG at 80% 1RM, not growth, was lower seated (posterior delt ~25%) and with the bar than dumbbells (anterior ~15%).",
             "sources": [
-              "SRC-haugen-2023#3"
+              "SRC-haugen-2023#3",
+              "SRC-saeterbakken-2013-shoulder#2"
             ]
           }
         },
@@ -785,9 +803,9 @@
       },
       "provenance": {
         "draftedBy": "S3 push-vertical slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedBy": "Independent slice reviewer B1 (review:push-vertical:1, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. Proxies (starting loads only): SRC-saeterbakken-2013-shoulder#1 reports the standing dumbbell 1RM about 7% below the standing barbell 1RM and about 10% below the seated dumbbell 1RM, without saying per hand or pair; only the pair reading is plausible (per hand would make the pair 1.86 times the barbell), so one dumbbell is about 0.93 / 2 = 0.465 of the standing barbell press, and one seated dumbbell about 0.465 / 0.90 = 0.517. So standing_dumbbell_overhead_press gives 1 / 0.465 = 2.15 per dumbbell and seated_dumbbell_shoulder_press 1 / 0.517 = 1.94 per dumbbell (low: pair reading inferred, abstract only, 15 men). These two stay because both ratios come from the 1RM gaps that one verified claim reports for the same 15 men, who pressed the standing barbell, standing dumbbell and seated dumbbell in one study. No Smith proxy (closing round whole-db, 2026-11-25, slice owner; WDB-04, D-028): the related smith_machine_overhead_press proxy at ratio 0.95 is removed with its inverse on smith_machine_overhead_press, because no registry claim (1.1.0) compares Smith and free-barbell overhead presses, so its ratio had no source. It was an analogy, not a measurement: it joined the seated versus standing dumbbell gap (SRC-saeterbakken-2013-shoulder#1, which reports no seated versus standing barbell 1RM) to the Smith versus barbell bench-press gap (SRC-vandentillaar-2012#1, SRC-saeterbakken-2011#2), and D-028 keeps no unsourced related ratio, whatever its margin; this slice removed the pike and handstand push-up pair on the same ground. The pair is not a variant (strength design 2.9): in the bench press the Smith 1RM was about 3% below the free-barbell 1RM (the same two claims), and the Smith entry is pressed seated against a back pad while this one is standing, so no ratio is fixed by definition. With Smith history but no barbell or dumbbell press history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift. Every proxy here is kind related, so the strength design adds its 15% related margin and caps the confidence at low. Closing round 1 (2026-11-25, slice owner; NEW-2): the hypertrophy rating now follows the rule recorded on seated_dumbbell_shoulder_press. The pooled free-weight versus machine data (SRC-haugen-2023#5, moderate) moved from the dissent to the sources, and the meta-analysis authors' untested speculation (SRC-haugen-2023#3, low), whose own example is the standing barbell shoulder press (Discussion, full text PMC10426227, opened 2026-11-25), moved from the rationale to the dissent. SRC-saeterbakken-2013-shoulder#1 (1RM only) left the hypertrophy sources because the rationale no longer uses it. The tier stays middle. Closing round 2 (2026-11-25, slice owner; B3-PV5-01): part (a) is still open, blocked on the registry, which is unchanged (1.1.0: SRC-saeterbakken-2013-shoulder still holds only claim #1, the 1RM result). The same abstract (PMID 23096062, opened 2026-11-25) also bears on this entry's dissent: at 80% of each press's own 1RM, seated barbell pressing showed about 25% lower posterior deltoid activity than standing (p < 0.001) and about 7% lower medial (p = 0.062, a trend), and the standing barbell press showed about 15% lower anterior (p < 0.001) and about 7% lower medial (p = 0.050) deltoid activity than standing dumbbells. That result, which would favour standing and dumbbell pressing (EMG amplitude, not growth), joins this dissent beside SRC-haugen-2023#3 once the registry owner adds it as a verified claim of SRC-saeterbakken-2013-shoulder, as on seated_dumbbell_shoulder_press, standing_dumbbell_overhead_press and smith_machine_overhead_press. It is not cited from #1, which records the 1RM result only, nor from the bare source id, because R-03-025 wants each cited result verified as a registry claim."
+        "notes": "Review record: independent slice reviewer B1 (review:push-vertical:1, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) raised WDB-04 on its Smith proxy; the fix was re-checked by wholerecheck:push-vertical, which found it resolved. Proxies (starting loads only): SRC-saeterbakken-2013-shoulder#1 reports the standing dumbbell 1RM about 7% below the standing barbell 1RM and about 10% below the seated dumbbell 1RM, without saying per hand or pair; only the pair reading is plausible (per hand would make the pair 1.86 times the barbell), so one dumbbell is about 0.93 / 2 = 0.465 of the standing barbell press, and one seated dumbbell about 0.465 / 0.90 = 0.517. So standing_dumbbell_overhead_press gives 1 / 0.465 = 2.15 per dumbbell and seated_dumbbell_shoulder_press 1 / 0.517 = 1.94 per dumbbell (low: pair reading inferred, abstract only, 15 men). These two stay because both ratios come from the 1RM gaps that one verified claim reports for the same 15 men, who pressed the standing barbell, standing dumbbell and seated dumbbell in one study. No Smith proxy (closing round whole-db, 2026-11-25, slice owner; WDB-04, D-028): the related smith_machine_overhead_press proxy at ratio 0.95 is removed with its inverse on smith_machine_overhead_press, because no registry claim (1.1.0) compares Smith and free-barbell overhead presses, so its ratio had no source. It was an analogy, not a measurement: it joined the seated versus standing dumbbell gap (SRC-saeterbakken-2013-shoulder#1, which reports no seated versus standing barbell 1RM) to the Smith versus barbell bench-press gap (SRC-vandentillaar-2012#1, SRC-saeterbakken-2011#2), and D-028 keeps no unsourced related ratio, whatever its margin; this slice removed the pike and handstand push-up pair on the same ground. The pair is not a variant (strength design 2.9): in the bench press the Smith 1RM was about 3% below the free-barbell 1RM (the same two claims), and the Smith entry is pressed seated against a back pad while this one is standing, so no ratio is fixed by definition. With Smith history but no barbell or dumbbell press history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift. Every proxy here is kind related, so the strength design adds its 15% related margin and caps the confidence at low. Closing round 1 (2026-11-25, slice owner; NEW-2): the hypertrophy rating now follows the rule recorded on seated_dumbbell_shoulder_press. The pooled free-weight versus machine data (SRC-haugen-2023#5, moderate) moved from the dissent to the sources, and the meta-analysis authors' untested speculation (SRC-haugen-2023#3, low), whose own example is the standing barbell shoulder press (Discussion, full text PMC10426227, opened 2026-11-25), moved from the rationale to the dissent. SRC-saeterbakken-2013-shoulder#1 (1RM only) left the hypertrophy sources because the rationale no longer uses it. The tier stays middle. Closing round 2 (2026-11-25, slice owner; B3-PV5-01): part (a) is still open, blocked on the registry, which is unchanged (1.1.0: SRC-saeterbakken-2013-shoulder still holds only claim #1, the 1RM result). The same abstract (PMID 23096062, opened 2026-11-25) also bears on this entry's dissent: at 80% of each press's own 1RM, seated barbell pressing showed about 25% lower posterior deltoid activity than standing (p < 0.001) and about 7% lower medial (p = 0.062, a trend), and the standing barbell press showed about 15% lower anterior (p < 0.001) and about 7% lower medial (p = 0.050) deltoid activity than standing dumbbells. That result, which would favour standing and dumbbell pressing (EMG amplitude, not growth), joins this dissent beside SRC-haugen-2023#3 once the registry owner adds it as a verified claim of SRC-saeterbakken-2013-shoulder, as on seated_dumbbell_shoulder_press, standing_dumbbell_overhead_press and smith_machine_overhead_press. It is not cited from #1, which records the 1RM result only, nor from the bare source id, because R-03-025 wants each cited result verified as a registry claim. Stage 4d (2026-11-26, slice owner; B3-PV5-01): registry 1.2.0 holds the EMG result as verified claim SRC-saeterbakken-2013-shoulder#2 (abstract, PMID 23096062), so the hypertrophy dissent now covers both directions, citing SRC-haugen-2023#3 (untested; favours back support) and #2 (EMG at 80% 1RM, not growth: seated barbell pressing about 25% lower posterior delt than standing, and the standing barbell about 15% lower anterior delt than standing dumbbells). The tier stays middle: #2 is acute EMG, context only, and backs no tier. This closes part (a) noted above. The tier rule is now DESIGN.md 6a 'Tier rule' (8.1 change 119); this entry meets it."
       }
     },
     {
@@ -996,6 +1014,12 @@
           "Trunk upright",
           "Lower slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B1 (review:push-vertical:1, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: independent slice reviewer B1 (review:push-vertical:1, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. Stage 4d (2026-11-26, slice owner): re-checked against DESIGN.md 6a 'Tier rule' (8.1 change 119) and the swap reasons (6a 'Swap reasons', changes 121 and 123); no change was needed."
       }
     },
     {
@@ -1221,9 +1245,9 @@
       },
       "provenance": {
         "draftedBy": "S3 push-vertical slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedBy": "Independent slice reviewer B1 (review:push-vertical:1, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. Hevy's thumbnail for BE289E45 shows the two-arm raise between two low pulleys with the cables crossed, as coached here (checked 2026-11-25). The prescribed weight is per stack: implements stays 1 because Hevy logs one number for the pair of stacks, and coaching.setup and note.setup say the same weight goes on each stack. No proxies (closing round 2, 2026-11-25, D-028): the related single_arm_cable_lateral_raise proxy at ratio 1.0 per side, an unverified build estimate, is removed, because no registry claim compares one-arm and two-arm cable lateral raise loads, so its ratio had no source; the pair is not a variant (strength design 2.9), since both use the same tool and differ in how many arms work at once. With only one-arm history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift."
+        "notes": "Review record: independent slice reviewer B1 (review:push-vertical:1, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The closing round 2 proxy removal (D-028) was outside that round's re-check list; the whole-database review that followed (whole-db:review, wf_0817b67f-962, 2026-11-25), which covered every entry and checked every related proxy against D-028, raised no proxy finding on this entry. Hevy's thumbnail for BE289E45 shows the two-arm raise between two low pulleys with the cables crossed, as coached here (checked 2026-11-25). The prescribed weight is per stack: implements stays 1 because Hevy logs one number for the pair of stacks, and coaching.setup and note.setup say the same weight goes on each stack. No proxies (closing round 2, 2026-11-25, D-028): the related single_arm_cable_lateral_raise proxy at ratio 1.0 per side, an unverified build estimate, is removed, because no registry claim compares one-arm and two-arm cable lateral raise loads, so its ratio had no source; the pair is not a variant (strength design 2.9), since both use the same tool and differ in how many arms work at once. With only one-arm history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift. Stage 4d (2026-11-26, slice owner): re-checked against DESIGN.md 6a 'Tier rule' (8.1 change 119) and the swap reasons (6a 'Swap reasons', changes 121 and 123); no change was needed."
       }
     },
     {
@@ -1430,6 +1454,12 @@
           "No swinging",
           "Lower slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B1 (review:push-vertical:1, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: independent slice reviewer B1 (review:push-vertical:1, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. Stage 4d (2026-11-26, slice owner): re-checked against DESIGN.md 6a 'Tier rule' (8.1 change 119) and the swap reasons (6a 'Swap reasons', changes 121 and 123); no change was needed."
       }
     },
     {
@@ -1668,6 +1698,12 @@
           "Lead with the elbows",
           "Lower slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B1 (review:push-vertical:1, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: independent slice reviewer B1 (review:push-vertical:1, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. Stage 4d (2026-11-26, slice owner): re-checked against DESIGN.md 6a 'Tier rule' (8.1 change 119) and the swap reasons (6a 'Swap reasons', changes 121 and 123); no change was needed."
       }
     },
     {
@@ -1754,11 +1790,12 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Heavier side-delt and trap work; a wide grip raises delt activity, but its shoulder caution keeps it below the raises.",
+          "rationale": "Side-delt and trap work: a wide grip raised delt activity in EMG, but no growth trial backs it, unlike the lateral raises.",
           "confidence": "low",
           "sources": [
             "SRC-mcallister-2013#1",
-            "SRC-schoenfeld-2021-iusca#4"
+            "SRC-schoenfeld-2021-iusca#4",
+            "SRC-larsen-2025#1"
           ],
           "attributions": [],
           "basis": "general_practice",
@@ -1913,6 +1950,12 @@
           "Stop at shoulder height",
           "Lower slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B2 (review:push-vertical:2, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: independent slice reviewer B2 (review:push-vertical:2, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. Stage 4d (2026-11-26, slice owner; tier rule, change 119): the hypertrophy rationale no longer rests on the shoulder caution, since joint cost ranks in selection (key 12a, and keys 2 and 2b for a reported injury) and not in the tier; the tier stays middle on the evidence: the grip data are EMG only (SRC-mcallister-2013#1), and no growth trial backs this exercise, where one backs the lateral raises (SRC-larsen-2025#1)."
       }
     },
     {
@@ -2212,9 +2255,9 @@
       },
       "provenance": {
         "draftedBy": "S3 push-vertical slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedBy": "Independent slice reviewer B2 (review:push-vertical:2, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. bodyweightFraction 0.95, derived from verified segment masses: upside down the hands carry the whole body and the hands and forearms do not rise. Hands plus forearms are 2.3% of body mass per arm in Clauser's cadavers (SRC-clauser-1969#1: hand 0.7 + forearm 1.6), 2.23% in de Leva's male column and 1.94% in the female column (SRC-giraud-2026#1), so f = 1 - 2 x 2.3% = 0.954 (de Leva 0.955 male, 0.961 female), rounded down to 0.95, the same basis as the chest-dip entries. The wall may take a little weight through friction, which no registry claim measures, so the true share may be slightly lower. No proxies (closing round 2, 2026-11-25, D-028): the related pike_push_up proxy at ratio 1.0, an unverified build estimate (see pike_push_up), is removed, because no registry claim compares pike and handstand push-up capacity, so its ratio had no source; the two are different movements, not variants (strength design 2.9). With only pike history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift. Closing round 2 (2026-11-25, slice owner; R-push-vertical-1): the hypertrophy rating now follows the rule recorded on seated_dumbbell_shoulder_press, as the barbell, dumbbell and Smith presses do. It rested on the untested speculation SRC-haugen-2023#3 (low) and recorded no dissent. The rationale now rests on the winning evidence: SRC-pelland-2024#18 codes shoulder presses as direct front-delt work; hard sets grow muscle across loads (SRC-currier-2026#58, high; SRC-currier-2026#60); and SRC-haugen-2023#5 (moderate) is the nearest evidence on stability demand, since free-weight training, the less stable modality, grew muscle like machine training. No registry study measures handstand push-up growth, so the confidence stays low. SRC-haugen-2023#3 is now the dissent. The high skill and low stability rank through generator keys 7-8 and 12c-12d, so the tier does not count them again. The tier stays middle."
+        "notes": "Review record: independent slice reviewer B2 (review:push-vertical:2, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The closing round 2 proxy removal (D-028) was outside that round's re-check list; the whole-database review that followed (whole-db:review, wf_0817b67f-962, 2026-11-25), which covered every entry and checked every related proxy against D-028, raised no proxy finding on this entry. bodyweightFraction 0.95, derived from verified segment masses: upside down the hands carry the whole body and the hands and forearms do not rise. Hands plus forearms are 2.3% of body mass per arm in Clauser's cadavers (SRC-clauser-1969#1: hand 0.7 + forearm 1.6), 2.23% in de Leva's male column and 1.94% in the female column (SRC-giraud-2026#1), so f = 1 - 2 x 2.3% = 0.954 (de Leva 0.955 male, 0.961 female), rounded down to 0.95, the same basis as the chest-dip entries. The wall may take a little weight through friction, which no registry claim measures, so the true share may be slightly lower. No proxies (closing round 2, 2026-11-25, D-028): the related pike_push_up proxy at ratio 1.0, an unverified build estimate (see pike_push_up), is removed, because no registry claim compares pike and handstand push-up capacity, so its ratio had no source; the two are different movements, not variants (strength design 2.9). With only pike history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift. Closing round 2 (2026-11-25, slice owner; R-push-vertical-1): the hypertrophy rating now follows the rule recorded on seated_dumbbell_shoulder_press, as the barbell, dumbbell and Smith presses do. It rested on the untested speculation SRC-haugen-2023#3 (low) and recorded no dissent. The rationale now rests on the winning evidence: SRC-pelland-2024#18 codes shoulder presses as direct front-delt work; hard sets grow muscle across loads (SRC-currier-2026#58, high; SRC-currier-2026#60); and SRC-haugen-2023#5 (moderate) is the nearest evidence on stability demand, since free-weight training, the less stable modality, grew muscle like machine training. No registry study measures handstand push-up growth, so the confidence stays low. SRC-haugen-2023#3 is now the dissent. The high skill and low stability rank through generator keys 7-8 and 12c-12d, so the tier does not count them again. The tier stays middle. Stage 4d (2026-11-26, slice owner): re-checked against DESIGN.md 6a 'Tier rule' (8.1 change 119) and the swap reasons (6a 'Swap reasons', changes 121 and 123); no change was needed."
       }
     },
     {
@@ -2298,7 +2341,7 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "One-arm press that grows muscle like two-arm pressing, but coarse bell jumps make steady loading hard.",
+          "rationale": "One-arm press: one-arm work grows muscle like two-arm work, so it rates level with the dumbbell presses, though bell jumps are coarse.",
           "confidence": "low",
           "sources": [
             "SRC-kassiano-2025-unilateral#1",
@@ -2456,9 +2499,9 @@
       },
       "provenance": {
         "draftedBy": "S3 push-vertical slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedBy": "Independent slice reviewer B2 (review:push-vertical:2, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. No proxies (closing round 2, 2026-11-25, D-028): the related standing_dumbbell_overhead_press proxy at ratio 1.0 per implement, an unverified build estimate that took the one-arm advantage and the offset bell's balance cost to cancel, is removed, because no registry claim compares kettlebell and dumbbell press loads, so its ratio had no source. The pair is not a variant (strength design 2.9): one-arm pressing and the offset bell change the lift, so no ratio is fixed by definition. With only dumbbell-press history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift."
+        "notes": "Review record: independent slice reviewer B2 (review:push-vertical:2, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The closing round 2 proxy removal (D-028) was outside that round's re-check list; the whole-database review that followed (whole-db:review, wf_0817b67f-962, 2026-11-25), which covered every entry and checked every related proxy against D-028, raised no proxy finding on this entry. No proxies (closing round 2, 2026-11-25, D-028): the related standing_dumbbell_overhead_press proxy at ratio 1.0 per implement, an unverified build estimate that took the one-arm advantage and the offset bell's balance cost to cancel, is removed, because no registry claim compares kettlebell and dumbbell press loads, so its ratio had no source. The pair is not a variant (strength design 2.9): one-arm pressing and the offset bell change the lift, so no ratio is fixed by definition. With only dumbbell-press history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift. Stage 4d (2026-11-26, slice owner; tier rule, change 119): the hypertrophy rationale now names its stimulus ground first; the coarse bell jumps stay only as context, since they rank in selection (key 12e). The tier stays middle, level with the dumbbell presses."
       }
     },
     {
@@ -2536,22 +2579,22 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "upper",
-          "rationale": "The most stable lateral raise, safe to take near failure; machines grow muscle like free weights, and Nippard programs a machine raise.",
+          "tier": "top",
+          "rationale": "Rated as the dumbbell raise: machine and free-weight training grew muscle alike, and cable and dumbbell raises grew the side delts equally.",
           "confidence": "low",
           "sources": [
             "SRC-haugen-2023#5",
-            "SRC-nippard-2023-minimalist#6",
-            "SRC-refalo-2023#7"
+            "SRC-larsen-2025#1",
+            "SRC-pedrosa-2026#4"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-minimalist#6"
-            }
-          ],
-          "basis": "named_expert",
-          "dissent": null
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Meta-analysis authors speculate, untested, that machines let sets end closer to failure, which would rate this raise above the free-weight raises.",
+            "sources": [
+              "SRC-haugen-2023#3"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -2682,6 +2725,12 @@
           "Shoulders down, no shrug",
           "Lower slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B2 (review:push-vertical:2, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: independent slice reviewer B2 (review:push-vertical:2, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. Stage 4d (2026-11-26, slice owner; tier rule, change 119): re-rated top (was upper), confidence low. The old ground was practicality: stability and safe failure (SRC-refalo-2023#7) and Nippard programming a machine raise (SRC-nippard-2023-minimalist#6, a range note on one machine, not a tier pick, so it stays with the range and caution). A machine variation rates as its free-weight counterpart unless a source shows its stimulus differs, and none does: machine and free-weight training grew muscle alike (SRC-haugen-2023#5), cable and dumbbell raises grew the side delts equally in trained lifters (SRC-larsen-2025#1), and a resistance profile alone made no difference (SRC-pedrosa-2026#4). dumbbell_lateral_raise is top, so this raise is top; the confidence is low because no trial tested a lateral-raise machine. SRC-haugen-2023#3 (low, untested) is the dissent."
       }
     },
     {
@@ -2776,9 +2825,10 @@
           "attributions": [],
           "basis": "general_practice",
           "dissent": {
-            "text": "Meta-analysis authors speculate, untested, that trunk fatigue or technique breakdown can end free-weight sets before the delts, which would favour a machine.",
+            "text": "Untested speculation: free-weight sets end before the delts tire, favouring a machine. EMG at 80% 1RM, not growth, was lower in seated than standing free-weight presses (posterior delt ~24-25%).",
             "sources": [
-              "SRC-haugen-2023#3"
+              "SRC-haugen-2023#3",
+              "SRC-saeterbakken-2013-shoulder#2"
             ]
           }
         },
@@ -2852,12 +2902,6 @@
           ]
         },
         {
-          "entryId": "machine_chest_press",
-          "reasons": [
-            "joint_friendlier"
-          ]
-        },
-        {
           "entryId": "smith_machine_overhead_press",
           "reasons": [
             "same_stimulus_other_equipment"
@@ -2920,9 +2964,9 @@
       },
       "provenance": {
         "draftedBy": "S3 push-vertical slice owner (build agent)",
-        "reviewedBy": "Independent slice reviewer B2 (build agent); the fix round 1 and closing round 2 changes below are not yet re-reviewed",
+        "reviewedBy": "Independent slice reviewer B2 (review:push-vertical:2, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Drafted and reviewed on 2026-11-25. No proxies, deliberately: machine stack numbers are not comparable with free-weight loads or between machines (strength design 2.9: never between machines of different stations; 2.10: machine loads stay empty after a gym change), and the registry has no machine shoulder-press ratio. A lifter with no history on this machine starts with a find-your-working-weight first session. Fix round 1 (2026-11-25, slice owner): the seat direction is corrected everywhere (B2-PV-REV-01). On most machines the handles start from a fixed stop and the seat moves the lifter, so a higher seat starts each rep deeper and a lower one shortens the range; this is geometry, not a registry claim. longLength is now no: at the coached shoulder-height start the front delts sit near mid length, as on the other presses coached to that depth (the dumbbell presses changed the same way, B3-PV5-03). joints.shoulder is now 2 (was 1; B2-PV-REV-02): the press ends in the same stacked overhead position as the other overhead presses, the guided Smith press is rated 2, and no registry claim says a machine lowers overhead-press shoulder stress. Its joint_friendlier swaps stay valid (single_arm_landmine_press and machine_chest_press have no region above it and lower totals), and the joint_friendlier reason was removed from the swaps into this entry from kettlebell_overhead_press, seated_dumbbell_shoulder_press and smith_machine_overhead_press (equal profiles) and from single_arm_landmine_press (a lower profile; B3-PV5-04); each keeps another valid joint_friendlier swap. Closing round 2 (2026-11-25, slice owner; R-push-vertical-2): the hypertrophy tier is now middle (was upper) and its confidence low (was moderate), by the rule recorded on seated_dumbbell_shoulder_press. The ground it kept upper on, low-risk failure, changes no prescription: push_vertical is a compound pattern, so the generator gives it the compound row of rx.doubleCompound (RIR 2-3 for beginners, 1-2 for others) whatever failure.lowRisk says, the 0-2 band (rx.doubleIsolation.rirFailureLowRisk) is for isolation only (generator design 2.7), and no generated set is typed failure. Its own defaults are RIR 1-2, as on the Smith and seated presses; validator C19 permits a 0 floor or a failure set on it, such as one the user adds in the app, but nothing in the engine sets one. What remains, the stable, low-skill path, ranks through generator keys 7-8 and 12c-12d, so the tier does not count it again. The pooled data show no growth gain from machines (SRC-haugen-2023#5, moderate; SRC-iversen-2021#21), the verifier note on SRC-haugen-2023#1 reads that equivalence as no worse, not better, and the authors add that training close enough to failure is possible with both modalities (Discussion, PMC10426227, opened 2026-11-25). The untested speculation SRC-haugen-2023#3 is now the dissent. The only rankings that put this press first for front delts (SRC-fitnessvolt-2024-shoulders#1, SRC-hackmd-2025-nippard-tiers#1) are unverified third-party reports, which D-017 bars from backing an upper tier."
+        "notes": "Review record: independent slice reviewer B2 (review:push-vertical:2, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. No proxies, deliberately: machine stack numbers are not comparable with free-weight loads or between machines (strength design 2.9: never between machines of different stations; 2.10: machine loads stay empty after a gym change), and the registry has no machine shoulder-press ratio. A lifter with no history on this machine starts with a find-your-working-weight first session. Fix round 1 (2026-11-25, slice owner): the seat direction is corrected everywhere (B2-PV-REV-01). On most machines the handles start from a fixed stop and the seat moves the lifter, so a higher seat starts each rep deeper and a lower one shortens the range; this is geometry, not a registry claim. longLength is now no: at the coached shoulder-height start the front delts sit near mid length, as on the other presses coached to that depth (the dumbbell presses changed the same way, B3-PV5-03). joints.shoulder is now 2 (was 1; B2-PV-REV-02): the press ends in the same stacked overhead position as the other overhead presses, the guided Smith press is rated 2, and no registry claim says a machine lowers overhead-press shoulder stress. Its joint_friendlier swaps stay valid (single_arm_landmine_press and machine_chest_press have no region above it and lower totals), and the joint_friendlier reason was removed from the swaps into this entry from kettlebell_overhead_press, seated_dumbbell_shoulder_press and smith_machine_overhead_press (equal profiles) and from single_arm_landmine_press (a lower profile; B3-PV5-04); each keeps another valid joint_friendlier swap. Closing round 2 (2026-11-25, slice owner; R-push-vertical-2): the hypertrophy tier is now middle (was upper) and its confidence low (was moderate), by the rule recorded on seated_dumbbell_shoulder_press. The ground it kept upper on, low-risk failure, changes no prescription: push_vertical is a compound pattern, so the generator gives it the compound row of rx.doubleCompound (RIR 2-3 for beginners, 1-2 for others) whatever failure.lowRisk says, the 0-2 band (rx.doubleIsolation.rirFailureLowRisk) is for isolation only (generator design 2.7), and no generated set is typed failure. Its own defaults are RIR 1-2, as on the Smith and seated presses; validator C19 permits a 0 floor or a failure set on it, such as one the user adds in the app, but nothing in the engine sets one. What remains, the stable, low-skill path, ranks through generator keys 7-8 and 12c-12d, so the tier does not count it again. The pooled data show no growth gain from machines (SRC-haugen-2023#5, moderate; SRC-iversen-2021#21), the verifier note on SRC-haugen-2023#1 reads that equivalence as no worse, not better, and the authors add that training close enough to failure is possible with both modalities (Discussion, PMC10426227, opened 2026-11-25). The untested speculation SRC-haugen-2023#3 is now the dissent. The only rankings that put this press first for front delts (SRC-fitnessvolt-2024-shoulders#1, SRC-hackmd-2025-nippard-tiers#1) are unverified third-party reports, which D-017 bars from backing an upper tier. Stage 4d (2026-11-26, slice owner; WDB-06, change 121): the machine_chest_press swap is removed: it trains the chest, not this entry's front delts, and joint_friendlier was its only reason. single_arm_landmine_press stays its joint_friendlier swap (shoulder 1 against 2, total 4 against 5). B3-PV5-01: registry 1.2.0 holds SRC-saeterbakken-2013-shoulder#2 as verified, so the hypertrophy dissent now also cites it: in free-weight presses at 80% 1RM, EMG (not growth) was lower seated than standing (posterior delt about 24-25% with dumbbells and with a barbell). The abstract does not say whether the seated presses had a back pad. The tier stays middle; the tier rule is now DESIGN.md 6a 'Tier rule' (8.1 change 119)."
       }
     },
     {
@@ -3103,9 +3147,15 @@
           ]
         },
         {
-          "entryId": "push_up",
+          "entryId": "band_front_raise",
           "reasons": [
             "joint_friendlier",
+            "home_minimal"
+          ]
+        },
+        {
+          "entryId": "push_up",
+          "reasons": [
             "home_minimal",
             "easier"
           ]
@@ -3120,7 +3170,6 @@
         {
           "entryId": "incline_push_up",
           "reasons": [
-            "joint_friendlier",
             "home_minimal",
             "easier"
           ]
@@ -3189,9 +3238,9 @@
       },
       "provenance": {
         "draftedBy": "S3 push-vertical slice owner (build agent)",
-        "reviewedBy": "Independent slice reviewer B2 (build agent); the fix round 1 and closing round 2 changes below are not yet re-reviewed",
+        "reviewedBy": "Independent slice reviewer B2 (review:push-vertical:2, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Drafted and reviewed on 2026-11-25. bodyweightFraction 0.45 (was 0.5; fix round 1, B2-PV-REV-06) is a build derivation, unverified as a whole: the segment masses are verified registry claims, but the segment lengths, centre-of-mass positions and postures are textbook values and assumptions, not measurements. Method: in the top position the straight arms continue the line of the trunk and the straight legs close a triangle with the floor, so the hip angle fixes where every segment sits; by moments about the feet the hands carry 1 - x/L of body weight, where x is the horizontal distance of the body's centre of mass from the hands and L the hands-to-feet distance. Inputs: de Leva male segment masses as % of body mass, both sides summed (SRC-giraud-2026#1): hands 1.22, forearms 3.24, upper arms 5.42, head 6.94, trunk 43.46, thighs 28.32, calves 8.66, feet 2.74; de Leva's male segment lengths and centre-of-mass fractions (textbook values, not registry claims), with the arm line starting at the wrist because the hand lies flat on the floor. Results: at a 90-degree hip angle the hands carry 0.46 to 0.48 with the feet on their balls (contact 8 cm nearer the hands than the ankle) and 0.49 to 0.51 with the heels down, the range covering where the shoulder joint sits relative to the top of the sternum; on the balls of the feet, walking the feet in to 70 degrees gives 0.43 to 0.45 and opening to 100 degrees 0.48 to 0.49. Winter's stature proportions give 0.46 on the balls of the feet and 0.49 heels down at 90 degrees. 0.45 is the conservative pick for the coached posture (feet walked in, hips high, usually on the balls of the feet): it sits at the low end of the balls-of-the-feet band (0.43 to 0.49 from 70 to 100 degrees). It is the top-position share, matching how push_up uses its top-position share; with the head near the floor at the bottom the hands carry more. For comparison a floor push-up loads the hands with about 62-67% (SRC-gouvali-2005#1, SRC-mier-2014#1, SRC-vandentillaar-2020#1). The earlier 0.5 came from assumed centre positions that did not close into one posture; a review recomputation gave about 0.44 with the hip about 0.65 L from the hands, against 0.57 to 0.62 L here. No proxies (closing round 2, 2026-11-25, D-028): the related handstand_push_up proxy at ratio 1.0, an unverified build estimate that assumed the same pressing strength on the system-load scale, is removed with its inverse on handstand_push_up, because no registry claim compares pike and handstand push-up capacity, so its ratio had no source; the two are different movements, not variants (strength design 2.9). With only handstand history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift. The low pick for the fraction mattered most for that pair, where it kept a handstand push-up estimated from pike history light."
+        "notes": "Review record: independent slice reviewer B2 (review:push-vertical:2, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The closing round 2 proxy removal (D-028) was outside that round's re-check list; the whole-database review that followed (whole-db:review, wf_0817b67f-962, 2026-11-25), which covered every entry and checked every related proxy against D-028, raised no proxy finding on this entry. bodyweightFraction 0.45 (was 0.5; fix round 1, B2-PV-REV-06) is a build derivation, unverified as a whole: the segment masses are verified registry claims, but the segment lengths, centre-of-mass positions and postures are textbook values and assumptions, not measurements. Method: in the top position the straight arms continue the line of the trunk and the straight legs close a triangle with the floor, so the hip angle fixes where every segment sits; by moments about the feet the hands carry 1 - x/L of body weight, where x is the horizontal distance of the body's centre of mass from the hands and L the hands-to-feet distance. Inputs: de Leva male segment masses as % of body mass, both sides summed (SRC-giraud-2026#1): hands 1.22, forearms 3.24, upper arms 5.42, head 6.94, trunk 43.46, thighs 28.32, calves 8.66, feet 2.74; de Leva's male segment lengths and centre-of-mass fractions (textbook values, not registry claims), with the arm line starting at the wrist because the hand lies flat on the floor. Results: at a 90-degree hip angle the hands carry 0.46 to 0.48 with the feet on their balls (contact 8 cm nearer the hands than the ankle) and 0.49 to 0.51 with the heels down, the range covering where the shoulder joint sits relative to the top of the sternum; on the balls of the feet, walking the feet in to 70 degrees gives 0.43 to 0.45 and opening to 100 degrees 0.48 to 0.49. Winter's stature proportions give 0.46 on the balls of the feet and 0.49 heels down at 90 degrees. 0.45 is the conservative pick for the coached posture (feet walked in, hips high, usually on the balls of the feet): it sits at the low end of the balls-of-the-feet band (0.43 to 0.49 from 70 to 100 degrees). It is the top-position share, matching how push_up uses its top-position share; with the head near the floor at the bottom the hands carry more. For comparison a floor push-up loads the hands with about 62-67% (SRC-gouvali-2005#1, SRC-mier-2014#1, SRC-vandentillaar-2020#1). The earlier 0.5 came from assumed centre positions that did not close into one posture; a review recomputation gave about 0.44 with the hip about 0.65 L from the hands, against 0.57 to 0.62 L here. No proxies (closing round 2, 2026-11-25, D-028): the related handstand_push_up proxy at ratio 1.0, an unverified build estimate that assumed the same pressing strength on the system-load scale, is removed with its inverse on handstand_push_up, because no registry claim compares pike and handstand push-up capacity, so its ratio had no source; the two are different movements, not variants (strength design 2.9). With only handstand history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift. The low pick for the fraction mattered most for that pair, where it kept a handstand push-up estimated from pike history light. Stage 4d (2026-11-26, slice owner; WDB-06, change 121): push_up and incline_push_up lose joint_friendlier, because they train the chest, not this entry's front delts (they keep home_minimal and easier), and band_front_raise is added as the second swap with joint_friendlier and home_minimal: it shares the front delts, loads no region above this entry (shoulder 1 against shoulder 2, elbow 1, wrist 2, neck 1) and has a lower total (1 against 6)."
       }
     },
     {
@@ -3269,12 +3318,12 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "lower",
-          "rationale": "Trains the front delts directly, but one plate's coarse jumps make steady loading hard, and presses already cover them.",
+          "tier": "middle",
+          "rationale": "Direct front-delt raise rated as the dumbbell raise: one plate in both hands loads the delts the same way; presses already train them.",
           "confidence": "low",
           "sources": [
             "SRC-pelland-2024#18",
-            "SRC-loomis-2025#1"
+            "SRC-schoenfeld-2021-iusca#4"
           ],
           "attributions": [],
           "basis": "general_practice",
@@ -3401,6 +3450,12 @@
           "Trunk still",
           "Lower slowly"
         ]
+      },
+      "provenance": {
+        "draftedBy": "S3 push-vertical slice owner (build agent)",
+        "reviewedBy": "Independent slice reviewer B2 (review:push-vertical:2, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
+        "reviewedAt": "2026-11-25",
+        "notes": "Review record: independent slice reviewer B2 (review:push-vertical:2, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. Stage 4d (2026-11-26, slice owner; tier rule, change 119): re-rated middle (was lower), level with dumbbell_front_raise. The lower tier rested on one plate's coarse jumps (SRC-loomis-2025#1, now dropped from the tier), a practicality that ranks in selection (key 12e); a plate held in both hands is a free-weight front raise with the same action and lever arm, and no source shows that its stimulus differs."
       }
     },
     {
@@ -3498,9 +3553,10 @@
           "attributions": [],
           "basis": "general_practice",
           "dissent": {
-            "text": "Meta-analysis authors speculate, untested, that trunk fatigue or technique breakdown can end free-weight sets before the delts, which would favour back support.",
+            "text": "Untested speculation: free-weight sets end before the delts tire, favouring back support. EMG at 80% 1RM, not growth, was lower seated than standing (medial delt 15%, posterior ~24%).",
             "sources": [
-              "SRC-haugen-2023#3"
+              "SRC-haugen-2023#3",
+              "SRC-saeterbakken-2013-shoulder#2"
             ]
           }
         },
@@ -3675,9 +3731,9 @@
       },
       "provenance": {
         "draftedBy": "S3 push-vertical slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedBy": "Independent slice reviewer B3 (review:push-vertical:3, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. Mapped to 878CD1D0 \"Shoulder Press (Dumbbell)\", the common seated dumbbell press in Hevy's web library (priority 10; its thumbnail shows a back-supported seated press), instead of the candidate's 9930DF71 \"Seated Overhead Press (Dumbbell)\" (priority 0); history logged under 9930DF71 falls back to Hevy's metadata unless the user aliases it. Proxies (starting loads only): SRC-saeterbakken-2013-shoulder#1 reports the standing dumbbell 1RM about 7% below the standing barbell 1RM and about 10% below the seated dumbbell 1RM, without saying per hand or pair; only the pair reading is plausible (per hand would make the pair 1.86 times the barbell), so one dumbbell is about 0.93 / 2 = 0.465 of the standing barbell press, and one seated dumbbell about 0.465 / 0.90 = 0.517. So standing_dumbbell_overhead_press gives 1 / 0.90 = 1.11 (moderate: same tool on both sides) and barbell_overhead_press gives 0.517, rounded down to 0.51 per dumbbell (low: pair reading inferred). Every proxy here is kind related, so the strength design adds its 15% related margin and caps the confidence at low. Fix round 3 (2026-11-25, slice owner; B3-PV5-01): the hypertrophy tier is now middle (was upper), level with standing_dumbbell_overhead_press. Under BRIEF §3 the higher-quality evidence wins: the pooled free-weight versus machine data (SRC-haugen-2023#5, moderate) and the load data (SRC-currier-2026#58, high) show no growth gain from steadiness or a heavier load, and the gap rested only on the meta-analysis authors' untested speculation (SRC-haugen-2023#3, low), which is now the dissent. machine_shoulder_press then kept upper on a ground this press lacks, its low-risk failure; closing round 2 (R-push-vertical-2) moved it to middle too, because that ground changes no compound prescription (every non-beginner compound gets RIR 1-2, whatever failure.lowRisk says). Stability and joint stress rank through their own generator keys (12a, 12c and 12d; 7 and 8 for beginners and cautious lifters), so the tier does not count them again. Closing round 1 (2026-11-25, slice owner): B3-PV5-01 part (a) is still open, blocked on the registry. The same abstract (PMID 23096062, opened 2026-11-25) measured EMG at 80% of each press's own 1RM and found the highest deltoid activity in the standing dumbbell press (seated: medial about 15% and posterior about 24% lower). That result, which would favour standing, joins this dissent beside SRC-haugen-2023#3 once the registry owner adds it as a second verified claim of SRC-saeterbakken-2013-shoulder. It is not cited from #1, which records the 1RM result only, and V5 lets a dissent cite registry ids only. smith_machine_overhead_press now follows the tier rule above too (NEW-1)."
+        "notes": "Review record: independent slice reviewer B3 (review:push-vertical:3, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. Mapped to 878CD1D0 \"Shoulder Press (Dumbbell)\", the common seated dumbbell press in Hevy's web library (priority 10; its thumbnail shows a back-supported seated press), instead of the candidate's 9930DF71 \"Seated Overhead Press (Dumbbell)\" (priority 0); history logged under 9930DF71 falls back to Hevy's metadata unless the user aliases it. Proxies (starting loads only): SRC-saeterbakken-2013-shoulder#1 reports the standing dumbbell 1RM about 7% below the standing barbell 1RM and about 10% below the seated dumbbell 1RM, without saying per hand or pair; only the pair reading is plausible (per hand would make the pair 1.86 times the barbell), so one dumbbell is about 0.93 / 2 = 0.465 of the standing barbell press, and one seated dumbbell about 0.465 / 0.90 = 0.517. So standing_dumbbell_overhead_press gives 1 / 0.90 = 1.11 (moderate: same tool on both sides) and barbell_overhead_press gives 0.517, rounded down to 0.51 per dumbbell (low: pair reading inferred). Every proxy here is kind related, so the strength design adds its 15% related margin and caps the confidence at low. Fix round 3 (2026-11-25, slice owner; B3-PV5-01): the hypertrophy tier is now middle (was upper), level with standing_dumbbell_overhead_press. Under BRIEF §3 the higher-quality evidence wins: the pooled free-weight versus machine data (SRC-haugen-2023#5, moderate) and the load data (SRC-currier-2026#58, high) show no growth gain from steadiness or a heavier load, and the gap rested only on the meta-analysis authors' untested speculation (SRC-haugen-2023#3, low), which is now the dissent. machine_shoulder_press then kept upper on a ground this press lacks, its low-risk failure; closing round 2 (R-push-vertical-2) moved it to middle too, because that ground changes no compound prescription (every non-beginner compound gets RIR 1-2, whatever failure.lowRisk says). Stability and joint stress rank through their own generator keys (12a, 12c and 12d; 7 and 8 for beginners and cautious lifters), so the tier does not count them again. Closing round 1 (2026-11-25, slice owner): B3-PV5-01 part (a) is still open, blocked on the registry. The same abstract (PMID 23096062, opened 2026-11-25) measured EMG at 80% of each press's own 1RM and found the highest deltoid activity in the standing dumbbell press (seated: medial about 15% and posterior about 24% lower). That result, which would favour standing, joins this dissent beside SRC-haugen-2023#3 once the registry owner adds it as a second verified claim of SRC-saeterbakken-2013-shoulder. It is not cited from #1, which records the 1RM result only, and V5 lets a dissent cite registry ids only. smith_machine_overhead_press now follows the tier rule above too (NEW-1). Stage 4d (2026-11-26, slice owner; B3-PV5-01): registry 1.2.0 holds the EMG result as verified claim SRC-saeterbakken-2013-shoulder#2, so the hypertrophy dissent now covers both directions, citing SRC-haugen-2023#3 (untested; favours back support) and #2 (EMG at 80% 1RM, not growth: seated dumbbell pressing about 15% lower medial and 24% lower posterior delt than standing). The abstract does not say whether the seated presses had a back pad. The tier stays middle: #2 is acute EMG, context only. This closes part (a) noted above. The rule recorded here is now DESIGN.md 6a 'Tier rule' (8.1 change 119)."
       }
     },
     {
@@ -3904,9 +3960,9 @@
       },
       "provenance": {
         "draftedBy": "S3 push-vertical slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedBy": "Independent slice reviewer B3 (review:push-vertical:3, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. No proxies (closing round 2, 2026-11-25, D-028): the related cable_lateral_raise proxy at ratio 1.0 per side, an unverified build estimate and the inverse of the one removed from cable_lateral_raise, is removed, because no registry claim compares one-arm and two-arm cable lateral raise loads, so its ratio had no source. With only two-arm history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift."
+        "notes": "Review record: independent slice reviewer B3 (review:push-vertical:3, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The closing round 2 proxy removal (D-028) was outside that round's re-check list; the whole-database review that followed (whole-db:review, wf_0817b67f-962, 2026-11-25), which covered every entry and checked every related proxy against D-028, raised no proxy finding on this entry. No proxies (closing round 2, 2026-11-25, D-028): the related cable_lateral_raise proxy at ratio 1.0 per side, an unverified build estimate and the inverse of the one removed from cable_lateral_raise, is removed, because no registry claim compares one-arm and two-arm cable lateral raise loads, so its ratio had no source. With only two-arm history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift. Stage 4d (2026-11-26, slice owner): re-checked against DESIGN.md 6a 'Tier rule' (8.1 change 119) and the swap reasons (6a 'Swap reasons', changes 121 and 123); no change was needed."
       }
     },
     {
@@ -3994,20 +4050,14 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "A one-arm diagonal press that spares the overhead position; one-arm work grows muscle like two-arm work, but the trunk limits the load.",
+          "rationale": "One-arm diagonal front-delt press; one-arm work grows muscle like two-arm work, so it rates level with the other presses.",
           "confidence": "low",
           "sources": [
-            "SRC-cavaliere-2025-landmine-press#1",
             "SRC-kassiano-2025-unilateral#1",
             "SRC-pelland-2024#18"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Cavaliere",
-              "claim": "SRC-cavaliere-2025-landmine-press#1"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         },
         "strength": {
@@ -4066,14 +4116,14 @@
         {
           "entryId": "machine_shoulder_press",
           "reasons": [
-            "same_stimulus_other_equipment",
-            "easier"
+            "same_stimulus_other_equipment"
           ]
         },
         {
-          "entryId": "machine_chest_press",
+          "entryId": "dumbbell_front_raise",
           "reasons": [
-            "joint_friendlier"
+            "joint_friendlier",
+            "easier"
           ]
         },
         {
@@ -4153,9 +4203,9 @@
       },
       "provenance": {
         "draftedBy": "S3 push-vertical slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedBy": "Independent slice reviewer B3 (review:push-vertical:3, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. No proxies, deliberately: the logged load is the plates on one end of a bar pivoting at the floor, which is on a different scale from free-weight presses, and the registry has no landmine ratio. A lifter with no landmine history starts with a find-your-working-weight first session."
+        "notes": "Review record: independent slice reviewer B3 (review:push-vertical:3, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. No proxies, deliberately: the logged load is the plates on one end of a bar pivoting at the floor, which is on a different scale from free-weight presses, and the registry has no landmine ratio. A lifter with no landmine history starts with a find-your-working-weight first session. Stage 4d (2026-11-26, slice owner; WDB-12, change 123): the machine_shoulder_press swap loses easier, because the machine press loads the shoulder more (2 against 1), and keeps same_stimulus_other_equipment. WDB-06, change 121: the machine_chest_press swap is removed (it trains the chest, and joint_friendlier was its only reason), and dumbbell_front_raise takes its place with joint_friendlier and easier: it shares the front delts, loads no region above this entry (shoulder 1, elbow 1; at most 1 here, so any total passes), needs no more skill and is no less stable. Tier rule (change 119): the hypertrophy tier stays middle, now on SRC-kassiano-2025-unilateral#1 and SRC-pelland-2024#18; Cavaliere's verified claim is about sparing the shoulder, a joint practicality, so it stays with the shoulder caution and leaves the tier (basis general_practice)."
       }
     },
     {
@@ -4254,9 +4304,10 @@
           "attributions": [],
           "basis": "general_practice",
           "dissent": {
-            "text": "Meta-analysis authors speculate, untested, that trunk fatigue or technique breakdown can end free-weight sets before the delts, which would favour a guided bar.",
+            "text": "Untested speculation: free-weight sets end before the delts tire, favouring a guided bar. EMG at 80% 1RM, not growth, was lower in seated than standing barbell presses (posterior delt ~25%).",
             "sources": [
-              "SRC-haugen-2023#3"
+              "SRC-haugen-2023#3",
+              "SRC-saeterbakken-2013-shoulder#2"
             ]
           }
         },
@@ -4427,9 +4478,9 @@
       },
       "provenance": {
         "draftedBy": "S3 push-vertical slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedBy": "Independent slice reviewer B3 (review:push-vertical:3, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. Coached seated against a back pad, although Hevy's thumbnail for B09A1304 shows a standing press: the title does not specify a position, and the seated press is the stable, low-skill option this entry is for. No proxies (closing round whole-db, 2026-11-25, slice owner; WDB-04, D-028): the related barbell_overhead_press proxy at ratio 1.0 is removed with its inverse on barbell_overhead_press, because no registry claim (1.1.0) compares Smith and free-barbell overhead presses, so its ratio had no source. It was an analogy, not a measurement: it joined the seated versus standing dumbbell gap (SRC-saeterbakken-2013-shoulder#1, which reports no seated versus standing barbell 1RM) to the Smith versus barbell bench-press gap (SRC-vandentillaar-2012#1, SRC-saeterbakken-2011#2), and D-028 keeps no unsourced related ratio, whatever its margin; this slice removed the pike and handstand push-up pair on the same ground. The pair is not a variant (strength design 2.9): in the bench press the Smith 1RM was about 3% below the free-barbell 1RM (the same two claims), and this entry is pressed seated against a back pad while barbell_overhead_press is standing, so no ratio is fixed by definition. With only barbell press history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift, like machine_shoulder_press. Closing round 1 (2026-11-25, slice owner; NEW-1): the hypertrophy tier is now middle (was upper), by the rule recorded on seated_dumbbell_shoulder_press. Its old ground, hard sets without a spotter, gave it no harder effort target than the seated press: it is a main lift whose failure is not low-risk, so validator C19 never gives it a 0 RIR floor or failure sets. What remained, the guided bar and back pad, is stability, which ranks through its own generator keys, and the pooled data (SRC-haugen-2023#5, which include a trial whose machine arm pressed on a Smith machine, Schwanbeck 2020) show no growth gain from it. The untested speculation SRC-haugen-2023#3 is now the dissent. Still open (B3-PV5-01): the barbell EMG result in the abstract of SRC-saeterbakken-2013-shoulder (PMID 23096062: posterior deltoid about 25% lower seated than standing, medial about 7% lower as a trend) joins this dissent once the registry holds it as a verified claim."
+        "notes": "Review record: independent slice reviewer B3 (review:push-vertical:3, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) raised WDB-04 on its Smith proxy; the fix was re-checked by wholerecheck:push-vertical, which found it resolved. Coached seated against a back pad, although Hevy's thumbnail for B09A1304 shows a standing press: the title does not specify a position, and the seated press is the stable, low-skill option this entry is for. No proxies (closing round whole-db, 2026-11-25, slice owner; WDB-04, D-028): the related barbell_overhead_press proxy at ratio 1.0 is removed with its inverse on barbell_overhead_press, because no registry claim (1.1.0) compares Smith and free-barbell overhead presses, so its ratio had no source. It was an analogy, not a measurement: it joined the seated versus standing dumbbell gap (SRC-saeterbakken-2013-shoulder#1, which reports no seated versus standing barbell 1RM) to the Smith versus barbell bench-press gap (SRC-vandentillaar-2012#1, SRC-saeterbakken-2011#2), and D-028 keeps no unsourced related ratio, whatever its margin; this slice removed the pike and handstand push-up pair on the same ground. The pair is not a variant (strength design 2.9): in the bench press the Smith 1RM was about 3% below the free-barbell 1RM (the same two claims), and this entry is pressed seated against a back pad while barbell_overhead_press is standing, so no ratio is fixed by definition. With only barbell press history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift, like machine_shoulder_press. Closing round 1 (2026-11-25, slice owner; NEW-1): the hypertrophy tier is now middle (was upper), by the rule recorded on seated_dumbbell_shoulder_press. Its old ground, hard sets without a spotter, gave it no harder effort target than the seated press: it is a main lift whose failure is not low-risk, so validator C19 never gives it a 0 RIR floor or failure sets. What remained, the guided bar and back pad, is stability, which ranks through its own generator keys, and the pooled data (SRC-haugen-2023#5, which include a trial whose machine arm pressed on a Smith machine, Schwanbeck 2020) show no growth gain from it. The untested speculation SRC-haugen-2023#3 is now the dissent. Still open (B3-PV5-01): the barbell EMG result in the abstract of SRC-saeterbakken-2013-shoulder (PMID 23096062: posterior deltoid about 25% lower seated than standing, medial about 7% lower as a trend) joins this dissent once the registry holds it as a verified claim. Stage 4d (2026-11-26, slice owner; B3-PV5-01): registry 1.2.0 holds the EMG result as verified claim SRC-saeterbakken-2013-shoulder#2, so the hypertrophy dissent now covers both directions, citing SRC-haugen-2023#3 (untested; favours a guided bar) and #2 (EMG at 80% 1RM, not growth: seated barbell pressing about 25% lower posterior delt than standing, medial about 7% lower as a trend). The abstract does not say whether the seated presses had a back pad. The tier stays middle. This closes the open item noted above. The tier rule is now DESIGN.md 6a 'Tier rule' (8.1 change 119)."
       }
     },
     {
@@ -4524,9 +4575,10 @@
           "attributions": [],
           "basis": "general_practice",
           "dissent": {
-            "text": "Meta-analysis authors speculate, untested, that trunk fatigue or technique breakdown can end free-weight sets before the delts, which would favour seated pressing.",
+            "text": "Untested speculation: free-weight sets end before the delts tire, favouring seated presses. EMG at 80% 1RM, not growth, peaked standing with dumbbells (seated: medial delt 15% lower, posterior ~24%).",
             "sources": [
-              "SRC-haugen-2023#3"
+              "SRC-haugen-2023#3",
+              "SRC-saeterbakken-2013-shoulder#2"
             ]
           }
         },
@@ -4742,9 +4794,9 @@
       },
       "provenance": {
         "draftedBy": "S3 push-vertical slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed: independent slice review pending",
+        "reviewedBy": "Independent slice reviewer B3 (review:push-vertical:3, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record, not a review: no independent review has happened yet, and reviewedAt holds the draft date because the schema requires a date. Proxies (starting loads only): SRC-saeterbakken-2013-shoulder#1 reports the standing dumbbell 1RM about 7% below the standing barbell 1RM and about 10% below the seated dumbbell 1RM, without saying per hand or pair; only the pair reading is plausible (per hand would make the pair 1.86 times the barbell), so one dumbbell is about 0.93 / 2 = 0.465 of the standing barbell press, and one seated dumbbell about 0.465 / 0.90 = 0.517. So barbell_overhead_press gives 0.465, rounded down to 0.46 per dumbbell (low: pair reading inferred), and seated_dumbbell_shoulder_press gives 0.90 (moderate: the same tool on both sides, so the per-hand question cancels). Every proxy here is kind related, so the strength design adds its 15% related margin and caps the confidence at low. Fix round 3 (2026-11-25, slice owner; B3-PV5-01): the hypertrophy tier stays middle, now level with seated_dumbbell_shoulder_press. The rationale no longer rests on the untested speculation SRC-haugen-2023#3, which is now the dissent; it cites SRC-haugen-2023#5 and SRC-currier-2026#58 instead (the reasoning is recorded on the seated entry). Closing round 1 (2026-11-25, slice owner): B3-PV5-01 part (a) is still open, blocked on the registry: the abstract's EMG result (highest deltoid activity in the standing dumbbell press, PMID 23096062) joins this dissent once the registry holds it as a verified claim; see the seated entry."
+        "notes": "Review record: independent slice reviewer B3 (review:push-vertical:3, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. Proxies (starting loads only): SRC-saeterbakken-2013-shoulder#1 reports the standing dumbbell 1RM about 7% below the standing barbell 1RM and about 10% below the seated dumbbell 1RM, without saying per hand or pair; only the pair reading is plausible (per hand would make the pair 1.86 times the barbell), so one dumbbell is about 0.93 / 2 = 0.465 of the standing barbell press, and one seated dumbbell about 0.465 / 0.90 = 0.517. So barbell_overhead_press gives 0.465, rounded down to 0.46 per dumbbell (low: pair reading inferred), and seated_dumbbell_shoulder_press gives 0.90 (moderate: the same tool on both sides, so the per-hand question cancels). Every proxy here is kind related, so the strength design adds its 15% related margin and caps the confidence at low. Fix round 3 (2026-11-25, slice owner; B3-PV5-01): the hypertrophy tier stays middle, now level with seated_dumbbell_shoulder_press. The rationale no longer rests on the untested speculation SRC-haugen-2023#3, which is now the dissent; it cites SRC-haugen-2023#5 and SRC-currier-2026#58 instead (the reasoning is recorded on the seated entry). Closing round 1 (2026-11-25, slice owner): B3-PV5-01 part (a) is still open, blocked on the registry: the abstract's EMG result (highest deltoid activity in the standing dumbbell press, PMID 23096062) joins this dissent once the registry holds it as a verified claim; see the seated entry. Stage 4d (2026-11-26, slice owner; B3-PV5-01): registry 1.2.0 holds the EMG result as verified claim SRC-saeterbakken-2013-shoulder#2, so the hypertrophy dissent now covers both directions, citing SRC-haugen-2023#3 (untested; favours seated pressing) and #2 (EMG at 80% 1RM, not growth: the standing dumbbell press gave the highest deltoid activity; seated, it was about 15% lower medial and 24% lower posterior). The tier stays middle: #2 is acute EMG, context only. This closes part (a) noted above. The tier rule is now DESIGN.md 6a 'Tier rule' (8.1 change 119)."
       }
     }
   ]

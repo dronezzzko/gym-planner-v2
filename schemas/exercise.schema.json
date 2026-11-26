@@ -144,10 +144,15 @@
       "enum": [1, 2]
     },
     "bodyweightFraction": {
-      "description": "Share of body weight moved, 0.3 to 1.0; required (non-null) for bodyweight_weighted, bodyweight_assisted and reps_only (checked in code), else null. Evidence-dependent: sourced with the database [STR 2.3].",
+      "description": "Share of body weight moved, 0.05 to 1.0 (the floor lies below the head's share of body mass, about 0.07, the lightest segment an entry moves on its own, and keeps f x body weight above 0); required (non-null) for bodyweight_weighted, bodyweight_assisted and reps_only (checked in code), else null. Evidence-dependent: sourced with the database [STR 2.3].",
       "type": ["number", "null"],
-      "minimum": 0.3,
+      "minimum": 0.05,
       "maximum": 1.0
+    },
+    "hardSets": {
+      "description": "false only for a control drill whose sets end on balance or form before its muscles near failure (bird dog, dead bug): its sets are not hard sets (BRIEF §6), so they credit no muscle's volume (DESIGN.md 8.2), the entry is never a candidate for a muscle slot [GEN 2.5], and no entry whose sets are hard sets swaps to it (checked in code, V4 SWAP_HARD_SETS). Optional; absent means true.",
+      "type": "boolean",
+      "default": true
     },
     "loadModel": {
       "description": "standard, or nominal for bands and eccentrics whose number is not a load [STR 2.13].",
@@ -293,7 +298,7 @@
       "items": { "$ref": "#/$defs/caution" }
     },
     "swaps": {
-      "description": "Ordered substitutes (BRIEF §5), at least one; targets, reasons and the joint-friendlier rule are checked in code (V4).",
+      "description": "Ordered substitutes (BRIEF §5), at least one; targets, the meaning of each reason (DESIGN.md 6a, Swap reasons), the hard-set rule (no swap from a hard-set entry to a hardSets false entry) and the joint-friendlier rule with its floor exemption are checked in code (V4).",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -320,7 +325,7 @@
       }
     },
     "proxies": {
-      "description": "Related-lift estimates for starting loads [STR 2.9]. Evidence-dependent: sourced with the database. May be empty.",
+      "description": "Related-lift estimates for starting loads [STR 2.9]. Evidence-dependent: sourced with the database. May be empty. A proxy never names or sits on a nominal entry, and joins an assisted-machine entry only with an entry of the same station (checked in code, V3; DESIGN.md 6a).",
       "type": "array",
       "items": {
         "description": "One proxy: estimate this entry's load from the named entry's history.",
@@ -342,7 +347,7 @@
             "exclusiveMinimum": 0
           },
           "confidence": {
-            "description": "Confidence in the ratio.",
+            "description": "Confidence in the ratio, recorded for the review; the strength module reads only kind and ratio [STR 2.9].",
             "$ref": "#/$defs/confidence"
           },
           "sources": {

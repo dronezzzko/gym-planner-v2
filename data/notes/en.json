@@ -21,6 +21,8 @@
     "rest.seconds": "{sec} s",
     "rest.minutes": "{min} min",
     "rest.minutesSeconds": "{min} min {sec} s",
+    "extra.reserve": "Keep every set short of your limit.",
+    "extra.reserve.short": "Stay short of your limit.",
     "extra.lighter": "Lighter this week.",
     "extra.findWeight": "Start light: find a weight for about {mid} reps with {rir} left.",
     "extra.findWeight.short": "Find a weight for {mid} reps, {rir} left.",

@@ -39,6 +39,9 @@ const MACHINE_CLASSES = new Set(['machine', 'plate_loaded', 'smith']);
 const BAR_CLASSES = new Set(['barbell', 'ez_bar']);
 const DUMBBELL_CLASS = 'dumbbell';
 const NO_LOAD_CLASS = 'none';
+const ADDED_LOAD_CLASS = 'added_load';
+// [STR J2, J3]: the equipment answer whose unit an added load without an answer of its own takes, by its kit.
+const KIT_ANSWER_CLASS = new Map([['dumbbells', 'dumbbell'], ['kettlebells', 'kettlebell']]);
 const SOURCE_ORDER = { variant: 0, related: 1, reported: 2 };
 // [STR J4] and [STR K1] compare against x ± 1e-9 in the display unit.
 const EPSILON = 1e-9;
@@ -97,6 +100,8 @@ export function experienceForLoading(x, R) {
  * @param {object} input the StartingLoadInput of [STR 4.1] (`buildStrengthInput`); workouts may be in Hevy's shape or
  *   the cache's NWorkout shape; only `orderKnown: true` enables the RIR rules that need set order (a missing flag
  *   reads as false, the cautious reading); `profile.olderAdult` may be null, and is then derived from `profile.population`;
+ *   a `database` row's `addedLoadKit` grids its added load and, without an `added_load` answer, picks the answer whose
+ *   unit it takes (DESIGN.md 4.7, [STR J2, J3]; absent or null, the default step grid);
  *   `profile.unitByTemplate` holds units the user confirmed per template; the optional `wholeHistory`
  *   (`{lastWorkoutDate, patternLastTrained}`) adds the latest workout of any kind and the movement patterns trained
  *   recently when `workouts` holds only the relevant templates' workouts
@@ -342,6 +347,7 @@ function rowFor(t, ctx) {
       durationKind: null,
       aliases: [],
       proxies: [],
+      addedLoadKit: null,
       confirmedOverride: false,
     };
   }
@@ -356,6 +362,7 @@ function rowFor(t, ctx) {
     proxies: (Array.isArray(row.proxies) ? row.proxies : []).filter(
       (p) => isObject(p) && typeof p.templateId === 'string' && (p.kind === 'variant' || p.kind === 'related') && positiveOrNull(p.ratio) !== null,
     ),
+    addedLoadKit: typeof row.addedLoadKit === 'string' ? row.addedLoadKit : null,
     confirmedOverride: row.confirmedOverride === true,
   };
 }
@@ -402,6 +409,7 @@ function ownEstimate(t, mode, ctx, R) {
       patternTrainedRecently: row.movementPattern !== null && ctx.recentPatterns.has(row.movementPattern),
       olderAdult: ctx.olderAdult,
       keepSets: ctx.keepSets,
+      weighted: mode.loadKind === 'added',
     },
     R,
   );
@@ -641,7 +649,7 @@ function resultFor(rx, kind, ctx, R) {
 // is looked at, since the user's own history is the better source and the routine value depends on the answer.
 function loadResult(base, rx, kind, info, ctx, R) {
   const own = ownEstimate(rx.templateId, { path: 'load', loadKind: kind.loadKind }, ctx, R);
-  const unitInfo = unitFor(rx.templateId, kind.loadClass, ctx, R);
+  const unitInfo = unitFor(rx.templateId, kind, ctx, R);
   const field = fieldOf(kind);
   const display = { unit: unitInfo.unit, field };
   if (lacksInput(own)) return noEstimate(base, 'load', own, info, ctx, display, unitInfo.flags);
@@ -684,7 +692,7 @@ function loadStart(c, info, kind, unitInfo, ctx, R) {
   const tg = loadTarget(c, info, ctx, R);
   const flags = [...unitInfo.flags];
   if (tg.capped) flags.push('jump_cap');
-  const grid = kind.loadClass === NO_LOAD_CLASS ? null : gridFor(kind.loadClass, unit, ctx.equipment, R);
+  const grid = gridOf(kind, unit, ctx, R);
   const bodyPart = kind.loadKind === 'external' ? 0 : kind.row.bodyweightFraction * ctx.bwNow;
   let v = tg.T;
   if (kind.loadKind === 'added') {
@@ -1003,7 +1011,7 @@ function carryResult(base, rx, kind, info, ctx, R) {
   const prescribed = kind.proving === 'distanceMeters' ? rx.distanceMeters : rx.durationSeconds;
   const proving = prescribed === null ? null : { field: kind.proving, min: provingFraction * prescribed };
   const own = ownEstimate(rx.templateId, { path: 'carry', loadKind: 'external', proving }, ctx, R);
-  const unitInfo = unitFor(rx.templateId, kind.loadClass, ctx, R);
+  const unitInfo = unitFor(rx.templateId, kind, ctx, R);
   const field = kind.row.implements === 2 ? 'per_dumbbell' : 'load';
   const extra = { distanceMeters: rx.distanceMeters, durationSeconds: rx.durationSeconds };
   if (own.est.status !== 'ok') {
@@ -1017,7 +1025,7 @@ function carryResult(base, rx, kind, info, ctx, R) {
   const mCal = calibrationMargin(ctx, R);
   const T = est.value * (1 - mCal);
   const flags = [...unitInfo.flags];
-  const grid = kind.loadClass === NO_LOAD_CLASS ? null : gridFor(kind.loadClass, unit, ctx.equipment, R);
+  const grid = gridOf(kind, unit, ctx, R);
   let C = null;
   if (grid !== null) {
     C = floorG(grid, toUnit(T) * 100);
@@ -1096,7 +1104,7 @@ function carryResult(base, rx, kind, info, ctx, R) {
 function nominalResult(base, rx, kind, info, ctx, R) {
   const own = ownEstimate(rx.templateId, { path: 'capacity' }, ctx, R);
   const maxLoad = R.get('startingLoad.limits').maxPlausibleLoadKg;
-  const unitInfo = unitFor(rx.templateId, kind.loadClass, ctx, R);
+  const unitInfo = unitFor(rx.templateId, kind, ctx, R);
   const field = fieldOf(kind);
   const usable = (s) => s.weightKg !== null && s.weightKg <= maxLoad && (kind.loadKind === 'external' ? s.weightKg > 0 : s.weightKg >= 0);
   const sessions = [...own.collected.sessions].sort((a, b) => b.day - a.day || b.startMs - a.startMs || compareText(a.workoutId, b.workoutId));
@@ -1253,9 +1261,11 @@ function calibrateInstruction(info, step, unit) {
   return { kind: 'calibrate', upIfRepsAbove: info.end, downIfRepsBelow: info.start, rir: info.rirT, step, unit };
 }
 
-// [STR J2]: the equipment answer's unit, a unit the user confirmed for the exercise, the history's vote, the account's.
-function unitFor(t, loadClass, ctx, R) {
-  const answer = ownValue(ctx.equipment, loadClass);
+// [STR J2]: the equipment answer's unit (for an added load without an answer of its own, the answer of the class its
+// kit holds), a unit the user confirmed for the exercise, the history's vote, the account's.
+function unitFor(t, kind, ctx, R) {
+  const kitClass = kind.loadClass === ADDED_LOAD_CLASS ? KIT_ANSWER_CLASS.get(kind.row.addedLoadKit) : undefined;
+  const answer = ownValue(ctx.equipment, kind.loadClass) ?? (kitClass === undefined ? undefined : ownValue(ctx.equipment, kitClass));
   const answerUnit = isObject(answer) && (answer.unit === KG || answer.unit === LB) ? answer.unit : null;
   const historyUnit = voteUnit(loggedWeights(ctx.workouts, templatesOf(t, ctx), ctx.asOfDay, ctx), R);
   const unit = answerUnit ?? confirmedUnit(t, ctx) ?? historyUnit ?? ctx.accountUnit;
@@ -1263,6 +1273,13 @@ function unitFor(t, loadClass, ctx, R) {
   if (unit !== ctx.accountUnit) flags.push('unit_differs_from_account');
   if (historyUnit !== null && historyUnit !== unit) flags.push('unit_differs_from_history');
   return { unit, historyUnit, flags };
+}
+
+// [STR J3]: the grid of the exercise's load class in its unit; an added load follows the entry's kit (DESIGN.md 4.7).
+function gridOf(kind, unit, ctx, R) {
+  if (kind.loadClass === NO_LOAD_CLASS) return null;
+  if (kind.loadClass === ADDED_LOAD_CLASS && kind.row.addedLoadKit !== null) return gridFor(kind.loadClass, unit, ctx.equipment, R, kind.row.addedLoadKit);
+  return gridFor(kind.loadClass, unit, ctx.equipment, R);
 }
 
 function fieldOf(kind) {

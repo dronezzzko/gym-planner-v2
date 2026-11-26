@@ -65,14 +65,16 @@ const SENTENCE_END = /\p{Sentence_Terminal}$/u;
 /**
  * Renders one exercise note (DESIGN.md 10.1, 10.2): DO, HOW, PROGRESS and SWAP, plus STOP last when `safetyLine` is
  * set, compacted in levels until the note fits `notes.exerciseBudgetChars` (level 1: two cues; level 2: the short
- * effort, find-your-working-weight and calibration forms; level 3: one caution, the region of highest stress, ties by
- * region order), never dropping the rest, a swap name or a cue below two. The note is measured as written: carried
- * HOW and SWAP lines (`carried`) at their written length, one the user owns (`userOwned`) not at all. A carried line
+ * effort, reserve, find-your-working-weight and calibration forms; level 3: one caution, the region of highest stress,
+ * ties by region order), never dropping the rest, a swap name or a cue below two. A hold or a carry whose slot carries
+ * the injury reserve (`slot.extraRir` above 0) states it on DO with the reserve phrase, before any other extra (10.1,
+ * 8.1 change 133). The note is measured as written: carried HOW and SWAP lines (`carried`) at their written length,
+ * one the user owns (`userOwned`) not at all. A carried line
  * that cannot stay is rendered again and listed in `renderedAgain`: whether or not the user owns it, when a phrase it
  * used was dropped (`phrasebook.dropped`), when the current character rules (or the current label) reject it; when it
  * is counted, when the note does not fit at level 3 with it (HOW first, SWAP only when level 3 is still over with it),
  * after which the note takes the lowest level that fits.
- * @param {object} slot the Slot (6c): `entryId`, `templateType`, `scheme`, `restSeconds`, `alternatives`
+ * @param {object} slot the Slot (6c): `entryId`, `templateType`, `scheme`, `restSeconds`, `extraRir`, `alternatives`
  * @param {object} ctx
  * @param {object | null} ctx.entry the database entry, null for a transient slot (8.11)
  * @param {RenderedRx} ctx.rx
@@ -299,6 +301,7 @@ function noteInput(slot, ctx) {
     unilateral: entry?.unilateral === true,
     perImplement: entry !== null && entry.implements === IMPLEMENT_PAIR ? (entry.equipment?.class === 'dumbbell' ? 'load.perDumbbell' : 'load.perHand') : null,
     lighter: rx.lighter === true || listOf(rx.overlays).length > 0,
+    reserve: (scheme === 'duration' || scheme === 'carry') && Number.isFinite(slot.extraRir) && slot.extraRir > 0,
     instruction: isObject(ctx.instruction) ? ctx.instruction : null,
     cautionIds: listOf(Array.isArray(ctx.cautionIds) ? ctx.cautionIds : slot.cautionIds).filter((id) => typeof id === 'string'),
     stressByRegion: isObject(ctx.stressByRegion) ? ctx.stressByRegion : {},
@@ -411,8 +414,12 @@ function doBody(input, P, short) {
   return fill(P.template('do.sets'), { sets, reps, perSide, effort, rest });
 }
 
+// 10.1 and 8.1 change 133: a hold or a carry states no RIR, so the injury reserve its slot carries (`extraRir` above
+// 0, C2) is said in words, ahead of every other extra and without naming the cause (D-012).
 function doExtras(input, P, short) {
+  const suffix = short ? '.short' : '';
   const extras = [];
+  if (input.reserve) extras.push(P.template(`extra.reserve${suffix}`));
   if (input.lighter) extras.push(P.template('extra.lighter'));
   const findWeight = findWeightText(input, P, short);
   if (findWeight !== null) extras.push(findWeight);

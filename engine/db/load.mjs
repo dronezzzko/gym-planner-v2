@@ -54,8 +54,13 @@ const ID_LISTS = [
 const UNLOADED_TYPES = new Set(['reps_only', 'duration']);
 const ISOLATION_KINDS = new Set(['isolation', 'trunk']);
 const MAX_DETAIL_PROBLEMS = 50;
+const COMMERCIAL_GYM = 'commercial_gym';
+const DIP_BELT = 'dip_belt';
+/** DESIGN.md 4.16 `addedLoadKit`: the items an added load can be made of, in the order they are preferred. */
+const ADDED_LOAD_KITS = [['weight_plates', 'plates'], ['dumbbells', 'dumbbells'], ['kettlebells', 'kettlebells']];
 
 const schemaCache = new Map();
+const EMPTY_INDEX = indexTaxonomy({});
 
 /**
  * @typedef {object} Problem one finding of the §5 validation script
@@ -94,7 +99,7 @@ const schemaCache = new Map();
  */
 export function loadTaxonomy(paths) {
   const file = path.join(rootOf(paths), ...TAXONOMY_FILE);
-  const raw = readDataJson(file, 'TAXONOMY_INVALID');
+  const raw = readDataJson(file, 'TAXONOMY_INVALID', { file: 'data/taxonomy.json' });
   const problems = checkTaxonomy(raw);
   if (problems.length > 0) {
     fail('TAXONOMY_INVALID', `data/taxonomy.json fails its self-check: ${problems[0].message}${andMore(problems)}`, {
@@ -150,7 +155,7 @@ export function loadDatabase(paths, taxonomy, opts = {}) {
   const allowPending = opts?.allowPending === true;
   const verify = typeof opts?.verify === 'boolean' ? opts.verify : !allowPending;
   const dir = path.join(rootOf(paths), ...EXERCISES_DIR);
-  const manifest = readDataJson(path.join(dir, MANIFEST_NAME), 'DB_INVALID');
+  const manifest = readDataJson(path.join(dir, MANIFEST_NAME), 'DB_INVALID', { file: `data/exercises/${MANIFEST_NAME}` });
   if (!isObject(manifest) || !Array.isArray(manifest.slices) || !manifest.slices.every((s) => typeof s === 'string' && SLICE_NAME.test(s))) {
     fail('DB_INVALID', 'data/exercises/manifest.json has no valid "slices" list of lowercase kebab-case slice names.', {
       file: 'data/exercises/manifest.json',
@@ -171,7 +176,7 @@ export function loadDatabase(paths, taxonomy, opts = {}) {
       }
       fail('DB_INVALID', `The manifest lists the slice ${slice}, but ${rel} does not exist.`, { file: rel, slice });
     }
-    const data = readDataJson(file, 'DB_INVALID');
+    const data = readDataJson(file, 'DB_INVALID', { file: rel, slice });
     if (!isObject(data) || !Array.isArray(data.entries)) {
       fail('DB_INVALID', `${rel} must be an object with an "entries" list.`, { file: rel, slice });
     }
@@ -365,6 +370,55 @@ export function isAvailable(entry, inventory) {
 }
 
 /**
+ * [TAX T5] the user's inventory, the one definition the generator's pool, the strength input, assembly and
+ * recalculation share (DESIGN.md 4.16): the always and household items, with the standard items and the confirmed
+ * ones at a commercial gym or the listed items elsewhere, closed under `implies`, less the excluded items, which are
+ * removed after the closure.
+ * @param {object} profile the profile (its `equipment` block)
+ * @param {ReturnType<typeof indexTaxonomy>} ix
+ * @returns {Set<string>}
+ * @throws {EngineError} INPUT_INVALID for an item id in `items`, `confirmed` or `exclude` that the taxonomy lacks (an
+ *   unknown id would silently widen or narrow availability)
+ */
+export function inventoryOf(profile, ix) {
+  const eq = isObject(profile?.equipment) ? profile.equipment : {};
+  for (const list of ['items', 'confirmed', 'exclude']) {
+    for (const id of listOf(eq[list])) {
+      if (typeof id !== 'string' || !ix.items.has(id)) {
+        fail('INPUT_INVALID', `The equipment ${list} name ${JSON.stringify(id)}, which is not an item of the taxonomy.`, { field: `equipment.${list}`, item: id ?? null });
+      }
+    }
+  }
+  const items = [...ix.items.values()];
+  const start = items.filter((i) => i.status === 'always' || i.status === 'household').map((i) => i.id);
+  const extra = eq.location === COMMERCIAL_GYM ? [...items.filter((i) => i.status === 'standard').map((i) => i.id), ...listOf(eq.confirmed)] : listOf(eq.items);
+  const out = itemClosure([...start, ...extra].sort(byCodeUnits), ix);
+  for (const id of listOf(eq.exclude)) out.delete(id);
+  return out;
+}
+
+/**
+ * What an added load is made of for this user (DESIGN.md 4.16, 4.7 `gridFor`, 8.1 change 125): the first of weight
+ * plates, dumbbells and kettlebells that the inventory holds and the entry can carry, that is an item one of its
+ * `equipment.requires` clauses lists, or any of the three when a clause lists a dip belt the inventory holds (a belt
+ * carries a plate or a held bell); `bodyweight` when none is left.
+ * @param {object} entry a database entry
+ * @param {Set<string>} inventory the closed inventory of `inventoryOf`
+ * @param {ReturnType<typeof indexTaxonomy>} [ix] gives the equipment class's default load class [TAX T6]; without it
+ *   an entry that states no load class has `added_load` only through its read-side type (`bodyweight_weighted`)
+ * @returns {'plates' | 'dumbbells' | 'kettlebells' | 'bodyweight' | null} null for an entry whose load class is not
+ *   `added_load`
+ */
+export function addedLoadKit(entry, inventory, ix) {
+  if (!(inventory instanceof Set)) throw new TypeError('addedLoadKit needs the inventory as a Set of item ids (inventoryOf).');
+  if (loadClassFor(entry, ix ?? EMPTY_INDEX) !== 'added_load') return null;
+  const listed = new Set(listOf(entry?.equipment?.requires).flatMap((clause) => listOf(clause)));
+  const belt = listed.has(DIP_BELT) && inventory.has(DIP_BELT);
+  const found = ADDED_LOAD_KITS.find(([item]) => inventory.has(item) && (belt || listed.has(item)));
+  return found === undefined ? 'bodyweight' : found[1];
+}
+
+/**
  * Builds a Problem, leaving out fields that are not set.
  * @param {string} check
  * @param {string} code
@@ -390,12 +444,15 @@ function rootOf(paths) {
   return typeof paths?.root === 'string' && paths.root !== '' ? paths.root : REPO_ROOT;
 }
 
-function readDataJson(file, code) {
+function readDataJson(file, code, details) {
   try {
     return readJson(file);
   } catch (error) {
     if (error instanceof EngineError && (error.code === 'INPUT_NOT_FOUND' || error.code === 'INPUT_INVALID_JSON')) {
       fail(code, error.message, error.details);
+    }
+    if (!(error instanceof EngineError)) {
+      fail(code, `The file ${details.file} cannot be read${typeof error?.code === 'string' ? ` (${error.code})` : ''}.`, details);
     }
     throw error;
   }
@@ -654,7 +711,15 @@ function byIdMap(list) {
 }
 
 function byId(a, b) {
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  return byCodeUnits(a.id, b.id);
+}
+
+function byCodeUnits(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function listOf(value) {
+  return Array.isArray(value) ? value : [];
 }
 
 function isObject(value) {

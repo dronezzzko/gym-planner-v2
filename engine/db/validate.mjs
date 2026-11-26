@@ -89,7 +89,14 @@ const V3_RULE_KEYS = [
   'startingLoad.defaultGrids',
 ];
 const V8_TEXT_RULE_KEYS = ['notes.forbiddenChars', 'notes.markupMarkers'];
-const V8_RENDER_RULE_KEYS = ['notes.exerciseBudgetChars', 'startingLoad.defaultGrids', 'rx.topBackoff', 'progression.durationStepSec', 'progression.carry'];
+const V8_RENDER_RULE_KEYS = [
+  'notes.exerciseBudgetChars',
+  'startingLoad.defaultGrids',
+  'rx.topBackoff',
+  'progression.durationStepSec',
+  'progression.carry',
+  'effort.injuryExtraRir',
+];
 const CARRY_TYPES = new Set(['short_distance_weight', 'weight_duration']);
 const REP_METHODS = new Set(['linear', 'double', 'top_backoff']);
 const RULES_FILE = ['data', 'rules.json'];
@@ -406,6 +413,7 @@ function runV3(s, sink) {
       checkEntryTypeFields(entry, error);
       checkEntryJoints(entry, s, error);
       checkEntryProxies(entry, s, sink, error);
+      checkEntryRangesWithinCap(entry, error);
       if (limits !== null) checkEntryLimits(entry, s, limits, error);
     } catch (thrown) {
       error('ENTRY_UNCHECKABLE', `could not be checked (${messageOf(thrown)}).`);
@@ -568,15 +576,60 @@ function checkEntryJoints(entry, s, error) {
   }
 }
 
+/**
+ * DESIGN.md 6a `proxies` and V3 (8.1 change 127): a proxy never involves a nominal entry, whose number follows no load
+ * relation [STR 2.13], and joins an assisted-machine entry only with an entry of the same station, in either
+ * direction, since a counterweight's number is not the kilograms of support it gives [STR 2.9].
+ */
 function checkEntryProxies(entry, s, sink, error) {
   for (const proxy of listOf(entry.proxies)) {
-    const target = proxy?.entryId;
-    if (target === entry.id) error('PROXY_SELF', 'lists itself as a proxy.');
-    else if (!s.byId.has(target)) {
-      if (s.pendingSlices.length > 0) sink.pend('PROXY_PENDING', `${entry.id}: the proxy ${String(target)} is not among the loaded entries; it may lie in a pending slice.`, { entryId: entry.id });
-      else error('PROXY_TARGET', `the proxy ${String(target)} is not an entry of the database.`);
+    const targetId = proxy?.entryId;
+    if (targetId === entry.id) {
+      error('PROXY_SELF', 'lists itself as a proxy.');
+      continue;
+    }
+    if (isNominal(entry)) error('PROXY_NOMINAL', `is a nominal entry (loadModel nominal) and lists the proxy ${String(targetId)}; a nominal number follows no load relation, so no proxy sits on it.`);
+    const target = s.byId.get(targetId);
+    if (target === undefined) {
+      if (s.pendingSlices.length > 0) sink.pend('PROXY_PENDING', `${entry.id}: the proxy ${String(targetId)} is not among the loaded entries; it may lie in a pending slice.`, { entryId: entry.id });
+      else error('PROXY_TARGET', `the proxy ${String(targetId)} is not an entry of the database.`);
+      continue;
+    }
+    if (isNominal(target)) error('PROXY_NOMINAL', `the proxy ${targetId} is a nominal entry (loadModel nominal); a nominal number follows no load relation, so a proxy never names one.`);
+    const sameStation = typeof entry.station === 'string' && entry.station === target.station;
+    if ((isAssistedMachine(entry) || isAssistedMachine(target)) && !sameStation) {
+      error(
+        'PROXY_ASSISTED_STATION',
+        `the proxy ${targetId} joins an assisted machine (bodyweight_assisted, class machine) with an entry of another station (${String(entry.station)} and ${String(target.station)}); a counterweight's number converts to the system load only against its own machine.`,
+      );
     }
   }
+}
+
+/** [GEN 2.7], DESIGN.md V3 (8.1 change 134): every default range and range alternative ends at most at `repsCap`. */
+function checkEntryRangesWithinCap(entry, error) {
+  const cap = entry.repsCap;
+  if (!Number.isInteger(cap)) return;
+  for (const [where, range] of entryRanges(entry)) {
+    if (isRange(range) && range[1] > cap) {
+      error('REP_RANGE_ABOVE_CAP', `${where} ${JSON.stringify(range)} ends above the entry's repsCap ${cap}; every default range and range alternative ends at most at repsCap.`);
+    }
+  }
+}
+
+function entryRanges(entry) {
+  return [
+    ...GOALS.map((goal) => [`coaching.defaults.${goal}.repRange`, entry.coaching?.defaults?.[goal]?.repRange]),
+    ...listOf(entry.coaching?.rangeAlternatives).map((range, i) => [`coaching.rangeAlternatives[${i}]`, range]),
+  ];
+}
+
+function isNominal(entry) {
+  return entry?.loadModel === 'nominal';
+}
+
+function isAssistedMachine(entry) {
+  return entry?.hevy?.type === 'bodyweight_assisted' && entry?.equipment?.class === 'machine';
 }
 
 function malformedLimit(limits) {
@@ -595,11 +648,7 @@ function checkEntryLimits(entry, s, limits, error) {
     const cap = limits['progression.repsCap'][repClass];
     if (!(entry.repsCap <= cap)) error('REPS_CAP', `repsCap ${String(entry.repsCap)} is above ${cap}, the progression.repsCap of its rep class ${repClass}.`);
     const maxReps = repClass === 'smallIsolation' ? limits['loadReps.smallIsolationMaxReps'] : limits['loadReps.maxReps'];
-    const ranges = [
-      ...GOALS.map((goal) => [`coaching.defaults.${goal}.repRange`, entry.coaching?.defaults?.[goal]?.repRange]),
-      ...listOf(entry.coaching?.rangeAlternatives).map((range, i) => [`coaching.rangeAlternatives[${i}]`, range]),
-    ];
-    for (const [where, range] of ranges) {
+    for (const [where, range] of entryRanges(entry)) {
       if (!isRange(range) || range[0] < 1 || range[1] > maxReps) {
         error('REP_RANGE', `${where} ${JSON.stringify(range)} must be [lo, hi] with 1 <= lo <= hi <= ${maxReps} (the ${repClass} limit).`);
       }
@@ -647,12 +696,19 @@ function checkSmallestStep(entry, s, grids, error) {
 // ---------------------------------------------------------------------------------------------------------------
 // V4: swaps
 
+/**
+ * V4 (DESIGN.md 6a "Swap reasons", 8.1 changes 121, 123, 124 and 126). For a swap from `e` to `t`, `t` shares a
+ * primary muscle with `e` when one of `t`'s primaries is one of `e`'s and, should `e`'s sets be hard sets, `t`'s are
+ * too; `t` is no harsher when it shares a primary muscle and has no region above `e`'s. A floor entry, which no other
+ * active entry sharing a primary muscle undercuts (no region above and a lower total), needs no joint_friendlier swap.
+ */
 function runV4(s, sink) {
   if (!needTaxonomy(s, sink) || !needDb(s, sink)) return;
   const kit = itemClosure(s.ix.kits.minimal ?? [], s.ix);
   const regions = s.ix.jointRegions;
-  for (const entry of s.entries) {
-    if (entry.status !== 'active') continue;
+  const active = s.entries.filter((entry) => entry.status === 'active');
+  const stress = new Map(active.map((entry) => [entry.id, stressOf(entry, regions)]));
+  for (const entry of active) {
     const error = (code, message, extra = {}) => sink.error(code, `${entry.id}: ${message}`, { entryId: entry.id, ...extra });
     if (!Array.isArray(entry.swaps) || entry.swaps.length === 0) {
       error('SWAPS_MISSING', 'has no swaps; every entry needs at least one.');
@@ -661,9 +717,7 @@ function runV4(s, sink) {
     const seen = new Set();
     let friendlier = false;
     let friendlierPending = false;
-    const ownLevels = regions.map((region) => Number(entry.joints?.[region]) || 0);
-    const ownMax = Math.max(0, ...ownLevels);
-    const ownTotal = ownLevels.reduce((a, b) => a + b, 0);
+    const own = stress.get(entry.id);
     for (const swap of entry.swaps) {
       const targetId = swap?.entryId;
       const reasons = listOf(swap?.reasons);
@@ -690,32 +744,76 @@ function runV4(s, sink) {
         error('SWAP_TARGET_RETIRED', `the swap ${targetId} is retired; swaps must be active entries.`);
         continue;
       }
-      const levels = regions.map((region) => Number(target.joints?.[region]) || 0);
-      const noneAbove = levels.every((level, i) => level <= ownLevels[i]);
-      const lowerTotal = levels.reduce((a, b) => a + b, 0) < ownTotal;
-      if (reasons.includes('joint_friendlier') && noneAbove && (lowerTotal || ownMax <= 1)) friendlier = true;
+      const theirs = stress.get(targetId);
+      const shares = sharesPrimary(entry, target);
+      const noneAbove = noRegionAbove(theirs, own);
+      if (hasHardSets(entry) && !hasHardSets(target)) {
+        error('SWAP_HARD_SETS', `the swap ${targetId} is a control drill (hardSets false); no swap from an entry whose sets are hard sets targets one, whatever its reasons.`);
+      }
+      if (reasons.includes('joint_friendlier')) {
+        const why = !shares
+          ? `trains none of this entry's primary muscles${hasHardSets(entry) && !hasHardSets(target) ? ' as hard sets' : ''}`
+          : !noneAbove
+            ? 'loads a region more than this entry does'
+            : !(theirs.total < own.total || own.max <= 1)
+              ? `has no lower total stress (${theirs.total} against ${own.total}) while this entry has a region at ${own.max}`
+              : null;
+        if (why === null) friendlier = true;
+        else error('SWAP_JOINT_FRIENDLIER', `the joint_friendlier swap ${targetId} ${why}; a joint_friendlier target shares a primary muscle, has no region above this entry's and a lower total (any total when this entry's highest region is at most 1).`);
+      }
       if (reasons.includes('home_minimal') && !isAvailable(target, kit)) {
         error('SWAP_HOME_MINIMAL', `the home_minimal swap ${targetId} is not available with the minimal kit.`);
       }
-      if (reasons.includes('easier') && !(rank(SKILL_RANK, target.skill) <= rank(SKILL_RANK, entry.skill) && rank(STABILITY_RANK, target.stability) >= rank(STABILITY_RANK, entry.stability))) {
-        error('SWAP_EASIER', `the easier swap ${targetId} must need no more skill and be no less stable.`);
+      if (reasons.includes('easier') && !(rank(SKILL_RANK, target.skill) <= rank(SKILL_RANK, entry.skill) && rank(STABILITY_RANK, target.stability) >= rank(STABILITY_RANK, entry.stability) && noneAbove)) {
+        error('SWAP_EASIER', `the easier swap ${targetId} must need no more skill, be no less stable and have no region above this entry's.`);
       }
       if (reasons.includes('harder') && !(rank(SKILL_RANK, target.skill) >= rank(SKILL_RANK, entry.skill) && rank(STABILITY_RANK, target.stability) <= rank(STABILITY_RANK, entry.stability))) {
         error('SWAP_HARDER', `the harder swap ${targetId} must need no less skill and be no more stable.`);
       }
-      if (reasons.includes('same_stimulus_other_equipment')) {
-        const shares = listOf(target.muscles?.primary).some((id) => listOf(entry.muscles?.primary).includes(id));
-        if (!shares || target.equipment?.class === entry.equipment?.class) {
-          error('SWAP_SAME_STIMULUS', `the same_stimulus_other_equipment swap ${targetId} must share a primary muscle and use another equipment class.`);
-        }
+      if (reasons.includes('same_stimulus_other_equipment') && !(shares && otherEquipment(entry, target))) {
+        error('SWAP_SAME_STIMULUS', `the same_stimulus_other_equipment swap ${targetId} must share a primary muscle and use another equipment class, or the same class at another station (both stations set and different).`);
       }
     }
-    if (!friendlier) {
-      const rule = ownMax <= 1 ? 'no region above this entry\'s' : 'no region above this entry\'s and a lower total stress';
-      if (friendlierPending) sink.pend('JOINT_FRIENDLIER_PENDING', `${entry.id}: its joint_friendlier swaps lie in pending slices, so the joint-friendlier rule cannot be decided yet.`, { entryId: entry.id });
-      else error('NO_JOINT_FRIENDLIER', `needs a joint_friendlier swap whose target has ${rule}.`);
+    if (friendlier) continue;
+    if (friendlierPending) {
+      sink.pend('JOINT_FRIENDLIER_PENDING', `${entry.id}: its joint_friendlier swaps lie in pending slices, so the joint-friendlier rule cannot be decided yet.`, { entryId: entry.id });
+      continue;
+    }
+    const undercutBy = active.filter((other) => other !== entry && sharesPrimary(entry, other) && undercuts(stress.get(other.id), own)).map((other) => other.id);
+    if (undercutBy.length > 0) {
+      error('NO_JOINT_FRIENDLIER', `needs a joint_friendlier swap: it is not a floor entry, since ${undercutBy.slice(0, 3).join(', ')}${undercutBy.length > 3 ? ` and ${undercutBy.length - 3} more` : ''} share a primary muscle with it, load no region more and have a lower total.`, { details: { undercutBy } });
+    } else if (s.pendingSlices.length > 0) {
+      sink.pend('JOINT_FRIENDLIER_PENDING', `${entry.id}: it has no joint_friendlier swap and is a floor entry among the loaded entries; an entry in a pending slice may still undercut it.`, { entryId: entry.id });
     }
   }
+}
+
+function stressOf(entry, regions) {
+  const levels = regions.map((region) => Number(entry.joints?.[region]) || 0);
+  return { levels, max: Math.max(0, ...levels), total: levels.reduce((a, b) => a + b, 0) };
+}
+
+function noRegionAbove(theirs, own) {
+  return theirs.levels.every((level, i) => level <= own.levels[i]);
+}
+
+function undercuts(theirs, own) {
+  return noRegionAbove(theirs, own) && theirs.total < own.total;
+}
+
+/** DESIGN.md 6a `hardSets`: absent means true. */
+function hasHardSets(entry) {
+  return entry?.hardSets !== false;
+}
+
+function sharesPrimary(entry, target) {
+  const primary = listOf(entry.muscles?.primary);
+  return listOf(target.muscles?.primary).some((id) => primary.includes(id)) && (!hasHardSets(entry) || hasHardSets(target));
+}
+
+function otherEquipment(entry, target) {
+  if (target.equipment?.class !== entry.equipment?.class) return true;
+  return typeof entry.station === 'string' && typeof target.station === 'string' && entry.station !== target.station;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -892,6 +990,11 @@ function rendererFor(s, sink) {
     return null;
   }
   if (values === null) return null;
+  const reserve = values['effort.injuryExtraRir'];
+  if (!isObject(reserve) || !Number.isInteger(reserve.atStress) || !Number.isInteger(reserve.add)) {
+    sink.error('RULES_VALUE', 'The rules value effort.injuryExtraRir is not {atStress, add} with whole numbers, so the worst-case note render of V8 did not run.', { file: 'data/rules.json' });
+    return null;
+  }
   return { render: NOTES_MODULE.module.renderExerciseNote, values, R: s.rules.rulesObject };
 }
 
@@ -956,13 +1059,16 @@ function trialRender(entry, s, renderer, textRules, sink) {
  * The inputs of the worst-case render of DESIGN.md 6a V8 and 10.2: every caution the entry can carry (its region
  * under stress), the find-your-working-weight and the calibration instruction (none for the load class none), 5 sets,
  * in kg and in lb, and every prescription of `prescriptionShapes`; "per side" and "per dumbbell" follow from the entry.
- * The longest result is the worst case.
+ * A hold or a carry with a region at `effort.injuryExtraRir.atStress` or more carries the injury reserve in every
+ * variant (its slot's `extraRir`, which 10.1's reserve phrase states on the DO line; 8.1 change 133), since the phrase
+ * only lengthens the note. The longest result is the worst case.
  */
 function worstCaseVariants(entry, s, values) {
   const loadClass = loadClassFor(entry, s.ix);
   const shapes = prescriptionShapes(entry, values);
   const cautions = listOf(entry.cautions).filter((c) => (Number(entry.joints?.[c?.region]) || 0) >= 1);
   const cautionChoices = cautions.length > 0 ? cautions : [null];
+  const extraRir = reserveOf(entry, s.ix.jointRegions, values['effort.injuryExtraRir']);
   const variants = [];
   for (const unit of UNITS) {
     const grid = cGrid(values['startingLoad.defaultGrids']?.[loadClass]?.[unit], unit);
@@ -971,12 +1077,20 @@ function worstCaseVariants(entry, s, values) {
     for (const shape of shapes) {
       for (const step of steps) {
         for (const instruction of instructions) {
-          for (const caution of cautionChoices) variants.push(variantFor(entry, { unit, grid, step, instruction, caution, shape }));
+          for (const caution of cautionChoices) variants.push(variantFor(entry, { unit, grid, step, instruction, caution, shape, extraRir }));
         }
       }
     }
   }
   return variants;
+}
+
+/** The injury reserve a hold or a carry shows in words (10.1, C2): `add` when a region is at `atStress` or more. */
+function reserveOf(entry, regions, injuryExtraRir) {
+  const type = entry.hevy?.type;
+  if (type !== 'duration' && !CARRY_TYPES.has(type)) return 0;
+  const stressed = regions.some((region) => (Number(entry.joints?.[region]) || 0) >= injuryExtraRir.atStress);
+  return stressed ? Math.max(0, injuryExtraRir.add) : 0;
 }
 
 /**
@@ -1102,7 +1216,7 @@ function variantFor(entry, v) {
     restSeconds: shape.restSec,
     supersetGroup: null,
     cautionIds,
-    extraRir: 0,
+    extraRir: v.extraRir,
     alternatives: [],
     because: 'tier',
     clearedRegions: [],
@@ -1127,6 +1241,7 @@ function variantFor(entry, v) {
       instruction: v.instruction,
       caution: v.caution?.id ?? null,
       step: v.step?.display ?? null,
+      reserve: v.extraRir > 0,
     },
   };
 }
@@ -1422,19 +1537,22 @@ function runV12(s, sink) {
 // ---------------------------------------------------------------------------------------------------------------
 // Loading for runDbValidate
 
+/**
+ * The three report loaders below turn any error of loading their file into a failure of its check, never a throw
+ * (runDbValidate's contract; DESIGN.md 6a: a check that cannot run is a failure), as loadRulesForReport does for V10.
+ */
 function loadTaxonomyForReport(paths, root, loadProblems) {
   try {
     return loadTaxonomy(paths);
   } catch (error) {
-    if (!(error instanceof EngineError) || error.code !== 'TAXONOMY_INVALID') throw error;
-    if (Array.isArray(error.details?.problems)) {
+    if (error instanceof EngineError && error.code === 'TAXONOMY_INVALID' && Array.isArray(error.details?.problems)) {
       try {
         return readJson(path.join(root, 'data', 'taxonomy.json'));
       } catch {
         // falls through to the load problem below
       }
     }
-    loadProblems.push(makeProblem('V2', 'TAXONOMY_UNREADABLE', error.message, { file: 'data/taxonomy.json' }));
+    loadProblems.push(makeProblem('V2', 'TAXONOMY_UNREADABLE', unreadableMessage('data/taxonomy.json', error), { file: 'data/taxonomy.json' }));
     return null;
   }
 }
@@ -1443,9 +1561,9 @@ function loadDatabaseForReport(paths, taxonomy, allowPending, loadProblems) {
   try {
     return loadDatabase(paths, taxonomy, { allowPending, verify: false });
   } catch (error) {
-    if (!(error instanceof EngineError) || error.code !== 'DB_INVALID') throw error;
-    const details = isObject(error.details) ? error.details : {};
-    loadProblems.push(makeProblem('V1', 'DB_UNREADABLE', error.message, { file: details.file, slice: details.slice, entryId: details.entryId }));
+    const details = error instanceof EngineError && isObject(error.details) ? error.details : {};
+    const message = unreadableMessage(typeof details.file === 'string' ? details.file : 'data/exercises/', error);
+    loadProblems.push(makeProblem('V1', 'DB_UNREADABLE', message, { file: details.file, slice: details.slice, entryId: details.entryId }));
     return null;
   }
 }
@@ -1458,12 +1576,23 @@ function readOptional(file, check, loadProblems, required) {
   try {
     return readJson(file);
   } catch (error) {
-    if (!(error instanceof EngineError)) throw error;
-    loadProblems.push(makeProblem(check, 'FILE_UNREADABLE', error.message, { file: relative(file) }));
+    loadProblems.push(makeProblem(check, 'FILE_UNREADABLE', unreadableMessage(relative(file), error), { file: relative(file) }));
     return null;
   }
 }
 
+/** An EngineError's own message; a system error names the file and its code; any other error its message. */
+function unreadableMessage(file, error) {
+  if (error instanceof EngineError) return error.message;
+  if (typeof error?.code === 'string') return `The file ${file} cannot be read (${error.code}).`;
+  return `${file} does not load: ${messageOf(error)}`;
+}
+
+/**
+ * Any error of reading or loading the rules file becomes V10's failure, never a throw (runDbValidate's contract;
+ * DESIGN.md 6a: a check that cannot run is a failure). An error that is not an EngineError (an unreadable file, or a
+ * loader whose engine and schema disagree) is reported as RULES_INVALID with its message.
+ */
 function loadRulesForReport(paths, root) {
   const file = path.join(root, ...RULES_FILE);
   if (!fs.existsSync(file)) return { rules: null, rulesRaw: null, rulesError: null };
@@ -1471,16 +1600,19 @@ function loadRulesForReport(paths, root) {
   try {
     rulesRaw = readJson(file);
   } catch (error) {
-    if (!(error instanceof EngineError)) throw error;
-    return { rules: null, rulesRaw: null, rulesError: error };
+    return { rules: null, rulesRaw: null, rulesError: asRulesError(error, 'data/rules.json cannot be read') };
   }
   if (RULES_MODULE.module === null) return { rules: rulesRaw, rulesRaw, rulesError: null };
   try {
     return { rules: RULES_MODULE.module.loadRules(paths), rulesRaw, rulesError: null };
   } catch (error) {
-    if (!(error instanceof EngineError)) throw error;
-    return { rules: rulesRaw, rulesRaw, rulesError: error };
+    return { rules: rulesRaw, rulesRaw, rulesError: asRulesError(error, `${RULES_MODULE.file} could not load data/rules.json`) };
   }
+}
+
+function asRulesError(error, context) {
+  if (error instanceof EngineError) return error;
+  return new EngineError('RULES_INVALID', `${context}: ${messageOf(error)}`, { file: 'data/rules.json' });
 }
 
 // ---------------------------------------------------------------------------------------------------------------

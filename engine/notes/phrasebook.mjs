@@ -2,7 +2,8 @@ import { createRequire } from 'node:module';
 
 /**
  * The phrase side of DESIGN.md section 10: the keys translations are stored under, the personal-text check of 10.7
- * (D-012), the list of phrases a plan needs (10.4) and the validation of a phrasebook the skill supplies.
+ * (D-012), the list of phrases a plan needs (10.4), the validation of a phrasebook the skill supplies and the stored
+ * phrases a later report withdraws (10.7 `dropped`).
  *
  * @typedef {import('../rules/load.mjs').Rules} Rules
  * @typedef {{schema?: string, lang?: string, phrases?: Record<string, string>,
@@ -31,6 +32,7 @@ const LETTER = /\p{L}/u;
 const LINE_BREAK = /[\r\n\p{Zl}\p{Zp}]/u;
 const LABEL_PREFIX = 'label.';
 const REGION_PREFIX = 'region.';
+const ENGLISH = 'en';
 const LABEL_END = ':';
 const REGION_ORDER = ['shoulder', 'elbow', 'wrist', 'neck', 'lower_back', 'hip', 'knee', 'ankle'];
 // DESIGN.md 6a: the database limits V8's worst-case proof rests on (setup 38, cue 28, caution text 36) and the
@@ -174,12 +176,21 @@ export function findPersonal(text, markers, as) {
  * each managed slot in plan order, its entry's `note.setup` and `note.cues`, the text of the slot's cautions and a
  * display name for each swap target and alternative, and last the label of each reported region (read only by the
  * personal-text check). Keys are unique; the first request of a key wins.
- * @param {object} draft the DraftPlan or Plan (`prescription.sessions`, `profile.injuries`)
+ * @param {{prescription: object, profile: object}} x the plan's prescription (`sessions`) and the profile the phrases
+ *   are checked against (the build's profile; at recalculation the candidate's), whose `injuries` give the
+ *   `region.<id>` requests (4.18, 8.1 change 132: a DraftPlan carries no profile, so its caller passes
+ *   `{prescription: draft.prescription, profile}`)
  * @param {object} db the Database (`entries` as a Map or an array)
- * @param {Phrasebook} base the English phrasebook (`data/notes/en.json`); without `phrases` the engine's own copy
+ * @param {Phrasebook | null} [base] the English phrasebook whose templates are listed; null or without `phrases`, the
+ *   engine's own `data/notes/en.json`
  * @returns {PhraseRequest[]}
+ * @throws {TypeError} when `x.profile` is missing or its `injuries` is not an array: never read as "no reported region",
+ *   which would leave the region labels the personal-text check needs unrequested (D-012)
  */
-export function phrasesNeeded(draft, db, base) {
+export function phrasesNeeded(x, db, base = null) {
+  if (!isObject(x) || !isObject(x.profile) || !Array.isArray(x.profile.injuries)) {
+    throw new TypeError('phrasesNeeded needs {prescription, profile} with the profile\'s injuries array: the region labels of the personal-text check (10.7) come from it.');
+  }
   const out = [];
   const seen = new Set();
   const add = (key, en, maxLength, concerns) => {
@@ -194,7 +205,7 @@ export function phrasesNeeded(draft, db, base) {
   }
   const lookup = entryLookup(db);
   const named = [];
-  for (const session of listOf(draft?.prescription?.sessions).filter(isObject)) {
+  for (const session of listOf(x.prescription?.sessions).filter(isObject)) {
     for (const slot of listOf(session.slots).filter(isObject)) {
       if (slot.managed !== true) continue;
       const entry = lookup(slot.entryId);
@@ -213,8 +224,7 @@ export function phrasesNeeded(draft, db, base) {
     const target = lookup(targetId);
     if (target !== null) add(phraseKey.name(target.id), hevyTitle(target), ENTRY_TEXT_LIMITS.name, loadedRegions(target));
   }
-  const regions = new Set(listOf(draft?.profile?.injuries).map((injury) => injury?.region).filter((r) => typeof r === 'string' && r !== ''));
-  for (const region of [...regions].sort(byRegionOrder)) {
+  for (const region of reportedRegions(x.profile)) {
     add(phraseKey.region(region), region.replaceAll('_', ' '), ENTRY_TEXT_LIMITS.region, [region]);
   }
   return out;
@@ -226,7 +236,10 @@ export function phrasesNeeded(draft, db, base) {
  * `notes.markupMarkers`, fits the request's `maxLength` (UTF-16 length of the NFC text); labels end in their only ":"
  * and stay unique (a translated label against the others as written, English where untranslated); and no phrase fails
  * the personal-text check of 10.7 against the current profile (`PHRASE_PERSONAL`), whose region labels include this
- * phrasebook's own `region.<id>` labels. Missing phrases are allowed: they fall back to English.
+ * phrasebook's own `region.<id>` labels; and a phrasebook whose language is not English and that translates any
+ * phrase carries the label of every reported region, the check's only view of the region's name in that language
+ * (`PHRASE_REGION_MISSING`, one per region with its key, 10.7, 8.1 change 131; a label without a letter names no
+ * region and is not carried). Other missing phrases are allowed: they fall back to English.
  * @param {Phrasebook} pb
  * @param {PhraseRequest[]} requests from `phrasesNeeded`
  * @param {{R: Rules, markers: Markers} | {R: Rules, profile: object, taxonomy: object, db?: object}} ctx the rules
@@ -235,17 +248,14 @@ export function phrasesNeeded(draft, db, base) {
  *   neither check can run without them, so the call is refused rather than skipping a check (4.18)
  * @returns {PhraseProblem[]} empty when the phrasebook passes; codes PHRASEBOOK_INVALID, PHRASE_UNKNOWN,
  *   PHRASE_INVALID, PHRASE_EMPTY, PHRASE_LINE_BREAK, PHRASE_PLACEHOLDER, PHRASE_FORBIDDEN_CHAR, PHRASE_MARKUP,
- *   PHRASE_TOO_LONG, PHRASE_LABEL and PHRASE_PERSONAL
+ *   PHRASE_TOO_LONG, PHRASE_LABEL, PHRASE_PERSONAL and PHRASE_REGION_MISSING
  * @throws {TypeError} without the Rules object or the current profile's markers (or its profile and taxonomy), or when
  *   `requests` is not an array
  */
 export function validatePhrasebook(pb, requests, ctx) {
   const R = rulesOf(ctx);
   if (!Array.isArray(requests)) throw new TypeError('validatePhrasebook needs the requests of phrasesNeeded.');
-  const requestedRegions = requests
-    .filter((request) => isObject(request) && typeof request.key === 'string' && request.key.startsWith(REGION_PREFIX))
-    .map((request) => request.key.slice(REGION_PREFIX.length));
-  const markers = contextMarkers(ctx, isObject(pb) ? pb : null, requestedRegions);
+  const markers = contextMarkers(ctx, isObject(pb) ? pb : null, regionRequests(requests));
   if (markers === null) {
     throw new TypeError('validatePhrasebook needs the current profile for the personal-text check of 10.7: pass {R, markers} (personalMarkers) or {R, profile, taxonomy} as its third argument.');
   }
@@ -315,7 +325,57 @@ export function validatePhrasebook(pb, requests, ctx) {
       labels.set(text, request.key);
     }
   }
+  for (const region of unlabelledRegions(pb, markers)) {
+    const key = phraseKey.region(region);
+    const state = phraseOf(pb, key, droppedKeys(pb)) === null ? 'is missing' : 'has no letter, so it names no region';
+    problem('PHRASE_REGION_MISSING', key, `${key} ${state}: a phrasebook in ${pb.lang} that translates any phrase must carry the label of every reported region, which the personal-text check reads (10.7); translate ${key} as the phrases command lists it.`);
+  }
   return problems;
+}
+
+/**
+ * The phrasebook the notes are rendered with after a later report (DESIGN.md 10.7, 4.18 `dropped`): `pb` with its
+ * in-memory `dropped` set extended by every stored phrase the current profile withdraws, so the notes that used one
+ * are rendered again in English and the phrase is listed as missing (10.4). A phrase other than a `region.<id>` label
+ * is dropped when it names a reported region (a region marker phrase of the current profile, this phrasebook's own
+ * labels included) that its request's `concerns` do not include, or when the phrasebook's language is not English, it
+ * lacks the label of a reported region (reported after it was supplied; a label without a letter is none) and its
+ * request's `concerns` do not include that region: the check cannot see that region's name in the user's language
+ * until the skill supplies the label (8.1 change 131). A key no request lists concerns no region. Free-text runs are not checked again (10.7).
+ * @param {Phrasebook | null} pb the plan's stored phrasebook
+ * @param {PhraseRequest[]} requests from `phrasesNeeded` for the current prescription and profile
+ * @param {{markers: Markers} | {profile: object, taxonomy: object, db?: object}} ctx the current profile, as its
+ *   `markers` (`personalMarkers`, built with this phrasebook) or as the profile and the taxonomy to build them from
+ * @returns {Phrasebook | null} `pb` itself when no further phrase is dropped (or it holds no phrases); else a copy whose
+ *   `dropped` maps each dropped key to the text it had (a key given before without its text keeps null)
+ * @throws {TypeError} when `requests` is not an array, or without the current profile's markers (or its profile and
+ *   taxonomy): the drop is never skipped (D-012)
+ */
+export function withDroppedPhrases(pb, requests, ctx) {
+  if (!Array.isArray(requests)) throw new TypeError('withDroppedPhrases needs the requests of phrasesNeeded.');
+  const markers = contextMarkers(ctx, isObject(pb) ? pb : null, regionRequests(requests));
+  if (markers === null) {
+    throw new TypeError('withDroppedPhrases needs the current profile for the drop of 10.7: pass {markers} (personalMarkers) or {profile, taxonomy} as its third argument.');
+  }
+  if (!isObject(pb) || !isObject(pb.phrases)) return pb;
+  const regionMarkers = { phrases: markers.phrases.filter((phrase) => typeof phrase.region === 'string'), freeTokens: new Set(), freeText: [] };
+  const unlabelled = unlabelledRegions(pb, markers);
+  const concernsOf = new Map(requests.filter((r) => isObject(r) && typeof r.key === 'string').map((r) => [r.key, listOf(r.concerns)]));
+  const dropped = {};
+  if (Array.isArray(pb.dropped)) for (const key of pb.dropped) if (typeof key === 'string') dropped[key] = null;
+  if (isObject(pb.dropped)) Object.assign(dropped, pb.dropped);
+  let added = false;
+  for (const key of Object.keys(pb.phrases).sort()) {
+    const text = pb.phrases[key];
+    if (key.startsWith(REGION_PREFIX) || typeof text !== 'string' || Object.hasOwn(dropped, key)) continue;
+    const concerns = concernsOf.get(key) ?? [];
+    const unseen = unlabelled.some((region) => !concerns.includes(region));
+    if (unseen || findPersonal(text, regionMarkers, { phraseKey: key, concerns }).length > 0) {
+      dropped[key] = text;
+      added = true;
+    }
+  }
+  return added ? { ...pb, dropped } : pb;
 }
 
 /**
@@ -447,6 +507,33 @@ function addRegionPhrases(addPhrase, region, phrasebook, dropped) {
   if (english.length > 0) addPhrase([...english.slice(0, -1), `${english.at(-1)}s`], region);
   const own = phraseOf(phrasebook, phraseKey.region(region), dropped);
   if (own !== null) addPhrase(tokenize(own), region);
+}
+
+function reportedRegions(profile) {
+  const regions = new Set(listOf(profile?.injuries).map((injury) => injury?.region).filter((r) => typeof r === 'string' && r !== ''));
+  return [...regions].sort(byRegionOrder);
+}
+
+function regionRequests(requests) {
+  return requests
+    .filter((request) => isObject(request) && typeof request.key === 'string' && request.key.startsWith(REGION_PREFIX))
+    .map((request) => request.key.slice(REGION_PREFIX.length));
+}
+
+// 10.7 region labels: a phrasebook whose language is not English and that holds any phrase other than a region label
+// must carry `region.<id>` for every reported region (the regions of the markers' region phrases), in region order. A
+// label without a letter ("...", "—") names no region in any language, so it gives the check no marker and counts as
+// not carried (S4-12-RR-03-a).
+function unlabelledRegions(pb, markers) {
+  if (!isObject(pb) || !isObject(pb.phrases) || isEnglish(pb.lang)) return [];
+  if (!Object.keys(pb.phrases).some((key) => !key.startsWith(REGION_PREFIX))) return [];
+  const dropped = droppedKeys(pb);
+  const reported = new Set(markers.phrases.map((phrase) => phrase?.region).filter((region) => typeof region === 'string' && region !== ''));
+  return [...reported].sort(byRegionOrder).filter((region) => !LETTER.test(phraseOf(pb, phraseKey.region(region), dropped) ?? ''));
+}
+
+function isEnglish(lang) {
+  return typeof lang === 'string' && lang.split('-')[0].toLowerCase() === ENGLISH;
 }
 
 function droppedKeys(phrasebook) {

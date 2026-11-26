@@ -17,6 +17,7 @@ import {
   RULES,
   TAXONOMY,
   draftOf,
+  entriesWith,
   entryOf,
   exercisesOf,
   findingsOf,
@@ -475,6 +476,12 @@ describe('carries (generator.md 2.7 carry row, 2.8, 6.6; DESIGN.md 8.3, C18)', (
       }, entry.id);
       if (out.plan.status === 'ok') assert.deepEqual(draft.draft.validation.blocking, [], `${entry.id}: an ok plan's draft passes`);
       assert.equal(draft.draft.findings.some((f) => f.code === 'REP_SCHEME'), false, entry.id);
+      const slot = draft.prescription.sessions[0].slots.find((y) => y.entryId === entry.id);
+      const track = draft.prescription.tracks[slot.trackId];
+      const amount = entry.hevy.type === 'short_distance_weight' ? track.rx.distanceM : track.rx.durationSec;
+      assert.deepEqual([track.method, Number.isInteger(amount) && amount > 0, track.rx.repRange], ['carry', true, null], entry.id);
+      const onSlot = draft.draft.findings.filter((f) => scopeOf(f).slot === slot.key && f.severity !== 'info').map((f) => f.code);
+      assert.deepEqual(onSlot, [], `${entry.id}: no finding above info on the carry's slot (the toy lists no swaps, so SWAP_NONE is its info)`);
     }
   });
 
@@ -490,5 +497,137 @@ describe('carries (generator.md 2.7 carry row, 2.8, 6.6; DESIGN.md 8.3, C18)', (
     assert.deepEqual(effortOf({}), [1, 2], 'rx.doubleCompound.rirOther');
     assert.deepEqual(effortOf({ returning: true }), [2, 3], 'conservative +1');
     assert.deepEqual(effortOf({ level: 'beginner' }), [2, 3], 'rx.doubleCompound.rirBeginner');
+  });
+});
+
+describe('a double track\'s base range when the entry\'s default barely overlaps the category\'s (generator.md 2.7; DESIGN.md 8.1 change 134)', () => {
+  // Toy copies of the lying leg curl (knee_flexion, an isolation pattern: rx.doubleIsolation 10-15) as bodyweight
+  // reps_only entries, like the Nordic curl and the glute-ham raise, each must-included; and a toy copy of the leg press
+  // (squat, rx.doubleCompound beginner 8-12, other 6-10). 2.7: the overlap of the two ranges, unless it holds fewer than
+  // two rep counts, when the entry's default is the base range as given; a reps_only track shows [lo, repsCap] (PRO 2.10).
+  const bodyweightCurl = (id, templateId, repRange, repsCap) =>
+    toyEntry('leg_curl_lying', { id, templateId, title: `Toy ${id}`, type: 'reps_only' }, (e) => {
+      e.coaching.defaults.hypertrophy.repRange = repRange;
+      e.repsCap = repsCap;
+      e.failure = { ...e.failure, lowRisk: false };
+      e.equipment = { class: 'bodyweight', requires: [['floor']], loadClass: null };
+    });
+  const nordic = bodyweightCurl('toy_nordic', 'F00000A1', [5, 8], 8);
+  const ghr = bodyweightCurl('toy_ghr', 'F00000A2', [6, 10], 12);
+  const twoCounts = bodyweightCurl('toy_curl_two', 'F00000A3', [8, 11], 15);
+  const press = toyEntry('leg_press', { id: 'toy_press_high', templateId: 'F00000A4', title: 'Toy Leg Press High' }, (e) => {
+    e.coaching.defaults.hypertrophy.repRange = [12, 15];
+  });
+  const run = (entry, level) => {
+    const out = generate({ level, goals: ['mass'], days: 3, planType: 'full_body', cap: 60, mustInclude: [entry.id] }, { db: makeDb([...FIXTURE_ENTRIES, entry]) });
+    const draft = draftOf(out);
+    const slots = draft.prescription.sessions.flatMap((s) => s.slots.map((slot) => ({ ...slot, session: s.key })));
+    const slot = slots.find((y) => y.entryId === entry.id);
+    const note = draft.draft.notes[slot.session][slot.key].lines;
+    const blocks = draft.draft.validation.blocking.filter((b) => b.includes(slot.trackId) || b.includes(`:${slot.session}:${slot.key}`));
+    return { x: find(out.plan, entry.id), track: draft.prescription.tracks[slot.trackId], note, blocks, findings: draft.draft.findings };
+  };
+
+  for (const level of ['beginner', 'intermediate']) {
+    test(`${level}: a default of 5-8 lies below the isolation 10-15, so the base range is 5-8, and with repsCap 8 the Nordic-like curl reads "2 x 5-8" and asks for a harder variation at 8`, () => {
+      const { x, track, note, blocks, findings } = run(nordic, level);
+      assert.equal(x.scheme, 'double');
+      assert.deepEqual(rangeOf(x.repRange), [5, 8]);
+      assert.deepEqual([track.base.repRange, track.rx.repRange], [[5, 8], [5, 8]]);
+      assert.match(note.DO, /^DO: \d+ x 5-8, /);
+      assert.equal(note.PROGRESS, 'PROGRESS: all sets at 8 -> ask for a harder variation.');
+      assert.deepEqual(blocks, [], 'no REP_SCHEME or PROGRESSION_INVARIANT block on the track');
+      assert.equal(findings.some((f) => f.code === 'REP_SCHEME'), false);
+    });
+  }
+
+  test('a default of 6-10 meets the isolation 10-15 only at 10, so the base is 6-10; with repsCap 12 the track shows 6-12 (the glute-ham raise)', () => {
+    const { x, track, note, blocks } = run(ghr, 'intermediate');
+    assert.deepEqual(rangeOf(x.repRange), [6, 10]);
+    assert.deepEqual([track.base.repRange, track.rx.repRange], [[6, 10], [6, 12]]);
+    assert.equal(note.PROGRESS, 'PROGRESS: all sets at 12 -> ask for a harder variation.');
+    assert.deepEqual(blocks, []);
+  });
+
+  test('an overlap of two rep counts is kept: a default of 8-11 against 10-15 gives 10-11', () => {
+    assert.deepEqual(rangeOf(run(twoCounts, 'intermediate').x.repRange), [10, 11]);
+  });
+
+  test('a loaded double track: a compound default of 12-15 is disjoint from the intermediate 6-10 and meets the beginner 8-12 at 12, so both take 12-15; without a load the track shows it', () => {
+    for (const level of ['intermediate', 'beginner']) {
+      const { x, track, blocks } = run(press, level);
+      assert.deepEqual(rangeOf(x.repRange), [12, 15], level);
+      assert.deepEqual([track.base.repRange, track.rx.repRange], [[12, 15], [12, 15]], level);
+      assert.deepEqual(blocks, [], level);
+    }
+  });
+
+  test('top sets and back-off sets keep the overlap, and an empty overlap keeps the category\'s range: a strength default of 6-8 leaves the top set 3-5 and narrows the back-off 5-6 to 6-6', () => {
+    const db = makeDb(entriesWith((entries, byId) => {
+      byId('squat_bb').coaching.defaults.strength.repRange = [6, 8];
+    }));
+    const { plan } = generate({ level: 'intermediate', goals: ['mass', 'strength'], days: 3, planType: 'full_body', cap: 60 }, { db });
+    const squats = exercisesOf(plan).filter((x) => x.entryId === 'squat_bb' && x.scheme === 'top_backoff');
+    assert.ok(squats.length > 0);
+    for (const x of squats) assert.deepEqual([rangeOf(x.repRange), rangeOf(x.backoff.repRange)], [[3, 5], [6, 6]], `${x.session} ${x.key}`);
+  });
+});
+
+describe('a carry chosen by the generator or must-included, assembled into a draft (generator.md 2.7 carry row, 2.5; DESIGN.md 10.1, C2, C18, 8.1 change 133; Stage 4d NEW-4)', () => {
+  // A toy walking lunge like the database's: a copy of the dumbbell Bulgarian split squat (single_leg, quads and
+  // glutes, knee 2 with its knee caution, hip 1) prescribed by distance (short_distance_weight, cap 30 m: 15 m per set),
+  // needing only dumbbells, in the fixture's commercial gym. Loved, it takes A's knee anchor on the selection key
+  // (loved ranks before tier); must-included, the same anchor holds it.
+  const lunge = toyEntry('bss_db', { id: 'toy_walking_lunge', templateId: 'F00000B1', title: 'Toy Walking Lunge', type: 'short_distance_weight' }, (e) => {
+    Object.assign(e, { tags: ['lunge'], distanceCapM: 30, durationCapSec: null, unilateral: false });
+    e.equipment = { class: 'dumbbell', requires: [['dumbbells']], loadClass: null };
+  });
+  const db = makeDb([...FIXTURE_ENTRIES, lunge]);
+  const base = { level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 60 };
+  const MILD_KNEE = [{ region: 'knee', severity: 'mild', tags: [] }];
+  const assembled = (o) => {
+    const out = generate({ ...base, ...o }, { db });
+    let draft;
+    assert.doesNotThrow(() => {
+      draft = draftOf(out);
+    }, JSON.stringify(o));
+    const slots = draft.prescription.sessions.flatMap((s) => s.slots.map((y) => ({ ...y, session: s.key }))).filter((y) => y.entryId === lunge.id);
+    const scoped = (slot) => draft.draft.findings.filter((f) => scopeOf(f).slot === slot.key && (scopeOf(f).session ?? slot.session) === slot.session);
+    return { out, draft, slots, scoped };
+  };
+
+  for (const [label, o] of [['loved', { loved: [lunge.id] }], ['must-included', { mustInclude: [lunge.id] }]]) {
+    test(`${label}: the lunge takes A's knee anchor, assembles without a throw into a carry track by distance with no reps, and no finding is scoped to its slot`, () => {
+      const { out, draft, slots, scoped } = assembled(o);
+      assert.deepEqual(slots.map((y) => [y.session, y.origin.slotType, y.origin.anchor]), [['A', 'anchor', 'knee']]);
+      const x = find(out.plan, lunge.id);
+      assert.equal(x.scheme, 'carry');
+      assert.deepEqual(rangeOf(x.distanceM), [15, 15], 'half the 30 m cap on the 5 m step');
+      const track = draft.prescription.tracks[slots[0].trackId];
+      assert.deepEqual([track.method, track.rx.distanceM, track.rx.repRange], ['carry', 15, null]);
+      assert.deepEqual(scoped(slots[0]).map((f) => f.code), [], 'no C18 REP_SCHEME, no C2 finding on the carry');
+      assert.equal(draft.draft.validation.blocking.some((b) => b.includes(slots[0].trackId) || b.includes(`:${slots[0].session}:${slots[0].key}`)), false);
+    });
+  }
+
+  test('at a mild knee report the must-included lunge (knee 2) carries the injury reserve as extraRir and states it on DO with the reserve phrase, with its knee caution and no finding (8.1 change 133)', () => {
+    const { draft, slots, scoped } = assembled({ mustInclude: [lunge.id], injuries: MILD_KNEE });
+    assert.equal(slots.length, 1);
+    const slot = slots[0];
+    assert.equal(slot.extraRir, RULES.get('effort.injuryExtraRir').add);
+    assert.deepEqual(slot.cautionIds, ['short_range_pain_free']);
+    const lines = draft.draft.notes[slot.session][slot.key].lines;
+    assert.match(lines.DO, /^DO: \d+ x 15 m\. Rest [^.]+\. (Keep every set short of your limit\.|Stay short of your limit\.)/, 'the reserve phrase, before any other extra');
+    assert.ok(lines.HOW.startsWith('HOW: Shorter range, pain-free depth.'), lines.HOW);
+    const track = draft.prescription.tracks[slot.trackId];
+    assert.deepEqual([track.rx.effort.rirMin, track.rx.effort.rirMax], [2, 3], 'the compound row 1-2 plus the reserve');
+    assert.deepEqual(scoped(slot).map((f) => f.code), [], 'no INJURY_RESERVE_MISSING, INJURY_CAUTION_MISSING or REP_SCHEME');
+  });
+
+  test('without a reported region the same lunge carries no reserve and its DO line no reserve phrase', () => {
+    const { draft, slots } = assembled({ mustInclude: [lunge.id] });
+    assert.equal(slots[0].extraRir, 0);
+    const lines = draft.draft.notes[slots[0].session][slots[0].key].lines;
+    assert.ok(!/short of your limit/.test(lines.DO), lines.DO);
   });
 });

@@ -1,6 +1,7 @@
-// Tests for db-validate check V4, the swap rules of DESIGN.md 6a (targets, joint-friendlier, home-minimal, easier,
-// harder, same stimulus with other equipment, pending targets under --checks). REQUIREMENTS R-05-040 to R-05-042,
-// R-05-058, R-05-082. Expected results come from the design documents, never from the implementation.
+// Tests for db-validate check V4, the swap rules of DESIGN.md 6a "Swap reasons" (targets, joint-friendlier with the
+// floor exemption, control drills, home-minimal, easier, harder, same stimulus with other equipment, pending targets
+// under --checks; 8.1 changes 121, 123, 124, 126). REQUIREMENTS R-05-040 to R-05-042, R-05-058, R-05-082, 16.4 #29.
+// Expected results come from the design documents, never from the implementation.
 
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -337,26 +338,54 @@ describe('V4: swap targets', () => {
   });
 });
 
-describe('V4: the joint-friendlier swap (R-05-058)', () => {
-  test('an entry without a joint_friendlier swap fails', async () => {
-    await expectV4('crunch', (e) => { e('crunch').swaps = [swap('dead_bug', 'easier')]; });
+/** An error of `check` with the stable `code` names `id` (DESIGN.md 6a V4 names its codes). */
+function expectCode(result, check, code, id) {
+  assert.equal(result.loadError, undefined, `loadDatabase threw: ${result.loadError ? errorText(result.loadError) : ''}`);
+  const hits = findProblems(result.report.errors, check, id).filter((p) => p.code === code);
+  assert.ok(hits.length > 0, `expected ${check} ${code} naming ${id}; errors: ${show(result.report.errors)}`);
+}
+/** No error of `check` with `code` names `id`. */
+function expectNoCode(result, check, code, id) {
+  assert.equal(result.loadError, undefined, `loadDatabase threw: ${result.loadError ? errorText(result.loadError) : ''}`);
+  const hits = findProblems(result.report.errors, check, id).filter((p) => p.code === code);
+  assert.deepEqual(hits, [], `no ${check} ${code} naming ${id}`);
+}
+
+describe('V4: the joint-friendlier swap (R-05-058; DESIGN.md 6a "Swap reasons", 8.1 change 121)', () => {
+  test('an entry that is not a floor entry and has no joint_friendlier swap fails (NO_JOINT_FRIENDLIER)', async () => {
+    // incline_press_dumbbell and push_up share chest with the bench, load no region more and have a lower total.
+    const result = await runV4((e) => { e('bench_press_barbell').swaps = [swap('push_up', 'home_minimal')]; });
+    expectCode(result, 'V4', 'NO_JOINT_FRIENDLIER', 'bench_press_barbell');
   });
 
-  test('a joint_friendlier target with a region above the entry\'s fails', async () => {
-    await expectV4('bench_press_barbell', (e) => { e('bench_press_barbell').swaps = [swap('squat_barbell', 'joint_friendlier')]; });
+  test('a joint_friendlier target with a region above the entry\'s fails (SWAP_JOINT_FRIENDLIER)', async () => {
+    const result = await runV4((e) => { e('bench_press_barbell').swaps = [swap('squat_barbell', 'joint_friendlier')]; });
+    expectCode(result, 'V4', 'SWAP_JOINT_FRIENDLIER', 'bench_press_barbell');
+    expectCode(result, 'V4', 'NO_JOINT_FRIENDLIER', 'bench_press_barbell');
   });
 
   test('when the entry has a region at 2 or more, a target with the same joints is not friendlier', async () => {
-    await expectV4('bench_press_barbell', (e) => {
+    const result = await runV4((e) => {
       e('chest_press_machine').joints = { ...e('bench_press_barbell').joints };
       e('bench_press_barbell').swaps = [swap('chest_press_machine', 'joint_friendlier', 'easier')];
     });
+    expectCode(result, 'V4', 'SWAP_JOINT_FRIENDLIER', 'bench_press_barbell');
   });
 
-  test('a target with no region above and a lower total passes', async () => {
+  test('a target of a shared primary muscle with no region above and a lower total passes', async () => {
     await expectV4Clean((e) => {
-      e('bench_press_barbell').swaps = [swap('lateral_raise_dumbbell', 'joint_friendlier')];
+      e('bench_press_barbell').swaps = [swap('incline_press_dumbbell', 'joint_friendlier')];
     });
+  });
+
+  test('a target that trains another muscle is never joint_friendlier, however low its stress (a pain swap keeps the muscle trained)', async () => {
+    const lateral = entryOf(BASE, 'lateral_raise_dumbbell');
+    assert.ok(!lateral.muscles.primary.includes('chest'), 'test setup: the lateral raise trains no chest');
+    const result = await runV4((e) => {
+      e('bench_press_barbell').swaps = [swap('incline_press_dumbbell', 'joint_friendlier'), swap('lateral_raise_dumbbell', 'joint_friendlier')];
+    });
+    expectCode(result, 'V4', 'SWAP_JOINT_FRIENDLIER', 'lateral_raise_dumbbell');
+    expectNoCode(result, 'V4', 'NO_JOINT_FRIENDLIER', 'bench_press_barbell');
   });
 
   test('when the entry\'s highest region is at most 1, a target with no region above passes at an equal total', async () => {
@@ -366,14 +395,122 @@ describe('V4: the joint-friendlier swap (R-05-058)', () => {
     await expectV4Clean(() => {});
   });
 
-  test('when the entry\'s highest region is at most 1, a target with a region above fails', async () => {
-    await expectV4('crunch', (e) => { e('crunch').swaps = [swap('glute_bridge', 'joint_friendlier')]; });
+  test('when the entry\'s highest region is at most 1, a target of the same muscle with a region above fails', async () => {
+    const result = await runV4((e) => { e('dead_bug').joints.hip = 1; });
+    expectCode(result, 'V4', 'SWAP_JOINT_FRIENDLIER', 'crunch');
   });
 
-  test('one valid joint_friendlier swap is enough', async () => {
+  test('one valid joint_friendlier swap is enough: the other swaps need no joint_friendlier reason', async () => {
     await expectV4Clean((e) => {
+      e('bench_press_barbell').swaps = [swap('push_up', 'home_minimal'), swap('chest_press_machine', 'joint_friendlier', 'easier')];
+    });
+  });
+
+  test('every joint_friendlier tag is checked, also beside a valid one', async () => {
+    const result = await runV4((e) => {
       e('bench_press_barbell').swaps = [swap('squat_barbell', 'joint_friendlier'), swap('chest_press_machine', 'joint_friendlier', 'easier')];
     });
+    expectCode(result, 'V4', 'SWAP_JOINT_FRIENDLIER', 'squat_barbell');
+    expectNoCode(result, 'V4', 'NO_JOINT_FRIENDLIER', 'bench_press_barbell');
+  });
+});
+
+describe('V4: a floor entry needs no joint_friendlier swap (DESIGN.md 6a, 16.4 #29; 8.1 change 121)', () => {
+  test('an entry no other entry of its muscle undercuts passes without one (the toy crunch: the dead bug ties it)', async () => {
+    const result = await runV4((e) => { e('crunch').swaps = [swap('dead_bug', 'easier')]; });
+    expectNoError(result, ['V4'], 'crunch');
+  });
+
+  test('a tie is no undercut: equal joints and an equal total leave the entry a floor entry', async () => {
+    const result = await runV4((e) => {
+      e('lateral_raise_dumbbell').swaps = [swap('lateral_raise_band', 'same_stimulus_other_equipment', 'home_minimal')];
+    });
+    expectNoError(result, ['V4'], 'lateral_raise_dumbbell');
+  });
+
+  test('an entry of another muscle never undercuts (the floor is decided per shared primary muscle)', async () => {
+    // Nothing that trains lats is lower than the band pulldown (11000000); cable_row_v (upper back only) is not counted.
+    const result = await runV4((e) => {
+      e('cable_row_v').joints = { ...e('cable_row_v').joints, shoulder: 0 };
+      e('lat_pulldown_band').swaps = [swap('lat_pulldown_cable', 'same_stimulus_other_equipment')];
+      e('dumbbell_row').joints = { ...e('dumbbell_row').joints, elbow: 1, wrist: 1 };
+    });
+    expectNoError(result, ['V4'], 'lat_pulldown_band');
+  });
+
+  test('one undercutting entry of a shared muscle makes it fail', async () => {
+    const result = await runV4((e) => {
+      e('lat_pulldown_band').swaps = [swap('lat_pulldown_cable', 'same_stimulus_other_equipment')];
+      e('dumbbell_row').joints = { ...e('dumbbell_row').joints, shoulder: 0 };
+    });
+    expectCode(result, 'V4', 'NO_JOINT_FRIENDLIER', 'lat_pulldown_band');
+  });
+
+  test('a retired entry never undercuts: the floor is decided on the active entries', async () => {
+    const strip = (e) => { e('lat_pulldown_cable').swaps = [swap('cable_row_v', 'easier')]; };
+    expectCode(await runV4(strip), 'V4', 'NO_JOINT_FRIENDLIER', 'lat_pulldown_cable');
+    const result = await runV4((e) => {
+      strip(e);
+      e('lat_pulldown_band').status = 'retired';
+      e('dumbbell_row').status = 'retired';
+    });
+    expectNoCode(result, 'V4', 'NO_JOINT_FRIENDLIER', 'lat_pulldown_cable');
+  });
+
+  test('under checks, a floor entry among the loaded entries is pending while a listed slice is pending (JOINT_FRIENDLIER_PENDING)', async () => {
+    const result = await runV4((e) => { e('crunch').swaps = [swap('dead_bug', 'easier')]; }, { omit: ['arms'] });
+    assert.equal(result.loadError, undefined);
+    assert.deepEqual(findProblems(result.report.errors, 'V4', 'crunch'), [], show(result.report.errors));
+    const pending = findProblems(result.report.pending, 'V4', 'crunch').filter((p) => p.code === 'JOINT_FRIENDLIER_PENDING');
+    assert.ok(pending.length > 0, `crunch is pending: ${show(result.report.pending)}`);
+  });
+
+  test('under checks, an entry that the loaded entries already undercut fails, pending slices or not', async () => {
+    const result = await runV4((e) => { e('bench_press_barbell').swaps = [swap('push_up', 'home_minimal')]; }, { omit: ['arms'] });
+    expectCode(result, 'V4', 'NO_JOINT_FRIENDLIER', 'bench_press_barbell');
+  });
+});
+
+describe('V4: control drills (hardSets false; DESIGN.md 6a, 8.1 change 126)', () => {
+  test('a swap from a hard-set entry to a drill fails whatever its reasons (SWAP_HARD_SETS)', async () => {
+    for (const reasons of [['joint_friendlier'], ['easier'], ['home_minimal'], ['harder']]) {
+      const result = await runV4((e) => {
+        e('dead_bug').hardSets = false;
+        e('crunch').swaps = [swap('dead_bug', ...reasons)];
+      });
+      expectCode(result, 'V4', 'SWAP_HARD_SETS', 'crunch');
+    }
+  });
+
+  test('a drill is never a joint_friendlier target of a hard-set entry: it shares no primary muscle with it', async () => {
+    const result = await runV4((e) => { e('dead_bug').hardSets = false; });
+    expectCode(result, 'V4', 'SWAP_JOINT_FRIENDLIER', 'crunch');
+  });
+
+  test('a swap out of a drill to a hard-set entry of its muscle is allowed', async () => {
+    const result = await runV4((e) => {
+      e('dead_bug').hardSets = false;
+      e('crunch').swaps = [swap('glute_bridge', 'home_minimal')];
+    });
+    expectNoError(result, ['V4'], 'dead_bug');
+  });
+
+  test('a drill never keeps a hard-set entry from being a floor entry', async () => {
+    const setup = (drill) => (e) => {
+      e('crunch').joints = { ...e('crunch').joints, hip: 1 };
+      e('crunch').swaps = [swap('glute_bridge', 'home_minimal')];
+      e('dead_bug').hardSets = drill ? false : true;
+    };
+    expectCode(await runV4(setup(false)), 'V4', 'NO_JOINT_FRIENDLIER', 'crunch');
+    expectNoCode(await runV4(setup(true)), 'V4', 'NO_JOINT_FRIENDLIER', 'crunch');
+  });
+
+  test('two drills of one muscle share it: a drill may swap to another drill', async () => {
+    const result = await runV4((e) => {
+      e('dead_bug').hardSets = false;
+      e('crunch').hardSets = false;
+    });
+    expectNoError(result, ['V4']);
   });
 });
 
@@ -402,6 +539,21 @@ describe('V4: reason-specific rules', () => {
     await expectV4Clean((e) => { e('crunch').swaps = [swap('dead_bug', 'joint_friendlier', 'easier')]; });
   });
 
+  test('easier: a target with a region above the entry\'s fails, however easy to learn (8.1 change 123)', async () => {
+    const band = entryOf(BASE, 'lat_pulldown_band');
+    const cable = entryOf(BASE, 'lat_pulldown_cable');
+    assert.ok(cable.joints.shoulder > band.joints.shoulder, 'test setup: the cable pulldown loads the shoulder more');
+    assert.equal(cable.skill, 'low');
+    assert.equal(cable.stability, 'high');
+    const result = await runV4((e) => {
+      e('lat_pulldown_band').swaps = [swap('dumbbell_row', 'joint_friendlier'), swap('lat_pulldown_cable', 'same_stimulus_other_equipment', 'easier')];
+    });
+    expectCode(result, 'V4', 'SWAP_EASIER', 'lat_pulldown_band');
+    expectNoError(await runV4((e) => {
+      e('lat_pulldown_band').swaps = [swap('dumbbell_row', 'joint_friendlier', 'easier'), swap('lat_pulldown_cable', 'same_stimulus_other_equipment')];
+    }), ['V4'], 'lat_pulldown_band');
+  });
+
   test('harder: a target with a lower skill fails', async () => {
     await expectV4('squat_barbell', (e) => { e('squat_barbell').swaps.push(swap('back_extension_45', 'harder')); });
   });
@@ -422,5 +574,36 @@ describe('V4: reason-specific rules', () => {
 
   test('same_stimulus_other_equipment: a target sharing no primary muscle fails', async () => {
     await expectV4('lateral_raise_band', (e) => { e('lateral_raise_band').swaps.push(swap('bicep_curl_dumbbell', 'same_stimulus_other_equipment')); });
+  });
+
+  /** The incline press as a machine on its own station, beside the chest-press machine (8.1 change 124). */
+  const twoMachines = (cheststation) => (e) => {
+    const incline = e('incline_press_dumbbell');
+    incline.equipment = { class: 'machine', requires: [['incline_press_machine']], loadClass: null };
+    incline.station = 'incline_press_machine';
+    e('chest_press_machine').station = cheststation;
+  };
+
+  test('same_stimulus_other_equipment: another machine of the same class passes when both stations are set and differ', async () => {
+    const result = await runV4(twoMachines('chest_press_machine'));
+    expectNoError(result, ['V4'], 'incline_press_dumbbell');
+  });
+
+  test('same_stimulus_other_equipment: within one class, a target without a station fails', async () => {
+    const result = await runV4(twoMachines(null));
+    expectCode(result, 'V4', 'SWAP_SAME_STIMULUS', 'incline_press_dumbbell');
+  });
+
+  test('same_stimulus_other_equipment: within one class, the same station fails', async () => {
+    const result = await runV4(twoMachines('incline_press_machine'));
+    expectCode(result, 'V4', 'SWAP_SAME_STIMULUS', 'incline_press_dumbbell');
+  });
+
+  test('same_stimulus_other_equipment: a drill target fails, since it shares no primary muscle with a hard-set entry', async () => {
+    const result = await runV4((e) => {
+      e('dead_bug').hardSets = false;
+      e('crunch').swaps = [swap('dead_bug', 'same_stimulus_other_equipment')];
+    });
+    expectCode(result, 'V4', 'SWAP_SAME_STIMULUS', 'crunch');
   });
 });

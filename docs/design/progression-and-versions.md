@@ -402,9 +402,9 @@ progression. The top set is the heaviest working set (ties: the first by index).
 | `STALL` (`NO_PROGRESS`, `REPEATED_REDUCTIONS`, `LINEAR_EXHAUSTED`) | `CHANGE_REP_RANGE`, `SWAP_VARIATION`, `SET_COUNT` +1 or −1, `EASY_WEEK` (track or plan scope), `SWITCH_TO_DOUBLE` (linear only) |
 | `COARSE_STEP` | `SWAP_VARIATION` (a finer load step), `SET_COUNT` +1, `TAKE_THE_JUMP` (load up, target `lo`; the below-range rule then protects) |
 | `PROGRESS_BEYOND` | `SWAP_VARIATION` (harder, or the unassisted template), `SET_COUNT` +1 |
-| `AT_MINIMUM_LOAD` | `SWAP_VARIATION` (easier), `CHANGE_REP_RANGE` (lower) |
+| `AT_MINIMUM_LOAD` | `SWAP_VARIATION` (easier: the first `easier` swap that passes the pool, which V4 keeps from raising any joint's stress and, for an exercise whose sets are hard sets, from being a control drill, `DESIGN.md` 6a), `CHANGE_REP_RANGE` (lower) |
 | `SKIP` | first the question "why?", then `SWAP` (database swaps; an unplanned exercise of the same movement pattern performed in the same workouts ranks first), `MOVE` (the generator finds room in another session within the time cap), `DROP` (only if volume and balance still pass the validator; otherwise `DROP_AND_REDISTRIBUTE`). An accepted `MOVE` or `DROP` sets the affected sessions' `agreedCount` to their new counts in the same changelog item, so the validator's exact-count check (C6) holds by the user's choice (R-09-065, R-11-055) |
-| `PAIN` | `SWAP` (the database's joint-friendlier option that passes the pool under the current profile), `KEEP_REDUCED`, `DROP`. Recommended: `SWAP` when the check-in reports sharp, increasing or lingering pain (§10's pain rule; the skill also names the red flags), otherwise `KEEP_REDUCED`. `KEEP_REDUCED` is withheld (listed with `validatorOk: false`, `blockedBy: C2`) when the entry fails the injury pool under the profile updated in this run (2.22) |
+| `PAIN` | `SWAP` (the first candidate that passes the pool under the current profile and is no harsher than the exercise, `DESIGN.md` 6a "Swap reasons": a shared primary muscle and no region above: the entry's `joint_friendlier` swaps first, then its other swaps, the slot's `alternatives` and the generator's pick for the slot, each only when no harsher; with none, which is common for a floor entry, already its muscles' lowest-stress option, `SWAP` is listed blocked with `NO_ELIGIBLE_SWAP` and the user keeps it reduced or drops it; a slot outside the database has no joint profile to compare, so its `SWAP` is always blocked, `NO_ELIGIBLE_SWAP` with cause `not_in_database`), `KEEP_REDUCED`, `DROP`. Recommended: the first option that passes (`validatorOk`), in the order `SWAP`, `DROP`, `KEEP_REDUCED` when the check-in reports sharp, increasing or lingering pain (`quality`), or pain that got `worse` (`status`), on the track's regions (§10's pain rule: stop and swap, and with no swap, stop; the skill also names the red flags), otherwise `KEEP_REDUCED`, `SWAP`, `DROP`; a blocked option is never recommended while another passes, and with none passing the first of the order is. `KEEP_REDUCED` is withheld (listed with `validatorOk: false`, `blockedBy: C2`) when the entry fails the injury pool under the profile updated in this run (2.22) |
 
 **Stall ranking.** The first matching rule gives the recommended option. An option kind accepted for this track in its
 previous stall is not recommended again, though it stays listed.
@@ -842,7 +842,10 @@ the progressed loads and no decision can undo it:
    the best pool entry for the slot by the generator's selection key. With no candidate the slot is dropped (`DROP`, or
    `DROP_AND_REDISTRIBUTE` when the validator needs the volume elsewhere), and the session's `agreedCount` follows; a
    drop that would leave a session without a managed exercise goes to step 5 instead (C6). The new track takes its
-   starting load from the strength module (T1 or T2); the changelog item is `SWAP` with reason `PROFILE_CHANGE`, or
+   starting load from the strength module (T1 or T2) and its prescription from the generator's rule for the slot (its
+   2.7: the method, the range by its rule for a `double` track, whose entry's own default is the base range when it
+   overlaps the category's range in fewer than two rep counts, the effort, the rest), with the replaced track's
+   working sets, as step 6's requested swap does; the changelog item is `SWAP` with reason `PROFILE_CHANGE`, or
    `INPUT_CHANGE` when a changed database, rules file or catalog caused it. The user may pick another listed option;
    "decline" and "defer" are not offered, because keeping the exercise would fail C1, C2, C3 or C4 (the preview says
    why in general words).
@@ -961,8 +964,13 @@ the progressed loads and no decision can undo it:
    free-account cap and offers local-only mode (`DESIGN.md` 11.8). Accepted options set each session's `agreedCount`.
 6. **Swap requests** (`{kind: "SWAP", slot, reason: "pain" | "equipment" | "dislike" | "other", entryId?}`; R-09-042):
    with an `entryId` (the skill used `shortlist`) that entry is used when it passes the pool; otherwise the first
-   candidate of step 3's order (joint-friendlier first for `pain`). The new track's starting load comes from the
-   strength module; the item is `SWAP` with reason `USER_REQUEST` and the user's reason as a parameter, so the diff
+   candidate of step 3's order (joint-friendlier first for `pain`, and for `pain` only a candidate that is no harsher
+   than the exercise, as `PAIN`'s `SWAP` takes, 2.12; `DESIGN.md` 8.1 change 122). For `pain` the requested entry, too,
+   must be no harsher: one that is harsher changes nothing and gives `NO_ELIGIBLE_SWAP` with cause `harsher` (the
+   user picked that exercise, so no other is put in its place; `shortlist --reason pain` lists only no-harsher
+   candidates, so this follows only a pick from outside the list), and a slot outside the database, whose stress is
+   unknown, has no pain swap (`NO_ELIGIBLE_SWAP`, cause `not_in_database`). The new track's starting load comes from the
+   strength module and its prescription from step 3's rule; the item is `SWAP` with reason `USER_REQUEST` and the user's reason as a parameter, so the diff
    shows it. With no eligible candidate nothing changes and the preview carries `NO_ELIGIBLE_SWAP` with the cause, which
    the skill explains.
 7. **Other requests:** `END_EASY_WEEK`, `REENTRY`, `APPLY_RULES` (a run that applies changed inputs now, though nothing
@@ -996,8 +1004,10 @@ distance or duration fell short on any set. Decision over the run's usable expos
 - two consecutive fails: `LOAD_DOWN` as 2.7 (at least 10 % and one step), distance or duration unchanged;
 - otherwise `HOLD`. Stall, skip, typo and overlay rules apply as for double progression (an overlay scales the load).
 
-The DO line states sets and distance or duration ("DO: 3 x 40 m. Rest 1 min 30 s."); the PROGRESS line states the
-next step ("PROGRESS: all sets done -> add 5 m; at 60 m -> add 2.5 kg, back to 40 m."). `distance_duration` (running,
+The DO line states sets and distance or duration ("DO: 3 x 40 m. Rest 1 min 30 s."), and, when the slot carries the
+injury reserve (a reported region at stress 2 or more, `extraRir`), the reserve phrase that stands in for the RIR a
+carry does not prescribe ("DO: 3 x 15 m. Rest 1 min. Keep every set short of your limit.", `DESIGN.md` 10.1 and 8.1
+change 133); the PROGRESS line states the next step ("PROGRESS: all sets done -> add 5 m; at 60 m -> add 2.5 kg, back to 40 m."). `distance_duration` (running,
 rowing) stays unplanned (D-015).
 
 ## 3. Parameters
@@ -1639,7 +1649,11 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
   passing candidate with the recommended option and list "keep" only when the current plan passes, never
   `KEEP_AS_IS`, and lost equipment alone gives safety swaps with no `UNDO_CHANGE`; `KEEP_REDUCED`
   withheld when the entry fails the pool; a swap request with a pain reason picks a joint-friendlier swap, records
-  `USER_REQUEST` and the reason, and with no eligible swap changes nothing (`NO_ELIGIBLE_SWAP`); a pain swap request
+  `USER_REQUEST` and the reason, and with no eligible swap changes nothing (`NO_ELIGIBLE_SWAP`); a pain request whose
+  `entryId` is harsher than the exercise changes nothing (`NO_ELIGIBLE_SWAP`, cause `harsher`), and one on a transient
+  slot gives cause `not_in_database`; a `PAIN` proposal on an exercise with no no-harsher candidate (a bodyweight calf raise whose calf swaps all load the ankle more) lists `SWAP` blocked and recommends `DROP`
+  for sharp pain and `KEEP_REDUCED` for mild, steady pain, and never a `SWAP` target harsher than the exercise
+  (`DESIGN.md` 8.1 change 122); a pain swap request
   that turns a session's incline press into Chest Press (Machine), which the bench's SWAP line names, gives a candidate
   that passes C14 with the bench's SWAP line unchanged and counted in `notesOutdated` (edge case 71); an accepted `MOVE` or
   `DROP` updates `agreedCount`; "nothing new" followed by a pain report runs on the same run id. The re-fit (step 4):

@@ -2775,7 +2775,7 @@
           }
         },
         "startingLoad.jumpCap": {
-          "description": "Unit: ratio. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "description": "Unit: ratio. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: the start's cap above the heaviest recent load [STR 2.10], and the score a set must also pass before the typo guard's added-load test sets it aside on a bodyweight_weighted entry [STR 2.6 E2].",
           "$ref": "#/$defs/recordE",
           "properties": {
             "value": {

@@ -200,15 +200,20 @@ Add a tag only by adding it to `applies_to_vocabulary` and to this table in the 
 - 1.1.0 (2026-11-24): added the addendum units `bodyweight-fractions` and `lift-ratios` under the 1.0.0 merge rules:
   48 new sources (16 and 32) with 65 claims (62 verified, 1 unverified, 2 refuted). No source matched an existing
   entry, the verifiers made no corrections, and no existing source or claim changed.
+- 1.2.0 (2026-11-26): added one claim to an existing source: `SRC-saeterbakken-2013-shoulder#2`, the EMG results
+  of seated versus standing and barbell versus dumbbell shoulder presses at 80% of 1RM, read from the PubMed
+  abstract. It is `unverified` until a verifier that did not find it checks it. The Stage 4 push-vertical database
+  review asked for it (finding B3-PV5-01), so that source's `found_in_units` gains `stage4d-push-vertical`. No other
+  source or claim changed.
 
-## Current counts (version 1.1.0)
+## Current counts (version 1.2.0)
 
 | Measure | Count |
 | --- | ---: |
-| Sources | 464 (63 recorded by more than one unit) |
-| Claims | 1,273 |
+| Sources | 464 (64 recorded by more than one unit) |
+| Claims | 1,274 |
 | Verified claims | 1,210 |
-| Unverified claims | 42 |
+| Unverified claims | 43 |
 | Refuted claims | 21 |
 | Preprint sources | 7 |
 

@@ -411,9 +411,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): hypertrophy tier upper (was top), the pattern of barbell_bench_press (hypertrophy upper, strength top): no cited trial shows the free barbell squat out-growing machine squats, and free-weight and machine training grew muscle alike (SRC-haugen-2023#1), so it no longer outranks smith_machine_squat, hack_squat and leg_press on tier alone, which made the highest-fatigue, high-setup squat the default hypertrophy knee anchor (B1-KNEE-A-03). Proxy ratios. From front_squat, 1.25 (confidence low): front/back squat 1RM was 0.741 at 90 degrees of knee bend in 12 trained men (SRC-bozkurt-2026#1) and 0.74 at parallel in 10 bodybuilders (SRC-coratella-2021#1), an inverse of about 1.35 at matched depth, but a below-parallel back squat was only 215/176 = 1.22 times the parallel front squat (SRC-coratella-2021#1), so 1.25 sits at the safer end for lifters who squat deep. From smith_machine_squat, 0.93 (confidence low): Smith squat loads were 1.076 and 1.073 (10RM, SRC-saeterbakken-2019-stability#1), 1.05 (3RM, SRC-saeterbakken-2022#1) and 1.09 (1RM, SRC-tsoukos-2025#1) times free-weight loads, mean about 1.07, so the free squat is about 1/1.07 = 0.93 of the Smith load; Smith bars differ in weight and counterbalance and some lifters log plates only, hence confidence low. The related margin (15 %) applies on top of both."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): hypertrophy tier upper (was top), the pattern of barbell_bench_press (hypertrophy upper, strength top): no cited trial shows the free barbell squat out-growing machine squats, and free-weight and machine training grew muscle alike (SRC-haugen-2023#1), so it no longer outranks smith_machine_squat, hack_squat and leg_press on tier alone, which made the highest-fatigue, high-setup squat the default hypertrophy knee anchor (B1-KNEE-A-03). Proxy ratios. From front_squat, 1.25 (confidence low): front/back squat 1RM was 0.741 at 90 degrees of knee bend in 12 trained men (SRC-bozkurt-2026#1) and 0.74 at parallel in 10 bodybuilders (SRC-coratella-2021#1), an inverse of about 1.35 at matched depth, but a below-parallel back squat was only 215/176 = 1.22 times the parallel front squat (SRC-coratella-2021#1), so 1.25 sits at the safer end for lifters who squat deep. From smith_machine_squat, 0.93 (confidence low): Smith squat loads were 1.076 and 1.073 (10RM, SRC-saeterbakken-2019-stability#1), 1.05 (3RM, SRC-saeterbakken-2022#1) and 1.09 (1RM, SRC-tsoukos-2025#1) times free-weight loads, mean about 1.07, so the free squat is about 1/1.07 = 0.93 of the Smith load; Smith bars differ in weight and counterbalance and some lifters log plates only, hence confidence low. The related margin (15 %) applies on top of both."
       }
     },
     {
@@ -497,12 +497,12 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "middle",
-          "rationale": "Squat loading through a hip belt that spares the spine; machines vary widely and growth data for it are lacking.",
+          "tier": "upper",
+          "rationale": "Rated as a free squat: deep reps load the quads and glutes long, and machines grow muscle like free weights; no trial tests the belt squat.",
           "confidence": "low",
           "sources": [
-            "SRC-haugen-2023#1",
-            "SRC-kubo-2019#1"
+            "SRC-kubo-2019#1",
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
@@ -668,9 +668,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the hip caution now cites Norton's advice to fit stance and set-up to the individual (SRC-norton-2017-legion#4), which backs adjusting stance width and toe angle, instead of his adductor-tweak story (#10), which says nothing about belt set-up, stance or a pinch; the strength tier keeps #10, which describes the belt squat's use as a squat substitute (B1-KNEE-A-08)."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): the hip caution now cites Norton's advice to fit stance and set-up to the individual (SRC-norton-2017-legion#4), which backs adjusting stance width and toe angle, instead of his adductor-tweak story (#10), which says nothing about belt set-up, stance or a pinch; the strength tier keeps #10, which describes the belt squat's use as a squat substitute (B1-KNEE-A-08). Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): Hypertrophy tier upper (was middle) under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119): the middle rested on the machine itself (\"machines vary widely\"), and the loading modality neither raises nor lowers a tier, so a machine variation is rated as its free-weight counterpart unless a source shows that its own stimulus differs. No registry source does, and the deep belt squat loads the quads and glutes long like a free squat (SRC-kubo-2019#1; SRC-haugen-2023#5, which replaces #1); confidence stays low because no trial has measured growth from it."
       }
     },
     {
@@ -893,9 +893,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the front-knee caution no longer cites Cavaliere's leg-extension claim, which is about ACL shear in open-chain extensions, not front-knee pain in a lunge, and whose registry record carries the closed-chain dissent; it now rests on the knee-compression and partial-range evidence as general practice (B1-KNEE-A-05). bodyweightFraction 0.93: the front foot and shank stay on the floor or only pivot, and the rear foot stays planted while the rear knee drops, so the moved mass is the body minus the front shank and foot and the rear foot. In percent of body mass: de Leva male 100 - (4.33 + 1.37 + 1.37) = 92.9 (SRC-giraud-2026#1, SRC-karatsidis-2016#1), de Leva female (99.49 - (4.81 + 1.29 + 1.29)) / 99.49 = 92.6 (SRC-giraud-2026#1), Clauser 100 - (4.3 + 1.5 + 1.5) = 92.7 (SRC-clauser-1969#1), Dempster scaled 100 - (4.6 + 1.4 + 1.4) = 92.6 (SRC-clauser-1969#2); rounded to 0.93. The tables differ in method and sample (SRC-clauser-1969#3), and the rear leg also carries part of the weight, so this is the moved mass, not the front-leg load. No proxy in this slice reads it."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): the front-knee caution no longer cites Cavaliere's leg-extension claim, which is about ACL shear in open-chain extensions, not front-knee pain in a lunge, and whose registry record carries the closed-chain dissent; it now rests on the knee-compression and partial-range evidence as general practice (B1-KNEE-A-05). bodyweightFraction 0.93: the front foot and shank stay on the floor or only pivot, and the rear foot stays planted while the rear knee drops, so the moved mass is the body minus the front shank and foot and the rear foot. In percent of body mass: de Leva male 100 - (4.33 + 1.37 + 1.37) = 92.9 (SRC-giraud-2026#1, SRC-karatsidis-2016#1), de Leva female (99.49 - (4.81 + 1.29 + 1.29)) / 99.49 = 92.6 (SRC-giraud-2026#1), Clauser 100 - (4.3 + 1.5 + 1.5) = 92.7 (SRC-clauser-1969#1), Dempster scaled 100 - (4.6 + 1.4 + 1.4) = 92.6 (SRC-clauser-1969#2); rounded to 0.93. The tables differ in method and sample (SRC-clauser-1969#3), and the rear leg also carries part of the weight, so this is the moved mass, not the front-leg load. No proxy in this slice reads it."
       }
     },
     {
@@ -1068,8 +1068,7 @@
         {
           "entryId": "leg_press",
           "reasons": [
-            "same_stimulus_other_equipment",
-            "easier"
+            "same_stimulus_other_equipment"
           ]
         }
       ],
@@ -1125,9 +1124,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the knee caution's Norton attribution moved from his first-squat advice for older novices (SRC-norton-2024-foundmyfitness#12, about adherence, silent on pain) to his graded return from pain, a pin squat above parallel lowered week by week (#10), which is the caution's own advice: a pain-free box height lowered over the weeks (B1-KNEE-A-07). bodyweightFraction 0.88 is the share of body mass above the knees: both feet stay on the floor and the shanks only tilt at the ankles, so the moved mass is the body minus both shanks and feet. Per-leg shank plus foot, in percent of body mass: de Leva 1996 male 4.33 + 1.37 = 5.70 (SRC-giraud-2026#1, SRC-karatsidis-2016#1), giving 100 - 2 x 5.70 = 88.6; de Leva female 4.81 + 1.29 = 6.10 of a column summing to 99.49 (SRC-giraud-2026#1), giving (99.49 - 12.20) / 99.49 = 87.7; Clauser 1969 calf and foot 5.8 (SRC-clauser-1969#1), giving 100 - 11.6 = 88.4; Dempster 1955 scaled to 100 %, calf and foot 6.1 (SRC-clauser-1969#2), giving 100 - 12.2 = 87.8. The range 0.877 to 0.886 rounds to 0.88. Caveat: the tables come from different methods and samples (SRC-clauser-1969#3), and the shanks do move a little, so this is a model of the moved mass, not a measured squat force. No proxy in this slice reads it."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): the knee caution's Norton attribution moved from his first-squat advice for older novices (SRC-norton-2024-foundmyfitness#12, about adherence, silent on pain) to his graded return from pain, a pin squat above parallel lowered week by week (#10), which is the caution's own advice: a pain-free box height lowered over the weeks (B1-KNEE-A-07). bodyweightFraction 0.88 is the share of body mass above the knees: both feet stay on the floor and the shanks only tilt at the ankles, so the moved mass is the body minus both shanks and feet. Per-leg shank plus foot, in percent of body mass: de Leva 1996 male 4.33 + 1.37 = 5.70 (SRC-giraud-2026#1, SRC-karatsidis-2016#1), giving 100 - 2 x 5.70 = 88.6; de Leva female 4.81 + 1.29 = 6.10 of a column summing to 99.49 (SRC-giraud-2026#1), giving (99.49 - 12.20) / 99.49 = 87.7; Clauser 1969 calf and foot 5.8 (SRC-clauser-1969#1), giving 100 - 11.6 = 88.4; Dempster 1955 scaled to 100 %, calf and foot 6.1 (SRC-clauser-1969#2), giving 100 - 12.2 = 87.8. The range 0.877 to 0.886 rounds to 0.88. Caveat: the tables come from different methods and samples (SRC-clauser-1969#3), and the shanks do move a little, so this is a model of the moved mass, not a measured squat force. No proxy in this slice reads it. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The swap to leg_press (lower back 1 against 0, hip 2 against 1, knee 2 against 1) no longer claims easier: an easier swap never raises joint stress, so recalculation's AT_MINIMUM_LOAD swap, which takes the first easier swap, cannot load a joint more (DESIGN.md 6a \"Swap reasons\", 8.1 change 123; WDB-12); the other reasons stay, and the first easier swap is now wall_sit."
       }
     },
     {
@@ -1334,8 +1333,7 @@
         {
           "entryId": "leg_press",
           "reasons": [
-            "same_stimulus_other_equipment",
-            "easier"
+            "same_stimulus_other_equipment"
           ]
         },
         {
@@ -1350,8 +1348,7 @@
         {
           "entryId": "smith_machine_squat",
           "reasons": [
-            "same_stimulus_other_equipment",
-            "easier"
+            "same_stimulus_other_equipment"
           ]
         },
         {
@@ -1420,9 +1417,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the safeties now sit just below the bar's height when seated on the box (setup and failure note), because safeties at box height sit far below a bar on the back of a seated lifter and cannot catch a failed rep (B1-KNEE-A-01); the proxy note then stated which way the cited depth data point (B1-KNEE-A-04; closing round 2 removed that proxy, R-knee-2). Added to the candidate list: a depth-limited barbell squat gives the back squat a joint-friendlier barbell swap and a squat-family main lift for lifters whose knees or hips limit depth, and its alias F2FCE72D (the archived built-in Box Squat, taxonomy archivedBuiltins) lets history logged under that template count as this entry (candidate finding F09). No proxy (D-028; closing round 2, R-knee-2): the related barbell_back_squat proxy at 0.9 is removed. Its one source, SRC-coratella-2021#2, compares squat depths and stances (the below-parallel back squat 1RM was about 0.90 of the parallel one, 215 against 238 kg), not box-squat and back-squat loads, and depth alone points the other way: a box squat at parallel could match or pass a full-depth back squat, while the touch on the box removes part of the rebound by an amount no registry source measures. The claim bounds the size of a depth effect but does not measure this ratio, so 0.9 was a build heuristic, and registry 1.1.0 has no claim that compares box-squat loads with any other squat. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known box-squat lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): the safeties now sit just below the bar's height when seated on the box (setup and failure note), because safeties at box height sit far below a bar on the back of a seated lifter and cannot catch a failed rep (B1-KNEE-A-01); the proxy note then stated which way the cited depth data point (B1-KNEE-A-04; closing round 2 removed that proxy, R-knee-2). Added to the candidate list: a depth-limited barbell squat gives the back squat a joint-friendlier barbell swap and a squat-family main lift for lifters whose knees or hips limit depth, and its alias F2FCE72D (the archived built-in Box Squat, taxonomy archivedBuiltins) lets history logged under that template count as this entry (candidate finding F09). No proxy (D-028; closing round 2, R-knee-2): the related barbell_back_squat proxy at 0.9 is removed. Its one source, SRC-coratella-2021#2, compares squat depths and stances (the below-parallel back squat 1RM was about 0.90 of the parallel one, 215 against 238 kg), not box-squat and back-squat loads, and depth alone points the other way: a box squat at parallel could match or pass a full-depth back squat, while the touch on the box removes part of the rebound by an amount no registry source measures. The claim bounds the size of a depth effect but does not measure this ratio, so 0.9 was a build heuristic, and registry 1.1.0 has no claim that compares box-squat loads with any other squat. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known box-squat lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner in the close round and re-reviewed there. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The swaps to leg_press (hip 2 against 1, knee 2 against 1) and smith_machine_squat (hip 2 against 1, knee 2 against 1) no longer claim easier: an easier swap never raises joint stress, so recalculation's AT_MINIMUM_LOAD swap, which takes the first easier swap, cannot load a joint more (DESIGN.md 6a \"Swap reasons\", 8.1 change 123; WDB-12); the other reasons stay, and the first easier swap is now dumbbell_split_squat. For this depth-limited squat the SWAP line and a pain swap now skip the leg press and the Smith squat, which load the hip and knee more (DESIGN.md 10.1, 8.1 change 122)."
       }
     },
     {
@@ -1703,9 +1700,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. No proxy (D-028; closing round 2, R-knee-1): the related dumbbell_split_squat proxy at 0.8 per dumbbell, an unsourced build heuristic (raising the rear foot moves more of the load onto the front leg), is removed, because registry 1.1.0 has no verified claim that compares Bulgarian split squat and split squat loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known Bulgarian split squat lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. No proxy (D-028; closing round 2, R-knee-1): the related dumbbell_split_squat proxy at 0.8 per dumbbell, an unsourced build heuristic (raising the rear foot moves more of the load onto the front leg), is removed, because registry 1.1.0 has no verified claim that compares Bulgarian split squat and split squat loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known Bulgarian split squat lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner in the close round and re-reviewed there. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): NEW-2 is settled by decision (DESIGN.md 8.1 change 129; generator design 2.5): setup stays ahead of the practicalities in the selection key, so for an uninjured non-beginner in a commercial gym this exercise (upper tier, low setup) is the intended first knee anchor, and the variety key gives the other sessions other knee exercises; no data change."
       }
     },
     {
@@ -1790,11 +1787,12 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Step-back lunge that loads the front glutes and quads with a near-vertical shin; the stepping limits the load.",
+          "rationale": "Step-back lunge loading the front quads and glutes at a moderate length, short of the Bulgarian's stretch; one-leg work grows like two-leg.",
           "confidence": "low",
           "sources": [
             "SRC-xin-2026#1",
-            "SRC-kassiano-2025-unilateral#1"
+            "SRC-kassiano-2025-unilateral#1",
+            "SRC-kubo-2019#1"
           ],
           "attributions": [],
           "basis": "general_practice",
@@ -1873,8 +1871,7 @@
         {
           "entryId": "single_leg_press",
           "reasons": [
-            "same_stimulus_other_equipment",
-            "easier"
+            "same_stimulus_other_equipment"
           ]
         },
         {
@@ -1957,9 +1954,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the front-knee caution no longer cites Cavaliere's leg-extension claim, which is about ACL shear in open-chain extensions, not front-knee pain in a lunge, and whose registry record carries the closed-chain dissent; it now rests on the knee-compression and partial-range evidence as general practice (B1-KNEE-A-06). axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. No proxy (D-028; closing round 2, R-knee-1): the related dumbbell_split_squat proxy at 0.9 per dumbbell, an unsourced build heuristic (the step back adds a balance demand), is removed, because registry 1.1.0 has no verified claim that compares reverse lunge and split squat loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known reverse-lunge lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): the front-knee caution no longer cites Cavaliere's leg-extension claim, which is about ACL shear in open-chain extensions, not front-knee pain in a lunge, and whose registry record carries the closed-chain dissent; it now rests on the knee-compression and partial-range evidence as general practice (B1-KNEE-A-06). axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. No proxy (D-028; closing round 2, R-knee-1): the related dumbbell_split_squat proxy at 0.9 per dumbbell, an unsourced build heuristic (the step back adds a balance demand), is removed, because registry 1.1.0 has no verified claim that compares reverse lunge and split squat loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known reverse-lunge lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner in the close round and re-reviewed there. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The swap to single_leg_press (hip 2 against 1, knee 2 against 1) no longer claims easier: an easier swap never raises joint stress, so recalculation's AT_MINIMUM_LOAD swap, which takes the first easier swap, cannot load a joint more (DESIGN.md 6a \"Swap reasons\", 8.1 change 123; WDB-12); the other reasons stay, and the first easier swap is now bodyweight_reverse_lunge. The hypertrophy rationale is rewritten under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119): the tier stays middle, now grounded on the moderate muscle length at the bottom of the lunge (longLength partial, SRC-kubo-2019#1 added) against the Bulgarian split squat's deep stretch; the balance demand of the step is a practicality and no longer its ground."
       }
     },
     {
@@ -2127,8 +2124,7 @@
         {
           "entryId": "single_leg_press",
           "reasons": [
-            "same_stimulus_other_equipment",
-            "easier"
+            "same_stimulus_other_equipment"
           ]
         },
         {
@@ -2151,6 +2147,15 @@
           "reasons": [
             "harder",
             "home_minimal"
+          ]
+        },
+        {
+          "entryId": "bodyweight_squat",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "home_minimal",
+            "easier"
           ]
         }
       ],
@@ -2210,9 +2215,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. No proxy (D-028; closing round 2, R-knee-1): the related dumbbell_reverse_lunge and dumbbell_bulgarian_split_squat proxies at 1.0 per dumbbell each, unsourced build heuristics (the static split squat usually takes at least the load of either), are removed, because registry 1.1.0 has no verified claim that compares split squat loads with reverse lunge or Bulgarian split squat loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known split-squat lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. No proxy (D-028; closing round 2, R-knee-1): the related dumbbell_reverse_lunge and dumbbell_bulgarian_split_squat proxies at 1.0 per dumbbell each, unsourced build heuristics (the static split squat usually takes at least the load of either), are removed, because registry 1.1.0 has no verified claim that compares split squat loads with reverse lunge or Bulgarian split squat loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known split-squat lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner in the close round and re-reviewed there. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The swap to single_leg_press (hip 2 against 1, knee 2 against 1) no longer claims easier: an easier swap never raises joint stress, so recalculation's AT_MINIMUM_LOAD swap, which takes the first easier swap, cannot load a joint more (DESIGN.md 6a \"Swap reasons\", 8.1 change 123; WDB-12); the other reasons stay. That left no easier swap, so bodyweight_squat is added at the end of the list as one (same stimulus with other equipment, joint-friendlier, home-minimal and easier: skill low, stability medium, and no region above this entry: hip 1, knee 1 and ankle 1 against this entry's wrist 1, lower back 1, hip 1, knee 1 and ankle 1), as goblet_squat and dumbbell_squat already list it, so recalculation's AT_MINIMUM_LOAD still offers an easier exercise at the lightest dumbbells."
       }
     },
     {
@@ -2381,8 +2386,7 @@
         {
           "entryId": "leg_press",
           "reasons": [
-            "same_stimulus_other_equipment",
-            "easier"
+            "same_stimulus_other_equipment"
           ]
         },
         {
@@ -2472,9 +2476,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. The swap to dumbbell_split_squat no longer claims easier (B2-KR7-07, same defect as goblet_squat): a split stance adds balance and puts most of the load on one leg, so at the lightest dumbbells the easier step is goblet_squat or bodyweight_squat. Added to the candidate list: Squat (Dumbbell) DCFF3E9F is one of the most common squat templates in the catalog (library priority 9, beside Squat (Barbell) and Squat (Bodyweight)), so history logged under it maps to an entry, and it gives home lifters with a pair of dumbbells a squat loadable beyond one goblet dumbbell. No proxy (D-028; closing round 2, R-knee-1): the related goblet_squat proxy at 0.5 per dumbbell, an unsourced build heuristic (the pair at the sides taken to equal the single goblet dumbbell), is removed, because registry 1.1.0 has no verified claim that compares the two loads. The pair is not a variant either (STR 2.9): one dumbbell at the chest and two at the sides are held differently, so the ratio is not fixed by definition. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell-squat lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. The swap to dumbbell_split_squat no longer claims easier (B2-KR7-07, same defect as goblet_squat): a split stance adds balance and puts most of the load on one leg, so at the lightest dumbbells the easier step is goblet_squat or bodyweight_squat. Added to the candidate list: Squat (Dumbbell) DCFF3E9F is one of the most common squat templates in the catalog (library priority 9, beside Squat (Barbell) and Squat (Bodyweight)), so history logged under it maps to an entry, and it gives home lifters with a pair of dumbbells a squat loadable beyond one goblet dumbbell. No proxy (D-028; closing round 2, R-knee-1): the related goblet_squat proxy at 0.5 per dumbbell, an unsourced build heuristic (the pair at the sides taken to equal the single goblet dumbbell), is removed, because registry 1.1.0 has no verified claim that compares the two loads. The pair is not a variant either (STR 2.9): one dumbbell at the chest and two at the sides are held differently, so the ratio is not fixed by definition. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell-squat lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner in the close round and re-reviewed there. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The swap to leg_press (hip 2 against 1) no longer claims easier: an easier swap never raises joint stress, so recalculation's AT_MINIMUM_LOAD swap, which takes the first easier swap, cannot load a joint more (DESIGN.md 6a \"Swap reasons\", 8.1 change 123; WDB-12); the other reasons stay, and the first easier swap is now goblet_squat."
       }
     },
     {
@@ -2658,8 +2662,7 @@
         {
           "entryId": "single_leg_press",
           "reasons": [
-            "same_stimulus_other_equipment",
-            "easier"
+            "same_stimulus_other_equipment"
           ]
         },
         {
@@ -2742,9 +2745,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. Equipment requires a plyo box or flat bench, not any household surface, because a loaded step-up on a chair can tip (candidate finding F05). No proxy (D-028; closing round 2, R-knee-1): the related dumbbell_split_squat proxy at 0.8 per dumbbell, an unsourced build heuristic (a knee-height step-up is usually done with lighter dumbbells), is removed, because registry 1.1.0 has no verified claim that compares step-up and split squat loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known step-up lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. Equipment requires a plyo box or flat bench, not any household surface, because a loaded step-up on a chair can tip (candidate finding F05). No proxy (D-028; closing round 2, R-knee-1): the related dumbbell_split_squat proxy at 0.8 per dumbbell, an unsourced build heuristic (a knee-height step-up is usually done with lighter dumbbells), is removed, because registry 1.1.0 has no verified claim that compares step-up and split squat loads. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known step-up lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner in the close round and re-reviewed there. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The swap to single_leg_press (hip 2 against 1, knee 2 against 1) no longer claims easier: an easier swap never raises joint stress, so recalculation's AT_MINIMUM_LOAD swap, which takes the first easier swap, cannot load a joint more (DESIGN.md 6a \"Swap reasons\", 8.1 change 123; WDB-12); the other reasons stay, and the first easier swap is now dumbbell_split_squat."
       }
     },
     {
@@ -3017,9 +3020,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): unilateral is false on purpose (B2-KR7-01): each distance set alternates legs and covers both, but the note renderer adds 'per side' to every distance prescription of a unilateral entry, which read '3 x 20 m per side' and doubled the intended work; the time model now counts a set at time.carrySecPerMetre (1 s per metre), which undercounts a lunging pace by about 19 to 46 s per set at the 15 m start and 38 to 82 s at the 30 m cap (corrected in fix round 2, NEW-1; fix round 1 said roughly 10 to 20 s), so an alternating-leg flag read by the renderer and the time model is the lasting fix (lead). The carry DO line has no effort phrase, so the second HOW cue now says to end each set with steps to spare, as failure.note asks (B2-KR7-02). distanceCapM 30 (was 40, B2-KR7-03): a long stride covers roughly 0.8 to 1.0 m per step (a build estimate from leg length, unverified, no registry source), so the 15 m start is about 8 to 9 reps per leg and the 30 m cap about 15 to 19, close to loadReps.maxReps 15, where 40 m reached 20 to 25. restSec 120 (was 90, B2-KR7-04) is the most the isolation rest class allows; the generator gives every carry the rest of rx.doubleIsolation (90 s, 60 s when short) and never reads this value, so the compound rest of BRIEF §6 for this fatigue-high leg exercise needs a generator change (lead). longLength partial (was yes, B2-KR7-05): the coached bottom position matches dumbbell_split_squat's and dumbbell_reverse_lunge's (front knee near 90 degrees), and soreness is not evidence of muscle length; Nippard does call walking lunges highly stretched (SRC-nippard-2020-layoff#5), in advice on limiting soreness after a layoff. axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. The knee caution no longer cites Cavaliere's leg-extension claim, which is about ACL shear and compares no lunges, so it is general practice (B2-KR7-09). Hevy logs this template by weight and distance (short_distance_weight), so it is coached as a carry [PRO 2.23]: the plan starts at half of distanceCapM 30, that is 15 m, adds 5 m per successful session and, at 30 m, adds one weight step and goes back to 15 m. coaching.defaults repRange is [1, 1] because this type is prescribed in metres; the generator reads no reps and no RIR for it. No proxies: the starting-load path for carries uses the lunge distance and load the lifter has logged. Fix round 2 (2026-11-25, slice owner; not yet independently re-reviewed): the undercount figures above are recomputed (NEW-1). engine/plan/time.mjs workSec with the data/rules.json values times a 15 m set at 30 s and a 30 m set at 45 s. The same work takes about 49 s and 83 s at about 2 s per step with the 0.8 to 1.0 m step above (a build estimate, unverified), and the model's own reps timing of 8-9 and 15-19 reps per leg gives 76 s and 127 s. Over 3 sets at the cap the undercount is about 2 to 4 min, against a time margin of max(3 min, 5% of the cap), so a session holding this entry is timed short until the lead's fix lands. Still open for the lead: that fix (NEW-1, B2-KR7-01) and the compound rest (B2-KR7-04), after which restSec goes to 150; 120 lies in both the isolation and the compound rest class until then."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): unilateral is false on purpose (B2-KR7-01): each distance set alternates legs and covers both, but the note renderer adds 'per side' to every distance prescription of a unilateral entry, which read '3 x 20 m per side' and doubled the intended work; the time model now counts a set at time.carrySecPerMetre (1 s per metre), which undercounts a lunging pace by about 19 to 46 s per set at the 15 m start and 38 to 82 s at the 30 m cap (corrected in fix round 2, NEW-1; fix round 1 said roughly 10 to 20 s), so an alternating-leg flag read by the renderer and the time model is the lasting fix (lead). The carry DO line has no effort phrase, so the second HOW cue now says to end each set with steps to spare, as failure.note asks (B2-KR7-02). distanceCapM 30 (was 40, B2-KR7-03): a long stride covers roughly 0.8 to 1.0 m per step (a build estimate from leg length, unverified, no registry source), so the 15 m start is about 8 to 9 reps per leg and the 30 m cap about 15 to 19, close to loadReps.maxReps 15, where 40 m reached 20 to 25. restSec 120 (was 90, B2-KR7-04) is the most the isolation rest class allows; the generator gives every carry the rest of rx.doubleIsolation (90 s, 60 s when short) and never reads this value, so the compound rest of BRIEF §6 for this fatigue-high leg exercise needs a generator change (lead). longLength partial (was yes, B2-KR7-05): the coached bottom position matches dumbbell_split_squat's and dumbbell_reverse_lunge's (front knee near 90 degrees), and soreness is not evidence of muscle length; Nippard does call walking lunges highly stretched (SRC-nippard-2020-layoff#5), in advice on limiting soreness after a layoff. axial_load added (B2-KR7-06): the dumbbells hang at the sides, the hold the database already tags on farmers_walk, suitcase_carry and dumbbell_shrug, so a lower-back problem that axial loading aggravates filters this entry too. The knee caution no longer cites Cavaliere's leg-extension claim, which is about ACL shear and compares no lunges, so it is general practice (B2-KR7-09). Hevy logs this template by weight and distance (short_distance_weight), so it is coached as a carry [PRO 2.23]: the plan starts at half of distanceCapM 30, that is 15 m, adds 5 m per successful session and, at 30 m, adds one weight step and goes back to 15 m. coaching.defaults repRange is [1, 1] because this type is prescribed in metres; the generator reads no reps and no RIR for it. No proxies: the starting-load path for carries uses the lunge distance and load the lifter has logged. Fix round 2 (2026-11-25, slice owner; re-reviewed in review round 3): the undercount figures above are recomputed (NEW-1). engine/plan/time.mjs workSec with the data/rules.json values times a 15 m set at 30 s and a 30 m set at 45 s. The same work takes about 49 s and 83 s at about 2 s per step with the 0.8 to 1.0 m step above (a build estimate, unverified), and the model's own reps timing of 8-9 and 15-19 reps per leg gives 76 s and 127 s. Over 3 sets at the cap the undercount is about 2 to 4 min, against a time margin of max(3 min, 5% of the cap), so a session holding this entry is timed short until the lead's fix lands. Still open for the lead: that fix (NEW-1, B2-KR7-01) and the compound rest (B2-KR7-04), after which restSec goes to 150; 120 lies in both the isolation and the compound rest class until then. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): NEW-5 is settled in the engine (DESIGN.md 8.1 change 133): at a reported region with stress 2 or more, the carry DO line now carries the reserve phrase \"Keep every set short of your limit.\", so the HOW cue above is no longer the only effort cue; no data change. NEW-1 (the alternating-leg timing) and B2-KR7-04 (the compound rest) are still not settled in the design, so unilateral stays false and restSec 120 until the lead settles them."
       }
     },
     {
@@ -3263,12 +3266,6 @@
           ]
         },
         {
-          "entryId": "barbell_back_squat",
-          "reasons": [
-            "easier"
-          ]
-        },
-        {
           "entryId": "leg_press",
           "reasons": [
             "same_stimulus_other_equipment",
@@ -3345,9 +3342,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed: awaiting the independent slice review",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: no independent review has run yet, so reviewedAt holds the draft date because the schema requires a date. Proxy ratio from barbell_back_squat, 0.74 (confidence moderate): the front squat 1RM was 0.741 of the back squat at 90 degrees of knee bend with flat feet in 12 trained men (SRC-bozkurt-2026#1) and 176/238 = 0.74 of the parallel back squat in 10 bodybuilders (SRC-coratella-2021#1). Against a below-parallel back squat it was 0.82 (SRC-coratella-2021#1), so 0.74 is the lower, safer value. The related margin (15 %) applies on top."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Proxy ratio from barbell_back_squat, 0.74 (confidence moderate): the front squat 1RM was 0.741 of the back squat at 90 degrees of knee bend with flat feet in 12 trained men (SRC-bozkurt-2026#1) and 176/238 = 0.74 of the parallel back squat in 10 bodybuilders (SRC-coratella-2021#1). Against a below-parallel back squat it was 0.82 (SRC-coratella-2021#1), so 0.74 is the lower, safer value. The related margin (15 %) applies on top. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The swap to barbell_back_squat, tagged only easier, is removed: the back squat loads the neck more (neck 1 against 0), and an easier swap never raises joint stress, so recalculation's AT_MINIMUM_LOAD swap, which takes the first easier swap, cannot load a joint more (DESIGN.md 6a \"Swap reasons\", 8.1 change 123; WDB-12)."
       }
     },
     {
@@ -3504,8 +3501,7 @@
         {
           "entryId": "leg_press",
           "reasons": [
-            "same_stimulus_other_equipment",
-            "easier"
+            "same_stimulus_other_equipment"
           ]
         },
         {
@@ -3609,9 +3605,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the knee caution's Norton attribution moved from his first-squat advice for older novices (SRC-norton-2024-foundmyfitness#12, silent on pain) to his graded return from pain, a pin squat above parallel lowered week by week (#10), which backs the caution's box lowered over the weeks (B3-K7-06); the swap to dumbbell_split_squat no longer claims easier: a split stance adds balance and puts most of the load on one leg, so at the lightest weight recalculation now offers bodyweight_squat as the easier home step (B2-KR7-07). Fix round 2 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (NEW-3): the dumbbell held at the chest is a load the trunk bears down the spine, like the side-held dumbbells of dumbbell_squat and the front-racked bar of front_squat, so a lower-back problem that axial loading aggravates now filters this entry too. The knee slice tags every exercise whose external load the trunk bears (bar on the back or in a front rack, shoulder pads, dumbbells or a kettlebell at the sides or at the chest, a plate at the chest); the belt squat, the leg presses, the leg extensions and the unloaded exercises stay untagged."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): the knee caution's Norton attribution moved from his first-squat advice for older novices (SRC-norton-2024-foundmyfitness#12, silent on pain) to his graded return from pain, a pin squat above parallel lowered week by week (#10), which backs the caution's box lowered over the weeks (B3-K7-06); the swap to dumbbell_split_squat no longer claims easier: a split stance adds balance and puts most of the load on one leg, so at the lightest weight recalculation now offers bodyweight_squat as the easier home step (B2-KR7-07). Fix round 2 (2026-11-25, slice owner; re-reviewed in review round 3): axial_load added (NEW-3): the dumbbell held at the chest is a load the trunk bears down the spine, like the side-held dumbbells of dumbbell_squat and the front-racked bar of front_squat, so a lower-back problem that axial loading aggravates now filters this entry too. The knee slice tags every exercise whose external load the trunk bears (bar on the back or in a front rack, shoulder pads, dumbbells or a kettlebell at the sides or at the chest, a plate at the chest); the belt squat, the leg presses, the leg extensions and the unloaded exercises stay untagged. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The swap to leg_press (hip 2 against 1) no longer claims easier: an easier swap never raises joint stress, so recalculation's AT_MINIMUM_LOAD swap, which takes the first easier swap, cannot load a joint more (DESIGN.md 6a \"Swap reasons\", 8.1 change 123; WDB-12); the other reasons stay, and the first easier swap is now bodyweight_squat."
       }
     },
     {
@@ -3697,20 +3693,14 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Back-supported deep squat with low skill; machine squats grow the thighs like free weights, and Nippard picks it to save warm-up time.",
+          "rationale": "Machine squat rated as a free squat (machines grow muscle alike); rotating it with leg presses grew the thighs like leg presses alone.",
           "confidence": "moderate",
           "sources": [
-            "SRC-haugen-2023#1",
-            "SRC-kassiano-2025-variation#1",
-            "SRC-nippard-2023-minimalist#8"
+            "SRC-haugen-2023#5",
+            "SRC-kassiano-2025-variation#1"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-minimalist#8"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         },
         "strength": {
@@ -3898,9 +3888,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the lower-back caution no longer cites Nippard's hack squat technique claim (SRC-nippard-2023-minimalist#9), which is about pressure on the shoulder pads, not back or hip contact; it keeps his advice against depth that costs lower-back rounding (SRC-nippard-2020-rom#1), and keeping the hips on the pad is general practice (B2-KR7-08)."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): the lower-back caution no longer cites Nippard's hack squat technique claim (SRC-nippard-2023-minimalist#9), which is about pressure on the shoulder pads, not back or hip contact; it keeps his advice against depth that costs lower-back rounding (SRC-nippard-2020-rom#1), and keeping the hips on the pad is general practice (B2-KR7-08). Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The hypertrophy rationale is rewritten under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119): the tier stays upper on stimulus evidence, the hack squat rated as the free squat it varies because machine and free-weight training grew muscle alike (SRC-haugen-2023#5), and a plan rotating hack squats, Smith squats and leg presses grew the thighs like leg presses alone (SRC-kassiano-2025-variation#1). Low skill and Nippard's time-saving pick (SRC-nippard-2023-minimalist#8, fewer warm-up sets) are practicalities, which the selection key already uses, so they are no longer its ground, and the basis is general practice."
       }
     },
     {
@@ -3951,7 +3941,7 @@
         "class": "machine",
         "requires": [
           [
-            "leg_press"
+            "leg_press_horizontal"
           ]
         ],
         "loadClass": null
@@ -3974,7 +3964,7 @@
         "note": "A failed rep on a seated stack press just lowers the stack back to rest; low risk."
       },
       "portable": false,
-      "station": "leg_press",
+      "station": "leg_press_horizontal",
       "repsCap": 15,
       "durationCapSec": null,
       "distanceCapM": null,
@@ -4173,9 +4163,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): setup medium (was low, B3-K7-02), like 19 of the 21 selectorised weight_reps machines in the database: setting the seat and the pin compares with a chest press, and low ranked this press ahead of the other upper-tier knee compounds on setup alone. longLength yes at moderate confidence (was partial at low, B3-K7-03), the same rating as leg_press: both are coached to about 90 to 100 degrees of knee bend (the seat now starts the knees there, as the 45-degree press is lowered to it), and pressing to about 100 degrees grew the quads as much as the full range (SRC-larsen-2025-leg-press#1). The knee caution now starts the knees with less bend than the default instead of repeating it (B3-K7-05). Still open for the lead (B3-K7-04): a taxonomy item for the seated stack press (for example leg_press_horizontal), so that requires and station can tell the two machines apart; see the taxonomy gap below. Added to the candidate list: Leg Press Horizontal (Machine) 0EB695C9 is among the most used leg templates in the catalog (library priority 10, as high as Leg Extension and Squat (Barbell)), and it is a different station from the 45-degree sled, so without an entry its history would fall to the Hevy fallback and get no plan slot. It has no proxies because loads on different leg-press machines are not comparable. Taxonomy gap for the lead: the item leg_press covers both the 45-degree sled and the seated stack press, so a gym with only one of them still satisfies both entries."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): setup medium (was low, B3-K7-02), like 19 of the 21 selectorised weight_reps machines in the database: setting the seat and the pin compares with a chest press, and low ranked this press ahead of the other upper-tier knee compounds on setup alone. longLength yes at moderate confidence (was partial at low, B3-K7-03), the same rating as leg_press: both are coached to about 90 to 100 degrees of knee bend (the seat now starts the knees there, as the 45-degree press is lowered to it), and pressing to about 100 degrees grew the quads as much as the full range (SRC-larsen-2025-leg-press#1). The knee caution now starts the knees with less bend than the default instead of repeating it (B3-K7-05). B3-K7-04 (left to the lead in fix round 1, closed in Stage 4d below): a taxonomy item for the seated stack press was needed, so that requires and station could tell the two machines apart. Added to the candidate list: Leg Press Horizontal (Machine) 0EB695C9 is among the most used leg templates in the catalog (library priority 10, as high as Leg Extension and Squat (Barbell)), and it is a different station from the 45-degree sled, so without an entry its history would fall to the Hevy fallback and get no plan slot. It has no proxies because loads on different leg-press machines are not comparable. Until Stage 4d the item leg_press covered both the 45-degree sled and the seated stack press, so a gym with only one of them satisfied both entries. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): equipment.requires is [[\"leg_press_horizontal\"]] and station is leg_press_horizontal (B3-K7-04; DESIGN.md 8.1 change 128; taxonomy design 2.3): the seated horizontal press is now its own taxonomy item (status varies), so a gym with only the 45-degree sled no longer satisfies this entry, the two presses are separate stations, and a commercial gym offers this press once the user confirms it."
       }
     },
     {
@@ -4351,8 +4341,7 @@
         {
           "entryId": "leg_press",
           "reasons": [
-            "same_stimulus_other_equipment",
-            "easier"
+            "same_stimulus_other_equipment"
           ]
         }
       ],
@@ -4420,9 +4409,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the knee caution's Norton attribution moved from his first-squat advice for older novices (SRC-norton-2024-foundmyfitness#12, silent on pain) to his graded return from pain, a pin squat above parallel lowered week by week (#10), which backs the caution's box lowered over the weeks (B3-K7-06); the swap to dumbbell_split_squat no longer claims easier: a split stance adds balance and puts most of the load on one leg, so at the lightest weight recalculation now offers bodyweight_squat as the easier home step (same defect as B2-KR7-07). Fix round 2 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (NEW-3): the bell held at the chest is a load the trunk bears down the spine, as in goblet_squat, dumbbell_squat and front_squat, so a lower-back problem that axial loading aggravates now filters this entry too."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): the knee caution's Norton attribution moved from his first-squat advice for older novices (SRC-norton-2024-foundmyfitness#12, silent on pain) to his graded return from pain, a pin squat above parallel lowered week by week (#10), which backs the caution's box lowered over the weeks (B3-K7-06); the swap to dumbbell_split_squat no longer claims easier: a split stance adds balance and puts most of the load on one leg, so at the lightest weight recalculation now offers bodyweight_squat as the easier home step (same defect as B2-KR7-07). Fix round 2 (2026-11-25, slice owner; re-reviewed in review round 3): axial_load added (NEW-3): the bell held at the chest is a load the trunk bears down the spine, as in goblet_squat, dumbbell_squat and front_squat, so a lower-back problem that axial loading aggravates now filters this entry too. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The swap to leg_press (hip 2 against 1) no longer claims easier: an easier swap never raises joint stress, so recalculation's AT_MINIMUM_LOAD swap, which takes the first easier swap, cannot load a joint more (DESIGN.md 6a \"Swap reasons\", 8.1 change 123; WDB-12); the other reasons stay, and the first easier swap is now bodyweight_squat."
       }
     },
     {
@@ -4670,9 +4659,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): deep_hip_flexion added to the tags (B3-K7-07): the bent leg sits back until its thigh nears parallel, as deep as bodyweight_squat, which carries the tag, so a hip problem that deep hip flexion aggravates now filters this entry. The first hip caution, the one plans use, now also covers a pinch at the front of the bent hip (sit less deep, torso more upright), and its noteText is worded for both complaints. bodyweightFraction 0.88: both feet stay planted while the body lowers and the shanks tilt, so the moved mass is taken as the body minus both shanks and feet, as for the bodyweight squat: de Leva male 100 - 2 x (4.33 + 1.37) = 88.6 (SRC-giraud-2026#1, SRC-karatsidis-2016#1), de Leva female (99.49 - 2 x (4.81 + 1.29)) / 99.49 = 87.7 (SRC-giraud-2026#1), Clauser 100 - 2 x 5.8 = 88.4 (SRC-clauser-1969#1), Dempster scaled 100 - 2 x 6.1 = 87.8 (SRC-clauser-1969#2); rounded to 0.88 (tables differ in method and sample, SRC-clauser-1969#3). No proxy in this slice reads it. The swap machine_hip_adduction lies in the hip slice (adductors primary, hip 1 and every other region 0 there), so it is both the same-stimulus and a joint-friendlier option."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): deep_hip_flexion added to the tags (B3-K7-07): the bent leg sits back until its thigh nears parallel, as deep as bodyweight_squat, which carries the tag, so a hip problem that deep hip flexion aggravates now filters this entry. The first hip caution, the one plans use, now also covers a pinch at the front of the bent hip (sit less deep, torso more upright), and its noteText is worded for both complaints. bodyweightFraction 0.88: both feet stay planted while the body lowers and the shanks tilt, so the moved mass is taken as the body minus both shanks and feet, as for the bodyweight squat: de Leva male 100 - 2 x (4.33 + 1.37) = 88.6 (SRC-giraud-2026#1, SRC-karatsidis-2016#1), de Leva female (99.49 - 2 x (4.81 + 1.29)) / 99.49 = 87.7 (SRC-giraud-2026#1), Clauser 100 - 2 x 5.8 = 88.4 (SRC-clauser-1969#1), Dempster scaled 100 - 2 x 6.1 = 87.8 (SRC-clauser-1969#2); rounded to 0.88 (tables differ in method and sample, SRC-clauser-1969#3). No proxy in this slice reads it. The swap machine_hip_adduction lies in the hip slice (adductors primary, hip 1 and every other region 0 there), so it is both the same-stimulus and a joint-friendlier option."
       }
     },
     {
@@ -4916,9 +4905,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed: awaiting the independent slice review",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: no independent review has run yet, so reviewedAt holds the draft date because the schema requires a date. No proxy (D-028; closing round 2, R-knee-1): the related single_leg_extension proxy at 1.8 (two-leg load from one-leg load), an unsourced build heuristic (two legs together usually lift somewhat less than twice the one-leg load), is removed, because registry 1.1.0 has no verified claim that compares one-leg and two-leg extension loads (SRC-lemmer-2000#1 reports one-leg loads only). One leg against two on the same machine is not another loading tool, so the pair is not a variant either (STR 2.9). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known leg-extension lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. No proxy (D-028; closing round 2, R-knee-1): the related single_leg_extension proxy at 1.8 (two-leg load from one-leg load), an unsourced build heuristic (two legs together usually lift somewhat less than twice the one-leg load), is removed, because registry 1.1.0 has no verified claim that compares one-leg and two-leg extension loads (SRC-lemmer-2000#1 reports one-leg loads only). One leg against two on the same machine is not another loading tool, so the pair is not a variant either (STR 2.9). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known leg-extension lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner in the close round and re-reviewed there."
       }
     },
     {
@@ -5003,12 +4992,12 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Stable, heavily loadable quad builder; leg presses grew the thighs in trials, and depth to about 100 degrees was enough.",
+          "rationale": "Leg presses grew the thighs in trials, pressing to about 100 degrees as well as deeper; machines and free weights grow muscle alike.",
           "confidence": "moderate",
           "sources": [
             "SRC-kassiano-2025-variation#1",
             "SRC-larsen-2025-leg-press#1",
-            "SRC-haugen-2023#1"
+            "SRC-haugen-2023#5"
           ],
           "attributions": [],
           "basis": "general_practice",
@@ -5197,9 +5186,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): failure.lowRisk false (was true, B3-K7-01), like hack_squat, belt_squat and smith_machine_squat: a failed rep deep in a loaded 45-degree sled can pin the lifter unless the bottom stops are set, and not every sled has them, so the plan keeps a rep in reserve and never types a failure set here; single_leg_press stays true because the free leg can push the sled back up. The knee caution now changes the default range instead of restating it, and coaching.rom says 'or less if that hurts' so the range cannot be read as leave to go deeper (B3-K7-05). The longLength note now describes the coached depth, the same wording as horizontal_leg_press (B3-K7-03)."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): failure.lowRisk false (was true, B3-K7-01), like hack_squat, belt_squat and smith_machine_squat: a failed rep deep in a loaded 45-degree sled can pin the lifter unless the bottom stops are set, and not every sled has them, so the plan keeps a rep in reserve and never types a failure set here; single_leg_press stays true because the free leg can push the sled back up. The knee caution now changes the default range instead of restating it, and coaching.rom says 'or less if that hurts' so the range cannot be read as leave to go deeper (B3-K7-05). The longLength note now describes the coached depth, the same wording as horizontal_leg_press (B3-K7-03). Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The hypertrophy rationale is rewritten under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119): the tier stays upper on the leg-press growth trials (SRC-kassiano-2025-variation#1, SRC-larsen-2025-leg-press#1) and the free-weight and machine meta-analysis (SRC-haugen-2023#5, which replaces #1); stability and heavy loading are practicalities and no longer its ground."
       }
     },
     {
@@ -5380,7 +5369,6 @@
           "entryId": "dumbbell_bulgarian_split_squat",
           "reasons": [
             "same_stimulus_other_equipment",
-            "easier",
             "home_minimal"
           ]
         },
@@ -5461,9 +5449,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed: awaiting the independent slice review",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: no independent review has run yet, so reviewedAt holds the draft date because the schema requires a date. bodyweightFraction 0.94: only the stance foot stays on the floor and its shank pivots, while the free leg moves with the body, so the moved mass is the body minus one shank and foot: de Leva male 100 - (4.33 + 1.37) = 94.3 (SRC-giraud-2026#1, SRC-karatsidis-2016#1), de Leva female (99.49 - 6.10) / 99.49 = 93.9 (SRC-giraud-2026#1), Clauser 100 - 5.8 = 94.2 (SRC-clauser-1969#1), Dempster scaled 100 - 6.1 = 93.9 (SRC-clauser-1969#2); rounded to 0.94 (tables differ in method and sample, SRC-clauser-1969#3). No proxy in this slice reads it."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. bodyweightFraction 0.94: only the stance foot stays on the floor and its shank pivots, while the free leg moves with the body, so the moved mass is the body minus one shank and foot: de Leva male 100 - (4.33 + 1.37) = 94.3 (SRC-giraud-2026#1, SRC-karatsidis-2016#1), de Leva female (99.49 - 6.10) / 99.49 = 93.9 (SRC-giraud-2026#1), Clauser 100 - 5.8 = 94.2 (SRC-clauser-1969#1), Dempster scaled 100 - 6.1 = 93.9 (SRC-clauser-1969#2); rounded to 0.94 (tables differ in method and sample, SRC-clauser-1969#3). No proxy in this slice reads it. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The swap to dumbbell_bulgarian_split_squat (wrist 1 against 0) no longer claims easier: an easier swap never raises joint stress, so recalculation's AT_MINIMUM_LOAD swap, which takes the first easier swap, cannot load a joint more (DESIGN.md 6a \"Swap reasons\", 8.1 change 123; WDB-12); the other reasons stay, and the first easier swap is now bodyweight_reverse_lunge."
       }
     },
     {
@@ -5536,7 +5524,7 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Bodyweight lean-back that loads the quads, rectus femoris included, at long length; hard to load in small steps.",
+          "rationale": "Loads the quads, rectus femoris included, at long length with the hips straight; the long-length principle backs it, but no trial tests it.",
           "confidence": "low",
           "sources": [
             "SRC-larsen-2025-hip-flexion#1",
@@ -5611,8 +5599,7 @@
           "entryId": "goblet_squat",
           "reasons": [
             "same_stimulus_other_equipment",
-            "home_minimal",
-            "easier"
+            "home_minimal"
           ]
         }
       ],
@@ -5669,9 +5656,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed: awaiting the independent slice review",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Draft record: no independent review has run yet, so reviewedAt holds the draft date because the schema requires a date. Unresolved per taxonomy E7 (candidate findings F08 and F11): customTitle and the read-side type reps_only are set, and knee stress is 3, consistent with the sissy squat. bodyweightFraction 0.88: kneeling, the shanks and feet stay on the floor and the body above the knees pivots, so the moved mass is the body minus both shanks and feet: de Leva male 100 - 2 x (4.33 + 1.37) = 88.6 (SRC-giraud-2026#1, SRC-karatsidis-2016#1), de Leva female (99.49 - 2 x (4.81 + 1.29)) / 99.49 = 87.7 (SRC-giraud-2026#1), Clauser 100 - 2 x 5.8 = 88.4 (SRC-clauser-1969#1), Dempster scaled 100 - 2 x 6.1 = 87.8 (SRC-clauser-1969#2); rounded to 0.88. The tables differ in method and sample (SRC-clauser-1969#3), and the load on the knees comes from leverage, so this is the moved mass, not the knee torque."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Unresolved per taxonomy E7 (candidate findings F08 and F11): customTitle and the read-side type reps_only are set, and knee stress is 3, consistent with the sissy squat. bodyweightFraction 0.88: kneeling, the shanks and feet stay on the floor and the body above the knees pivots, so the moved mass is the body minus both shanks and feet: de Leva male 100 - 2 x (4.33 + 1.37) = 88.6 (SRC-giraud-2026#1, SRC-karatsidis-2016#1), de Leva female (99.49 - 2 x (4.81 + 1.29)) / 99.49 = 87.7 (SRC-giraud-2026#1), Clauser 100 - 2 x 5.8 = 88.4 (SRC-clauser-1969#1), Dempster scaled 100 - 2 x 6.1 = 87.8 (SRC-clauser-1969#2); rounded to 0.88. The tables differ in method and sample (SRC-clauser-1969#3), and the load on the knees comes from leverage, so this is the moved mass, not the knee torque. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The swap to goblet_squat (wrist 1 against 0) no longer claims easier: an easier swap never raises joint stress, so recalculation's AT_MINIMUM_LOAD swap, which takes the first easier swap, cannot load a joint more (DESIGN.md 6a \"Swap reasons\", 8.1 change 123; WDB-12); the other reasons stay, and the first easier swap is now leg_extension. The hypertrophy rationale is rewritten under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119): the tier stays middle, now grounded on the evidence level: the long-length principle and the reclined leg-extension trial back the rectus femoris stimulus (SRC-larsen-2025-hip-flexion#1, SRC-pedrosa-2026#2), but no trial has measured growth from this exercise; the coarse load step is a practicality and no longer its ground."
       }
     },
     {
@@ -5752,17 +5739,23 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "upper",
-          "rationale": "The rectus femoris stimulus of the two-leg machine, one leg at a time; unilateral work grows muscle like bilateral work.",
+          "tier": "top",
+          "rationale": "Rated as the two-leg machine: leg extensions grew the rectus femoris more than Smith squats in two trials; one-leg work grows like two-leg.",
           "confidence": "moderate",
           "sources": [
             "SRC-kassiano-2026-squat#1",
             "SRC-zabaleta-korta-2021#1",
+            "SRC-larsen-2025-hip-flexion#1",
             "SRC-xin-2026#1"
           ],
           "attributions": [],
           "basis": "general_practice",
-          "dissent": null
+          "dissent": {
+            "text": "Monte 2026 found squats grew the quads more than a leg extension whose resistance peaked at full extension, rectus femoris included in its descriptive data.",
+            "sources": [
+              "SRC-monte-2026#1"
+            ]
+          }
         },
         "strength": {
           "tier": "lower",
@@ -5903,9 +5896,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the knee caution now records Cavaliere's verified advice to replace leg extensions, the higher-level evidence that answers it (SRC-perriman-2018#1) and his view as the dissent, as leg_extension's caution does: the one-leg version is the same open-chain knee extension (B4-RK5-01). No proxy (D-028; closing round 2, R-knee-1): the related leg_extension proxy at 0.5 per leg, an unsourced build heuristic (one leg usually lifts a little more than half the two-leg load), is removed, because registry 1.1.0 has no verified claim that compares one-leg and two-leg extension loads (SRC-lemmer-2000#1 reports one-leg loads only). One leg against two on the same machine is not another loading tool, so the pair is not a variant either (STR 2.9). Same station as the two-leg machine. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known single-leg-extension lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner; not yet independently re-reviewed."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): the knee caution now records Cavaliere's verified advice to replace leg extensions, the higher-level evidence that answers it (SRC-perriman-2018#1) and his view as the dissent, as leg_extension's caution does: the one-leg version is the same open-chain knee extension (B4-RK5-01). No proxy (D-028; closing round 2, R-knee-1): the related leg_extension proxy at 0.5 per leg, an unsourced build heuristic (one leg usually lifts a little more than half the two-leg load), is removed, because registry 1.1.0 has no verified claim that compares one-leg and two-leg extension loads (SRC-lemmer-2000#1 reports one-leg loads only). One leg against two on the same machine is not another loading tool, so the pair is not a variant either (STR 2.9). Same station as the two-leg machine. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known single-leg-extension lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Changed 2026-11-25 by the slice owner in the close round and re-reviewed there. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): hypertrophy tier top (was upper) under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119). The rationale already claimed the two-leg machine's stimulus, and the only difference the Stage 3 review found was twice the time per set, a practicality that the time model already counts (it times a unilateral set for both sides) and that is never a tier's ground (16.4 #32). The stimulus evidence is that of leg_extension, which is top: leg extensions grew the rectus femoris more than Smith squats in two trials (SRC-kassiano-2026-squat#1, SRC-zabaleta-korta-2021#1), the reclined-seat trial trained each leg on its own (SRC-larsen-2025-hip-flexion#1, legs randomly allocated), and unilateral and bilateral training grew muscle alike (SRC-xin-2026#1, low). The dissent now records Monte 2026 (SRC-monte-2026#1), as leg_extension's does, because both tiers rest on the same leg-extension trials."
       }
     },
     {
@@ -5990,7 +5983,7 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Stable single-leg press: unilateral leg presses to failure grew the quads of trained lifters, with depth to about 100 degrees enough.",
+          "rationale": "One-leg presses grew the quads of trained lifters, as well at about 100 degrees of knee bend as deeper; one-leg work grows like two-leg.",
           "confidence": "moderate",
           "sources": [
             "SRC-larsen-2025-leg-press#1",
@@ -6150,9 +6143,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the swaps now list bodyweight_reverse_lunge (knee 1, hip 1, single-leg pattern) before single_leg_extension (knee 2, open chain, an isolation that cannot fill the knee slot), so a knee-pain swap and the SWAP line's joint-friendly option offer real relief first (B4-RK5-04). coaching.rom and the knee caution use the leg_press wording of B3-K7-05 (the caution changes the default range instead of restating it), and the longLength note describes the coached depth."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): the swaps now list bodyweight_reverse_lunge (knee 1, hip 1, single-leg pattern) before single_leg_extension (knee 2, open chain, an isolation that cannot fill the knee slot), so a knee-pain swap and the SWAP line's joint-friendly option offer real relief first (B4-RK5-04). coaching.rom and the knee caution use the leg_press wording of B3-K7-05 (the caution changes the default range instead of restating it), and the longLength note describes the coached depth. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The hypertrophy rationale is rewritten under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119): the tier stays upper on the unilateral leg-press trial in trained lifters (SRC-larsen-2025-leg-press#1) and the unilateral and bilateral meta-analysis (SRC-xin-2026#1); stability is a practicality, and training to failure gives no extra growth (SRC-refalo-2023#1), so neither is its ground."
       }
     },
     {
@@ -6236,7 +6229,7 @@
       "tiers": {
         "hypertrophy": {
           "tier": "middle",
-          "rationale": "Loads the quads, rectus femoris included, long with the hips straight; high knee stress and skill limit who can use it.",
+          "rationale": "Loads the quads, rectus femoris included, long with the hips straight; the long-length principle backs it, but no trial tests it.",
           "confidence": "low",
           "sources": [
             "SRC-larsen-2025-hip-flexion#1",
@@ -6372,9 +6365,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): equipment requires weight plates only (dumbbells and kettlebells removed, B4-RK5-06): the load class is added_load, whose grid is the smallest plate (1.25 kg or 2.5 lb, taxonomy design E8 maps this template to added_load), so a dumbbell or kettlebell could not be set to the loads and steps the plan prescribes; the coached setup already holds a plate. Fix round 2 (2026-11-25, slice owner; not yet independently re-reviewed): axial_load added (NEW-3): this template is always loaded, and the plate held to the chest is a load the trunk bears down the spine, as in goblet_squat; the load is usually light, but the slice tags by how the load is carried, not by its size (dumbbell_step_up and the dumbbell lunges are tagged at lower-back stress 1 too), so a lower-back problem that axial loading aggravates now filters this entry."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): equipment requires weight plates only (dumbbells and kettlebells removed, B4-RK5-06): the load class is added_load, whose grid is the smallest plate (1.25 kg or 2.5 lb, taxonomy design E8 maps this template to added_load), so a dumbbell or kettlebell could not be set to the loads and steps the plan prescribes; the coached setup already holds a plate. Fix round 2 (2026-11-25, slice owner; re-reviewed in review round 3): axial_load added (NEW-3): this template is always loaded, and the plate held to the chest is a load the trunk bears down the spine, as in goblet_squat; the load is usually light, but the slice tags by how the load is carried, not by its size (dumbbell_step_up and the dumbbell lunges are tagged at lower-back stress 1 too), so a lower-back problem that axial loading aggravates now filters this entry. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The hypertrophy rationale is rewritten under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119): the tier stays middle, now grounded on the evidence level: the long-length principle and the reclined leg-extension trial back the rectus femoris stimulus (SRC-larsen-2025-hip-flexion#1, SRC-pedrosa-2026#2), but no trial has measured growth from this exercise; knee stress and skill are handled by the cautions and the selection key and are no longer its ground."
       }
     },
     {
@@ -6463,12 +6456,12 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Guided squat with safety stops; Smith squats grew the quads in trials, and machines match free weights for growth.",
+          "rationale": "Smith squats grew the quads in two trials, the vastus more than the rectus femoris, and machines grow muscle like free weights.",
           "confidence": "moderate",
           "sources": [
             "SRC-kassiano-2026-squat#1",
             "SRC-zabaleta-korta-2021#1",
-            "SRC-haugen-2023#1",
+            "SRC-haugen-2023#5",
             "SRC-kassiano-2025-variation#1"
           ],
           "attributions": [],
@@ -6702,9 +6695,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): liftFamily squat and role main (were null and accessory, B4-RK5-05), the convention of smith_machine_bench_press and smith_machine_overhead_press: a strength lifter with a Smith machine but no barbell and rack now gets a squat main lift, and a squat performance focus can use it as a close variation; assistance follows barbell_back_squat (adductors, erectors), and the strength range is 3 to 6 so it lies inside loadReps.strengthReps. barbell_back_squat (strength top) still wins whenever a barbell and rack are available. Proxy ratio from barbell_back_squat, 1.0 (confidence low): Smith squat loads were 1.076 and 1.073 (10RM, SRC-saeterbakken-2019-stability#1), 1.05 (3RM, SRC-saeterbakken-2022#1) and 1.09 (1RM, SRC-tsoukos-2025#1) times free-weight loads, and greater in Cotterman 2005 (SRC-cotterman-2005#2, significant in women only). The ratio is held at 1.0 rather than about 1.07 because Smith bars differ in weight and counterbalance and some lifters log plates only, so a higher ratio could overshoot; the related margin (15 %) applies on top."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): liftFamily squat and role main (were null and accessory, B4-RK5-05), the convention of smith_machine_bench_press and smith_machine_overhead_press: a strength lifter with a Smith machine but no barbell and rack now gets a squat main lift, and a squat performance focus can use it as a close variation; assistance follows barbell_back_squat (adductors, erectors), and the strength range is 3 to 6 so it lies inside loadReps.strengthReps. barbell_back_squat (strength top) still wins whenever a barbell and rack are available. Proxy ratio from barbell_back_squat, 1.0 (confidence low): Smith squat loads were 1.076 and 1.073 (10RM, SRC-saeterbakken-2019-stability#1), 1.05 (3RM, SRC-saeterbakken-2022#1) and 1.09 (1RM, SRC-tsoukos-2025#1) times free-weight loads, and greater in Cotterman 2005 (SRC-cotterman-2005#2, significant in women only). The ratio is held at 1.0 rather than about 1.07 because Smith bars differ in weight and counterbalance and some lifters log plates only, so a higher ratio could overshoot; the related margin (15 %) applies on top. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The hypertrophy rationale is rewritten under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119): the tier stays upper on the Smith-squat growth trials (SRC-kassiano-2026-squat#1, SRC-zabaleta-korta-2021#1, SRC-kassiano-2025-variation#1) and the free-weight and machine meta-analysis (SRC-haugen-2023#5, which replaces #1); the guided bar and its safety stops are practicalities and no longer its ground."
       }
     },
     {
@@ -6849,12 +6842,6 @@
           ]
         },
         {
-          "entryId": "seated_leg_curl",
-          "reasons": [
-            "joint_friendlier"
-          ]
-        },
-        {
           "entryId": "goblet_squat",
           "reasons": [
             "same_stimulus_other_equipment",
@@ -6917,9 +6904,9 @@
       },
       "provenance": {
         "draftedBy": "S3 knee slice owner (build agent)",
-        "reviewedBy": "Independent slice review round 1 (build agents)",
+        "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "reviewedAt is the date of independent slice review round 1. Fix round 1 (2026-11-25, slice owner; not yet independently re-reviewed): the hypertrophy tier is general practice (B4-RK5-03): Cavaliere's listing of the wall sit first among his leg-extension alternatives treats it as a quad exercise worth doing, so it is now the tier's dissent rather than its support, and SRC-currier-2026#20 (non-gym training against no exercise) gave way to the long-length principle (SRC-pedrosa-2026#1). The knee caution drops the same Cavaliere claim, which is about ACL shear and does not back a shallower hold (the defect of B1-KNEE-A-05). Still open for the lead (B4-RK5-02): seated_leg_curl, a hamstring curl, is the only joint-friendlier swap V4 accepts here, so the SWAP line names it and a knee-pain swap at recalculation would replace this quad slot with it; dropping it needs a V4 exemption, recorded in DECISIONS.md, for an entry that is already the least joint-stressful option for its primary muscle (see below). coaching.defaults repRange is [1, 1] because each set is one continuous hold: the type is duration, so the generator prescribes seconds (rules rx.trunk.seconds, 30-45 s), adds 5 s per successful session and stops at durationCapSec 90, after which the next step is a harder variation; reps are not read for this type. Joint-friendlier swap: the wall sit is already the least joint-stressful quad exercise in the database (knee 1, every other region 0), so no quad exercise can satisfy V4; seated_leg_curl in the hip slice (knee 1, every other region 0 there) meets the rule with an equal profile, so the SWAP line names it as the joint-friendly option; re-check it whenever the joint ratings of either entry change."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): the hypertrophy tier is general practice (B4-RK5-03): Cavaliere's listing of the wall sit first among his leg-extension alternatives treats it as a quad exercise worth doing, so it is now the tier's dissent rather than its support, and SRC-currier-2026#20 (non-gym training against no exercise) gave way to the long-length principle (SRC-pedrosa-2026#1). The knee caution drops the same Cavaliere claim, which is about ACL shear and does not back a shallower hold (the defect of B1-KNEE-A-05). B4-RK5-02 (left to the lead in fix round 1, closed in Stage 4d below): seated_leg_curl, a hamstring curl, was then the only joint-friendlier swap V4 accepted here, so the SWAP line named it and a knee-pain swap at recalculation would have replaced this quad slot with it. coaching.defaults repRange is [1, 1] because each set is one continuous hold: the type is duration, so the generator prescribes seconds (rules rx.trunk.seconds, 30-45 s), adds 5 s per successful session and stops at durationCapSec 90, after which the next step is a harder variation; reps are not read for this type. Joint-friendlier swap: the wall sit is the least joint-stressful quad exercise in the database (knee 1, every other region 0), so no quad exercise can be its joint_friendlier swap (Stage 4d below). Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The seated_leg_curl swap is removed (B4-RK5-02, WDB-06; DESIGN.md 6a \"Swap reasons\", 8.1 change 121): a joint_friendlier target must share a primary muscle, and the wall sit is a floor entry, because no other active quad entry has no region above knee 1 and a lower total, so it needs no joint_friendlier swap (16.4 #29). When it hurts, the plan modifies it (its caution, a shallower angle) or drops it, and its SWAP line names no exercise that loads a joint more (10.1, change 122)."
       }
     }
   ]
