@@ -53,7 +53,9 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   - [x] Stage 4e (wf_a7d170a0-83a, committed 86ae1c6): CLI and every subcommand, write-gate hook, e2e dry runs with exact
     payloads, persona harness (83 tests), lunge timing. Suite 8621/8635: 2 fail (P3 stall assertion; settings file),
     12 skipped (settings, D-050). `node engine/cli.mjs db-validate` exits 0. CLI review: 4 items open (1 safety).
-  - [ ] Close (wf_fff9fb30-b87): CSR-01 (safety), REG-01, CLI-06, CLI-08, P3 test; with the Stage 5 close.
+  - [x] Close (wf_fff9fb30-b87): REG-01 and CLI-06 fixed; CSR-01, CLI-08 and the P3 test only partly. Suite 8646/8659.
+  - [ ] Close 2 (wf_2e1dde43-e1c): CSR-01 (resume id search, start marker), P3 run-to-run non-determinism (root cause),
+    CLI-08 (track.weekOne), BP-04 (pound units in the profile), RP-06 (profile view; no plan.json in the conversation).
   - [ ] S4-16 CLI and write-gate hook; S4-19 end-to-end and persona tests; full-suite fix loop; follow-ups F-3 to F-5.
 - [ ] Stage 5: skills and docs. Exit: valid frontmatter, each SKILL.md under 500 lines, only existing files referenced, engine-only logic.
   - [x] Written (wf_8980d49a-26e): build-plan (138 lines + 3 reference files), recalculate-plan (224 + 3), docs/skills/
@@ -73,7 +75,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
   built from the journal instead of a resume; linear workflows are resumed.
 - Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
-- Running: `wf_fff9fb30-b87` stage45-close (task w32n0zxs4). The project `.claude/settings.json` is drafted in
+- Running: `wf_2e1dde43-e1c` stage45-close-2 (task wexu03uai). The project `.claude/settings.json` is drafted in
   `.tmp/stage5/settings.json` (validated against the hooks docs; hook pipe-tested) and installed in the finishing step (D-050). Next: stage4e (S4-16 CLI and hook, S4-19 e2e and persona
   tests, full-suite loop) in parallel with Stage 5 (skills, settings, README, CLAUDE.md).
 - Done: `wf_af74c343-117` stage3b-slices. Running: `wf_0817b67f-962` stage3c-db-close (task wofia0uhz).
