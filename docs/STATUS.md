@@ -71,8 +71,10 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
     approved only after "Save to Hevy"; writes at the fake only then); independently checked.
   - [ ] Fan-out (wf_457424a8-85d): 9 personas (P1-P5 of §11, health flag, local-only, name clash, app edits), builds and
     multi-week recalculations, coach and reader reviews, fixes, re-runs and re-checks.
-  - Note: the classifier now refuses lead commands that read `.secrets/` (CLAUDE.md forbids it); the §12 item 7 key scan
-    in Stage 7 must load the key through the engine's own loader without printing it, or be run by the owner.
+  - §12 item 7 key scan, 2026-12-02 (owner supplied the test key in chat; the lead wrote it to a scratch pattern file,
+    never on a command line, then deleted it): `git grep -F -f <pattern>` over the tracked tree, every one of 38
+    commits and all commit messages, plus untracked non-ignored files: 0 matches; the only copy is the git-ignored
+    `.secrets/hevy.env`. Re-run at the end of Stage 7.
 - [ ] Stage 7: acceptance audit. Exit: every requirement met or listed as not met with the reason.
 - [ ] Live check (gate 5, only with the owner's consent).
 - [ ] Finishing: cleanup, `docs/FINAL-REPORT.md`, final report in the conversation.
