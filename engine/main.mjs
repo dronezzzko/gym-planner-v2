@@ -109,7 +109,7 @@ export const FLAG_SPEC = Object.freeze({
   phrases: { plan, lang: { type: 'string', pattern: LANGUAGE_TAG } },
   'plan-preview': { plan, 'local-only': 'boolean', 'folder-clash': { type: 'string', values: ['same-name'] } },
   'plans-list': {},
-  'plan-show': { plan, version: { type: 'string', pattern: VERSION_NUMBER }, handover: 'boolean' },
+  'plan-show': { plan, version: { type: 'string', pattern: VERSION_NUMBER }, handover: 'boolean', profile: 'boolean' },
   versions: { plan, all: 'boolean' },
   'recalc-sync': { plan, 'as-of': asOf },
   'recalc-preview': { plan, run, answers: { type: 'path', required: true }, phrasebook: 'path' },

@@ -603,6 +603,25 @@ export class PersonaRun {
   }
 
   /**
+   * The plan as the simulated lifter reads it in week `n`. With the script's `stall.steadyEffort`, every set of the
+   * stalled lift inside the stall window is worked at the middle of its effort band, so with strength flat its sets
+   * repeat and rep noise cannot set a new best. The simulator anchors strength and first loads on the band's middle
+   * either way, and it still takes one draw per set, so every other lift draws as it would without this.
+   */
+  lifterPlan(n) {
+    const spec = this.script.weeks?.stall;
+    if (!spec?.steadyEffort || n < spec.fromWeek || n >= spec.fromWeek + spec.weeks) return this.plan;
+    const view = clone(this.plan);
+    for (const track of Object.values(view.prescription.tracks)) {
+      const effort = track.rx?.effort ?? track.base?.effort;
+      if (track.templateId !== this.stalledTemplate || track.state === 'RETIRED' || !effort) continue;
+      const middle = (effort.rirMin + effort.rirMax) / 2;
+      track.rx.effort = { ...effort, rirMin: middle, rirMax: middle };
+    }
+    return view;
+  }
+
+  /**
    * Simulates week `n` from its first day; the run then happens on the next week's first day at `recalcHourUtc`
    * (default 09:00 UTC: after the build's 08:00 apply, so the plan's age at each run is a whole number of weeks, and
    * before that day's workout, as 12.2's timing needs).
@@ -610,7 +629,7 @@ export class PersonaRun {
   simulateWeek(n, startMs) {
     const behaviour = this.behaviourFor(n);
     const result = simulate({
-      fake: this.fake.control, plan: this.plan, behaviour, startDate: ymd(startMs), weeks: 1,
+      fake: this.fake.control, plan: this.lifterPlan(n), behaviour, startDate: ymd(startMs), weeks: 1,
       seed: (this.script.weeks.seed ?? 1) * 100 + n,
     });
     const last = result.events.at(-1);
@@ -864,10 +883,193 @@ export class PersonaRun {
     return { offered, reached, threshold, maxNoProgress };
   }
 
+  /**
+   * [PRO 2.11] on one lift, walked over the sets the simulator logged (the fake's workouts) instead of read from the
+   * engine's counters. Each run walks its exposures of the lift in (start time, workout id) order, each read as
+   * `stallExposure` says against the prescription in force. Incomplete exposures, those of a track in PAIN_HOLD and
+   * those under an overlay in force at their start are evidence only; partial ones are usable but not walked.
+   * `reached` is the first week whose run leaves at least `threshold` walked exposures without progress, at least
+   * `minSpanDays` from the first of them to the last exposure (the run's last usable one, or the lift's last when the
+   * run has none, as the engine reads "the last exposure"), with the track in PROGRESSING and the run's own decision
+   * neither moving its load nor opening another proposal on it (both come before the stall check). Between runs the
+   * block follows the committed version (`nextBlock`); a run that commits nothing is walked again with the next one.
+   * The walk stops at `reached`, whose streak it returns. `offered` lists the NO_PROGRESS STALLs shown for the lift and
+   * `opened` those the committed versions record, each with its week. What the walk does not model fails the run: a
+   * lift with more than one track or other than a weight_reps double-progression track in kg, typos, ticked defaults,
+   * typed sets without RPE, loads outside half to 1.3 times the load in force, and adopted edits on the lift.
+   */
+  stallFromSets(weeks, templateId) {
+    const { value } = designData();
+    const rule = value('progression.stall');
+    const minShare = value('progression.minUsableShare');
+    const threshold = this.plan.profile.goals.includes('lean') ? rule.exposuresLean : rule.exposures;
+    for (const key of ['typoRate', 'tickWithoutTypingRate']) {
+      assert.equal(this.script.weeks.behaviour?.[key] ?? 0, 0, `the stall walk has no typo band or placeholder test, so the scenario sets no ${key}`);
+    }
+    const logged = new Map(this.fake.control.snapshot().workouts.map((x) => [x.id, x]));
+    const isStall = (kind, code) => kind === 'STALL' && code === 'NO_PROGRESS';
+    const offered = [];
+    const opened = [];
+    const trace = [];
+    let block = { best: null, noProgress: 0, since: null };
+    let lastMs = null;
+    let carried = [];
+    let reached = null;
+    let streak = null;
+    for (const w of weeks) {
+      const ids = new Set(Object.values(w.before.prescription.tracks).filter((t) => t.templateId === templateId).map((t) => t.trackId));
+      const committed = w.after.header.version !== w.before.header.version;
+      const items = committed ? w.after.changelog : [];
+      for (const p of w.proposals) {
+        if (isStall(p.kind, p.reason?.code) && ids.has(p.scope?.trackId)) offered.push({ week: w.n, trackId: p.scope.trackId, ...p.reason.params });
+      }
+      for (const c of items) {
+        if (c.kind === 'PROPOSAL_OPENED' && isStall(c.to?.kind, c.reason?.code) && ids.has(c.scope?.trackId)) opened.push({ week: w.n, trackId: c.scope.trackId });
+      }
+      if (reached !== null || !w.preview) continue;
+      const workouts = [...carried, ...w.workouts.filter((x) => x.workoutId)];
+      carried = committed ? [] : workouts;
+      const lift = Object.values(w.before.prescription.tracks).filter((t) => t.templateId === templateId && t.state !== 'RETIRED');
+      assert.equal(lift.length, 1, `week ${w.n}: the stall walk reads a lift with one active track, not ${lift.length}`);
+      const [track] = lift;
+      const id = track.trackId;
+      assert.equal(track.templateType ?? 'weight_reps', 'weight_reps', `${id}: the stall walk reads weight_reps lifts only`);
+      assert.equal(track.unit ?? 'kg', 'kg', `${id}: the stall walk reads kg tracks only`);
+      assert.equal(track.method, 'double', `${id}: the stall walk reads double-progression tracks only`);
+      const own = items.filter((c) => c.scope?.trackId === id);
+      assert.ok(!own.some((c) => c.kind === 'ADOPTED_EDIT'), `week ${w.n}: an adopted edit on ${id}, which the stall walk does not model`);
+      const overlays = Object.values(w.before.prescription.overlays ?? {}).filter((o) => coversTrack(o, id));
+      const walk = { ...block };
+      let runLast = null;
+      for (const x of liftExposures(workouts, logged, templateId)) {
+        const e = stallExposure(track, x.sets, minShare);
+        const covered = overlays.some((o) => Date.parse(o.appliedAt) <= x.ms);
+        const usable = !e.incomplete && !covered && track.state !== 'PAIN_HOLD';
+        const walked = usable && !e.partial;
+        lastMs = Math.max(lastMs ?? x.ms, x.ms);
+        if (usable) runLast = Math.max(runLast ?? x.ms, x.ms);
+        let improved = null;
+        if (walked) {
+          const ref = track.rx.load;
+          assert.ok(ref === null || e.working.every((s) => s.load >= ref * 0.5 && s.load <= ref * 1.3),
+            `${x.workoutId}: a ${id} load outside the typo band's sure range around ${ref}, which the stall walk does not model`);
+          assert.ok(e.working.some((s) => s.rpe !== null),
+            `${x.workoutId}: ${id} logged without RPE could read as ticked defaults, which the stall walk does not model`);
+          const best = walk.best;
+          improved = !e.below && (best === null || e.anchor - best.load > e.tol
+            || (Math.abs(e.anchor - best.load) <= e.tol && e.total > best.sum));
+          if (improved) Object.assign(walk, { best: { load: e.anchor, sum: e.total }, noProgress: 0, since: null });
+          else Object.assign(walk, { noProgress: walk.noProgress + 1, since: walk.since ?? x.ms });
+        }
+        trace.push({ week: w.n, trackId: id, workoutId: x.workoutId, startTime: x.startTime, anchor: e.anchor, reps: e.reps,
+          total: e.total, below: e.below, partial: e.partial, incomplete: e.incomplete, covered, walked, improved,
+          noProgress: walk.noProgress });
+      }
+      const last = runLast ?? lastMs;
+      const spanDays = walk.since === null || last === null ? null : Math.floor((last - walk.since) / DAY_MS);
+      const moved = own.some((c) => c.auto === true && loadMove(c) !== null);
+      const otherOpened = own.some((c) => c.auto === true && c.kind === 'PROPOSAL_OPENED' && c.to?.kind !== 'STALL');
+      if (track.state === 'PROGRESSING' && !moved && !otherOpened && walk.noProgress >= threshold && spanDays >= rule.minSpanDays) {
+        reached = w.n;
+        streak = { trackId: id, noProgress: walk.noProgress, spanDays, since: iso(walk.since), last: iso(last) };
+      } else if (committed) {
+        block = nextBlock(walk, own, w.before, w.after, id);
+      }
+    }
+    return { reached, threshold, minSpanDays: rule.minSpanDays, streak, offered, opened, trace };
+  }
+
   /** Every item of one reconcile report, flattened with its session. */
   static reportItems(report) {
     return (report.routines ?? []).flatMap((r) => (r.items ?? []).map((item) => ({ ...item, session: r.session })));
   }
+}
+
+const coversTrack = (overlay, trackId) => overlay?.scope === 'plan' || (overlay?.scope?.tracks ?? []).includes(trackId);
+
+/** The lift's exposures in `workouts` (simulated workout events), with their sets as the fake logged them. */
+function liftExposures(workouts, logged, templateId) {
+  const out = [];
+  for (const event of workouts) {
+    const workout = logged.get(event.workoutId);
+    assert.ok(workout, `workout ${event.workoutId} is not in the fake's account`);
+    const sets = workout.exercises.filter((x) => x.exercise_template_id === templateId).flatMap((x) => x.sets);
+    if (sets.length > 0) out.push({ workoutId: workout.id, startTime: workout.start_time, ms: Date.parse(workout.start_time), sets });
+  }
+  return out.sort((a, b) => a.ms - b.ms || (a.workoutId < b.workoutId ? -1 : a.workoutId > b.workoutId ? 1 : 0));
+}
+
+/** [PRO 2.2] `tol`: half the smallest gap between the grid's loads. */
+function gridTol(grid) {
+  if (grid?.kind === 'linear') return grid.step / 2;
+  assert.ok(grid?.kind === 'list' && grid.loads.length > 1, `the stall walk needs a grid of two loads or more: ${JSON.stringify(grid)}`);
+  let gap = Infinity;
+  for (let i = 1; i < grid.loads.length; i += 1) gap = Math.min(gap, grid.loads[i] - grid.loads[i - 1]);
+  return gap / 2;
+}
+
+/**
+ * One exposure of a weight_reps lift in kg as [PRO 2.4] steps 1 and 3 and 2.6 read it against the prescription in
+ * force: the working sets (normal or failure, reps above 0, a weight), the anchor at the most frequent load (ties to the
+ * harder), the sets within `tol` of it in index order (paired, keeping the lower reps, for a unilateral lift logged as
+ * 2n sets), the first `n` of them, BELOW when more than half of those fall short of the range bottom.
+ */
+function stallExposure(track, sets, minShare) {
+  const n = track.rx.sets;
+  const tol = gridTol(track.grid);
+  const working = sets
+    .filter((s) => (s.type === 'normal' || s.type === 'failure') && Number.isInteger(s.reps) && s.reps > 0 && Number.isFinite(s.weight_kg))
+    .map((s) => ({ load: Math.round(s.weight_kg * 100), reps: s.reps, rpe: s.rpe ?? null }));
+  const counts = new Map();
+  for (const s of working) counts.set(s.load, (counts.get(s.load) ?? 0) + 1);
+  let anchor = null;
+  for (const [load, count] of counts) {
+    if (anchor === null || count > counts.get(anchor) || (count === counts.get(anchor) && load > anchor)) anchor = load;
+  }
+  let group = working.filter((s) => Math.abs(s.load - anchor) <= tol);
+  if (track.unilateral && group.length > n) {
+    const paired = [];
+    let i = 0;
+    for (; i + 1 < group.length && paired.length < n; i += 2) paired.push(group[i + 1].reps < group[i].reps ? group[i + 1] : group[i]);
+    if (paired.length < n && i < group.length) paired.push(group[i]);
+    group = paired;
+  }
+  const S = group.slice(0, n);
+  return {
+    working, anchor, tol, reps: S.map((s) => s.reps), total: S.reduce((sum, s) => sum + s.reps, 0),
+    partial: S.length < n, incomplete: S.length < Math.max(1, Math.ceil(n * minShare)),
+    below: S.filter((s) => s.reps < track.rx.repRange[0]).length * 2 > S.length,
+  };
+}
+
+/** The direction a changelog item moves the track's load: 'up', 'down' or null. */
+function loadMove(item) {
+  const from = item.from?.load;
+  const to = item.to?.load;
+  if (from === undefined || to === undefined || to === null || from === to) return null;
+  return from === null || to > from ? 'up' : 'down';
+}
+
+/**
+ * The block a committed run hands the next one [PRO 2.11]: in changelog order, a harder load keeps the block best and
+ * ends the streak, an easier load starts a new block; a new range bottom, set count or method, the track's retirement
+ * or the end of an overlay on it also starts a new block.
+ */
+function nextBlock(walk, own, before, after, trackId) {
+  const fresh = { best: null, noProgress: 0, since: null };
+  let block = { ...walk };
+  for (const item of own) {
+    const move = loadMove(item);
+    if (move === 'down') block = { ...fresh };
+    else if (move === 'up') block = { ...block, noProgress: 0, since: null };
+  }
+  const was = before.prescription.tracks[trackId];
+  const now = after.prescription.tracks[trackId];
+  const reshaped = !now || now.state === 'RETIRED' || now.method !== was.method || now.rx.sets !== was.rx.sets
+    || now.rx.repRange?.[0] !== was.rx.repRange?.[0];
+  const ended = Object.entries(before.prescription.overlays ?? {})
+    .some(([id, overlay]) => coversTrack(overlay, trackId) && !Object.hasOwn(after.prescription.overlays ?? {}, id));
+  return reshaped || ended ? fresh : block;
 }
 
 /**

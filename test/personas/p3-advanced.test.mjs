@@ -126,15 +126,20 @@ describe('persona P3: advanced, lean, 5 days, knee pain', () => {
     assert.ok(offered.length > 0, `RESTRUCTURE_SHORTER when over half of the last sessions ran over ([PRO 2.13]); proposals ${JSON.stringify(weeks.map((w) => w.proposals.map((p) => p.kind)))}`);
   });
 
-  test('the stalled lateral raise: its counters show the stall, a STALL comes once the rule is met, never before four exposures under lean', () => {
+  test('the stalled lateral raise: its logged sets meet the lean stall rule, and a STALL comes in that run, never before four exposures', () => {
     const rule = designData().value('progression.stall');
-    const outcome = run.stallOutcome(weeks, run.stalledTemplate);
-    run.writeRecord('stall.json', outcome);
-    assert.equal(outcome.threshold, rule.exposuresLean, `the lean goal sets the stall threshold ([PRO 2.11]): ${JSON.stringify(outcome)}`);
-    assert.ok(outcome.maxNoProgress >= 1, `the stalled lift never counted an exposure without progress: ${JSON.stringify(outcome)}`);
-    if (outcome.reached !== null) {
-      assert.ok(outcome.offered.some((n) => n <= outcome.reached), `the rule was met in week ${outcome.reached} but no STALL was shown by then ([PRO 2.11]): ${JSON.stringify(outcome)}`);
-    }
+    const walk = run.stallFromSets(weeks, run.stalledTemplate);
+    run.writeRecord('stall.json', walk);
+    const brief = JSON.stringify({ reached: walk.reached, streak: walk.streak, offered: walk.offered, opened: walk.opened });
+    assert.equal(walk.threshold, rule.exposuresLean, `the lean goal sets the stall threshold ([PRO 2.11]): ${brief}`);
+    assert.notEqual(walk.reached, null, `the walk over the logged sets never met [PRO 2.11]'s stall rule: ${JSON.stringify(walk.trace)}`);
+    const early = [...walk.offered, ...walk.opened].filter((p) => p.week < walk.reached);
+    assert.deepEqual(early, [], `a STALL before the logged sets met the rule in week ${walk.reached}: ${brief}`);
+    const shown = walk.offered.filter((p) => p.week === walk.reached && p.trackId === walk.streak.trackId);
+    assert.equal(shown.length, 1, `the logged sets met the rule in week ${walk.reached} but no STALL was shown by then ([PRO 2.11]): ${brief}`);
+    assert.ok(shown[0].exposures >= rule.exposuresLean && shown[0].spanDays >= rule.minSpanDays, `the STALL's own counts: ${brief}`);
+    assert.deepEqual({ exposures: shown[0].exposures, spanDays: shown[0].spanDays }, { exposures: walk.streak.noProgress, spanDays: walk.streak.spanDays },
+      `the STALL's counts against the walk over the logged sets: ${brief}`);
     const stalls = weeks.flatMap((w) => w.proposals.filter((p) => p.kind === 'STALL' && p.reason?.code === 'NO_PROGRESS'));
     for (const p of stalls) {
       assert.ok(p.reason.params.exposures >= rule.exposuresLean, `${p.scope.trackId}: a lean stall after ${p.reason.params.exposures} exposures ([PRO 2.11]: ${rule.exposuresLean})`);

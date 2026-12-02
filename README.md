@@ -272,8 +272,8 @@ No key, no Hevy Pro, Hevy unreachable, or you would rather not connect? Choose l
   to pre-fill; if your key works but you still want local files (for example on a free account), your history still
   pre-fills the interview and sets the starting weights.
 - Without a connection, starting weights are left empty with a "find your working weight in the first session"
-  instruction in each note, unless you tell the skill a few lifts you know (weight in kilograms, reps and roughly
-  when; see [Limitations](#limitations)).
+  instruction in each note, unless you tell the skill a few lifts you know (weight in kilograms or pounds, reps and
+  roughly when).
 - Saving writes `plans/<plan-id>/plan.json`, `plan.md` and `hevy-entry.md`. The last one lists, per routine, the exact
   Hevy exercise titles, sets, weights, rep ranges, rest timers, supersets and the note text to paste, so you can type
   the plan into the Hevy app by hand.
@@ -326,9 +326,9 @@ To try local-only mode with the real skill and no key:
 - **What Claude processes.** Your conversation with Claude (including the answers you type about goals, injuries and
   health) and the engine's compact summaries of your Hevy data (aggregates, shortlists and plan summaries) are
   processed by Claude, Anthropic's AI model, as part of your Claude Code session. Your raw workout history, raw routines,
-  the exercise database and your key are never put into the conversation, with one exception: when a recalculation
-  updates your profile (a new injury, schedule or equipment), Claude reads your plan file
-  `plans/<plan-id>/plan.json`, which also holds the sets you logged for the plan's exercises.
+  the exercise database and your key are never put into the conversation. When a recalculation updates your profile
+  (a new injury, schedule or equipment), Claude reads only the stored profile, through
+  `node engine/cli.mjs plan-show --plan <plan-id> --profile`, never the plan file with your logged sets.
 - **Nothing personal goes into Hevy.** Routine titles, folder titles and notes are written only from the exercise
   database and fixed phrases; injuries, pain areas and health answers never appear in them.
 - **Hevy's Developer Terms.** Hevy's terms (https://developers.hevy.com/terms) apply to everyone who uses its API. They
@@ -499,9 +499,6 @@ the project does not have: `node engine/cli.mjs db-validate --catalog .cache/hev
   the planner says so instead of guessing.
 - **Hevy does not record whether a dumbbell weight is per dumbbell or the pair**, so the planner infers it from your
   history or asks.
-- **Known lifts and a body weight you give in the interview are kilograms only, for now.** A lift you know only in
-  pounds is left out, and that exercise starts with "find your working weight" in the first session. Weights from your
-  Hevy history are read in your own unit as usual.
 - **Hevy's "Sets per Muscle Group" statistic counts differently** (it includes warm-ups and uses coarser muscle
   groups), so its numbers will not match the planner's.
 - **A few exercises have no gentler swap** in the database (for example the bodyweight calf raise, already the lowest
