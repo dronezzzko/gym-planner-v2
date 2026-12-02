@@ -68,6 +68,7 @@ const LINEAR_LOADED = new Set(['weight_reps', 'bodyweight_weighted']);
 const CARRY_TYPES = new Set(['short_distance_weight', 'weight_duration']);
 const METHODS = new Set(['linear', 'top_backoff', 'double', 'duration', 'carry']);
 const CONFIDENCE = new Set(['high', 'medium', 'low']);
+const WEEK_ONE_KINDS = new Set(['calibrate', 'find_working_weight']);
 const REP_CLASSES = new Set(['compound', 'isolation', 'smallIsolation']);
 const WORKING = new Set(['normal', 'failure']);
 const STALL_EVENTS = new Set(['LOAD_DOWN', 'LINEAR_RESET']);
@@ -120,7 +121,9 @@ export function methodFor(x, _R) {
  * `PROGRESSING` at that load (T1); without one a loaded exercise is `CALIBRATING` with an empty load (T2), while
  * unloaded, duration and carry-free tracks start `PROGRESSING`. A double track shows `[lo, top(load)]` (`[lo, hi]`
  * with an empty load), never past C18's limit; linear tracks keep `[R, R]`, top sets their own range, and the back-off
- * load follows the top load by the e1RM relation (`backoffLoad`, [PRO 2.9]).
+ * load follows the top load by the e1RM relation (`backoffLoad`, [PRO 2.9]). A start whose `noteInstruction` is a
+ * `calibrate` or `find_working_weight` instruction ([STR K3], DESIGN.md 4.6) gives the track `weekOne`, a copy of it,
+ * which `decide` removes at the track's first exposure; any other start gives no `weekOne` field.
  * @param {object} x
  * @param {string} x.trackId
  * @param {string[]} x.slots
@@ -190,6 +193,8 @@ export function createTrack(x, R) {
     remediesTried: [],
   };
   if (typeof x.loadSetAt === 'string' && Number.isFinite(instant(x.loadSetAt))) setMark(track, LOAD_SET_MARK, x.loadSetAt);
+  const weekOne = start?.start?.noteInstruction;
+  if (isObject(weekOne) && WEEK_ONE_KINDS.has(weekOne.kind)) track.weekOne = structuredClone(weekOne);
   if (x.method === 'linear') track.linearSteps = linearStepsFor(x.lowerBody, R);
   if (kind === 'added' || kind === 'assistance') track.bodyweight = finiteOrNull(x.bodyweightC);
   if (x.method === 'top_backoff') {
@@ -264,7 +269,7 @@ export function topOfRange(track, loadC, ctx, R) {
 /**
  * One decision for one track over its open exposures [PRO 2.4] to [PRO 2.11], [PRO 2.23]: pure and replayable, it
  * reads no clock, never changes its inputs and records the rules and engine versions [PRO 2.20]. Every exposure given
- * is consumed, usable or not.
+ * is consumed, usable or not; the first one ends the track's week one, so `stateAfter` has no `weekOne`.
  * @param {object} stateBefore the Track [PRO 4.1]
  * @param {object[]} exposures the track's open exposures ([SYN 2.3.3]; any order)
  * @param {DecideContext} context
@@ -284,6 +289,7 @@ export function decide(stateBefore, exposures, context, R) {
 
   if (list.length > 0) {
     track.lastExposureAt = laterInstant(track.lastExposureAt, list.at(-1).startTime);
+    delete track.weekOne;
     track.counters.skipStreak = 0;
     if (track.state === 'SKIP_REVIEW') withdraw(track, out, env);
   }

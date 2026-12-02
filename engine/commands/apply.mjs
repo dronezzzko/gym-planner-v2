@@ -52,7 +52,7 @@ export async function run(flags, ctx) {
       discard,
       client,
       nowMs: ctx.now(),
-      now: ctx.now,
+      now: ctx.clock,
       rules: ctx.rules(),
     });
   } catch (error) {

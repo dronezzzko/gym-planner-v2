@@ -106,6 +106,7 @@ section 5's advice, since that key passed through a conversation.
 | `recalc-preview --plan <id> --run <run> --answers plans/_inbox/answers.json [--phrasebook F]` | recalculate from the answers and preview the diff | preview, plus `notesOutdated` |
 | `rollback-preview --plan <id> --to <version> [--scope all\|structure\|loads] [--track <trackId>]` | preview an undo to an earlier version (`--track` only with `--scope loads`) | preview; warnings `NOTE_QUESTION_HELD`, `ROUTINE_DELETED` |
 | `plan-show --plan <id> [--version N] [--handover]` | the plan as the user trains it, in the user's unit | `planId`, `name`, `version`, `headVersion`, `mode`, `verification` (`status`, `routines`), `sessions[]` (`key`, `title`, `kind`, `exercises[]` with `slot`, `entryId`, `templateId`, `trackId`, `name` (the exact Hevy title), `managed`, `sets`, `reps`, `load`, `effort`, `restSec`, `warmups`, `backoff`, `superset`, `lighter`), `proposals`; with `--handover` also `folder` (`title`, `inHevy`), `routines[]` (`session`, `title`, `inHevy`), `retired`, `fullBody`, `supersets`, `files` (`plan`, `manualEntry`) and `rpe` (`share`, `suggestTracking`) |
+| `plan-show --plan <id> --profile` | the stored profile, for the check-in's `profileChanges` (section 6); not with `--version` or `--handover` | `planId`, `version`, `profile` (the head's profile alone: no sessions, runtime or logged sets) |
 | `versions --plan <id> [--all]` | the version list for an undo | `versions[]` (`version`, `kind`, `source`, `createdAt`, `appliedAt`, `summary`; or `version` and `problem` for a damaged snapshot) |
 | `export --plan <id>` | rewrite `plan.md` and `hevy-entry.md` | `files` |
 
@@ -172,19 +173,34 @@ Every new preview, and so every new token, needs the user's new explicit confirm
 
 | File | Written for | Content |
 | --- | --- | --- |
-| `plans/_inbox/profile.json` | `plan-new`, `plan-generate --profile` | the confirmed profile (`schemas/profile.schema.json`), including `planName` and `strengthOverrides` |
+| `plans/_inbox/profile.json` | `plan-new`, `plan-generate --profile` | the confirmed profile (`schemas/profile.schema.json`), including `planName` and `strengthOverrides`; known lifts and an interview body weight in the user's unit (section 6) |
 | `plans/_inbox/edits.json` | `plan-evaluate` | `{schema: "edits/1", planId, draftHash, edits[]}` with `swap`, `sets`, `move`, `pair` and `unpair` edits; `draftHash` copied from the latest plan summary |
 | `plans/_inbox/answers.json` | `recalc-preview` | `{schema: "answers/1", planId, runId, reconcile, freeText, checkin, profileChanges, decisions, answers, requests}` |
 | `plans/_inbox/phrasebook.json` | `plan-generate`, `recalc-preview` | `{schema: "phrasebook/1", lang, phrases}` |
 | `.tmp/key-inbox.txt` | `key-store` | a pasted key, one line (`docs/skills/api-key.md`) |
 
-`profileChanges` holds whole profile fields, and each one replaces the stored field whole; the engine merges nothing
-inside a field. So `injuries` lists every stored injury, unchanged, plus the new or changed one: an injury left out is
-dropped from the plan's protection, so remove one only when the user says that problem has gone. `health` is the
-whole object (`screen`, `flag`, `clearance`; the engine re-derives `flag` and `clearance`, `docs/skills/safety.md`
-section 8). No engine command prints the stored profile yet: take a field's current value from the `profile` object
-of `plans/<id>/plan.json`, which also holds the plan's logged sets (`runtime`): never quote, list or summarise
-anything else from that file.
+`profileChanges` holds only the profile fields that change. Their stored values come from
+`node engine/cli.mjs plan-show --plan <id> --profile` (`profile`, nothing else of the plan). Never open
+`plans/<id>/plan.json`: it also holds the plan's logged sets.
+
+- The list fields `injuries` (items keyed by `region`), `knownLifts` (by `entryId`), `goals`, `optOuts` and
+  `excludedMuscles` (each value its own key) may be `{"upsert": [items], "remove": [keys]}`, which the engine merges
+  into the stored list: every stored item not named stays in order, an upserted item takes the place of the stored
+  items with its key or is added at the end, and a removed key drops its items. `INPUT_SCHEMA` (exit 2) names
+  `profileChanges.<field>.upsert[i]` or `.remove[i]` for an upserted item that does not fit the profile schema, a key
+  both upserted and removed, or a removed key that repeats or is not stored.
+- Write `injuries` only this way, so a stored injury cannot drop out of the plan's protection by mistake: upsert the
+  new or changed injury whole (a changed one starts from its stored item), and remove a region only when the user
+  says that problem has gone.
+- Every other field, the objects `health`, `equipment`, `schedule` and `preferences` among them, replaces the stored
+  field whole: start from its stored value and change only what the user reported. `health` is the whole object
+  (`screen`, `flag`, `clearance`; the engine re-derives `flag` and `clearance`, `docs/skills/safety.md` section 8).
+
+Weights the user gives are recorded with their unit, never converted: a known lift as `knownLifts[]`
+`{entryId, weight, unit, reps, rpe, date}`, a body weight from the interview or check-in as `bodyweight`
+`{value, unit, source: "interview", date}` (`unit` `kg` or `lb`). `plan-new`, `plan-generate --profile` and
+`recalc-preview` derive `weightKg` and `bodyweight.kg` from them. Hevy's own body weight stays
+`{kg, source: "hevy", date}` as `history-summary` gives it.
 
 The engine copies each inbox file it uses into the run or draft folder. Never edit `plan.json`, `draft/` or `runs/` by
 hand: change the inputs and run the command again.

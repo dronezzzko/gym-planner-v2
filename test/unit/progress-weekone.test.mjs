@@ -1,0 +1,178 @@
+// The week-one note instruction a track keeps (CLI-08; [STR K3], DESIGN.md 4.6 `NoteInstruction`, 4.15 `createTrack`,
+// `decide`, `recalculate`'s `instructions`, 10.1 PROGRESS, 8.1 change 18; plan.schema.json `track.weekOne`):
+// - createTrack copies a `calibrate` or `find_working_weight` instruction of its start into `weekOne`; any other start
+//   gives no `weekOne` field.
+// - decide removes `weekOne` at the track's first exposure and leaves it on a run without one.
+// - recalculate carries `weekOne` through a run that trains only other tracks and lists it in `instructions` by slot;
+//   it is gone once the track is trained, and when anything moves the track's load before then (here a re-entry
+//   discount), since the instruction is the starting load's.
+// The worked example: a cable lat pulldown (toy database, 6A6C31A5) swapped into slot A2 on 2026-11-17 at 45 kg on the
+// 5 kg stack with medium confidence, its start's instruction "week 1 = calibration: set 1 over 12 -> add 5 kg; under
+// 8 -> drop 5 kg" ({calibrate, upIfRepsAbove 12, downIfRepsBelow 8, rir 2, step 5, unit kg}); bench (A0, B0, C0) and
+// squat (A1, B1, C1) were trained through 2026-11-20.
+
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  GRID, R, api, assertSchema, at, clone, commit, decideContext, deepFreeze, ledgerEntry, makeDatabase, makeExposure, makePlan, makeSession,
+  makeSlot, makeTrack, runDecide, runRecalc,
+} from './progress-harness.test.mjs';
+
+const BENCH = 'tr-79D0BB3A-1';
+const SQUAT = 'tr-D04AC939-1';
+const PULL = 'tr-6A6C31A5-1';
+const CALIBRATE = Object.freeze({ kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 2, step: 5, unit: 'kg' });
+const FIND = Object.freeze({ kind: 'find_working_weight', reps: 10, rir: 2 });
+const PULLDOWN = makeDatabase().entries.get('lat_pulldown_cable');
+
+function startOf(weightKg, noteInstruction, confidence = 'medium') {
+  return {
+    key: 'A2', templateId: '6A6C31A5', status: weightKg === null ? 'no_history' : 'ok',
+    strength: weightKg === null ? null : { kind: 'load', source: 'own_history', flags: [] },
+    start: {
+      weightKg,
+      display: weightKg === null ? null : { value: weightKg, unit: 'kg', field: 'load', routineValue: weightKg },
+      confidence: weightKg === null ? null : confidence, confidenceReasons: [], flags: [], noteInstruction, hint: null,
+    },
+  };
+}
+
+function pulldown(start, loadSetAt = '2026-11-17T09:02:00Z') {
+  const x = {
+    trackId: PULL, slots: ['A2'], start, grid: GRID.STACK, entry: PULLDOWN, unit: 'kg', method: 'double', version: 7, loadSetAt,
+    rx: { load: null, sets: 3, repRange: [8, 12], target: 8, effort: { rirMin: 1, rirMax: 2 }, topSet: null, backoff: null },
+  };
+  const track = api('createTrack')(deepFreeze(clone(x)), R);
+  assertSchema('track', track, 'createTrack');
+  return track;
+}
+
+// Twelve consumed workouts in the four weeks before 2026-11-21, sessions A, B, C in turn, bench 80 x 10 and squat
+// 100 x 7 at the prescribed loads, so no plan-level signal fires.
+const HISTORY_DATES = ['10-26', '10-28', '10-30', '11-02', '11-04', '11-06', '11-09', '11-11', '11-13', '11-16', '11-18', '11-20'];
+function history() {
+  const ledger = {};
+  const exposures = {};
+  HISTORY_DATES.forEach((d, i) => {
+    const id = `h-${String(i + 1).padStart(2, '0')}`;
+    const session = ['A', 'B', 'C'][i % 3];
+    const when = `2026-${d}T17:00:00Z`;
+    const keys = [`${id}@${session}0`, `${id}@${session}1`];
+    exposures[keys[0]] = { ...makeExposure({ id, slot: `${session}0`, trackId: BENCH, at: when, sets: at(80, 10, 10, 10) }), decisionId: `run-0006/${BENCH}` };
+    exposures[keys[1]] = { ...makeExposure({ id, slot: `${session}1`, trackId: SQUAT, at: when, sets: at(100, 7, 7, 7) }), decisionId: `run-0006/${SQUAT}` };
+    ledger[id] = ledgerEntry(when, session, keys);
+  });
+  return { ledger, exposures };
+}
+
+function headWith(pull) {
+  const last = '2026-11-20T17:00:00Z';
+  const tracks = [
+    makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], load: 8000, target: 10, slots: ['A0', 'B0', 'C0'], lastExposureAt: last }),
+    makeTrack({ templateId: 'D04AC939', entryId: 'squat_barbell', grid: GRID.BAR, range: [6, 10], load: 10000, target: 7, slots: ['A1', 'B1', 'C1'], lastExposureAt: last }),
+    pull,
+  ];
+  const sessions = ['A', 'B', 'C'].map((k) => makeSession(k, [
+    makeSlot({ key: `${k}0`, entryId: 'bench_press_barbell', templateId: '79D0BB3A' }),
+    makeSlot({ key: `${k}1`, entryId: 'squat_barbell', templateId: 'D04AC939' }),
+    ...(k === 'A' ? [makeSlot({ key: 'A2', entryId: 'lat_pulldown_cable', templateId: '6A6C31A5' })] : []),
+  ]));
+  return makePlan({ tracks, sessions, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' }, runtime: { activeFrom: '2026-06-01T10:00:00Z', ...history() } });
+}
+
+const session = (id, key, when, { pull = null } = {}) => [
+  makeExposure({ id, slot: `${key}0`, trackId: BENCH, at: when, sets: at(80, 10, 10, 10) }),
+  makeExposure({ id, slot: `${key}1`, trackId: SQUAT, at: when, sets: at(100, 7, 7, 7) }),
+  ...(pull === null ? [] : [makeExposure({ id, slot: 'A2', trackId: PULL, at: when, sets: pull })]),
+];
+
+describe('createTrack keeps the start\'s week-one instruction as weekOne', () => {
+  test('a calibrate instruction with an estimated load: weekOne is a copy of it', () => {
+    const start = startOf(45, clone(CALIBRATE));
+    const track = pulldown(start);
+    assert.equal(track.rx.load, 4500);
+    assert.equal(track.state, 'PROGRESSING');
+    assert.deepEqual(track.weekOne, CALIBRATE);
+    assert.notEqual(track.weekOne, start.start.noteInstruction, 'a copy, not the start\'s object');
+  });
+
+  test('a find-your-working-weight instruction with an empty load: CALIBRATING with weekOne', () => {
+    const track = pulldown(startOf(null, clone(FIND)));
+    assert.equal(track.rx.load, null);
+    assert.equal(track.state, 'CALIBRATING');
+    assert.deepEqual(track.weekOne, FIND);
+  });
+
+  test('no instruction, an unknown kind, or no start at all: no weekOne field', () => {
+    assert.equal(Object.hasOwn(pulldown(startOf(45, null, 'high')), 'weekOne'), false);
+    assert.equal(Object.hasOwn(pulldown(startOf(45, { kind: 'retest', reps: 5 })), 'weekOne'), false);
+    assert.equal(Object.hasOwn(pulldown(null), 'weekOne'), false);
+  });
+});
+
+describe('decide ends week one at the first exposure', () => {
+  test('one exposure: stateAfter has no weekOne; the frozen stateBefore keeps it', () => {
+    const before = pulldown(startOf(45, clone(CALIBRATE)));
+    const result = runDecide(before, [makeExposure({ id: 'w-1124', slot: 'A2', trackId: PULL, at: '2026-11-24T17:00:00Z', sets: at(45, 10, 10, 10) })], decideContext({ repClass: 'isolation' }));
+    assert.equal(Object.hasOwn(result.stateAfter, 'weekOne'), false);
+    assert.equal(result.stateAfter.lastExposureAt, '2026-11-24T17:00:00Z');
+    assertSchema('track', result.stateAfter, 'stateAfter');
+    assert.deepEqual(before.weekOne, CALIBRATE);
+  });
+
+  test('no exposure: stateAfter keeps weekOne', () => {
+    const result = runDecide(pulldown(startOf(45, clone(CALIBRATE))), [], decideContext({ repClass: 'isolation' }));
+    assert.deepEqual(result.stateAfter.weekOne, CALIBRATE);
+  });
+});
+
+describe('recalculate carries weekOne until the track is trained', () => {
+  const instructionsOf = (candidate) => candidate.instructions.map((l) => [l.slot, l.trackId, l.instruction]);
+
+  test('two runs that train only sessions B and C keep the pulldown\'s instruction; the run that trains it drops it', () => {
+    let head = headWith(pulldown(startOf(45, clone(CALIBRATE))));
+    const runs = [
+      { exposures: session('w-1122', 'B', '2026-11-22T17:00:00Z'), runAt: '2026-11-23T09:00:00Z' },
+      { exposures: session('w-1124', 'C', '2026-11-24T17:00:00Z'), runAt: '2026-11-25T09:00:00Z' },
+    ];
+    for (const run of runs) {
+      const candidate = runRecalc({ plan: head, ...run });
+      const pull = candidate.plan.prescription.tracks[PULL];
+      assert.equal(candidate.kind === 'none', false, 'the run builds a candidate');
+      assert.equal(pull.lastExposureAt, null);
+      assert.equal(pull.rx.load, 4500);
+      assert.deepEqual(pull.weekOne, CALIBRATE);
+      assert.deepEqual(instructionsOf(candidate), [['A2', PULL, CALIBRATE]]);
+      assert.equal(Object.hasOwn(candidate.plan.prescription.tracks[BENCH], 'weekOne'), false);
+      head = commit(candidate);
+    }
+    const trained = runRecalc({ plan: head, exposures: session('w-1126', 'A', '2026-11-26T17:00:00Z', { pull: at(45, 10, 10, 10) }), runAt: '2026-11-27T09:00:00Z' });
+    const pull = trained.plan.prescription.tracks[PULL];
+    assert.equal(pull.lastExposureAt, '2026-11-26T17:00:00Z');
+    assert.equal(Object.hasOwn(pull, 'weekOne'), false);
+    assert.deepEqual(trained.instructions, []);
+    const later = runRecalc({ plan: commit(trained), exposures: session('w-1128', 'B', '2026-11-28T17:00:00Z'), runAt: '2026-11-29T09:00:00Z' });
+    assert.equal(Object.hasOwn(later.plan.prescription.tracks[PULL], 'weekOne'), false, 'it does not come back');
+    assert.deepEqual(later.instructions, []);
+  });
+
+  test('an untrained find-your-working-weight track keeps its instruction with its empty load', () => {
+    const head = headWith(pulldown(startOf(null, clone(FIND))));
+    const candidate = runRecalc({ plan: head, exposures: session('w-1122', 'B', '2026-11-22T17:00:00Z'), runAt: '2026-11-23T09:00:00Z' });
+    assert.equal(candidate.plan.prescription.tracks[PULL].rx.load, null);
+    assert.deepEqual(candidate.plan.prescription.tracks[PULL].weekOne, FIND);
+    assert.deepEqual(instructionsOf(candidate), [['A2', PULL, FIND]]);
+  });
+
+  test('a re-entry discount moves the untrained load (set 2026-09-01, 82 days before the run\'s first workout): the instruction goes with it', () => {
+    const head = headWith(pulldown(startOf(45, clone(CALIBRATE)), '2026-09-01T09:00:00Z'));
+    const candidate = runRecalc({ plan: head, exposures: session('w-1122', 'B', '2026-11-22T17:00:00Z'), runAt: '2026-11-23T09:00:00Z' });
+    const pull = candidate.plan.prescription.tracks[PULL];
+    assert.ok(pull.rx.load < 4500, `the discount lowers the load (${pull.rx.load})`);
+    assert.ok(candidate.changelog.some((c) => c.kind === 'REENTRY' && c.paths.some((p) => p.startsWith(`/tracks/${PULL}/rx`))), JSON.stringify(candidate.changelog.map((c) => c.kind)));
+    assert.equal(pull.lastExposureAt, null);
+    assert.equal(Object.hasOwn(pull, 'weekOne'), false);
+    assert.deepEqual(candidate.instructions, []);
+  });
+});

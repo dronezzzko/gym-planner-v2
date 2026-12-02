@@ -38,7 +38,7 @@
   is not asked it again. Record that question's items as null, never as "no" (a declined health screen keeps the plan
   conservative, `screen_declined`), as sections 5 and 6 say.
 - Questions with no recommended answer list their most cautious option first (as below), because a timed-out dialog
-  can submit the highlighted option.
+  can submit the highlighted option (D-051).
 - When a reply does not fit the options, map it if it is clear, otherwise ask one short follow-up.
 - **Exercise names.** The `exercise-search --q` slug is the exercise's English name in lowercase ASCII letters and
   digits joined by hyphens (`bench-press`, `romanian-deadlift`), because the database names are English and a flag
@@ -182,10 +182,10 @@ these" with another item) are asked again. "Not sure" (typed in "Other"): explai
 plain chat and ask again; if they still cannot say, or they decline to answer, record that question's items as null
 (the plan stays conservative, `screen_declined`), do not ask again, and suggest checking with their doctor.
 
-- **Chest pain or dizziness**, or a heart condition with symptoms now: first `safety.md` section 6's urgent words,
-  calmly and in plain words: if it is happening now, call the local emergency number; otherwise see a doctor
-  promptly, before any training. Then say the plan can be built, should not be started until a doctor has cleared
-  them, and stays conservative. You recommend; you never decide on your own that they may not train.
+- **Chest pain or dizziness** (pregnant or not), or a heart condition with symptoms now: first `safety.md` section
+  6's urgent words, calmly and in plain words: if it is happening now, call the local emergency number; otherwise see
+  a doctor promptly, before any training. Then say the plan can be built, should not be started until a doctor has
+  cleared them, and stays conservative. You recommend; you never decide on your own that they may not train.
 - Every other yes: clearance advice and a conservative plan (`safety.md` section 3).
 - "Told to limit exercise": ask in plain chat what they were told and record it as section 6 says. "Recent surgery":
   ask which area and record it as an `excluded` injury (section 6). "Pregnant": `safety.md` section 7.
@@ -200,12 +200,14 @@ not to say" (typed in "Other") is recorded as null. Maps to `population.ageRange
 
 For each problem area, in a calm, practical tone (you work around it; you never diagnose). If what the user
 describes is a red flag of `safety.md` section 6, say that section's words for its group first, then continue (the
-three groups and their words are in SKILL.md standing rule 5): urgent signs (chest pain or pressure, fainting or
-dizziness, breathlessness out of proportion to the effort, palpitations, back pain with numbness around the groin, new
-bladder or bowel problems, weakness or numbness in both legs) get the urgent words; a pregnancy warning sign gets the
-words to stop and call the midwife or maternity care provider now; only the joint and nerve signs (sudden sharp joint
-pain with swelling, locking or giving way, numbness, tingling or weakness spreading into a limb, pain that wakes them
-or keeps getting worse) get a professional's check before training that area again.
+three groups and their words are in SKILL.md standing rule 5): urgent signs, for anyone, pregnant or not (chest pain
+or pressure, fainting, feeling faint or dizziness, breathlessness out of proportion to the effort, palpitations, back
+pain with numbness around the groin, new bladder or bowel problems, weakness or numbness in both legs) get the urgent
+words; only a pregnancy-specific sign (bleeding or fluid leaking from the vagina, regular painful contractions, calf
+pain or swelling, headache, muscle weakness, shortness of breath before starting) gets the words to stop and call the
+midwife or maternity care provider now, after the urgent words when an urgent sign comes too; only the joint and nerve
+signs (sudden sharp joint pain with swelling, locking or giving way, numbness, tingling or weakness spreading into a
+limb, pain that wakes them or keeps getting worse) get a professional's check before training that area again.
 
 1. **Where.** Map it to one region: `shoulder`, `elbow`, `wrist`, `neck`, `lower_back`, `hip`, `knee`, `ankle`. If
    it fits none (a foot, the upper back), map it to the closest region with the user's agreement, or say the planner
@@ -298,7 +300,7 @@ nearest lighter weight they can when a planned one is not possible. Any other `I
 
 **Units.** Online, `units.weight` is the account's unit (`kg`, or `lb` when Hevy says `lbs` or `lb`) and
 `units.perEntry` the summary's `units.perEntry`. Without a connection ask (header `Units`): `Kilograms` (Recommended),
-`Pounds`.
+`Pounds`; the plan's starting weights and steps then come in that unit.
 
 ## 8. Batch (e): exercise preferences
 
@@ -336,13 +338,14 @@ Ask only when it applies:
 - **Body weight**: only when the engine asks for it (`needsInput` `bodyweight`, `building.md`).
 - **Known lifts**: only when there is no usable history (no connection, or no history for the main lifts) and the
   user wants better first-week weights: up to a few lifts with weight, reps, RPE if known, and when. Record them in
-  `knownLifts` (`entryId` from `exercise-search`, `weightKg`, `reps`, `rpe` or null, `date` or null); a dumbbell lift
-  is recorded in the user's own dumbbell convention.
+  `knownLifts` (`entryId` from `exercise-search`, `weight` and `unit`, `reps`, `rpe` or null, `date` or null); a
+  dumbbell lift is recorded in the user's own dumbbell convention (per dumbbell or the pair total), a weighted
+  bodyweight exercise as the added weight, an assisted one as the assistance.
 
-**Kilograms only.** `knownLifts[].weightKg` and `bodyweight.kg` are kilograms, and the skill does no unit
-conversion (standing rule 6). Record a value only when the user gives it in kilograms. When they know it only in
-pounds, leave it out and say so: the exercise starts with "find your working weight" in the first session (for body
-weight, the engine's fallback applies).
+**Weights in the user's unit.** Record a known lift's `weight` and an interview body weight's `value` exactly as the
+user says them, with `unit` `kg` or `lb`: the unit they named, and when they name none, ask once which they mean.
+Pounds and kilograms are both fine. Never convert or round them, and never write `weightKg` or `bodyweight.kg`
+yourself (standing rule 6): `plan-new` and `plan-generate` derive the kilograms.
 
 ## 10. Batch (g): anything else
 
@@ -421,8 +424,9 @@ answers; a field that was never asked keeps the value shown here.
 - `injuries[]`: `{region, severity, aggravatingTags, restrictionTags, adviceUnmapped, description,
   professionalAdvice}` as section 6 records them. A problem reported later (at step 6 or 7) is added to the list;
   every earlier item stays as it was.
-- `bodyweight` from Hevy: `{kg, source: "hevy", date}` as the summary gives it; from the interview (kilograms only):
-  `{kg, source: "interview", date: asOf}`.
+- `bodyweight` from Hevy: `{kg, source: "hevy", date}` as the summary gives it; from the interview, in the user's
+  unit (section 9): `{value, unit, source: "interview", date: asOf}`, without `kg`.
+- `knownLifts[]`: `{entryId, weight, unit, reps, rpe, date}` as section 9 records them, without `weightKg`.
 - `strengthOverrides` is added only when the user answered a typo question (`building.md`).
 - **Derived fields.** `conservative`, `health.flag` and `health.clearance` are derived by the engine, never chosen
   by you: write the values above (`clearance` `obtained` only when the user said a professional has cleared them).

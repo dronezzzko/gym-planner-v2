@@ -68,7 +68,8 @@ export function testBaseUrl(env) {
 /**
  * The only way a command gets a Hevy client. In this order: the base URL (test mode: `testBaseUrl`; outside it the
  * real API, `HEVY_BASE_URL` having been refused already), then the key through `ctx.loadKey()` (so it is redacted from
- * every output), then the client with the command's clock and the shared request budget. The client is read-only
+ * every output), then the client with the real-time `ctx.clock` (so budget waits, deadlines and retries advance; the
+ * command's records read the fixed `ctx.now`) and the shared request budget. The client is read-only
  * unless `allowWrites` is set, which only `apply` may ask for, and only after `verifyRun` accepted its token.
  * @param {import('./_context.mjs').CommandContext} ctx
  * @param {{allowWrites?: boolean, deadlineMs?: number}} [opts] `deadlineMs`: the network phase's length (default the
@@ -93,8 +94,8 @@ export function openHevyClient(ctx, opts = {}) {
     key: loaded.key,
     testMode: ctx.testMode,
     allowWrites,
-    now: ctx.now,
-    budget: openRequestBudget(ctx.paths, ctx.now),
+    now: ctx.clock,
+    budget: openRequestBudget(ctx.paths, ctx.clock),
   };
   if (baseUrl !== undefined) options.baseUrl = baseUrl;
   if (opts?.deadlineMs !== undefined) options.deadlineMs = opts.deadlineMs;

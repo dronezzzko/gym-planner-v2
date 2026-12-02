@@ -163,10 +163,11 @@ const NOTE_STEP_CODES = new Set([
  * @param {object} x.generator
  * @returns {{plan: object, changelog: object[], proposals: Proposal[], questions: object[], suggestions: object[],
  *   kind: 'prescription' | 'state' | 'none', instructions: {slot: string, trackId: string, instruction: object}[]}}
- *   `instructions` are the week-one note instructions ([STR K3], DESIGN.md 4.6 `NoteInstruction`) of the active slots
- *   whose track this run created from a starting load (a swap-in's `start.noteInstruction`, or a generator layout's
- *   `instructions` by slot) and whose load is still that start's, untrained: the note step renders their DO and
- *   PROGRESS lines with them (10.1), as a build's notes are rendered with `draft.loads`.
+ *   `instructions` are the week-one note instructions ([STR K3], DESIGN.md 4.6 `NoteInstruction`) of the active managed
+ *   slots whose track holds one (`weekOne`): a track keeps the instruction its starting load came with (at the build, a
+ *   swap-in, a swap request or a generator layout) through every run until its first exposure, while its load is still
+ *   that start's; the note step renders their DO and PROGRESS lines with them (10.1), as a build's notes are rendered
+ *   with `draft.loads`.
  * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID without `runAt`; VALIDATION_FAILED when a needed
  *   restructure has no option that passes (for example C20 with four other routines in the account), whose
  *   `details.findings` hold the blocking findings with their check, code, severity, scope and params; SILENT_CHANGE
@@ -799,7 +800,7 @@ function applyNeedsTargets(run) {
       method: rx.method, version: run.version, repClass: repClassOf(run, entry), bodyweightC: BODYWEIGHT_TYPES.has(type) ? bodyweightC(run.plan.profile, unit, run.R) : null,
       lowerBody: lowerBodyOf(run, entry), loadSetAt: run.writeAt,
     }, run.R);
-    noteWeekOne(run, standIn.trackId, start?.start?.noteInstruction ?? null);
+    noteWeekOne(run, standIn.trackId);
     const { cautionIds, extraRir } = cautionsFor(run, entry);
     const inSession = new Set(session.slots.map((s) => s.entryId).filter(Boolean));
     slot.entryId = entry.id;
@@ -1599,8 +1600,9 @@ function withFlags(profile) {
 // A generated prescription replaces the sessions [PRO 2.22] step 5, 2.21. Each generated track that continues an
 // active track (same template, method and base range) keeps that track's state under its id, one generated track to
 // one continuing track, the one holding its slots first; the other generated tracks come as the generator built them,
-// under ids no track of the plan holds, their loads set now, with the week-one note instructions the layout gives
-// their slots (`instructions`, by slot key); tracks no session references retire.
+// under ids no track of the plan holds, their loads set now, each with the week-one note instruction its starting load
+// came with (`weekOne`, else the layout's `instructions` for its first slot); tracks no session references retire.
+// A continuing track keeps its own `weekOne`.
 function adoptPrescription(run, prescription, reason, rule, instructions = null) {
   const p = run.plan.prescription;
   const before = new Map(Object.entries(p.tracks));
@@ -1632,8 +1634,9 @@ function adoptPrescription(run, prescription, reason, rule, instructions = null)
     tracks[id] = { ...structuredClone(t), trackId: id };
     if (!loadSetSince(tracks[id]) && tracks[id].lastExposureAt === null) recordLoadSet(tracks[id], run.writeAt);
     remap.set(t.trackId, id);
-    const bySlot = Object.fromEntries(strings(t.slots).sort(cmp).filter((k) => isObject(instructions?.[k])).map((k) => [k, instructions[k]]));
-    noteWeekOne(run, id, Object.values(bySlot)[0] ?? null, tracks[id], bySlot);
+    const given = strings(t.slots).sort(cmp).map((k) => instructions?.[k]).find(isObject);
+    if (!isObject(tracks[id].weekOne) && given !== undefined && tracks[id].lastExposureAt === null) tracks[id].weekOne = structuredClone(given);
+    noteWeekOne(run, id, tracks[id]);
   }
   const sessions = structuredClone(prescription.sessions ?? []);
   for (const s of sessions) for (const slot of s.slots ?? []) if (remap.has(slot.trackId)) slot.trackId = remap.get(slot.trackId);
@@ -3647,6 +3650,7 @@ function finish(run) {
     clampTarget(track);
     setBackoff(run, track);
   }
+  settleWeekOne(run);
   recordReturningBlock(run);
   syncStoredProposals(run);
   const shown = shownProposals(run);
@@ -3833,7 +3837,7 @@ function swapSlot(run, session, slot, entry, reason, rule, auto) {
       method: rx.method, version: run.version, repClass: repClassOf(run, entry),
       bodyweightC: BODYWEIGHT_TYPES.has(type) ? bodyweightC(profile, unit, R) : null, lowerBody: lowerBodyOf(run, entry), loadSetAt: run.writeAt,
     }, R);
-    noteWeekOne(run, trackId, start?.start?.noteInstruction ?? null);
+    noteWeekOne(run, trackId);
     if (shareKey !== null) run.swapTracks.set(shareKey, trackId);
   }
   const inPair = slot.supersetGroup !== null && slot.supersetGroup !== undefined;
@@ -4067,30 +4071,39 @@ function startFor(run, entry, rx, key) {
   return startingLoads(input, run.R)[0] ?? null;
 }
 
-// [STR K3]: the week-one note instruction that came with a track's starting load, kept with the load it was given
-// for, so `weekOneInstructions` drops it once anything in the run moves that load.
-function noteWeekOne(run, trackId, instruction, track = run.plan.prescription.tracks[trackId], bySlot = null) {
-  if (!isObject(instruction) || !isObject(track)) {
-    run.weekOne.delete(trackId);
-    return;
-  }
-  run.weekOne.set(trackId, { load: track.rx?.load ?? null, instruction: structuredClone(instruction), bySlot: isObject(bySlot) ? structuredClone(bySlot) : null });
+// [STR K3]: the load a track this run created was given with its week-one note instruction (`weekOne`, set by
+// `createTrack`), the load `settleWeekOne` holds the instruction to.
+function noteWeekOne(run, trackId, track = run.plan.prescription.tracks[trackId]) {
+  if (isObject(track) && isObject(track.weekOne)) run.weekOne.set(trackId, { load: track.rx?.load ?? null });
+  else run.weekOne.delete(trackId);
 }
 
-// The result's `instructions`: per active managed slot, the week-one instruction of its track when this run created the
-// track from a starting load and the track is untrained and still at that load.
+// [STR K3], 8.1 change 18: a track keeps its week-one note instruction (`weekOne`) from its creation until its first
+// exposure (`decide` removes it then), and only while its load is the one the instruction was given for: the load this
+// run created the track with, else the head's. A retired track, or one whose load anything moved (an entered weight, an
+// adopted app edit, a re-entry discount, a re-fit), loses it.
+function settleWeekOne(run) {
+  const head = isObject(run.head.prescription?.tracks) ? run.head.prescription.tracks : {};
+  for (const [id, track] of Object.entries(run.plan.prescription.tracks)) {
+    if (!isObject(track) || !Object.hasOwn(track, 'weekOne')) continue;
+    const made = run.weekOne.get(id);
+    const held = isObject(head[id]) && isObject(head[id].weekOne);
+    const given = made !== undefined ? made.load : held ? (head[id].rx?.load ?? null) : undefined;
+    const load = track.rx?.load ?? null;
+    if (!isObject(track.weekOne) || track.state === 'RETIRED' || track.lastExposureAt !== null || given === undefined || load !== given) delete track.weekOne;
+  }
+}
+
+// The result's `instructions`: per active managed slot, the week-one note instruction its track holds (`weekOne`,
+// after `settleWeekOne`).
 function weekOneInstructions(run) {
   const p = run.plan.prescription;
   const out = [];
   for (const s of activeSessionsOf(run.plan)) {
     for (const slot of arrayOf(s.slots)) {
       if (!isObject(slot) || slot.managed !== true || typeof slot.trackId !== 'string') continue;
-      const kept = run.weekOne.get(slot.trackId);
-      const track = p.tracks[slot.trackId];
-      if (!kept || !isObject(track) || track.state === 'RETIRED' || track.lastExposureAt !== null) continue;
-      if ((track.rx?.load ?? null) !== kept.load) continue;
-      const instruction = kept.bySlot?.[slot.key] ?? kept.instruction;
-      if (isObject(instruction)) out.push({ slot: slot.key, trackId: slot.trackId, instruction: structuredClone(instruction) });
+      const weekOne = p.tracks[slot.trackId]?.weekOne;
+      if (isObject(weekOne)) out.push({ slot: slot.key, trackId: slot.trackId, instruction: structuredClone(weekOne) });
     }
   }
   return out.sort((a, b) => cmp(a.slot, b.slot));

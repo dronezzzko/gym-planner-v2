@@ -37,6 +37,7 @@ import { inputLabel } from './_context.mjs';
 import { readAccount } from './_hevy.mjs';
 import { LIST_CAPS, capList, warning } from './_output.mjs';
 import { PLAN_PHRASEBOOK_FILE } from './plan-generate.mjs';
+import { withDerivedKilograms } from './plan-new.mjs';
 import { readReport, runIdFor } from './recalc-sync.mjs';
 
 /**
@@ -50,6 +51,10 @@ import { readReport, runIdFor } from './recalc-sync.mjs';
  * one GET per routine the write plan touches, to see whether it changed since the sync. A routine that did is staged
  * with the sync's state as its pre-write state, so `apply` skips it (`changed-during-run`) and the next run reconciles
  * it (warning `ROUTINE_CHANGED_SINCE_SYNC`).
+ *
+ * `profileChanges` reach `recalculate` as whole fields (`withResolvedProfileChanges`, 5.4): a list field written as
+ * `{upsert, remove}` merged into the stored list, weights given in the user's unit in kilograms. The run folder keeps
+ * the answers file as given.
  *
  * `data` is 5.3's preview: `{runId, token?, mode, kind, changes, notes, proposals, questions, writes, retire, warnings,
  * validation, command?, notesOutdated}`, or with an open journal `{runId, kind: "none", pendingApply}` and nothing
@@ -71,12 +76,12 @@ export async function run(flags, ctx) {
     fail('RUN_SUPERSEDED', `The plan changed since ${runId} was synced, so this preview would be out of date. Run recalc-sync --plan ${planId} again.`, { planId, runId }, 5);
   }
   const answersFile = ctx.input(flags.answers);
-  const answers = ctx.readInput(flags.answers, { schema: 'answers' });
-  if (answers.planId !== planId || answers.runId !== runId) {
-    fail('INPUT_INVALID', `${inputLabel(paths, answersFile)} answers ${answers.planId} ${answers.runId}, not ${planId} ${runId}; write the answers of this run.`, { file: inputLabel(paths, answersFile), planId: answers.planId, runId: answers.runId });
+  const given = ctx.readInput(flags.answers, { schema: 'answers' });
+  if (given.planId !== planId || given.runId !== runId) {
+    fail('INPUT_INVALID', `${inputLabel(paths, answersFile)} answers ${given.planId} ${given.runId}, not ${planId} ${runId}; write the answers of this run.`, { file: inputLabel(paths, answersFile), planId: given.planId, runId: given.runId });
   }
   const I = runInputs(ctx, head);
-  checkProfileChanges(head, answers, inputLabel(paths, answersFile), I.R);
+  const answers = withResolvedProfileChanges(head, given, inputLabel(paths, answersFile), I.R);
   const givenPhrasebook = typeof flags.phrasebook === 'string' ? ctx.readInput(flags.phrasebook, { schema: 'phrasebook' }) : null;
   if (givenPhrasebook !== null) I.phrasebook = givenPhrasebook;
   const runAt = ctx.nowIso();
@@ -119,11 +124,10 @@ export async function run(flags, ctx) {
   const fresh = I.local ? { changedSince: [] } : await freshReads(ctx, head, report);
   let candidate = candidate0;
   let staged = structuredClone(candidate.plan);
-  const weekOne = listOf(candidate0.instructions);
-  let step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc', draftLoads: weekOneLoads(staged, weekOne) });
+  let step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc', draftLoads: weekOneLoads(staged) });
   if (step.noteModes.length > 0) {
     staged = withNoteModes(staged, step.noteModes);
-    step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc', draftLoads: weekOneLoads(staged, weekOne) });
+    step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc', draftLoads: weekOneLoads(staged) });
   }
   const changedNotes = sessionsWithNewNotes(staged, step, report, rebased, I);
   if (candidate.kind === 'state' && changedNotes.length > 0) {
@@ -135,13 +139,13 @@ export async function run(flags, ctx) {
   let entries = writesNow([]);
   const unexplainedWritten = unexplainedSessions(report).filter((s) => entries.some((e) => e.session === s && e.kind !== 'retire'));
   if (unexplainedWritten.length > 0) {
-    step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc', writes: unexplainedWritten, draftLoads: weekOneLoads(staged, weekOne) });
+    step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc', writes: unexplainedWritten, draftLoads: weekOneLoads(staged) });
     routines = routinesAfterMerge(rebased.routines, step.merged);
     entries = writesNow([]);
   }
   const retiredCount = retiredCountOf(head, staged, entries, report);
   const vbase = { I, head, userOwned: step.userOwned, written: step.written, refreshNotes, retiredCount, runAt, mode: 'recalc' };
-  const first = validatePlan(withDraftLoads(staged, weekOneLoads(staged, weekOne)), validationContext(staged, vbase));
+  const first = validatePlan(withDraftLoads(staged, weekOneLoads(staged)), validationContext(staged, vbase));
   const held = [...new Set(first.findings.filter((f) => f.code === 'NOTE_AT_CAP' && typeof f.scope?.session === 'string').map((f) => f.scope.session))].sort();
   let heldTracks = [];
   let result = first;
@@ -162,7 +166,7 @@ export async function run(flags, ctx) {
     });
     staged = withheld.plan;
     heldTracks = withheld.tracks;
-    result = validatePlan(withDraftLoads(staged, weekOneLoads(staged, weekOne, held)), validationContext(staged, { ...vbase, held }));
+    result = validatePlan(withDraftLoads(staged, weekOneLoads(staged, held)), validationContext(staged, { ...vbase, held }));
   }
   const vQuestions = validatorQuestions(staged, report, rebased, first.findings, { profileChanges: answers.profileChanges ?? {} });
   try {
@@ -175,7 +179,7 @@ export async function run(flags, ctx) {
   staged.validation = result.passed === true && questions.length === 0 ? result.stamp : null;
   entries = writesNow(held);
   const reads = await writeTargetReads(ctx, head, report, entries, fresh, I.local);
-  copyInputs(paths, planId, runId, answers, I.phrasebook);
+  copyInputs(paths, planId, runId, given, I.phrasebook);
   keepRunQuestions(paths, planId, runId, earlier, vQuestions);
   const staging = stageRun(paths, {
     planId,
@@ -200,7 +204,7 @@ export async function run(flags, ctx) {
     phrasebook: step.phrasebook ?? null,
     userOwned: step.userOwned,
     written: step.written,
-    draftLoads: weekOneLoads(staged, weekOne, held),
+    draftLoads: weekOneLoads(staged, held),
     account: I.local ? null : { isPro: I.account?.isPro === true },
     retiredCount,
     refreshNotes,
@@ -266,18 +270,22 @@ export function validationContext(staged, x) {
   return v;
 }
 
-// 4.12, 4.17 `draftLoads`: the recalculation's week-one note instructions (`recalculate`'s `instructions`) whose slot
-// is still in an active session of `plan` that is not held back, on the same track.
-function weekOneLoads(plan, list, held = []) {
+// 4.12, 4.17 `draftLoads`: the week-one note instructions of `plan` by slot, for every managed slot of an active session
+// that is not held back whose track holds one (`weekOne`, which `recalculate` keeps until the track's first exposure),
+// so the note step, both validations and `apply` render the same DO and PROGRESS lines.
+function weekOneLoads(plan, held = []) {
   const holding = new Set(held);
-  const trackOf = new Map();
+  const tracks = isObject(plan.prescription?.tracks) ? plan.prescription.tracks : {};
+  const out = [];
   for (const s of activeSessions(plan)) {
     if (holding.has(s.key)) continue;
-    for (const slot of listOf(s.slots)) if (isObject(slot) && typeof slot.key === 'string') trackOf.set(slot.key, slot.trackId);
+    for (const slot of listOf(s.slots)) {
+      if (!isObject(slot) || slot.managed !== true || typeof slot.key !== 'string' || typeof slot.trackId !== 'string') continue;
+      const weekOne = tracks[slot.trackId]?.weekOne;
+      if (isObject(weekOne)) out.push({ slot: slot.key, trackId: slot.trackId, instruction: structuredClone(weekOne) });
+    }
   }
-  return listOf(list)
-    .filter((l) => isObject(l) && isObject(l.instruction) && trackOf.has(l.slot) && trackOf.get(l.slot) === l.trackId)
-    .map((l) => ({ slot: l.slot, trackId: l.trackId, instruction: structuredClone(l.instruction) }));
+  return out;
 }
 
 // The plan as `validatePlan` reads a build's DraftPlan (4.12): `draft.loads` gives the DO and PROGRESS renders of C14
@@ -320,12 +328,124 @@ function latestBodyWeight(file) {
   return isObject(last) && typeof last.date === 'string' && Number.isFinite(last.weightKg) ? { date: last.date, weightKg: last.weightKg } : null;
 }
 
-// 5.2: `profileChanges.equipment.grids` answers are checked as plan-new checks them, and the merged profile against
-// its schema, so a malformed check-in answer is an input error the skill fixes where it wrote it.
-function checkProfileChanges(head, answers, label, R) {
-  const changes = isObject(answers.profileChanges) ? answers.profileChanges : {};
-  const errors = validateJson(loadSchema('profile'), { ...head.profile, ...changes }, { rootPath: 'profileChanges' })
-    .filter((e) => Object.keys(changes).some((k) => e.path === `profileChanges.${k}` || e.path.startsWith(`profileChanges.${k}.`) || e.path.startsWith(`profileChanges.${k}[`)));
+/**
+ * The list fields of the profile that `profileChanges` may merge into the stored list (DESIGN.md 5.4), each with the
+ * field that identifies an item, or null where the item is its own key.
+ */
+const PROFILE_MERGE_KEYS = Object.freeze({ injuries: 'region', knownLifts: 'entryId', goals: null, optOuts: null, excludedMuscles: null });
+const MERGE_PARTS = Object.freeze(['upsert', 'remove']);
+
+// 5.2, 5.4: the answers with `profileChanges` as `recalculate` reads them, whole fields. A list field of
+// `PROFILE_MERGE_KEYS` written as `{upsert, remove}` is merged into the stored list; the merged profile is checked
+// against its schema and the `equipment.grids` answers as plan-new checks them, so a malformed check-in answer is an
+// input error the skill fixes where it wrote it (an upserted item's error names its place in `upsert`); then known
+// lifts and a body weight given in the user's unit get their kilograms (`withDerivedKilograms`).
+function withResolvedProfileChanges(head, answers, label, R) {
+  if (!isObject(answers.profileChanges)) return answers;
+  const errors = [];
+  const { changes, origins } = mergedProfileChanges(head.profile, answers.profileChanges, errors);
+  checkProfileChanges(head, changes, origins, errors, R);
+  if (errors.length > 0) {
+    fail('INPUT_SCHEMA', `${label} does not match its format (answers.schema.json): ${errors[0].path} ${errors[0].message}${errors.length > 1 ? ` (and ${errors.length - 1} more)` : ''}.`, {
+      file: label, schema: 'answers', count: errors.length, errors: errors.slice(0, LIST_CAPS.errors),
+    });
+  }
+  return { ...answers, profileChanges: withDerivedKilograms(changes, R) };
+}
+
+// A field whose merge is malformed is left out of `changes`, with its errors in `errors`. `origins[field][i]` says
+// where item i of a merged list came from: `{part: "stored" | "upsert", index}`.
+function mergedProfileChanges(stored, given, errors) {
+  const changes = {};
+  const origins = {};
+  for (const [field, value] of Object.entries(given)) {
+    if (!Object.hasOwn(PROFILE_MERGE_KEYS, field) || !isObject(value)) {
+      changes[field] = value;
+      continue;
+    }
+    const merged = mergedList(field, PROFILE_MERGE_KEYS[field], listOf(stored?.[field]), value, errors);
+    if (merged === null) continue;
+    changes[field] = merged.items;
+    origins[field] = merged.origins;
+  }
+  return { changes, origins };
+}
+
+// The stored list in order without the removed keys; an upserted item whose key is stored takes the place of every
+// stored item with that key (several upserted items with one key share it), and the others follow at the end.
+function mergedList(field, keyName, stored, value, errors) {
+  const at = `profileChanges.${field}`;
+  const before = errors.length;
+  const parts = Object.keys(value);
+  const unknown = parts.filter((p) => !MERGE_PARTS.includes(p));
+  if (parts.length === 0 || unknown.length > 0) {
+    const not = unknown.length > 0 ? ` (not ${unknown.join(', ')})` : '';
+    errors.push({ path: at, message: `must be the whole list, or {upsert, remove} to merge into the stored list${not}` });
+    return null;
+  }
+  const upsert = value.upsert ?? [];
+  const remove = value.remove ?? [];
+  if (!Array.isArray(upsert)) errors.push({ path: `${at}.upsert`, message: 'must be a list' });
+  if (!Array.isArray(remove)) errors.push({ path: `${at}.remove`, message: 'must be a list' });
+  if (errors.length > before) return null;
+  const keyOf = (item) => (keyName === null ? item : isObject(item) ? item[keyName] : undefined);
+  const storedKeys = new Set(stored.map(keyOf).filter((k) => typeof k === 'string'));
+  const upserted = new Set(upsert.map(keyOf));
+  const removing = new Set();
+  remove.forEach((key, i) => {
+    const where = `${at}.remove[${i}]`;
+    const what = keyName === null ? 'a value' : `a ${keyName}`;
+    if (typeof key !== 'string') errors.push({ path: where, message: `must be ${what} of the stored ${field}` });
+    else if (removing.has(key)) errors.push({ path: where, message: `repeats ${JSON.stringify(key)}` });
+    else if (upserted.has(key)) errors.push({ path: where, message: `removes ${JSON.stringify(key)}, which upsert also gives` });
+    else if (!storedKeys.has(key)) errors.push({ path: where, message: `removes ${JSON.stringify(key)}, which the stored ${field} do not hold` });
+    removing.add(key);
+  });
+  if (errors.length > before) return null;
+
+  const items = [];
+  const origins = [];
+  const put = (item, part, index) => {
+    items.push(structuredClone(item));
+    origins.push({ part, index });
+  };
+  if (keyName === null) {
+    stored.forEach((item, i) => {
+      if (!removing.has(item)) put(item, 'stored', i);
+    });
+    upsert.forEach((item, j) => {
+      if (!items.includes(item)) put(item, 'upsert', j);
+    });
+    return { items, origins };
+  }
+  const replacing = new Map();
+  upsert.forEach((item, j) => {
+    const key = keyOf(item);
+    if (storedKeys.has(key)) replacing.set(key, [...(replacing.get(key) ?? []), j]);
+  });
+  const placed = new Set();
+  stored.forEach((item, i) => {
+    const key = keyOf(item);
+    if (removing.has(key) || placed.has(key)) return;
+    if (!replacing.has(key)) {
+      put(item, 'stored', i);
+      return;
+    }
+    placed.add(key);
+    for (const j of replacing.get(key)) put(upsert[j], 'upsert', j);
+  });
+  upsert.forEach((item, j) => {
+    if (!storedKeys.has(keyOf(item))) put(item, 'upsert', j);
+  });
+  return { items, origins };
+}
+
+// The merged profile against its schema (errors of the changed fields only, an upserted item's at its place in
+// `upsert`) and the `equipment.grids` answers through `gridFor`.
+function checkProfileChanges(head, changes, origins, errors, R) {
+  errors.push(...validateJson(loadSchema('profile'), { ...head.profile, ...changes }, { rootPath: 'profileChanges' })
+    .filter((e) => Object.keys(changes).some((k) => e.path === `profileChanges.${k}` || e.path.startsWith(`profileChanges.${k}.`) || e.path.startsWith(`profileChanges.${k}[`)))
+    .map((e) => ({ ...e, path: upsertPath(e.path, origins) })));
   const grids = changes.equipment?.grids;
   if (isObject(grids)) {
     for (const [cls, answer] of Object.entries(grids)) {
@@ -338,10 +458,12 @@ function checkProfileChanges(head, answers, label, R) {
       }
     }
   }
-  if (errors.length === 0) return;
-  fail('INPUT_SCHEMA', `${label} does not match its format (answers.schema.json): ${errors[0].path} ${errors[0].message}${errors.length > 1 ? ` (and ${errors.length - 1} more)` : ''}.`, {
-    file: label, schema: 'answers', count: errors.length, errors: errors.slice(0, LIST_CAPS.errors),
-  });
+}
+
+function upsertPath(errorPath, origins) {
+  const m = /^profileChanges\.([A-Za-z]+)\[(\d+)\](.*)$/s.exec(errorPath);
+  const origin = m === null ? null : origins[m[1]]?.[Number(m[2])];
+  return origin?.part === 'upsert' ? `profileChanges.${m[1]}.upsert[${origin.index}]${m[3]}` : errorPath;
 }
 
 function checkPhrasebook(pb, plan, I, label) {
@@ -518,7 +640,7 @@ function changedSinceWarnings(sessions) {
  * validator's C14 renders them (the same swaps, cautions, carried HOW and SWAP lines, phrasebook with its `dropped`
  * set and STOP placement); `mergeNotes` of this run's lines into Hevy's notes; and per session the `SessionNotes`
  * `stageRun` writes (notes, generated lines and their inputs, the unmanaged exercises as Hevy holds them).
- * `draftLoads` are the run's week-one note instructions by slot (`weekOneLoads`): a slot listed there renders its DO
+ * `draftLoads` are the plan's week-one note instructions by slot (`weekOneLoads`): a slot listed there renders its DO
  * and PROGRESS lines with its instruction (10.1, 4.6 `NoteInstruction`), as the validator does with them; every other
  * slot renders without one.
  * @param {{plan: object, head: object, I: object, report: object, rebased: object, answers: object, refreshNotes:

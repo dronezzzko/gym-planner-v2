@@ -2,7 +2,7 @@
 
 Shared by `build-plan` and `recalculate-plan` (BRIEF §10, DECISIONS D-002 and D-014, DESIGN 11.6). Use it when
 `doctor` or `connect` shows no working key (`HEVY_NO_KEY`, `HEVY_KEY_INVALID`, a `key.problem`), or when the user asks
-about the key or pastes one.
+about the key or pastes one. Both skills follow the whole file, its rules that always hold included.
 
 ## Contents
 
@@ -21,8 +21,9 @@ about the key or pastes one.
 - Never open, read, list or edit anything in `.secrets/`, and never read `.tmp/key-inbox.txt` back after writing it.
 - Show only the masked form the engine prints (`****` and the last 4 characters).
 - Run every engine command yourself; never ask the user to run one.
-- A key the user pastes without being asked (for example "here's my key: ...") counts as choosing "Paste it here":
-  follow that section's steps at once, never repeat the key or ask for it again.
+- A key the user pastes without being asked (for example "here's my key: ..." or "I made a new one, here it is")
+  counts as choosing "Paste it here", in both skills, at any step and also while the current key works: follow that
+  section's steps at once (step 1 asks first when a key is already stored), never repeat the key or ask for it again.
 - Whenever a key was pasted into this conversation, asked for or not, give section 5's advice before the
   conversation ends, however the run ends: saved, saved locally, "Not now", "Keep current key", stopped on an error,
   or the user stops. A pasted key Hevy rejected (`HEVY_KEY_INVALID` from the `connect` right after storing it, with no
@@ -94,7 +95,8 @@ Code again as above.
 1. When a key is already stored (`doctor`'s `key.source` is `file`, or `connect` warned `KEY_ENV_OVERRIDES`), first ask
    (header `Stored key`) "Replace the stored key?" with "Keep current key" first (nothing is written; the stored key
    stays) and "Replace it" second (the pasted key takes its place), neither marked recommended: only the user knows
-   which key is the right one. A timed-out or empty answer is asked again in plain chat; it never replaces the key.
+   which key is the right one, and a timed-out dialog can submit the first option (D-051). A timed-out or empty answer
+   is asked again in plain chat; it never replaces the key.
 2. Write exactly the key, on one line and nothing else, to `.tmp/key-inbox.txt` at the repository root with the Write
    tool.
 3. Run `node engine/cli.mjs key-store`; after "Replace it", run `node engine/cli.mjs key-store --replace` (this form

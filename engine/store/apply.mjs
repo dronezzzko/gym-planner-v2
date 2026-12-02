@@ -19,6 +19,7 @@ import {
   JOURNAL_SCHEMA,
   WRITTEN_STATUSES,
   applyCommand,
+  applyStarted,
   classifyEntry,
   deleteJournal,
   findCustomTemplates,
@@ -26,6 +27,7 @@ import {
   findRoutines,
   journalOpen,
   journalSummary,
+  markApplyStarted,
   preState,
   readJournal,
   routineHash,
@@ -71,8 +73,10 @@ import { CUSTOM_TEMPLATE_PREFIX, isTemplatePlaceholder, readRunPhrasebook, reque
  *   import('../hevy/client.mjs').HevyClient) | null} client a client, or a factory that `applyRun` calls only after
  *   the token check (with `allowWrites: true` for a confirmed apply, so no write-enabled client exists before it,
  *   DESIGN.md 4.19); a local-only or write-free run needs none
- * @property {number} nowMs the command's clock (epoch ms)
- * @property {() => number} [now] the clock during the run (sent times, read-back times); default `nowMs`
+ * @property {number} nowMs the command's instant (epoch ms): the 24-hour check, the journal's start and every stamp
+ *   the commit records (`appliedAt`, `activeFrom`, `verification.at`, `sync.lastRunAt`)
+ * @property {() => number} [now] the real-time clock during the run (journal send and settle times, which the POST
+ *   recovery search matches against Hevy's `created_at`); default `nowMs`
  * @property {object} rules the Rules object
  * @property {{db?: object, taxonomy?: object, resolution?: object, catalog?: object | null, links?: object,
  *   phrasebook?: object | null, account?: {isPro: boolean} | null}} [inputs] the current inputs the staged plan is
@@ -125,6 +129,9 @@ const ENTRY_STATUSES = new Set(['pending', 'verified', 'mismatch', 'changed-duri
 // The client errors that mean Hevy could not be asked at all, which a resume reports as they are.
 const CLIENT_UNUSABLE = new Set(['HEVY_NO_KEY', 'HEVY_KEY_INVALID', 'TEST_MODE_REAL_HOST', 'BASE_URL_REFUSED', 'ENDPOINT_NOT_ALLOWED']);
 const NOTHING_GONE = new Set();
+// The POSTs a resume looks up in Hevy before sending, whatever the journal records of them (review CSR-01). A custom
+// template's lookup is the listing of custom templates `runEntry` makes before every send.
+const LOOKED_UP = new Set(['folder', 'create']);
 
 /**
  * Applies a previewed run (DESIGN.md 4.14). Without `confirm` it is a dry run: after the same checks a confirmed
@@ -154,8 +161,11 @@ const NOTHING_GONE = new Set();
  * verified and take from it only what the apply learned from Hevy (`pinnedJournal`), so every request is the preview's;
  * before a resume sends anything, each id the journal learned is read back from Hevy and must name what its request
  * made (`confirmLearned`), and a journal of which Hevy holds nothing gets the checks of a first apply (the 24 hours,
- * the stamp, the validator). The staged plan is re-checked with the phrasebook the preview kept in the run folder,
- * which the commit installs as the plan's.
+ * the stamp, the validator). A resume looks up every folder and routine POST still open before sending it, from the
+ * preview's instant on, whatever the journal records of it, and takes a single hit as written (two or more stop it,
+ * unknown); the first confirmed apply leaves `runs/<run-id>/apply-started.json` before its first request, so an apply
+ * of a run whose journal is gone looks its POSTs up the same way instead of starting over (review CSR-01). The staged
+ * plan is re-checked with the phrasebook the preview kept in the run folder, which the commit installs as the plan's.
  * @param {ApplyContext} ctx
  * @returns {Promise<object>} dry run: `{dryRun: true, writePlan, wouldWrite, localCommit}`; confirmed: `{applied:
  *   true, version, verification, writes, retired, partial}`; discard: `{discarded}`
@@ -225,6 +235,7 @@ async function applyLocked(c) {
   if (found !== null && found.token !== c.token) tokenMismatch(c);
   const preview = usablePreview(c, run.preview);
   const journal = found === null ? null : pinnedJournal(c, preview, found);
+  c.lookup = { lookupFrom: parseInstant(preview.createdAt) - SKEW_MS, known: knownIds(head, preview) };
   if (c.discard) return discardRun(c, journal);
   c.runPhrasebook = runPhrasebook(c, preview);
   if (listOf(preview.questions).length > 0) {
@@ -265,8 +276,10 @@ async function applyLocked(c) {
   if (needsClient && client === null) {
     fail('WRITE_GUARD', 'This apply writes to Hevy but no Hevy client was given, so nothing was sent.', { runId: c.runId }, 5);
   }
+  const begun = applyStarted(c.paths, c.planId, c.runId);
+  if (needsClient && !begun) markApplyStarted(c.paths, c.planId, c.runId, isoOf(c.nowMs));
   if (journal === null) writeJournal(c.paths, c.planId, jr);
-  const stop = await executeEntries(c, jr, client, journal !== null, gone);
+  const stop = await executeEntries(c, jr, client, journal !== null || begun, gone);
   if (stop !== null) throw stop;
 
   const next = committedPlan(c, jr, head, preview, () => {
@@ -301,8 +314,9 @@ function finishCommitted(c, journal, head) {
  * The validator context `apply` re-validates a staged plan with (DESIGN.md 4.12, 4.14): the current inputs, the
  * preview's instant as `runAt`, and what the preview recorded in its run folder: `userOwned` (recalc and rollback);
  * the head's `pushed`, the merge's `written` and the routines held back (`held`) at recalc, at rollback and at a build
- * that replaces a plan in place; a build's week-one note instructions as the plan's `draft.loads`. `extraHeld` adds the
- * sessions the commit leaves unwritten.
+ * that replaces a plan in place; in every mode the run's week-one note instructions (`draftLoads`: a build's
+ * `draft.loads`, a recalculation's tracks' `weekOne` by slot) as the plan's `draft.loads`, so the re-validation measures
+ * the notes the payload carries. `extraHeld` adds the sessions the commit leaves unwritten.
  * @returns {{plan: object, vctx: object}} the plan to validate and its context
  */
 function validationOf(c, preview, head, inputs, staged = preview.staged, extraHeld = []) {
@@ -330,7 +344,7 @@ function validationOf(c, preview, head, inputs, staged = preview.staged, extraHe
   const held = [...new Set([...(mode !== 'build' || replace ? stringList(preview.held) : []), ...extraHeld])].sort(compare);
   if (held.length > 0) vctx.held = held;
   if (preview.refreshNotes === true) vctx.refreshNotes = true;
-  const loads = mode === 'build' ? listOf(preview.draftLoads).filter(isObject) : [];
+  const loads = listOf(preview.draftLoads).filter(isObject);
   const plan = loads.length > 0 ? { ...staged, draft: { loads } } : staged;
   return { plan, vctx };
 }
@@ -449,13 +463,30 @@ function fillNotes(fill) {
   return out;
 }
 
+// A folder or routine POST the journal records as unsent is looked up too, from the preview's instant on (review
+// CSR-01): one Hevy holds keeps the journal. Its finding is recorded only on the first open entry, the one entry an
+// apply can have begun, so the kept journal still holds up on the resume (`checkLearned`).
 async function discardRun(c, journal) {
   const client = clientOf(c, false);
+  let held = false;
   if (client !== null) {
+    const first = journal.entries.find((e) => !FINAL_STATUSES.includes(e.status));
     for (const e of journal.entries) {
-      if (FINAL_STATUSES.includes(e.status) || WRITTEN_STATUSES.includes(e.status) || e.answered === true || (e.sentAt === null && e.status !== 'unknown')) continue;
+      if (FINAL_STATUSES.includes(e.status) || WRITTEN_STATUSES.includes(e.status) || e.answered === true) continue;
+      const recordedUnsent = e.sentAt === null && e.status !== 'unknown';
+      const lookup = e.op === 'POST' && LOOKED_UP.has(e.kind);
+      if (recordedUnsent && !lookup) continue;
       try {
-        const found = await classifyEntry(client, e, journal);
+        const found = await classifyEntry(client, e, journal, lookup ? c.lookup : {});
+        if (recordedUnsent) {
+          if (found.status === 'not-written' || found.fields.includes('lookup')) continue;
+          if (e === first && found.status === 'written') {
+            e.status = 'written';
+            e.newId = found.id;
+          }
+          held = true;
+          break;
+        }
         if (found.status === 'not-written') {
           e.status = 'not-written';
           e.sentAt = null;
@@ -474,7 +505,7 @@ async function discardRun(c, journal) {
     if (WRITTEN_STATUSES.includes(e.status) || e.status === 'unknown') return false;
     return FINAL_STATUSES.includes(e.status) || (e.sentAt === null && e.answered !== true);
   };
-  if (!journal.entries.every(settled)) {
+  if (held || !journal.entries.every(settled)) {
     writeJournal(c.paths, c.planId, journal);
     const summary = journalSummary(c.planId, journal);
     fail(
@@ -646,9 +677,10 @@ function asFirstApply(c, run, head, preview) {
  * previewed title and type (the template a fresh apply would take over); a PUT recorded as written must have moved
  * its routine from the state the preview read. An id that names something else refuses the resume; one Hevy no longer
  * has (deleted in the app since) is `gone`, and no request takes it (`fillBody`). Hevy holds part of the apply
- * (`inHevy`) when a sent entry's record holds up, or when the first unsettled entry, recorded as sent, is written or
- * unknown in Hevy; otherwise the journal gets the checks of a first apply (`asFirstApply`). Reads only, with a client
- * that cannot write; a read that fails stops the resume (`PARTIAL_APPLY`, the journal as it was).
+ * (`inHevy`) when a sent entry's record holds up (a folder or routine POST's id counts as sent: only a send or a lookup
+ * gives one), or when the first unsettled entry, recorded as sent, is written or unknown in Hevy (a POST looked up from
+ * the preview's instant on); otherwise the journal gets the checks of a first apply (`asFirstApply`). Reads only, with
+ * a client that cannot write; a read that fails stops the resume (`PARTIAL_APPLY`, the journal as it was).
  * @returns {Promise<{gone: Set<number>, inHevy: boolean, stop: EngineError | null}>}
  * @throws {EngineError} TOKEN_MISMATCH (exit 5, `details.reason: "journal"`); WRITE_GUARD without a client; the
  *   client's codes for a Hevy it cannot use at all (no key, a refused base URL)
@@ -672,10 +704,10 @@ async function confirmLearned(c, preview, jr) {
         break;
       }
       if (state === 'gone') gone.add(e.index);
-      if (e.sentAt !== null || e.answered === true) inHevy = true;
+      if (e.sentAt !== null || e.answered === true || (e.op === 'POST' && LOOKED_UP.has(e.kind))) inHevy = true;
     }
     if (contradicted === null && !inHevy && claimed) {
-      const found = await classifyEntry(client, structuredClone(first), jr);
+      const found = await classifyEntry(client, structuredClone(first), jr, c.lookup);
       inHevy = found.status === 'written' || found.status === 'unknown';
     }
   } catch (error) {
@@ -753,13 +785,19 @@ async function executeEntries(c, jr, client, resumed, gone) {
   return null;
 }
 
+// `resumed`: a confirmed apply of this run began before (an open journal, or the run folder's marker without one), so
+// every folder and routine POST still open is looked up before it is sent, from the preview's instant on (review
+// CSR-01): a journal that records less than happened, or none at all, never sends a POST Hevy already holds.
 async function runEntry(c, jr, e, client, resumed, gone) {
   const save = () => writeJournal(c.paths, c.planId, jr);
   if (e.status === 'written' && writtenTarget(e) !== null) return finishWritten(c, jr, e, client, null);
-  if (e.sentAt !== null || ['unknown', 'written', 'not-written'].includes(e.status)) {
+  const lookup = resumed && e.op === 'POST' && LOOKED_UP.has(e.kind);
+  if (lookup || e.sentAt !== null || ['unknown', 'written', 'not-written'].includes(e.status)) {
+    const recordedUnsent = e.status === 'pending' && e.sentAt === null && e.answered !== true;
+    if (lookup) fillBody(e, jr, gone);
     let found;
     try {
-      found = await classifyEntry(client, e, jr);
+      found = await classifyEntry(client, e, jr, lookup ? c.lookup : {});
     } catch (error) {
       return stopped(c, jr, error);
     }
@@ -772,15 +810,18 @@ async function runEntry(c, jr, e, client, resumed, gone) {
     if (found.status === 'deleted') return settle(c, jr, e, 'failed', { error: hevyRefusal('HEVY_ROUTINE_NOT_FOUND', 'This routine no longer exists in Hevy.') });
     if (found.status === 'unknown') {
       if (resumed && e.op === 'PUT') return settle(c, jr, e, 'changed-during-run', { fields: found.fields });
+      if (recordedUnsent && found.fields.includes('lookup')) return stopped(c, jr, lookupUnread(e));
       e.status = 'unknown';
       e.fields = found.fields;
       e.at = isoOf(c.now());
       save();
       return stopped(c, jr, null);
     }
-    e.status = 'pending';
-    e.sentAt = null;
-    save();
+    if (!recordedUnsent) {
+      e.status = 'pending';
+      e.sentAt = null;
+      save();
+    }
   }
   if (!fillBody(e, jr, gone)) {
     return settle(c, jr, e, 'failed', { error: { code: 'DEPENDENCY_FAILED', message: 'An earlier write this one needs (the folder or a custom exercise) did not happen or is no longer in Hevy, so it was not sent.' } });
@@ -856,6 +897,35 @@ async function runEntry(c, jr, e, client, resumed, gone) {
   e.at = isoOf(c.now());
   save();
   return finishWritten(c, jr, e, client, null);
+}
+
+// The folders and routines Hevy held for the plan before this run, which no POST of the run can have made, so a lookup
+// never takes one for it: the head's folder and routines, bound or retired, and the same-name folders the preview's
+// folder-clash answer saw.
+function knownIds(head, preview) {
+  const folders = new Set();
+  const routines = new Set();
+  const add = (set, id) => {
+    if ((typeof id === 'string' && id !== '') || Number.isSafeInteger(id)) set.add(String(id));
+  };
+  add(folders, head?.hevy?.folderId);
+  for (const id of listOf(preview.folderClash?.folderIds)) add(folders, id);
+  for (const b of Object.values(isObject(head?.hevy?.bindings) ? head.hevy.bindings : {})) {
+    add(routines, b?.routineId);
+    for (const id of listOf(b?.routineIdHistory)) add(routines, id);
+  }
+  for (const id of Object.keys(isObject(head?.hevy?.retired) ? head.hevy.retired : {})) add(routines, id);
+  return { folders, routines };
+}
+
+// A lookup whose list could not be read whole learns nothing, so an entry recorded as unsent stays as it was.
+function lookupUnread(e) {
+  const what = e.kind === 'folder' ? 'folders' : 'routines';
+  return new EngineError(
+    'READ_BUDGET_WAIT',
+    `Hevy's list of ${what} could not be read whole, so the planner could not check whether "${e.title}" is already there; nothing was sent.`,
+    { title: e.title },
+  );
 }
 
 async function settleUnsure(c, jr, e, client, cause) {
@@ -1181,7 +1251,7 @@ function acknowledge(next, jr, preview, at, runId) {
 function committedPlan(c, jr, head, preview, inputsOf) {
   const unwritten = unwrittenSessions(jr);
   const next = withCreatedTemplates(c, jr, head, preview, withheldPlan(c, jr, head, preview, unwritten, inputsOf), unwritten, inputsOf);
-  const at = isoOf(c.now());
+  const at = isoOf(c.nowMs);
   next.hevy = isObject(next.hevy) ? next.hevy : { mode: 'hevy', folderId: null, folderTitle: null, bindings: {}, retired: {}, customTemplates: {} };
   const hevy = next.hevy;
   hevy.bindings = isObject(hevy.bindings) ? hevy.bindings : {};

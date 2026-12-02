@@ -47,21 +47,23 @@ answer, make the judgement calls it leaves to you, and explain the result in pla
    them; never diagnose or prescribe rehab. Health and injury questions are never answered for the user: a timed-out
    or empty one is asked again, never assumed "no"; an explicit decline is recorded as null, never as "no" (a declined
    health screen keeps the plan conservative), and is not asked again. A red flag the user reports, at any step, comes
-   first in your reply, in its group's words (`safety.md` section 6). Urgent (chest pain or pressure, fainting or
-   dizziness, breathlessness out of proportion to the effort, palpitations, back pain with numbness around the groin,
-   new bladder or bowel problems, weakness or numbness in both legs): "Stop now. If it is happening now, call your
-   local emergency number; otherwise see a doctor promptly, before you train again." In pregnancy, its warning signs
-   (bleeding, fluid leaking, regular painful contractions, calf pain or swelling, headache, muscle weakness, feeling
-   faint, breathlessness before starting, chest pain): "Stop, and call your midwife or maternity care provider now",
-   plus the urgent words for chest pain, fainting or dizziness. Only the joint and nerve signs (sudden sharp joint pain
-   with swelling, locking or giving way; numbness, tingling or weakness spreading into a limb; pain that wakes them at
-   night or keeps getting worse) get "That one needs a doctor or physio to look at it before you train that area
-   again." You recommend; you never decide alone that they may not train.
+   first in your reply, in its group's words (`safety.md` section 6). Urgent for anyone, pregnant or not (chest pain
+   or pressure, fainting, feeling faint or dizziness, breathlessness out of proportion to the effort, palpitations,
+   back pain with numbness around the groin, new bladder or bowel problems, weakness or numbness in both legs): "Stop
+   now. If it is happening now, call your local emergency number; otherwise see a doctor promptly, before you train
+   again." Only the pregnancy-specific signs (bleeding or fluid leaking from the vagina, regular painful contractions,
+   calf pain or swelling, headache, muscle weakness, shortness of breath before starting) get "Stop, and call your
+   midwife or maternity care provider now." (after the urgent words when an urgent sign comes too). Only the joint and
+   nerve signs (sudden sharp joint pain with swelling, locking or giving way; numbness, tingling or weakness spreading
+   into a limb; pain that wakes them at night or keeps getting worse) get "That one needs a doctor or physio to look
+   at it before you train that area again." You recommend; you never decide alone that they may not train.
 6. **The engine decides; you explain.** Every load, set count, volume, time estimate, unit conversion, swap
-   candidate, finding and check comes from the engine. Never compute, convert, round or validate yourself, and never
-   edit `plan.json`, `draft/` or `runs/` by hand: change the inbox file and run the command again. The validator has
-   the final say: only a draft whose validation passed goes to the preview. Explain choices only from the engine's
-   output: never name an expert, study or source, or quote a rating, that the output does not give.
+   candidate, finding and check comes from the engine. Never compute, convert, round or validate yourself: a known
+   lift or body weight is recorded in the unit the user gave (`interview.md` section 9). Never read `plan.json` (it
+   holds logged sets; use `plan-show`) or edit it, `draft/` or `runs/` by hand: change the inbox file and run the
+   command again. The validator has the final say: only a draft whose validation passed goes to the preview. Explain
+   choices only from the engine's output: never name an expert, study or source, or quote a rating, that the output
+   does not give.
 7. **Compact output.** Explain from the engine's summaries. Never paste raw engine JSON, workouts or routines, never
    show an error code without its plain meaning, and never ask for the database.
 8. **After compaction**, invoke this skill again before any write. Progress lives in files: `doctor` (an interrupted
@@ -73,7 +75,7 @@ answer, make the judgement calls it leaves to you, and explain the result in pla
    first with a description that starts "Recommended:", and a one-line plain explanation of any jargon in the
    descriptions. Never add an "Other" option (the tool adds one). A timed-out dialog can submit the highlighted
    option, so questions about health, pain, severity and age, a local name clash, an interrupted save, custom-exercise
-   consent and the save confirmation mark no option recommended and put the most cautious option first, one that
+   consent and the save confirmation mark no option recommended (D-051) and put the most cautious option first, one that
    writes, replaces and accepts nothing (the reference files give the order). Write questions, descriptions and labels
    in the user's language (English runs use the labels exactly as the reference files list them). An answer the tool
    submitted on a timeout or with the user marked away counts as no answer. No answer takes the recommended default
@@ -91,7 +93,7 @@ answer, make the judgement calls it leaves to you, and explain the result in pla
 | `${CLAUDE_SKILL_DIR}/reference/building.md` | steps 6 and 7: generator results, decisions and options, wishes and swaps, translation, explaining the plan and the starting weights |
 | `${CLAUDE_SKILL_DIR}/reference/saving.md` | steps 1 and 8 to 11: interrupted saves, name clashes, the preview, confirmation, apply outcomes, the hand-over |
 | `${CLAUDE_PROJECT_DIR}/docs/skills/engine.md` | any time: subcommands, output fields, exit codes and error meanings |
-| `${CLAUDE_PROJECT_DIR}/docs/skills/api-key.md` | step 2, whenever there is no working key or the user asks about the key |
+| `${CLAUDE_PROJECT_DIR}/docs/skills/api-key.md` | step 2, whenever there is no working key, and whenever the user asks about the key or pastes one |
 | `${CLAUDE_PROJECT_DIR}/docs/skills/safety.md` | step 4 (health screen, injuries, age) and the hand-over |
 | `${CLAUDE_PROJECT_DIR}/docs/skills/local-only.md` | whenever local-only mode is offered or chosen |
 

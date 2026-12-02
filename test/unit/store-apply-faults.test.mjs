@@ -26,6 +26,10 @@
 //   discard uses an open journal only where it holds what the apply derived from the token-verified preview, and
 //   started within the run's 24 hours; any other edit is TOKEN_MISMATCH (exit 5, `details.reason: "journal"`) before
 //   any request or write-enabled client. Key order and spacing are not edits.
+// - CSR-01's marker of a begun apply is `runs/<run-id>/apply-started.json` (`APPLY_MARKER_FILE`). A run that has it and
+//   no journal is applied as a resume is: each folder and routine POST is looked up from the preview's instant on
+//   before it is sent, rather than the apply being refused. A discard looks up the POSTs its journal records as unsent
+//   too, and records a hit only on the first open entry, so the journal it keeps still holds up on the resume.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -673,6 +677,157 @@ describe('an open journal of which Hevy holds nothing gets the checks of a first
     assert.ok(w.lines().slice(mark).includes('GET /v1/routine_folders'), 'Hevy is asked whether the folder was made');
     assert.deepEqual(w.writes(), [], 'nothing sent');
     assert.equal(w.writeEnabledClients(), clients, 'no write-enabled client was made');
+  });
+});
+
+describe('a resume looks up every folder and routine POST still open, whatever the journal records of it (DESIGN.md 4.17, 7.5 steps 4 and 5; CSR-01)', () => {
+  const B_FAILS = { method: 'POST', path: '/v1/routines', after: 1, outcome: { status: 500, body: { error: 'Internal Server Error' } } };
+  const UNSENT = { status: 'pending', sentAt: null, answered: false, newId: null, readBack: null, fields: [], error: null, at: null };
+  const marker = (w, runId = 'run-0001') => path.join(w.ts.planDir(PLAN_ID), 'runs', runId, store('APPLY_MARKER_FILE'));
+
+  /** A build whose POST of routine B failed with a 5xx: the folder and A are in Hevy, B and C still to send. */
+  async function interruptedBuild(t, label) {
+    const w = await world(t, label);
+    const { token } = w.stageBuild('run-0001');
+    w.fake.control.inject(B_FAILS);
+    await assert.rejects(() => w.apply({ token }), engineError('PARTIAL_APPLY', 6));
+    w.fake.control.clearFaults();
+    assert.deepEqual(titles(w), [TITLE.A], 'test setup: Hevy holds routine A only');
+    return { w, token };
+  }
+
+  function rewriteJournal(w, edit) {
+    const j = w.journal();
+    edit(j);
+    fs.writeFileSync(w.journalFile, `${JSON.stringify(j, null, 2)}\n`, 'utf8');
+  }
+
+  function oneOfEach(w) {
+    assert.equal(w.fake.control.snapshot().folders.length, 1, 'one folder');
+    assert.deepEqual(titles(w), SESSIONS.map((s) => s.title).sort(), 'one routine per session');
+  }
+
+  const idOf = (w, title) => w.fake.control.snapshot().routines.find((r) => r.title === title)?.id;
+
+  /** Every entry as the journal began it: unsent, and each routine body without the folder id its fill took. */
+  function resetAll(j) {
+    for (const e of j.entries) {
+      Object.assign(e, UNSENT);
+      if (e.fill?.folder === true) e.body.routine.folder_id = null;
+    }
+  }
+
+  test('routine A, which Hevy holds, and every entry after it reset to unsent: A is found and bound, never posted again', async (t) => {
+    const { w, token } = await interruptedBuild(t, 'lookup-reset-after');
+    const a = idOf(w, TITLE.A);
+    rewriteJournal(w, (j) => {
+      for (const e of j.entries.slice(1)) Object.assign(e, UNSENT);
+    });
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true, JSON.stringify(result));
+    assert.equal(postsTitled(w, TITLE.A).length, 1, 'no second POST of A');
+    assert.equal(folderPosts(w).length, 1);
+    oneOfEach(w);
+    assert.equal(w.head().hevy.bindings.A.routineId, a, 'the routine Hevy holds is bound');
+    assert.equal(result.writes.find((x) => x.title === TITLE.A).status, 'verified', 'its read-back is what the preview sends');
+  });
+
+  test('every entry reset to unsent, the folder too: the folder and A are found, nothing is posted twice', async (t) => {
+    const { w, token } = await interruptedBuild(t, 'lookup-reset-all');
+    const folderId = w.fake.control.snapshot().folders[0].id;
+    rewriteJournal(w, resetAll);
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true, JSON.stringify(result));
+    assert.equal(folderPosts(w).length, 1, 'no second folder POST');
+    assert.equal(postsTitled(w, TITLE.A).length, 1, 'no second POST of A');
+    oneOfEach(w);
+    assert.equal(w.head().hevy.folderId, folderId);
+  });
+
+  test("B applied with its answer lost and its outcome unknown, its sentAt moved an hour later: the lookup searches from the preview's instant, finds B, never posts it again", async (t) => {
+    const w = await world(t, 'lookup-moved-sent');
+    const { token } = w.stageBuild('run-0001');
+    w.hold = postOf(TITLE.B);
+    w.fake.control.inject({ method: 'POST', path: '/v1/routines', after: 1, outcome: 'applyThenTimeout' });
+    w.fake.control.inject({ method: 'GET', path: '/v1/routines', times: Infinity, outcome: { status: 500, body: { error: 'Internal Server Error' } } });
+    await assert.rejects(() => w.apply({ token }), engineError('PARTIAL_APPLY', 6));
+    w.fake.control.clearFaults();
+    w.hold = null;
+    const recorded = w.journal().entries.find((e) => e.title === TITLE.B);
+    assert.equal(recorded.status, 'unknown', `test setup: B's outcome is open: ${JSON.stringify(recorded)}`);
+    assert.deepEqual(titles(w), [TITLE.A, TITLE.B].sort(), 'test setup: Hevy holds B');
+    rewriteJournal(w, (j) => {
+      const b = j.entries.find((e) => e.title === TITLE.B);
+      b.sentAt = new Date(Date.parse(b.sentAt) + HOUR_MS).toISOString();
+    });
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true, JSON.stringify(result));
+    assert.equal(postsTitled(w, TITLE.B).length, 1, 'no second POST of B');
+    oneOfEach(w);
+    assert.equal(w.head().hevy.bindings.B.routineId, idOf(w, TITLE.B));
+  });
+
+  test('journal.json deleted after the interrupted build, the same token within 24 hours: the run folder marks the apply begun, so it looks up before posting; one folder, one routine each', async (t) => {
+    const { w, token } = await interruptedBuild(t, 'lookup-journal-deleted');
+    assert.ok(fs.existsSync(marker(w)), 'the first confirmed apply left its marker in the run folder');
+    const folderId = w.fake.control.snapshot().folders[0].id;
+    const a = idOf(w, TITLE.A);
+    fs.rmSync(w.journalFile);
+    w.advance(HOUR_MS);
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true, JSON.stringify(result));
+    assert.equal(folderPosts(w).length, 1, 'no second folder POST');
+    assert.equal(postsTitled(w, TITLE.A).length, 1, 'no second POST of A');
+    oneOfEach(w);
+    assert.equal(w.head().hevy.folderId, folderId);
+    assert.equal(w.head().hevy.bindings.A.routineId, a);
+  });
+
+  test('the marker is on disk before the first request of a confirmed apply; a dry run writes none', async (t) => {
+    const w = await world(t, 'lookup-marker');
+    const { token } = w.stageBuild('run-0001');
+    await w.apply({ token, confirm: false });
+    assert.ok(!fs.existsSync(marker(w)), 'a dry run leaves no marker');
+    let atFirstRequest = null;
+    w.hold = () => {
+      atFirstRequest ??= fs.existsSync(marker(w));
+      return false;
+    };
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true, JSON.stringify(result));
+    assert.equal(atFirstRequest, true, 'the marker exists when the first request leaves');
+  });
+
+  test('a lookup that finds two routines A in the folder since the preview is unknown and stops: A is not posted, nothing after it is sent', async (t) => {
+    const { w, token } = await interruptedBuild(t, 'lookup-ambiguous');
+    const body = w.journal().entries.find((e) => e.title === TITLE.A).body;
+    await w.client({ allowWrites: true }).createRoutine(body);
+    assert.equal(titles(w).filter((x) => x === TITLE.A).length, 2, 'test setup: two routines A in the folder');
+    rewriteJournal(w, (j) => {
+      for (const e of j.entries.slice(1)) Object.assign(e, UNSENT);
+    });
+    const mark = w.fake.requests.length;
+    await assert.rejects(() => w.apply({ token }), engineError('PARTIAL_APPLY', 6));
+    assert.deepEqual(w.fake.requests.slice(mark).filter((r) => r.method !== 'GET'), [], 'nothing is sent');
+    const a = w.journal().entries.find((e) => e.title === TITLE.A);
+    assert.equal(a.status, 'unknown', JSON.stringify(a));
+    assert.deepEqual(a.fields, ['ambiguous']);
+    assert.equal(w.head(), null, 'nothing committed');
+  });
+
+  test('a discard of a journal reset to unsent, part of which Hevy holds, is JOURNAL_NOT_DISCARDABLE; the resume 30 hours on finishes it without a duplicate', async (t) => {
+    const { w, token } = await interruptedBuild(t, 'lookup-discard');
+    rewriteJournal(w, resetAll);
+    const writes = w.writes().length;
+    await assert.rejects(() => w.apply({ token, confirm: false, discard: true }), engineError('JOURNAL_NOT_DISCARDABLE', 5));
+    assert.equal(w.writes().length, writes, 'a discard sends nothing');
+    assert.ok(w.journal() !== null, 'the journal is kept');
+    w.advance(30 * HOUR_MS);
+    const result = await w.apply({ token });
+    assert.equal(result.applied, true, JSON.stringify(result));
+    assert.equal(folderPosts(w).length, 1);
+    assert.equal(postsTitled(w, TITLE.A).length, 1);
+    oneOfEach(w);
   });
 });
 

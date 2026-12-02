@@ -597,6 +597,87 @@ describe('recoverJournal, phase 0 ([SYN] 2.1, E17)', () => {
   });
 });
 
+describe('classifyEntry with a lookup window: the POST lookup of a resume (DESIGN.md 4.17, 7.5 step 5; CSR-01)', () => {
+  const PREVIEW = Date.parse('2026-11-21T09:00:00.000Z');
+  const FROM = PREVIEW - 120_000;
+  const folderEntry = (over = {}) => ({ index: 0, op: 'POST', kind: 'folder', title: 'Upper Lower', body: { routine_folder: { title: 'Upper Lower' } }, newId: null, sentAt: null, answered: false, status: 'pending', ...over });
+  const routineEntry = (over = {}) => ({
+    index: 1,
+    op: 'POST',
+    kind: 'create',
+    session: 'A',
+    routineId: null,
+    newId: null,
+    title: 'A - Upper',
+    body: payloadFor(82.5),
+    fill: null,
+    desired: clone(DESIRED),
+    trackKeys: ['A0'],
+    sentAt: null,
+    answered: false,
+    status: 'pending',
+    ...over,
+  });
+  const routines = (...items) => ({ listAll: async (resource) => (resource === 'routines' ? { items: clone(items), complete: true } : { items: [], complete: true }) });
+  const folders = (...items) => ({ listAll: async () => ({ items: clone(items), complete: true }) });
+  const classify = (client, entry, j = journal([entry]), opts) => store('classifyEntry')(client, entry, j, opts);
+
+  test('a folder POST recorded as unsent is looked up, and one folder of its title created since the preview is written with its id', async () => {
+    const client = recordingClient(folders({ id: 77, title: 'Upper Lower', created_at: '2026-11-21T09:00:05.000Z' }));
+    const found = await classify(client, folderEntry(), undefined, { lookupFrom: FROM });
+    assert.deepEqual({ status: found.status, id: found.id }, { status: 'written', id: 77 });
+    const unread = recordingClient(folders({ id: 77, title: 'Upper Lower', created_at: '2026-11-21T09:00:05.000Z' }));
+    assert.equal((await classify(unread, folderEntry())).status, 'not-written', 'without the window the record is believed');
+    assert.deepEqual(unread.calls, [], 'and nothing is read');
+  });
+
+  test("the window starts at the preview's instant, not at a sentAt recorded later: the routine is found", async () => {
+    const routine = { ...hevyRoutine({ weightKg: 82.5, updatedAt: '2026-11-21T09:00:05.000Z' }), created_at: '2026-11-21T09:00:05.000Z' };
+    const late = routineEntry({ sentAt: '2026-11-21T10:30:00.000Z', status: 'unknown' });
+    assert.equal((await classify(recordingClient(routines(routine)), late)).status, 'not-written', 'test setup: searched from sentAt, it is missed');
+    const found = await classify(recordingClient(routines(routine)), late, undefined, { lookupFrom: FROM });
+    assert.deepEqual({ status: found.status, id: found.id }, { status: 'written', id: 'routine-A' });
+  });
+
+  test('a single hit is written even where its content differs from the request (compared at the read-back); two hits are unknown (ambiguous)', async () => {
+    const edited = { ...hevyRoutine({ weightKg: 90, updatedAt: '2026-11-21T09:30:00.000Z' }), created_at: '2026-11-21T09:00:05.000Z' };
+    const one = await classify(recordingClient(routines(edited)), routineEntry(), undefined, { lookupFrom: FROM });
+    assert.equal(one.status, 'written', JSON.stringify(one));
+    assert.ok(one.fields.length > 0, 'the differing fields are named');
+    const two = await classify(recordingClient(routines(edited, { ...edited, id: 'routine-A2' })), routineEntry(), undefined, { lookupFrom: FROM });
+    assert.deepEqual({ status: two.status, fields: two.fields }, { status: 'unknown', fields: ['ambiguous'] });
+  });
+
+  test('a folder or routine Hevy held before the run (`known`) is never a hit, even when created inside the window', async () => {
+    const old = { id: 76, title: 'Upper Lower', created_at: '2026-11-21T08:59:00.000Z' };
+    const made = { id: 77, title: 'Upper Lower', created_at: '2026-11-21T09:00:05.000Z' };
+    const known = { folders: new Set(['76']), routines: new Set(['routine-A']) };
+    const both = await classify(recordingClient(folders(old, made)), folderEntry(), undefined, { lookupFrom: FROM });
+    assert.deepEqual(both.fields, ['ambiguous'], 'test setup: without `known` both folders are in the window');
+    const one = await classify(recordingClient(folders(old, made)), folderEntry(), undefined, { lookupFrom: FROM, known });
+    assert.deepEqual({ status: one.status, id: one.id }, { status: 'written', id: 77 });
+    const routine = { ...hevyRoutine({ weightKg: 82.5, updatedAt: '2026-11-21T09:00:05.000Z' }), created_at: '2026-11-21T09:00:05.000Z' };
+    const none = await classify(recordingClient(routines(routine)), routineEntry(), undefined, { lookupFrom: FROM, known });
+    assert.equal(none.status, 'not-written', 'the plan\'s own routine is not taken for the POST');
+  });
+
+  test('objects created before the window are not hits', async () => {
+    const older = { ...hevyRoutine({ weightKg: 82.5, updatedAt: '2026-11-20T09:00:00.000Z' }), created_at: '2026-11-20T09:00:00.000Z' };
+    const found = await classify(recordingClient(routines(older)), routineEntry(), undefined, { lookupFrom: FROM });
+    assert.equal(found.status, 'not-written');
+  });
+
+  test('a routine POST recorded as unsent whose folder no entry or plan names is not-written without a read (it could not have been sent)', async () => {
+    const entry = routineEntry({ fill: { folder: true }, body: { routine: { ...payloadFor(82.5).routine, folder_id: null } } });
+    const j = journal([folderEntry(), entry]);
+    j.staged.hevy = { ...(j.staged.hevy ?? {}), folderId: null };
+    const client = recordingClient({});
+    const found = await classify(client, entry, j, { lookupFrom: FROM });
+    assert.equal(found.status, 'not-written');
+    assert.deepEqual(client.calls, [], 'no list is read, so no routine of another folder can be taken for it');
+  });
+});
+
 // ---------------------------------------------------------------------------------------------------------------
 // JOURNAL_OPEN.
 

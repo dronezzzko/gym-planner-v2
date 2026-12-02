@@ -40,10 +40,12 @@ import { LIST_CAPS, pausedFromError } from './commands/_output.mjs';
  *     boolean flag that is present; absent flags are absent. Path flags have `\` already read as `/` but are not
  *     resolved: use `ctx.input(flags.x)` or `ctx.readInput(flags.x, {schema})`. Values match the flag's pattern;
  *     cross-flag rules other than `EXCLUSIVE_FLAGS` and every content check are the command's.
- *   - `ctx`: the CommandContext of `engine/commands/_context.mjs` (environment, state paths, test mode, the clock
- *     `now()`/`nowIso()`/`today()`/`asOf()`, input files, `loadKey()`, `hevy({allowWrites})`, `wipeInbox()`, memoised
- *     `taxonomy()`/`database()`/`rules()`, `caps`). A command never reads `process.env`, `Date.now()` or
- *     `process.cwd()`, never builds a Hevy client itself, never writes to stdout or stderr and never exits.
+ *   - `ctx`: the CommandContext of `engine/commands/_context.mjs` (environment, state paths, test mode, the command's
+ *     fixed instant `now()`/`nowIso()`/`today()`/`asOf()` and the Hevy client's real-time `clock()`, input files,
+ *     `loadKey()`, `hevy({allowWrites})`, `wipeInbox()`, memoised `taxonomy()`/`database()`/`rules()`, `caps`). Every
+ *     stamp a command records and every rule input reads `now()`; only the Hevy client and apply's send times read
+ *     `clock()`. A command never reads `process.env`, `Date.now()` or `process.cwd()`, never builds a Hevy client
+ *     itself, never writes to stdout or stderr and never exits.
  *   - `result` (CliResult): `{data: object, warnings?: object[], truncated?: Record<string, number>,
  *     failure?: {code: string, message: string, details?: object}}`. `data` is the 5.2/5.3 shape (plain JSON);
  *     `warnings` items are `{code, message, ...}` (`_output.mjs` `warning`); `truncated` counts the items each capped
@@ -162,12 +164,12 @@ export async function main(argv, io) {
     const env = io?.env ?? {};
     const paths = statePaths(env);
     if (paths.testMode) out.scrub.push(path.dirname(paths.plans));
-    const now = commandClock(env, paths.testMode, io.now);
+    const { instant, clock } = commandClock(env, paths.testMode, io.now);
     refuseBaseUrlOutsideTestMode(env, paths.testMode);
     const { sub, flags } = parseArgs(args, FLAG_SPEC);
     checkExclusive(sub, flags);
     if (paths.testMode && REQUEST_SUBCOMMANDS.includes(sub)) testBaseUrl(env);
-    const ctx = createContext({ command: sub, env, cwd: io.cwd, now, paths });
+    const ctx = createContext({ command: sub, env, cwd: io.cwd, now: () => instant, clock, paths });
     out.context = ctx;
     const result = await runCommand(sub, flags, ctx);
     ({ document, exit } = resultDocument(sub, result));
@@ -210,10 +212,16 @@ async function loadCommand(sub) {
   return module;
 }
 
+/**
+ * The command's instant, which every record and rule of the command reads (`ctx.now`), and the clock of its Hevy
+ * client's budget waits, deadlines and apply's send times (`ctx.clock`), which advances in real time (DESIGN.md 4.19).
+ * In test mode `GYM_PLANNER_NOW` is the instant exactly and the clock starts there.
+ * @returns {{instant: number, clock: () => number}}
+ */
 function commandClock(env, testMode, realNow) {
   if (typeof realNow !== 'function') throw new TypeError('main needs io.now');
   const value = env[TEST_CLOCK_VARIABLE];
-  if (!testMode || value === undefined || value === null) return realNow;
+  if (!testMode || value === undefined || value === null) return { instant: realNow(), clock: realNow };
   const target = typeof value === 'string' && TEST_CLOCK_FORMAT.test(value.trim()) ? parseInstant(value.trim()) : NaN;
   if (!Number.isFinite(target)) {
     fail(
@@ -223,7 +231,7 @@ function commandClock(env, testMode, realNow) {
     );
   }
   const startedAt = realNow();
-  return () => target + (realNow() - startedAt);
+  return { instant: target, clock: () => target + (realNow() - startedAt) };
 }
 
 function checkExclusive(sub, flags) {

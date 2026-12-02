@@ -12,8 +12,12 @@ const OPEN = 'open';
 const FULL_BODY = 'FB';
 
 /**
- * `plan-show --plan <id> [--version N] [--handover]` (DESIGN.md 5.2, 4.14, 6c): a committed plan as the user trains
- * it, from local files alone (no request, nothing written).
+ * `plan-show --plan <id> [--version N] [--handover | --profile]` (DESIGN.md 5.2, 4.14, 6c): a committed plan as the
+ * user trains it, from local files alone (no request, nothing written).
+ *
+ * `--profile` prints `{planId, version, profile}` instead: the head's stored profile and nothing else of plan.json
+ * (no sessions, runtime or logged sets), for the check-in's `profileChanges` (5.4); with `--version` or `--handover`
+ * it is a USAGE error (exit 2).
  *
  * `data`: `{planId, name, version, headVersion, kind, source, rollbackOf, createdAt, appliedAt, mode, planState,
  * verification: {status, routines?}, sessions: [{key, title, kind, exercises}], proposals}`. Each exercise is `{slot,
@@ -33,7 +37,7 @@ const FULL_BODY = 'FB';
  * `supersets`, `files: {plan, manualEntry?}` and `rpe: {share, suggestTracking}` from the history summary of the
  * caches as of today (4.6: `suggestTracking` false when `share` is at least `history.prefill.rpeLoggedShare`,
  * R-07-180).
- * @param {{plan: string, version?: string, handover?: true}} flags
+ * @param {{plan: string, version?: string, handover?: true, profile?: true}} flags
  * @param {import('./_context.mjs').CommandContext} ctx
  * @throws {import('../util/errors.mjs').EngineError} PLAN_NOT_FOUND (exit 2, also for a build never saved);
  *   PLAN_VERSION_MISSING (exit 2 for a version never committed, exit 3 for a lost snapshot); PLAN_HASH_MISMATCH
@@ -41,6 +45,7 @@ const FULL_BODY = 'FB';
  *   INPUT_INVALID_JSON, INPUT_INVALID (exit 2, the links file)
  */
 export async function run(flags, ctx) {
+  if (flags.profile === true) return profileView(flags, ctx);
   const head = committedHead(ctx.paths, flags.plan);
   const shown = flags.version === undefined ? head : readVersion(ctx.paths, flags.plan, Number(flags.version));
   const c = { db: ctx.database(), R: ctx.rules(), templates: templateTitles(loadCatalog(ctx.paths)) };
@@ -68,6 +73,20 @@ export async function run(flags, ctx) {
   };
   if (flags.handover === true) Object.assign(data, handover(head, flags.plan, ctx));
   return { data };
+}
+
+// `--profile` (DESIGN.md 5.2): the head's stored profile alone, which `profileChanges` replace or merge into (5.4). It
+// is the only part of plan.json the check-in needs, so no session, runtime record or logged set comes with it.
+function profileView(flags, ctx) {
+  const others = ['version', 'handover'].filter((name) => flags[name] !== undefined);
+  if (others.length > 0) {
+    fail('USAGE', `plan-show --profile prints the saved plan's current profile alone; run it without ${others.map((n) => `--${n}`).join(' and ')}.`, {
+      subcommand: 'plan-show',
+      flags: ['--profile', ...others.map((n) => `--${n}`)],
+    });
+  }
+  const head = committedHead(ctx.paths, flags.plan);
+  return { data: { planId: flags.plan, version: head.header.version, profile: structuredClone(head.profile ?? null) } };
 }
 
 /**

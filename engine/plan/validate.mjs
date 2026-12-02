@@ -83,7 +83,9 @@ const C_PER_UNIT = 100;
  * stored DO line is missing or differs from this run's, or its stored HOW or SWAP line's recorded inputs are no longer
  * safe. `NOTE_AT_CAP` blocks only the write of its routine: `passed` and `blocking` leave it out.
  * @param {object} plan a Prescription `{sessions, tracks, overlays, planState}`, or a DraftPlan or Plan holding one in
- *   `prescription` (a DraftPlan's `draft.loads[].instruction` gives the week-one note instructions; a Plan's
+ *   `prescription` (`draft.loads[].instruction` gives the week-one note instructions by slot: a build's DraftPlan, or a
+ *   Plan the recalculation preview and `apply` give its tracks' `weekOne` that way; a track's `weekOne` is not read
+ *   here, so the caller decides which notes carry one, as its note step renders them; a Plan's
  *   `header.noteVersion` the routine-note version and its `changelog` the routine titles this version adopts from the
  *   app, `ADOPTED_EDIT` with reason `APP_RENAME`, C22)
  * @param {object} ctx

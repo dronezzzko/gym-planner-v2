@@ -35,10 +35,10 @@ and the edits of section 6 change the plan.
 
 ## 2. Missing inputs (`needsInput`)
 
-- `bodyweight`: some bodyweight exercises need the user's body weight for their load. Ask for it in kilograms
-  (`interview.md` section 9, "Kilograms only"); record `bodyweight` `{kg, source: "interview", date: asOf}`. If they
-  know it only in pounds or would rather not say, leave it null: those exercises start with "find your working
-  weight".
+- `bodyweight`: some bodyweight exercises need the user's body weight for their load. Ask for it in the unit they
+  use (`interview.md` section 9, "Weights in the user's unit"); record `bodyweight`
+  `{value, unit, source: "interview", date: asOf}`, never converted. If they would rather not say, leave `bodyweight`
+  as it was (`kg` null): those exercises start with "find your working weight".
 - `dumbbell_convention`: ask once for the whole plan (header `DB logging`): "When you log dumbbells in Hevy, is the
   weight for one dumbbell or both together?" In this order: `Not sure` (Recommended: those exercises start with
   "find your working weight"), `One dumbbell`, `Both together`. Record `equipment.dumbbellConvention` `unknown`,
@@ -152,9 +152,10 @@ to drop or modify the exercise instead.
 Only when the user wants a database exercise their Hevy catalog lacks (`catalog-sync` lists it in `unavailable` with
 reason `not_found`) may the plan create it as a custom exercise in Hevy. Ask first and say plainly: it is created in
 their Hevy account, the API cannot delete it (only the app can), and free accounts are capped at 7 custom exercises.
-Ask (header `Custom`, no option recommended) with `Not now` first, then `Create it`. Only on a clear "Create it" add
-its entry id to `consents.customExercises` and run `plan-generate` again; the preview then lists the create. Never
-add consent on your own, and a timed-out answer adds none.
+Ask (header `Custom`, no option recommended, since a timed-out dialog can submit the first one: D-051) with `Not now`
+first, then `Create it`. Only on a clear "Create it" add its entry id to `consents.customExercises` and run
+`plan-generate` again; the preview then lists the create. Never add consent on your own, and a timed-out answer adds
+none.
 
 ## 8. Another language: the phrasebook
 

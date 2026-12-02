@@ -197,11 +197,11 @@ Start Claude Code in the project folder (setup step 5). Each skill works as a sl
 
 Both skills ask multiple-choice questions, most of them with a recommended answer. A question that times out can be
 submitted with its first option, so some questions have no recommended answer and list the most cautious option
-first: the ones only you can answer, and the ones where a wrong pick could save something, give consent or drop a
-protection. They are the health, pain, injury, severity and age questions, consent to custom exercises, plan-name
-clashes, an interrupted save, "Replace the stored key?", the "anything to report?" check-in when there are no new
-workouts, and the save and apply confirmations. An answer submitted on a timeout never saves anything, and pain and
-health questions are asked again rather than assumed.
+first (DECISIONS D-051): the ones only you can answer, and the ones where a wrong pick could save something, give
+consent or drop a protection. They are the health, pain, injury, severity and age questions, consent to custom
+exercises, plan-name clashes, an interrupted save, "Replace the stored key?", the "anything to report?" check-in when
+there are no new workouts, and the save and apply confirmations. An answer submitted on a timeout never saves
+anything, and pain and health questions are asked again rather than assumed.
 
 ### Build a plan: `/build-plan`
 
@@ -358,14 +358,15 @@ a note yourself is shared too.
 - **The pain rule**, printed in every routine: pain-free or mild, non-worsening discomfort is fine; sharp, increasing or
   lingering pain means stop that exercise and use its swap.
 - **Red flags: stop and get help.**
-  - Urgent, get medical help now (if it is happening now, call your local emergency number): chest pain or pressure,
-    fainting or dizziness, breathlessness out of proportion to the effort, palpitations; back pain with numbness around
-    the groin, new bladder or bowel problems, or weakness or numbness in both legs.
+  - Urgent for anyone, pregnant or not: stop now and get medical help (if it is happening now, call your local
+    emergency number; otherwise see a doctor promptly, before you train again): chest pain or pressure, fainting,
+    feeling faint or dizziness, breathlessness out of proportion to the effort, palpitations; back pain with numbness
+    around the groin, new bladder or bowel problems, or weakness or numbness in both legs.
   - See a doctor or physio before training that area again: sudden sharp joint pain with swelling, locking or giving
     way; numbness, tingling or weakness spreading into a limb; pain that wakes you at night or keeps getting worse.
-  - In pregnancy, stop and call your midwife or maternity care provider: bleeding from the vagina, dizziness or feeling
-    faint, shortness of breath before starting, chest pain, headache, muscle weakness, calf pain or swelling, regular
-    painful contractions, or fluid leaking from the vagina.
+  - In pregnancy, stop and call your midwife or maternity care provider: bleeding from the vagina, fluid leaking from
+    the vagina, regular painful contractions, calf pain or swelling, headache, muscle weakness, or shortness of breath
+    before starting. Chest pain and feeling faint or dizzy are urgent in pregnancy too (the first group).
 - **Extra care** for anyone under 18, pregnant, 65 or over and new to training, or recovering from surgery: clearance
   advice and more conservative plans.
 - Injuries are worked around, never diagnosed, and no rehab is prescribed.

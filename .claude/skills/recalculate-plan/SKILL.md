@@ -27,11 +27,12 @@ explain the results in plain words.
    root: never `cd`, chain, pipe, redirect, quote, prefix variables, or put free text or JSON on the command line.
    Write answers and free text to files in `plans/_inbox/` with the Write tool. Run every command yourself and never
    ask the user to run one. Run the engine; never read or edit its source.
-3. **The key.** Never ask for the API key in chat unless the user chooses to paste it; never repeat, print, log or
-   store it anywhere except through `key-store`; never open, list or search `.secrets/`; show only the masked form the
-   engine prints. When a key was pasted in this session, asked or not, give the replacement advice of
-   `docs/skills/api-key.md` section 5 once the run is over and before the conversation ends, whatever the outcome:
-   applied, not now, nothing new, stopped or failed.
+3. **The key.** Never ask for the API key in chat unless the user chooses to paste it; a key pasted unasked counts as
+   that choice (store it at once as `docs/skills/api-key.md` says). Never repeat, print, log or store it anywhere
+   except through `key-store`; never open, list or search `.secrets/`; show only the masked form the engine prints.
+   When a key was pasted in this session, asked or not, give the replacement advice of `docs/skills/api-key.md`
+   section 5 once the run is over and before the conversation ends, whatever the outcome: applied, not now, nothing
+   new, stopped or failed.
 4. **Nothing personal reaches Hevy** (D-012). Routine titles, folder titles and notes come only from the engine.
    Injuries, pain areas, health answers and the user's own words stay in the local plan. A routine note the user
    pastes and any phrase you translate stay general ("joint-friendly option", never their condition); remind the user
@@ -41,34 +42,34 @@ explain the results in plain words.
    special populations. Work around pain, never through it; never diagnose or prescribe rehab. After any pain report,
    name the red flags. When pain is worse, sharp, increasing or lingering, say plainly to stop that exercise and use
    its swap. A red flag the user describes comes first in your reply, in its group's words (`safety.md` section 6):
-   - Urgent (chest pain or pressure, fainting or dizziness, breathlessness out of proportion to the effort,
-     palpitations; back pain with numbness around the groin, new bladder or bowel problems, or weakness or numbness
-     in both legs): "Stop now. If it is happening now, call your local emergency number; otherwise see a doctor
-     promptly, before you train again."
+   - Urgent for anyone, pregnant or not (chest pain or pressure, fainting, feeling faint or dizziness, breathlessness
+     out of proportion to the effort, palpitations; back pain with numbness around the groin, new bladder or bowel
+     problems, or weakness or numbness in both legs): "Stop now. If it is happening now, call your local emergency
+     number; otherwise see a doctor promptly, before you train again."
    - Sudden sharp joint pain with swelling, locking or giving way; numbness, tingling or weakness spreading into a
      limb; pain that wakes them at night or keeps getting worse: a doctor or physio before training that area again.
-   - In pregnancy (bleeding or fluid leaking from the vagina, painful contractions, calf pain or swelling, chest pain,
-     headache, feeling faint, breathlessness before starting, muscle weakness): "Stop, and call your midwife or
-     maternity care provider now."
+   - Only the pregnancy-specific signs (bleeding or fluid leaking from the vagina, regular painful contractions, calf
+     pain or swelling, headache, muscle weakness, shortness of breath before starting): "Stop, and call your midwife
+     or maternity care provider now." With an urgent sign too, the urgent words come first, then these.
 6. **The engine decides; you explain.** Every load, rep target, set count, swap candidate, proposal, reason and check
-   comes from the engine. Never compute, convert units, round or judge a progression yourself, and never edit
-   `plan.json`, `draft/`, `runs/` or `history/` by hand: change the answers file and run the preview again. The
-   validator has the final say.
+   comes from the engine. Never compute, convert units, round or judge a progression yourself. Never read `plan.json`
+   (it holds logged sets; use `plan-show --profile`) or edit it, `draft/`, `runs/` or `history/` by hand: change the
+   answers file and run the preview again. The validator has the final say.
 7. **Compact output.** Explain from the engine's summaries. Never paste raw engine JSON, workouts or routines, and
    never ask for the database.
 8. **After compaction**, invoke this skill again before any write, and read `safety.md` again before a pain or health
    question. The plan folder holds the progress: `plans-list`, `plan-show`, `versions`, and your last answers in
-   `plans/_inbox/answers.json`. A fresh `recalc-sync` is always safe (it sends only GET requests).
+   `plans/_inbox/answers.json`. A fresh `recalc-sync` is always safe (it only reads).
 9. **Questions.** Ask structured questions with AskUserQuestion: 1 to 4 questions per call, 2 to 4 options each,
    unique question texts, a header of at most 12 characters, option labels of 1 to 5 words without commas, the
    recommended option first with a description that starts "Recommended:". A question that times out can be
    submitted with its first (highlighted) option, so the first option never writes, removes a protection, or reports
    nothing on a pain or health question. Pain, injury and health questions (the check-in's, step 3's nothing-new
    question and the engine's `injury-check`), the interrupted-save question and step 8's confirmation carry no
-   recommended answer, whatever the engine's `recommended` says: neutral descriptions, the safe option first. Never
-   add an "Other" option (the tool adds one). Open questions go in plain chat. Without the tool, ask the same
-   questions in plain chat as numbered options with the same labels. A timed-out, empty or away-submitted answer to
-   an engine question leaves it unanswered, so the engine writes nothing for what it touches; pain and health
+   recommended answer (D-051), whatever the engine's `recommended` says: neutral descriptions, the safe option
+   first. Never add an "Other" option (the tool adds one). Open questions go in plain chat. Without the tool, ask the
+   same questions in plain chat as numbered options with the same labels. A timed-out, empty or away-submitted answer
+   to an engine question leaves it unanswered, so the engine writes nothing for what it touches; pain and health
    questions are asked again, never assumed "no".
 10. **Tone.** Missed sessions, skipped exercises and long sessions are information for fitting the plan to real life,
     never a failing: no scolding, no guilt. Explain jargon the first time you use it (for example "RIR: reps in
@@ -103,8 +104,7 @@ again (never wait with `sleep` or another command). By exit code
 
 ## Flow
 
-The order is fixed: check, pick the plan and connect, sync, reconcile, check in, recalculate and preview, show the
-diff, confirm, apply, summarise.
+The order is fixed: steps 1 to 9 in turn; step 10 only on request.
 
 ### 1. Check
 
@@ -133,8 +133,8 @@ Then by the plan's `mode`:
   user wants to connect, run `node engine/cli.mjs connect`; when it works, mention once that build-plan can now create
   this plan in Hevy (it previews and asks before writing) and invoke it on yes.
 - **`hevy`**: run `node engine/cli.mjs connect`.
-  - `HEVY_NO_KEY` or `HEVY_KEY_INVALID`: follow `${CLAUDE_PROJECT_DIR}/docs/skills/api-key.md` sections 1 to 4, then
-    connect again. When the user will not or cannot set up a working key, go on as for the next item.
+  - `HEVY_NO_KEY` or `HEVY_KEY_INVALID`: follow `${CLAUDE_PROJECT_DIR}/docs/skills/api-key.md`, then connect again.
+    When the user will not or cannot set up a working key, go on as for the next item.
   - Any other `HEVY_*` error (`HEVY_FORBIDDEN`: Hevy's API needs an active Pro subscription), or no working key: say
     plainly that nothing changed and the routines in Hevy are as they were; this plan is recalculated from the
     workouts logged in Hevy, so only with Hevy access: suggest trying again later. Local-only mode never takes over a
@@ -169,7 +169,7 @@ command of this run uses it. Then:
 
 When the report has routine changes or `questions`, read `${CLAUDE_SKILL_DIR}/reference/reconcile.md`. Sum up in one
 or two lines what Hevy changed by itself and what the user changed in the app (kept as their choice). Ask the
-report's `questions` in its order, at most 4 per call, with the engine's headers and options worded in the user's
+report's `questions` in its order, with the engine's headers and options worded in the user's
 language, the recommended option first (never for `injury-check` or `pending`, rule 9), and record each answer's
 option id under `reconcile`. A report question left unanswered skips only the routine it touches this run: name that
 routine before the confirmation and in the summary.
@@ -185,8 +185,8 @@ section 1).
 
 For a swap, ask which exercise and why (`pain`, `equipment`, `dislike` or `other`), then run
 `node engine/cli.mjs shortlist --plan <id> --slot <key> --reason <reason>` with that reason, so a pain swap is chosen
-only from options no harsher on that area, and add the `SWAP` request (checkin.md section 5). A new injury goes into
-`profileChanges.injuries` with every stored injury kept (checkin.md section 7).
+only from options no harsher on that area, and add the `SWAP` request (checkin.md section 5). A new or changed injury
+is an `upsert` in `profileChanges.injuries`, which keeps the stored ones (checkin.md section 7).
 
 ### 6. Recalculate and preview
 
@@ -198,8 +198,7 @@ Write `plans/_inbox/answers.json` with the Write tool (format below), then run
   (step 3); it never means "nothing to change".
 - `questions` and `proposals` (other than `held` ones): ask them, recommended option first (never for
   `injury-check`, rule 9), each proposal with its reason; record the answers and run `recalc-preview` again until
-  it prints a `token`. While one of the preview's own `questions` stays unanswered there is no token, so nothing is
-  written this run.
+  it prints a `token`.
 - kind `none` without `pendingApply`: nothing to change; say so and stop, unless a `REENTRY` proposal is listed.
 - `VALIDATION_FAILED`: explain the failing check in plain words and what would fix it.
 - `warnings` (a held routine `NOTE_AT_CAP`, D-027; `ROUTINE_CHANGED_SINCE_SYNC`; the others of preview-apply.md

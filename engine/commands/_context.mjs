@@ -20,7 +20,10 @@ import { LIST_CAPS, warning } from './_output.mjs';
  * @property {string} cwd the working directory (informational: the engine never resolves anything against it)
  * @property {Readonly<import('../util/fsx.mjs').StatePaths>} paths `statePaths(env)`
  * @property {boolean} testMode `paths.testMode`
- * @property {() => number} now the command's clock in epoch ms (the test clock of `GYM_PLANNER_NOW` in test mode)
+ * @property {() => number} now the command's instant in epoch ms, the same for the whole command (`GYM_PLANNER_NOW`
+ *   exactly in test mode): every stamp the command records and every rule input reads it
+ * @property {() => number} clock the real-time clock in epoch ms (in test mode shifted to start at `GYM_PLANNER_NOW`),
+ *   only for the Hevy client's budget waits, deadlines and retries and apply's send and journal times
  * @property {() => string} nowIso `now()` as an ISO instant (`...Z`, milliseconds kept)
  * @property {() => string} today `now()`'s UTC day, `YYYY-MM-DD`
  * @property {(value?: string | true) => string} asOf an `--as-of` value checked as a real calendar day, or today
@@ -48,11 +51,14 @@ const MAX_SCHEMA_ERRORS = LIST_CAPS.errors;
 
 /**
  * @param {{command: string, env: Record<string, string | undefined>, cwd?: string, now: () => number,
- *   paths: import('../util/fsx.mjs').StatePaths}} x
+ *   clock?: () => number, paths: import('../util/fsx.mjs').StatePaths}} x `now` returns the command's instant;
+ *   `clock` defaults to `now`
  * @returns {CommandContext}
  */
 export function createContext(x) {
   const { command, env, paths, now } = x;
+  if (typeof now !== 'function') throw new TypeError('createContext needs the command instant (now)');
+  const clock = typeof x.clock === 'function' ? x.clock : now;
   const keys = new Set(envKeyTexts(env));
   const memo = new Map();
   const once = (name, load) => {
@@ -66,6 +72,7 @@ export function createContext(x) {
     paths,
     testMode: paths.testMode === true,
     now,
+    clock,
     nowIso: () => new Date(now()).toISOString(),
     today: () => isoDay(Math.floor(now() / 86_400_000)),
     asOf: (value) => (value === undefined || value === true ? ctx.today() : checkedDay(value)),

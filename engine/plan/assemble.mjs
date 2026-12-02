@@ -14,10 +14,12 @@ import { stampFor, validatePlan } from './validate.mjs';
  * From baseline to draft (DESIGN.md 8.16, 6c; progression-and-versions.md 2.1 to 2.3): slots from the baseline's
  * exercises with the plan's own rests and pairs, tracks shared by the slots that prescribe one template the same way
  * (scheme and the whole base prescription: sets, ranges and effort, since a slot holds no set count of its own, 6c;
- * one starting-load result each, the first slot's), the warm-up loads of 8.5, the exercise notes with the STOP
- * line placed and the routine notes (section 10), each session's `agreedCount`, then the shared validator on the
- * draft (its week-one note instructions included), so the stamp certifies the notes the draft returns; a passing
- * draft gets the stamp. Pure: the clock is the caller's `asOf`.
+ * one starting-load result each, the first slot's, whose week-one note instruction the track keeps as `weekOne`,
+ * `createTrack`), the warm-up loads of 8.5, the exercise notes with the STOP line placed and the routine notes
+ * (section 10), each session's `agreedCount`, then the shared validator on the draft (its week-one note instructions
+ * included: every slot's is its track's `weekOne`, in the notes and in `draft.loads`, as every later run renders it),
+ * so the stamp certifies the notes the draft returns; a passing draft gets the stamp. Pure: the clock is the caller's
+ * `asOf`.
  */
 
 const LOWER_SIDES = new Set(['knee', 'hip']);
@@ -155,7 +157,7 @@ export function assembleDraft(x) {
     const rendered = new Map();
     const ctxOf = new Map();
     for (const slot of s.slots) {
-      const ctx = noteContext(slot, s, tracks[slot.trackId], { db, pool, resolution, phrasebook: x.phrasebook ?? null, R, bodyweightKg }, loadsByKey.get(slot.key));
+      const ctx = noteContext(slot, s, tracks[slot.trackId], { db, pool, resolution, phrasebook: x.phrasebook ?? null, R, bodyweightKg });
       ctxOf.set(slot.key, ctx);
       rendered.set(slot.key, { without: renderExerciseNote(slot, ctx), with: renderExerciseNote(slot, { ...ctx, safetyLine: true }) });
     }
@@ -187,7 +189,7 @@ export function assembleDraft(x) {
         state: track.state,
         status: result?.status ?? null,
         confidence: track.confidence,
-        instruction: result?.start?.noteInstruction ?? null,
+        instruction: weekOneOf(track),
         flags: [...listOf(result?.start?.flags)],
       });
       if (slot.warmups.length > 0) warmupLoads[slot.key] = rampLoads(slot.warmups, track);
@@ -268,7 +270,7 @@ function gridOf(grids, loadClass, unit, profile, R) {
   return gridFor(loadClass, unit, profile?.equipment?.grids ?? null, R);
 }
 
-function noteContext(slot, session, track, c, result) {
+function noteContext(slot, session, track, c) {
   const { db, pool, R } = c;
   const entry = db.entries.get(slot.entryId);
   const swaps = noteSwapIds(entry, {
@@ -284,7 +286,7 @@ function noteContext(slot, session, track, c, result) {
     rx: renderTrack(track, [], R, { entry, bodyweightC }),
     unit: track.unit,
     swaps,
-    instruction: result?.start?.noteInstruction ?? null,
+    instruction: weekOneOf(track),
     cautionIds: [...slot.cautionIds],
     stressByRegion: pool.mods.get(entry.id)?.stressByRegion ?? {},
     safetyLine: false,
@@ -293,6 +295,10 @@ function noteContext(slot, session, track, c, result) {
     phrasebook: c.phrasebook,
     R,
   };
+}
+
+function weekOneOf(track) {
+  return isObject(track.weekOne) ? structuredClone(track.weekOne) : null;
 }
 
 /** The name a SWAP line gives an entry (DESIGN.md 10.1): the live Hevy title, else the resolved title, else its name. */

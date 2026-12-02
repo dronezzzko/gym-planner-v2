@@ -22,7 +22,7 @@ already confirmed that stopped partway; every id Hevy returned is recorded, so f
 missing and never a duplicate, even days later.
 
 Tell the user which plan, how many writes are done and how many remain, then ask (header `Unfinished`), in this
-order and with no option marked recommended (a timed-out dialog can submit the first one):
+order and with no option marked recommended (a timed-out dialog can submit the first one; D-051):
 
 | Label | When | Then |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ plan, tell the user plainly that it cannot be saved or finished until that file 
 
 `plan-new` answers `created: false` with `clash` (`planId`, `name`) and `choices` when a local plan already has the
 name. Ask (header `Name taken`) "You already have a plan called X. What should I do?", in this order, with no option
-marked recommended (the user's intent decides, and a timed-out dialog can submit the first option):
+marked recommended (the user's intent decides, and a timed-out dialog can submit the first option; D-051):
 
 | Label | Description | Then |
 | --- | --- | --- |

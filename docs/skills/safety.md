@@ -41,7 +41,8 @@ multi-select questions in one AskUserQuestion call (the tool adds "Other" itself
 | `Health` | "Do any of these apply to you right now?" | Heart condition: any heart condition a doctor has diagnosed. Chest pain or dizziness: with exertion or activity. Told to limit exercise: by a doctor or other health professional. None of these. |
 | `Health more` | "And do either of these apply?" | Pregnant: you are pregnant now. Recent surgery: an operation you are still recovering from. None of these. |
 
-- No option is marked recommended: only the user knows the answer, so never suggest "None of these".
+- No option is marked recommended: only the user knows the answer, so never suggest "None of these", and a timed-out
+  dialog can submit the highlighted option for a user who is away (D-051).
 - Record each answer in `health.screen` (`heartCondition`, `chestPainOrDizziness`, `advisedToLimit`, `pregnancy`,
   `recentSurgery`): `true` for each chosen item, `false` for the others once the question was answered.
 - An item the user is not sure about (in "Other" or in chat) is `null`, never `false`: the plan stays conservative
@@ -72,9 +73,9 @@ professional's restriction the movement tags cannot express; the engine sets it 
   (SRC-bull-2020#1).
 - The engine then builds conservatively: no high-skill or high-fatigue lifts, at least 2 reps in reserve, no failure
   targets or sets, the beginner volume band with lower floors, one main set fewer. Explain this in plain words.
-- A "Chest pain or dizziness" yes is also an urgent red flag (section 6): say plainly that a doctor should check it
-  before any training, and that if it is happening now they should call their local emergency number. The plan can
-  still be built, conservatively.
+- A "Chest pain or dizziness" yes is also an urgent red flag (section 6), pregnant or not: say plainly that a doctor
+  should check it before any training, and that if it is happening now they should call their local emergency number.
+  The plan can still be built, conservatively.
 - When the user says they have been cleared, record `health.clearance` `obtained`.
 
 ## 4. Injuries and pain areas
@@ -91,10 +92,11 @@ professional's restriction the movement tags cannot express; the engine sets it 
 - The engine removes or modifies aggravating exercises, chooses the best-tolerated variation, lowers loads through
   extra reps in reserve and keeps training everything else (§6). Loading itself is not the enemy: in chronic low-back
   pain, resistance training reduced pain and disability (SRC-tataryn-2021#1; SRC-owen-2020#1).
-- In `recalculate-plan`, a new or changed injury reaches the plan only through `profileChanges.injuries`, which
-  replaces the stored list whole: write every stored injury unchanged plus the new or changed one, and remove one only
-  when the user says that problem has gone (`docs/skills/engine.md` section 6). An injury left out loses its
-  protection in the plan.
+- In `recalculate-plan`, a new or changed injury reaches the plan only through `profileChanges.injuries`, written as
+  `{"upsert": [...], "remove": [...]}` (`docs/skills/engine.md` section 6): the engine keeps every stored injury the
+  change does not name. An upserted injury takes the place of the stored one of its region, so start from that stored
+  item (`node engine/cli.mjs plan-show --plan <id> --profile`) and change only what the user reported. A region goes
+  in `remove` only when the user says that problem has gone; a removed injury loses its protection in the plan.
 
 ## 5. The pain rule
 
@@ -118,25 +120,29 @@ Name them in the hand-over, after any pain report in the check-in, and whenever 
 reports now comes first in your reply, before any other question or plan step. Plain words, no alarm, no diagnosis,
 with the words of the sign's group (general practice):
 
-- Urgent: "Stop now. If it is happening now, call your local emergency number; otherwise see a doctor promptly, before
-  you train again."
+- Urgent, for anyone, pregnant or not: "Stop now. If it is happening now, call your local emergency number; otherwise
+  see a doctor promptly, before you train again."
 - Before training that area again: "That one needs a doctor or physio to look at it before you train that area again."
-- In pregnancy: "Stop, and call your midwife or maternity care provider now."
+- The pregnancy-specific signs only: "Stop, and call your midwife or maternity care provider now." When an urgent sign
+  comes with one, say the urgent words first, then these.
 
 The signs:
 
-- **Urgent, get medical help now:** chest pain or pressure, fainting or dizziness, breathlessness out of proportion to
-  the effort, palpitations (SRC-paluch-2024#1; SRC-whitfield-2017#3; SRC-izquierdo-2025#1); back pain with numbness
-  around the groin, new bladder or bowel problems, or weakness or numbness in both legs (SRC-nhs-2026-back-pain#1;
-  SRC-storari-2025#2). Chest symptoms are always urgent.
+- **Urgent, get medical help now (anyone, pregnant or not):** chest pain or pressure, fainting, feeling faint or
+  dizziness, breathlessness out of proportion to the effort, palpitations (SRC-paluch-2024#1; SRC-whitfield-2017#3;
+  SRC-izquierdo-2025#1); back pain with numbness around the groin, new bladder or bowel problems, or weakness or
+  numbness in both legs (SRC-nhs-2026-back-pain#1; SRC-storari-2025#2). Chest symptoms and feeling faint are always
+  urgent, in pregnancy too: they get the urgent words, and the midwife words are for the pregnancy-specific signs only.
 - **See a professional before training that area again:** sudden sharp joint pain with swelling, locking or giving way
   (SRC-nhs-2024-sprains#1; SRC-nhs-2024-sprains#2; SRC-storari-2025#4; "giving way" is general practice); numbness,
   tingling or weakness spreading into a limb (SRC-nhs-2024-sprains#1; SRC-storari-2025#3); pain that wakes them at night
   or keeps getting worse (SRC-nhs-2026-back-pain#2; SRC-storari-2025#2; night pain alone is a weak signal,
   SRC-storari-2025#5, so it is a reason to get checked, not a cause for alarm).
-- **In pregnancy, stop and call their maternity care provider:** bleeding from the vagina, dizziness or feeling faint,
-  shortness of breath before starting, chest pain, headache, muscle weakness, calf pain or swelling, regular painful
-  contractions, fluid leaking from the vagina (SRC-acog-2024-faq#1).
+- **In pregnancy, stop and call their maternity care provider:** bleeding from the vagina, fluid leaking from the
+  vagina, regular painful contractions, calf pain or swelling, headache, muscle weakness, shortness of breath before
+  starting (SRC-acog-2024-faq#1). The same source also lists dizziness or feeling faint and chest pain; those are
+  urgent signs for everyone (above), so in pregnancy they get the urgent words (general practice; §1 puts safety
+  first).
 
 ## 7. Special populations
 
@@ -150,9 +156,10 @@ range whenever the user may be under 18 or 65 or over.
 - **Pregnancy.** Their healthcare provider's advice comes first: recommend they discuss the plan with them
   (SRC-acog-2024-faq#2; SRC-paluch-2024#5). Without complications, activity and strength training are generally safe
   and encouraged (SRC-acog-2020#1; SRC-mottola-2018#1; SRC-bull-2020#2). The plan is conservative (the screen sets the
-  flag). Tell her to stop on the warning signs above, and to change position if lying flat on her back makes her
-  light-headed or unwell (SRC-mottola-2018#3); offer to swap lying exercises if she prefers (`preferences.mustExclude`
-  or a swap). Nothing about the pregnancy goes into Hevy (D-012).
+  flag). Tell her the warning signs of section 6, the urgent signs and the pregnancy signs with each group's words,
+  and to change position if lying flat on her back makes her light-headed or unwell (SRC-mottola-2018#3); offer to
+  swap lying exercises if she prefers (`preferences.mustExclude` or a swap). Nothing about the pregnancy goes into
+  Hevy (D-012).
 - **Older beginners (65 or over, and beginner or returning).** Suggest a check with their doctor before starting; it
   matters most with any heart, kidney or metabolic condition or its symptoms (SRC-izquierdo-2025#1;
   SRC-riebe-2015#3). For healthy older adults who start gradually the evidence does not require clearance
@@ -170,9 +177,9 @@ Record only the user's answers. `conservative`, `health.flag` and the `recommend
 cleared (section 3). When `plan-new` answers `CONSERVATIVE_MISMATCH`, copy `error.details.derived` (its
 `conservative` and its `health.flag` and `health.clearance`) into the profile and run it again; the derived
 clearance keeps an `obtained` you recorded. In `recalculate-plan`, `profileChanges.health` is the whole object: the
-updated `screen`, with `flag` and `clearance` as stored (or `clearance` `obtained` when the user says they have been
-cleared); the engine re-derives both, and `conservative` is never written. Explain each reason in
-`conservative.reasons` in plain words:
+updated `screen`, with `flag` and `clearance` as stored (`plan-show --plan <id> --profile` prints them; or `clearance`
+`obtained` when the user says they have been cleared); the engine re-derives both, and `conservative` is never
+written. Explain each reason in `conservative.reasons` in plain words:
 
 | Reason | Plain words |
 | --- | --- |

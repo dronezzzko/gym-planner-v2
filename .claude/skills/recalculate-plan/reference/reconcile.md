@@ -41,7 +41,7 @@ keys, template ids or routine ids; name exercises as Hevy shows them and session
 - Word the `text`, labels and descriptions in the user's language, keeping their meaning, the exercise names, dates
   and numbers exactly. Put the recommended option first, its description starting "Recommended:". Map each answer
   back to its option id.
-- Two exceptions carry no recommendation whatever the engine's `recommended` says (SKILL.md rule 9), because a
+- Two exceptions carry no recommendation whatever the engine's `recommended` says (SKILL.md rule 9, D-051), because a
   question that times out can be submitted with its first option. An `injury-check` question is about an injury:
   describe every option neutrally, list the protective options first and "Doesn't bother it", the answer that clears
   the exercise, last. The `pending` question runs a write: "Not now" first (section 3).

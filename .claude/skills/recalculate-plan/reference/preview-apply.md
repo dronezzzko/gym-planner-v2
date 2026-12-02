@@ -24,8 +24,9 @@ the result without writing anything; `rollback-preview` does the same for an und
   - `reconcile`: question id to option id for the reconciliation kinds (reference/reconcile.md), wherever asked;
     `answers`: the same for progression's questions (section 2); `freeText`: question id to text (a pasted routine
     note, an entered weight).
-  - `checkin` and `profileChanges`: reference/checkin.md section 7 (whole profile fields that replace the stored
-    ones, every stored injury kept; never `conservative`: the engine derives it).
+  - `checkin` and `profileChanges`: reference/checkin.md section 7 (only the fields that change, from the
+    `plan-show --plan <id> --profile` view; `injuries` as `upsert` and `remove`, which keep every stored injury not
+    named; never `conservative`: the engine derives it).
   - `decisions`: proposal id to `{"action": "accept", "option": "<option id>"}`, or `{"action": "defer"}` /
     `{"action": "decline"}` where section 3 allows them.
   - `requests`: `SWAP` (`{"kind": "SWAP", "slot": "B2", "reason": "pain"}`, reason `pain`, `equipment`, `dislike` or
@@ -212,7 +213,7 @@ Reason wording, by changelog kind (describe any other code from its kind and par
 - Show the diff, then any held or skipped routine and the other warnings (section 5), then name permanent writes ("a
   new routine or folder cannot be deleted through Hevy's API"), then ask SKILL.md step 8's question: "Change
   something" first, "Apply changes", "Not now", no option marked recommended, because a question that times out can be
-  submitted with its first option. The "Apply changes" description says what is written: the routines named in
+  submitted with its first option (D-051). The "Apply changes" description says what is written: the routines named in
   `writes`; for kind `state` only the local plan's records; for a local-only plan the local plan files.
 - Only an explicit "Apply changes" runs the write (SKILL.md rule 1). A timed-out or empty answer, or one the tool
   submitted with the user marked away, runs nothing whatever label it names: ask again in plain chat and wait.

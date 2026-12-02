@@ -925,8 +925,38 @@
           "items": { "$ref": "#/$defs/code" }
         },
         "linearSteps": { "description": "Grid steps per linear increase (linear tracks; rules progression.linear, default 1).", "type": "integer", "minimum": 1 },
-        "bodyweight": { "description": "Body weight in C from the profile (bodyweight types), or null.", "$ref": "#/$defs/loadCOrNull" }
+        "bodyweight": { "description": "Body weight in C from the profile (bodyweight types), or null.", "$ref": "#/$defs/loadCOrNull" },
+        "weekOne": { "description": "The week-one note instruction the track's starting load came with ([STR K3], DESIGN.md 4.6 NoteInstruction), which every run renders into the DO and PROGRESS lines of the track's slots (10.1). Present only from the track's creation until its first exposure, and only while its load is the one the instruction was given for; absent on every other track.", "$ref": "#/$defs/noteInstruction" }
       }
+    },
+    "noteInstruction": {
+      "description": "A week-one note instruction ([STR K3], DESIGN.md 4.6): find a working weight, or calibrate from the starting load.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "reps", "rir"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "description": "Find a working weight.", "const": "find_working_weight" },
+            "reps": { "description": "Reps to find the weight for (the middle of the range), or null (a carry or a hold).", "type": ["integer", "null"], "minimum": 1 },
+            "rir": { "description": "Reps to keep in reserve, or null (a carry or a hold).", "type": ["integer", "null"], "minimum": 0 },
+            "seconds": { "description": "A hold's prescribed duration in seconds.", "type": "integer", "minimum": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "upIfRepsAbove", "downIfRepsBelow", "rir", "step", "unit"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "description": "Calibrate from the starting load.", "const": "calibrate" },
+            "upIfRepsAbove": { "description": "Set 1 over this many reps: one step harder; null for a hold or a carry.", "type": ["integer", "null"], "minimum": 1 },
+            "downIfRepsBelow": { "description": "Set 1 under this many reps: one step easier; null for a hold or a carry.", "type": ["integer", "null"], "minimum": 1 },
+            "rir": { "description": "Reps in reserve of the week-one target, or null (a carry or a hold).", "type": ["integer", "null"], "minimum": 0 },
+            "step": { "description": "The step in `unit` (the grid step at the starting load, a hold's seconds), or null without a load step.", "type": ["number", "null"], "exclusiveMinimum": 0 },
+            "unit": { "description": "The step's unit: kg, lb, s (a hold), or null.", "enum": ["kg", "lb", "s", null] }
+          }
+        }
+      ]
     },
     "overlay": {
       "description": "Temporary modifier rendered on top of the base prescription [PRO 2.14], [PRO 4.3].",

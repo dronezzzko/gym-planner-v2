@@ -27,9 +27,9 @@ Nothing is sent to Hevy.
   local.
 - Not connected, starting weights stay empty, and each exercise note says to find the working weight in the first
   session. If the user offers a few known lifts (weight, reps and when), record them in `knownLifts` as `interview.md`
-  section 9 says, and the engine estimates from them: `weightKg` is kilograms only, a dumbbell lift is recorded in the
-  user's own dumbbell convention, and you never convert units. A lift known only in pounds is left out and starts with
-  "find your working weight"; say so.
+  section 9 says, and the engine estimates from them: each `weight` with the `unit` the user gave (`kg` or `lb`), a
+  dumbbell lift in the user's own dumbbell convention. You never convert units: the engine derives the kilograms, and
+  the starting weights come in the unit of the interview's `Units` answer.
 - Exercises resolve against the database's Hevy mapping without the user's catalog, so they are marked
   `available_unverified`; the user picks the exercise with the exact title shown when entering it in Hevy.
 - Preview with `node engine/cli.mjs plan-preview --plan <id> --local-only`. It shows what would be saved and has no

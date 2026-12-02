@@ -325,13 +325,30 @@
       }
     },
     "bodyweight": {
-      "description": "Body weight (BRIEF §7, optional).",
+      "description": "Body weight (BRIEF §7, optional): value and unit as the user gave it, from which the engine derives kg (DESIGN.md 5.4, 8.4), or kg alone (Hevy's measurement, or null when unknown). The skill never converts units.",
       "type": "object",
-      "required": ["kg", "source", "date"],
+      "required": ["source", "date"],
       "additionalProperties": false,
+      "anyOf": [
+        { "description": "Given in the user's unit.", "required": ["value", "unit"] },
+        { "description": "Given in kilograms, or unknown.", "required": ["kg"] }
+      ],
+      "allOf": [
+        { "description": "A value needs its unit.", "if": { "required": ["value"] }, "then": { "required": ["unit"] } },
+        { "description": "A unit needs its value.", "if": { "required": ["unit"] }, "then": { "required": ["value"] } }
+      ],
       "properties": {
+        "value": {
+          "description": "Body weight in unit, as the user gave it.",
+          "type": "number",
+          "minimum": 0.01
+        },
+        "unit": {
+          "description": "Unit of value.",
+          "$ref": "#/$defs/unit"
+        },
         "kg": {
-          "description": "Body weight in kilograms, or null.",
+          "description": "Body weight in kilograms, or null. With value and unit given, plan-new, plan-generate --profile and recalc-preview derive it from them as DESIGN.md 8.4 stores a load (kg: value; lb: value / startingLoad.lbPerKg, unrounded; both after rounding value to hundredths of its unit) and replace any number written here.",
           "type": ["number", "null"],
           "exclusiveMinimum": 0
         },
@@ -379,17 +396,34 @@
       "$ref": "#/$defs/taxonomyIds"
     },
     "knownLifts": {
-      "description": "A few lifts the user reported (BRIEF §7).",
+      "description": "A few lifts the user reported (BRIEF §7), each with weight and unit as the user gave it, from which the engine derives weightKg (DESIGN.md 5.4, 8.4), or with weightKg alone. The skill never converts units.",
       "type": "array",
       "items": {
         "description": "One reported lift.",
         "type": "object",
-        "required": ["entryId", "weightKg", "reps", "rpe", "date"],
+        "required": ["entryId", "reps", "rpe", "date"],
         "additionalProperties": false,
+        "anyOf": [
+          { "description": "Given in the user's unit.", "required": ["weight", "unit"] },
+          { "description": "Given in kilograms.", "required": ["weightKg"] }
+        ],
+        "allOf": [
+          { "description": "A weight needs its unit.", "if": { "required": ["weight"] }, "then": { "required": ["unit"] } },
+          { "description": "A unit needs its weight.", "if": { "required": ["unit"] }, "then": { "required": ["weight"] } }
+        ],
         "properties": {
           "entryId": { "description": "Entry lifted.", "$ref": "#/$defs/entryId" },
+          "weight": {
+            "description": "Load in unit, as the user gave it: for a two-implement entry per dumbbell or the pair total by the user's dumbbell convention, for a weighted bodyweight entry the added weight, for an assisted one the assistance (DESIGN.md 5.4).",
+            "type": "number",
+            "minimum": 0
+          },
+          "unit": {
+            "description": "Unit of weight.",
+            "$ref": "#/$defs/unit"
+          },
           "weightKg": {
-            "description": "Load in kilograms.",
+            "description": "Load in kilograms. With weight and unit given, plan-new, plan-generate --profile and recalc-preview derive it from them as DESIGN.md 8.4 stores a load (kg: weight; lb: weight / startingLoad.lbPerKg, unrounded; both after rounding weight to hundredths of its unit) and replace any number written here.",
             "type": "number",
             "minimum": 0
           },

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { resolveEntries } from '../catalog/resolve.mjs';
 import { loadCatalog } from '../catalog/sync.mjs';
 import { loadLinks } from '../catalog/links.mjs';
-import { gridFor } from '../load/grid.mjs';
+import { cToKg, gridFor, toC } from '../load/grid.mjs';
 import { findPersonal, personalMarkers } from '../notes/phrasebook.mjs';
 import { buildGeneratorInput } from '../plan/generate.mjs';
 import { readJournal } from '../store/journal.mjs';
@@ -17,7 +17,8 @@ import { inputLabel } from './_context.mjs';
 /**
  * `plan-new --profile plans/_inbox/profile.json [--on-clash replace|version] [--plan <id>]` (DESIGN.md 5.2, 8.15,
  * 11.3 step 5): checks the confirmed profile and stages it as `plans/<id>/draft/profile.json`, the input of
- * `plan-generate`. Nothing is read from or sent to Hevy.
+ * `plan-generate`. Nothing is read from or sent to Hevy. Known lifts and a body weight given in the user's unit are
+ * staged with their kilograms derived (`withDerivedKilograms`, 5.4), so the skill never converts units.
  *
  * Checks, before anything is written: every `equipment.grids` answer through `gridFor` in its own unit
  * (`INPUT_SCHEMA`, path `$.equipment.grids.<class>`); the plan name against the loaded rules file's
@@ -45,7 +46,7 @@ import { inputLabel } from './_context.mjs';
 export async function run(flags, ctx) {
   const { paths } = ctx;
   const file = ctx.input(flags.profile);
-  const profile = ctx.readInput(flags.profile, { schema: 'profile' });
+  const profile = withDerivedKilograms(ctx.readInput(flags.profile, { schema: 'profile' }), ctx.rules());
   const label = inputLabel(paths, file);
   checkProfile(ctx, profile, label);
   if (typeof flags.plan === 'string') return restage(ctx, profile, flags.plan, flags['on-clash'], label);
@@ -193,6 +194,38 @@ export function checkGridAnswers(profile, R, file, root = '$') {
       `${errors.length > 1 ? ` (and ${errors.length - 1} more)` : ''}.`,
     { file, schema: 'profile', count: errors.length, errors },
   );
+}
+
+/**
+ * The profile (or a partial one, such as `profileChanges`) with every weight the user gave in their own unit brought
+ * to kilograms the way DESIGN.md 8.4 stores a load (5.4): the value in hundredths of its unit (`toC`), then `cToKg`
+ * (kg `C / 100`; lb `(C / 100) / startingLoad.lbPerKg`, unrounded). `knownLifts[].weightKg` comes from `weight` and
+ * `unit`, `bodyweight.kg` from `value` and `unit`, replacing a kilogram number written beside them; an item with
+ * kilograms alone keeps them. Only the fields present are touched, a value that is not a finite number in kg or lb is
+ * left for the schema check, and the input is not changed.
+ * @param {object} profile
+ * @param {import('../rules/load.mjs').Rules} R
+ * @returns {object}
+ */
+export function withDerivedKilograms(profile, R) {
+  if (!isPlainObject(profile)) return profile;
+  const out = { ...profile };
+  if (Array.isArray(profile.knownLifts)) {
+    out.knownLifts = profile.knownLifts.map((lift) => {
+      const kg = isPlainObject(lift) ? kilogramsOf(lift.weight, lift.unit, R) : null;
+      return kg === null ? lift : { ...lift, weightKg: kg };
+    });
+  }
+  if (isPlainObject(profile.bodyweight)) {
+    const kg = kilogramsOf(profile.bodyweight.value, profile.bodyweight.unit, R);
+    if (kg !== null) out.bodyweight = { ...profile.bodyweight, kg };
+  }
+  return out;
+}
+
+function kilogramsOf(value, unit, R) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || (unit !== 'kg' && unit !== 'lb')) return null;
+  return cToKg(toC(value), unit, R);
 }
 
 /**

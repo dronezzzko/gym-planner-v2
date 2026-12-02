@@ -6,7 +6,7 @@ import { contentHash } from '../util/canonical.mjs';
 import { EngineError, fail } from '../util/errors.mjs';
 import { readJson, writeJsonAtomic } from '../util/fsx.mjs';
 import { parseInstant } from '../util/time.mjs';
-import { JOURNAL_FILE, planDirOf, planFileLabel } from './versions.mjs';
+import { JOURNAL_FILE, planDirOf, planFileLabel, runDirOf } from './versions.mjs';
 
 /**
  * The write-ahead journal of an apply ([SYN 2.6, 4.4]; DESIGN.md 7.5) and phase 0 recovery ([SYN 2.1]).
@@ -64,6 +64,13 @@ import { JOURNAL_FILE, planDirOf, planFileLabel } from './versions.mjs';
  */
 
 export const JOURNAL_SCHEMA = 'journal/1';
+
+/**
+ * The file a confirmed apply leaves in its run folder before its first request (`runs/<run-id>/apply-started.json`):
+ * the run's writes may be in Hevy even when its journal is gone, so a later apply of the run looks every POST up
+ * before sending it (review CSR-01).
+ */
+export const APPLY_MARKER_FILE = 'apply-started.json';
 
 /** Statuses after which an entry needs nothing more: its write is done, was refused, or was skipped. */
 export const FINAL_STATUSES = Object.freeze(['verified', 'mismatch', 'changed-during-run', 'failed']);
@@ -140,6 +147,28 @@ export function deleteJournal(paths, planId) {
     if (error?.code === 'ENOENT') return false;
     throw error;
   }
+}
+
+/**
+ * Whether a confirmed apply of the run was begun: its marker is in the run folder.
+ * @param {{plans: string}} paths
+ * @param {string} planId
+ * @param {string} runId
+ * @returns {boolean}
+ */
+export function applyStarted(paths, planId, runId) {
+  return fs.existsSync(path.join(runDirOf(paths, planId, runId), APPLY_MARKER_FILE));
+}
+
+/**
+ * Leaves the marker of a begun apply in the run folder (`APPLY_MARKER_FILE`), before the apply's first request.
+ * @param {{plans: string}} paths
+ * @param {string} planId
+ * @param {string} runId
+ * @param {string} at when the apply began
+ */
+export function markApplyStarted(paths, planId, runId, at) {
+  writeJsonAtomic(path.join(runDirOf(paths, planId, runId), APPLY_MARKER_FILE), { schema: 'apply-started/1', planId, runId, startedAt: at });
 }
 
 /**
@@ -227,16 +256,25 @@ export async function recoverJournal(client, journal) {
 }
 
 /**
- * The phase-0 outcome of one entry (see `recoverJournal`); reads only.
+ * The phase-0 outcome of one entry (see `recoverJournal`); reads only. With `lookupFrom` (a resume, review CSR-01), a
+ * folder or routine POST is looked up whatever its record says of `sentAt`, among the objects created from that
+ * instant on rather than from `sentAt`, so a journal that records less than happened cannot hide a POST Hevy holds;
+ * a single hit is `written`, its content compared at the read-back. A routine POST recorded as unsent whose folder no
+ * entry or plan names could not have been sent, and is `not-written` unread. `known` leaves out the objects Hevy held
+ * before the run, which no POST of it made.
  * @param {import('../hevy/client.mjs').HevyClient} client
  * @param {JournalEntry} entry
  * @param {Journal} journal
+ * @param {{lookupFrom?: number, known?: Lookup['known']}} [opts] `lookupFrom`: epoch ms, the preview's `createdAt` less
+ *   the skew (not a finite number: the lookup is made with no creation-time bound)
  * @returns {Promise<{status: 'written' | 'not-written' | 'unknown' | 'deleted', id: string | number | null,
  *   fields: string[], readBack: object | null}>}
  */
-export async function classifyEntry(client, entry, journal) {
+export async function classifyEntry(client, entry, journal, opts = {}) {
   const none = { id: null, fields: [], readBack: null };
-  if (entry.kind === 'folder') return classifyFolder(client, entry, none);
+  const from = isObject(opts) && Object.hasOwn(opts, 'lookupFrom') ? Number(opts.lookupFrom) : null;
+  const lookup = { from: from ?? undefined, known: opts?.known };
+  if (entry.kind === 'folder') return classifyFolder(client, entry, none, lookup);
   if (entry.kind === 'template') return classifyTemplate(client, entry, none);
   const routineId = typeof entry.routineId === 'string' ? entry.routineId : typeof entry.newId === 'string' ? entry.newId : null;
   let raw = null;
@@ -245,8 +283,8 @@ export async function classifyEntry(client, entry, journal) {
     if (read?.status === 'deleted') return { ...none, id: routineId, status: 'deleted' };
     raw = read?.routine ?? null;
   } else {
-    if (neverSent(entry)) return { ...none, status: 'not-written' };
-    const hits = await findRoutines(client, entry, journal);
+    if (neverSent(entry) && (from === null || postFolderOf(entry, journal) === undefined)) return { ...none, status: 'not-written' };
+    const hits = await findRoutines(client, entry, journal, lookup);
     if (hits === null || hits.length !== 1) return missed(entry, hits, none);
     raw = hits[0];
   }
@@ -258,7 +296,7 @@ export async function classifyEntry(client, entry, journal) {
   const moved = !isPut(entry) || later(X.updatedAt, entry.preUpdatedAt);
   const fields = diffs.map((d) => d.path);
   if (!moved) fields.push('updated_at');
-  if (entry.status === 'written' || entry.answered === true) return { id, fields, readBack: X, status: 'written' };
+  if (entry.status === 'written' || entry.answered === true || (from !== null && routineId === null)) return { id, fields, readBack: X, status: 'written' };
   if (isPut(entry) && preState(entry, X)) return { id, fields: [], readBack: X, status: 'not-written' };
   if (fields.length === 0) return { id, fields: [], readBack: X, status: 'written' };
   return { id, fields, readBack: X, status: 'unknown' };
@@ -276,21 +314,32 @@ export function preState(entry, X) {
 }
 
 /**
+ * @typedef {object} Lookup how a POST lookup searches
+ * @property {number} [from] epoch ms: the earliest creation time to accept, in place of `sentAt` less the skew (not a
+ *   finite number: any)
+ * @property {{folders?: Set<string>, routines?: Set<string>}} [known] the ids of folders and routines Hevy held before
+ *   the run, which are never a hit
+ */
+
+/**
  * The routines a POST entry's request may have created: exact title, the folder the request was sent with, and a
- * `created_at` no earlier than `sentAt` less the timestamp skew margin. Null when the list could not be read whole.
+ * `created_at` no earlier than `sentAt` less the timestamp skew margin, or than `lookup.from` when given. Null when the
+ * list could not be read whole.
  * @param {import('../hevy/client.mjs').HevyClient} client
  * @param {JournalEntry} entry
  * @param {Journal} [journal]
+ * @param {Lookup} [lookup]
  * @returns {Promise<object[] | null>}
  */
-export async function findRoutines(client, entry, journal) {
+export async function findRoutines(client, entry, journal, lookup = {}) {
   const listed = await client.listAll('routines');
   if (!isObject(listed) || listed.complete !== true || !Array.isArray(listed.items)) return null;
   const want = canonRoutine(entry.body ?? {});
   const folderId = sentFolderOf(entry, want, journal);
-  const since = parseInstant(entry.sentAt) - SKEW_MS;
+  const since = lookup.from !== undefined ? lookup.from : parseInstant(entry.sentAt) - SKEW_MS;
+  const known = lookup.known?.routines;
   return listed.items.filter((r) => {
-    if (!isObject(r)) return false;
+    if (!isObject(r) || known?.has(String(r.id))) return false;
     const c = canonRoutine(r);
     const created = parseInstant(r.created_at);
     return c.title === want.title && (folderId === undefined || c.folderId === folderId) && (!Number.isFinite(since) || !Number.isFinite(created) || created >= since);
@@ -308,10 +357,14 @@ function sentFolderOf(entry, want, journal) {
   return folderOfJournal(journal) ?? undefined;
 }
 
-async function classifyFolder(client, entry, none) {
+function postFolderOf(entry, journal) {
+  return sentFolderOf(entry, canonRoutine(entry.body ?? {}), journal);
+}
+
+async function classifyFolder(client, entry, none, lookup) {
   if (entry.newId !== null && entry.newId !== undefined) return { ...none, id: entry.newId, status: 'written' };
-  if (neverSent(entry)) return { ...none, status: 'not-written' };
-  const hits = await findFolders(client, entry);
+  if (neverSent(entry) && lookup.from === undefined) return { ...none, status: 'not-written' };
+  const hits = await findFolders(client, entry, lookup);
   if (hits === null || hits.length !== 1) return missed(entry, hits, none);
   return { ...none, id: hits[0].id, status: 'written' };
 }
@@ -331,18 +384,21 @@ function missed(entry, hits, none) {
 }
 
 /**
- * The folders a folder POST may have created: exact title and a `created_at` no earlier than `sentAt` less the skew.
+ * The folders a folder POST may have created: exact title and a `created_at` no earlier than `sentAt` less the skew,
+ * or than `lookup.from` when given.
  * @param {import('../hevy/client.mjs').HevyClient} client
  * @param {JournalEntry} entry
+ * @param {Lookup} [lookup]
  * @returns {Promise<object[] | null>} null when the list could not be read whole
  */
-export async function findFolders(client, entry) {
+export async function findFolders(client, entry, lookup = {}) {
   const listed = await client.listAll('routine_folders');
   if (!isObject(listed) || listed.complete !== true || !Array.isArray(listed.items)) return null;
   const title = titleOf(entry.body?.routine_folder?.title ?? entry.title);
-  const since = parseInstant(entry.sentAt) - SKEW_MS;
+  const since = lookup.from !== undefined ? lookup.from : parseInstant(entry.sentAt) - SKEW_MS;
+  const known = lookup.known?.folders;
   return listed.items.filter((f) => {
-    if (!isObject(f) || titleOf(f.title) !== title) return false;
+    if (!isObject(f) || titleOf(f.title) !== title || known?.has(String(f.id))) return false;
     const created = parseInstant(f.created_at);
     return !Number.isFinite(since) || !Number.isFinite(created) || created >= since;
   });

@@ -18,7 +18,9 @@ import { readJson, withLock, writeJsonAtomic } from '../util/fsx.mjs';
 import { inputLabel } from './_context.mjs';
 import { readAccount } from './_hevy.mjs';
 import { LIST_CAPS, capList, warning } from './_output.mjs';
-import { checkGridAnswers, draftFile, profileHash, readDraftFile, requirePlan, writeBuildState, writeStagedProfile } from './plan-new.mjs';
+import {
+  checkGridAnswers, draftFile, profileHash, readDraftFile, requirePlan, withDerivedKilograms, writeBuildState, writeStagedProfile,
+} from './plan-new.mjs';
 
 /**
  * `plan-generate --plan <id> [--profile F] [--phrasebook F] [--as-of D]` (DESIGN.md 5.2, 5.3 "plan summary", 8.16,
@@ -27,7 +29,9 @@ import { checkGridAnswers, draftFile, profileHash, readDraftFile, requirePlan, w
  * as the read commands left them (local-only mode: no catalog, every resolved entry `available_unverified`, loads
  * from known lifts only).
  *
- * Steps: a `--profile` has its `equipment.grids` answers checked first (`INPUT_SCHEMA`) and replaces the staged one;
+ * Steps: a `--profile` has its known lifts and body weight given in the user's unit brought to kilograms
+ * (`withDerivedKilograms`, 5.4) and its `equipment.grids` answers checked first (`INPUT_SCHEMA`), and replaces the
+ * staged one;
  * the generator input (`CONSERVATIVE_MISMATCH`, `CUSTOM_SESSIONS_EXCEED_DAYS`); the baseline (`generatePlan`); one
  * starting-load prescription per exercise, keyed by its slot key, with the profile's `strengthOverrides`
  * (`buildStrengthInput`, `startingLoads`); the draft (`assembleDraft`, which runs the shared validator in build mode).
@@ -50,7 +54,7 @@ export async function run(flags, ctx) {
   const R = ctx.rules();
   let given = null;
   if (typeof flags.profile === 'string') {
-    given = ctx.readInput(flags.profile, { schema: 'profile' });
+    given = withDerivedKilograms(ctx.readInput(flags.profile, { schema: 'profile' }), R);
     checkGridAnswers(given, R, inputLabel(paths, ctx.input(flags.profile)));
   }
   requirePlan(paths, planId);
@@ -124,7 +128,9 @@ export function buildInputs(ctx, asOf) {
 }
 
 /**
- * The starting load of every exercise of a baseline (DESIGN.md 4.6), with the profile's `strengthOverrides`.
+ * The starting load of every exercise of a baseline (DESIGN.md 4.6), with the profile's `strengthOverrides`. Without
+ * a cached account (local-only mode) the profile's `units.weight`, the account unit the interview recorded, is the
+ * account's `weight_unit` of 8.4, so a pounds lifter's loads and calibration steps are in pounds.
  * @param {object} inputs `buildInputs`
  * @param {object} profile
  * @param {object} baseline
@@ -136,7 +142,7 @@ export function loadsFor(inputs, profile, baseline, asOf) {
   return startingLoads(
     buildStrengthInput({
       asOf,
-      account: account === null ? null : { weightUnit: account.weightUnit },
+      account: { weightUnit: account === null ? (profile?.units?.weight === 'lb' ? 'lb' : 'kg') : account.weightUnit },
       profile,
       cache,
       bodyWeights,
