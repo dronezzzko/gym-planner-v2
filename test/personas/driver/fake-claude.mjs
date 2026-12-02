@@ -10,7 +10,12 @@
  * - `{"tool": "Bash", "input": {"command": "..."}, "then": [...]}`: a tool call that needs approval: the permission
  *   prompt tool of `--permission-prompt-tool` is asked over MCP (the server `--mcp-config` names, spoken to as Claude
  *   Code does), and `then` runs only on "allow"; a denial lands in the result's `permission_denials`. `{cwd}` in an
- *   input string becomes the working folder;
+ *   input string becomes the working folder. With `CLAUDE_CONFIG_DIR` set (and no `"sessionLog": false` at the
+ *   scenario's top level), the call is also written to a session log
+ *   in `$CLAUDE_CONFIG_DIR/projects/<working folder, each other character a hyphen>/<session id>.jsonl` the way
+ *   Claude Code writes its own: the tool use, a PreToolUse hook attachment when the action's `sessionLog.hook` gives
+ *   one (`{"permissionDecision": "ask", "permissionDecisionReason": "..."}`), and the tool result carrying the
+ *   action's `sessionLog.permissionDecision` (for example `{"decision": "accept", "ruleSource": "projectSettings"}`);
  * - `{"request": "POST /v1/routine_folders", "body": {...}}`: a request to `HEVY_BASE_URL` with the key the engine
  *   would load (`HEVY_API_KEY`, else the state folder's `.secrets/hevy.env`);
  * - `{"exec": "node engine/cli.mjs connect"}`: a command run in the working folder with the environment the driver
@@ -139,6 +144,19 @@ async function promptTool(configFile, toolName) {
   };
 }
 
+/** Claude Code's session log of this session, when `CLAUDE_CONFIG_DIR` names a folder for it; else null. */
+function sessionLogFile(sessionId) {
+  const config = process.env.CLAUDE_CONFIG_DIR;
+  if (!config) return null;
+  const dir = path.join(config, 'projects', process.cwd().replace(/[^a-zA-Z0-9]/g, '-'));
+  fs.mkdirSync(dir, { recursive: true });
+  return path.join(dir, `${sessionId}.jsonl`);
+}
+
+function logSession(ctx, entry) {
+  if (ctx.sessionLog) fs.appendFileSync(ctx.sessionLog, `${JSON.stringify({ ...entry, sessionId: ctx.sessionId })}\n`, 'utf8');
+}
+
 async function runActions(actions, ctx) {
   for (const action of actions ?? []) {
     if (action.write !== undefined) {
@@ -147,8 +165,18 @@ async function runActions(actions, ctx) {
       fs.writeFileSync(file, typeof action.content === 'string' ? action.content : `${JSON.stringify(action.content ?? {}, null, 2)}\n`, 'utf8');
     } else if (action.tool !== undefined) {
       ctx.tool ??= await promptTool(ctx.flags['--mcp-config'], ctx.flags['--permission-prompt-tool']);
-      const toolUse = { id: `toolu_${String((ctx.uses += 1)).padStart(4, '0')}`, name: action.tool, input: withCwd(action.input ?? {}) };
+      const toolUse = { id: `toolu_${ctx.call}_${String((ctx.uses += 1)).padStart(4, '0')}`, name: action.tool, input: withCwd(action.input ?? {}) };
+      const logged = action.sessionLog ?? {};
+      logSession(ctx, { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', ...toolUse }] } });
+      if (logged.hook) {
+        const stdout = JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', ...logged.hook } });
+        logSession(ctx, { type: 'attachment', attachment: { type: 'hook_success', hookName: `PreToolUse:${toolUse.name}`, hookEvent: 'PreToolUse', toolUseID: toolUse.id, stdout } });
+      }
       const answer = await ctx.tool.ask(toolUse);
+      logSession(ctx, {
+        type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUse.id, content: answer.behavior }] },
+        ...(logged.permissionDecision ? { permissionDecision: logged.permissionDecision } : {}),
+      });
       if (answer.behavior === 'allow') await runActions(action.then, ctx);
       else ctx.denials.push({ tool_name: toolUse.name, tool_use_id: toolUse.id, tool_input: toolUse.input });
     } else if (action.request !== undefined) {
@@ -221,7 +249,8 @@ async function main(argv) {
   fs.writeFileSync(marker, String(callsInSession), 'utf8');
   const scenario = JSON.parse(fs.readFileSync(process.env.FAKE_CLAUDE_SCENARIO, 'utf8'));
   const answer = scenario.answers?.[flags['-p']] ?? { result: `(the scenario has no answer to ${JSON.stringify(flags['-p'])})` };
-  const ctx = { flags, uses: 0, denials: [], extra: [], tool: null };
+  const sessionLog = scenario.sessionLog === false ? null : sessionLogFile(sessionId);
+  const ctx = { flags, call: callsInSession, sessionId, sessionLog, uses: 0, denials: [], extra: [], tool: null };
   try {
     await runActions(answer.actions, ctx);
   } finally {

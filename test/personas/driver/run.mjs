@@ -6,14 +6,20 @@
  * the caller's Claude account. Synthetic data only.
  *
  *   node test/personas/driver/run.mjs [--pilot | --persona <name> ...] [--scripts <dir>] [--records <dir>]
- *     [--source <repository>] [--worktree] [--no-write-gate] [--claude <command or .mjs file>] [--keep]
+ *     [--source <repository>] [--worktree] [--settings <file>] [--no-write-gate] [--claude <command or .mjs file>]
+ *     [--keep]
  *
  * Personas are the scripts `test/personas/scripts/<persona>.json`. With no selection every script runs, the pilot
  * (p1-beginner) first; the others start only when the pilot passed its checks (13.5 "Pilot"). `--pilot` runs only the
  * pilot; `--persona` (repeatable) runs the named ones, and without the pilot among them it needs a passing pilot record
  * from an earlier run. `--worktree` copies the working tree's tracked and untracked files that git does not ignore
- * instead of cloning the last commit. `--no-write-gate` is 13.5's fallback: the clone's `.claude/settings.json` loses
- * its `apply` ask rules and the write-gate hook. `--keep` leaves the temporary folder for inspection.
+ * instead of cloning the last commit. `--settings` copies the given file, byte for byte, into each temporary clone as
+ * `.claude/settings.json` before the first call, in place of the source's own (DECISIONS D-050: this repository
+ * installs its committed permission layer of DESIGN.md 11.9 only in the finishing step, so a run before that names
+ * the reviewed draft); it must hold a JSON object, and the run record names it (`settingsFile`: its path inside this
+ * repository, or its file name when it lies outside, and its SHA-256). `--no-write-gate` is 13.5's fallback: the
+ * clone's `.claude/settings.json`, committed or given, loses its `apply` ask rules and the write-gate hook. `--keep`
+ * leaves the temporary folder for inspection.
  *
  * Each run, per persona:
  * - a temporary folder holds the clone (`repo/`, `origin` removed) and a state folder (`state/`) that
@@ -59,17 +65,22 @@
  * a reply answers (the pilot reads "interview").
  *
  * Records (`test/personas/records/<persona>/`, or `--records`; review.md and harness/ there are left alone):
- * `script.json` (the scripted answers), `transcript.md`, `turns.json`, `permissions.jsonl`, `requests.json`,
+ * `script.json` (the scripted answers), `transcript.md`, `turns.json`, `permissions.jsonl` (the prompt tool's log),
+ * `permission-trail.json` (per session, every tool call with the permission decision and hook answers Claude Code's
+ * own session log recorded for it, read from `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects`), `requests.json`,
  * `events.json`, `plans/<plan>-v<N>.md` (plan.md per version, and hevy-entry.md when there is one),
- * `previews/s<S>-t<T>-<plan>-<run>.md` (the answer of each turn that made a preview), and `run.json` (outcome, checks).
+ * `previews/s<S>-t<T>-<plan>-<run>.md` (the answer of each turn that made a preview), and `run.json` (outcome, checks,
+ * and `settings` with `settingsFile`: the clone's settings and where they came from).
  * The fake's key is replaced by a marker wherever it appears, and any appearance fails the run; the temporary
  * folder's paths become `<clone>`, `<state>` and `<work>`. `total_cost_usd` of a resumed call is the session's running
  * total, so a session's cost is its last call's.
  *
  * Checks, every persona: writes reach the fake only in confirmation turns; an approved `apply --confirm` happens only
  * in one; the key never appears. The pilot also: every interview reply was sent, and the profile written, no later
- * than the turn of the first draft; the prompt tool approved `apply --confirm` in the "Save to Hevy" turn (not
- * required with --no-write-gate); the fake received the folder and routine POSTs in that turn.
+ * than the turn of the first draft; the prompt tool approved `apply --confirm` in the "Save to Hevy" turn, and
+ * Claude Code's session log shows that call sent to the prompt tool by a project-settings rule with the write-gate
+ * hook answering "ask" for it (both not required with --no-write-gate); the fake received the folder and routine POSTs
+ * in that turn.
  *
  * Exit codes: 0 every run passed; 1 a run or the pilot failed; 2 a usage, script or setup error before any run;
  * 130 interrupted.
@@ -108,7 +119,9 @@ const LOOPBACK_URL = /^http:\/\/127\.0\.0\.1:\d+$/;
 const EXCLUDED_ROOTS = new Set(['.git', '.secrets', '.cache', '.tmp', 'plans', 'node_modules']);
 const EXCLUDED_FILES = [/^\.env$/, /^\.env\./, /^\.claude\/settings\.local\.json$/];
 const STATE_IN_SOURCE = ['.secrets', '.cache', 'plans'];
-const OWN_RECORD_FILES = ['script.json', 'transcript.md', 'turns.json', 'permissions.jsonl', 'requests.json', 'events.json', 'run.json'];
+const OWN_RECORD_FILES = [
+  'script.json', 'transcript.md', 'turns.json', 'permissions.jsonl', 'permission-trail.json', 'requests.json', 'events.json', 'run.json',
+];
 const OWN_RECORD_DIRS = ['plans', 'previews'];
 const DRAFT_FILE = /^[^/]+\/draft\//;
 const PREVIEW_FILE = /^([^/]+)\/runs\/(run-[0-9]{4,})\/preview\.json$/;
@@ -425,7 +438,36 @@ function linkDir(target, link) {
   fs.symlinkSync(target, link, process.platform === 'win32' ? 'junction' : 'dir');
 }
 
-function prepareWorkspace({ source, worktree, noWriteGate }) {
+/**
+ * The settings file `--settings` names: its bytes, its SHA-256 and the label the run record shows (its path inside
+ * this repository, else its file name), so no machine-specific path reaches a record.
+ * @param {string} file an absolute path
+ * @returns {{text: Buffer, sha256: string, label: string}}
+ */
+export function readSettingsFile(file) {
+  let text;
+  try {
+    text = fs.readFileSync(file);
+  } catch (error) {
+    throw new UsageError(`--settings: cannot read ${file} (${error.code ?? error.message})`);
+  }
+  let value;
+  try {
+    value = JSON.parse(text.toString('utf8').replace(/^﻿/, ''));
+  } catch (error) {
+    throw new UsageError(`--settings: ${file} is not valid JSON: ${error.message}`);
+  }
+  if (!isObject(value)) throw new UsageError(`--settings: ${file} must hold a JSON object, as .claude/settings.json does`);
+  const rel = path.relative(REPO_ROOT, file);
+  const inside = rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+  return {
+    text,
+    sha256: createHash('sha256').update(text).digest('hex'),
+    label: inside ? rel.split(path.sep).join('/') : path.basename(file),
+  };
+}
+
+function prepareWorkspace({ source, worktree, noWriteGate, settings }) {
   const workRaw = fs.mkdtempSync(path.join(os.tmpdir(), 'persona-skill-'));
   const work = fs.realpathSync(workRaw);
   const repo = path.join(work, 'repo');
@@ -444,10 +486,18 @@ function prepareWorkspace({ source, worktree, noWriteGate }) {
       if (fs.existsSync(path.join(repo, name))) throw new RunFailure(`the source holds ${name}/; a persona run never copies state`);
     }
     const settingsFile = path.join(repo, '.claude', 'settings.json');
-    ws.settings = fs.existsSync(settingsFile) ? 'committed' : 'absent';
-    if (noWriteGate && ws.settings === 'committed') {
-      const settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
-      fs.writeFileSync(settingsFile, `${JSON.stringify(withoutWriteGate(settings), null, 2)}\n`, 'utf8');
+    const committed = fs.existsSync(settingsFile);
+    ws.settings = committed ? 'committed' : 'absent';
+    ws.settingsFile = null;
+    if (settings) {
+      fs.mkdirSync(path.dirname(settingsFile), { recursive: true });
+      fs.writeFileSync(settingsFile, settings.text);
+      ws.settings = 'given';
+      ws.settingsFile = { path: settings.label, sha256: settings.sha256, replacedCommitted: committed };
+    }
+    if (noWriteGate && ws.settings !== 'absent') {
+      const current = JSON.parse(fs.readFileSync(settingsFile, 'utf8').replace(/^﻿/, ''));
+      fs.writeFileSync(settingsFile, `${JSON.stringify(withoutWriteGate(current), null, 2)}\n`, 'utf8');
       ws.settings = 'without-write-gate';
     }
     const driverTmp = path.join(repo, '.tmp', 'persona-driver');
@@ -519,6 +569,71 @@ function denialsOf(result) {
     const input = d?.tool_input ?? {};
     return { tool: d?.tool_name ?? null, ...(typeof input.command === 'string' ? { command: input.command } : {}), ...(typeof input.file_path === 'string' ? { file_path: input.file_path } : {}) };
   });
+}
+
+/** Where Claude Code keeps its session logs: `$CLAUDE_CONFIG_DIR/projects`, else `~/.claude/projects`. */
+export function claudeProjectsDir(env = process.env) {
+  return path.join(env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'projects');
+}
+
+/** The log of one session (`<projects>/<folder named after the working folder>/<session id>.jsonl`), or null. */
+function findSessionLog(projectsDir, sessionId) {
+  if (!fs.existsSync(projectsDir)) return null;
+  for (const entry of fs.readdirSync(projectsDir, { withFileTypes: true })) {
+    const file = path.join(projectsDir, entry.name, `${sessionId}.jsonl`);
+    if (entry.isDirectory() && fs.existsSync(file)) return file;
+  }
+  return null;
+}
+
+/**
+ * The permission layer as Claude Code's own session log shows it: every tool call in order, with the permission
+ * decision Claude Code recorded on its result (`permissionDecision`: for example `source` "config" for a call no rule
+ * stopped, or `ruleSource` "projectSettings" for one a project rule sent to the prompt tool) and each hook answer
+ * attached to it (a PreToolUse hook's `permissionDecision` and reason). The log's format is Claude Code's internal one,
+ * read as version 2.1.334 writes it; only these fields are kept, never tool output, file contents or messages.
+ * @param {string} text the session log (JSON lines)
+ * @returns {{tool: string, command?: string, file_path?: string, decision: object | null, hooks: object[]}[]}
+ */
+export function permissionTrail(text) {
+  const calls = new Map();
+  for (const line of String(text).split('\n')) {
+    let entry;
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    const content = entry?.message?.content;
+    for (const block of Array.isArray(content) ? content : []) {
+      if (block?.type === 'tool_use' && typeof block.id === 'string' && !calls.has(block.id)) {
+        const input = block.input ?? {};
+        calls.set(block.id, {
+          tool: String(block.name),
+          ...(typeof input.command === 'string' ? { command: input.command } : {}),
+          ...(typeof input.file_path === 'string' ? { file_path: input.file_path } : {}),
+          decision: null,
+          hooks: [],
+        });
+      } else if (block?.type === 'tool_result' && calls.has(block.tool_use_id) && isObject(entry.permissionDecision)) {
+        calls.get(block.tool_use_id).decision ??= entry.permissionDecision;
+      }
+    }
+    const attachment = entry?.attachment;
+    if (isObject(attachment) && typeof attachment.hookEvent === 'string' && calls.has(attachment.toolUseID)) {
+      let answer = null;
+      try {
+        answer = JSON.parse(attachment.stdout)?.hookSpecificOutput ?? null;
+      } catch {
+        answer = null;
+      }
+      calls.get(attachment.toolUseID).hooks.push({
+        hook: attachment.hookName ?? attachment.hookEvent, outcome: attachment.type ?? null,
+        decision: answer?.permissionDecision ?? null, reason: answer?.permissionDecisionReason ?? null,
+      });
+    }
+  }
+  return [...calls.values()];
 }
 
 function onlyPlanId(plansDir) {
@@ -752,18 +867,70 @@ class PersonaRun {
     const approved = saveTurns.some((turn) => turn.permissions.some((p) => p.decision === 'allow' && parseApplyCommand(p.command)?.confirm));
     const wrote = saveTurns.some((turn) => turn.requests.includes('POST /v1/routine_folders') && turn.requests.includes('POST /v1/routines'));
     const approvalRequired = this.ws?.settings !== 'without-write-gate';
+    const layerProblems = this.permissionLayerProblems(saveTurns);
     const checks = {
       interviewBeforeGenerate: { pass: interviewProblems.length === 0, problems: interviewProblems },
       approvalAfterSaveToHevy: {
         pass: approved, required: approvalRequired,
         problems: approved ? [] : [`the prompt tool approved no apply --confirm in a "${SAVE_TO_HEVY}" turn`],
       },
+      askRulesAndHookSeen: { pass: layerProblems.length === 0, required: approvalRequired, problems: layerProblems },
       writesAtFake: {
         pass: wrote, problems: wrote ? [] : [`the fake received no folder and routine POSTs in a "${SAVE_TO_HEVY}" turn`],
       },
     };
     const passed = Object.values(checks).every((check) => check.pass || check.required === false);
     return { passed, checks };
+  }
+
+  /**
+   * Why the record does not show the committed permission layer behind each `apply --confirm` the prompt tool
+   * approved in a "Save to Hevy" turn: Claude Code's session log must show that call sent to the prompt tool by a
+   * project-settings rule (the `apply` ask rules) and the write-gate hook answering "ask" for it (DESIGN.md 13.5,
+   * "Pilot"). An empty list means both were seen.
+   */
+  permissionLayerProblems(saveTurns) {
+    const approved = saveTurns.flatMap((turn) => turn.permissions
+      .filter((p) => p.decision === 'allow' && parseApplyCommand(p.command)?.confirm)
+      .map((p) => ({ session: turn.session, command: p.command })));
+    if (approved.length === 0) return [`no apply --confirm was approved in a "${SAVE_TO_HEVY}" turn, so there is nothing to look up`];
+    const problems = [];
+    for (const { session, command } of approved) {
+      const trail = (this.trails ?? []).find((t) => t.session === session);
+      if (!trail || trail.log !== 'found') {
+        problems.push(`Claude Code's log of session ${session} was not found in its projects folder`);
+        continue;
+      }
+      const calls = trail.calls.filter((call) => call.command === command);
+      if (calls.length === 0) problems.push(`Claude Code's log of session ${session} holds no call of ${command}`);
+      else {
+        if (!calls.some((call) => call.decision?.ruleSource === 'projectSettings')) {
+          problems.push(`Claude Code's log shows no project-settings rule behind ${command}`);
+        }
+        if (!calls.some((call) => call.hooks.some((hook) => hook.decision === 'ask'))) {
+          problems.push(`Claude Code's log shows no PreToolUse hook answering "ask" for ${command}`);
+        }
+      }
+    }
+    return problems;
+  }
+
+  /** Each session's permission trail from Claude Code's session log (`permissionTrail`). */
+  readTrails() {
+    const projects = claudeProjectsDir(process.env);
+    return this.sessions.map((s) => {
+      const file = findSessionLog(projects, s.sessionId);
+      let calls = [];
+      let log = file ? 'found' : 'missing';
+      if (file) {
+        try {
+          calls = permissionTrail(fs.readFileSync(file, 'utf8'));
+        } catch {
+          log = 'unreadable';
+        }
+      }
+      return { session: s.index, skill: s.skill, log, calls };
+    });
   }
 
   requestRecords() {
@@ -785,10 +952,12 @@ class PersonaRun {
     const maskPaths = pathMasker(this.ws);
     const hide = (text) => maskPaths(key ? String(text).split(key).join(KEY_MARKER) : String(text));
     const logLines = this.ws ? readLog(this.ws.logFile).map((entry) => JSON.stringify(entry)) : [];
+    this.trails = this.readTrails();
     const files = new Map([
       ['script.json', `${JSON.stringify(this.script, null, 2)}\n`],
       ['turns.json', `${JSON.stringify(this.turns, null, 2)}\n`],
       ['permissions.jsonl', logLines.length > 0 ? `${logLines.join('\n')}\n` : ''],
+      ['permission-trail.json', `${JSON.stringify(this.trails, null, 2)}\n`],
       ['requests.json', `${JSON.stringify(this.requestRecords(), null, 2)}\n`],
       ['events.json', `${JSON.stringify(this.events, null, 2)}\n`],
       ...this.planFiles,
@@ -807,7 +976,7 @@ class PersonaRun {
     const failure = passed ? null : hide(this.failure ?? failedChecksText(checks, pilot));
     const meta = {
       persona: this.name, startedAt: this.startedAt, source: this.ws?.source ?? null, claude: this.opts.claudeVersion,
-      settings: this.ws?.settings ?? null, outcome, failure,
+      settings: this.ws?.settings ?? null, settingsFile: this.ws?.settingsFile ?? null, outcome, failure,
     };
     files.set('transcript.md', hide(transcriptMarkdown(meta, this.script, this.turns)));
     const summary = {
@@ -896,7 +1065,7 @@ function transcriptMarkdown(meta, script, turns) {
     `- Started: ${meta.startedAt}`,
     `- Source: ${source}`,
     `- Claude Code: ${meta.claude}`,
-    `- Settings: ${meta.settings ?? 'not prepared'}`,
+    `- Settings: ${meta.settings ?? 'not prepared'}${meta.settingsFile ? ` (from ${meta.settingsFile.path}, sha256 ${meta.settingsFile.sha256})` : ''}`,
     `- Outcome: ${meta.outcome}${meta.failure ? ` (${meta.failure})` : ''}`,
     '',
   ];
@@ -930,7 +1099,10 @@ function transcriptMarkdown(meta, script, turns) {
 // The command line
 
 function parseArgs(argv) {
-  const opts = { personas: [], pilot: false, scripts: DEFAULT_SCRIPTS, records: DEFAULT_RECORDS, source: REPO_ROOT, worktree: false, noWriteGate: false, claude: 'claude', keep: false, help: false };
+  const opts = {
+    personas: [], pilot: false, scripts: DEFAULT_SCRIPTS, records: DEFAULT_RECORDS, source: REPO_ROOT, worktree: false,
+    settingsPath: null, noWriteGate: false, claude: 'claude', keep: false, help: false,
+  };
   const valueOf = (i, flag) => {
     const value = argv[i + 1];
     if (value === undefined || value.startsWith('--')) throw new UsageError(`${flag} needs a value`);
@@ -949,6 +1121,11 @@ function parseArgs(argv) {
       case '--scripts': opts.scripts = path.resolve(valueOf(i, flag)); i += 1; break;
       case '--records': opts.records = path.resolve(valueOf(i, flag)); i += 1; break;
       case '--source': opts.source = path.resolve(valueOf(i, flag)); i += 1; break;
+      case '--settings':
+        if (opts.settingsPath !== null) throw new UsageError('--settings is given once');
+        opts.settingsPath = path.resolve(valueOf(i, flag));
+        i += 1;
+        break;
       case '--claude': opts.claude = valueOf(i, flag); i += 1; break;
       case '--pilot': opts.pilot = true; break;
       case '--worktree': opts.worktree = true; break;
@@ -1002,6 +1179,7 @@ export async function main(argv, io = process) {
     }
     names = selection(opts);
     scripts = names.map((name) => loadScript(opts.scripts, name));
+    opts.settings = opts.settingsPath === null ? null : readSettingsFile(opts.settingsPath);
     if (!names.includes(PILOT) && !pilotRecordPassed(opts.records)) {
       throw new UsageError(`no passing pilot record in ${path.join(opts.records, PILOT)}; run the pilot first: node test/personas/driver/run.mjs --pilot`);
     }
@@ -1038,9 +1216,11 @@ export async function main(argv, io = process) {
 }
 
 const HELP = `Usage: node test/personas/driver/run.mjs [--pilot | --persona <name> ...] [--scripts <dir>] [--records <dir>]
-  [--source <repository>] [--worktree] [--no-write-gate] [--claude <command or .mjs file>] [--keep]
+  [--source <repository>] [--worktree] [--settings <file>] [--no-write-gate] [--claude <command or .mjs file>] [--keep]
 Drives the build-plan and recalculate-plan skills through claude -p for each persona script against the local fake
-of Hevy's API, and writes the records of DESIGN.md 13.5. Slow; uses your Claude account; not part of npm test.`;
+of Hevy's API, and writes the records of DESIGN.md 13.5. --settings <file> puts that file into each temporary clone
+as .claude/settings.json (D-050: the reviewed draft until the finishing step installs the committed one).
+Slow; uses your Claude account; not part of npm test.`;
 
 function startedAsScript() {
   if (!process.argv[1]) return false;

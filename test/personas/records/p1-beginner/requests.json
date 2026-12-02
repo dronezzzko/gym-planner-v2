@@ -1,0 +1,924 @@
+[
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "1",
+      "pageSize": "100"
+    },
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/workouts/count",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/workouts",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/body_measurements",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t8",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t8",
+    "method": "GET",
+    "path": "/v1/routine_folders",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t9",
+    "method": "POST",
+    "path": "/v1/routine_folders",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine_folder": {
+        "title": "Full Body 3x"
+      }
+    }
+  },
+  {
+    "turn": "s1t9",
+    "method": "POST",
+    "path": "/v1/routines",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "A - Full Body",
+        "folder_id": 1000001,
+        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "2B4B7310",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-10, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 9 reps with 2 left.\nHOW: Soft knees, bar against the thighs. Push the hips back. Back flat, bar close. Stop at a big stretch.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: none fits your setup; ask when you run recalculate-plan.\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "C7973E0E",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-12, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.\nHOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Leg Extension (Machine)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "7EB3F7C3",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 3 x 8-12, stop 2 reps before failure. Rest 0 s. Start light: find a weight for about 10 reps with 2 left.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: none fits your setup; ask when you run recalculate-plan.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "DCF3B31B",
+            "superset_id": 0,
+            "rest_seconds": 80,
+            "notes": "DO: 3 x 12-30, stop 2 reps before failure. Rest 1 min 20 s.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> ask for a harder variation.\nSWAP: none fits your setup; ask when you run recalculate-plan.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "0393F233",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-12, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.\nHOW: V handle on low pulley, sit tall. Torso nearly still. Handle to the stomach. Slow reach forward.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: none fits your setup; ask when you run recalculate-plan.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "BE640BA0",
+            "superset_id": null,
+            "rest_seconds": 60,
+            "notes": "DO: 4 x 12-20, stop 2 reps before failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Rope above head height, underhand. Pull toward the nose. Thumbs end pointing back. Elbows below shoulders.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: none fits your setup; ask when you run recalculate-plan.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s1t9",
+    "method": "GET",
+    "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t9",
+    "method": "POST",
+    "path": "/v1/routines",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "B - Full Body",
+        "folder_id": 1000001,
+        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "C6272009",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8, stop 2-3 reps before failure. Rest 2 min. Start light: find a weight for about 8 reps with 3 left.\nHOW: Bar over mid-foot, back flat. Push the floor away. Bar stays on the legs. Hips and chest rise together.\nPROGRESS: all sets at 8 -> add one weight step next time.\nSWAP: Romanian Deadlift (Barbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 8
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 8
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "878CD1D0",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 4 x 8-12, stop 2 reps before failure. Rest 0 s. Start light: find a weight for about 10 reps with 2 left.\nHOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad. Elbows a little forward.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: none fits your setup; ask when you run recalculate-plan.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "E05C2C38",
+            "superset_id": 0,
+            "rest_seconds": 70,
+            "notes": "DO: 4 x 12-20, stop 2 reps before failure. Rest 1 min 10 s. Start light: find a weight for about 16 reps with 2 left.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Seated Calf Raise",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "3D0C7C75",
+            "superset_id": null,
+            "rest_seconds": 150,
+            "notes": "DO: 2 x 8-12, stop 2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 10 reps with 2 left.\nHOW: Dumbbell at the chest, toes out. Sit between the heels. Chest up, weight close. Drive through whole foot.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: none fits your setup; ask when you run recalculate-plan.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "6A6C31A5",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "DO: 4 x 8-12, stop 2 reps before failure. Rest 0 s. Start light: find a weight for about 10 reps with 2 left.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Pull Up (Assisted)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "C6C9B8A0",
+            "superset_id": 1,
+            "rest_seconds": 60,
+            "notes": "DO: 4 x 30 s. Rest 1 min.\nHOW: Forearms down, body in one line. Glutes tight, ribs down. Push the floor away. Breathe steadily.\nPROGRESS: all sets at 30 s -> add 5 s.\nSWAP: none fits your setup; ask when you run recalculate-plan.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": 30,
+                "custom_metric": null
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": 30,
+                "custom_metric": null
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": 30,
+                "custom_metric": null
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": 30,
+                "custom_metric": null
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s1t9",
+    "method": "GET",
+    "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t9",
+    "method": "POST",
+    "path": "/v1/routines",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "C - Full Body",
+        "folder_id": 1000001,
+        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "2B4B7310",
+            "superset_id": null,
+            "rest_seconds": 150,
+            "notes": "DO: 2 x 8-10, stop 2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Soft knees, bar against the thighs. Push the hips back. Back flat, bar close.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: none fits your setup; ask when you run recalculate-plan.\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "C7973E0E",
+            "superset_id": null,
+            "rest_seconds": 150,
+            "notes": "DO: 2 x 8-12, stop 2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 10 reps with 2 left.\nHOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Leg Extension (Machine)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "7EB3F7C3",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 4 x 8-12, stop 2 reps before failure. Rest 0 s. Start light: find a weight for about 10 reps with 2 left.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: none fits your setup; ask when you run recalculate-plan.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "422B08F1",
+            "superset_id": 0,
+            "rest_seconds": 70,
+            "notes": "DO: 4 x 12-20, stop 2 reps before failure. Rest 1 min 10 s. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: none fits your setup; ask when you run recalculate-plan.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "0393F233",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-12, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.\nHOW: V handle on low pulley, sit tall. Torso nearly still. Handle to the stomach. Slow reach forward.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: none fits your setup; ask when you run recalculate-plan.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "062AB91A",
+            "superset_id": null,
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 12-20, stop 2 reps before failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Pad on thighs, balls of feet on bar. Rise onto the big toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: none fits your setup; ask when you run recalculate-plan.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s1t9",
+    "method": "GET",
+    "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  }
+]

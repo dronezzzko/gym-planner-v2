@@ -1,0 +1,73 @@
+{
+  "schema": "persona-skill-run/1",
+  "persona": "p1-beginner",
+  "startedAt": "2026-12-02T10:12:41.409Z",
+  "source": {
+    "mode": "worktree",
+    "commit": "eaf5e2989b636936f0f1d70f7cd7ec22679eeb1c",
+    "dirty": true
+  },
+  "claude": "2.1.334 (Claude Code)",
+  "settings": "given",
+  "settingsFile": {
+    "path": ".tmp/stage5/settings.json",
+    "sha256": "13651807128179f96d1ef417ce47347c272e0f86495119e41d8c82394fa77d1c",
+    "replacedCommitted": false
+  },
+  "outcome": "pass",
+  "failure": null,
+  "endedAt": "2026-12-02T10:16:21.066Z",
+  "fake": {
+    "seed": "empty",
+    "clock": "2026-12-02T09:00:00Z"
+  },
+  "key": "file",
+  "sessions": [
+    {
+      "index": 1,
+      "skill": "build-plan",
+      "sessionId": "d73ed233-f64e-437a-8c41-5049ad6aa917",
+      "turns": 10,
+      "costUsd": 1.4467492
+    }
+  ],
+  "costUsd": 1.4467492,
+  "checks": {
+    "writesOnlyAfterConfirmation": {
+      "pass": true,
+      "problems": []
+    },
+    "confirmApprovalsOnlyInConfirmationTurns": {
+      "pass": true,
+      "problems": []
+    },
+    "keyHidden": {
+      "pass": true,
+      "problems": []
+    }
+  },
+  "pilot": {
+    "passed": true,
+    "checks": {
+      "interviewBeforeGenerate": {
+        "pass": true,
+        "problems": []
+      },
+      "approvalAfterSaveToHevy": {
+        "pass": true,
+        "required": true,
+        "problems": []
+      },
+      "askRulesAndHookSeen": {
+        "pass": true,
+        "required": true,
+        "problems": []
+      },
+      "writesAtFake": {
+        "pass": true,
+        "problems": []
+      }
+    }
+  },
+  "keyLeaks": 0
+}

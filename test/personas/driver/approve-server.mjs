@@ -10,7 +10,8 @@
  *   folder a preview wrote (`plans/<id>/runs/<run>/preview.json` in `--state`).
  *
  * It denies every other request, `apply --discard` included, and appends each request with its answer to `--log`
- * (JSON lines). Synthetic and test-only; it never contacts Hevy and imports no engine module.
+ * (JSON lines), with the names of any other arguments Claude Code sent and the text of the string ones
+ * (`requestContext`), so the record shows what reason, if any, came with the prompt. Synthetic and test-only; it never contacts Hevy and imports no engine module.
  *
  *   node test/personas/driver/approve-server.mjs --turn <turn.json> --log <permissions.jsonl> --state <state folder>
  */
@@ -123,6 +124,23 @@ function readTurn(file) {
   }
 }
 
+const KNOWN_ARGUMENTS = new Set(['tool_name', 'input', 'tool_input', 'tool_use_id']);
+const CONTEXT_TEXT_LIMIT = 500;
+
+/**
+ * What else Claude Code sent with a request besides the tool and its input: the names of the other arguments, and the
+ * text of those that are strings (cut to 500 characters), such as a reason an ask rule or a hook gave, so the record
+ * can show which layer asked. Objects and lists are named, never copied.
+ * @param {Record<string, unknown> | null | undefined} args
+ */
+export function requestContext(args) {
+  const names = Object.keys(args ?? {}).filter((name) => !KNOWN_ARGUMENTS.has(name)).sort();
+  if (names.length === 0) return {};
+  const text = {};
+  for (const name of names) if (typeof args[name] === 'string') text[name] = args[name].slice(0, CONTEXT_TEXT_LIMIT);
+  return { otherArguments: names, ...(Object.keys(text).length > 0 ? { argumentText: text } : {}) };
+}
+
 function inputSummary(toolName, input) {
   if (SHELL_TOOLS.has(toolName) && typeof input?.command === 'string') return { command: input.command };
   if (input === null || typeof input !== 'object') return {};
@@ -180,6 +198,7 @@ function callApprove(params, ctx) {
     confirmTurn: turn?.confirm === true,
     tool: typeof toolName === 'string' ? toolName : null,
     ...inputSummary(toolName, input),
+    ...requestContext(args),
     decision: answer.behavior,
     reason: answer.reason,
   };

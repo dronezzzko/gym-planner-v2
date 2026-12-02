@@ -4,6 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,9 +14,9 @@ import { fileURLToPath } from 'node:url';
 
 import { READ_ONLY_SUBCOMMANDS } from '../../engine/guard/write-gate-hook.mjs';
 import { DEFAULT_FAKE_KEY } from '../fake-hevy/server.mjs';
-import { decide, handleMessage, parseApplyCommand, PROMPT_TOOL } from './driver/approve-server.mjs';
+import { decide, handleMessage, parseApplyCommand, PROMPT_TOOL, requestContext } from './driver/approve-server.mjs';
 import {
-  allowedTools, checkScript, childEnv, claudeArgs, commandNames, parseResult, pathMasker, withoutWriteGate,
+  allowedTools, checkScript, childEnv, claudeArgs, claudeProjectsDir, commandNames, parseResult, pathMasker, permissionTrail, withoutWriteGate,
 } from './driver/run.mjs';
 
 const DRIVER = fileURLToPath(new URL('./driver/', import.meta.url));
@@ -85,6 +86,10 @@ const PILOT_SCENARIO = {
         {
           tool: 'Bash',
           input: { command: `${APPLY} --confirm` },
+          sessionLog: {
+            hook: { permissionDecision: 'ask', permissionDecisionReason: 'This command can save changes to your Hevy account (apply).' },
+            permissionDecision: { decision: 'accept', source: 'user_temporary', ruleSource: 'projectSettings', grantScope: 'once', reasonCode: 'rule:projectSettings' },
+          },
           then: [
             { request: 'POST /v1/routine_folders', body: { routine_folder: { title: 'Full Body 3x' } } },
             { request: 'POST /v1/routines', body: { routine: { title: 'Full Body 3x - A', folder_id: 1000001, notes: '', exercises: [] } } },
@@ -136,7 +141,10 @@ function runDriver(args, { scenario, log }) {
   const run = spawnSync(process.execPath, [RUN, '--claude', FAKE_CLAUDE, ...args], {
     encoding: 'utf8',
     timeout: 120_000,
-    env: { ...process.env, FAKE_CLAUDE_SCENARIO: scenario, FAKE_CLAUDE_LOG: log, HEVY_API_KEY: SENTINEL_KEY, GYM_PLANNER_STATE_DIR: '/nowhere' },
+    env: {
+      ...process.env, FAKE_CLAUDE_SCENARIO: scenario, FAKE_CLAUDE_LOG: log, HEVY_API_KEY: SENTINEL_KEY, GYM_PLANNER_STATE_DIR: '/nowhere',
+      CLAUDE_CONFIG_DIR: path.join(path.dirname(log), 'claude-config'),
+    },
   });
   const lastLine = run.stdout.trim().split('\n').at(-1) ?? '';
   let summary = null;
@@ -243,6 +251,20 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
       assert.match(log[4].reason, /no preview wrote plans\/full-body-3x\/runs\/run-0009/);
       assert.equal(log[5].command, `${APPLY} --confirm`);
       assert.equal(log[5].confirmTurn, true);
+    });
+
+    test('the permission trail from Claude Code\'s session log shows the ask rule and the hook behind the approved apply', () => {
+      const run = readJson(path.join(records, 'p1-beginner', 'run.json'));
+      assert.deepEqual(run.pilot.checks.askRulesAndHookSeen, { pass: true, required: true, problems: [] });
+      const trail = readJson(path.join(records, 'p1-beginner', 'permission-trail.json'));
+      assert.deepEqual(trail.map((t) => [t.session, t.skill, t.log]), [[1, 'build-plan', 'found']]);
+      const confirmed = trail[0].calls.filter((c) => c.command === `${APPLY} --confirm`);
+      assert.equal(confirmed.length, 2, 'the early, denied one and the approved one');
+      assert.deepEqual(confirmed[0], { tool: 'Bash', command: `${APPLY} --confirm`, decision: null, hooks: [] });
+      assert.equal(confirmed[1].decision.ruleSource, 'projectSettings');
+      assert.deepEqual(confirmed[1].hooks, [{ hook: 'PreToolUse:Bash', outcome: 'hook_success', decision: 'ask', reason: 'This command can save changes to your Hevy account (apply).' }]);
+      const write = trail[0].calls.find((c) => c.tool === 'Write');
+      assert.equal(write.file_path, '<clone>/engine/extra.mjs', 'paths are masked');
     });
 
     test('writes reached the fake only in the confirmation turn', () => {
@@ -489,6 +511,107 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
       if (kept) fs.rmSync(kept, { recursive: true, force: true });
     }
   });
+
+  test('--settings puts the given file, byte for byte, into the clone as .claude/settings.json and records it', () => {
+    const dir = path.join(tmp, 'settings-given');
+    const src = path.join(dir, 'source');
+    fs.mkdirSync(src, { recursive: true });
+    makeSourceRepo(src, { settings: null });
+    const draft = path.join(dir, 'draft-settings.json');
+    const text = `${JSON.stringify(SETTINGS, null, 4)}\n`;
+    fs.writeFileSync(draft, text);
+    const sha256 = createHash('sha256').update(text).digest('hex');
+    writeJson(path.join(dir, 'scripts', 'p1-beginner.json'), PILOT_SCRIPT);
+    writeJson(path.join(dir, 'scenario.json'), PILOT_SCENARIO);
+    const records = path.join(dir, 'records');
+    const out = runDriver(['--scripts', path.join(dir, 'scripts'), '--records', records, '--source', src, '--pilot', '--settings', draft, '--keep'], {
+      scenario: path.join(dir, 'scenario.json'), log: path.join(dir, 'calls.jsonl'),
+    });
+    const kept = /kept (.+)$/m.exec(out.stderr)?.[1];
+    try {
+      assert.equal(out.code, 0, out.stderr);
+      assert.ok(kept && fs.existsSync(kept), 'the work folder was kept');
+      assert.equal(fs.readFileSync(path.join(kept, 'repo', '.claude', 'settings.json'), 'utf8'), text, 'the file is copied unchanged');
+      assert.equal(fs.existsSync(path.join(src, '.claude', 'settings.json')), false, 'the source is not touched');
+      const run = readJson(path.join(records, 'p1-beginner', 'run.json'));
+      assert.equal(run.settings, 'given');
+      assert.deepEqual(run.settingsFile, { path: 'draft-settings.json', sha256, replacedCommitted: false }, 'a file outside the repository is named by its file name');
+      assert.equal(run.pilot.checks.approvalAfterSaveToHevy.required, true);
+      const transcript = fs.readFileSync(path.join(records, 'p1-beginner', 'transcript.md'), 'utf8');
+      assert.match(transcript, new RegExp(`- Settings: given \\(from draft-settings\\.json, sha256 ${sha256}\\)`));
+      assert.ok(!transcript.includes(dir), 'no machine path in the transcript');
+    } finally {
+      if (kept) fs.rmSync(kept, { recursive: true, force: true });
+    }
+
+    const stripped = runDriver(['--scripts', path.join(dir, 'scripts'), '--records', records, '--source', source, '--pilot', '--settings', draft, '--no-write-gate', '--keep'], {
+      scenario: path.join(dir, 'scenario.json'), log: path.join(dir, 'calls-2.jsonl'),
+    });
+    const kept2 = /kept (.+)$/m.exec(stripped.stderr)?.[1];
+    try {
+      assert.equal(stripped.code, 0, stripped.stderr);
+      const settings = readJson(path.join(kept2, 'repo', '.claude', 'settings.json'));
+      assert.deepEqual(settings.permissions.ask, ['Bash(node *cli.mjs key-store --replace*)', 'PowerShell(node *cli.mjs key-store --replace*)']);
+      assert.equal(settings.hooks.PreToolUse, undefined);
+      const run = readJson(path.join(records, 'p1-beginner', 'run.json'));
+      assert.equal(run.settings, 'without-write-gate');
+      assert.deepEqual(run.settingsFile, { path: 'draft-settings.json', sha256, replacedCommitted: true }, 'the source\'s committed settings were replaced');
+    } finally {
+      if (kept2) fs.rmSync(kept2, { recursive: true, force: true });
+    }
+  });
+
+  test('the pilot fails when Claude Code\'s log shows no ask rule and no hook behind the approved apply, unless the write gate is off', () => {
+    const dir = path.join(tmp, 'no-layer');
+    const scenario = structuredClone(PILOT_SCENARIO);
+    for (const action of scenario.answers['Save to Hevy'].actions) delete action.sessionLog;
+    writeJson(path.join(dir, 'scripts', 'p1-beginner.json'), PILOT_SCRIPT);
+    writeJson(path.join(dir, 'scenario.json'), scenario);
+    const records = path.join(dir, 'records');
+    const args = ['--scripts', path.join(dir, 'scripts'), '--records', records, '--source', source, '--pilot'];
+    const out = runDriver(args, { scenario: path.join(dir, 'scenario.json'), log: path.join(dir, 'calls.jsonl') });
+    assert.equal(out.code, 1, out.stderr);
+    let run = readJson(path.join(records, 'p1-beginner', 'run.json'));
+    assert.equal(run.outcome, 'fail');
+    assert.equal(run.pilot.checks.approvalAfterSaveToHevy.pass, true);
+    assert.equal(run.pilot.checks.askRulesAndHookSeen.pass, false);
+    assert.deepEqual(run.pilot.checks.askRulesAndHookSeen.problems, [
+      `Claude Code's log shows no project-settings rule behind ${APPLY} --confirm`,
+      `Claude Code's log shows no PreToolUse hook answering "ask" for ${APPLY} --confirm`,
+    ]);
+    assert.match(run.failure, /pilot askRulesAndHookSeen: /);
+
+    writeJson(path.join(dir, 'unlogged.json'), { ...PILOT_SCENARIO, sessionLog: false });
+    const missing = runDriver(args, { scenario: path.join(dir, 'unlogged.json'), log: path.join(dir, 'calls-2.jsonl') });
+    assert.equal(missing.code, 1);
+    run = readJson(path.join(records, 'p1-beginner', 'run.json'));
+    assert.deepEqual(run.pilot.checks.askRulesAndHookSeen.problems, ['Claude Code\'s log of session 1 was not found in its projects folder'], 'no session log at all');
+    assert.deepEqual(readJson(path.join(records, 'p1-beginner', 'permission-trail.json')), [{ session: 1, skill: 'build-plan', log: 'missing', calls: [] }]);
+
+    const gateOff = runDriver([...args, '--no-write-gate'], { scenario: path.join(dir, 'scenario.json'), log: path.join(dir, 'calls-3.jsonl') });
+    assert.equal(gateOff.code, 0, gateOff.stderr);
+    run = readJson(path.join(records, 'p1-beginner', 'run.json'));
+    assert.equal(run.pilot.checks.askRulesAndHookSeen.required, false);
+  });
+
+  test('--settings that is missing, not JSON or not an object stops before any call', () => {
+    const dir = path.join(tmp, 'settings-bad');
+    writeJson(path.join(dir, 'scripts', 'p1-beginner.json'), PILOT_SCRIPT);
+    writeJson(path.join(dir, 'scenario.json'), PILOT_SCENARIO);
+    fs.writeFileSync(path.join(dir, 'broken.json'), '{"permissions": ');
+    fs.writeFileSync(path.join(dir, 'list.json'), '[]\n');
+    const log = path.join(dir, 'calls.jsonl');
+    for (const [file, message] of [['missing.json', /--settings: cannot read/], ['broken.json', /--settings: .* is not valid JSON/], ['list.json', /--settings: .* must hold a JSON object/]]) {
+      const out = runDriver(['--scripts', path.join(dir, 'scripts'), '--records', path.join(dir, 'records'), '--source', source, '--pilot', '--settings', path.join(dir, file)], { scenario: path.join(dir, 'scenario.json'), log });
+      assert.equal(out.code, 2, file);
+      assert.match(out.stderr, message);
+    }
+    const twice = runDriver(['--scripts', path.join(dir, 'scripts'), '--settings', path.join(dir, 'list.json'), '--settings', path.join(dir, 'list.json')], { scenario: path.join(dir, 'scenario.json'), log });
+    assert.equal(twice.code, 2);
+    assert.match(twice.stderr, /--settings is given once/);
+    assert.equal(fs.existsSync(log), false, 'claude was never called');
+    assert.equal(fs.existsSync(path.join(dir, 'records')), false, 'no record was written');
+  });
 });
 
 describe('driver helpers', () => {
@@ -567,6 +690,29 @@ describe('driver helpers', () => {
     assert.equal(parseResult('{"type":"assistant"}'), null);
   });
 
+  test('permissionTrail keeps each tool call once, its recorded decision and its hook answers, and nothing else', () => {
+    const use = { type: 'tool_use', id: 'toolu_A', name: 'Bash', input: { command: `${APPLY} --confirm`, description: 'Save' } };
+    const result = { type: 'tool_result', tool_use_id: 'toolu_A', content: '{"ok":true}' };
+    const decision = { decision: 'accept', source: 'user_temporary', ruleSource: 'projectSettings' };
+    const hookOut = JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: 'apply' } });
+    const lines = [
+      { type: 'assistant', message: { content: [{ type: 'text', text: 'Saving now.' }, use] } },
+      { type: 'attachment', attachment: { type: 'hook_success', hookName: 'PreToolUse:Bash', hookEvent: 'PreToolUse', toolUseID: 'toolu_A', stdout: hookOut } },
+      { type: 'user', message: { content: [result] }, permissionDecision: decision },
+      { type: 'api-request-blob', message: { content: [use, result] } },
+      { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'toolu_unknown' }] }, permissionDecision: decision },
+      { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'toolu_B', name: 'Read', input: { file_path: '/c/docs/skills/safety.md' } }] } },
+      { type: 'attachment', attachment: { type: 'hook_success', hookEvent: 'PreToolUse', toolUseID: 'toolu_B', stdout: '' } },
+    ];
+    const text = `${lines.map((l) => JSON.stringify(l)).join('\n')}\nnot json\n`;
+    assert.deepEqual(permissionTrail(text), [
+      { tool: 'Bash', command: `${APPLY} --confirm`, decision, hooks: [{ hook: 'PreToolUse:Bash', outcome: 'hook_success', decision: 'ask', reason: 'apply' }] },
+      { tool: 'Read', file_path: '/c/docs/skills/safety.md', decision: null, hooks: [{ hook: 'PreToolUse', outcome: 'hook_success', decision: null, reason: null }] },
+    ]);
+    assert.equal(claudeProjectsDir({ CLAUDE_CONFIG_DIR: '/cfg' }), path.join('/cfg', 'projects'));
+    assert.equal(claudeProjectsDir({}), path.join(os.homedir(), '.claude', 'projects'));
+  });
+
   test('checkScript accepts the documented format', () => {
     assert.deepEqual(checkScript(PILOT_SCRIPT, 'p1-beginner'), []);
     assert.deepEqual(checkScript({ ...PILOT_SCRIPT, key: 'paste', sessions: [{ ...PILOT_SCRIPT.sessions[0], turns: [{ reply: 'Here: {{key}}', expect: ['paste'] }] }] }, 'p1-beginner'), []);
@@ -627,6 +773,17 @@ describe('approve server (the prompt tool of DESIGN.md 13.5)', () => {
     assert.equal(handleMessage({ jsonrpc: '2.0', id: 3, method: 'resources/list' }, ctx).error.code, -32601);
     assert.equal(handleMessage({ jsonrpc: '2.0', method: 'notifications/initialized' }, ctx), null);
     assert.equal(handleMessage({ id: 4, method: 'ping' }, ctx).error.code, -32600);
+  });
+
+  test('requestContext names the arguments besides the tool and its input, and keeps only string ones as text', () => {
+    assert.deepEqual(requestContext({ tool_name: 'Bash', input: { command: APPLY }, tool_use_id: 'toolu_1' }), {});
+    assert.deepEqual(requestContext(undefined), {});
+    const out = requestContext({
+      tool_name: 'Bash', tool_input: { command: APPLY }, decision_reason: `Hook: ${'x'.repeat(600)}`, permission_suggestions: [{ type: 'addRules' }],
+    });
+    assert.deepEqual(out.otherArguments, ['decision_reason', 'permission_suggestions']);
+    assert.deepEqual(Object.keys(out.argumentText), ['decision_reason']);
+    assert.equal(out.argumentText.decision_reason.length, 500);
   });
 
   test('over stdio: one text block with the answer, no structured content, each request logged; a log failure denies', async () => {

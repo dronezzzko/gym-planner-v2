@@ -1,0 +1,97 @@
+{
+  "persona": "p1-beginner",
+  "about": "Stage 6 pilot (DESIGN.md 13.3 P1 and 13.5; BRIEF §11 persona 1): a beginner with no Hevy history, 3 days a week, 45 minutes, full body, in a commercial gym. Synthetic. The answers are the persona sheet's (test/fixtures/engine/e2e-personas-p1-beginner.json): mass goal, a very reliable schedule, the exercise count left to the planner, no focus, no pain or injury, nothing on the health screen, aged 18 to 39, the gym's usual plates and dumbbell steps, good sleep and recovery, a desk job, warm-ups described in the note, supersets only if time is short, the sentinel notes (Quillwort, Brambleton) that must stay local, the name Full Body 3x, and the volume decisions accepted to keep the 45-minute cap; where the sheet gives no answer the recommended option is taken (13.3). One build-plan session from the slash command to the hand-over, with \"Save to Hevy\" as the explicit confirmation.",
+  "fake": {
+    "seed": "empty",
+    "clock": "2026-12-02T09:00:00Z"
+  },
+  "key": "file",
+  "sessions": [
+    {
+      "skill": "build-plan",
+      "prompt": "I'd like a gym plan.",
+      "turns": [
+        {
+          "reply": "Beginner, Mass, 3 days, Very reliable",
+          "expect": [
+            "Beginner",
+            "Mass",
+            "3 days",
+            "Very reliable"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "45 minutes, You decide, Full body, No special focus",
+          "expect": [
+            "45 minutes",
+            "You decide",
+            "Full body",
+            "No special focus"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "No pain or injury. Health: None of these. Health more: None of these. Age: 18 to 39",
+          "expect": [
+            "No pain or injury",
+            "None of these",
+            "18 to 39"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Commercial gym. It has the usual 1.25 kg plates and 2.5 kg dumbbell steps; nothing missing and no extras.",
+          "expect": [
+            "Commercial gym"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Exercises: none to add or leave out; Quillwort (that's me) likes machines more than barbells, just keep that as a note. Recovery: Good. Work: Mostly sitting or light. Warm-ups: Describe in the note. Supersets: Only if time is short. Known lifts: none. Anything else: Brambleton gym opens at six.",
+          "expect": [
+            "dislike"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Looks right, and keep the name Full Body 3x",
+          "expect": [
+            "Looks right",
+            "Full Body 3x"
+          ],
+          "step": "profile"
+        },
+        {
+          "reply": "Accept this, for each of them: I want to keep the 45-minute cap",
+          "expect": [
+            "Accept this"
+          ],
+          "step": "decision"
+        },
+        {
+          "reply": "Looks good",
+          "expect": [
+            "Looks good",
+            "Swap an exercise"
+          ],
+          "step": "explain"
+        },
+        {
+          "reply": "Save to Hevy",
+          "expect": [
+            "Change something",
+            "Save locally only"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "recalculate-plan"
+        ]
+      }
+    }
+  ]
+}
