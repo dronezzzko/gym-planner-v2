@@ -66,6 +66,13 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   - [ ] Close (wf_fff9fb30-b87): skills aligned with the real CLI, open findings re-checked and fixed (10 safety first),
     skill tests green except the settings tests, which wait for the finishing step (D-050).
 - [ ] Stage 6: persona validation. Exit: §12 item 4.
+  - [x] Pilot (wf_b835ae49-92a, committed f107172): real build-plan via claude -p for P1 against the fake with the drafted
+    settings in the clone; passed (interview before generate; one apply --confirm asked by the ask rule and hook,
+    approved only after "Save to Hevy"; writes at the fake only then); independently checked.
+  - [ ] Fan-out (wf_457424a8-85d): 9 personas (P1-P5 of §11, health flag, local-only, name clash, app edits), builds and
+    multi-week recalculations, coach and reader reviews, fixes, re-runs and re-checks.
+  - Note: the classifier now refuses lead commands that read `.secrets/` (CLAUDE.md forbids it); the §12 item 7 key scan
+    in Stage 7 must load the key through the engine's own loader without printing it, or be run by the owner.
 - [ ] Stage 7: acceptance audit. Exit: every requirement met or listed as not met with the reason.
 - [ ] Live check (gate 5, only with the owner's consent).
 - [ ] Finishing: cleanup, `docs/FINAL-REPORT.md`, final report in the conversation.
@@ -76,8 +83,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
   built from the journal instead of a resume; linear workflows are resumed.
 - Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
-- Next: Stage 6 persona runs through test/personas/driver/run.mjs (real skills via `claude -p` against the fake),
-  pilot p1-beginner first; coach and reader reviews; multi-week recalculations. The project `.claude/settings.json` is drafted in
+- Running: `wf_457424a8-85d` stage6-personas (task wpzxpk3ts). The project `.claude/settings.json` is drafted in
   `.tmp/stage5/settings.json` (validated against the hooks docs; hook pipe-tested) and installed in the finishing step (D-050). Next: stage4e (S4-16 CLI and hook, S4-19 e2e and persona
   tests, full-suite loop) in parallel with Stage 5 (skills, settings, README, CLAUDE.md).
 - Done: `wf_af74c343-117` stage3b-slices. Running: `wf_0817b67f-962` stage3c-db-close (task wofia0uhz).
