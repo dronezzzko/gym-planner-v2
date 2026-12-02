@@ -102,7 +102,7 @@ section 5's advice, since that key passed through a conversation.
 | Command | Use | `data` the skill reads |
 | --- | --- | --- |
 | `plans-list` | which plans exist | `plans[]` (`planId`, `name`, `version`, `mode`, `lastRunAt`, `sessions`, `verification`, `pendingApply`); a plan whose file cannot be read is `{planId, problem: {code, message}}` |
-| `recalc-sync --plan <id> [--as-of D]` | sync and reconcile; always writes the run folder once finished | `runId`, `mode`, `nothingNew`, `pendingApply`, `workouts`, `routines[]` (`session`, `state`, `counts`, `unexplained`), `repairs`, `questions[]`, `observations`, `info`, `verification`, `bodyWeight` (`latestDate`, `trendCovered`), `checkin.ask` (the check-in topics to ask), `checkin.painHolds` (the regions of active pain holds, always asked), `reentryDue` (`tracks`, `gapDays`, `discountPct`, or null); an open save gives `runId` null, `pendingApply` and the `pending` question only |
+| `recalc-sync --plan <id> [--as-of D]` | sync and reconcile; always writes the run folder once finished | `runId`, `mode`, `nothingNew`, `pendingApply`, `workouts`, `routines[]` and `info[]` (both explained in section 5, "Reconcile report"), `repairs`, `questions[]`, `observations`, `verification`, `bodyWeight` (`latestDate`, `trendCovered`), `checkin.ask` (the check-in topics to ask), `checkin.painHolds` (the regions of active pain holds, always asked), `reentryDue` (`tracks`, `gapDays`, `discountPct`, or null); an open save gives `runId` null, `pendingApply` and the `pending` question only |
 | `recalc-preview --plan <id> --run <run> --answers plans/_inbox/answers.json [--phrasebook F]` | recalculate from the answers and preview the diff | preview, plus `notesOutdated` |
 | `rollback-preview --plan <id> --to <version> [--scope all\|structure\|loads] [--track <trackId>]` | preview an undo to an earlier version (`--track` only with `--scope loads`) | preview; warnings `NOTE_QUESTION_HELD`, `ROUTINE_DELETED` |
 | `plan-show --plan <id> [--version N] [--handover]` | the plan as the user trains it, in the user's unit | `planId`, `name`, `version`, `headVersion`, `mode`, `verification` (`status`, `routines`), `sessions[]` (`key`, `title`, `kind`, `exercises[]` with `slot`, `entryId`, `templateId`, `trackId`, `name` (the exact Hevy title), `managed`, `sets`, `reps`, `load`, `effort`, `restSec`, `warmups`, `backoff`, `superset`, `lighter`), `proposals`; with `--handover` also `folder` (`title`, `inHevy`), `routines[]` (`session`, `title`, `inHevy`), `retired`, `fullBody`, `supersets`, `files` (`plan`, `manualEntry`) and `rpe` (`share`, `suggestTracking`) |
@@ -131,17 +131,38 @@ Every new preview, and so every new token, needs the user's new explicit confirm
 
 - **Plan summary** (`plan-generate`, `plan-evaluate`): `status` (`ok`, `needsDecision`, `infeasible`, `error`),
   `split` (`planType`, `kinds`), `budget` (`capMin`, `budgetMin`), `sessions[]` (`key`, `title`, `estMin`,
-  `exercises[]` with `slot`, `entryId`, `name`, `sets`, `reps`, `warmups`, `load`, `effort`, `restSec`, `superset`,
-  `because`, `alternatives`), `weekly` (per muscle `sets`, `floor`, `target`, `ceiling`, `class`), `sides`, `balance`,
-  `findings[]` (`code`, `severity`, `scope`, `params`, `accepted`), `options[]` (`label`, `change`, `status`,
-  `decisions`, `minutes`, `recommended`), `loads[]` (`slot`, `value`, `basis`, `confidence`, `instruction`, `flags`,
+  `exercises[]` with `slot`, `entryId`, `name`, `sets`, `reps`, `warmups`, `load`, `effort`, `backoff` (after a top
+  set: the back-off sets' own `sets`, `reps` and lighter `load`), `restSec`, `superset`, `because`, `alternatives`),
+  `weekly` (per muscle `sets`, `floor`, `target`, `ceiling`, `class`), `sides`, `balance`, `findings[]` (`code`,
+  `severity`, `scope`, `params`, `accepted`), `options[]` (`label`, `change`, `status`, `decisions`, `minutes`,
+  `recommended`), `loads[]` (`slot`, `value`, `basis`, `confidence`, `instruction`, `flags`,
   `setAside`, `possibleTypos`), `needsInput[]` (`need` `bodyweight` or `dumbbell_convention`, `slots`), `translation`
   (`lang`, `missing`), `validation` (`passed`, `blocking`), `draftHash`.
   - A finding's `severity` says what the user can do with it: `block` is never relaxed (change the inputs);
     `decision` blocks the save until the user accepts it (its `code` and whole `scope`, copied exactly, recorded in
     the profile's `acceptedDecisions`) or picks an option that removes it; `tradeoff` and `info` are shown and never
     block. `accepted` true means the profile already holds that acceptance.
+  - An exercise's `alternatives` are the names of up to three other exercises the generator ranked next for its slot,
+    from the user's pool (equipment, exclusions, injuries and health limits). They are not its note's SWAP line and
+    are never checked against its joint stress, so one can be harsher on a joint than the exercise. Mention them only
+    as other options the planner weighed, for a swap the user wants for a reason other than pain (a `swap` edit can take
+    one); never as the exercise's swap or for pain, which `shortlist --reason pain` serves. An empty list (a pinned
+    exercise, for example) says nothing about the SWAP line.
+  - The note's SWAP line names up to two exercises that fit the user's setup, are not already in that session and are
+    no harsher on any joint than the exercise, taken first from its own database swaps, so they can differ from
+    `alternatives` (DESIGN 10.1; D-038). The summary does not list those names; the `info` finding `SWAP_NONE` (scope
+    `session` and `slot`) marks each exercise whose SWAP line names none. That line reads "SWAP: none as gentle here;
+    if pain says stop, skip it today." (the phrase `swap.none` in `data/notes/en.json`; its translation in another
+    language). Explain it as the line says: no other exercise that fits the setup and is not already in that session
+    is as gentle on every joint, so pain that says stop means leaving that exercise out for the day
+    (`docs/skills/safety.md` section 5). After the save, `plans/<id>/plan.md` holds every note.
   - A chosen option's `change` is written into the profile, then `plan-generate` runs again.
+  - A load line's `flags` name what shaped the start. `above_equipment_maximum`: the estimate lies past the heaviest
+    weight the user listed for that equipment, so the start is that heaviest weight, confidence `low` and week one
+    calibrates; the lift may not reach its effort target there. Ask once whether heavier weights are available (a
+    changed `equipment.grids`, then `plan-generate` with the changed profile). Otherwise say the lift stays at that
+    weight, at the top of its range, until heavier weights are available; promise no harder variation the plan does not
+    name.
   - `setAside` and `possibleTypos` list single logged sets (`workoutId`, `exerciseIndex`, `setIndex`, `date`,
     `weightKg`, `reps`). `weightKg` is the kilograms Hevy stores, also for an account in pounds, and you never convert
     it: name the set to the user by exercise, date and reps, and give the kilogram figure only labelled as Hevy's
@@ -149,25 +170,94 @@ Every new preview, and so every new token, needs the user's new explicit confirm
   - `draftHash` names the draft: copy it unchanged from the latest plan summary into `edits.json`.
 - **Preview** (`plan-preview`, `recalc-preview`, `rollback-preview`): `runId`, `token`, `mode` (`hevy` or
   `local-only`), `kind` (`create`, `replace`, `prescription`, `state` or `none`), `changes[]` (`slot`, `name`, `from`,
-  `to`, `reason`; in a recalculation also `kind`), `notes[]` (`slot`, `label`, `before`, `after`), `proposals[]`
-  (`id`, `kind`, `scope`, `slots`, `name`, `reason`, `options[]` with `id`, `label`, `validatorOk`, `blockedBy`,
-  `profile`, `decisions`; `recommended`; `held`), `questions[]`, `writes[]` (`op`, `kind`, `title`, `permanent`;
-  `session` in a recalculation), `retire`, `validation`, `pendingApply`, `command`. The document's `warnings` hold,
-  among others, `NOTE_AT_CAP` (a routine held back this run), `NOTE_REFRESH_SKIPPED`, `FOLDER_NAME_KEPT` and
-  `ROUTINE_CHANGED_SINCE_SYNC` with `session` (the user changed that routine in Hevy after the sync, so this run does
-  not write it and the next run reads the change). There is no `token` or `command` while questions are open,
-  validation fails or a save is open (`pendingApply` set, `kind` `none`: settle that save first); `kind` `none`
-  without `pendingApply` means nothing to change. A `permanent` write (a POST: a new folder, routine or custom
-  exercise) cannot be deleted through Hevy's API.
+  `to`, `reason`; in a recalculation or rollback also `kind` and, under an easy week or a pain hold, `base`),
+  `notes[]` (`slot`, `label`, `before`, `after`), `proposals[]` (`id`, `kind`, `scope`, `slots`, `name`, `reason`,
+  `options[]` with `id`, `label`, `validatorOk`, `blockedBy` and the option's own values below; `recommended`;
+  `held`), `questions[]`, `writes[]` (`op`, `kind`, `title`, `permanent`; `session` in a recalculation), `retire`,
+  `validation`, `pendingApply`, `command`.
+  - In a recalculation or rollback each `changes[]` row is one exercise, before and after: rows are paired by
+    exercise, never by position, so a restructure that reorders a session never mixes two exercises' numbers. `slot`
+    is the exercise's key after the change (before it, for a removed one), so two rows can share a key when one
+    exercise left that place and another took it; read each row's own `name`. An added exercise has `from` null, a
+    removed one `to` null.
+  - `base` (`from`, `to`) is the plan's own prescription without the easy week or pain hold, the one that comes back
+    when it ends. Under a pain hold a side of `base` carries `buildsBack: true`: its `load` is where the weight builds
+    back to once the pain is better, and its `target` the bottom of the range. Say it builds back from this week's
+    lighter weight one step at a time; never that the old weight returns at once.
+  - An option of an exercise's proposal carries what taking it prescribes from the next session on: `load` (text in
+    the exercise's unit), `repRange`, `target` (the reps it restarts at), `sets`, and `expectedReps` (the reps the
+    heavier load of a jump is expected to allow, given when they fall below the range). `TAKE_THE_JUMP` and
+    `CHANGE_REP_RANGE` move the range itself, so quote these values, never the current range, and never work numbers
+    out yourself.
+  - A generated option (a restructure, such as `RETURN_TO_LEVEL`) carries `profile` and `decisions`, plus `volume`
+    (`setsBefore` and `setsAfter`: working sets a week; `raised` and `lowered`: the muscles whose weekly sets change;
+    `weekly`: for each of them `[before, after]`), `minutes` (each session's estimated minutes under its layout, by
+    session key) and `reordered` (`session`, `from`, `to`: the entry ids of the exercises that session keeps, in their
+    old and new order). Use them to say what the user gains and what they give up, in numbers.
+  - A plan-level `EASY_WEEK` proposal raised by recovery, a broad drop or many stalls lists in `reason.params.held`
+    the exercises (track ids, named by `plan-show`'s `trackId`) whose stall it holds back this run: name them, since
+    their own change waits until after the easy week. A planned easy week holds none, so a stall can be shown beside it.
+  - An option blocked with `NO_ELIGIBLE_SWAP` has no swap that passes: none fits the setup, none is as gentle for a
+    reported pain, the planner has no joint data for the exercise, or the one it named is already in a session of
+    that exercise. Say no swap fits now; never name one yourself.
+  - The document's `warnings` hold, among others, `NOTE_AT_CAP` (a routine held back this run),
+    `NOTE_REFRESH_SKIPPED`, `FOLDER_NAME_KEPT` and `ROUTINE_CHANGED_SINCE_SYNC` with `session` (the user changed that
+    routine in Hevy after the sync, so this run does not write it and the next run reads the change). There is no
+    `token` or `command` while questions are open, validation fails or a save is open (`pendingApply` set, `kind`
+    `none`: settle that save first); `kind` `none` without `pendingApply` means nothing to change. A `permanent` write
+    (a POST: a new folder, routine or custom exercise) cannot be deleted through Hevy's API.
+- **Reconcile report** (`recalc-sync`): each `routines[]` row is one plan routine as Hevy holds it now, compared with
+  the copy the planner last wrote. Never show its ids or keys; name sessions by routine title and exercises as
+  `plan-show` lists them.
+  - `session`, `routineId`; `state`: `unchanged`, `touched` (a workout was saved from it, nothing differs),
+    `auto-only` (only Hevy's automatic copies differ), `drifted` (something to explain), `unexplained-update` or
+    `deleted`; `unexplained` (true when Hevy marks the routine changed and nothing the API reads explains it);
+    `counts` (the changes by class: `auto`, `auto-range`, `display`, `mirror`, `stale`, `edit`, `ambiguous`,
+    `unmanaged`, `note`); `items[]` (`kind`, `key`, `class`). The `recalculate-plan` skill's reconciliation reference
+    says how to word each class; `auto-range` is a rep range Hevy's copy cleared, asked once as `range-cleared`, and
+    `note` an exercise note the user changed (`notes` below).
+  - `mirror` and `stale`: the id of the workout whose "Update Routine" (or older layout) explains the routine's
+    `mirror` (or `stale`) changes, else null. Not shown; the classes say what to explain.
+  - `notes[]`: one row per exercise note the user changed in the app (class `note`), with `slot`, `key`, `cleared`
+    (the note was emptied), `edited` and `deleted` (the note's labels, such as `HOW`, whose plan line the user edited
+    or deleted), `userOwned` (`HOW` or `SWAP` lines that are now the user's: no longer the plan's line as written)
+    and `userLines` (how many lines of the note are the user's own). What the engine does: the user's own lines and
+    the plan lines they edited stay as they wrote them, and a plan line they deleted is not added back; nothing is
+    asked at this step. Say it in one line, for example "You edited the note of Bench Press in the app; your lines
+    stay as you wrote them." The preview then asks `note-line` when the plan wants to change a line the user edited,
+    `note-cleared` for an emptied note, and `note-safety` for a deleted pain-rule line, the one line that is never
+    left out without asking.
+  - `routineNote`: `unreadable`, the usual case, means Hevy's API does not return the routine-level note, so the
+    planner cannot see changes to it and sends its own copy with each update of that routine; `readable` means it
+    could read it. Say nothing about it unless the `session-note` question comes up.
+  - `observations` (here and at the top level): internal evidence; never show it.
+  - `info[]` holds lines that need no answer, each `{code, params}`:
+
+| Info code (`params`) | Plain meaning | What to say |
+| --- | --- | --- |
+| `NOTHING_NEW` (`lastWorkoutAt`) | no workout is new or changed since the last update | "Nothing new since" and the date of `lastWorkoutAt`, as the `recalculate-plan` flow says |
+| `AUTO_RESTORED` (`session`, `count`, `source`) | Hevy copied the numbers of a logged workout into that routine, as its "Update Routine Values" setting does by default; the plan writes its own next targets over them | one line for the whole plan, with the class `auto` changes; nothing to decide |
+| `DISPLAY_REPS` (`session`, `count`) | Hevy shows a rep count on sets that have a rep range; the plan keeps the range | nothing, unless asked |
+| `UNEXPLAINED_UPDATE` (`session`) | Hevy marks the routine changed, but nothing the API reads differs: most likely its routine-level note | one line; the `session-note` question follows only when this run writes that routine |
+| `PENDING_WRITES` (`sessions`) | the last update left these routines unwritten (held back for a note at Hevy's limit, or changed in Hevy during the save); this run writes them unless something holds them back again | name them by routine title: their waiting changes come with this update, or the preview says what still holds them |
+| `WORKOUT_UNDELETED` (`workoutId`) | a workout that was deleted is back in Hevy and is read again like a new one | nothing, unless the user asks why it counts again |
+| `UNSEEN_DELETION` (`count`) | workouts were logged and deleted between updates, so some routine changes cannot be traced to a workout | nothing on its own; it is why a `value` question asks |
+| `FOLDER_DELETED` | the plan's folder was deleted in Hevy | with the `folder` question when a routine must be recreated; otherwise one line |
+| `LOCAL_ONLY_PLAN` | a local-only plan: nothing was read from Hevy, so changes come from the check-in alone | say so once |
+| `APPLY_OPEN` (`runId`) | an interrupted save is open | the `pending` question, the only one in the report |
+
 - **Engine questions** (in `questions`, from `recalc-sync` and the previews): `id`, `kind`, `header` (at most 12
   characters), `text`, `options` (`id`, `label`, `description`), `recommended`; the sync's questions also carry
-  `session`, `sessions` and `items`. Ask them in the order given, at most 4 per AskUserQuestion call, in the user's
-  language. `recommended` is the engine's suggestion; the skills' reference files say where none is shown (an
-  `injury-check` question is about an injury and carries none). The `pending` question (an interrupted save) can hold
-  a single option, "Finish update", when the save cannot be discarded: add "Not now", which runs nothing, because
-  AskUserQuestion needs at least 2 options. In a recalculation the chosen option ids go into the answers file:
-  `reconcile` for the reconciliation kinds (the sync's, `validator`, `injury-check` and the note kinds), `answers`
-  for progression's own (`TICKED_DEFAULTS`, `PROBABLE_TYPO`, `FIND_WORKING_WEIGHT`); proposals go into `decisions`.
+  `session`, `sessions` and `items`, and a `validator` question also `slots`, `codes` and `findings` (`code`, `scope`,
+  and `value` when "Keep my change" is offered for a session over the time the plan allows but within the user's
+  limit: the estimate in seconds), which the engine records itself when the user answers. Ask them in the order
+  given, at most 4 per AskUserQuestion call, in the user's language. `recommended` is the engine's suggestion; the
+  skills' reference files say where none is shown (an `injury-check` question is about an injury and carries none).
+  The `pending` question (an interrupted save) can hold a single option, "Finish update", when the save cannot be
+  discarded: add "Not now", which runs nothing, because AskUserQuestion needs at least 2 options. In a recalculation
+  the chosen option ids go into the answers file: `reconcile` for the reconciliation kinds (the sync's, `validator`,
+  `injury-check` and the note kinds), `answers` for progression's own (`TICKED_DEFAULTS`, `PROBABLE_TYPO`,
+  `FIND_WORKING_WEIGHT`); proposals go into `decisions`.
 
 ## 6. Input files
 

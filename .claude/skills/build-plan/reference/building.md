@@ -23,6 +23,8 @@
 2. Read the plan summary in this order and handle each part before running again:
    - `needsInput` (section 2), then the `setAside` and `possibleTypos` sets in `loads` (section 3);
    - every finding with severity `decision` and `accepted` false (section 4), together with `options`;
+   - after the first run with an injury recorded: each exercise the user said does not bother it (`interview.md`
+     section 6, step 2);
    - `status` `infeasible` (section 5); `status` `error`: explain the findings that block and change the input they
      name.
 3. Batch what you ask: up to 4 questions per AskUserQuestion call, blocking items first.
@@ -68,10 +70,18 @@ with only the user's answers; keep earlier answers when you add new ones.
 
 A `decision` finding blocks the save until the user decides; `tradeoff` and `info` findings are only explained
 (section 11). The engine's `options` are priced alternatives (`label`, `change`, `status`, `decisions`, `minutes`,
-`recommended`), each from one re-run with a changed input.
+`recommended`), each from one re-run with a changed input, for the plan as a whole: an option settles a finding only
+when its `decisions` no longer name that finding's code (with its muscle, session or exercise).
 
-- Explain each open decision in plain words (section 11), with the numbers its `params` give, then ask with the
-  engine's options, recommended first, plus these ways out:
+- **The draft first.** The user has not seen the draft yet: before the first decision, sketch it in two or three
+  lines from the summary (the split, each session by its title with what it trains, its minutes against the cap).
+  Name an exercise the user has not met yet with a few words on what it is ("Superman, a back-extension hold lying on
+  the floor").
+- **Ask before you change anything.** Never try a fix of your own (a profile change or a route-2 edit) before the user
+  has chosen, and never describe a change as made before it is.
+- Explain each open decision in plain words (section 11) from its finding and the numbers its `params` give (what is
+  short or over, and by how much), then ask with the engine's options that settle it, recommended first, each with
+  what it changes, plus these ways out:
   - **an engine option**: write every field of its `change` into the profile, replacing the stored value (a
     `change` may hold `supersets`, `exercisesPerSession`, `sessionCapMin`, `acceptedDecisions` or `excludedMuscles`);
     before applying `excludedMuscles`, confirm with the user that they want no direct work for those muscles. When
@@ -79,13 +89,42 @@ A `decision` finding blocks the save until the user decides; `tradeoff` and `inf
     `acceptedDecisions`.
   - **accept it as it is** (label `Accept this`; never for `CAP_TOO_SHORT`, section 5): append
     `{code, scope, choice: "accept", at: asOf}` to `acceptedDecisions`, with `code` and the whole `scope` copied
-    exactly from the finding. Accepting relaxes only that finding. If the next run still shows that finding with
-    `accepted` false, the engine does not let it be accepted: say so and offer the options or a change of answers.
+    exactly from the finding. Accepting changes nothing else in the plan; say in plain words what it means for the
+    user (for example "biceps stay one set a week under the minimum"), never "the finding is relaxed". If the next
+    run still shows that finding with `accepted` false, the engine does not let it be accepted: say so and offer the
+    options or a change of answers.
+  - **trim the extra** (label `Trim a set`; only for `VOLUME_ABOVE_CEILING`): one set fewer on the exercise in the plan
+    that trains that muscle most directly, as `overrides.setsDelta` `{session, entryId, sets}` with its current `sets`
+    less one (route 1, section 6); run `plan-generate` with `--profile` and repeat, one set at a time, while the
+    finding stays. Say which exercise and session lose a set.
   - **change an answer** (label `Change my answers`): for example another plan type, more days or a longer cap.
 - Order the recommendation by the brief's priorities: safety first, then the user's hard limits (time cap, days,
-  equipment, injuries), then their preferences, then theoretical optimality. The time cap wins unless the user
-  chooses otherwise.
+  equipment, injuries), then their preferences, then theoretical optimality. So:
+  - The time cap wins unless the user chooses otherwise. An option whose `change` raises `sessionCapMin` is never
+    listed first and never recommended, even when the engine marks it `recommended`: lead with an option that keeps
+    the cap or with `Accept this`, and offer the longer cap as a choice, saying how long the sessions would then run
+    (its `minutes`) against the cap the user set. `CAP_TOO_SHORT` follows section 5.
+  - `VOLUME_ABOVE_CEILING`: accepting it means more weekly work for that muscle than the planner's upper limit. When
+    the profile is conservative (`conservative.value` true), that limit is lower for a reason (a health answer,
+    returning, age): `Trim a set` comes first and is recommended. Otherwise list `Trim a set` and `Accept this` by
+    the order above, and say which costs what.
 - Never accept a decision for the user; a timed-out answer leaves it open and the plan unsaved.
+- **Before the pick**, describe an option only by what its numbers show: never promise a kind of exercise or direct
+  work it does not name (an added exercise that trains a muscle only partly is not "a biceps exercise"), and never
+  promise a later question or step ("I'd then ask you to OK that"). An option's `decisions` are what that option
+  alone would leave open; only the re-run shows what is left.
+- **After the re-run**, open your next message with what each chosen option changed, before anything else, also when
+  the user chose several options at once or approved further decisions in advance. For each option:
+  - each exercise it added, removed or moved, by session (compare the sessions with the previous summary);
+  - the weekly sets of each muscle it was chosen for, before and after, and the minutes it moved;
+  - whether each added exercise is direct work for that muscle: run
+    `node engine/cli.mjs exercise-search --q <slug> --muscle <muscle id>` with the exercise's slug (`interview.md`
+    section 1, "Exercise names") and the muscle's id from `weekly`. It is direct work only when the added exercise's
+    `entryId` is among the hits (that muscle is one of its primary muscles); otherwise it trains the muscle partly,
+    at half a set per set. When no added exercise is direct work, say the muscle reaches its number through partial
+    credit only;
+  - anything you said about it before the pick that turned out otherwise (a question you said would follow, a
+    decision that is gone or new), in plain words.
 
 **Superset decisions** come from a pair the user asked for (a `forcePair` override or a route-2 `pair` edit).
 Say in plain words what the pair risks, then ask (header `Superset`) with these two options:
@@ -185,9 +224,37 @@ Plain language, short sections, numbers from the summary only:
 1. **Weekly structure.** The split (`split.planType`, `split.kinds`) and the sessions by title, with what each one
    trains. Full body: any session can follow any other, and a missed day just means doing the next one. Splits: do
    the sessions in order. When a muscle is trained only once a week (`FREQUENCY_ONCE`), say so and why.
-2. **The sessions.** Per session: each exercise with sets x reps, starting weight, effort (explain RIR once), rest,
-   warm-up sets if written, superset partners, and one short reason from `because` (section 10); mention its
-   `alternatives` briefly.
+2. **The sessions.** Per session, each exercise with:
+   - **Its job and why this one:** what it does in that session in plain words (the movement or muscle it serves, for
+     example "your main chest press" or "a hip hinge for the hamstrings"), then the `because` reason (section 10) as
+     why it won over the next option. One reason per exercise, never two that contradict each other.
+   - **Sets x reps** as the summary gives them, warm-up sets if written (`warmups`), and the starting weight
+     (section 12). `load` is the first working set's weight.
+   - **A top set with back-off sets** (an exercise with `backoff`): one heavier top set, then lighter back-off sets
+     of their own reps. `reps` and `load` are the top set's; `backoff` gives the back-off sets' `sets`, `reps` and
+     `load`. Show it as the note's DO line does, with both loads: "1 x 3-5 at 57.5 kg, then 2 x 5-6 at 52.5 kg"
+     (`reps` at `load`, then `backoff.sets` x `backoff.reps` at `backoff.load`). The summary's `sets` counts the top
+     set and the back-off sets together, as a preview's `changes` do (`plan-show`'s `sets` is the top set alone), so
+     never write `sets` x `reps` for such a lift, and never say all its sets use one weight. An exercise without
+     `backoff` uses its `reps` and `load` on every working set.
+   - **Effort in the note's own words.** An `effort` that starts at 0 ("0-2 RIR") is written in the note as "last set
+     to failure": the last set goes to failure and the earlier ones stop just short of it (up to its upper number of
+     reps in reserve). Any other effort ("1-2 RIR") is written "stop 1-2 reps before failure". An empty starting
+     weight adds "find a weight for about N reps with M left" to the same line: in the first session that comes first,
+     so every set stops with M left until the weight is found. A timed hold or a carry (`reps` in seconds or metres)
+     has no effort target in its note: show none (its note may still say to keep every set short of the limit).
+     Explain RIR and "to failure" the first time (`interview.md` section 13).
+   - **Rest** as the note writes it: seconds under a minute, otherwise minutes and seconds (95 is "1 min 35 s").
+   - **Supersets** (`superset`, the same number on both members): the first member's rest is 0 and its note says
+     "Rest 0 s, go straight to the superset partner" (or just "Rest 0 s" in a shortened note); the second member's
+     rest comes after the pair. When the two have different set counts, the member with more sets does its extra sets
+     on its own after the last pair, with its own rest between them. The member with fewer sets is listed first, so a
+     lighter exercise can open a pair and the session: say so where that happens.
+   - **Other options.** `alternatives` are other exercises the planner weighed for that slot
+     (`docs/skills/engine.md` section 5): mention them only as swaps the user can ask for now. They are not the
+     note's SWAP line and can be harder on a joint: never call them the swaps in the notes or in Hevy, and never offer
+     them for pain. The summary does not name the SWAP lines' exercises; which notes name none is in section 11
+     (`SWAP_NONE`), and the preview can show every line.
 3. **Weekly sets per muscle.** A compact table from `weekly`: muscle (by its label from
    `node engine/cli.mjs taxonomy-terms --kind muscles`, never the id), sets, and its band (`floor` to `ceiling`, with
    `target`); name focus and maintenance muscles. A `class` `minor` muscle has no band of its own (the bigger lifts
@@ -195,7 +262,10 @@ Plain language, short sections, numbers from the summary only:
    are counted fractionally (a direct set counts 1, a set that trains the muscle indirectly counts 0.5) and that
    Hevy's own "Sets per Muscle Group" statistic counts differently (it includes warm-up sets and uses coarser muscle
    groups), so its numbers will not match.
-4. **Session time.** Each session's `estMin` against the cap (`budget.capMin`; the plan aims a little under it).
+4. **Session time and warm-up.** Each session's `estMin` against the cap (`budget.capMin`; the plan aims a little
+   under it). Without written warm-up sets, the routine note says: 5 minutes easy, then 2 light ramp sets "before the
+   first upper-body and first lower-body lift": the ramp sets go before the session's first upper-body lift and again
+   before its first lower-body lift, wherever that comes in the session.
 5. **Trade-offs.** Every `tradeoff` and `info` finding in plain words (section 11), one sentence for all findings of
    one code, and each accepted decision with what it means.
 6. **Starting weights.** Every load with its basis and confidence (section 12), before anything is saved.
@@ -205,13 +275,40 @@ Plain language, short sections, numbers from the summary only:
 8. **Lean goal.** Say plainly that fat loss is driven by nutrition, which this planner does not plan; the plan keeps
    loads heavy so muscle is kept.
 9. **Conservative plan.** When the profile is conservative, name the reasons in plain words and what they change.
+   With `health_flag`, `pregnancy`, `recent_surgery`, `minor` or `older_beginner` among `conservative.reasons`, the
+   engine keeps every lift moderate whatever the goals: no top sets, rep ranges from 8 up, and at least 2 reps in
+   reserve on every set. When the goals include strength, say so and why: that reason calls for moderate loads, so
+   the plan has no heavy low-rep sets for as long as the reason stands (never "to start"; `docs/skills/safety.md`
+   sections 3 and 7).
+10. **Bodyweight lifts that need a base of strength.** When the plan gives a beginner, or anyone whose history does not
+    show it, an exercise done for reps against their own body weight that many people cannot do yet (a pull-up,
+    chin-up, negative pull-up, dip or Nordic curl, for example):
+    1. First run `node engine/cli.mjs shortlist --plan <id> --slot <key> --reason other` and note its options whose
+       `reasons` include `easier`.
+    2. Ask once in plain chat whether they can already do the bottom of its rep range (the summary's `reps`) in a
+       row, and say in the same message what you would offer if not: those easier options by name, or, with none,
+       that the planner has no easier version of it that fits this plan.
+    3. If they cannot: offer an easier option (route 2 `swap`, or route 1, section 6); with none, offer another option
+       from that list, or keeping it.
+    4. If they keep it, or do not answer, the plan keeps it: they do the reps they can with good control and log them.
+       `recalculate-plan` reads what they logged; two sessions in a row below the range at the lightest load bring a
+       proposal of a lower rep range or, when one fits, an easier exercise.
+
+    State a fallback only from what the engine gave: the shortlist's `easier` options and the summary. Never say that
+    the exercise's note says what to do when the reps fall short, and never offer an easier version later that the
+    shortlist did not name. The summary does not hold the notes' text; only the notes check (`saving.md` section 3) or,
+    in local-only mode, `hevy-entry.md` shows it. Use the summary's rep range whenever you name a number.
+
+Never call any of this "exact" or "as saved": the summary does not show the notes' text.
 
 Close with AskUserQuestion (header `Plan`): `Looks good` (Recommended: on to the preview), `Swap an exercise`,
 `Change something else`.
 
 ## 10. Why an exercise was chosen (`because`)
 
-`because` names the first reason the exercise beat its runner-up. Say it in plain words:
+`because` names the first reason the exercise beat its runner-up. Say it in plain words, after the exercise's job in
+the session (section 9 item 2), so the reason reads as a coach's choice ("your main chest press; picked over the
+barbell bench because it is quicker to set up"):
 
 | Code | Plain reason |
 | --- | --- |
@@ -232,10 +329,16 @@ Close with AskUserQuestion (header `Plan`): `Looks good` (Recommended: on to the
 | `loadStep` | can be progressed in small steps |
 | `adjustments` | most ways to adjust it |
 | `pinned` | you asked for it |
-| `only` | the only suitable option for this slot |
+| `only` | the only exercise left for this slot once your Hevy exercise list, your equipment, your limits and the plan's other exercises were taken into account |
 | `id` | a close call between equally good options |
 
 An unknown code: explain from the exercise's strengths without inventing a reason.
+
+`only` does not say which of those narrowed the choice: never name one as the cause ("your setup", "your equipment"),
+and never suggest the user's gym is missing something they said it has. When `catalog-sync` listed `unavailable`
+exercises, you may add the fact behind it: their Hevy exercise list matched N of the planner's exercises (N being its
+`available`), and only those can be planned or named as swaps. Without a connection (local-only mode, no catalog
+synced), leave the Hevy exercise list out of this and of `SWAP_NONE` (section 11).
 
 Explain every reason only from `because`, `params` and the finding codes. Never name an expert, a study or a source,
 never quote a tier, score or rating, and never add a citation, unless the engine's output gives it.
@@ -243,7 +346,8 @@ never quote a tier, score or rating, and never add a citation, unless the engine
 ## 11. Finding codes in plain words
 
 **Decisions** (block until decided): `VOLUME_BELOW_FLOOR` (a muscle gets fewer weekly sets than the low end of its
-range; `cause` says why: time, balance, ceiling, session cap, sets or no suitable exercise); `VOLUME_ABOVE_CEILING`;
+range; `cause` says why: time, balance, ceiling, session cap, sets or no suitable exercise); `VOLUME_ABOVE_CEILING`
+(a muscle gets more weekly sets than the top of its range; section 4);
 `COUNT_TOO_SMALL` (too few exercises per session to cover what the plan needs); `COUNT_REDUCED`; `CAP_TOO_SHORT`;
 `COVERAGE_GAP` (in a full-body plan two sessions in a row leave a major muscle untrained); `NEGLECTED_MISSING` (too
 little direct work for a commonly neglected area); `BALANCE_OUT_OF_TOLERANCE` (pushing and pulling, or knee and hip
@@ -259,9 +363,18 @@ of exercise).
 muscle is trained indirectly), `BALANCE_WAIVED` (balance relaxed around an injury), `PATTERN_WAIVED`,
 `CARDIO_LIMITED` (leg volume kept low because of their cardio), `FREQUENCY_ONCE`, `FREQUENCY_SCHEDULE_ONCE`,
 `INJURY_MODIFIED` (an exercise adjusted for an injury), `DISLIKED_USED`, `LOVED_NOT_USED`, `DAYS_CAPPED`,
-`AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`, `SWAP_NONE` (no alternative fits their setup and limits, so the SWAP line
-names none; recalculation can offer one later), `ORDER_STRENGTH_LATE` and `ORDER_FOCUS_LATE` (a main lift or the
-first focus exercise comes after other work in that session).
+`AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`, `SWAP_NONE` (below), `ORDER_STRENGTH_LATE` and `ORDER_FOCUS_LATE` (a main
+lift or the first focus exercise comes after other work in that session; name the exercise and what comes before it).
+
+**`SWAP_NONE`** (scope `session` and `slot`): that exercise's note names no swap. A SWAP line names only exercises that
+pass every check: in the user's Hevy exercise list, possible with their equipment and within their limits, not already
+in that session, and no harder on any joint than the exercise itself, because a swap reached for in pain must never be
+harsher. Say it once for all of them: how many notes name none, which exercises, and what the line means. The engine
+does not say which check ruled out each option, so never name one as the cause ("your setup", "your equipment"), and
+never say the user's gym lacks something; the fact about their Hevy exercise list in section 10 may be added. Explain
+the note's own wording for it the same way: no option passed those checks, which says nothing about their gym. Then
+say what to do if one of those exercises hurts: the pain rule's third sentence (`docs/skills/safety.md` section 5). A
+later recalculation can name one.
 
 **Blocks** (`severity` `block`) are never accepted: `MUSCLE_ZERO` means an edit left a major muscle with no work (undo
 or change the edit); for any other block, say in plain words which session or exercise its `scope` names and change
@@ -269,16 +382,40 @@ the input it points to, without inventing a cause.
 
 ## 12. Starting weights: value, basis, confidence
 
-Show every entry of `loads` before the preview, grouped by session:
+Show every entry of `loads` before the preview. Give each load its value, basis and confidence together, for example
+"face pull 15 kg: from a related pulling exercise, low confidence". Group loads that share both basis and confidence
+into one line; never let a heading such as "from your own sessions" stand for loads whose basis it does not name.
 
 - **Value** in the user's unit as the engine prints it. Dumbbell loads are per dumbbell. An empty value means "find
   your working weight": explain the `instruction` (`find_working_weight`: start light, add weight set by set until
   the reps land near its `reps` at its `rir`, and log what you used). A value with `instruction` `calibrate` is a
   first guess: more reps than `upIfRepsAbove` means go up a step, fewer than `downIfRepsBelow` go down. The first
-  week is calibration in any case.
+  week is calibration in any case. The value is the first working set's, so for a lift with `backoff` it is the top
+  set's: give its back-off load (`backoff.load` on that exercise's line in `sessions`) with it, with the same basis
+  and confidence, because the engine sets the back-off load from the top set's (section 9 item 2).
 - **Basis** in plain words: `own_history` their recent sessions of this exercise, `variant` the same movement with
   other equipment, `related` a related lift, `reported` a known lift they told you, `no_history` nothing to go on
-  (`needs_input`: section 2). Say when a long break lowered it.
+  (`needs_input`: section 2). Say when a long break lowered it. The basis says what the value was worked out from,
+  not that it equals what they did: never say "as in your history". A start can sit below their logged numbers on
+  purpose (a conservative start, a timed hold kept to the plan's length): call it a deliberately easy start.
 - **Confidence** as the engine gives it, with one line on what it means (low: expect to adjust in the first session).
-- **Flags** in plain words, never as codes: for example a load rounded to what their equipment allows, a machine from
-  their previous gym ("about 40 kg on your previous machine"), or a unit that differs from their account.
+- **Flags** in plain words, never as codes, with the direction: `large_rounding_loss` rounded down noticeably to a
+  weight their equipment allows, so the first sets may feel light; `rounded_up_to_minimum` their lightest weight is a
+  little above the planned start but within the estimate, so it starts there; `below_equipment_minimum` even their
+  lightest weight is above the estimate, so it starts with "find your working weight"; a machine from their previous
+  gym ("about 40 kg on your previous machine"); a unit that differs from their account. Any other flag: say what its
+  name says, without guessing more.
+- **At the heaviest weight they have** (flag `above_equipment_maximum`): the engine's estimate is above the heaviest
+  weight their equipment gives that lift, so it starts there and the sets may feel light. It cannot go up: in the
+  first week, more reps than `upIfRepsAbove` mean keep the weight and add reps; it then progresses by reps, and at
+  the top of its range it stays at that weight while `recalculate-plan` looks for a next step. Name a harder
+  variation as that step only when `node engine/cli.mjs shortlist --plan <id> --slot <key> --reason other` lists an
+  option whose `reasons` include `harder`; otherwise say the lift stays at that weight, at the top of its range, until
+  heavier weights are available. Never describe adding a step above what they own. When its basis is `own_history`
+  or `variant`, their own logs went past the heaviest weight they told you about: ask once in plain chat whether
+  they have heavier ones; if they do, add them to that equipment's entry in `equipment.grids` (`interview.md`
+  section 7, "Load grids") and run `plan-generate` again with `--profile`.
+- **A known lift left unused.** When an exercise the user gave a known lift for (`knownLifts`) is not in the plan but is
+  in a slot's `alternatives`, and that slot's load has nothing to go on (`no_history`), say so and recommend swapping
+  it in (section 6), because their lift then sets its starting weight. Otherwise, when no load's basis is `reported`,
+  say plainly that the plan does not use the lift they gave.

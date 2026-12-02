@@ -471,7 +471,7 @@ export function makeSlot(spec) {
     supersetSource: spec.supersetSource ?? 'plan',
     cautionIds: spec.cautionIds ?? [],
     extraRir: spec.extraRir ?? 0,
-    alternatives: [],
+    alternatives: spec.alternatives ?? [],
     because: 'tier',
     clearedRegions: [],
   };
@@ -717,8 +717,8 @@ export const UNUSED_GENERATOR = new Proxy({}, {
 
 /**
  * The plan-level restructure kinds whose options the generator lays out when the proposal is offered ([PRO 2.13] rows
- * 2 and 3): a plan whose 28-day window holds few plan workouts makes RESTRUCTURE_FEWER_DAYS due in any run that builds
- * a candidate, whatever else the test is about.
+ * 2 and 3): a plan whose 28-day window holds few plan workouts, missed outside one break, makes RESTRUCTURE_FEWER_DAYS
+ * due in any run that builds a candidate, whatever else the test is about.
  */
 export const WINDOW_RESTRUCTURES = Object.freeze(['RESTRUCTURE_FEWER_DAYS', 'RESTRUCTURE_SHORTER']);
 
@@ -760,9 +760,9 @@ export function recordingGenerator(spec = {}) {
 }
 
 /**
- * A generator double for runs whose plan-level signals make a restructure proposal due (RESTRUCTURE_FEWER_DAYS on a
- * plan with no workouts in its window, [PRO 2.13]): the generator lays out a proposal's options when it is offered, so
- * this one answers every restructure with the current layout as its one option.
+ * A generator double for runs whose plan-level signals may make a restructure proposal due ([PRO 2.13]): the generator
+ * lays out a proposal's options when it is offered, so this one answers every restructure with the current layout as
+ * its one option.
  */
 export function offeringGenerator() {
   return recordingGenerator({ restructure: currentLayout });

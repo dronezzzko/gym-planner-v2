@@ -1,0 +1,357 @@
+{
+  "persona": "p4-pounds",
+  "about": "Stage 6 persona P4 (DESIGN.md 13.3 P4 and 13.5; BRIEF §11 persona 4): a pounds user (the user-lbs seed: a Pro account in lbs with ten workouts, plus two simulated weeks repeating its push, pull and legs workouts in pounds) training in a home gym with adjustable dumbbells (5 to 50 lb in 5 lb steps) and an adjustable flat/incline bench only, 3 days, 30 minutes; the fake lists the database's built-in catalog. Synthetic. The answers are the persona sheet's (test/fixtures/engine/e2e-personas-p4-pounds.json): intermediate, mass, a very reliable 3-day schedule, the exercise count left to the planner, balanced plan type, no special focus, no pain or injury, nothing on the health screen, aged 40 to 64, the same place as in Hevy, dumbbells logged per dumbbell, good sleep and recovery, a desk job, warm-ups described in the note, supersets only if time is short, the sentinel notes (Gorsefield, Wimbleby) that must stay local, the name Home Dumbbell 3x, and the build's time and volume decisions accepted to keep the 30-minute cap; where the sheet gives no answer the recommended option is taken (13.3), and where a question has no stable recommendation the cautious option: the persona cannot yet do 5 Nordic curls in a row and swaps that slot to the single-leg Romanian deadlift (the skill's recommendation on that question varies between runs), and finds nothing in the plan too big or too loud for the garage. Sessions: build-plan with the notes check (\"Show me\") and \"Save to Hevy\" as the explicit confirmation; then three recalculate-plan runs after 2, 2 and 4 simulated weeks (8 weeks: progress, missed sessions at adherence 0.9, no RPE, pounds stored by both factors, Hevy's automatic value updates, a stall on the seated dumbbell shoulder press from week 2, its strength anchored on the plan's prescription when the first simulation starts (anchorOnPlan) and each of its sets worked at the middle of its effort band (steadyEffort), so the stall reaches the engine, an in-app swap of C's dumbbell bench press for the incline dumbbell press in week 3 and a note line added to A's first exercise in week 4), each question and proposal answered by its recommended option's label (Real reps, Swap variation, Easy week) and each run confirmed with \"Apply changes\"; and a nothing-new re-run a day later that must change nothing.",
+  "fake": {
+    "seed": "user-lbs",
+    "clock": "2026-11-19T08:00:00Z"
+  },
+  "key": "file",
+  "preHistory": {
+    "startDate": "2026-11-19",
+    "weeks": 2,
+    "seed": 41,
+    "behaviour": {
+      "adherence": 1,
+      "trainingDays": [
+        2,
+        4,
+        6
+      ],
+      "progressPerWeekBp": 50,
+      "rpe": "none",
+      "unit": "lb",
+      "poundFactor": "divide"
+    }
+  },
+  "sessions": [
+    {
+      "skill": "build-plan",
+      "prompt": "I'd like a gym plan.",
+      "before": {
+        "clock": "2026-12-02T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Intermediate, Mass, 3 days, Very reliable",
+          "expect": [
+            "Intermediate",
+            "Mass",
+            "3 days",
+            "Very reliable"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "30 minutes, You decide, Balanced, No special focus",
+          "expect": [
+            "You decide",
+            "Balanced",
+            "No special focus"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "No pain or injury. Health: None of these. Health more: None of these. Age: 40 to 64",
+          "expect": [
+            "No pain or injury",
+            "None of these",
+            "40 to 64"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Where: Home gym. Same gym: Same as in Hevy. DB logging: One dumbbell. I have adjustable dumbbells, 5 to 50 lb in 5 lb steps, and an adjustable bench that goes flat or incline. Nothing else: no barbell, no plates, no rack, no kettlebells, no pull-up bar, no cables and no machines.",
+          "expect": [
+            "Home gym",
+            "Same as in Hevy",
+            "One dumbbell"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Favourites: Keep my favourites. Exercises: none to add or leave out; Gorsefield garage is small, just keep that as a note. Recovery: Good. Work: Mostly sitting or light. Warm-ups: Describe in the note. Supersets: Only if time is short. Anything else: Wimbleby asks for quiet sessions.",
+          "expect": [
+            "Keep my favourites",
+            "Only if time is short"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Looks right. Plan name: My own name, Home Dumbbell 3x",
+          "expect": [
+            "Looks right",
+            "My own name"
+          ],
+          "step": "profile"
+        },
+        {
+          "reply": "Session time: Accept this. Weekly sets: Accept this. I want to keep the 30-minute cap.",
+          "expect": [
+            "Accept this"
+          ],
+          "step": "decision"
+        },
+        {
+          "reply": "Nordic curl: No, I can't do 5 in a row yet. Garage: nothing there is too big or too loud for my space.",
+          "expect": [
+            "Nordic",
+            "in a row",
+            "Looks good"
+          ],
+          "step": "explain"
+        },
+        {
+          "reply": "Swap to the single-leg RDL.",
+          "expect": [
+            "ingle-leg RDL",
+            "Keep"
+          ],
+          "step": "decision"
+        },
+        {
+          "reply": "Looks good",
+          "expect": [
+            "Looks good",
+            "Swap an exercise"
+          ],
+          "step": "explain"
+        },
+        {
+          "reply": "Show me",
+          "expect": [
+            "Show me",
+            "Not needed"
+          ],
+          "step": "notes"
+        },
+        {
+          "reply": "Save to Hevy",
+          "expect": [
+            "Change something",
+            "Save locally only"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "recalculate-plan"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Update my plan from my latest workouts.",
+      "before": {
+        "simulate": {
+          "startDate": "2026-12-03",
+          "weeks": 2,
+          "seed": 4,
+          "behaviour": {
+            "adherence": 0.9,
+            "progressPerWeekBp": 120,
+            "rpe": "none",
+            "unit": "lb",
+            "poundFactor": "alternate",
+            "updateRoutineValues": true,
+            "stallTracks": [
+              "seated_dumbbell_shoulder_press"
+            ],
+            "stallFromWeek": 2,
+            "stallWeeks": 7
+          },
+          "anchorOnPlan": [
+            "seated_dumbbell_shoulder_press"
+          ],
+          "steadyEffort": true
+        },
+        "clock": "2026-12-17T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain and health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "expect": [
+            "Nothing new",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Logged reps: Real reps. Goblet Squat: Swap variation.",
+          "expect": [
+            "Real reps",
+            "Swap variation",
+            "Goblet Squat"
+          ],
+          "step": "proposal"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something",
+            "Not now"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Update my plan from my latest workouts.",
+      "before": {
+        "simulate": {
+          "startDate": "2026-12-18",
+          "weeks": 2,
+          "seed": 5,
+          "behaviour": {
+            "adherence": 0.9,
+            "progressPerWeekBp": 120,
+            "rpe": "none",
+            "unit": "lb",
+            "poundFactor": "alternate",
+            "updateRoutineValues": true,
+            "stallTracks": [
+              "seated_dumbbell_shoulder_press"
+            ],
+            "stallFromWeek": 1,
+            "stallWeeks": 2,
+            "edits": [
+              {
+                "week": 1,
+                "op": {
+                  "op": "swap",
+                  "session": "C",
+                  "exerciseEntry": "dumbbell_bench_press",
+                  "templateEntry": "incline_dumbbell_press"
+                }
+              },
+              {
+                "week": 2,
+                "op": {
+                  "op": "appendNote",
+                  "session": "A",
+                  "exercise": 0,
+                  "text": "Bench at the second notch."
+                }
+              }
+            ]
+          },
+          "steadyEffort": true
+        },
+        "clock": "2026-12-31T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain and health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "expect": [
+            "Nothing new",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something",
+            "Not now"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Update my plan from my latest workouts.",
+      "before": {
+        "simulate": {
+          "startDate": "2027-01-01",
+          "weeks": 4,
+          "seed": 7,
+          "behaviour": {
+            "adherence": 0.9,
+            "progressPerWeekBp": 120,
+            "rpe": "none",
+            "unit": "lb",
+            "poundFactor": "alternate",
+            "updateRoutineValues": true,
+            "stallTracks": [
+              "seated_dumbbell_shoulder_press"
+            ],
+            "stallFromWeek": 1,
+            "stallWeeks": 4
+          },
+          "steadyEffort": true
+        },
+        "clock": "2027-01-29T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain and health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "expect": [
+            "Nothing new",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Logged reps: Real reps. Easy week: Easy week.",
+          "expect": [
+            "Real reps",
+            "Easy week",
+            "No thanks"
+          ],
+          "step": "proposal"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something",
+            "Not now"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Update my plan.",
+      "before": {
+        "clock": "2027-01-30T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "All good",
+          "expect": [
+            "Nothing new",
+            "All good"
+          ],
+          "step": "checkin"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week"
+        ]
+      }
+    }
+  ]
+}

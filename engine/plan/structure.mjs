@@ -536,6 +536,15 @@ export function noteUsage(usage, family, entryId, sessionIndex) {
  * `sets.perfVolumeStart`, everything else at `sets.min`). A database entry's per-goal defaults may narrow a range or
  * tighten an effort target, never leave the rules limits; on a `double` track whose category range overlaps the
  * entry's default in fewer than two rep counts, the entry's default is the base range (`doubleBase`).
+ *
+ * A medical conservative reason (DESIGN.md 8.12 `medicalPrescription`: health flag, pregnancy, recent surgery, minor,
+ * older beginner; Stage 6 P6-01) keeps every slot moderate until a professional clears the lifter: no top set and no
+ * strength-range linear reps (the method is chosen as for a profile without the strength goal and without a heavy
+ * focus exposure, so a trained lifter's main lift is `double` and a beginner's `linear` at `rx.linear.repsOther`), no
+ * `strengthMain` category (a strength or heavy-focus lock keeps its place and its fixed sets, prescribed as a
+ * compound), the compound row of `rx.doubleCompound.beginner` whatever the level, every rep range starting at that
+ * row's low end or higher (`medicalRange`), the failure-low-risk isolation row never, and every effort target at
+ * `effort.healthMinRir` or more.
  * @param {object} G
  * @param {object} entry
  * @param {{lock: object | null}} spec
@@ -543,17 +552,21 @@ export function noteUsage(usage, family, entryId, sessionIndex) {
  */
 export function prescribeSlot(G, entry, spec) {
   const R = G.R;
+  const medical = G.medical === true;
   const lock = spec.lock ?? null;
   const lockKind = lock?.kind ?? null;
-  const perf = lockKind === 'perfHeavy' ? 'heavy' : lockKind === 'perfVolume' ? 'volume' : null;
+  const lockPerf = lockKind === 'perfHeavy' ? 'heavy' : lockKind === 'perfVolume' ? 'volume' : null;
+  const perf = medical && lockPerf === 'heavy' ? null : lockPerf;
   const strengthLock = lockKind === 'strengthMain';
+  const heavyLock = !medical && (strengthLock || lockKind === 'perfHeavy');
+  const methodGoals = medical ? G.goals.filter((g) => g !== 'strength') : G.goals;
   const type = entry.hevy?.type;
-  const scheme = methodFor({ level: G.level, goals: G.goals, entry, perf, strengthMain: strengthLock || lockKind === 'perfHeavy', templateType: type }, R);
+  const scheme = methodFor({ level: G.level, goals: methodGoals, entry, perf, strengthMain: heavyLock, templateType: type }, R);
   const kind = G.ix.patterns.get(entry.movementPattern)?.kind ?? 'compound';
   const repClass = repClassOf(entry, G.ix) ?? 'compound';
   const linear = R.get('rx.linear');
-  const linearReps = G.strengthGoal || strengthLock || lockKind === 'perfHeavy' ? linear.repsStrength : linear.repsOther;
-  const strengthMain = strengthLock || lockKind === 'perfHeavy' || scheme === 'top_backoff' || (scheme === 'linear' && linearReps === linear.repsStrength);
+  const linearReps = !medical && (G.strengthGoal || heavyLock) ? linear.repsStrength : linear.repsOther;
+  const strengthMain = heavyLock || scheme === 'top_backoff' || (scheme === 'linear' && linearReps === linear.repsStrength);
   let category;
   if (strengthMain) category = 'strengthMain';
   else if (kind === 'trunk') category = 'trunk';
@@ -567,7 +580,7 @@ export function prescribeSlot(G, entry, spec) {
   const small = R.get('rx.doubleSmall');
   const trunk = R.get('rx.trunk');
   const tb = R.get('rx.topBackoff');
-  const isoRir = () => (beginner ? iso.rirBeginner : entry.failure?.lowRisk === true && !G.healthLimited ? iso.rirFailureLowRisk : iso.rirOther);
+  const isoRir = () => (beginner ? iso.rirBeginner : entry.failure?.lowRisk === true && !G.healthLimited && !medical ? iso.rirFailureLowRisk : iso.rirOther);
   let repRange = null;
   let durationSec = null;
   let distanceM = null;
@@ -606,7 +619,7 @@ export function prescribeSlot(G, entry, spec) {
     else if (category === 'trunk') repRange = [...trunk.reps];
     else if (category === 'isolation') repRange = [...iso.reps];
     else if (category === 'small') repRange = [...small.reps];
-    else repRange = beginner ? [...comp.beginner] : [...comp.other];
+    else repRange = beginner || medical ? [...comp.beginner] : [...comp.other];
   }
 
   const defaults = entry.coaching?.defaults?.[category === 'strengthMain' ? 'strength' : 'hypertrophy'];
@@ -619,6 +632,10 @@ export function prescribeSlot(G, entry, spec) {
   const cap = R.get('loadReps.maxReps');
   const limit = repClass === 'smallIsolation' ? R.get('loadReps.smallIsolationMaxReps') : cap;
   if (repRange !== null) repRange = [Math.min(repRange[0], limit), Math.min(repRange[1], limit)];
+  if (medical && repRange !== null) {
+    const entryCap = Number.isInteger(entry.repsCap) && entry.repsCap >= 1 ? Math.min(entry.repsCap, limit) : limit;
+    repRange = medicalRange(repRange, comp.beginner[0], entryCap, scheme === 'linear');
+  }
 
   const mod = G.pool.mods.get(entry.id) ?? { extraRir: 0 };
   const heavy = category === 'strengthMain' || scheme === 'linear' || scheme === 'top_backoff' || entry.role === 'main';
@@ -637,8 +654,8 @@ export function prescribeSlot(G, entry, spec) {
  * versions.md 2.23), so its baseline exercise has none and no note shows one, yet every track holds an effort
  * (plan.schema.json `rx.effort`) and the validator's C2 reads a carry's reserve at a reported region from the
  * compound row of the lifter's level (DESIGN.md section 9): that row with 2.7's conservative, injury and health
- * adjustments, capped at `effort.rirCap`.
- * @param {{R: object, beginner: boolean, conservative: boolean, healthLimited: boolean}} c
+ * adjustments, capped at `effort.rirCap` (the `effort.healthMinRir` floor under a health limit or a medical reason).
+ * @param {{R: object, beginner: boolean, conservative: boolean, healthLimited: boolean, medical?: boolean}} c
  * @param {object} entry
  * @param {number} extraRir the slot's injury reserve (`injuryModification`)
  * @returns {[number, number]}
@@ -657,7 +674,7 @@ function adjustRir(G, rir, extraRir, heavy) {
   }
   lo += extraRir;
   hi += extraRir;
-  if (G.healthLimited) {
+  if (G.healthLimited || G.medical === true) {
     lo = Math.max(lo, R.get('effort.healthMinRir'));
     hi = Math.max(hi, R.get('effort.healthMinRir'));
   }
@@ -666,6 +683,29 @@ function adjustRir(G, rir, extraRir, heavy) {
   lo = Math.min(lo, capRir);
   hi = Math.min(Math.max(hi, lo), capRir);
   return [lo, hi];
+}
+
+/**
+ * The rep range of a slot for a medical profile (DESIGN.md 8.12 `medicalPrescription`, Stage 6 P6-01): a range that
+ * starts at the floor (the low end of `rx.doubleCompound.beginner`) or higher is kept; a lower one moves up to start at
+ * the floor, keeping its width as far as the entry's cap allows and holding at least two rep counts, or the two highest
+ * counts the cap allows when it holds none at the floor; a linear range stays fixed reps, at the floor or at the cap
+ * below it.
+ * @param {[number, number]} range the slot's range after the rules limits
+ * @param {number} floor
+ * @param {number} cap the lower of the entry's `repsCap` and its rep class's limit
+ * @param {boolean} fixedReps a linear track's `[R, R]`
+ * @returns {[number, number]}
+ */
+export function medicalRange(range, floor, cap, fixedReps) {
+  if (range[0] >= floor) return range;
+  if (fixedReps) {
+    const reps = Math.max(1, Math.min(floor, cap));
+    return [reps, reps];
+  }
+  const lo = Math.max(1, Math.min(floor, cap - 1));
+  const hi = Math.min(cap, Math.max(range[1] + (lo - range[0]), lo + 1));
+  return [lo, Math.max(lo, hi)];
 }
 
 function narrowed(range, limits) {

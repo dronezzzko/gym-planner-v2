@@ -55,8 +55,8 @@ normally. Local-only mode with a working connection keeps the pre-fill (SKILL.md
 | --- | --- |
 | `asOf` | today's date for `confirmedAt`, `acceptedDecisions[].at` and an interview body weight |
 | `experience.apparent`, `experience.returning`, `workouts.daysSinceLast`, `experience.trainingWeeks` | the recommended experience option (a1) |
-| `schedule.sessionsPerWeek` | the recommended days (a3) |
-| `schedule.consistency` | context for reliability (a4), said in words ("you kept to your usual most weeks") |
+| `schedule.sessionsPerWeek` | the recommended days (a3), except after a break (below) |
+| `schedule.consistency` | context for reliability (a4), said in words ("you kept to your usual most weeks"), except after a break (below) |
 | `schedule.typicalMinutes` | the recommended session length (b1) |
 | `equipment.locationGuess`, `equipment.items` | the recommended location (d1) and the items to confirm |
 | `units.account`, `units.perEntry` | `units` (said in the summary: "your curls are logged in kg") |
@@ -64,6 +64,12 @@ normally. Local-only mode with a working connection keeps the pre-fill (SKILL.md
 | `favourites` | the "keep your favourites" question (e1) |
 | `bodyweight` | `bodyweight` with source `hevy` (said in the summary) |
 | `rpe` | the hand-over only |
+
+**After a break.** `schedule.sessionsPerWeek` and `schedule.consistency` describe the last 12 weeks up to `asOf`.
+When the summary's `experience.returning` is true, those weeks are mostly the break, so neither is a pre-fill: ask a3
+as with no history (no "your usual" option), say nothing about how regularly they trained, and describe the history
+only by what the summary states directly ("N workouts over about M training weeks, the last on <date>", from
+`workouts.total`, `experience.trainingWeeks` and `workouts.lastDate`).
 
 ## 3. Batch (a): experience, goals, days, reliability
 
@@ -98,9 +104,9 @@ the two (the engine applies it), because the first weeks recalibrate anyway.
 Maps to `goals` (1 to 3 of `mass`, `strength`, `lean`); "Not sure" gives `["mass"]`. Several goals blend (heavy
 compound lifts first, muscle-building work after).
 
-**a3. Days per week** (header `Days/week`). Recommended: `N days (your usual)` from `sessionsPerWeek`, else
-`3 days`; offer the neighbouring counts as the other options (for example `2 days`, `4 days`, `5 days`). "Other" takes
-any number from 1 to 7. Maps to `schedule.days`.
+**a3. Days per week** (header `Days/week`). Recommended: `N days (your usual)` from `sessionsPerWeek` (not after a
+break, section 2), else `3 days`; offer the neighbouring counts as the other options (for example `2 days`,
+`4 days`, `5 days`). "Other" takes any number from 1 to 7. Maps to `schedule.days`.
 
 **a4. Reliability** (header `Schedule`).
 
@@ -166,9 +172,9 @@ Follow up in plain chat:
 
 ## 5. Batch (c): pain, health screen, age
 
-First read `docs/skills/safety.md` (at the repository root, the file SKILL.md's table names) and give the
-one-sentence general-guidance statement if you have not yet. Then one AskUserQuestion call with four questions; none
-carries a recommended answer.
+First read `docs/skills/safety.md` (at the repository root, the file SKILL.md's table names). The opener of your
+first message (SKILL.md, "Flow") gave the one-sentence general-guidance statement; if it was left out, give it now.
+Then one AskUserQuestion call with four questions; none carries a recommended answer.
 
 **c1. Pain** (header `Pain`): "Do you have any pain or injury right now that affects training or daily life?"
 Labels `Yes I have some` (first) and `No pain or injury`. A yes leads to section 6. "Not sure" (typed in "Other"):
@@ -215,7 +221,16 @@ limb, pain that wakes them or keeps getting worse) get a professional's check be
 2. **Which movements make it worse.** Run `node engine/cli.mjs taxonomy-terms --kind tags` once; offer the tags whose
    `group` is that region, by their labels (multiSelect questions of up to 4 options, or a short plain-chat list), and
    confirm the mapping. The chosen tag ids are `aggravatingTags`; "not sure" leaves it empty, and the severity still
-   limits joint stress.
+   limits joint stress. A tag is a broad movement group and can cover exercises its label does not suggest, and the
+   labels list no exercises: never tell the user an exercise is safe from the screen, or "not flagged", because some
+   other tag was left out. When the user names an exercise that does not bother the area, note it, and say you will
+   check it once the first draft is built. Then, after the first `plan-generate`: for each such exercise that is their
+   focus lift, a favourite or a must-include and is missing from the plan, find its `FOCUS_UNAVAILABLE`,
+   `LOVED_NOT_USED` or `MUST_INCLUDE_UNAVAILABLE` finding. Reason `injury_pattern` means one of the recorded movements
+   covers it, `injury_stress` that it loads the area more than the severity allows. Say so plainly, list the recorded
+   movements, and offer to narrow the record (take off the movement they think is too broad and leave out the
+   exercises that do bother them by name, `preferences.mustExclude`) or to keep it as it is. Any other exercise they
+   named: say plainly that the planner cannot confirm it from here.
 3. **How bad** (header `Severity`; no recommended answer; in this order): `Severe` (it limits daily life or keeps
    getting worse), `Moderate` (avoids exercises that load it heavily), `Mild` (it bothers you but does not limit you).
    Maps to `severity` `severe`, `moderate`, `mild`; "not sure" gives `moderate` (`safety.md` section 4's default) and
@@ -350,15 +365,20 @@ yourself (standing rule 6): `plan-new` and `plan-generate` derive the kilograms.
 ## 10. Batch (g): anything else
 
 Always finish with one open question in plain chat: "Anything else you'd like the plan to do, or that I should know?"
+It is never skipped or merged away: when batches (e) and (f) share a message, or the known lifts come with them, end
+that message with this question as its last line; otherwise ask it on its own. Give the profile summary only after
+the user has answered it, or said there is nothing (or answered everything else in that message and left it out:
+then ask it once more on its own before the summary). A user who volunteered it earlier has answered it.
 Store the answer in `anythingElse` (at most 1,000 characters, local only). Turn each wish you can into a profile field
 or an override (`building.md`, "Wishes and swaps"); say honestly what the planner cannot do.
 
 ## 11. The profile summary and the plan name
 
-Summarise in short plain sections: training (experience, goals, days, reliability), sessions (length, exercise count,
-plan type, focus), health and pain (only what the user told you, and the clearance advice if any), equipment
-(location, items, steps, units, dumbbell logging), exercises (loved, disliked, must, never), extras (recovery, work,
-warm-ups, supersets, cardio), what came from Hevy, and every default used for a "not sure" or unanswered question.
+Only once batch (g) is answered (section 10). Summarise in short plain sections: training (experience, goals, days,
+reliability), sessions (length, exercise count, plan type, focus), health and pain (only what the user told you, and
+the clearance advice if any), equipment (location, items, steps, units, dumbbell logging), exercises (loved,
+disliked, must, never), extras (recovery, work, warm-ups, supersets, cardio), what came from Hevy, and every default
+used for a "not sure" or unanswered question.
 
 Propose a neutral plan name from the plan type and days ("Full Body 3x", "Upper Lower 4x", "Strength 4x"): never the
 user's name, body, health or injury words; at most 60 characters; none of `@`, `#`, `*`, a backtick or two
@@ -446,6 +466,10 @@ Use these the first time a word comes up, in the user's language:
 - **Rep range (8-12):** do at least 8 reps and at most 12 with good form.
 - **RIR (reps in reserve):** how many more reps you could have done; "1-2 RIR" means stop with one or two left in the
   tank.
+- **To failure:** the last set goes until you cannot do another rep with good form; the planner writes it only on
+  exercises where that is low-risk (machines, cables, small isolation lifts), never on the heavy compound lifts.
+- **Top set, back-off sets:** one heavier set first (the top set), then a few lighter sets of a few more reps (the
+  back-off sets); progress follows the top set.
 - **RPE:** the same idea on a 6 to 10 scale; RPE 10 means nothing left, RPE 8 means about two reps left.
 - **Compound, isolation:** a compound lift moves several joints (squat, row); an isolation exercise moves one
   (curl, leg extension).

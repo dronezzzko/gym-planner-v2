@@ -150,6 +150,37 @@ function builtInTemplates() {
 }
 
 /**
+ * The `extraTemplates` option: more built-in templates for the account to list, as the live list shows them (H-EX-1:
+ * the eight keys, `is_custom` false). Every Hevy account sees the whole built-in library (H-EX-5), which the fixtures
+ * keep to 41 templates (D-010), so a caller that needs more of it passes them here, for example a persona run that
+ * needs every template the database maps.
+ * @param {unknown} list
+ * @returns {object[]} deep copies with exactly the eight keys
+ */
+function extraBuiltIns(list) {
+  if (list === undefined) return [];
+  if (!Array.isArray(list)) throw new TypeError('extraTemplates must be an array of built-in templates');
+  return list.map((template, i) => {
+    const where = `extraTemplates[${i}]`;
+    if (template === null || typeof template !== 'object') throw new TypeError(`${where} must be a template object`);
+    for (const key of ['id', 'title', 'type']) {
+      if (typeof template[key] !== 'string' || template[key] === '') throw new TypeError(`${where}.${key} must be a non-empty string`);
+    }
+    if (template.is_custom !== false) throw new TypeError(`${where} must be a built-in template (is_custom false)`);
+    if (!MUSCLES.includes(template.primary_muscle_group)) throw new TypeError(`${where}.primary_muscle_group must be one of ${MUSCLES.join(', ')}`);
+    const secondary = template.secondary_muscle_groups;
+    if (!Array.isArray(secondary) || !secondary.every((m) => MUSCLES.includes(m))) {
+      throw new TypeError(`${where}.secondary_muscle_groups must be an array of muscle groups`);
+    }
+    if (!EQUIPMENT.includes(template.equipment)) throw new TypeError(`${where}.equipment must be one of ${EQUIPMENT.join(', ')}`);
+    const thumbnail = template.thumbnail_url ?? null;
+    if (thumbnail !== null && typeof thumbnail !== 'string') throw new TypeError(`${where}.thumbnail_url must be a string or null`);
+    return { id: template.id, title: template.title, type: template.type, primary_muscle_group: template.primary_muscle_group,
+      secondary_muscle_groups: [...secondary], equipment: template.equipment, is_custom: false, thumbnail_url: thumbnail };
+  });
+}
+
+/**
  * The account data of a seed, read from `test/fixtures/hevy/` (deep copies; nothing is cached between calls).
  * `user-not-pro` and `empty` carry the 41 built-in templates of the fixture catalog and nothing else.
  * @param {'user-kg' | 'user-lbs' | 'user-not-pro' | 'empty'} name
@@ -451,11 +482,14 @@ function copyLoggedValues(target, logged) {
 /**
  * The in-memory account behind the fake: Hevy's read and write semantics, seeds and the app-side operations.
  * @param {{seed?: 'user-kg' | 'user-lbs' | 'user-not-pro' | 'empty', key?: string, clock?: FakeClock,
- *   variants?: Variants}} [opts]
+ *   variants?: Variants, extraTemplates?: object[]}} [opts] `extraTemplates`: built-in templates listed besides the
+ *   seed's (`extraBuiltIns`); one whose id the seed already lists is left out, and each takes its place in the list's
+ *   title order
  */
 export function createFakeState(opts = {}) {
   const seedName = opts.seed ?? 'empty';
   const seed = loadSeed(seedName);
+  const extras = extraBuiltIns(opts.extraTemplates);
   const clock = opts.clock ?? createFakeClock();
   if (clock === null || typeof clock.now !== 'function' || typeof clock.advance !== 'function') {
     throw new TypeError('clock must be a FakeClock: {now(): string, advance(ms): void}');
@@ -475,6 +509,9 @@ export function createFakeState(opts = {}) {
   const templates = clone(seed.templates);
   const measurements = clone(seed.measurements);
   let templateNumber = 0;
+  for (const template of extras) {
+    if (!templates.some((other) => other.id === template.id)) insertTemplate(template);
+  }
 
   for (const folder of [...seed.folders].sort((a, b) => a.index - b.index)) {
     folders.push({ id: folder.id, title: folder.title, created_at: folder.created_at, updated_at: folder.updated_at,

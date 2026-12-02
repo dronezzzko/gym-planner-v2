@@ -29,15 +29,24 @@ function userNote(minLength) {
   return parts.join(' ');
 }
 
-/** A built and saved "Full Body 3x" (v1), then the user's edit to one note of routine A in the app. */
-async function savedPlanWithUserNote(h, edit) {
+/** A built and saved "Full Body 3x" (v1). */
+async function savedPlan(h) {
   const b = await stageBuild(h, makeProfile('beginnerFullBodyKg'), { catalog: CATALOG });
   expectOk(await h.cli(applyArgs(b.planId, b.runId, b.token, '--confirm')));
   const v1 = h.state.readJson(`plans/${b.planId}/plan.json`);
-  const routineId = v1.hevy.bindings.A.routineId;
+  return { v1, routineId: v1.hevy.bindings.A.routineId };
+}
+
+/** The user's edit to one note of routine A in the app; returns routine A as Hevy then holds it. */
+function editInApp(h, routineId, edit) {
   h.fake.control.appEdit(routineId, [edit]);
-  const routine = h.fake.control.snapshot().routines.find((r) => r.id === routineId);
-  return { v1, routineId, routine };
+  return h.fake.control.snapshot().routines.find((r) => r.id === routineId);
+}
+
+/** A built and saved "Full Body 3x" (v1), then the user's edit to one note of routine A in the app. */
+async function savedPlanWithUserNote(h, edit) {
+  const { v1, routineId } = await savedPlan(h);
+  return { v1, routineId, routine: editInApp(h, routineId, edit) };
 }
 
 async function rebuild(h, patch) {
@@ -85,17 +94,23 @@ describe('build-plan rebuild over a note at Hevy\'s limit', () => {
   test('a capped note whose DO line changes holds its routine back with NOTE_AT_CAP; the other routines are written', async () => {
     const h = await openBuild({ label: 'e2e-build-rebuild-cap-held' });
     try {
-      const { v1, routineId, routine } = await savedPlanWithUserNote(h, { op: 'appendNote', exercise: 2, text: userNote(HARD_CAP) });
-      const p = await rebuild(h, { sessionCapMin: 65 });
-      const slot = p.staged.prescription.sessions[0].slots[2];
-      const oldSlot = v1.prescription.sessions[0].slots[2];
-      assert.equal(slot.entryId, oldSlot.entryId, 'the same exercise in A2');
-      assert.notEqual(slot.restSeconds, oldSlot.restSeconds, 'its DO line changes with its rest');
+      const { v1, routineId } = await savedPlan(h);
+      // The rebuild under a 65-minute cap, previewed before the edit, gives the exercise to edit: one routine A holds in
+      // both versions (by entry, wherever the new layout puts it) whose rest, and so whose DO line, changes.
+      const plain = await rebuild(h, { sessionCapMin: 65 });
+      const v1Slots = v1.prescription.sessions.find((s) => s.key === 'A').slots;
+      const v2Slots = plain.staged.prescription.sessions.find((s) => s.key === 'A').slots;
+      const slot = v2Slots.find((s) => s.managed && v1Slots.some((o) => o.managed && o.entryId === s.entryId && o.restSeconds !== s.restSeconds));
+      assert.ok(slot, 'routine A keeps an exercise whose rest the shorter cap changes');
+      const oldIndex = v1Slots.filter((o) => o.managed).findIndex((o) => o.entryId === slot.entryId);
+      const routine = editInApp(h, routineId, { op: 'appendNote', exercise: oldIndex, text: userNote(HARD_CAP) });
+      const p = await preview(h, 'full-body-3x');
+      assert.deepEqual(p.staged.prescription, plain.staged.prescription, 'the user\'s note changes nothing the plan prescribes');
       const warnings = [...(p.data.warnings ?? []), ...(h.runs.at(-1).json.warnings ?? [])];
       const atCap = warnings.find((w) => w.code === 'NOTE_AT_CAP');
       assert.ok(atCap, JSON.stringify(warnings));
       assert.equal(atCap.session, 'A');
-      assert.equal(atCap.slot, 'A2');
+      assert.equal(atCap.slot, slot.key, `the capped note is ${slot.entryId}'s, at ${slot.key} in the new layout`);
       assert.ok(atCap.labels.includes('DO'));
       assert.deepEqual(p.folder.held, ['A']);
       assert.ok(p.data.token);

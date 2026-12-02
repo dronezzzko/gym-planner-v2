@@ -47,11 +47,11 @@ describe('evaluatePlan on the generator\'s own output (generator.md 4.3)', () =>
     assert.equal(report.validation.passed, false);
   });
 
-  test('passes the validator on an ok plan (persona 3; persona 1 with both arm floors accepted)', () => {
+  test('passes the validator on an ok plan (persona 3; persona 1 with its three floors accepted)', () => {
     const p3 = generate({ level: 'advanced', goals: ['lean'], days: 5, planType: 'balanced', cap: 60, injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] });
     assert.equal(p3.plan.status, 'ok');
     assert.equal(evaluate(p3, structuredClone(p3.plan)).validation.passed, true);
-    const p1 = generate({ ...P1, acceptedDecisions: [accepted('VOLUME_BELOW_FLOOR', { muscle: 'biceps' }), accepted('VOLUME_BELOW_FLOOR', { muscle: 'triceps' })] });
+    const p1 = generate({ ...P1, acceptedDecisions: ['biceps', 'side_delts', 'triceps'].map((muscle) => accepted('VOLUME_BELOW_FLOOR', { muscle })) });
     assert.equal(p1.plan.status, 'ok');
     const report = evaluate(p1, structuredClone(p1.plan));
     assert.equal(report.validation.passed, true);
@@ -64,8 +64,8 @@ describe('evaluatePlan on the generator\'s own output (generator.md 4.3)', () =>
     (plan.weekly.muscles?.chest ?? plan.weekly.chest).sets = 99;
     for (const s of plan.sessions) s.estimatedSec = 1;
     const report = evaluate(out, plan);
-    assert.equal(metricsSets(report, 'chest'), 7);
-    assert.deepEqual(report.sessions.map((s) => s.estimatedSec), [2520, 2491.5, 2506], 'persona 1 as generator-golden recomputes 6.11');
+    assert.equal(metricsSets(report, 'chest'), 6);
+    assert.deepEqual(report.sessions.map((s) => s.estimatedSec), [2520, 2514, 2506], 'persona 1 as generator-golden recomputes 6.11');
   });
 });
 
@@ -189,29 +189,30 @@ describe('applyEdits: unpair and move split a pair by the split rule (DESIGN.md 
   const editsDoc = (edits) => ({ schema: 'edits/1', planId: 'test-plan', draftHash: `sha256:${'0'.repeat(64)}`, edits });
   const ctxOf = (out) => ({ input: out.input, profile: out.profile, db: out.db, rules: out.rules, taxonomy: out.taxonomy, resolution: out.resolution });
   const apply = (out, plan, edits) => fn('applyEdits')(structuredClone(plan), editsDoc(edits), ctxOf(out));
-  const P1_OK = { ...P1, acceptedDecisions: [accepted('VOLUME_BELOW_FLOOR', { muscle: 'biceps' }), accepted('VOLUME_BELOW_FLOOR', { muscle: 'triceps' })] };
+  const P1_OK = { ...P1, acceptedDecisions: ['biceps', 'side_delts', 'triceps'].map((muscle) => accepted('VOLUME_BELOW_FLOOR', { muscle })) };
   const rows = (s) => s.exercises.map((x) => [x.key, x.entryId, x.restSeconds, x.supersetGroup]);
 
-  test('unpairing persona 1\'s A pair 0 gives each member the plan\'s straight-set rest snapped into compound [120, 180]: 0 -> 120 and the round rest 90 -> 120', () => {
-    // 6.11 A: SS0 = A2 chest-supported row 3 x 8-12 (rest 0) + A3 chest press 4 x 8-12 (round rest 90); SS1 = A4 face
-    // pull + A5 cable crunch. Unpaired, the row is 60 + 3 x 45 + 2 x 120 = 435 s and the press 90 + 4 x 45 + 3 x 120 =
-    // 630 s instead of the pair's 780: A = 2,520 - 780 + 435 + 630 = 2,805 s, over its 2,520 s budget, so the edited
-    // session is CAP_TOO_SHORT {session: A} and the edited plan infeasible until the edit is undone or the cap raised.
+  test('unpairing persona 1\'s A pair 0 gives each member the plan\'s straight-set rest snapped into compound [120, 180]: 0 -> 120 and the round rest 60 -> 120', () => {
+    // 6.11 A as generator-golden recomputes it: SS0 = A2 chest press 3 x 8-12 (rest 0) + A3 chest-supported row 3 x
+    // 8-12 (round rest 60); SS1 = A4 face pull + A5 cable crunch. Unpaired, the press is 90 + 3 x 45 + 2 x 120 = 465 s
+    // and the row 60 + 3 x 45 + 2 x 120 = 435 s instead of the pair's 90 + 60 + 3 x 60 + 3 x 45 + 2 x 60 = 585: A =
+    // 2,520 - 585 + 465 + 435 = 2,835 s, over its 2,520 s budget, so the edited session is CAP_TOO_SHORT {session: A}
+    // and the edited plan infeasible until the edit is undone or the cap raised.
     const out = generate(P1_OK);
     const a = sessionOf(out.plan, 'A');
-    assert.deepEqual(rows(a).slice(2, 4), [['A2', 'cs_row_db', 0, 0], ['A3', 'chest_press_m', 90, 0]], '6.11 as the golden test recomputes it');
+    assert.deepEqual(rows(a).slice(2, 4), [['A2', 'chest_press_m', 0, 0], ['A3', 'cs_row_db', 60, 0]], '6.11 as the golden test recomputes it');
     const edited = apply(out, out.plan, [{ op: 'unpair', slot: 'A3' }]);
     const ea = sessionOf(edited, 'A');
     assert.deepEqual(rows(ea), [
-      ['A0', 'rdl_bb', 120, null],
+      ['A0', 'rdl_bb', 150, null],
       ['A1', 'hack_squat', 120, null],
-      ['A2', 'cs_row_db', 120, null],
-      ['A3', 'chest_press_m', 120, null],
+      ['A2', 'chest_press_m', 120, null],
+      ['A3', 'cs_row_db', 120, null],
       ['A4', 'face_pull', 0, 0],
       ['A5', 'cable_crunch', 60, 0],
     ], 'keys and order kept; the remaining pair renumbered from 0 (2.10 step 2)');
     for (const x of ea.exercises.slice(2, 4)) assert.equal(x.restSeconds, splitRuleRest({ ...x, restSeconds: rows(a).find((r) => r[0] === x.key)[2] }, entryOf(x.entryId)), x.key);
-    assert.equal(ea.estimatedSec, 2805);
+    assert.equal(ea.estimatedSec, 2835);
     assert.equal(ea.estimatedSec, oracleSessionSec(ea));
     assert.deepEqual(findingsOf(edited, 'CAP_TOO_SHORT').map((f) => [scopeOf(f), f.severity]), [[{ session: 'A' }, 'decision']]);
     assert.equal(edited.status, 'infeasible');
@@ -227,7 +228,7 @@ describe('applyEdits: unpair and move split a pair by the split rule (DESIGN.md 
     const edited = apply(out, out.plan, [{ op: 'unpair', slot: 'A4' }]);
     const ea = sessionOf(edited, 'A');
     assert.deepEqual(rows(ea).slice(4), [['A4', 'face_pull', 60, null], ['A5', 'cable_crunch', 60, null]]);
-    assert.deepEqual(rows(ea).slice(2, 4), [['A2', 'cs_row_db', 0, 0], ['A3', 'chest_press_m', 90, 0]], 'the other pair is untouched');
+    assert.deepEqual(rows(ea).slice(2, 4), [['A2', 'chest_press_m', 0, 0], ['A3', 'cs_row_db', 60, 0]], 'the other pair is untouched');
     assert.equal(ea.estimatedSec, 2640);
     assert.equal(ea.estimatedSec, oracleSessionSec(ea));
   });
@@ -237,10 +238,10 @@ describe('applyEdits: unpair and move split a pair by the split rule (DESIGN.md 
     const edited = apply(out, out.plan, [{ op: 'move', slot: 'A3', toIndex: 0 }]);
     const ea = sessionOf(edited, 'A');
     assert.deepEqual(rows(ea), [
-      ['A3', 'chest_press_m', 120, null],
-      ['A0', 'rdl_bb', 120, null],
+      ['A3', 'cs_row_db', 120, null],
+      ['A0', 'rdl_bb', 150, null],
       ['A1', 'hack_squat', 120, null],
-      ['A2', 'cs_row_db', 120, null],
+      ['A2', 'chest_press_m', 120, null],
       ['A4', 'face_pull', 0, 0],
       ['A5', 'cable_crunch', 60, 0],
     ]);

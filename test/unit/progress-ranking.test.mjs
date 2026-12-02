@@ -63,7 +63,9 @@ function latPlan(spec = {}) {
     location: 'commercial_gym', items: [], confirmed: ['resistance_bands'], exclude: [], grids: clone(GRID_ANSWERS), dumbbellConvention: 'per_dumbbell', gymChanged: false,
   };
   return makePlan({
-    tracks, sessions, db: DB, profile: { equipment }, planState: { lastEasyWeekEnd: spec.lastEasyWeekEnd ?? '2026-10-01T09:00:00Z' },
+    // The last easy week ended 28 days before the run, so no planned one is due (easyWeek.plannedEveryWeeks 6); a due one
+    // is offered beside any other plan proposal (P3-07) and, unlike a reactive one, holds no STALL back (P4-06).
+    tracks, sessions, db: DB, profile: { equipment }, planState: { lastEasyWeekEnd: spec.lastEasyWeekEnd ?? '2026-10-20T09:00:00Z' },
     runtime: { activeFrom: spec.activeFrom ?? '2026-10-01T10:00:00Z', ...(spec.runtime ?? {}) },
     header: { createdAt: '2026-11-01T09:00:00Z' },
   });
@@ -148,6 +150,33 @@ describe('stall ranking rows ([PRO 2.12])', () => {
     const easy = candidate.proposals.filter((p) => p.kind === 'EASY_WEEK');
     assert.equal(easy.length, 1, `a plan-level EASY_WEEK (proposals: ${candidate.proposals.map((x) => x.kind).join(', ')})`);
     assert.equal(candidate.proposals.filter((p) => p.kind === 'STALL').length, 0, 'the new STALLs wait');
+    // Stage 6 finding P4-06: the easy week's reason names the STALLs it holds back.
+    assert.equal(easy[0].reason.code, 'MANY_STALLS');
+    assert.deepEqual(easy[0].reason.params.held, [LAT, ROW]);
+  });
+});
+
+// Stage 6 finding P4-06 (§9: propose one change and give the reason): only a reactive easy week (poor recovery, a broad
+// drop, many stalls) answers a stall, so only it holds this run's new STALLs back, naming them in its reason (`held`).
+// A planned easy week is due by the calendar ([PRO 2.13] plannedEasyDue: 6 weeks since the last one ended); the STALL
+// it would hold back would wait until after the easy week, so it is shown beside it.
+describe('a planned easy week holds no STALL back (Stage 6 finding P4-06)', () => {
+  test('a due planned easy week (the last ended 47 days ago) and the pulldown\'s new STALL are both shown', () => {
+    const { candidate, p } = stall({ lastEasyWeekEnd: '2026-10-01T09:00:00Z' });
+    const easy = candidate.proposals.filter((x) => x.kind === 'EASY_WEEK');
+    assert.deepEqual(easy.map((x) => x.reason.code), ['PLANNED'], 'the planned easy week is offered');
+    assert.equal(easy[0].reason.params.held, undefined, 'it holds nothing back');
+    assert.equal(p.openedIn, candidate.plan.header.version, 'the STALL opened in this run is shown');
+  });
+
+  test('recovery "poor" makes the easy week reactive (POOR_RECOVERY): the new STALL waits and is named in held', () => {
+    // An easy week ended 47 days ago, so a reactive one may be offered; the pulldown stalls (three exposures, no fatigue
+    // in the streak, but recovery is poor).
+    const candidate = runRecalc({ plan: latPlan({ lastEasyWeekEnd: '2026-10-01T09:00:00Z' }), db: DB, runAt: RUN_AT, exposures: latStreak(), taxonomy: TAXONOMY, checkin: { recovery: 'poor' } });
+    const easy = candidate.proposals.filter((x) => x.kind === 'EASY_WEEK');
+    assert.deepEqual(easy.map((x) => x.reason.code), ['POOR_RECOVERY']);
+    assert.equal(stallOf(candidate), undefined, 'the STALL waits behind the reactive easy week');
+    assert.deepEqual(easy[0].reason.params.held, [LAT]);
   });
 });
 
@@ -219,5 +248,40 @@ describe('track-proposal budgets ([PRO 2.12] "Budgets", edge case 45)', () => {
       assert.equal(candidate.plan.runtime.proposals[waiting[name].proposalId]?.status, 'open', `${name}: waits, still open with its id`);
       assert.ok(!shown.includes(waiting[name].proposalId), `${name}: not shown this run`);
     }
+  });
+});
+
+// Stage 6 findings P4-03 and P4-06 through recalculate ([PRO 2.13] stalledShare, §6 Recovery, §9 "Stalled for several
+// sessions: propose one change ... and give the reason"): the E6 pulldown stalls (55 x 10, 9, 8 three times) while the
+// dumbbell row reaches the top of its range at the heaviest dumbbell (30 kg, whose range runs to the cap, 8-15: 15, 15 on
+// p1 to p3, PROGRESS_BEYOND, NO_HEAVIER_LOAD). Counting the row as stalled made 2 of 4 tracks (0.5, over signals.stalledShareForEasyWeek 0.4) a
+// plan easy week, which held the pulldown's STALL back. The row waits on a heavier dumbbell, not on recovery, so the
+// share is 1 of 4: no easy week, and the pulldown's STALL is shown with its reason. When real stalls do make an easy
+// week, its MANY_STALLS reason names them (`stalled`).
+describe('a load ceiling is not a stall for the plan easy week (Stage 6 P4-03, P4-06)', () => {
+  const rowAtTop = DATES.map((d, i) => makeExposure({ id: ids[i], slot: 'A1', trackId: ROW, at: `${d}T17:00:00Z`, sets: at(30, 15, 15) }));
+  const run = () => runRecalc({
+    plan: latPlan({ row: { load: 3000, target: 15, shownTop: 15, blockBest: { load: 3000, sum: 30 } } }), db: DB, runAt: RUN_AT,
+    exposures: [...latStreak(), ...rowAtTop], taxonomy: TAXONOMY,
+  });
+
+  test('the row opens PROGRESS_BEYOND (no heavier dumbbell); no plan easy week; the pulldown\'s STALL is shown', () => {
+    const candidate = run();
+    const kinds = candidate.proposals.map((p) => `${p.kind}:${p.scope?.trackId ?? 'plan'}`);
+    assert.ok(kinds.includes(`PROGRESS_BEYOND:${ROW}`), kinds.join(', '));
+    assert.ok(!candidate.proposals.some((p) => p.kind === 'EASY_WEEK'), `no easy week (${kinds.join(', ')})`);
+    assert.ok(stallOf(candidate), 'the STALL is shown');
+    assert.equal(stallOf(candidate).reason.code, 'NO_PROGRESS');
+  });
+});
+
+describe('a plan easy week for many stalls names the stalled tracks (Stage 6 P4-06)', () => {
+  test('the pulldown and the row both stall below the top of their range: MANY_STALLS with stalled [pulldown, row]', () => {
+    const rowStuck = DATES.map((d, i) => makeExposure({ id: ids[i], slot: 'A1', trackId: ROW, at: `${d}T17:00:00Z`, sets: at(24, 10, 8) }));
+    const candidate = runRecalc({ plan: latPlan({}), db: DB, runAt: RUN_AT, exposures: [...latStreak(), ...rowStuck], taxonomy: TAXONOMY });
+    const easy = candidate.proposals.find((p) => p.kind === 'EASY_WEEK');
+    assert.ok(easy, candidate.proposals.map((p) => p.kind).join(', '));
+    assert.equal(easy.reason.code, 'MANY_STALLS');
+    assert.deepEqual(easy.reason.params.stalled, [LAT, ROW]);
   });
 });

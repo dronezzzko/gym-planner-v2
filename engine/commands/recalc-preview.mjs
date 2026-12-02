@@ -5,7 +5,7 @@ import { loadLinks } from '../catalog/links.mjs';
 import { resolveEntries } from '../catalog/resolve.mjs';
 import { indexTaxonomy, loadSchema } from '../db/load.mjs';
 import { buildRoutineBody } from '../hevy/payload.mjs';
-import { displayLoad, gridFor, kgToC } from '../load/grid.mjs';
+import { gridFor, kgToC } from '../load/grid.mjs';
 import { buildStrengthInput } from '../load/history.mjs';
 import { startingLoads } from '../load/start.mjs';
 import { normText, noteWritten, userOwnedLabels } from '../notes/merge.mjs';
@@ -17,7 +17,7 @@ import {
   analysePool, buildPool, compareKeys, injuryModification, isNoHarsher, noteSwapIds, rankCandidates, selectionKey,
 } from '../plan/select.mjs';
 import { validatePlan } from '../plan/validate.mjs';
-import { renderTrack } from '../progress/overlays.mjs';
+import { coversTrack, renderTrack } from '../progress/overlays.mjs';
 import { asPrescriptionVersion, recalculate } from '../progress/recalculate.mjs';
 import { withholdDecisions } from '../store/apply.mjs';
 import { applyCommand, journalSummary, readJournal } from '../store/journal.mjs';
@@ -36,6 +36,7 @@ import { validateJson } from '../util/json-schema.mjs';
 import { inputLabel } from './_context.mjs';
 import { readAccount } from './_hevy.mjs';
 import { LIST_CAPS, capList, warning } from './_output.mjs';
+import { RX_KEYS, renderedRx, shownLoads, trackLoadShower } from './_view.mjs';
 import { PLAN_PHRASEBOOK_FILE } from './plan-generate.mjs';
 import { withDerivedKilograms } from './plan-new.mjs';
 import { readReport, runIdFor } from './recalc-sync.mjs';
@@ -168,7 +169,7 @@ export async function run(flags, ctx) {
     heldTracks = withheld.tracks;
     result = validatePlan(withDraftLoads(staged, weekOneLoads(staged, held)), validationContext(staged, { ...vbase, held }));
   }
-  const vQuestions = validatorQuestions(staged, report, rebased, first.findings, { profileChanges: answers.profileChanges ?? {} });
+  const vQuestions = validatorQuestions(staged, report, rebased, first.findings, { profileChanges: answers.profileChanges ?? {}, volume: volumeContext(I) });
   try {
     failUncovered(result, vQuestions);
   } catch (error) {
@@ -268,6 +269,19 @@ export function validationContext(staged, x) {
   if (Array.isArray(x.held) && x.held.length > 0) v.held = [...x.held].sort();
   if (x.refreshNotes === true) v.refreshNotes = true;
   return v;
+}
+
+// 4.9's `vectorFor` context as the validator counts the week with it (C7 to C12), so a question about a muscle's
+// weekly sets blames only the app edits whose exercises train that muscle (Stage 6 finding p9 R-02).
+function volumeContext(I) {
+  return {
+    db: I.db,
+    taxonomy: I.taxonomy,
+    rules: I.R,
+    ...(isObject(I.resolution?.templateToEntry) ? { resolution: I.resolution } : {}),
+    ...(I.links ? { links: I.links } : {}),
+    ...(I.catalog ? { catalog: I.catalog } : {}),
+  };
 }
 
 // 4.12, 4.17 `draftLoads`: the week-one note instructions of `plan` by slot, for every managed slot of an active session
@@ -1261,39 +1275,233 @@ function noneResult(head, runId, candidate, I) {
   };
 }
 
-function changesOf(staged, head, I) {
-  const out = [];
-  for (const c of listOf(staged.changelog)) {
-    const slots = slotsOfItem(staged, head, c);
-    const unit = trackOf(staged, head, c)?.unit ?? null;
-    const type = trackOf(staged, head, c)?.templateType ?? null;
-    const row = (slot) => ({
-      slot,
-      name: slot === null ? null : slotName(staged, head, slot, I),
-      kind: c.kind,
-      from: shownValue(c.from, unit, type),
-      to: shownValue(c.to, unit, type),
-      reason: c.reason?.code ?? c.kind,
+// ---------------------------------------------------------------------------------------------------------------
+// The change list (5.3 `changes`)
+
+/**
+ * The preview's per-exercise diff (DESIGN.md 5.3 `changes`, BRIEF §9), read from the staged plan's changelog: one row
+ * per changelog item and exercise slot it touches, `{slot, name, kind, from, to, reason, base?}`, `kind` the item's
+ * and `reason` its code. A row of a slot carries what the slot's routine exercise holds before this run (the head
+ * rendered with its overlays) and after it (the staged plan rendered with its overlays): `load`, `sets`, `repRange`,
+ * `target`, `effort`, `topSet` and `backoff`, plus `lighter: true` under an easy week or a pain hold, merged over the
+ * item's own values of other kinds (a rest, an exercise, a state, a ceiling). So `to` is what the write plan sends for
+ * that slot, the effort and target its notes' DO line reads, and every row of one exercise shows the same values.
+ * When an overlay renders either side, `base` `{from, to}` gives the plan's own prescription without it, the one that
+ * comes back once it ends. An item names its slots by its scope (`slot`, `slots`, `newSlot`, else `trackId`); an
+ * item naming none (an overlay added or ended, a session or plan change) is one row with `slot` null. Every active
+ * slot whose routine exercise changes and that no row shows gets one from each overlay item whose overlay covers it
+ * (an easy week's sets, loads and effort), else from the items of its session (a restructure), else from the
+ * plan-wide items (a profile change), else one row with `kind` null and reason `RENDERED` (its routine is written
+ * differently with no item naming it, such as a new body weight under an overlay), so no change of what is written
+ * is left out, and an exercise a pain hold covers keeps the rows of its own items (`PAIN_HOLD`, a decision, a
+ * re-fit), each showing the lighter values, so the list stays compact (5.1's cap). Every load is text in the
+ * exercise's unit, a nested back-off load included (`_view.mjs`).
+ *
+ * A row's two sides are one exercise (Stage 6 findings p7 N1, P5-08): a restructure lays a session out again and keys
+ * its slots by position, so a key can name one exercise in the head and another in the staged plan. Each session's
+ * slots are paired by exercise (`slotPairs`): the head's slot of the same track, else of the same exercise (a track the
+ * layout split or created again for it), never by key alone; a slot with no partner is an exercise added (`from` null)
+ * or removed (`to` null). A key an item names is read on the side its scope says (`refOf`: the slot holding the item's
+ * track, else the staged slot, or the head's for a removal), and the row carries the exercise's key in the staged plan
+ * (the head's for a removed one), so every row of one exercise has one key, its name and that exercise's own values.
+ * @param {object} staged
+ * @param {object} head
+ * @param {object} I the preview's inputs (`R`, `db`)
+ * @returns {object[]}
+ */
+export function changesOf(staged, head, I) {
+  const ctx = { R: I.R, db: I.db };
+  const items = listOf(staged.changelog).filter(isObject);
+  const pairs = slotPairs(head, staged);
+  const views = new Map();
+  const viewOf = (ref) => {
+    if (!views.has(ref)) views.set(ref, slotChange(staged, head, ref, ctx));
+    return views.get(ref);
+  };
+  const refsOf = items.map((c) => refsOfItem(c, pairs));
+  const carried = new Set();
+  items.forEach((c, i) => {
+    if (!carriesViews(c)) return;
+    for (const ref of refsOf[i]) if (viewOf(ref) !== null) carried.add(ref);
+  });
+  const changed = pairs.refs.filter((ref) => ref.after !== null && viewOf(ref)?.changed === true);
+  const extra = items.map(() => new Set());
+  const explained = new Set();
+  const overlays = items.map((c) => overlayOfItem(staged, head, c));
+  const picks = [
+    (c, i, ref) => overlays[i] !== null && coversTrack(overlays[i], ref.after.trackId),
+    (c, i, ref) => sessionsOfScope(c).includes(ref.session),
+    (c) => isPlanWide(c),
+  ];
+  for (const pick of picks) {
+    const open = changed.filter((ref) => !carried.has(ref) && !explained.has(ref));
+    items.forEach((c, i) => {
+      for (const ref of open) {
+        if (!pick(c, i, ref)) continue;
+        extra[i].add(ref);
+        explained.add(ref);
+      }
     });
-    if (slots.length === 0) out.push(row(null));
-    else for (const slot of slots) out.push(row(slot));
+  }
+  const out = [];
+  items.forEach((c, i) => {
+    const refs = [...new Set([...refsOf[i], ...extra[i]])].sort((a, b) => compareText(a.key, b.key) || compareText(a.session, b.session));
+    if (refs.length === 0) out.push(changeRow(c, null, null, staged, head, I));
+    for (const ref of refs) out.push(changeRow(c, ref, viewOf(ref), staged, head, I));
+  });
+  for (const ref of changed) {
+    if (carried.has(ref) || explained.has(ref)) continue;
+    out.push(changeRow({ kind: null, reason: { code: 'RENDERED' }, scope: { slot: ref.key }, from: null, to: null }, ref, viewOf(ref), staged, head, I));
   }
   return out;
 }
 
-function slotsOfItem(staged, head, c) {
-  const s = c?.scope ?? {};
-  const out = new Set();
-  for (const k of listOf(s.slots)) if (typeof k === 'string') out.add(k);
-  if (typeof s.slot === 'string') out.add(s.slot);
-  if (typeof s.newSlot === 'string') out.add(s.newSlot);
-  if (out.size === 0 && typeof s.trackId === 'string') {
-    for (const plan of [staged, head]) {
-      for (const session of activeSessions(plan)) for (const slot of listOf(session.slots)) if (slot?.trackId === s.trackId) out.add(slot.key);
-      if (out.size > 0) break;
-    }
+/**
+ * The slots of the head and the staged plan paired by exercise, session by session (`changesOf`): each staged slot
+ * with the head's first unpaired slot of the same session holding its track, then the rest with one holding the same
+ * exercise (`entryId`, else `templateId`). `refs` lists one `{session, key, before, after}` per pair and per unpaired
+ * slot (the staged sessions in order, then the head's sessions the staged plan no longer has), `key` the staged slot's
+ * key, else the head's; `staged` and `head` map each side's slot keys to them.
+ * @param {object} head
+ * @param {object} staged
+ * @returns {{refs: object[], staged: Map<string, object>, head: Map<string, object>}}
+ */
+function slotPairs(head, staged) {
+  const out = { refs: [], staged: new Map(), head: new Map() };
+  const slotsOf = (plan, key) => listOf(activeSessions(plan).find((s) => s.key === key)?.slots).filter((slot) => isObject(slot) && typeof slot.key === 'string');
+  const keys = [...new Set([...activeSessions(staged), ...activeSessions(head)].map((s) => s.key).filter((k) => typeof k === 'string'))];
+  for (const session of keys) {
+    const after = slotsOf(staged, session);
+    const before = slotsOf(head, session);
+    const partner = new Map();
+    const taken = new Set();
+    const match = (same) => {
+      for (const a of after) {
+        if (partner.has(a)) continue;
+        const b = before.find((x) => !taken.has(x) && same(a, x));
+        if (b === undefined) continue;
+        partner.set(a, b);
+        taken.add(b);
+      }
+    };
+    match((a, b) => typeof a.trackId === 'string' && a.trackId === b.trackId);
+    match((a, b) => (typeof a.entryId === 'string' && a.entryId === b.entryId) || (!a.entryId && !b.entryId && typeof a.templateId === 'string' && a.templateId === b.templateId));
+    const add = (ref) => {
+      out.refs.push(ref);
+      if (ref.after !== null) out.staged.set(ref.after.key, ref);
+      if (ref.before !== null) out.head.set(ref.before.key, ref);
+    };
+    for (const a of after) add({ session, key: a.key, before: partner.get(a) ?? null, after: a });
+    for (const b of before) if (!taken.has(b)) add({ session, key: b.key, before: b, after: null });
   }
-  return [...out].sort();
+  return out;
+}
+
+// The pairs an item names: each key of its scope (`slots`, `slot`, `newSlot`) read on its side (`refOf`), else (no key,
+// or none that either plan holds) the slots of its track, in the staged plan or, when it holds none, in the head.
+function refsOfItem(c, pairs) {
+  const s = isObject(c?.scope) ? c.scope : {};
+  const keys = [...listOf(s.slots), s.slot, s.newSlot].filter((k) => typeof k === 'string');
+  const out = new Set();
+  for (const key of keys) {
+    const ref = refOf(c, key, pairs);
+    if (ref !== null) out.add(ref);
+  }
+  if (out.size === 0 && typeof s.trackId === 'string') {
+    const holding = (side) => pairs.refs.filter((ref) => ref[side]?.trackId === s.trackId);
+    const found = holding('after');
+    for (const ref of found.length > 0 ? found : holding('before')) out.add(ref);
+  }
+  return [...out];
+}
+
+// The pair a key of an item's scope names. A key both plans hold for different exercises (a restructure keyed the
+// session again) is read on the side whose slot holds the item's track (`scope.trackId`, the exercise the item is
+// about), else in the staged plan, or in the head for an item that removes its exercise (`to` null).
+function refOf(c, key, pairs) {
+  const after = pairs.staged.get(key) ?? null;
+  const before = pairs.head.get(key) ?? null;
+  if (after === null || before === null || after === before) return after ?? before;
+  const trackId = c?.scope?.trackId;
+  if (typeof trackId === 'string') {
+    if (after.after?.trackId === trackId) return after;
+    if (before.before?.trackId === trackId) return before;
+    if (after.before?.trackId === trackId) return after;
+    if (before.after?.trackId === trackId) return before;
+  }
+  return (c.to === null || c.to === undefined) && c.from !== null && c.from !== undefined ? before : after;
+}
+
+// A pair's routine exercise before (its head slot) and after (its staged slot), rendered with their overlays;
+// `changed` compares what is written (the loads in C, the exercise), never the display.
+function slotChange(staged, head, ref, ctx) {
+  const { before, after } = ref;
+  const from = renderedRx(head, before, ctx);
+  const to = renderedRx(staged, after, ctx);
+  if (from === null && to === null) return null;
+  const identity = (slot, view) => (view === null ? null : { entryId: slot.entryId ?? null, templateId: slot.templateId ?? null, rx: view.raw });
+  const out = {
+    from: from?.shown ?? null,
+    to: to?.shown ?? null,
+    changed: canonicalJson(identity(before, from)) !== canonicalJson(identity(after, to)),
+  };
+  if (from?.raw.lighter === true || to?.raw.lighter === true) {
+    out.base = { from: renderedRx(head, before, ctx, { base: true })?.shown ?? null, to: renderedRx(staged, after, ctx, { base: true })?.shown ?? null };
+  }
+  return out;
+}
+
+function changeRow(c, ref, change, staged, head, I) {
+  const show = trackLoadShower(trackOf(staged, head, c) ?? trackOfRef(staged, head, ref), I.db, staged);
+  const row = {
+    slot: ref === null ? null : ref.key,
+    name: ref === null ? null : slotName(ref, I),
+    kind: c.kind ?? null,
+    from: shownLoads(c.from ?? null, show),
+    to: shownLoads(c.to ?? null, show),
+    reason: c.reason?.code ?? c.kind ?? null,
+  };
+  if (ref === null || change === null || !carriesViews(c)) return row;
+  row.from = withView(row.from, change.from);
+  row.to = withView(row.to, change.to);
+  if (change.base) row.base = change.base;
+  return row;
+}
+
+// The item's own values of other kinds (a rest, an exercise, a state, a ceiling) with the rendered prescription over
+// them; its own prescription values are the plan's steps, never what is written, so the rendered ones replace them.
+function withView(own, view) {
+  const out = {};
+  if (isObject(own)) for (const [k, v] of Object.entries(own)) if (!RX_KEYS.includes(k)) out[k] = v;
+  if (view === null) return Object.keys(out).length > 0 ? out : null;
+  return { ...out, ...view };
+}
+
+// Rows carry the slot's views when the item's own values are objects (or absent), so they can be merged.
+function carriesViews(c) {
+  return (c.from === null || c.from === undefined || isObject(c.from)) && (c.to === null || c.to === undefined || isObject(c.to));
+}
+
+// The overlay an item adds, ends or changes (its scope's `overlay`), as the staged plan, the head or the staged plan's
+// overlay history holds it.
+function overlayOfItem(staged, head, c) {
+  const id = c?.scope?.overlay;
+  if (typeof id !== 'string') return null;
+  const found = staged.prescription?.overlays?.[id] ?? head.prescription?.overlays?.[id]
+    ?? listOf(staged.prescription?.planState?.overlayHistory).find((o) => o?.id === id) ?? null;
+  return isObject(found) ? found : null;
+}
+
+function sessionsOfScope(c) {
+  const s = isObject(c?.scope) ? c.scope : {};
+  return [...(typeof s.session === 'string' ? [s.session] : []), ...listOf(s.sessions).filter((k) => typeof k === 'string')];
+}
+
+const ITEM_TARGET_KEYS = Object.freeze(['slot', 'slots', 'newSlot', 'trackId', 'tracks', 'overlay', 'session', 'sessions']);
+
+function isPlanWide(c) {
+  const s = isObject(c?.scope) ? c.scope : {};
+  return !ITEM_TARGET_KEYS.some((k) => s[k] !== undefined && s[k] !== null);
 }
 
 function trackOf(staged, head, c) {
@@ -1302,26 +1510,19 @@ function trackOf(staged, head, c) {
   return staged.prescription.tracks?.[id] ?? head.prescription.tracks?.[id] ?? null;
 }
 
-function slotName(staged, head, key, I) {
-  for (const plan of [staged, head]) {
-    for (const s of activeSessions(plan)) {
-      const slot = listOf(s.slots).find((x) => x?.key === key);
-      if (slot) return entryTitle(I, I.db.entries.get(slot.entryId)) ?? slot.templateId ?? key;
-    }
-  }
-  return key;
+function trackOfRef(staged, head, ref) {
+  if (ref === null) return null;
+  const track = (plan, slot) => (isObject(slot) && isObject(plan.prescription?.tracks?.[slot.trackId]) ? plan.prescription.tracks[slot.trackId] : null);
+  return track(staged, ref.after) ?? track(head, ref.before);
 }
 
-// Loads are whole numbers of C (hundredths of the unit); the preview shows them in the exercise's unit (5.3).
-function shownValue(value, unit, type) {
-  if (!isObject(value)) return value ?? null;
-  const field = type === 'bodyweight_weighted' ? 'added' : type === 'bodyweight_assisted' ? 'assistance' : 'load';
-  const out = {};
-  for (const [k, v] of Object.entries(value)) {
-    if ((k === 'load' || k === 'topLoad' || k === 'backoffLoad') && Number.isInteger(v) && (unit === 'kg' || unit === 'lb')) out[k] = displayLoad(v, unit, field);
-    else out[k] = structuredClone(v);
-  }
-  return out;
+function slotName(ref, I) {
+  const slot = ref.after ?? ref.before;
+  return entryTitle(I, I.db.entries.get(slot.entryId)) ?? slot.templateId ?? ref.key;
+}
+
+function compareText(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function noteChanges(staged, step, entries, held) {
@@ -1345,7 +1546,17 @@ function noteChanges(staged, step, entries, held) {
   return out;
 }
 
-function proposalsOf(proposals, plan, I, heldTracks) {
+/**
+ * The preview's `proposals` (DESIGN.md 5.3): each `{id, kind, scope, slots?, name?, reason, options, recommended,
+ * held?}`, the slots and name of a track's proposal from `plan`, every load as text in the exercise's unit, and the
+ * options as `optionView` gives them.
+ * @param {object[]} proposals the candidate's proposals
+ * @param {object} plan the plan the preview is read from
+ * @param {object} I the preview's inputs (`db`, `resolution`)
+ * @param {string[]} heldTracks the tracks of routines `NOTE_AT_CAP` holds back
+ * @returns {object[]}
+ */
+export function proposalsOf(proposals, plan, I, heldTracks) {
   const held = new Set(heldTracks);
   return listOf(proposals).map((p) => {
     const trackId = p.scope?.trackId;
@@ -1360,30 +1571,63 @@ function proposalsOf(proposals, plan, I, heldTracks) {
         }
       }
     }
+    const track = typeof trackId === 'string' ? (plan.prescription?.tracks?.[trackId] ?? null) : null;
+    const show = trackLoadShower(track, I.db, plan);
     return {
       id: p.proposalId,
       kind: p.kind,
       scope: structuredClone(p.scope ?? {}),
       ...(slots.length > 0 ? { slots, name: entryTitle(I, I.db.entries.get(entryId)) ?? null } : {}),
-      reason: structuredClone(p.reason ?? null),
-      options: listOf(p.options).map(optionView),
+      reason: shownLoads(p.reason ?? null, show),
+      options: listOf(p.options).map((o) => optionView(o, show)),
       recommended: p.recommended ?? null,
       ...(typeof trackId === 'string' && held.has(trackId) ? { held: true } : {}),
     };
   });
 }
 
-// A proposal option as the preview lists it (5.3); a generated option also names the profile fields it changes and
-// the decisions accepting it records, so the skill can say what the user gives up for it.
-function optionView(o) {
-  const label = typeof o.effect?.label === 'string' && o.effect.label !== '' ? o.effect.label[0].toUpperCase() + o.effect.label.slice(1) : labelOf(o.id);
+/** An option's own prescription for its track that the preview shows (Stage 6 finding P9R-03). */
+const OPTION_RX_KEYS = Object.freeze(['load', 'repRange', 'target', 'expectedReps', 'sets']);
+
+/**
+ * A proposal option as the preview lists it (5.3): `{id, label, validatorOk, blockedBy?}`, plus what taking it
+ * changes, so the skill states the option's own numbers and never derives them (Stage 6 findings P9R-03, P5-05):
+ * - an option of a track's proposal, its prescription from the next session on: `load` (text in the exercise's unit,
+ *   as `show` gives it), `repRange`, `target` (the reps the lifter restarts at), `expectedReps` (the reps the shared
+ *   relation expects at a jump's load, when they fall below the range) and `sets` (a set-count option's new count);
+ *   TAKE_THE_JUMP and CHANGE_REP_RANGE re-base the range, so these are the values to quote, not the current range's;
+ * - a generated option (a restructure), the profile fields it changes (`profile`), the decisions accepting it
+ *   records (`decisions`), the weekly volume before and after it (`volume`: `{setsBefore, setsAfter, raised,
+ *   lowered, weekly}`, `weekly` the changed muscles' `[before, after]` weekly sets), each session's estimated minutes
+ *   under its layout (`minutes`, by session key) and the exercises it moves within a session (`reordered`), so the
+ *   skill can say what the user gains and gives up for it.
+ * @param {object} o
+ * @param {(c: number) => string | null} show the proposal's track's load shower (`trackLoadShower`)
+ * @returns {object}
+ */
+function optionView(o, show) {
+  const effect = isObject(o.effect) ? o.effect : {};
+  const label = typeof effect.label === 'string' && effect.label !== '' ? effect.label[0].toUpperCase() + effect.label.slice(1) : labelOf(o.id);
+  const rx = {};
+  if (effect.generated !== true) {
+    for (const k of OPTION_RX_KEYS) {
+      const v = effect[k];
+      if (k === 'load' && Number.isInteger(v)) rx.load = show(v);
+      else if (k === 'repRange' && Array.isArray(v) && v.length === 2) rx.repRange = [v[0], v[1]];
+      else if (k !== 'load' && k !== 'repRange' && Number.isInteger(v)) rx[k] = v;
+    }
+  }
   return {
     id: o.id,
     label,
     validatorOk: o.validatorOk !== false,
     ...(o.blockedBy ? { blockedBy: o.blockedBy } : {}),
-    ...(isObject(o.effect?.profile) ? { profile: structuredClone(o.effect.profile) } : {}),
-    ...(o.effect?.generated === true && listOf(o.effect.decisions).length > 0 ? { decisions: o.effect.decisions.map(decisionOf) } : {}),
+    ...rx,
+    ...(isObject(effect.profile) ? { profile: structuredClone(effect.profile) } : {}),
+    ...(effect.generated === true && listOf(effect.decisions).length > 0 ? { decisions: effect.decisions.map(decisionOf) } : {}),
+    ...(effect.generated === true && isObject(effect.volume) ? { volume: structuredClone(effect.volume) } : {}),
+    ...(effect.generated === true && isObject(effect.minutes) ? { minutes: structuredClone(effect.minutes) } : {}),
+    ...(effect.generated === true && listOf(effect.reordered).length > 0 ? { reordered: structuredClone(effect.reordered) } : {}),
   };
 }
 
@@ -1639,7 +1883,7 @@ function layoutOf(I, S, profile, runAt, decide = false) {
       instructions: layoutInstructions(draft),
       validatorOk: passed,
       ...(passed ? {} : { blockedBy: String(blocking[0] ?? 'VALIDATION').split(':')[0] }),
-      effect: { sessions: draft.prescription.sessions.length, exercises: draft.prescription.sessions.map((s) => s.slots.length) },
+      effect: { sessions: draft.prescription.sessions.length, exercises: draft.prescription.sessions.map((s) => s.slots.length), minutes: layoutMinutes(baseline) },
       priced,
     };
     if (passed) {
@@ -1654,6 +1898,14 @@ function layoutOf(I, S, profile, runAt, decide = false) {
     added = [...added, ...open];
     current = { ...current, acceptedDecisions: [...listOf(current.acceptedDecisions), ...open.map((d) => ({ ...decisionOf(d), choice: 'accept', at: asOf }))] };
   }
+}
+
+// Each session's estimate under the layout in whole minutes, by session key: the generator's own (`estimatedSec`, the
+// time model of 8.3 that C5 checks), rounded as the plan summary and plan.md round it (Stage 6 finding P5-05).
+function layoutMinutes(baseline) {
+  const out = {};
+  for (const s of listOf(baseline?.sessions)) if (typeof s?.key === 'string' && Number.isFinite(s.estimatedSec)) out[s.key] = Math.round(s.estimatedSec / 60);
+  return out;
 }
 
 // [STR K3]: the week-one note instructions the layout's starting loads came with, by slot key (`draft.loads`), which

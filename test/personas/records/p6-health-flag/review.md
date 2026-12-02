@@ -1,0 +1,626 @@
+# Critical-coach review: P6, health screen flagged (diagnosed heart condition, no clearance yet)
+
+Reviewer: a Stage 6 critical-coach agent that built none of the engine, skills, driver or record. Written 2026-12-02.
+
+**Scope.** I read every file in this record:
+
+- every plan version (`plans/steady-full-body-v1.md` to `-v3.md`)
+- the three preview texts (`previews/`)
+- the transcript of four sessions: the build, two weekly recalculations (week 2 with the Friday session missed and two
+  in-app edits) and a nothing-new re-run
+- the requests at the fake (`requests.json`: 73 requests, with the POST and PUT bodies)
+- the simulated events (`events.json`), the permission log and trail, `run.json` and the script
+
+I judged each version against:
+
+- BRIEF §6, §7 starting weights, §8 notes, §9 recalculation decisions and §10 safety
+- the persona's hard constraints: 3 days, a 60-minute cap, a commercial gym with 1.25 kg plates and 2.5 kg dumbbell
+  steps, no injuries, and a "Heart condition" yes on the health screen (aged 40 to 64, no clearance yet)
+- DESIGN 13.3's P6 build assertions: a clearance recommendation, no high-skill or high-fatigue lifts, at least 2 RIR,
+  no failure sets
+- whether the plan reads as if a careful coach wrote it
+
+**Other files I read, all synthetic or project docs:**
+
+- Docs: BRIEF §1, §6 to §12; DESIGN 10.1, 13.3, 13.5 and section 14; DECISIONS D-001, D-010, D-012, D-016, D-018,
+  D-038, D-050, D-051; `docs/skills/safety.md`; `docs/skills/engine.md` sections 4 and 5;
+  `.claude/skills/recalculate-plan/reference/reconcile.md` sections 3 and 5; REQUIREMENTS R-01-014.
+- Rules (`data/rules.json`): `effort.healthMinRir`, `health.exclude`, `volume.conservative`, `rx.topBackoff`,
+  `progression.topSet`, `strength.mainLiftsPerWeek`, `strengthModel.epleyDivisor`, `notes.*`.
+- Evidence registry claims SRC-paluch-2024#1 to #6 and SRC-izquierdo-2025#1 to #3 (as recorded there, status
+  "verified"; I did not re-open the sources).
+- Database entries of every exercise in the plan and their swap targets (skill, fatigue, joints, tiers, Hevy mapping).
+- The fake account: `test/fixtures/hevy/user-kg/workouts-page-*.json` (the logged history) and
+  `exercise-templates-page-*.json` (the catalog), and `test/fake-hevy/state.mjs`.
+- Engine code: `engine/sync/reconcile.mjs` (`setTypeQuestion`, line 1160), `engine/commands/recalc-preview.mjs`
+  (`shownValue`, line 1316), `engine/commands/plan-show.mjs` (lines 125 to 135), `engine/notes/render.mjs`
+  (`loadChange`, line 640), `engine/progress/decide.mjs` (`topOfRange`, line 243), `engine/load/start.mjs` (lines 782
+  and 971), `engine/plan/select.mjs` (`deriveProfileFlags`).
+- For engine output shapes only: the CLI persona harness's scratch output for P6 (`.tmp/personas/p6-health-flag/`,
+  another agent's, read only). It is a different run from this record and I use it for nothing else.
+- The sibling reviews of P1 to P5, to align tags on shared findings.
+
+**Commands.** `node -e` scripts that only read JSON (the record, the fixtures, the database, the rules and the
+registry), `diff` between plan versions, `grep` and `sed`. I ran no engine command, sent no Hevy request, and created
+no scratch file.
+
+**Severity tags (BUILD-RULES):** requirement, correctness, safety, optional.
+
+## What holds
+
+- **Hard constraints.**
+  - 3 sessions a week (A, B, C).
+  - Estimated 47, 43 and 46 min against the 60-min cap in all three versions; the simulated sessions ran 43.4 to
+    46.8 min with no `overCap` event (not independent: the simulator times sessions from the estimate).
+  - Commercial-gym kit only; loads sit on the 2.5 kg grid, dumbbells per dumbbell (5 and 10 kg each), kettlebell 20 kg.
+  - No injuries reported, none planned around.
+- **Health flag (§10, DESIGN 13.3 P6).**
+  - Clearance is recommended at once (session 1, turn 3: "please check with your doctor before you start this
+    plan"), again in the profile summary and the trade-offs, and first in the hand-over's Safety section.
+  - No diagnosis anywhere. The clinic line from the anything-else answer is acknowledged in chat only.
+  - The health questions carry no recommended option (D-051). The disclaimer is said once per session.
+  - The pain rule is in every routine note and on one STOP line per routine; the hand-over names the urgent signs
+    (chest pain or pressure, feeling faint, breathlessness out of proportion, palpitations), matching
+    SRC-paluch-2024#1.
+  - Every planned exercise is at most moderate skill and medium fatigue in the database; the high-fatigue squat and
+    deadlift and the hanging leg raise are out.
+  - Every DO line says "stop 2-3 reps before failure"; every set in all nine routine bodies (3 POST, 6 PUT) is typed
+    `normal`.
+  - The band is 4.5 to 10 (the beginner band with the floor × 0.75, `volume.conservative`), and the top-set lifts get
+    1 + 2 sets (one main set fewer).
+- **Privacy (D-012).** A search of all 73 requests finds none of: Faircombe, Ludderwell, heart, cardi, clinic, doctor,
+  clearance, "40 to 64". Titles are the folder name the user chose and "A/B/C - Full Body".
+- **Full-body rule (§6).** Knee, hip, push and pull in every session: A leg press, RDL, bench, barbell row; B goblet
+  squat, kettlebell swing, overhead press, lat pulldown; C split squat, RDL, bench, seated cable row. Shoulders in
+  every session (face pull, press, lateral raise), calves in B and C, trunk in A and B, arms indirectly (D-018).
+  Missing C in week 2 left nothing untrained across two consecutive sessions.
+- **Volume and balance.** Every banded muscle is inside 4.5 to 10 except glutes at 11, an accepted decision. Push 9
+  versus pull 12, knee 6 versus hip 6, both within the checks.
+- **Frequency.** Chest twice (bench A and C), quads, hamstrings and back three times, calves and abs twice.
+- **Rest and order.** 3 min on the top-set lifts, 2.5 min on other compounds, 75 s on isolation, 60 s on trunk; the
+  main lift is first in each session.
+- **Starting weights (§7).** From the user's own history with basis and confidence shown, rounded down to the grid;
+  four exercises with no history get a find-your-working-weight note; calibration lines where the expected reps sit
+  above the range. The main lifts start at about 70 to 75 % of the e1RM the logged sets imply (my arithmetic, the
+  engine's Epley divisor 30): bench 57.5 kg against about 77 to 79 kg (60 × 8 @ RPE 8.5, 57.5 × 8 @ 8); overhead press
+  32.5 kg against about 46 kg (35 × 8 @ 8.5); row 52.5 kg against about 73 kg (55 × 8 @ 8); RDL 60 kg against about
+  87 kg (65 × 8 @ 8).
+- **Notes (§8).** DO, HOW, PROGRESS, SWAP and one STOP per routine, in order; exercise notes 229 to 372 characters
+  (budget 400), routine notes 255 (budget 600).
+- **Recalculation (§9).**
+  - Every load change and most other changes carry a reason.
+  - The missed Friday is handled without scolding; fewer days is offered only "if two days becomes your normal week".
+  - The user's note line "Breathe out on the way up." survives verbatim, after the STOP line, in v3's bench note in A
+    (PUT body at s3t3).
+  - The in-app failure set on the standing calf raise is replaced by the plan's normal sets after "Put plan's back".
+  - Workouts are counted once: v3 changes only exercises of A and B.
+  - Session 4 (nothing new) sent only GETs and changed nothing.
+  - No easy week was due or triggered in two weeks, so there was nothing to reverse.
+- **Writes.** Only after "Save to Hevy" and the two "Apply changes" answers (`run.json` checks, `permissions.jsonl`).
+
+## Version by version
+
+- **v1 (build, 2026-11-23).** As above. One decision: glutes 11 against a ceiling of 10, accepted on the skill's
+  recommendation.
+- **v2 (week 1, all three sessions).** Four calibrations (kettlebell swing 20 kg at 8-15, goblet squat 20 kg at 8-13,
+  seated cable row 50 kg at 8-12, seated calf raise 65 kg), rep targets up on eight exercises (plank 30 to 35 s),
+  back-off sets up on the row (47.5 to 50 kg) and overhead press (27.5 to 30 kg). The week-one lines are replaced by
+  each exercise's own PROGRESS line.
+- **v3 (week 2, A and B only).** Rep targets up on seven exercises, bench back-offs 52.5 to 55 kg, overhead press top
+  set 32.5 to 30 kg with back-offs 27.5 kg ("rpe autoreg"), the user's note line kept, the failure set put back.
+- **Session 4.** Nothing new; no change.
+
+## Findings
+
+### P6-01 (safety, owner rules): the conservative profile leaves intensity untouched, so a lifter with an uncleared heart condition gets heavy 3-5-rep top sets
+
+- **Evidence.**
+  - Bench (A and C), overhead press (B) and barbell row (A) are prescribed as "1 x 3-5 top set, then 2 x 5 (or 5-6)
+    lighter, stop 2-3 reps before failure": 12 sets a week at 3 to 6 reps.
+  - The rules say what that targets: `rx.topBackoff` "one top set of 3-5 at 1-2 RIR (81-88% of 1RM, ACSM's 80%+)". At
+    the health minimum of 2-3 RIR, Epley (divisor 30) puts a 3-rep top set at 83 to 86 % of e1RM, a 5-rep top set
+    and the back-offs at 77 to 81 %.
+  - The starting loads are about 70 to 75 % of the logged e1RM (What holds), and double progression then walks the
+    top set toward the 2-3 RIR target, so the plan's steady state is above 80 % within weeks.
+  - The project's own evidence, as recorded in the registry: SRC-paluch-2024#3 (AHA 2024, status verified, moderate)
+    starts a new program at 40-60 % of 1RM and keeps loads above 80 % for "after 6 months of regular training" in
+    people free of contraindications. `health.exclude`'s own rationale says heart-health statements "advise low
+    starting intensity".
+  - This lifter has about 11 weeks of logged training (history summary: apparent beginner), a diagnosed heart
+    condition, and no clearance yet.
+  - What the conservative profile changes (`effort.healthMinRir`, `health.exclude`, `volume.conservative`): reserve,
+    exercise pool, volume band and set count. Nothing caps intensity or moves the strength rep range.
+  - The barbell row is a hinged, braced lift at 4-5 reps placed straight after the RDL (A), so the lower back is
+    loaded twice in a row; the skill itself said "you'll be a little less fresh for it".
+  - BRIEF §1 puts safety before stated preferences (the strength goal), and §10 asks for a conservative plan when the
+    screen raises a flag.
+- **Suggested fix.**
+  - rules, with S4-10 (`structure.mjs`, method choice): under a health flag, main lifts of a strength goal use
+    moderate straight sets, for example 6-10 reps at 2-3 RIR (about 70 to 79 % e1RM), sourced to SRC-paluch-2024#3;
+    the top-set and back-off scheme only once `health.clearance` is `obtained`, or not at all under a cardiac flag.
+    The exact threshold is the builder's (§2).
+  - S4-10: under a health flag, prefer a supported or cable row to a heavy bent-over row, or keep the row out of the
+    top-set method.
+  - build-plan: say plainly that heavy low-rep work waits for the doctor's OK.
+  - If the lead reads this as a trade-off between §6 Goals ("Strength means ... heavy loading") and §10, it is the
+    owner's call (§2); my recommendation is the moderate range until clearance.
+- **Resolution.** Open.
+
+### P6-02 (safety, owner S4-13): on a health-flagged plan, the failure-set question offers to keep the failure set
+
+- **Evidence.**
+  - Week 2: the user saved session B with "Update Routine", turning one standing calf raise set into a failure set
+    (`events.json`: `editSet`, `type: failure`).
+  - Session 3, turn 0 asked: "Should the plan's set types go back, or should the plan stop managing that exercise?"
+    with "Put plan's back" and "Keep mine unmanaged". The second keeps the failure set in Hevy, against this plan's
+    "no failure targets or sets" (the script's own statement of P6, `health.exclude`, DESIGN 13.3).
+  - The skill's reference says such options are not allowed for a safety rule: "A rule about safety (an injury, the
+    health screen, sets taken to failure) is never kept against the plan: the options are 'Put plan's back' and 'Drop
+    it'" (`reconcile.md` section 5, line 103).
+  - Cause: `setTypeQuestion` (`engine/sync/reconcile.mjs`, line 1160) always offers `keepUnmanaged` (or "Not now"),
+    whatever the profile's health flag.
+  - The question did not say which type it found ("a failure set, a drop set ... or a warm-up after a working set"),
+    and its stated reason for the recommended option was progression ("keeps progressing with the plan"), not the
+    heart condition.
+  - The persona chose "Put plan's back", so no failure set was written. The gap is in what was offered.
+- **Suggested fix.**
+  - S4-13: when the profile's health flag is set (or the lifter is a minor) and the set is a failure or drop set, ask
+    in the safety form: "Put plan's back" and "Drop it" (or "Not now" for the session's last managed exercise), and
+    name the set ("set 3 is now a failure set").
+  - recalculate-plan (`reconcile.md` table, `set-type` row): say the safety reason in one line, as section 5 asks.
+  - S4-13T: a unit test for a failure set under a health flag.
+- **Resolution.** Open.
+
+### P6-03 (safety, owner S4-12): no guidance against breath-holding, and no cool-down, for a lifter flagged for a heart condition
+
+- **Evidence.**
+  - No routine or exercise note in v1 to v3 says anything about breathing during a lift. The only breathing cue is the
+    plank's "Breathe steadily." `data/notes/en.json` has no breathing phrase.
+  - The rules name the risk but nothing applies it: `health.exclude`'s rationale says heart-health statements advise
+    "technique-first progression without breath-holding".
+  - SRC-izquierdo-2025#3 (registry, verified): avoid the Valsalva manoeuvre and breath-holding because of
+    blood-pressure spikes, breathe regularly and exhale on the lifting phase, warm up and cool down.
+  - The plan has heavy pressing and bracing (P6-01) and a "5 min easy" warm-up with no cool-down.
+  - The scripted user added "Breathe out on the way up." to the bench note in week 2: the plan left the gap for them
+    to fill.
+  - A generic cue is not personal (D-012): it names no condition.
+- **Suggested fix.**
+  - S4-12 and rules: under a health flag, add a routine-note line such as "Breathe out as you lift; never hold your
+    breath." and "Cool-down: 5 min easy." (the routine note is 255 of 600 characters).
+  - build-plan: one line on breathing in the hand-over's Safety section.
+- **Resolution.** Open.
+
+### P6-04 (requirement, owner S4-16): the user confirmed a save on a preview that misdescribed the three main lifts
+
+- **Evidence.**
+  - Session 1, turn 7 (explanation) and turn 8 (save preview, `previews/s1-t08-...md`) show "Bench Press 3×3–5 @
+    57.5 kg", "Overhead Press 3×3–5 @ 32.5 kg" and "Bent Over Row 3×4–5 @ 52.5 kg"; the preview says "Routine
+    contents (exactly as explained above)".
+  - The POST bodies (s1t9) hold a top set and two lighter back-offs: bench 57.5 kg × 3-5 then 2 × 52.5 kg × 5;
+    overhead press 32.5 kg then 2 × 27.5 kg × 5-6; row 52.5 kg then 2 × 47.5 kg × 5-6.
+  - The back-off loads were first shown after "Save to Hevy" (turn 9: "One correction to what I showed earlier").
+  - Cause: the plan summary of `plan-generate` lists `sets`, `reps` and `load` but no `backoff`
+    (`docs/skills/engine.md` section 5; the harness's `plan-generate-2.json` also reads "3x3-5 @57.5 kg"). Only
+    `plan-show` has `backoff` (`engine/commands/plan-show.mjs`, lines 125 to 135), and the skill ran it only at the
+    hand-over.
+  - §7: "Preview everything first as a dry run", and "Show each starting weight with its basis and confidence before
+    saving". The eight back-off sets a week (bench 4, overhead press 2, row 2) went unpreviewed.
+  - P2-08 is the same misdescription. There the skill corrected it before the save; here the correction came only
+    after it.
+- **Suggested fix.**
+  - S4-16: add `backoff` (sets, reps, load in the user's unit) to the plan summary's exercises and to the build
+    preview.
+  - build-plan (`reference/building.md` section 9, as P2-08 suggests): show top set and back-offs, with loads, in the
+    explanation and the save preview.
+  - driver: re-run P6 after the fix.
+- **Resolution.** Open.
+
+### P6-05 (requirement, owner S4-12): rep-target changes are announced as Hevy updates but never reach Hevy
+
+- **Evidence.**
+  - Sets are written with `rep_range` and `reps: null`; DO lines show only the range ("DO: 2 x 8-10, ...").
+  - v3 lists eight changes; six are rep-target-only (leg press, face pull, goblet squat, lat pulldown, standing calf
+    raise, crunch). Their exercise objects in the PUT bodies at s3t3 are byte-identical to s2t2, notes included (my
+    comparison of `requests.json`). v2's RDL change is identical to v1 in sets and note.
+  - The previews say "Aim for 9 reps (was 8)" and "This updates your 3 existing routines in Hevy". At the gym the
+    lifter sees the same range and the same note as last week.
+  - REQUIREMENTS R-01-014: "after simulated progress, rep targets in the PUT payload and the plan file change as the
+    rules dictate". §1 item 3 and §9 ("raise the rep target"). D-016 makes the plan file the source of every target,
+    which settles storage, not visibility.
+  - P1-05 reports the same and tags it correctness; I tag it requirement because R-01-014 states the expected payload.
+- **Suggested fix.**
+  - S4-12: put the current target in the DO line, for example "DO: 2 x 8-10 (aim 9), stop 2-3 reps before failure.
+    Rest 2 min 30 s." (DO is already refreshable), so each "Rep target up" changes what Hevy shows.
+  - Or, at minimum, recalculate-plan words target-only changes as kept in the plan file, not as Hevy updates.
+- **Resolution.** Open.
+
+### P6-06 (requirement, owner driver): the fake's 43-template catalog empties 10 of 18 SWAP lines and drives exercise choice
+
+- **Evidence.**
+  - v1 to v3: 10 of 18 exercise notes read "SWAP: none fits your setup; ask when you run recalculate-plan." (RDL in A
+    and C, face pull, plank, kettlebell swing, goblet squat, crunch, seated cable row, seated calf raise, lateral
+    raise). The skill told the user "No alternative fits both your setup and your safety settings."
+  - The fake serves 43 templates (41 built-in, `test/fake-hevy/state.mjs` `builtInTemplates`); the database has 193
+    entries, 191 resolved to Hevy templates.
+  - The database's no-harsher swap targets for these exercises are all missing from the catalog: Lateral Raise
+    (Cable), Romanian Deadlift (Dumbbell), Back Extension (Hyperextension), Cable Pull Through, Seated Row (Machine),
+    Chest Supported Incline Row (Dumbbell), Rear Delt Reverse Fly (Machine), Reverse Crunch, Split Squat (Dumbbell),
+    and the bodyweight calf raise.
+  - With those present, nearly every empty line would name one: same or lower joint stress per the database.
+    Unverified, since no run used a fuller catalog.
+  - Selection is affected too. B's hip slot got the kettlebell swing (tier "lower" for both hypertrophy and strength,
+    ballistic, unfamiliar to the user, a find-your-weight start) because the upper-tier hip options that need no more
+    skill (Back Extension, low skill; Hip Thrust (Barbell), moderate) are not in the catalog. Face pull and lateral
+    raise were "the only suitable option".
+  - So this record cannot show that §7's "swap options" and §3's tier-based selection hold for P6. Same root as P2-05
+    and P3-03 (requirement), P4-11 and P5-11 (optional).
+- **Suggested fix.**
+  - driver with S4-17: give the persona runs a catalog built from the database's own Hevy mapping (template id,
+    title, type of every resolved entry; D-010 allows public catalog ids and titles), and re-run P6.
+  - S4-12: word `swap.none` by its real cause (P1-01's suggestion).
+- **Resolution.** Open.
+
+### P6-07 (correctness, owner S4-12): PROGRESS lines send loadable exercises to "ask for a harder variation"
+
+- **Evidence.**
+  - v2 and v3: face pull (15 kg cable, 12-25), kettlebell swing (20 kg, 8-15), Bulgarian split squat (10 kg each,
+    8-15) and lateral raise (5 kg each, 12-25) all read "all sets at {top} -> ask for a harder variation." Heavier
+    loads exist for each: the next stack plate, a 24 kg bell, 12.5 kg and 7.5 kg dumbbells.
+  - Cause: `topOfRange` (`engine/progress/decide.mjs`, line 243) returns `JUMP_TOO_LARGE` when the next load needs
+    more reps at the current one than the cap allows, and `loadChange` (`engine/notes/render.mjs`, line 640) then
+    renders `change.harder`. DESIGN 10.1 reserves that phrase for "at the top with no heavier load".
+  - Mid-set on a phone, "ask" has no one to ask. The user's own history shows 14 kg split squats and 8 kg lateral
+    raises.
+  - Same finding as P1-02, P3-11 and P5-09.
+- **Suggested fix.** S4-12 with S4-14: for a coarse step, name the step, for example "all sets at 15 -> try 12.5 kg
+  per dumbbell, a big step: recalculate-plan sets the reps". Keep "harder variation" for no heavier load and
+  reps-only work, and add a unit test.
+- **Resolution.** Open.
+
+### P6-08 (correctness, owner S4-16): recalc-preview shows back-off loads in hundredths, and the skill went outside the engine to decode them
+
+- **Evidence.**
+  - `shownValue` (`engine/commands/recalc-preview.mjs`, line 1316) converts only the top-level `load`, `topLoad` and
+    `backoffLoad` keys, so a change's nested `backoff.load` stays in hundredths. The harness's week-2 preview reads
+    `"load":"57.5 kg"` next to `"backoff":{...,"load":5500}`.
+  - `docs/skills/engine.md` section 5 and DESIGN 5.3: preview loads are in the exercise's unit.
+  - In session 3, after the preview and before apply, the skill ran `grep -n -i "backoff\|back-off\|centi\|load\b"
+    docs/skills/engine.md` (permission trail, session 3). That is a non-engine command with quotes, which would not
+    run under Windows PowerShell (D-001's portability aim). It read the value correctly ("back-off sets go up to 55
+    kg"), but a misread would show 100 times the load.
+- **Suggested fix.** S4-16: render nested back-off loads with `displayLoad`, and add a cli-contract test that no
+  preview value is a raw hundredth.
+- **Resolution.** Open.
+
+### P6-09 (correctness, owner build-plan): the plank's starting basis was misstated
+
+- **Evidence.**
+  - Session 1, turn 7: "plank (30-second holds, as in your history)".
+  - The logged holds are 45 to 60 s: 50 and 45 s on 21 Oct, 55 and 50 s on 2 Nov, 60 and 60 s on 8 Nov, 60 and 55 s
+    on 9 Nov (fixture `user-kg`, the fixture's own dates).
+  - The start is the prescription's 30 s cap (`engine/load/start.mjs` line 971: the lesser of the prescribed hold and
+    a fraction of the estimate). The basis label still reads `own_history`, which is likely what misled the skill.
+  - §7: show each starting value with its basis. The low start is fine for a conservative plan. The stated reason is
+    wrong.
+- **Suggested fix.** build-plan: "30-second holds to start, below the 45-60 s you've logged, so it's easy on purpose".
+  S4-06: flag a hold capped by the prescription (for example `capped_by_prescription`) so the skill can say so.
+- **Resolution.** Open.
+
+### P6-10 (optional, owner recalculate-plan): rep-range changes after calibration were not explained
+
+- **Evidence.** v2 changed the kettlebell swing from 8-10 to 8-15, the goblet squat to 8-13 and the seated cable row
+  to 8-12 (changelog). The preview (session 2, turn 1) gave only the new range and "you found your working weight",
+  never the old range or why it widened (coarse load steps, §6). §9 asks for old → new with the reason.
+- **Suggested fix.** "Range widened from 8-10 to 8-15, because the next kettlebell is a big jump."
+- **Resolution.** Open.
+
+### P6-11 (optional, owner build-plan): for a strength goal, dropping the squat was not named as a trade-off
+
+- **Evidence.**
+  - The user's history has 8 barbell squat sessions (72.5 kg × 5 @ RPE 9 last). The rules make the squat a strength
+    main lift twice a week (`strength.mainLiftsPerWeek`).
+  - The health filter removes the squat and the deadlift (fatigue "high"). That is right for this profile.
+  - "What was traded off" named only the hanging leg raise and the curl. The lower body has no strength-range work at
+    all, which a strength-goal lifter should hear about. §7 asks the skill to explain what was traded off.
+- **Suggested fix.** One line: "Your back squat is out for now: it's one of the most demanding lifts. Leg press and
+  split squats cover your legs until you're cleared."
+- **Resolution.** Open.
+
+### P6-12 (optional, owner recalculate-plan): the overhead-press load cut gave a vague reason and no effort reminder
+
+- **Evidence.**
+  - v3: "top set autoreg ... 32.5 kg -> 30 kg (rpe autoreg)". The preview said "the engine adjusted it from the
+    effort you logged (RPE ...)".
+  - A cut at a load near 70 % of the logged e1RM means the top set was logged as hard. Possibly it was harder than
+    the 2-RIR minimum this lifter must keep. Or possibly it was rounding: 4 reps at RPE 8 gives an e1RM of 39 kg, and
+    4 reps at 2.5 RIR of that is 32.1 kg, which the 2.5 kg grid rounds down to 30 kg.
+  - Unverified: the record holds no logged sets.
+  - For a health-flagged lifter, a set logged closer to failure than 2 RIR is worth one sentence.
+- **Suggested fix.** The preview change should carry the logged reps and RPE that drove it. recalculate-plan: name
+  them, and when a logged set breaks the health minimum, remind the lifter to keep 2+ reps in reserve.
+- **Resolution.** Open.
+
+### P6-13 (optional, owner S4-10): the favourite dumbbell curl was dropped though time allowed it, and arms get no direct work
+
+- **Evidence.**
+  - The user chose "Keep my favourites". The dumbbell curl has 9 logged sessions.
+  - Biceps and triceps sit at the floor (4.5 each), all of it indirect.
+  - Sessions run 43 to 47 min of 60, and the build trialled 7 exercises per session. Two sets of curls would keep
+    biceps at 6.5, inside the band.
+  - D-018 allows indirect arm work, so this is not a rule breach. A coach would still keep a loved, low-risk exercise
+    that fits. Compare P4-05 and P5-12.
+- **Suggested fix.** S4-10: when a favourite fits the time and band, prefer adding it over leaving a session well
+  under the cap.
+- **Resolution.** Open.
+
+### P6-14 (optional, owner build-plan): "Accept this" was recommended for a ceiling breach in a conservative plan
+
+- **Evidence.**
+  - Glutes were 11 against a conservative ceiling of 10. "Accept this" was recommended.
+  - Dropping one kettlebell-swing set would have fixed it. That is the plan's lowest-rated exercise (P6-06).
+  - The skill mentioned that route but did not recommend it. One set matters little, but for a conservative profile
+    a coach would default to staying inside the limit.
+- **Suggested fix.** Under a conservative profile, recommend the in-limit option when one exists.
+- **Resolution.** Open.
+
+### P6-15 (optional, owner S4-12): the warm-up line is ambiguous for a full-body session
+
+- **Evidence.** "Warm-up: 5 min easy, then 2 light ramp sets before the first lift of each half." (`routine.warmup`
+  in `data/notes/en.json`). In a full-body session, "each half" can be read as the session's halves, not upper and
+  lower body.
+- **Suggested fix.** "... before your first upper-body and first lower-body lift."
+- **Resolution.** Open.
+
+### P6-16 (optional, owner driver): the script answers questions before they are asked
+
+- **Evidence.**
+  - Session 1, turn 5: the skill asked only favourites and likes or dislikes (batch (e)). The reply also answered
+    recovery, work, cardio, warm-ups, supersets and "anything else", which are batches (f) and (g).
+  - So the record never shows the skill asking the closing open question (§7 "Always finish with one open free-text
+    question"; `interview.md` batch (g)).
+  - The skill handled it well: it did not re-ask, and it kept the clinic text out of Hevy. Same as P2-19.
+- **Suggested fix.** Answer only what each turn asks, and add a turn for batches (f) and (g).
+- **Resolution.** Open.
+
+## Not verified
+
+- The simulated workouts' logged sets are not in the record. So I could not check the inputs to:
+  - the four calibrations (20 kg kettlebell, 20 kg goblet, 50 kg cable row, 65 kg seated calf raise)
+  - the rep-target increments, and why leg press, face pull, lat pulldown and crunch did not change in v2
+  - the overhead-press cut (P6-12)
+  - the face-pull "just ticked?" question
+- Whether a real Hevy catalog would fill the SWAP lines and change B's hip exercise (P6-06). I opened no real
+  catalog.
+- The registry sources themselves. I relied on their recorded claims and statuses.
+- The %1RM figures are my arithmetic with the engine's Epley relation, not engine output.
+- The permission layer beyond `run.json`'s checks.
+
+## Verdict
+
+**Not passed.** Open: 3 safety (P6-01, P6-02, P6-03), 3 requirement (P6-04, P6-05, P6-06), 3 correctness (P6-07,
+P6-08, P6-09) and 7 optional (P6-10 to P6-16).
+
+What a careful coach wants from a P6 plan is mostly here:
+
+- clearance advised at once and repeated, with no diagnosis
+- at least 2 reps in reserve, and no failure sets in anything written
+- no high-skill or high-fatigue lifts, a lower volume band, and one main set fewer
+- every hard constraint met, nothing personal in Hevy, and user edits respected
+
+But the conservative profile stops short where it matters most for a heart condition:
+
+- it keeps 3-5-rep top sets aimed above 80 % of 1RM before clearance
+- it gives no breath-holding guidance
+- reconciliation offers to keep a failure set
+
+On top of that, the user confirmed a save on a preview that misdescribed the main lifts, weekly rep targets never reach
+Hevy, and the fixture catalog makes the exercise selection and swaps unreviewable. P6 should be re-run after P6-01 to
+P6-06 are fixed, with a fuller catalog.
+
+## Resolutions
+
+Re-checked 2026-12-02 by an independent re-checker that wrote none of the engine, skills, driver, record or review.
+Basis: the refreshed record (run started 2026-12-02T15:32Z on a worktree of b7cd2ca with uncommitted changes,
+`catalog.mode` "database" with 192 mapped built-ins, outcome pass, all three run checks pass) and the current files.
+Commands: `node -e` scripts that only read the record's JSON (`requests.json` POST and PUT bodies, `turns.json`,
+`permission-trail.json`), `diff` between plan versions, `grep` and `sed` on docs, skills and engine code, and two
+test runs: `node --test test/e2e/cli-contract.test.mjs` (3 tests, 3 pass) and
+`node --test test/unit/reconcile-report.test.mjs test/unit/notes-render.test.mjs` (251 tests, 251 pass). No engine
+command, no Hevy request, no scratch file.
+
+### Coach findings
+
+- **P6-01 (safety, rules): open.** `rx.topBackoff` is unchanged (top 3-5, back-off 5-6) and nothing in
+  `engine/progress/decide.mjs` `methodFor` or `engine/plan/structure.mjs` `prescribeSlot` reads the health flag when
+  choosing the top-set scheme or its range; the flag still changes only reserve, pool, band and set count. It got
+  worse in this run: the Smith machine squat joined the top-set lifts, so the week holds 6 top-set exposures (squat
+  A and B, bench A and C, row A, press B), 18 sets at 3-6 reps against 12 before. The bent-over row still follows the
+  squat and bench in A (no RDL now). No owner decision is recorded in `docs/DECISIONS.md`.
+- **P6-02 (safety, S4-13): resolved.** `engine/sync/reconcile.mjs` `setTypeQuestion` (lines 1177-1197) asks in the
+  safety form under a health flag or for a minor; transcript session 3 turn 0 names "set 3 ... is marked as a failure
+  set", gives the health reason, and offers only "Put plan's back" and "Drop it". Unit tests at
+  `test/unit/reconcile-report.test.mjs` 887-945 pass. Drift: `reconcile.md` row `set-type` (line 83) still describes
+  only "Keep mine unmanaged" and says to name the set's kind only when the user said which, while the engine now
+  names it.
+- **P6-03 (safety, S4-12): resolved.** Under a health flag every routine note carries "Breathe out as you lift; never
+  hold your breath." and "Cool-down: 5 min easy." (`engine/notes/render.mjs` 264-267; v1 to v3). Residual, optional:
+  the hand-over's safety part (turn 10) has no breathing line; the user heard it only in the notes check (turn 9).
+- **P6-04 (requirement, S4-16): partly resolved.** The engine part is done: the plan summary carries `backoff`
+  (`plan-generate.mjs` 427) and the contract test passes. The user saw top-set and back-off loads at turn 7 and in the
+  preview, and the notes check corrected the layout before the Save question (transcript 572-581); "exactly as
+  explained" is gone. Still open: the explanation (316-336) and the save preview (426-440) give the main lifts as
+  "3 × 3-5", so the back-off reps (5-6, or 5 on the bench) appear only if the user picks `Show me`. Cause:
+  `docs/skills/engine.md` section 5 does not list `backoff` in the plan summary, and `building.md` (223, 273, 364)
+  and `saving.md` (76) still say the summary has no back-off sets. Also, the summary's and `plan-preview`'s `sets` count
+  the top and back-off sets (3) while `plan-show`'s count the top set only (1).
+- **P6-05 (requirement, S4-12): resolved.** DO lines carry the aim (`do.aim`), and the PUT bodies change with it, for
+  example Lat Pulldown "3 x 8-13 (aim for 9)" at s2t2 and "(aim for 10)" at s3t3. The recalculate-plan previews say
+  where the aim appears in Hevy (transcript 698, 858).
+- **P6-06 (requirement, driver): resolved.** The fake serves the database's mapped built-ins (`run.json`
+  `catalog`), no SWAP line in v1 to v3 names none (0 of 18), B's hip slot is now the weighted back extension, and
+  `swap.none` is reworded in `data/notes/en.json`.
+- **P6-07 (correctness, S4-12): resolved.** "Ask for a harder variation" remains only on the bodyweight back
+  extension, Superman and crunch. The lateral raise's coarse step names the jump and says recalculate-plan asks first
+  (`progress.coarse`); unit tests at `test/unit/notes-render.test.mjs` 1188 pass.
+- **P6-08 (correctness, S4-16): resolved.** `engine/commands/_view.mjs` `shownLoads` shows nested back-off loads in
+  the unit, used by `recalc-preview.mjs` 1343-1365; the contract test for raw hundredths passes; the session 2 and 3
+  previews give back-off loads in kg. The skill still left the engine for `grep` with quotes in sessions 3 and 4, but
+  for other undocumented fields (new problem N1 below).
+- **P6-09 (correctness, build-plan): resolved.** The plank row reads "30-second holds | your recent sessions | not
+  rated" (transcript 384). "As in your history" is gone, and the table intro calls a start below the logged values a
+  deliberately easy start (`building.md` section 12). Residual, optional: the row does not say that this start is
+  below the logged 45-60 s, and no S4-06 flag for a capped hold was added (`engine/load/start.mjs`).
+
+### Reader findings
+
+- **P6R-01 (requirement, build-plan): partly resolved.** The same as P6-04: the disclosure now comes before the Save
+  question, but the explanation and preview still misstate the back-off reps unless the user opens the notes check.
+- **P6R-02 (requirement, recalculate-plan): resolved.** The previews give old and new back-off loads (row
+  47.5 → 50 kg and press 27.5 → 30 kg at transcript 703 and 710; squat and bench at 842-855) and old and new rep
+  ranges with the reason (reverse fly 12-20 → 12-23 and seated row 8-10 → 8-12 at 704 and 720).
+- **P6R-03 (safety, recalculate-plan): resolved.** This is P6-02.
+- **P6R-04 (requirement, build-plan): resolved.** Every load row gives its basis and confidence (transcript
+  374-385; the Smith squat "a related lift, low").
+- **P6R-05 (correctness, build-plan): resolved.** "Trim a set" is a listed option and recommended for the health
+  reason (279-283), and the jargon is gone. The 65-75 min pricing is now one sentence of prose, not options. The
+  scripted persona still chose "Accept this", which is the script's choice.
+- **P6R-06 (correctness, docs): resolved.** Turn 3 says the plan stays careful while the answer stands, that
+  clearance is still the first step but does not loosen it, and "one set fewer on the main strength lifts"; RIR is
+  defined where used (307); the hand-over repeats it (630). Text source: `docs/skills/safety.md` section 3.
+- **P6R-07 (correctness, build-plan): resolved.** The hand-over says main-lift progress follows the top set and
+  the back-off sets are reworked by recalculate-plan (610).
+- **P6R-08 (correctness, build-plan): resolved.** Every exercise names a swap, and the pain rule now carries the
+  no-swap fallback (616). The "other options" line no longer contradicts any SWAP line (398).
+
+### New problems found in the refreshed record
+
+- **N1 (correctness, owner docs and recalculate-plan).** In session 3 the skill ran
+  ``grep -n -i "userLines\|\"note\" class\|class `note`\|AUTO_RESTORED" ...``, which was denied (permission trail
+  and `permissions.jsonl`). In session 4 it ran three more `grep` calls with quotes, two of them for "routineNote"
+  and "unreadable" and one for the section headings of `preview-apply.md`. `recalc-sync` returns `routines[].notes`, `routineNote`, `mirror`, `stale` and `info` codes such as
+  `AUTO_RESTORED` (`engine/commands/recalc-sync.mjs` 97, `engine/sync/reconcile.mjs` 1345), but
+  `docs/skills/engine.md` line 105 lists only `session`, `state`, `counts` and `unexplained`, and no skill file
+  explains these fields. Fix: document these fields and the `info` codes in `engine.md` section 5, and their wording
+  in `reconcile.md`.
+- **N2 (correctness, owner driver).** `previews/s3-t01-steady-full-body-run-0003.md` holds the logged-reps question,
+  not the preview the user confirmed (transcript session 3 turn 2). The engine wrote `preview.json` at turn 1, when it
+  paused for that question, and rewrote it at turn 2 (`turns.json` `files.changed`). `run.mjs` `capture` (1187-1192)
+  records only `files.added`. Fix: record the answer of every turn that adds or changes a `preview.json`, the last
+  one before each confirmation included.
+- **N3 (optional, owner driver).** Session 4 told the user that "your plan's last update is dated 7 December, which is
+  later than today's date (2 December). Your computer's clock may have been set wrong". The driver's fake clock
+  (2026-12-07) runs past the session's real date, so the record shows a warning that no real user would get. Fix:
+  keep scripted dates at or before the run date, or tell the session its date.
+- **N4 (optional, owner docs).** `docs/skills/safety.md` line 124 and `docs/skills/engine.md` line 153 still quote the
+  old SWAP-none wording "none fits your setup; ask when you run recalculate-plan.", while `data/notes/en.json`
+  `swap.none` now reads "none as gentle here; if pain says stop, skip it today." No P6 note names none, so this run
+  did not show it.
+
+### Re-check verdict
+
+**Not passed.** Resolved: P6-02, P6-03, P6-05 to P6-09, and P6R-02 to P6R-08. Open: P6-01 (safety). Partly resolved:
+P6-04 and P6R-01 (the back-off reps in the explanation and preview, and the stale skill text on the summary's
+`backoff`). New: N1 and N2 (correctness), N3 and N4 (optional). Optional residuals noted under P6-02, P6-03 and
+P6-09.
+
+## Resolutions (close round)
+
+Re-checked 2026-12-02 by an independent re-checker that wrote none of the engine, skills, driver, record or earlier
+reviews. Basis: the refreshed record (run started 2026-12-02T20:38Z on a worktree of 2eb6d64 with uncommitted changes,
+catalog of the 192 built-ins the database maps, outcome pass, all three run checks pass), the current files, and the
+four open items from the earlier re-check: P6-01, P6-04 with P6R-01, N1 and N2.
+
+Commands:
+
+- `node --test test/personas/skill-driver.test.mjs`: 51 tests, 51 pass, including "a preview made again in the same
+  run keeps both answers: the question and the change list (finding N2)".
+- `node --test test/unit/generator-properties.test.mjs test/personas/p6-health-flag.test.mjs`: 68 tests, 68 pass.
+- `node --test test/e2e/cli-contract.test.mjs`: 3 tests, 3 pass.
+- A scratch probe, `node --test .tmp/p6-close-recheck/swapin.test.mjs`, built on `test/unit/progress-harness.test.mjs`
+  (toy database, deleted afterwards). The profile is intermediate, with strength and mass goals, the heart-condition
+  answer, `health.flag` true and the reason `health_flag`. Results under P6-01 below.
+- `grep`, `sed` and `diff` on the record, docs, skills and engine; `python3 -I` scripts that only read the record's
+  JSON and the database.
+
+No engine command against a plan, no Hevy request. The scratch folder was deleted.
+
+- **P6-01 (safety): partly resolved. The build is fixed; recalculation can still prescribe heavy top sets.**
+  - **Fixed at build.** DESIGN 8.12 `medicalPrescription` is implemented in `engine/plan/structure.mjs`
+    `prescribeSlot` and `medicalRange` and checked in `engine/plan/generate.mjs` `medicalRepsOk`. `rx.topBackoff`'s
+    rationale now says "Never with a medical reason". Tests are in `generator-properties` and `generator-harness`.
+  - **What this record shows.** No top set in v1 to v3. The main lifts are straight sets: Smith squat and bench at
+    8-10, row 8-11, overhead press 8-12, all at 2-3 RIR with 2 min 30 s rest. Session 1, turn 3 says "Moderate weights
+    you can lift at least 8 times. No heavy sets of just a few reps." The starts are about 57 to 65 % of the logged
+    e1RMs: bench 50 kg, overhead press 27.5 kg, row 47.5 kg, and Smith squat 50 kg against the back squat's
+    72.5 × 5 at RPE 9. Double progression at 2-3 RIR keeps the work below about 75 %.
+  - **Still open: recalculation.** `engine/progress/recalculate.mjs` `prescribeSwapIn` (line 4482) and
+    `swapInMethod` (line 4674) call `methodFor` with the profile's full goals and never read the medical reasons.
+    Every recalculation swap-in goes through them: a requested swap, a PAIN `SWAP`, a STALL `SWAP_VARIATION`, and an
+    exercise the user swapped in the Hevy app (`applyNeedsTargets`, line 916). The probe confirmed both effects:
+    - A dislike swap to the barbell bench gave `method` `top_backoff`, a 3-5 top set and 2 × 5 back-offs at 2-3 RIR.
+      The validator raised no finding on that track. C3, C18 and C19 do not check the medical rule; DESIGN 8.12 says
+      they "are to apply the same rule", and `docs/STATUS.md` does not track that work.
+    - A swap to an accessory row whose default is 6-10 kept 6-10, below the medical floor of 8 (`medicalRange` is
+      never applied). Ten health-eligible `weight_reps` entries have a 6-10 default, including
+      `chest_supported_t_bar_row`, which is a swap of this plan's barbell row.
+  - **For this persona.** For P6, the bench's and the overhead press's same-stimulus swaps include
+    `smith_machine_bench_press` and `smith_machine_overhead_press`, both main, low skill and allowed under the health
+    flag. A swap to one of them, asked for or made in the app, would bring back a 3-5 top set before any clearance.
+  - **Also still open.** The suggestion to prefer a supported or cable row was not taken: the barbell bent-over row
+    stays in A after the Smith squat and bench. At 8-11 reps, 2-3 RIR and about 65 % of e1RM, it is optional now.
+- **P6-04 with P6R-01 (requirement): resolved.**
+  - `docs/skills/engine.md` section 5 now lists `backoff` (sets, reps, lighter load) in the plan summary.
+  - `building.md` section 9 item 2 and `saving.md` section 3 item 2 show a top-set lift as "1 x 3-5 at 57.5 kg, then
+    2 x 5-6 at 52.5 kg". They say that the summary's `sets` counts the top and back-off sets while `plan-show`'s counts
+    the top set alone, and that a lift is never written as `sets` x `reps` at one weight.
+  - The "summary does not show back-off sets" lines are gone (no match in `.claude/skills` or `docs/skills`).
+  - In P6 the case no longer arises, because there are no top sets. P2's refreshed transcript shows the fix at work:
+    "4 sets of 3-5: a top set, then 3 back-off sets of 5-6" (line 381), with separate top and back-off loads
+    (438-440).
+  - Optional residual: `sets` still means different things in `plan-show` and in the summary and preview, and
+    engine.md does not say so. `building.md` does.
+- **N1 (correctness): resolved.**
+  - `docs/skills/engine.md` section 5, "Reconcile report", now documents `counts` with every class, plus `mirror`,
+    `stale`, `notes[]` (with `userLines`, `edited`, `deleted` and `userOwned`), `routineNote` (`unreadable` and what
+    to say), and an `info` table with plain words for every code the sync emits. I compared it with
+    `engine/sync/reconcile.mjs` 1351-1363 and `recalc-sync.mjs`.
+  - No call was denied this run (`permissions.jsonl` holds only the four apply approvals).
+  - Optional residual: the skill still used `grep` with quoted patterns three times, all allowed. In session 3 it ran
+    `grep -n -i "label" docs/skills/engine.md` and then told the user that "C gets a small label update only". That
+    write changes only the routine note's version line, "Steady Full Body v2." to "v3." (`requests.json` s3t3 against
+    s2t2), and nothing in `preview-apply.md` says how to describe such a write. In session 4 it grepped for
+    "unreadable" and for the headings of `preview-apply.md`, then found the field in engine.md.
+- **N2 (correctness): resolved.** `test/personas/driver/run.mjs` `capture` (lines 1196-1225) now records every turn
+  whose `preview.json` was added or changed. The record has `previews/s3-t02-steady-full-body-run-0003.md`, the
+  change list the user confirmed with "Apply changes" (transcript session 3, turn 2), next to the logged-reps
+  question at s3-t01. The driver test for N2 passes.
+
+### New problems (close round)
+
+- **N5 (optional, owner docs).** The documents disagree with the code and the skills on clearance and on top sets.
+  - DESIGN 8.12 opens with "until a professional clears the lifter, a medical reason keeps every slot moderate". The
+    code and the skills keep the plan careful after a clearance: `deriveProfileFlags` derives the flag from the screen
+    answers alone, and `health.clearance` `obtained` changes no reason. `docs/skills/safety.md` section 3 and
+    session 1, turn 3 say "even after a clearance".
+  - D-025 in `docs/DECISIONS.md` still says top-set loading applies to every database-main `weight_reps` lift of an
+    intermediate or advanced strength lifter. No decision records the medical exception.
+  - Fix: reword 8.12's first sentence to "while the medical reason stands (a recorded clearance does not lift it)",
+    and amend D-025, or add a decision, for the medical exception. Choosing to keep the careful settings after a
+    clearance was within the builder's thresholds (§2), as the original P6-01 suggested.
+
+Other things I checked in v1 to v3 as a coach (BRIEF §6, §9, §10) found no new safety problem:
+
+- every set is `normal` in all 9 routine bodies
+- every DO line says 2-3 RIR
+- the routine note says "Breathe out as you lift; never hold your breath." and "Cool-down: 5 min easy."
+- clearance is advised and nothing is diagnosed
+- the red flags are named at the hand-over
+- the failure set is put back with the safety reason and offered only "Put plan's back" or "Drop it"
+- nothing personal reaches Hevy (the runner's search finds none of the clinic, condition or age terms)
+
+### Close-round verdict
+
+**Not passed.** P6-04 with P6R-01, N1 and N2 are resolved. P6-01 stays open (safety) for one path: the build is now
+moderate, but a swap at recalculation, whether asked for, offered for pain or a stall, or made in the app, can still
+bring back a 3-5 top set or a range below 8 for a health-flagged lifter, and the validator does not catch it. New:
+N5 (optional, docs).

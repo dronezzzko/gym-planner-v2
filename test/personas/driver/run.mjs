@@ -28,7 +28,12 @@
  *   `.cache` and `.secrets` are its own. Nothing of the repository's own `plans/`, `.cache/` or `.secrets/` is read;
  * - the fake runs in this process at the script's seed, clock and variants; `HEVY_BASE_URL` is its loopback address
  *   and `GYM_PLANNER_NOW` its clock at each call, and a `HEVY_API_KEY` of the caller's environment never reaches the
- *   child. The key is the fake's synthetic one, given as the script's `key` says;
+ *   child. The key is the fake's synthetic one, given as the script's `key` says. Its catalog is the script's
+ *   `fake.catalog`: by default ("database") the seed's templates plus every built-in template the clone's database
+ *   maps (`hevy.status` "resolved": id, title, type, and the muscle groups and equipment of its `hevy.snapshot`), since
+ *   every Hevy account lists Hevy's whole built-in library (PLATFORM-FACTS H-EX-5) and the seeds keep only 41 of it
+ *   (D-010), so the plan, its SWAP lines and the swaps on offer are those a real account gets; "seed" keeps the seed's
+ *   templates alone;
  * - every call is `claude -p "<text>"` with `--session-id <uuid>` (the first, the slash command) or `--resume <uuid>`,
  *   `--output-format json`, `--disallowedTools AskUserQuestion` (questions come as numbered options in plain chat,
  *   DESIGN.md 11.5), `--allowedTools` holding the read-only engine forms of the committed allow rules (DESIGN.md 11.9,
@@ -37,25 +42,60 @@
  *   and `--strict-mcp-config`. `--setting-sources project` leaves the caller's own user settings out, since a
  *   user-level hook, mod or allow rule could answer the prompts the prompt tool must see (PLATFORM-FACTS CC-PM-1);
  *   `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1` stands in for the committed `env` block, which also applies only in a
- *   trusted folder;
+ *   trusted folder. `--append-system-prompt` gives the session the fake's date as today's (`todayPrompt`: the UTC date
+ *   of the fake's clock when the session starts, after its `before` steps): Claude Code's own date is the computer's,
+ *   and a session whose workouts and plans are dated after its today tells the user so, which no real user would see
+ *   (review finding p3-advanced/new/N3). Every call of a session passes the same text, since Claude Code records the
+ *   system prompt on a conversation's first request and reuses it on `--resume` (cli-reference.md, "System prompt
+ *   flags in resumed conversations");
  * - before each call the driver writes the turn (`reply`, `confirm`) to the clone's `.tmp/persona-driver/turn.json`
  *   for the prompt tool, and after it records the result text, the plan files the turn added or changed, the requests
  *   the fake received and the permission requests with their answers.
  *
  * Script (`test/personas/scripts/<persona>.json`, synthetic):
  *   {"persona": "<file name>", "about": "...",
- *    "fake": {"seed": "empty" | "user-kg" | "user-lbs" | "user-not-pro", "clock": "<ISO instant>", "variants": {...}},
+ *    "fake": {"seed": "empty" | "user-kg" | "user-lbs" | "user-not-pro", "clock": "<ISO instant>", "variants": {...},
+ *      "catalog": "database" | "seed"},
  *    "key": "file" | "env" | "paste" | "none",
  *    "preHistory": {"startDate": "YYYY-MM-DD", "weeks": n, "seed": n, "behaviour": {...}},
  *    "sessions": [{"skill": "build-plan" | "recalculate-plan", "prompt": "text after the slash command",
- *      "before": {"simulate": {"startDate", "weeks", "seed", "behaviour", "planId"}, "clock": "<ISO instant>"},
+ *      "before": {"simulate": {"startDate", "weeks", "seed", "behaviour", "planId", "anchorOnPlan", "steadyEffort"},
+ *        "clock": "<ISO instant>", "appEdits": [{"op": "editLoad", "exerciseEntry": "...", "addKg": 5}, ...]},
  *      "turns": [{"reply": "Beginner", "expect": ["Beginner", "Intermediate"], "step": "interview"},
  *                {"reply": "Save to Hevy", "expect": ["Change something"], "confirm": true}],
  *      "final": {"expect": ["..."]}}]}
  * `key` (default "file"): "file" writes the fake's key to the state's `.secrets/hevy.env`, "env" sets `HEVY_API_KEY`,
  * "paste" leaves both empty and puts the key into each reply in place of `{{key}}`, "none" gives no key (local-only).
  * `preHistory` and `before.simulate` are test/sim/simulate.mjs's `preHistory` and `simulate` on the fake (strength and
- * carry pass from one to the next); `before.clock` moves the fake's clock forward. Every reply is sent exactly as
+ * carry pass from one to the next); `before.clock` moves the fake's clock forward. A stall is the lifter's strength on
+ * a lift held flat (DESIGN.md 12.2), so it shows only once the plan's loads reach that strength: a lifter whose history
+ * or calibration makes it stronger than a cautious start keeps reaching the top of its range, and the engine keeps
+ * adding load, through a whole stall window. Two fields of `before.simulate` (`lifterInputs`) set a stall up so the
+ * engine can see it: `anchorOnPlan` (ids as `stallTracks` takes them) drops the named lifts from the carried strength,
+ * so the simulator anchors them on the saved plan's current prescription, its target at the middle of its effort band
+ * (the lifter is at its limit there from this simulation on; the lift needs a load or hold in the plan, so not while
+ * it calibrates); `steadyEffort: true` has every set of the lifts `behaviour.stallTracks` names worked at the middle
+ * of its effort band for the whole simulation, as the persona harness's `stall.steadyEffort` does, so with strength
+ * flat their reps repeat and rep noise cannot set a new best. Every id of `behaviour.stallTracks` must name a lift of
+ * the saved plan (a template, track or entry id of an active track) unless an earlier simulation of the run matched it
+ * (its lift has left the plan since, for example by a swap the persona took), so a stall cannot miss its lift unseen;
+ * `events.json` shows, per simulation, the plan templates each stall id matched and the lifts anchored or held steady.
+ *
+ * Edits: `before.appEdits` are in-app edits the persona makes right before the session, after its simulation and
+ * clock (so after the window's last workout, where Hevy's automatic update cannot copy over them), applied one at a
+ * time through `FakeControl.appEdit` on the routines as Hevy holds them then and listed in `events.json`. Each is an
+ * inline appEdit op (test/fake-hevy/README.md) with `session`, or `editLoad`, the driver's own: every normal set's
+ * weight of one exercise moved by `addKg` (at least 0). The plan a script runs on comes from the build, and with the
+ * database catalog it holds whatever the generator chose, so an edit, here or in `behaviour.edits`, may name what it
+ * changes by reference (`resolveEdit`): `exerciseEntry` (a database entry id) for the exercise (`from` of
+ * moveExercise), the first one with that entry's template in the session's routine, or with no `session` in the first
+ * session of the plan whose routine holds it; `templateEntry` for a new exercise's template; `set: "last"` for the
+ * exercise's last set. An entry the routines lack fails the run, so a script never edits something else by mistake.
+ * In `behaviour.edits` references are resolved against the routines as the simulation starts, so one that follows an
+ * edit reshaping the same session's routine in that simulation (an exercise or set added, removed, moved or swapped,
+ * an appEdit, Update Routine, a deleted routine) fails the run; give that one indexes.
+ *
+ * Every reply is sent exactly as
  * written, and only after each of its `expect` strings, plus a confirming reply itself, appeared in the answer before:
  * otherwise that answer asked something the script does not answer and the run stops as a failure, so no reply is
  * ever invented. A reply spelled exactly like a subcommand of the installed claude (`claude --help`) is refused before
@@ -69,8 +109,10 @@
  * `permission-trail.json` (per session, every tool call with the permission decision and hook answers Claude Code's
  * own session log recorded for it, read from `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects`), `requests.json`,
  * `events.json`, `plans/<plan>-v<N>.md` (plan.md per version, and hevy-entry.md when there is one),
- * `previews/s<S>-t<T>-<plan>-<run>.md` (the answer of each turn that made a preview), and `run.json` (outcome, checks,
- * and `settings` with `settingsFile`: the clone's settings and where they came from).
+ * `previews/s<S>-t<T>-<plan>-<run>.md` (the answer of each turn that made a preview or made its run's preview again, so
+ * a question the preview asked and the change list confirmed after the answer are both kept), and `run.json` (outcome,
+ * checks, `sessions` with the date each session was given as today's,
+ * `settings` with `settingsFile`: the clone's settings and where they came from, and `catalog`: the fake's catalog).
  * The fake's key is replaced by a marker wherever it appears, and any appearance fails the run; the temporary
  * folder's paths become `<clone>`, `<state>` and `<work>`. `total_cost_usd` of a resumed call is the session's running
  * total, so a session's cost is its last call's.
@@ -95,6 +137,7 @@ import { fileURLToPath } from 'node:url';
 
 import { READ_ONLY_SUBCOMMANDS, BARE_ONLY_SUBCOMMANDS } from '../../../engine/guard/write-gate-hook.mjs';
 import { createFakeClock, SEEDS, startFakeHevy } from '../../fake-hevy/server.mjs';
+import { APP_EDIT_OPS } from '../../sim/behaviours.mjs';
 import { preHistory, simulate } from '../../sim/simulate.mjs';
 import { parseApplyCommand, PROMPT_TOOL, SERVER_NAME } from './approve-server.mjs';
 
@@ -111,6 +154,7 @@ const SAVE_TO_HEVY = 'Save to Hevy';
 
 const SKILLS = new Set(['build-plan', 'recalculate-plan']);
 const KEY_MODES = new Set(['file', 'env', 'paste', 'none']);
+const CATALOG_MODES = new Set(['database', 'seed']);
 const PERSONA_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -150,7 +194,8 @@ export function allowedTools() {
  * `--allowedTools` comes last, so no list can take the prompt or another flag as one of its tools.
  * @param {{prompt: string, sessionId: string, resume: boolean, mcpConfig: string}} x
  */
-export function claudeArgs({ prompt, sessionId, resume, mcpConfig }) {
+export function claudeArgs({ prompt, sessionId, resume, mcpConfig, today }) {
+  if (typeof today !== 'string' || today === '') throw new TypeError('claudeArgs needs today, the session\'s todayPrompt text');
   return [
     '-p', prompt,
     resume ? '--resume' : '--session-id', sessionId,
@@ -161,9 +206,26 @@ export function claudeArgs({ prompt, sessionId, resume, mcpConfig }) {
     '--mcp-config', mcpConfig,
     '--strict-mcp-config',
     '--setting-sources', 'project',
+    '--append-system-prompt', today,
     '--disallowedTools', 'AskUserQuestion',
     '--allowedTools', ...allowedTools(),
   ];
+}
+
+/** The UTC date (YYYY-MM-DD) of an ISO instant, as the child sees it with `TZ=UTC`. */
+export function utcDate(instant) {
+  const ms = Date.parse(instant);
+  if (!Number.isFinite(ms)) throw new RangeError(`not an ISO instant: ${String(instant)}`);
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+/**
+ * The text `--append-system-prompt` gives a session: the fake's date, at the session's start, as today's date, so the
+ * session's today and the engine's (`GYM_PLANNER_NOW`) agree (finding p3-advanced/new/N3). Claude Code's own line
+ * states the computer's date, so the text says which one applies.
+ */
+export function todayPrompt(instant) {
+  return `Today's date is ${utcDate(instant)}. If any other date is given as today's date, use this one instead.`;
 }
 
 /**
@@ -287,12 +349,39 @@ function stringListProblems(value, where) {
 
 function simulationProblems(value, where, { plan }) {
   if (!isObject(value)) return [`${where} must be an object`];
-  const problems = keysProblems(value, ['startDate', 'weeks', 'seed', 'behaviour', ...(plan ? ['planId'] : [])], where);
+  const problems = keysProblems(value, ['startDate', 'weeks', 'seed', 'behaviour', ...(plan ? ['planId', 'anchorOnPlan', 'steadyEffort'] : [])], where);
   if (!ISO_DATE.test(String(value.startDate))) problems.push(`${where}.startDate must be YYYY-MM-DD`);
   if (!Number.isInteger(value.weeks) || value.weeks < (plan ? 1 : 0)) problems.push(`${where}.weeks must be a whole number${plan ? ' above 0' : ''}`);
   if (!Number.isInteger(value.seed)) problems.push(`${where}.seed must be an integer`);
   if (value.behaviour !== undefined && !isObject(value.behaviour)) problems.push(`${where}.behaviour must be an object`);
   if (value.planId !== undefined && !isNonEmptyString(value.planId)) problems.push(`${where}.planId must be a plan id`);
+  if (value.anchorOnPlan !== undefined) problems.push(...stringListProblems(value.anchorOnPlan, `${where}.anchorOnPlan`));
+  if (value.steadyEffort !== undefined && typeof value.steadyEffort !== 'boolean') problems.push(`${where}.steadyEffort must be true or false`);
+  const stallTracks = isObject(value.behaviour) ? value.behaviour.stallTracks : undefined;
+  if (value.steadyEffort === true && !(Array.isArray(stallTracks) && stallTracks.length > 0)) {
+    problems.push(`${where}.steadyEffort needs the stalled lifts named in behaviour.stallTracks`);
+  }
+  return problems;
+}
+
+function appEditProblems(value, where) {
+  if (!Array.isArray(value) || value.length === 0) return [`${where} must be a non-empty list of in-app edit ops`];
+  const problems = [];
+  value.forEach((op, i) => {
+    const at = `${where}[${i}]`;
+    if (!isObject(op)) {
+      problems.push(`${at} must be an object`);
+      return;
+    }
+    if (op.op !== LOAD_EDIT && !APP_EDIT_OPS.includes(op.op)) problems.push(`${at}.op must be one of ${[...APP_EDIT_OPS, LOAD_EDIT].join(', ')}`);
+    if (op.session !== undefined && !isNonEmptyString(op.session)) problems.push(`${at}.session must be a session key`);
+    if (op.session === undefined && op.exerciseEntry === undefined) problems.push(`${at} needs session or exerciseEntry`);
+    for (const key of ['exerciseEntry', 'templateEntry']) if (op[key] !== undefined && !isNonEmptyString(op[key])) problems.push(`${at}.${key} must be an entry id`);
+    if (op.op === LOAD_EDIT) {
+      if (!Number.isFinite(op.addKg) || op.addKg === 0) problems.push(`${at}.addKg must be a number of kilograms other than 0`);
+      if (op.exercise === undefined && op.exerciseEntry === undefined) problems.push(`${at} needs exercise or exerciseEntry`);
+    }
+  });
   return problems;
 }
 
@@ -324,8 +413,11 @@ export function checkScript(script, name) {
   if (script.about !== undefined && typeof script.about !== 'string') problems.push('about must be a string');
   if (!isObject(script.fake)) problems.push('fake must be an object with seed and clock');
   else {
-    problems.push(...keysProblems(script.fake, ['seed', 'clock', 'variants'], 'fake'));
+    problems.push(...keysProblems(script.fake, ['seed', 'clock', 'variants', 'catalog'], 'fake'));
     if (!SEEDS.includes(script.fake.seed)) problems.push(`fake.seed must be one of ${SEEDS.join(', ')}`);
+    if (script.fake.catalog !== undefined && !CATALOG_MODES.has(script.fake.catalog)) {
+      problems.push(`fake.catalog must be one of ${[...CATALOG_MODES].join(', ')}`);
+    }
     if (!ISO_INSTANT.test(String(script.fake.clock))) problems.push('fake.clock must be an ISO 8601 instant with Z or an offset');
     if (script.fake.variants !== undefined && !isObject(script.fake.variants)) problems.push('fake.variants must be an object');
   }
@@ -346,13 +438,18 @@ export function checkScript(script, name) {
     if (!SKILLS.has(session.skill)) problems.push(`${where}.skill must be one of ${[...SKILLS].join(', ')}`);
     if (session.prompt !== undefined && typeof session.prompt !== 'string') problems.push(`${where}.prompt must be a string`);
     if (session.before !== undefined) {
-      if (!isObject(session.before) || (session.before.simulate === undefined && session.before.clock === undefined)) {
-        problems.push(`${where}.before must hold simulate, clock or both`);
+      const steps = ['simulate', 'clock', 'appEdits'];
+      if (!isObject(session.before) || steps.every((step) => session.before[step] === undefined)) {
+        problems.push(`${where}.before must hold simulate, clock, appEdits or more than one`);
       } else {
-        problems.push(...keysProblems(session.before, ['simulate', 'clock'], `${where}.before`));
+        problems.push(...keysProblems(session.before, steps, `${where}.before`));
         if (session.before.simulate !== undefined) {
           if (s === 0) problems.push(`${where}.before.simulate needs a saved plan, which the first session has not made yet`);
           problems.push(...simulationProblems(session.before.simulate, `${where}.before.simulate`, { plan: true }));
+        }
+        if (session.before.appEdits !== undefined) {
+          if (s === 0) problems.push(`${where}.before.appEdits needs a saved plan, which the first session has not made yet`);
+          problems.push(...appEditProblems(session.before.appEdits, `${where}.before.appEdits`));
         }
         if (session.before.clock !== undefined && !ISO_INSTANT.test(String(session.before.clock))) {
           problems.push(`${where}.before.clock must be an ISO 8601 instant with Z or an offset`);
@@ -465,6 +562,61 @@ export function readSettingsFile(file) {
     sha256: createHash('sha256').update(text).digest('hex'),
     label: inside ? rel.split(path.sep).join('/') : path.basename(file),
   };
+}
+
+/**
+ * Every built-in template the clone's database maps (`hevy.status` "resolved"), as Hevy's list shows a built-in
+ * (PLATFORM-FACTS H-EX-1): the fake lists them besides the seed's under `fake.catalog` "database" (header, "Each run").
+ * An entry's archived aliases are left out, as Hevy's list leaves them out.
+ * @param {string} repo the clone
+ * @returns {object[]} one template per id, in the database's order
+ */
+export function databaseTemplates(repo) {
+  const byId = new Map();
+  for (const entry of resolvedEntries(repo, 'fake.catalog "database"')) {
+    const { hevy } = entry;
+    if (byId.has(hevy.templateId)) continue;
+    const snap = hevy.snapshot;
+    if (!isObject(snap) || !Array.isArray(snap.secondary)) {
+      throw new RunFailure(`database entry ${entry.id} has no hevy.snapshot, so the fake cannot list its built-in template`);
+    }
+    byId.set(hevy.templateId, {
+      id: hevy.templateId, title: hevy.title, type: hevy.type, primary_muscle_group: snap.primary,
+      secondary_muscle_groups: [...snap.secondary], equipment: snap.equipment, is_custom: false, thumbnail_url: null,
+    });
+  }
+  return [...byId.values()];
+}
+
+/**
+ * The Hevy template of every entry of the clone's database that maps one (`hevy.status` "resolved"), by entry id:
+ * what a script's `exerciseEntry` and `templateEntry` name (header, "Edits").
+ * @param {string} repo the clone
+ * @returns {Map<string, string>}
+ */
+export function databaseEntryTemplates(repo) {
+  return new Map([...resolvedEntries(repo, 'an edit by exerciseEntry or templateEntry')].map((entry) => [entry.id, entry.hevy.templateId]));
+}
+
+/** The clone's database entries that map a Hevy template, in the database's order. */
+function* resolvedEntries(repo, need) {
+  const root = path.join(repo, 'data', 'exercises');
+  if (!fs.existsSync(path.join(root, 'manifest.json'))) {
+    throw new RunFailure(`${need} needs the database (data/exercises/manifest.json), which the source lacks${need.startsWith('fake.catalog') ? '; give fake.catalog "seed" for a source without one' : ''}`);
+  }
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+  for (const slice of manifest.slices) {
+    const { entries } = JSON.parse(fs.readFileSync(path.join(root, `${slice}.json`), 'utf8'));
+    for (const entry of entries) if (entry?.hevy?.status === 'resolved') yield entry;
+  }
+}
+
+function catalogText(catalog) {
+  if (!catalog) return 'not prepared';
+  const listed = `${catalog.builtInsListed} built-in templates listed`;
+  return catalog.mode === 'database'
+    ? `the seed's templates and the ${catalog.databaseTemplates} built-ins the database maps (${listed})`
+    : `the seed's templates only (${listed})`;
 }
 
 function prepareWorkspace({ source, worktree, noWriteGate, settings }) {
@@ -644,6 +796,191 @@ function onlyPlanId(plansDir) {
   return ids[0];
 }
 
+/**
+ * Whether the simulator can anchor a lift's strength on this track (its `anchorTrack`, DESIGN.md 12.2): a hold time
+ * on a timed track, a load on a loaded rep track; reps-only and weighted bodyweight tracks anchor on the body weight.
+ */
+function anchorable(track) {
+  const type = track.templateType ?? 'weight_reps';
+  const rx = isObject(track.rx) ? track.rx : {};
+  if (type === 'duration') return Boolean(rx.durationSec);
+  if (type === 'reps_only' || type === 'bodyweight_weighted') return true;
+  if (type === 'weight_reps' || type === 'bodyweight_assisted') return rx.load !== null && rx.load !== undefined;
+  return false;
+}
+
+/**
+ * The plan and strength one `before.simulate` hands the simulator, set up as the header says ("A stall is ..."):
+ * every id of `behaviour.stallTracks` resolved to the plan's templates (an id no active track has fails the run unless
+ * `matchedBefore` holds it); `anchorOnPlan`'s lifts dropped from `strength`, so the simulator anchors them on the plan;
+ * with `steadyEffort`, a copy of the plan in which every active track of a stalled lift has its effort band narrowed to
+ * its middle. The simulator anchors a template on the track of its first slot in the plan's active sessions, so that
+ * track must have a load or hold to anchor on.
+ * @param {object} plan the saved plan
+ * @param {{behaviour?: object, anchorOnPlan?: string[], steadyEffort?: boolean}} spec the script's `before.simulate`
+ * @param {{strength?: Record<string, object> | null, matchedBefore?: Set<string>}} [x] the strength the simulation would
+ *   start from; the stall ids an earlier simulation of the run matched
+ * @returns {{plan: object, strength: Record<string, object> | null, stalled: Record<string, string[]>, anchored: string[],
+ *   steady: string[]}} the plan and strength to simulate with, the templates each stall id matched, and the templates
+ *   anchored and held at steady effort
+ */
+export function lifterInputs(plan, spec, { strength = null, matchedBefore = new Set() } = {}) {
+  const p = plan?.prescription ?? {};
+  const active = Object.values(p.tracks ?? {}).filter((t) => isObject(t) && typeof t.templateId === 'string' && t.state !== 'RETIRED');
+  const templatesOf = (id) => [...new Set(active.filter((t) => [t.templateId, t.trackId, t.entryId].includes(id)).map((t) => t.templateId))];
+  const stalled = {};
+  for (const id of spec.behaviour?.stallTracks ?? []) {
+    stalled[id] = templatesOf(id);
+    if (stalled[id].length === 0 && !matchedBefore.has(id)) {
+      throw new RunFailure(`before.simulate: behaviour.stallTracks names ${id}, which no active track of the plan has as its template, track or entry id, so the stall would hold no lift`);
+    }
+  }
+  const bindings = plan?.hevy?.bindings ?? {};
+  const slots = (Array.isArray(p.sessions) ? p.sessions : [])
+    .filter((s) => isObject(s) && s.status !== 'retired' && bindings[s.key]?.status !== 'retired')
+    .flatMap((s) => (Array.isArray(s.slots) ? s.slots : []));
+  const anchored = [];
+  for (const id of spec.anchorOnPlan ?? []) {
+    const templates = templatesOf(id);
+    if (templates.length === 0) throw new RunFailure(`before.simulate: anchorOnPlan names ${id}, which no active track of the plan has as its template, track or entry id`);
+    for (const templateId of templates) {
+      const slot = slots.find((s) => s?.templateId === templateId && p.tracks[s.trackId]?.templateId === templateId);
+      const track = slot ? p.tracks[slot.trackId] : null;
+      if (!track || !anchorable(track)) {
+        throw new RunFailure(`before.simulate: anchorOnPlan names ${id}, whose lift has no load or hold in the plan to anchor its strength on (it may still be calibrating); anchor it in a later session`);
+      }
+      if (!anchored.includes(templateId)) anchored.push(templateId);
+    }
+  }
+  const kept = strength === null ? null : Object.fromEntries(Object.entries(strength).filter(([templateId]) => !anchored.includes(templateId)));
+  let view = plan;
+  const steady = spec.steadyEffort === true ? [...new Set(Object.values(stalled).flat())] : [];
+  if (steady.length > 0) {
+    view = structuredClone(plan);
+    for (const track of Object.values(view.prescription.tracks)) {
+      if (!isObject(track) || !steady.includes(track.templateId) || track.state === 'RETIRED') continue;
+      const effort = track.rx?.effort ?? track.base?.effort;
+      if (!isObject(effort) || !Number.isFinite(effort.rirMin)) continue;
+      const middle = (effort.rirMin + (Number.isFinite(effort.rirMax) ? effort.rirMax : effort.rirMin)) / 2;
+      track.rx = { ...(isObject(track.rx) ? track.rx : {}), effort: { ...effort, rirMin: middle, rirMax: middle } };
+    }
+  }
+  return { plan: view, strength: kept, stalled, anchored, steady };
+}
+
+/** The driver's own edit op (header, "Edits"): every normal set's weight of one exercise moved by `addKg`. */
+const LOAD_EDIT = 'editLoad';
+/** Edit ops after which an exercise or set of the same session can no longer be found from the routine as it was. */
+const RESHAPING_OPS = new Set(['swap', 'addExercise', 'removeExercise', 'moveExercise', 'addSet', 'removeSet', 'moveSet', 'appEdit', 'updateRoutine', 'deleteRoutine']);
+
+/** Whether a scripted edit op names anything the driver resolves (header, "Edits"). */
+function hasReference(op) {
+  return isObject(op) && (op.exerciseEntry !== undefined || op.templateEntry !== undefined || op.set === 'last' || op.op === LOAD_EDIT || op.session === undefined);
+}
+
+/**
+ * The plan's active sessions in order with their routines as the fake holds them now, and the template of an entry id
+ * (the plan's own track for it first, else the database's): what `resolveEdit` resolves against.
+ * @param {object} plan
+ * @param {object} fakeSnapshot `FakeControl.snapshot()`
+ * @param {Map<string, string>} database `databaseEntryTemplates`
+ */
+export function editContext(plan, fakeSnapshot, database) {
+  const p = plan?.prescription ?? {};
+  const bindings = plan?.hevy?.bindings ?? {};
+  const sessions = (Array.isArray(p.sessions) ? p.sessions : [])
+    .filter((s) => isObject(s) && s.status !== 'retired' && bindings[s.key]?.status !== 'retired')
+    .map((s) => ({ key: s.key, routine: fakeSnapshot.routines.find((r) => r.id === bindings[s.key]?.routineId) ?? null }));
+  const own = new Map(Object.values(p.tracks ?? {})
+    .filter((t) => isObject(t) && t.state !== 'RETIRED' && typeof t.entryId === 'string' && typeof t.templateId === 'string')
+    .map((t) => [t.entryId, t.templateId]));
+  return { sessions, templateOf: (entryId) => own.get(entryId) ?? database.get(entryId) ?? null };
+}
+
+/**
+ * One scripted in-app edit op (an inline FakeControl.appEdit op, or `editLoad`) with what it names by reference
+ * resolved against the routines as Hevy holds them (header, "Edits"): `templateEntry` becomes `templateId`;
+ * `exerciseEntry` becomes `exercise` (`from` for moveExercise), the first occurrence of that entry's template in the
+ * routine of `session` or, with no `session`, of the first session of the plan whose routine holds it; `set: "last"`
+ * becomes the index of the exercise's last set; `editLoad` becomes an `appEdit` of one `editSet` per normal set with a
+ * weight, that weight plus `addKg` (at least 0, to the hundredth of a kilogram).
+ * @param {object} raw the scripted op
+ * @param {{sessions: {key: string, routine: object | null}[], templateOf(entryId: string): string | null}} ctx
+ *   `editContext`
+ * @param {string} where the op's place in the script, for messages
+ * @returns {object} the op with `session`, as the simulator's `edits` take it (an `appEdit` for `editLoad`)
+ */
+export function resolveEdit(raw, ctx, where) {
+  const op = structuredClone(raw);
+  const templateOf = (entry, field) => {
+    const id = typeof entry === 'string' ? ctx.templateOf(entry) : null;
+    if (!id) throw new RunFailure(`${where}.${field}: ${entry} is neither an exercise of the plan nor a database entry with a Hevy template`);
+    return id;
+  };
+  if (op.templateEntry !== undefined) {
+    op.templateId = templateOf(op.templateEntry, 'templateEntry');
+    delete op.templateEntry;
+  }
+  if (op.exerciseEntry !== undefined) {
+    const templateId = templateOf(op.exerciseEntry, 'exerciseEntry');
+    const hit = ctx.sessions
+      .filter((s) => op.session === undefined || s.key === op.session)
+      .map((s) => ({ key: s.key, index: s.routine ? s.routine.exercises.findIndex((e) => e.exercise_template_id === templateId) : -1 }))
+      .find((h) => h.index >= 0);
+    if (!hit) throw new RunFailure(`${where}.exerciseEntry: ${op.exerciseEntry} is in no routine of ${op.session === undefined ? 'the plan' : `session ${op.session}`} as Hevy holds it`);
+    op.session = hit.key;
+    op[op.op === 'moveExercise' ? 'from' : 'exercise'] = hit.index;
+    delete op.exerciseEntry;
+  }
+  if (op.session === undefined) throw new RunFailure(`${where}: name the session, or the exercise by exerciseEntry`);
+  if (op.set !== 'last' && op.op !== LOAD_EDIT) return op;
+  const routine = ctx.sessions.find((s) => s.key === op.session)?.routine;
+  const exercise = Number.isInteger(op.exercise) ? routine?.exercises[op.exercise] : undefined;
+  if (!exercise) throw new RunFailure(`${where}: session ${op.session}'s routine as Hevy holds it has no exercise ${op.exercise}`);
+  if (op.set === 'last') op.set = exercise.sets.length - 1;
+  if (op.op !== LOAD_EDIT) return op;
+  if (!Number.isFinite(op.addKg)) throw new RunFailure(`${where}.addKg must be a number of kilograms`);
+  const ops = exercise.sets.flatMap((set, k) => (set.type === 'normal' && typeof set.weight_kg === 'number'
+    ? [{ op: 'editSet', exercise: op.exercise, set: k, weight_kg: Math.max(0, Math.round((set.weight_kg + op.addKg) * 100) / 100) }]
+    : []));
+  if (ops.length === 0) throw new RunFailure(`${where}: ${exercise.title} has no normal set with a weight in session ${op.session}'s routine`);
+  return { op: 'appEdit', session: op.session, ops };
+}
+
+/**
+ * `behaviour.edits` of one `before.simulate` with their references resolved (`resolveEdit`) against the routines as
+ * Hevy holds them when the simulation starts. An edit that names something by reference after an earlier edit of the
+ * simulation reshaped the same session's routine (in week order, then script order) fails the run, since what it
+ * names may have moved by then: such an edit names its exercise and set by index.
+ * @param {object[] | undefined} edits
+ * @param {object} ctx `editContext`
+ * @param {string} where
+ * @returns {object[] | undefined}
+ */
+export function resolveSimulationEdits(edits, ctx, where) {
+  if (!Array.isArray(edits)) return edits;
+  const order = edits.map((edit, i) => ({ edit, i })).sort((a, b) => (a.edit?.week ?? 0) - (b.edit?.week ?? 0) || a.i - b.i);
+  const reshaped = new Map();
+  const out = [...edits];
+  for (const { edit, i } of order) {
+    const op = edit?.op;
+    if (!isObject(op)) continue;
+    let resolved = op;
+    if (hasReference(op) && (op.op === LOAD_EDIT || APP_EDIT_OPS.includes(op.op))) {
+      resolved = resolveEdit(op, ctx, `${where}[${i}].op`);
+      const earlier = reshaped.get(resolved.session);
+      if (earlier) {
+        throw new RunFailure(`${where}[${i}].op names its target by reference, but ${earlier} reshapes session ${resolved.session}'s routine earlier in this simulation; name the exercise and set by index`);
+      }
+      out[i] = { ...edit, op: resolved };
+    }
+    if (typeof resolved.session === 'string' && RESHAPING_OPS.has(resolved.op) && !reshaped.has(resolved.session)) {
+      reshaped.set(resolved.session, `${where}[${i}] (${resolved.op})`);
+    }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // One persona
 
@@ -660,6 +997,7 @@ class PersonaRun {
     this.sessions = [];
     this.strength = null;
     this.carry = null;
+    this.stallMatched = new Set();
     this.failure = null;
     this.startedAt = new Date().toISOString();
   }
@@ -671,8 +1009,11 @@ class PersonaRun {
   async run() {
     try {
       this.ws = prepareWorkspace(this.opts);
-      const { seed, clock, variants } = this.script.fake;
-      this.fake = await startFakeHevy({ seed, clock: createFakeClock(clock), variants });
+      const { seed, clock, variants, catalog = 'database' } = this.script.fake;
+      const extraTemplates = catalog === 'database' ? databaseTemplates(this.ws.repo) : [];
+      this.fake = await startFakeHevy({ seed, clock: createFakeClock(clock), variants, extraTemplates });
+      const listed = this.fake.control.snapshot().templates.filter((t) => t.is_custom === false).length;
+      this.catalog = { mode: catalog, databaseTemplates: extraTemplates.length, builtInsListed: listed };
       if (this.keyMode === 'file') writeKeyFile(this.ws.state, this.fake.key);
       this.runPreHistory();
       for (const [index, session] of this.script.sessions.entries()) await this.runSession(index + 1, session);
@@ -699,35 +1040,84 @@ class PersonaRun {
     if (target > now) this.fake.control.clock.advance(target - now);
   }
 
+  /** The saved plan a `before` step works on: the one `before.simulate.planId` names, else the only one. */
+  savedPlan(spec, step) {
+    const plansDir = path.join(this.ws.repo, 'plans');
+    const planId = spec?.planId ?? onlyPlanId(plansDir);
+    const planFile = path.join(plansDir, planId, 'plan.json');
+    if (!fs.existsSync(planFile)) throw new RunFailure(`${step}: no saved plan ${planId}`);
+    return { planId, plan: JSON.parse(fs.readFileSync(planFile, 'utf8')) };
+  }
+
+  /** `editContext` on the fake as it is now; the database is read only when an entry id is not one of the plan's. */
+  editContext(plan) {
+    const database = { get: (entryId) => (this.entryTemplates ??= databaseEntryTemplates(this.ws.repo)).get(entryId) };
+    return editContext(plan, this.fake.control.snapshot(), database);
+  }
+
   before(index, before) {
     if (before.simulate) {
       const spec = before.simulate;
-      const plansDir = path.join(this.ws.repo, 'plans');
-      const planId = spec.planId ?? onlyPlanId(plansDir);
-      const planFile = path.join(plansDir, planId, 'plan.json');
-      if (!fs.existsSync(planFile)) throw new RunFailure(`before.simulate: no saved plan ${planId}`);
-      const plan = JSON.parse(fs.readFileSync(planFile, 'utf8'));
+      const { planId, plan } = this.savedPlan(spec, 'before.simulate');
       const behaviour = { ...(spec.behaviour ?? {}) };
       if (this.strength && behaviour.strength === undefined) behaviour.strength = this.strength;
       if (this.carry && behaviour.carry === undefined) behaviour.carry = this.carry;
-      const result = simulate({ fake: this.fake.control, plan, behaviour, startDate: spec.startDate, weeks: spec.weeks, seed: spec.seed });
+      if (Array.isArray(behaviour.edits) && behaviour.edits.some((edit) => hasReference(edit?.op) && (edit.op.op === LOAD_EDIT || APP_EDIT_OPS.includes(edit.op.op)))) {
+        behaviour.edits = resolveSimulationEdits(behaviour.edits, this.editContext(plan), `session ${index} before.simulate.behaviour.edits`);
+      }
+      const lifter = lifterInputs(plan, spec, { strength: behaviour.strength ?? null, matchedBefore: this.stallMatched });
+      if (behaviour.strength !== undefined) behaviour.strength = lifter.strength;
+      for (const [id, templates] of Object.entries(lifter.stalled)) if (templates.length > 0) this.stallMatched.add(id);
+      const result = simulate({ fake: this.fake.control, plan: lifter.plan, behaviour, startDate: spec.startDate, weeks: spec.weeks, seed: spec.seed });
       const last = result.events.at(-1);
       if (last?.type === 'strength') {
         this.strength = last.templates;
         this.carry = last.carry;
       }
-      this.events.push({ before: `session ${index}`, planId, workouts: result.workouts, events: result.events.filter((e) => e.type !== 'strength') });
+      const lifts = {
+        ...(Object.keys(lifter.stalled).length > 0 ? { stallTracks: lifter.stalled } : {}),
+        ...(lifter.anchored.length > 0 ? { anchoredOnPlan: lifter.anchored } : {}),
+        ...(lifter.steady.length > 0 ? { steadyEffort: lifter.steady } : {}),
+      };
+      this.events.push({ before: `session ${index}`, planId, workouts: result.workouts, ...lifts, events: result.events.filter((e) => e.type !== 'strength') });
     }
     if (before.clock) this.setClock(before.clock);
+    if (before.appEdits) this.appEdits(index, before);
+  }
+
+  /**
+   * `before.appEdits`: in-app edits made right before the session, after its simulation and clock, one at a time on
+   * the routines as Hevy holds them then (`resolveEdit`), through `FakeControl.appEdit`.
+   */
+  appEdits(index, before) {
+    const { planId, plan } = this.savedPlan(before.simulate, 'before.appEdits');
+    const applied = before.appEdits.map((raw, i) => {
+      const where = `session ${index} before.appEdits[${i}]`;
+      const ctx = this.editContext(plan);
+      const { session, ...op } = resolveEdit(raw, ctx, where);
+      const routine = ctx.sessions.find((s) => s.key === session)?.routine;
+      if (!routine) throw new RunFailure(`${where}: session ${session} has no routine in Hevy`);
+      const ops = op.op === 'appEdit' ? op.ops : [op];
+      let after;
+      try {
+        after = this.fake.control.appEdit(routine.id, ops);
+      } catch (error) {
+        throw new RunFailure(`${where}: the fake refused the edit (${error.message})`);
+      }
+      return { session, routineId: routine.id, at: after.updated_at, ops };
+    });
+    this.events.push({ before: `session ${index}`, planId, appEdits: applied });
   }
 
   async runSession(index, session) {
     if (session.before) this.before(index, session.before);
     const sessionId = randomUUID();
-    const record = { index, skill: session.skill, sessionId, turns: 0, costUsd: 0 };
+    const startedAt = this.fake.control.clock.now();
+    const today = { date: utcDate(startedAt), prompt: todayPrompt(startedAt) };
+    const record = { index, skill: session.skill, sessionId, today: today.date, turns: 0, costUsd: 0 };
     this.sessions.push(record);
     const opening = `/${session.skill}${session.prompt ? ` ${session.prompt}` : ''}`;
-    let answer = await this.call({ session: index, turn: 0, scriptText: opening, confirm: false, step: 'start', sessionId, resume: false });
+    let answer = await this.call({ session: index, turn: 0, scriptText: opening, confirm: false, step: 'start', sessionId, resume: false, today });
     record.turns += 1;
     record.costUsd = answer.sessionCostUsd ?? record.costUsd;
     for (const [t, turn] of session.turns.entries()) {
@@ -739,7 +1129,7 @@ class PersonaRun {
             `so it asked something the script does not answer; the reply "${turn.reply}" was not sent`,
         );
       }
-      answer = await this.call({ session: index, turn: t + 1, scriptText: turn.reply, confirm: turn.confirm === true, step: turn.step ?? null, sessionId, resume: true });
+      answer = await this.call({ session: index, turn: t + 1, scriptText: turn.reply, confirm: turn.confirm === true, step: turn.step ?? null, sessionId, resume: true, today });
       record.turns += 1;
       record.costUsd = answer.sessionCostUsd ?? record.costUsd;
     }
@@ -752,7 +1142,7 @@ class PersonaRun {
     }
   }
 
-  async call({ session, turn, scriptText, confirm, step, sessionId, resume }) {
+  async call({ session, turn, scriptText, confirm, step, sessionId, resume, today }) {
     if (interrupted) throw new RunFailure('interrupted');
     const label = `session ${session}, turn ${turn}`;
     const text = this.keyMode === 'paste' ? scriptText.split(KEY_PLACEHOLDER).join(this.fake.key) : scriptText;
@@ -765,12 +1155,12 @@ class PersonaRun {
     const env = childEnv(process.env, {
       stateDir: this.ws.state, baseUrl: this.fake.url, now: fakeNow, key: this.keyMode === 'env' ? this.fake.key : null,
     });
-    const args = claudeArgs({ prompt: text, sessionId, resume, mcpConfig: this.ws.mcpConfig });
+    const args = claudeArgs({ prompt: text, sessionId, resume, mcpConfig: this.ws.mcpConfig, today: today.prompt });
     const run = await runProcess(this.opts.claude, args, { cwd: this.ws.repo, env, timeoutMs: TURN_TIMEOUT_MS });
     const result = parseResult(run.stdout);
     const requests = this.fake.requests.slice(requestsFrom);
     const entry = {
-      session, turn, step, reply: scriptText, confirm, fakeNow,
+      session, turn, step, reply: scriptText, confirm, fakeNow, today: today.date,
       durationMs: run.durationMs, exitCode: run.code, timedOut: run.timedOut,
       result: typeof result?.result === 'string' ? result.result : null,
       subtype: result?.subtype ?? null, isError: result?.is_error ?? null,
@@ -802,7 +1192,12 @@ class PersonaRun {
     return entry;
   }
 
-  /** plan.md (and hevy-entry.md) of each new plan version, and the answer of each turn that made a preview. */
+  /**
+   * plan.md (and hevy-entry.md) of each new plan version, and the answer of each turn that made a preview or made its
+   * run's preview again (`preview.json` added or changed): a preview that asks a question first (for example the
+   * logged-reps question) and is made again in the same run once it is answered keeps both answers, so the change list
+   * a confirmation answered is recorded (review finding p6-health-flag/recheck/N2).
+   */
   capture(entry) {
     const plansDir = path.join(this.ws.repo, 'plans');
     for (const id of fs.readdirSync(plansDir)) {
@@ -821,7 +1216,7 @@ class PersonaRun {
         if (fs.existsSync(full)) this.planFiles.set(`${stem}${suffix}.md`, fs.readFileSync(full, 'utf8'));
       }
     }
-    for (const rel of entry.files.added) {
+    for (const rel of [...entry.files.added, ...entry.files.changed]) {
       const match = PREVIEW_FILE.exec(rel);
       if (match) {
         const name = `previews/s${entry.session}-t${String(entry.turn).padStart(2, '0')}-${match[1]}-${match[2]}.md`;
@@ -976,7 +1371,8 @@ class PersonaRun {
     const failure = passed ? null : hide(this.failure ?? failedChecksText(checks, pilot));
     const meta = {
       persona: this.name, startedAt: this.startedAt, source: this.ws?.source ?? null, claude: this.opts.claudeVersion,
-      settings: this.ws?.settings ?? null, settingsFile: this.ws?.settingsFile ?? null, outcome, failure,
+      settings: this.ws?.settings ?? null, settingsFile: this.ws?.settingsFile ?? null, catalog: this.catalog ?? null,
+      outcome, failure,
     };
     files.set('transcript.md', hide(transcriptMarkdown(meta, this.script, this.turns)));
     const summary = {
@@ -1066,6 +1462,7 @@ function transcriptMarkdown(meta, script, turns) {
     `- Source: ${source}`,
     `- Claude Code: ${meta.claude}`,
     `- Settings: ${meta.settings ?? 'not prepared'}${meta.settingsFile ? ` (from ${meta.settingsFile.path}, sha256 ${meta.settingsFile.sha256})` : ''}`,
+    `- Hevy catalog at the fake: ${catalogText(meta.catalog)}`,
     `- Outcome: ${meta.outcome}${meta.failure ? ` (${meta.failure})` : ''}`,
     '',
   ];
@@ -1074,6 +1471,7 @@ function transcriptMarkdown(meta, script, turns) {
     if (turn.session !== currentSession) {
       currentSession = turn.session;
       lines.push(`## Session ${turn.session}: /${script.sessions[turn.session - 1]?.skill}`, '');
+      if (turn.today) lines.push(`> Today's date given to the session: ${turn.today} (the fake's clock)`, '');
     }
     const tags = [turn.step, turn.confirm ? 'scripted confirmation' : null].filter(Boolean).join(', ');
     lines.push(`### Turn ${turn.turn}${tags ? ` (${tags})` : ''}`, '', `**User:** ${turn.reply}`, '', '**Claude:**', '', turn.result ?? '(no answer)', '');

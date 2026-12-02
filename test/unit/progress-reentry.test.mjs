@@ -21,8 +21,9 @@ import {
   offeringGenerator, planProblems, recordingGenerator, runRecalc as runHarness, sameInstant, uncoveredPaths,
 } from './progress-harness.test.mjs';
 
-// The E12 lifter took a break, so the 28-day window holds no plan workout and RESTRUCTURE_FEWER_DAYS is due ([PRO
-// 2.13] row 3, adherence under 0.75 with at least 2 missed); the generator lays out its options when it is offered.
+// The E12 lifter took a break. Whether RESTRUCTURE_FEWER_DAYS is due ([PRO 2.13] row 3: the shortfall outside the
+// window's longest break) depends on each test's workouts and no test here is about it, so the generator lays out a
+// restructure's options whenever one is offered.
 const runRecalc = (spec) => runHarness({ generator: offeringGenerator(), ...spec });
 
 const BENCH = 'tr-79D0BB3A-1';

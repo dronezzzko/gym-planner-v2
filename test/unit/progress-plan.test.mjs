@@ -2,8 +2,8 @@
 // snoozes and the worsen rule; [PRO 2.16] step 8; E13; [PRO 7] "Plan level"; edge case 46).
 //   Priority (§1): 1 PAIN, REENTRY, the reactive EASY_WEEK (recovery "poor", broadDrop or stalledShare >= 0.40, and
 //   no easy week ended in the last 14 days; otherwise SET_COUNT -1 on the affected tracks); 2 RESTRUCTURE_SHORTER
-//   (overCap >= 0.50); 3 RESTRUCTURE_FEWER_DAYS (adherence < 0.75 and missed >= 2, suggesting max(1, round(performed x
-//   7 / windowDays)) days); 4 VOLUME_UP (mass goal, adherence >= 0.90, no broadDrop and at most 10 % regressing,
+//   (overCap >= 0.50); 3 RESTRUCTURE_FEWER_DAYS (adherence < 0.75 and missed >= 2 outside the window's longest break,
+//   suggesting max(1, round(daysPerWeek x the adherence outside it)) days); 4 VOLUME_UP (mass goal, adherence >= 0.90, no broadDrop and at most 10 % regressing,
 //   progressShare >= 0.50, recovery "good" (skipped is not good), no pain, no volume change in 21 days: one more set on
 //   the focus muscle's track with the lowest database fatigue cost, within the band and the time cap); 4 the planned
 //   EASY_WEEK (plannedEasyDue and no reactive one). At most one of the non-safety plan proposals is shown per run, the
@@ -15,8 +15,9 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { contentHash } from '../../engine/util/canonical.mjs';
 import {
-  GRID, TAXONOMY, at, commit, ledgerEntry, makeExposure, makePlan, makeSession, makeSlot, makeTrack, recordingGenerator, runRecalc, s,
+  GRID, R, TAXONOMY, api, at, commit, ledgerEntry, makeExposure, makePlan, makeSession, makeSlot, makeTrack, recordingGenerator, runRecalc, s,
   uncoveredPaths,
 } from './progress-harness.test.mjs';
 
@@ -31,9 +32,9 @@ const planShown = (candidate) => candidate.proposals.filter((p) => PLAN_KINDS.in
  * A plan of `sessions` ({key, slots: [{name, templateId, entryId, sets?, load?, range?, grid?, track?, slot?}]}; `track`
  * and `slot` override makeTrack's and makeSlot's fields), with history `workouts`
  * ([id, daysBefore, sessionKey, {name: sets}]): every workout but the last ones (`open` of them) is in the ledger and the
- * consumed exposures; the last `open` ones are this run's exposures.
+ * consumed exposures; the last `open` ones are this run's exposures. `activeFrom` is the plan's first apply.
  */
-function planWith({ sessions, workouts, open = 1, profile = {}, planState = {}, durations = null }) {
+function planWith({ sessions, workouts, open = 1, profile = {}, planState = {}, durations = null, activeFrom = '2026-09-01T10:00:00Z' }) {
   const tracks = new Map();
   const slotOf = {};
   const built = sessions.map((s) => makeSession(s.key, s.slots.map((x, i) => {
@@ -70,7 +71,7 @@ function planWith({ sessions, workouts, open = 1, profile = {}, planState = {}, 
   }
   const plan = makePlan({
     tracks: [...tracks.values()], sessions: built, profile, planState: { lastEasyWeekEnd: daysBefore(30), ...planState },
-    runtime: { activeFrom: '2026-09-01T10:00:00Z', ledger, exposures: consumed }, header: { createdAt: daysBefore(1, 20) },
+    runtime: { activeFrom, ledger, exposures: consumed }, header: { createdAt: daysBefore(1, 20) },
   });
   const timed = durations === null ? undefined : workouts.slice(-durations.length).map(([id, d, session], i) => ({
     id, startTime: daysBefore(d), endTime: new Date(Date.parse(daysBefore(d)) + durations[i] * MIN).toISOString(), routineId: `r-${session.toLowerCase()}`,
@@ -125,6 +126,118 @@ describe('E13: the time cap ranks above adherence under the one-proposal budget'
     assert.deepEqual(candidate.plan.prescription.sessions, planWith({ sessions: FOUR, workouts: TEN, profile }).plan.prescription.sessions);
   });
 
+  // Stage 6 finding P3-07 (§6 Recovery: planned roughly every 4 to 8 weeks): a due planned easy week is not counted
+  // against the one-plan-proposal budget, or a restructure offered in every run would defer it indefinitely.
+  test('a due planned easy week (50 days since the last one) is offered beside RESTRUCTURE_SHORTER (P3-07)', () => {
+    const built = planWith({ sessions: FOUR, workouts: TEN, profile, durations: [58, 67, 71, 64, 69, 200], planState: { lastEasyWeekEnd: daysBefore(50) } });
+    const candidate = recalc(built, { generator: offering() });
+    const shown = planShown(candidate);
+    assert.deepEqual(shown.map((p) => [p.kind, p.reason.code]), [['RESTRUCTURE_SHORTER', 'OVER_TIME_CAP'], ['EASY_WEEK', 'PLANNED']]);
+    const planned = shown[1];
+    const declined = recalc(built, { generator: offering(), decisions: { [planned.proposalId]: { action: 'decline' } } });
+    assert.deepEqual(planShown(declined).map((p) => p.kind), ['RESTRUCTURE_SHORTER'], 'its decline snoozes it as before');
+  });
+
+  // Stage 6 findings P3-08 and P5-05 (§1, §6 Time budget): the generator lists FEWER_EXERCISES first and recommends it;
+  // it passes only with an accepted VOLUME_BELOW_FLOOR and takes a set from bench (chest falls), while SUPERSETS (the
+  // profile allows them when time is short) keeps every set. The proposal recommends SUPERSETS, and each option says
+  // what it does to the weekly volume.
+  test('the recommended layout needs no trade-off and lowers no muscle: SUPERSETS over FEWER_EXERCISES (P3-08, P5-05)', () => {
+    const generator = recordingGenerator({
+      restructure: (args) => {
+        const same = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+        const fewer = structuredClone(same);
+        const bench = fewer.tracks['tr-79D0BB3A-1'];
+        bench.rx.sets = 2;
+        bench.base.sets = 2;
+        return {
+          options: [
+            { id: 'FEWER_EXERCISES', prescription: fewer, validatorOk: true, effect: { decisions: [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'chest' } }] } },
+            { id: 'SUPERSETS', prescription: same, validatorOk: true, effect: { profile: { supersets: 'preferred' } } },
+          ],
+          recommended: 'FEWER_EXERCISES',
+        };
+      },
+    });
+    const built = planWith({ sessions: FOUR, workouts: TEN, profile: { ...profile, supersets: 'if_needed' }, durations: [58, 67, 71, 64, 69, 200] });
+    const shorter = planShown(recalc(built, { generator }))[0];
+    assert.equal(shorter.kind, 'RESTRUCTURE_SHORTER');
+    assert.equal(shorter.recommended, 'SUPERSETS');
+    const [fewer, supersets] = shorter.options;
+    assert.deepEqual([fewer.effect.volume.setsBefore, fewer.effect.volume.setsAfter, fewer.effect.volume.lowered.includes('chest')], [12, 11, true]);
+    assert.deepEqual([supersets.effect.volume.setsAfter, supersets.effect.volume.lowered, supersets.effect.volume.raised], [12, [], []]);
+  });
+
+  // Stage 6 finding P7-01 (§9 Preview: a compact per-exercise diff): an accepted restructure lists, after its RESTRUCTURE
+  // item, one OPTION_APPLIED item per exercise it changes, with only the changed fields (sets, rest, superset group,
+  // place) in from and to. The layout here takes a set from bench (A) and sets the squat's rest (B) to 150 s.
+  test('an accepted restructure lists each changed exercise with its from and to (P7-01)', () => {
+    const layout = (args) => {
+      const out = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+      Object.assign(out.tracks['tr-79D0BB3A-1'].rx, { sets: 2 });
+      out.tracks['tr-79D0BB3A-1'].base.sets = 2;
+      out.sessions.find((s) => s.key === 'B').slots[0].restSeconds = 150;
+      return out;
+    };
+    const generator = () => recordingGenerator({ restructure: (args) => ({ options: [{ id: 'FEWER_SETS', prescription: layout(args), validatorOk: true }], recommended: 'FEWER_SETS' }) });
+    const built = planWith({ sessions: FOUR, workouts: TEN, profile, durations: [58, 67, 71, 64, 69, 200] });
+    const offered = planShown(recalc(built, { generator: generator() }))[0];
+    const candidate = recalc(built, { generator: generator(), decisions: { [offered.proposalId]: { action: 'accept', option: 'FEWER_SETS' } } });
+    const items = candidate.changelog.filter((c) => c.rule === 'progression.restructure_shorter.slot');
+    assert.deepEqual(items.map((c) => [c.kind, c.scope.session, c.scope.slot, c.from, c.to]), [
+      ['OPTION_APPLIED', 'A', 'A0', { sets: 3 }, { sets: 2 }],
+      ['OPTION_APPLIED', 'B', 'B0', { restSeconds: 120 }, { restSeconds: 150 }],
+    ]);
+    assert.ok(candidate.changelog.findIndex((c) => c.kind === 'RESTRUCTURE') < candidate.changelog.indexOf(items[0]), 'after the RESTRUCTURE item');
+    assert.deepEqual(uncoveredPaths(built.plan.prescription, candidate.plan.prescription, candidate.changelog), []);
+  });
+
+  // Stage 6 finding P7-08 (DESIGN.md 10.1: the SWAP line names the entry's swaps, then the slot's alternatives): bench in
+  // A had the alternatives [incline_press_dumbbell, chest_press_machine]; the layout gives its slot [push_up]. The
+  // continuing exercise keeps its own alternatives first, then the layout's.
+  test('an accepted restructure carries a continuing exercise\'s alternatives (P7-08)', () => {
+    const sessions = FOUR.map((s) => (s.key === 'A' ? { ...s, slots: [{ ...s.slots[0], slot: { alternatives: ['incline_press_dumbbell', 'chest_press_machine'] } }] } : s));
+    const layout = (args) => {
+      const out = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+      out.sessions.find((x) => x.key === 'A').slots[0].alternatives = ['push_up'];
+      out.sessions.find((x) => x.key === 'B').slots[0].restSeconds = 150;
+      return out;
+    };
+    const generator = () => recordingGenerator({ restructure: (args) => ({ options: [{ id: 'FEWER_SETS', prescription: layout(args), validatorOk: true }], recommended: 'FEWER_SETS' }) });
+    const built = planWith({ sessions, workouts: TEN, profile, durations: [58, 67, 71, 64, 69, 200] });
+    const offered = planShown(recalc(built, { generator: generator() }))[0];
+    const candidate = recalc(built, { generator: generator(), decisions: { [offered.proposalId]: { action: 'accept', option: 'FEWER_SETS' } } });
+    assert.ok(candidate.changelog.some((c) => c.kind === 'RESTRUCTURE'), 'the layout is taken');
+    const bench = candidate.plan.prescription.sessions.find((x) => x.key === 'A').slots[0];
+    assert.deepEqual(bench.alternatives, ['incline_press_dumbbell', 'chest_press_machine', 'push_up']);
+  });
+
+  // A track whose range the lifter changed by an accepted proposal (8-12 to 10-15; its LAYOUT_RANGE mark keeps 8-12)
+  // continues through a restructure that lays bench out at 8-12 again: its id, range and progression state stay, so the
+  // layout does not start it afresh (a re-based coarse jump, Stage 6 finding P9-02, changes ranges this way too).
+  test('a restructure continues a track whose range an accepted change moved, by the range its layout gave it', () => {
+    const marked = { track: { range: [10, 15], target: 10, counters: { loadDowns: [{ kind: 'LAYOUT_RANGE', repRange: [8, 12] }] } } };
+    const sessions = FOUR.map((x) => (x.key === 'A' ? { ...x, slots: [{ ...x.slots[0], ...marked }] } : x));
+    const layout = (args) => {
+      const out = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+      const bench = { ...out.tracks['tr-79D0BB3A-1'], trackId: 'tr-79D0BB3A-7' };
+      bench.base = { ...bench.base, repRange: [8, 12], sets: 2 };
+      bench.rx = { ...bench.rx, sets: 2, repRange: [8, 12] };
+      delete out.tracks['tr-79D0BB3A-1'];
+      out.tracks['tr-79D0BB3A-7'] = bench;
+      out.sessions.find((x) => x.key === 'A').slots[0].trackId = 'tr-79D0BB3A-7';
+      return out;
+    };
+    const generator = () => recordingGenerator({ restructure: (args) => ({ options: [{ id: 'FEWER_SETS', prescription: layout(args), validatorOk: true }], recommended: 'FEWER_SETS' }) });
+    const built = planWith({ sessions, workouts: TEN, profile, durations: [58, 67, 71, 64, 69, 200] });
+    const offered = planShown(recalc(built, { generator: generator() }))[0];
+    const candidate = recalc(built, { generator: generator(), decisions: { [offered.proposalId]: { action: 'accept', option: 'FEWER_SETS' } } });
+    const slot = candidate.plan.prescription.sessions.find((x) => x.key === 'A').slots[0];
+    assert.equal(slot.trackId, 'tr-79D0BB3A-1', 'the track continues');
+    const track = candidate.plan.prescription.tracks['tr-79D0BB3A-1'];
+    assert.deepEqual([track.base.repRange, track.rx.sets, track.state === 'RETIRED'], [[10, 15], 2, false]);
+  });
+
   test('a reactive easy week ranks first: with both restructures due, recovery "poor" offers only EASY_WEEK', () => {
     const candidate = recalc(planWith({ sessions: FOUR, workouts: TEN, profile, durations: [58, 67, 71, 64, 69, 200] }), { checkin: { recovery: 'poor' } });
     assert.deepEqual(planShown(candidate).map((p) => p.kind), ['EASY_WEEK']);
@@ -133,9 +246,11 @@ describe('E13: the time cap ranks above adherence under the one-proposal budget'
 
 describe('E13: a broad drop gives the reactive easy week ahead of both restructures', () => {
   // Five tracks: bench, row, press (Romanian deadlift template as a stand-in) and curl in session A, squat in B, four
-  // days a week, a 60-minute cap. Three earlier workouts of each session at 60 x 10, 10, 10 (e1RM 8200); this run's
-  // upper workout has bench BELOW (6, 6, 6) and the press at 57.5 x 9 (e1RM 7666 < 0.95 x 8200), the lower one squat
-  // BELOW: 3 of 5 regress across 2 workouts. 8 of 16 sessions (adherence 0.5) and overCap 0.6 make both restructures due.
+  // days a week, a 60-minute cap. Three earlier workouts of each session a week apart at 60 x 10, 10, 10 (e1RM 8200);
+  // this run's upper workout has bench BELOW (6, 6, 6) and the press at 57.5 x 9 (e1RM 7666 < 0.95 x 8200), the lower
+  // one squat BELOW: 3 of 5 regress across 2 workouts. 8 of 16 sessions, the misses recurring every week: the longest
+  // break (12 to 3 days before the run, 9 days: round(9 x 4 / 7) - 1 = 4 sessions) leaves 8 of 12 outside it (0.67, 4
+  // missed), so RESTRUCTURE_FEWER_DAYS is due; with overCap 0.6 both restructures are due.
   const sessions = [
     { key: 'A', slots: [
       { name: 'bench', templateId: '79D0BB3A', entryId: 'bench_press_barbell' }, { name: 'row', templateId: 'F1E57334', entryId: 'dumbbell_row' },
@@ -145,9 +260,9 @@ describe('E13: a broad drop gives the reactive easy week ahead of both restructu
   ];
   const steadyA = { bench: at(60, 10, 10, 10), row: at(60, 10, 10, 10), press: at(60, 10, 10, 10), curl: at(60, 10, 10, 10) };
   const workouts = [
-    ['wa-0', 26, 'A', steadyA], ['wb-0', 25, 'B', { squat: at(60, 10, 10, 10) }],
-    ['wa-1', 22, 'A', steadyA], ['wb-1', 21, 'B', { squat: at(60, 10, 10, 10) }],
-    ['wa-2', 18, 'A', steadyA], ['wb-2', 17, 'B', { squat: at(60, 10, 10, 10) }],
+    ['wa-0', 27, 'A', steadyA], ['wb-0', 26, 'B', { squat: at(60, 10, 10, 10) }],
+    ['wa-1', 20, 'A', steadyA], ['wb-1', 19, 'B', { squat: at(60, 10, 10, 10) }],
+    ['wa-2', 13, 'A', steadyA], ['wb-2', 12, 'B', { squat: at(60, 10, 10, 10) }],
     ['wu', 3, 'A', { bench: at(60, 6, 6, 6), row: at(60, 10, 10, 10), press: at(57.5, 9, 9, 9), curl: at(60, 11, 10, 10) }],
     ['wl', 2, 'B', { squat: at(60, 7, 7, 6) }],
   ];
@@ -156,6 +271,9 @@ describe('E13: a broad drop gives the reactive easy week ahead of both restructu
     const built = planWith({
       sessions, workouts, open: 2, profile: { schedule: { days: 4, reliable: true }, sessionCapMin: 60 }, durations: [58, 67, 71, 64, 69, 200],
     });
+    const signals = api('planSignals')(built.plan, { runAt: RUN_AT, exposures: built.exposures, workouts: built.workouts }, R);
+    assert.deepEqual([signals.longestBreak?.sessions, signals.missedOutsideBreak, signals.overCap], [4, 4, 0.6], 'both restructures are due');
+    assert.ok(signals.adherenceOutsideBreak < 0.75 && signals.broadDrop.holds, `adherence outside the break ${signals.adherenceOutsideBreak}`);
     const candidate = recalc(built);
     const shown = planShown(candidate);
     assert.deepEqual(shown.map((p) => p.kind), ['EASY_WEEK']);
@@ -192,6 +310,55 @@ describe('the planned easy week and the fewer-sets alternative ([PRO 2.13])', ()
     };
     for (const p of planShown(candidate)) walk(p.options);
     assert.ok(offered.some(([id, sets]) => id === 'tr-79D0BB3A-1' && sets === 2), `bench 3 -> 2 sets offered (${JSON.stringify(offered)})`);
+  });
+});
+
+describe('[PRO 2.13] RESTRUCTURE_FEWER_DAYS counts the shortfall outside the window\'s longest break', () => {
+  // The three-day plan above, every workout at the prescription. One block of missed sessions (a holiday, an ill week)
+  // says nothing about whether the schedule fits, so it never brings fewer days by itself; misses that recur outside it
+  // do, and the suggestion is max(1, round(days x the adherence outside the break)).
+  const profile = { schedule: { days: 3, reliable: true } };
+  const FIRST_APPLY_21_DAYS_AGO = '2026-11-03T09:00:00Z';
+  const history = (list) => list.map(([d, k], i) => [`w-${String(i + 1).padStart(3, '0')}`, d, k, { bench: at(60, 10, 10, 10), squat: at(60, 8, 8, 8) }]);
+  const restructures = (generator) => generator.calls.filter((c) => c.member === 'restructure').map((c) => c.args);
+  const offered = (spec) => {
+    const generator = recordingGenerator();
+    const candidate = recalc(planWith({ sessions: THREE, profile, ...spec, workouts: history(spec.workouts) }), { generator });
+    return { shown: planShown(candidate), calls: restructures(generator) };
+  };
+
+  test('21 days from the first apply, the middle week missed, then back (6 of 9, 3 missed, adherence 0.67): nothing offered', () => {
+    const { shown, calls } = offered({ activeFrom: FIRST_APPLY_21_DAYS_AGO, workouts: [[21, 'A'], [19, 'B'], [17, 'C'], [7, 'A'], [5, 'B'], [3, 'C']] });
+    assert.deepEqual(shown, []);
+    assert.deepEqual(calls, [], 'no restructure laid out');
+  });
+
+  test('28 days, two weeks missed in a row, then back (6 of 12, adherence 0.5): nothing offered', () => {
+    const { shown, calls } = offered({ workouts: [[27, 'A'], [25, 'B'], [23, 'C'], [6, 'A'], [4, 'B'], [2, 'C']] });
+    assert.deepEqual(shown, []);
+    assert.deepEqual(calls, []);
+  });
+
+  test('one session missed every week (6 of 9 in 21 days, no break): RESTRUCTURE_FEWER_DAYS, suggesting round(3 x 6 / 9) = 2 days', () => {
+    const { shown, calls } = offered({ activeFrom: FIRST_APPLY_21_DAYS_AGO, workouts: [[21, 'A'], [19, 'B'], [14, 'C'], [12, 'A'], [7, 'B'], [5, 'C']] });
+    assert.deepEqual(shown.map((p) => p.kind), ['RESTRUCTURE_FEWER_DAYS']);
+    assert.deepEqual(shown[0].reason, { code: 'MISSED_SESSIONS', params: { missed: 3, days: 2 } });
+    assert.deepEqual(calls.map((a) => [a.kind, a.days]), [['RESTRUCTURE_FEWER_DAYS', 2]]);
+  });
+
+  test('two separate weeks missed in 28 days (6 of 12; 6 of 9 and 3 missed outside the longer break): offered, 2 days', () => {
+    const { shown, calls } = offered({ workouts: [[21, 'A'], [19, 'B'], [17, 'C'], [7, 'A'], [5, 'B'], [3, 'C']] });
+    assert.deepEqual(shown.map((p) => p.kind), ['RESTRUCTURE_FEWER_DAYS']);
+    assert.deepEqual(shown[0].reason.params, { missed: 6, days: 2 });
+    assert.deepEqual(calls.map((a) => a.days), [2]);
+  });
+
+  test('a missed week and a session missed in each other week (4 of 9 in 21 days; 4 of 6 outside the break): offered, 2 days, not 1', () => {
+    // Over the whole window round(4 x 7 / 21) = 1 day; outside the break the lifter keeps round(3 x 4 / 6) = 2 days a week.
+    const { shown, calls } = offered({ activeFrom: FIRST_APPLY_21_DAYS_AGO, workouts: [[21, 'A'], [17, 'B'], [7, 'C'], [3, 'A']] });
+    assert.deepEqual(shown.map((p) => p.kind), ['RESTRUCTURE_FEWER_DAYS']);
+    assert.deepEqual(shown[0].reason.params, { missed: 5, days: 2 });
+    assert.deepEqual(calls.map((a) => a.days), [2]);
   });
 });
 
@@ -447,5 +614,85 @@ describe('RESTRUCTURE_FEWER_DAYS and RESTRUCTURE_SHORTER accepted: exactly the g
     }
     assert.notEqual(accepted.plan.runtime.proposals[p.proposalId]?.status, 'open');
     assert.deepEqual(uncoveredPaths(built.plan.prescription, accepted.plan.prescription, accepted.changelog), []);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Stage 6 findings p7-local-only N2 and p5-returning P5-07: an accepted restructure that splits a shared track, and a
+// layout that changes the order of exercises a session keeps. The plan is FOUR with Bench Press (Barbell) also in B
+// (after the squat), so one bench track holds A0 and B1; the last six sessions run past the 60-minute cap, so
+// RESTRUCTURE_SHORTER is offered and its one option is the generator's `layout`.
+describe('a restructure that splits a shared track or reorders a session (Stage 6 findings p7-local-only N2, P5-07)', () => {
+  const profile = { schedule: { days: 4, reliable: true }, sessionCapMin: 60 };
+  const BENCH = 'tr-79D0BB3A-1';
+  const SPLIT = 'tr-79D0BB3A-2';
+  const SHARED = FOUR.map((x) => (x.key === 'B' ? { ...x, slots: [...x.slots, { name: 'b', templateId: '79D0BB3A', entryId: 'bench_press_barbell' }] } : x));
+  const built = (spec = {}) => planWith({ sessions: SHARED, workouts: TEN, profile, durations: [58, 67, 71, 64, 69, 200], ...spec });
+  const offerAndAccept = (head, layout) => {
+    const generator = () => recordingGenerator({ restructure: (args) => ({ options: [{ id: 'FEWER_SETS', prescription: layout(args), validatorOk: true }], recommended: 'FEWER_SETS' }) });
+    const offered = planShown(recalc(head, { generator: generator() }))[0];
+    assert.equal(offered?.kind, 'RESTRUCTURE_SHORTER');
+    return { offered, candidate: recalc(head, { generator: generator(), decisions: { [offered.proposalId]: { action: 'accept', option: 'FEWER_SETS' } } }) };
+  };
+  // The layout gives bench 2 sets in B and keeps 3 in A, so the generator makes a second bench track for B, laid out
+  // afresh (no load yet, calibrating).
+  const splitLayout = (args) => {
+    const out = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+    const bench = out.tracks[BENCH];
+    out.tracks[BENCH] = { ...bench, slots: ['A0'] };
+    out.tracks[SPLIT] = {
+      ...structuredClone(bench), trackId: SPLIT, slots: ['B1'], state: 'CALIBRATING', lastExposureAt: null, blockBest: null,
+      base: { ...bench.base, sets: 2 }, rx: { ...bench.rx, sets: 2, load: null },
+    };
+    out.sessions.find((x) => x.key === 'B').slots[1].trackId = SPLIT;
+    return out;
+  };
+
+  test('the split-off bench in B continues the bench track\'s state with 2 sets, and the diff reads B: 3 -> 2 sets', () => {
+    const head = built();
+    const { candidate } = offerAndAccept(head, splitLayout);
+    const slotB = candidate.plan.prescription.sessions.find((x) => x.key === 'B').slots.find((x) => x.entryId === 'bench_press_barbell');
+    const split = candidate.plan.prescription.tracks[slotB.trackId];
+    const kept = candidate.plan.prescription.tracks[BENCH];
+    assert.notEqual(slotB.trackId, BENCH, 'B has its own bench track');
+    assert.equal(kept.rx.load, 6000, 'this run\'s bench decision: 60 kg');
+    const state = (t) => [t.rx.load, t.rx.target, t.state, t.lastExposureAt, t.blockBest, t.counters, t.e1rmRecent, t.base.repRange];
+    assert.deepEqual(state(split), state(kept), 'the bench track\'s progression state after this run\'s decision, not the layout\'s fresh track');
+    assert.deepEqual([split.rx.sets, kept.rx.sets, split.pending], [2, 3, null], 'each side takes the layout\'s sets');
+    assert.deepEqual(candidate.plan.prescription.tracks[BENCH].slots, ['A0']);
+    const items = candidate.changelog.filter((c) => c.rule === 'progression.restructure_shorter.slot' && c.scope.session === 'B');
+    assert.deepEqual(items.map((c) => [c.scope.slot, c.from, c.to]), [['B1', { sets: 3 }, { sets: 2 }]], 'one continuing exercise, not removed and added');
+    assert.deepEqual(uncoveredPaths(head.plan.prescription, candidate.plan.prescription, candidate.changelog), []);
+  });
+
+  test('a pain reduction covering the bench track covers the split-off track too, and the RESTRUCTURE item names it', () => {
+    const head = built();
+    head.plan.prescription.overlays = {
+      'ov-0001': api('painOverlay')({ id: 'ov-0001', tracks: [BENCH], region: 'shoulder', appliedIn: 6, appliedAt: daysBefore(20) }, R),
+    };
+    head.plan.prescription.tracks[BENCH].state = 'PAIN_HOLD';
+    head.plan.validation = { ...head.plan.validation, planSha256: contentHash(head.plan.prescription) };
+    const { candidate } = offerAndAccept(head, splitLayout);
+    const slotB = candidate.plan.prescription.sessions.find((x) => x.key === 'B').slots.find((x) => x.entryId === 'bench_press_barbell');
+    assert.deepEqual(candidate.plan.prescription.overlays['ov-0001'].scope.tracks, [BENCH, slotB.trackId].sort());
+    const restructure = candidate.changelog.find((c) => c.kind === 'RESTRUCTURE');
+    assert.ok(restructure.paths.includes('/overlays/ov-0001'), 'the overlay change is explained');
+    const rendered = api('renderTrack')(candidate.plan.prescription.tracks[slotB.trackId], candidate.plan.prescription.overlays, R);
+    assert.equal(rendered.lighter, true, 'B\'s bench still renders the reduction');
+    assert.deepEqual(uncoveredPaths(head.plan.prescription, candidate.plan.prescription, candidate.changelog), []);
+  });
+
+  test('a layout that puts bench before the squat in B lists the change in its effect (reordered); one that keeps it lists none', () => {
+    const reorder = (args) => {
+      const out = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+      const b = out.sessions.find((x) => x.key === 'B');
+      b.slots = [b.slots[1], b.slots[0]];
+      return out;
+    };
+    const generator = (layout) => recordingGenerator({ restructure: (args) => ({ options: [{ id: 'FEWER_SETS', prescription: layout(args), validatorOk: true }], recommended: 'FEWER_SETS' }) });
+    const moved = planShown(recalc(built(), { generator: generator(reorder) }))[0];
+    assert.deepEqual(moved.options[0].effect.reordered, [{ session: 'B', from: ['squat_barbell', 'bench_press_barbell'], to: ['bench_press_barbell', 'squat_barbell'] }]);
+    const same = planShown(recalc(built(), { generator: generator((args) => structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks })) }))[0];
+    assert.equal(Object.hasOwn(same.options[0].effect, 'reordered'), false);
   });
 });

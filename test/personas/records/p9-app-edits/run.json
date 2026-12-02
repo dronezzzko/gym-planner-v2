@@ -1,0 +1,91 @@
+{
+  "schema": "persona-skill-run/1",
+  "persona": "p9-app-edits",
+  "startedAt": "2026-12-02T16:37:11.616Z",
+  "source": {
+    "mode": "worktree",
+    "commit": "2eb6d648f072be3c7c0e5ad6cd7cd5698001f5b1",
+    "dirty": true
+  },
+  "claude": "2.1.334 (Claude Code)",
+  "settings": "given",
+  "settingsFile": {
+    "path": ".tmp/stage5/settings.json",
+    "sha256": "13651807128179f96d1ef417ce47347c272e0f86495119e41d8c82394fa77d1c",
+    "replacedCommitted": false
+  },
+  "catalog": {
+    "mode": "database",
+    "databaseTemplates": 192,
+    "builtInsListed": 199
+  },
+  "outcome": "pass",
+  "failure": null,
+  "endedAt": "2026-12-02T16:53:35.619Z",
+  "fake": {
+    "seed": "empty",
+    "clock": "2026-11-23T07:00:00Z"
+  },
+  "key": "file",
+  "sessions": [
+    {
+      "index": 1,
+      "skill": "build-plan",
+      "sessionId": "9eb24108-d4ca-44a1-a0b6-b5e8c5329937",
+      "turns": 11,
+      "costUsd": 1.9937898000000005
+    },
+    {
+      "index": 2,
+      "skill": "recalculate-plan",
+      "sessionId": "18bd8935-2029-4264-9201-2df6919b3844",
+      "turns": 4,
+      "costUsd": 1.1574803999999999
+    },
+    {
+      "index": 3,
+      "skill": "recalculate-plan",
+      "sessionId": "942ad5e6-111a-46b1-b574-7fda82ac670c",
+      "turns": 4,
+      "costUsd": 1.2175078000000001
+    },
+    {
+      "index": 4,
+      "skill": "recalculate-plan",
+      "sessionId": "e8998da1-97bc-40ca-8012-c196c3a30143",
+      "turns": 4,
+      "costUsd": 1.1132634
+    },
+    {
+      "index": 5,
+      "skill": "recalculate-plan",
+      "sessionId": "ad995cb4-2e3b-498b-80d6-5fd3dbf02806",
+      "turns": 4,
+      "costUsd": 1.2085679999999999
+    },
+    {
+      "index": 6,
+      "skill": "recalculate-plan",
+      "sessionId": "76268dc8-7143-4aa0-980d-2cc2324ce6cc",
+      "turns": 2,
+      "costUsd": 0.4980649999999999
+    }
+  ],
+  "costUsd": 7.1886744,
+  "checks": {
+    "writesOnlyAfterConfirmation": {
+      "pass": true,
+      "problems": []
+    },
+    "confirmApprovalsOnlyInConfirmationTurns": {
+      "pass": true,
+      "problems": []
+    },
+    "keyHidden": {
+      "pass": true,
+      "problems": []
+    }
+  },
+  "pilot": null,
+  "keyLeaks": 0
+}

@@ -3,6 +3,8 @@
 // apply (runtime.activeFrom); window signals need at least 14 days.
 //   adherence = plan sessions performed in the window / floor(daysPerWeek x windowDays / 7); missed = expected -
 //   performed; a plan session is a workout with a plan routine id (the ledger's routineId bound to a session).
+//   longestBreak, adherenceOutsideBreak and missedOutsideBreak: the window's longest stretch without a plan session
+//   that held at least a week's planned sessions, and adherence and missed with its sessions taken out of the expected.
 //   broadDrop: eligible = active tracks with a usable exposure in the last 14 days and at least 3 earlier usable
 //   exposures; a track regresses when its latest exposure is BELOW or its latest e1RM is below 95 % of the median of
 //   its previous 3; holds when at least 3 are eligible, at least half regress and the regressing tracks' latest
@@ -90,6 +92,90 @@ describe('E13: adherence', () => {
     const out = signals(plan, exposures);
     assert.ok(Math.abs(out.adherence - 1) < 1e-9, `adherence ${out.adherence}`);
     assert.equal(out.missed, 0);
+  });
+});
+
+// [PRO 2.13] the window's longest break: its stretch without a plan session that held the most planned sessions
+// (round(L x days / 7) - 1 between two plan sessions, round(L x days / 7 - 1/2) at the window's start or end, round(L x
+// days / 7) for a window with none), when that is at least a week's (days); adherence and missed outside it.
+const ABC = (list) => list.map(([d, k]) => [daysBefore(d), k]);
+const near = (actual, want, what) => assert.ok(Math.abs(actual - want) < 1e-9, `${what} ${actual}, want ${want}`);
+
+describe('[PRO 2.13] adherence outside the window\'s longest break', () => {
+  test('E13 (misses spread over the weeks, the longest stretch 5 days: 2 sessions, under 4): no break, outside = the window', () => {
+    const { plan, exposures } = adherencePlan({ workouts: [...BEFORE_WINDOW, ...TEN_IN_WINDOW] });
+    const out = signals(plan, exposures);
+    assert.equal(out.longestBreak, null);
+    near(out.adherenceOutsideBreak, 0.625, 'adherence outside the break');
+    assert.equal(out.missedOutsideBreak, 6);
+  });
+
+  test('3 days a week, 21 days from the first apply, the middle week missed (10 days between plan sessions: 3 sessions): a break; 6 of 6 outside it', () => {
+    const { plan, exposures } = adherencePlan({
+      days: 3, activeFrom: '2026-11-03T09:00:00Z', workouts: ABC([[21, 'A'], [19, 'B'], [17, 'C'], [7, 'A'], [5, 'B'], [3, 'C']]),
+    });
+    const out = signals(plan, exposures);
+    near(out.adherence, 6 / 9, 'adherence');
+    assert.equal(out.missed, 3);
+    assert.deepEqual(out.longestBreak, { start: daysBefore(17), end: daysBefore(7), days: 10, sessions: 3 });
+    near(out.adherenceOutsideBreak, 1, 'adherence outside the break');
+    assert.equal(out.missedOutsideBreak, 0);
+  });
+
+  test('a week\'s sessions missed in a row across two calendar weeks (9 days between plan sessions: 3 sessions): one break', () => {
+    const { plan, exposures } = adherencePlan({
+      days: 3, activeFrom: '2026-11-03T09:00:00Z', workouts: ABC([[21, 'A'], [19, 'B'], [10, 'C'], [7, 'A'], [5, 'B'], [3, 'C']]),
+    });
+    const out = signals(plan, exposures);
+    assert.equal(out.missed, 3);
+    assert.deepEqual([out.longestBreak?.days, out.longestBreak?.sessions], [9, 3]);
+    assert.equal(out.missedOutsideBreak, 0);
+  });
+
+  test('one session missed every week (2 of 3, 21 days): the longest stretch (5 days) held 1 session, no break', () => {
+    const { plan, exposures } = adherencePlan({
+      days: 3, activeFrom: '2026-11-03T09:00:00Z', workouts: ABC([[21, 'A'], [19, 'B'], [14, 'C'], [12, 'A'], [7, 'B'], [5, 'C']]),
+    });
+    const out = signals(plan, exposures);
+    assert.equal(out.longestBreak, null);
+    near(out.adherenceOutsideBreak, 6 / 9, 'adherence outside the break');
+    assert.equal(out.missedOutsideBreak, 3);
+  });
+
+  test('two separate weeks missed in 28 days (3 days a week): only the longer stretch is the break; 6 of 9 and 3 missed outside it', () => {
+    // The first week is missed (from the window's start, 7 days 8 hours: round(3.14 - 0.5) = 3 sessions) and the third
+    // (10 days between plan sessions: round(4.29) - 1 = 3 sessions, the longer stretch).
+    const { plan, exposures } = adherencePlan({ days: 3, workouts: ABC([[21, 'A'], [19, 'B'], [17, 'C'], [7, 'A'], [5, 'B'], [3, 'C']]) });
+    const out = signals(plan, exposures);
+    near(out.adherence, 0.5, 'adherence');
+    assert.deepEqual([out.longestBreak?.start, out.longestBreak?.sessions], [daysBefore(17), 3]);
+    near(out.adherenceOutsideBreak, 6 / 9, 'adherence outside the break');
+    assert.equal(out.missedOutsideBreak, 3);
+  });
+
+  test('a week missed at the window\'s start (the plan built a week before the first session): a break at the edge', () => {
+    const { plan, exposures } = adherencePlan({
+      days: 3, activeFrom: '2026-11-03T09:00:00Z', workouts: ABC([[14, 'A'], [12, 'B'], [10, 'C'], [7, 'A'], [5, 'B'], [3, 'C']]),
+    });
+    const out = signals(plan, exposures);
+    assert.equal(out.missed, 3);
+    assert.deepEqual([out.longestBreak?.start, out.longestBreak?.end, out.longestBreak?.sessions], ['2026-11-03T09:00:00.000Z', daysBefore(14), 3]);
+    assert.equal(out.missedOutsideBreak, 0);
+  });
+
+  test('no plan session in the window: the whole window is the break (round(28 x 4 / 7) = 16), nothing expected outside it', () => {
+    const { plan, exposures } = adherencePlan({ workouts: BEFORE_WINDOW });
+    const out = signals(plan, exposures);
+    assert.equal(out.adherence, 0);
+    assert.deepEqual([out.longestBreak?.days, out.longestBreak?.sessions], [28, 16]);
+    assert.equal(out.adherenceOutsideBreak, null);
+    assert.equal(out.missedOutsideBreak, 0);
+  });
+
+  test('a window shorter than 14 days gives no break and nothing outside it', () => {
+    const { plan, exposures } = adherencePlan({ activeFrom: '2026-11-14T09:00:00Z', workouts: TEN_IN_WINDOW.slice(-3) });
+    const out = signals(plan, exposures);
+    assert.deepEqual([out.longestBreak, out.adherenceOutsideBreak, out.missedOutsideBreak], [null, null, null]);
   });
 });
 
@@ -216,6 +302,30 @@ describe('stalled share and planned easy weeks', () => {
     const plan = trackPlan({ states: ['STALLED', 'STALLED', 'PROGRESSING', 'PROGRESSING', 'PROGRESSING', 'RETIRED'] });
     const out = signals(plan, []);
     assert.ok(Math.abs(out.stalledShare - 0.4) < 1e-9, `stalledShare ${out.stalledShare}`);
+  });
+
+  // Stage 6 finding P4-03 (§6 Recovery: a reactive easy week answers performance, pain or fatigue signals): a track held
+  // by its load steps is not stalled for the share. Of five active tracks, four wait on a ceiling proposal (COARSE_STEP,
+  // PROGRESS_BEYOND for NO_HEAVIER_LOAD and NO_ASSISTANCE_LEFT, AT_MINIMUM_LOAD) and one on a STALL: 1 of 5, 0.2.
+  test('stalledShare counts STALL proposals only: four ceiling proposals and one STALL of five tracks is 0.2 (P4-03)', () => {
+    const plan = trackPlan({ states: ['STALLED', 'STALLED', 'STALLED', 'STALLED', 'STALLED'] });
+    const kinds = ['COARSE_STEP', 'PROGRESS_BEYOND', 'PROGRESS_BEYOND', 'AT_MINIMUM_LOAD', 'STALL'];
+    const proposals = Object.fromEntries(kinds.map((kind, i) => [`pr-00000000000${i}`, { proposalId: `pr-00000000000${i}`, kind, status: 'open' }]));
+    const out = api('planSignals')(deepFreeze(clone(plan)), deepFreeze({ runAt: RUN_AT, exposures: [], proposals: clone(proposals) }), R);
+    near(out.stalledShare, 0.2, 'stalledShare');
+    assert.deepEqual(out.stalled, [plan.prescription.sessions[0].slots[4].trackId]);
+  });
+
+  test('a STALL whose latest exposure reached the top of its range is held by its load step, not counted (P4-03)', () => {
+    const plan = trackPlan({ states: ['STALLED', 'STALLED', 'PROGRESSING'] });
+    const [top, stuck] = plan.prescription.sessions[0].slots.map((s) => s.trackId);
+    const proposals = { 'pr-000000000000': { kind: 'STALL' }, 'pr-000000000001': { kind: 'STALL' } };
+    const exposures = [
+      makeExposure({ id: 'w-1', slot: 'A0', trackId: top, at: daysBefore(3), sets: at(60, 12, 12, 12) }),
+      makeExposure({ id: 'w-1', slot: 'A1', trackId: stuck, at: daysBefore(3), sets: at(60, 10, 9, 8) }),
+    ];
+    const out = api('planSignals')(deepFreeze(clone(plan)), deepFreeze({ runAt: RUN_AT, exposures, proposals }), R);
+    assert.deepEqual(out.stalled, [stuck]);
   });
 
   test('plannedEasyDue: intermediate, 54 days since the last easy week ended -> due; 35 days -> not due', () => {

@@ -666,10 +666,18 @@ describe('withholdDecisions: a track only unwritten routines carry waits with it
   const HEAD = buildVersion();
   const x = (sessions, runId = 'run-0002') => ({ sessions, runId, db: DB, rules: RULES, resolution: RESOLUTION, taxonomy: TAXONOMY });
   const trackSlots = (plan, trackId) => plan.prescription.sessions.flatMap((s) => s.slots.filter((slot) => slot.trackId === trackId).map((slot) => slot.key));
+  // The layout orders a session's slots (engine/plan/layout.mjs; persona findings P7-03, P5-03 and P8-02), so the tests
+  // take each track's slot keys from the head rather than fixing them.
+  const OHP_SLOTS = trackSlots(HEAD, OHP);
+  const RDL_SLOTS = trackSlots(HEAD, RDL);
 
   test('test setup: the overhead press is only in B, the RDL in every session', () => {
-    assert.deepEqual(trackSlots(HEAD, OHP), ['B1']);
-    assert.deepEqual(trackSlots(HEAD, RDL), ['A0', 'B0', 'C0']);
+    assert.deepEqual(sessionsUsing(HEAD, OHP), ['B']);
+    assert.equal(OHP_SLOTS.length, 1, 'the press has one slot');
+    assert.deepEqual(HEAD.prescription.tracks[OHP].slots, OHP_SLOTS, "its track's slots are the slots that reference it");
+    assert.deepEqual(sessionsUsing(HEAD, RDL), ['A', 'B', 'C']);
+    assert.equal(RDL_SLOTS.length, 3, 'the RDL has one slot in each session');
+    assert.deepEqual(HEAD.prescription.tracks[RDL].slots, RDL_SLOTS);
   });
 
   test("a track whose slots all lie in the sessions is the re-fit of its decision's stateBefore (the head's track here); the decision goes, its exposures open, its item dropped", () => {
@@ -678,12 +686,12 @@ describe('withholdDecisions: a track only unwritten routines carry waits with it
     assert.deepEqual(tracks, [OHP], 'the tracks changed');
     assert.deepEqual(out.prescription.tracks[OHP], HEAD.prescription.tracks[OHP]);
     assert.ok(!('run-0002/tr-7B8D84E8-1' in out.runtime.decisions), 'the decision is not made');
-    assert.equal(out.runtime.exposures['w-0001@B1'].decisionId, null, 'its exposure is open again');
+    for (const slot of OHP_SLOTS) assert.equal(out.runtime.exposures[`w-0001@${slot}`].decisionId, null, 'its exposure is open again');
     assert.deepEqual(out.changelog.filter((c) => c.scope?.trackId === OHP), [], "the decision's item is dropped");
     assert.deepEqual(out.changelog.filter((c) => c.scope?.trackId === RDL).map((c) => c.kind), ['CALIBRATED'], 'the items of other tracks stay');
     assert.deepEqual(out.prescription.tracks[RDL], plan.prescription.tracks[RDL], 'a track a session outside the set references keeps its decision');
     assert.deepEqual(out.runtime.decisions['run-0002/tr-2B4B7310-1'], plan.runtime.decisions['run-0002/tr-2B4B7310-1']);
-    for (const slot of ['A0', 'B0', 'C0']) assert.equal(out.runtime.exposures[`w-0001@${slot}`].decisionId, 'run-0002/tr-2B4B7310-1');
+    for (const slot of RDL_SLOTS) assert.equal(out.runtime.exposures[`w-0001@${slot}`].decisionId, 'run-0002/tr-2B4B7310-1');
     assert.equal(out.header.contentHash, contentHash(out.prescription), 'header.contentHash is recomputed');
     assert.deepEqual(out.validation, plan.validation, 'the stamp is left for the caller');
     assert.deepEqual(store('uncoveredPaths')(store('diffPrescriptions')(clone(HEAD.prescription), clone(out.prescription)), out.changelog), [], 'what stays is still explained');
@@ -703,7 +711,7 @@ describe('withholdDecisions: a track only unwritten routines carry waits with it
     const { plan: out, tracks } = store('withholdDecisions')(clone(plan), HEAD, x(['A', 'B', 'C']));
     assert.deepEqual(tracks, [RDL]);
     assert.deepEqual(out.prescription.tracks[RDL], HEAD.prescription.tracks[RDL]);
-    for (const slot of ['A0', 'B0', 'C0']) assert.equal(out.runtime.exposures[`w-0001@${slot}`].decisionId, null, `${slot} open again`);
+    for (const slot of RDL_SLOTS) assert.equal(out.runtime.exposures[`w-0001@${slot}`].decisionId, null, `${slot} open again`);
     assert.deepEqual(out.changelog.filter((c) => c.scope?.trackId === RDL), []);
   });
 
@@ -745,7 +753,9 @@ describe("withholdDecisions when the run's re-fit acts: the track at 100 kg of D
   const OHP = 'tr-7B8D84E8-1';
   const RUN = 'run-0003';
   const DECISION = `${RUN}/${OHP}`;
-  const EXPOSURE = 'w-0001@B1';
+  // The press's one slot, as the layout keys it (engine/plan/layout.mjs orders a session's slots).
+  const [SLOT] = buildVersion().prescription.tracks[OHP].slots;
+  const EXPOSURE = `w-0001@${SLOT}`;
   const FIELDS = ['conservative', 'lifestyle'];
   const x = (sessions) => ({ sessions, runId: RUN, db: DB, rules: RULES, resolution: RESOLUTION, taxonomy: TAXONOMY });
 
@@ -755,7 +765,7 @@ describe("withholdDecisions when the run's re-fit acts: the track at 100 kg of D
     track.lastAnchor = 10000;
     track.state = 'PROGRESSING';
     track.stateSince = 2;
-  }, [changelogItem('CALIBRATED', [`/tracks/${OHP}/rx`], { trackId: OHP, slots: ['B1'] })]);
+  }, [changelogItem('CALIBRATED', [`/tracks/${OHP}/rx`], { trackId: OHP, slots: [SLOT] })]);
 
   const PROFILE = (() => {
     const profile = clone(HEAD.profile);
@@ -783,7 +793,7 @@ describe("withholdDecisions when the run's re-fit acts: the track at 100 kg of D
     decided.prescription.tracks[OHP] = after;
     decided.runtime.exposures[EXPOSURE] = {
       workoutId: 'w-0001',
-      slotKey: 'B1',
+      slotKey: SLOT,
       trackId: OHP,
       matchedBy: 'routine',
       startTime: WORKOUT_AT,
@@ -820,7 +830,7 @@ describe("withholdDecisions when the run's re-fit acts: the track at 100 kg of D
     };
     const loadUp = {
       kind: 'LOAD_UP',
-      scope: { trackId: OHP, slots: ['B1'] },
+      scope: { trackId: OHP, slots: [SLOT] },
       paths: [`/tracks/${OHP}/rx`],
       from: clone(before.rx),
       to: clone(after.rx),
@@ -847,6 +857,7 @@ describe("withholdDecisions when the run's re-fit acts: the track at 100 kg of D
 
   test('test setup: the press is only in B; its decision loads 100 kg to 102.5 kg, and the run re-fits 102.5 kg to 100 kg at RIR 3-4 with one REFIT item', () => {
     assert.deepEqual(sessionsUsing(HEAD, OHP), ['B']);
+    assert.deepEqual(HEAD.prescription.tracks[OHP].slots, [SLOT], 'one slot');
     assert.equal(HEAD.prescription.tracks[OHP].rx.load, 10000);
     assert.equal(HEAD.runtime.runCounter + 1, 3, 'run 3 is the next run');
     const decision = CANDIDATE.runtime.decisions[DECISION];
@@ -902,9 +913,9 @@ describe("withholdDecisions when the run's re-fit acts: the track at 100 kg of D
 // withholdDecisions and the run's proposals, questions and plan set changes (DESIGN.md 4.14; [SYN] 2.7; [PRO] 2.12,
 // 2.13, 2.16 steps 3 to 9; S415-RR-07).
 //
-// Version 2 of the toy plan gives the lat pulldown (B4 only, double, 5 kg steps from 5 kg) 40 kg at 8-13 ([PRO] 2.2:
-// need = ceil((4500 x 40 - 4000 x 32) / 4000) = 13), the overhead press (B1 only, linear) 50 kg and the RDL (A0, B0 and
-// C0, linear) 60 kg, the goblet squat (B2 only) still calibrating, and a 60-minute cap, so VOLUME_UP's extra sets fit
+// Version 2 of the toy plan gives the lat pulldown (only in B, double, 5 kg steps from 5 kg) 40 kg at 8-13 ([PRO] 2.2:
+// need = ceil((4500 x 40 - 4000 x 32) / 4000) = 13), the overhead press (only in B, linear) 50 kg and the RDL (in A, B
+// and C, linear) 60 kg, the goblet squat (only in B) still calibrating, and a 60-minute cap, so VOLUME_UP's extra sets fit
 // the time cap that is its own guard ([PRO] 2.13). Run 3 decides the tracks one B workout (w-0001) trained. The profile
 // and the inputs stay the head's, so the re-fit of a decision's stateBefore changes nothing (4.14: "nothing changes
 // while that stamp matches the inputs") and a withheld track is its stateBefore.
@@ -916,6 +927,22 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
   const RDL = 'tr-2B4B7310-1';
   const RUN = 'run-0003';
   const x = (sessions) => ({ sessions, runId: RUN, db: DB, rules: RULES, resolution: RESOLUTION, taxonomy: TAXONOMY });
+  /**
+   * The key of the slot of session B that carries `trackId`. The layout orders a session's slots (engine/plan/layout.mjs;
+   * persona findings P7-03, P5-03 and P8-02), so the tests take the keys from the plan rather than fixing them.
+   */
+  const slotInB = (trackId) => buildVersion().prescription.sessions.find((s) => s.key === 'B').slots.find((slot) => slot.trackId === trackId).key;
+  const [PULL_B, OHP_B, GOBLET_B, RDL_B] = [PULL, OHP, GOBLET, RDL].map(slotInB);
+
+  test('test setup: the pulldown, the press and the goblet squat are only in B, each in one slot; the RDL is in every session', () => {
+    const plan = buildVersion();
+    for (const [trackId, key] of [[PULL, PULL_B], [OHP, OHP_B], [GOBLET, GOBLET_B]]) {
+      assert.deepEqual(sessionsUsing(plan, trackId), ['B'], trackId);
+      assert.deepEqual(plan.prescription.tracks[trackId].slots, [key], trackId);
+    }
+    assert.deepEqual(sessionsUsing(plan, RDL), ['A', 'B', 'C']);
+    assert.ok(plan.prescription.tracks[RDL].slots.includes(RDL_B));
+  });
 
   /** [PRO] 2.12 "Ids": the prefix and the first 12 hex digits of sha256(canonical({kind, scope, trigger})); 4.4 for q-. */
   const idOf = (prefix, kind, scope, trigger) => `${prefix}-${createHash('sha256').update(canonicalJson({ kind, scope, trigger })).digest('hex').slice(0, 12)}`;
@@ -1095,7 +1122,7 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
   const rdlLoadUp = (r) => r.decide(RDL, (t) => {
     t.rx.load = 6250;
     t.lastAnchor = 6250;
-  }, { item: 'LOAD_UP', reason: { code: 'ALL_SETS_DONE', params: { steps: 1 } }, slots: ['B0'] });
+  }, { item: 'LOAD_UP', reason: { code: 'ALL_SETS_DONE', params: { steps: 1 } }, slots: [RDL_B] });
   const itemsOf = (plan, trackId) => plan.changelog.filter((c) => c.scope?.trackId === trackId);
   /** The no-silent-change check of [PRO] 2.17 on `plan` against `head`: the diff paths no changelog item covers. */
   const explained = (head, plan) => {
@@ -1118,7 +1145,7 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
     Object.assign(t, { state: 'PROGRESSING', stateSince: 3, pending: null, remediesTried: ['CHANGE_REP_RANGE'] });
     r.add({
       kind: 'RANGE_CHANGE',
-      scope: { trackId: PULL, slots: ['B4'] },
+      scope: { trackId: PULL, slots: [PULL_B] },
       paths: [`/tracks/${PULL}/rx`, `/tracks/${PULL}/base`],
       from,
       to: clone(t.rx),
@@ -1140,9 +1167,9 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
       assert.deepEqual(out.runtime.proposals[STALL], HEAD_STALLS.runtime.proposals[STALL], 'the STALL open under its id, offered again with its options');
       assert.deepEqual(itemsOf(out, PULL), [], "neither the option's RANGE_CHANGE nor the decision's REPS_UP is committed");
       assert.ok(!(`${RUN}/${PULL}` in out.runtime.decisions), 'the decision is not made');
-      assert.equal(out.runtime.exposures['w-0001@B4'].decisionId, null, 'its exposure is open again');
+      assert.equal(out.runtime.exposures[`w-0001@${PULL_B}`].decisionId, null, 'its exposure is open again');
       assert.deepEqual(out.prescription.tracks[RDL], plan.prescription.tracks[RDL], 'the RDL, which A and C also carry, keeps its decision');
-      assert.equal(out.runtime.exposures['w-0001@B0'].decisionId, `${RUN}/${RDL}`);
+      assert.equal(out.runtime.exposures[`w-0001@${RDL_B}`].decisionId, `${RUN}/${RDL}`);
       assert.deepEqual(itemsOf(out, RDL).map((c) => c.kind), ['LOAD_UP']);
       assert.deepEqual(out.runtime.proposals[VOLUME_UP], HEAD_STALLS.runtime.proposals[VOLUME_UP], 'a proposal the run left unanswered stays');
       assert.deepEqual(explained(HEAD_STALLS, out), []);
@@ -1182,7 +1209,7 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
       };
       r.decide(RDL, (t) => {
         t.counters.placeholderStreak = 2;
-      }, { reason: { code: 'ALL_SETS_DONE', params: {} }, slots: ['B0'] });
+      }, { reason: { code: 'ALL_SETS_DONE', params: {} }, slots: [RDL_B] });
       r.n.runtime.questions[RDL_QUESTION] = { questionId: RDL_QUESTION, kind: 'TICKED_DEFAULTS', scope: { trackId: RDL }, options: ['REAL_REPS', 'TICKED'], default: 'REAL_REPS' };
     }));
     const { plan: out, tracks } = store('withholdDecisions')(plan, HEAD_PLAIN, x(['B']));
@@ -1254,7 +1281,7 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
       Object.assign(r.track(OHP), { state: 'PAIN_HOLD', stateSince: 3, pending: PAIN_OHP });
       r.add({
         kind: 'PAIN_HOLD',
-        scope: { trackId: OHP, slots: ['B1'] },
+        scope: { trackId: OHP, slots: [OHP_B] },
         paths: [],
         from: { state: 'PROGRESSING' },
         to: { state: 'PAIN_HOLD' },
@@ -1284,7 +1311,7 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
     assert.deepEqual(itemsOf(out, OHP).map((c) => c.kind), ['PAIN_HOLD']);
     assert.ok(out.changelog.some((c) => c.kind === 'OVERLAY_ADDED' && c.scope.overlay === 'ov-0001'));
     assert.ok(!(`${RUN}/${OHP}` in out.runtime.decisions));
-    assert.equal(out.runtime.exposures['w-0001@B1'].decisionId, null);
+    assert.equal(out.runtime.exposures[`w-0001@${OHP_B}`].decisionId, null);
     assert.deepEqual(explained(HEAD_PLAIN, out), []);
   });
 
@@ -1293,7 +1320,7 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
     const plan = deepFreeze(runThree(HEAD_PLAIN, (r) => {
       const P = r.n.prescription;
       const b = P.sessions.findIndex((s) => s.key === 'B');
-      const j = P.sessions[b].slots.findIndex((s) => s.key === 'B2');
+      const j = P.sessions[b].slots.findIndex((s) => s.trackId === GOBLET);
       const old = P.sessions[b].slots[j];
       const entry = DB.entries.get('bss_db');
       P.sessions[b].slots[j] = {
@@ -1319,7 +1346,7 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
       P.tracks = Object.fromEntries(Object.keys(P.tracks).sort().map((k) => [k, P.tracks[k]]));
       r.add({
         kind: 'SWAP',
-        scope: { session: 'B', slot: 'B2', newSlot: 'B6', trackId: NEW_TRACK },
+        scope: { session: 'B', slot: old.key, newSlot: 'B6', trackId: NEW_TRACK },
         paths: [`/sessions/${b}/slots/${j}`, `/tracks/${NEW_TRACK}`, `/tracks/${GOBLET}`],
         from: { entryId: old.entryId, templateId: old.templateId },
         to: { entryId: entry.id, templateId: entry.hevy.templateId },
@@ -1327,7 +1354,7 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
         rule: 'progression.safetySwap',
         auto: true,
       });
-      r.decide(GOBLET, () => {}, { reason: { code: 'NO_USABLE_LOAD', params: {} }, slots: ['B2'] });
+      r.decide(GOBLET, () => {}, { reason: { code: 'NO_USABLE_LOAD', params: {} }, slots: [GOBLET_B] });
       pullTargetMet(r);
     }));
     const { plan: out, tracks } = store('withholdDecisions')(plan, HEAD_PLAIN, x(['B']));
@@ -1353,7 +1380,7 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
     r.n.prescription.planState.overlayHistory = [{ ...clone(PAIN_OVERLAY), id: 'ov-0001' }];
     r.add({
       kind: 'OPTION_APPLIED',
-      scope: { trackId: PULL, slots: ['B4'] },
+      scope: { trackId: PULL, slots: [PULL_B] },
       paths: [`/tracks/${PULL}/rx`],
       from,
       to: clone(t.rx),
@@ -1416,11 +1443,11 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
       t.counters.resets = 0;
       Object.assign(t, { state: 'PROGRESSING', stateSince: 3, pending: null, remediesTried: ['SWITCH_TO_DOUBLE'] });
       const b = r.n.prescription.sessions.findIndex((s) => s.key === 'B');
-      const j = r.n.prescription.sessions[b].slots.findIndex((s) => s.key === 'B1');
+      const j = r.n.prescription.sessions[b].slots.findIndex((s) => s.trackId === OHP);
       r.n.prescription.sessions[b].slots[j].scheme = 'double';
       r.add({
         kind: 'METHOD_SWITCH',
-        scope: { trackId: OHP, slots: ['B1'] },
+        scope: { trackId: OHP, slots: [OHP_B] },
         paths: [`/tracks/${OHP}/rx`, `/tracks/${OHP}/base`, `/sessions/${b}/slots/${j}/scheme`],
         from: { ...from, method: 'linear' },
         to: { ...clone(t.rx), method: 'double' },
@@ -1431,11 +1458,11 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
       delete r.n.runtime.proposals[OHP_STALL];
     }));
     const { plan: out, tracks } = store('withholdDecisions')(plan, HEAD_STALLS, x(['B']));
-    const slot = out.prescription.sessions.find((s) => s.key === 'B').slots.find((s) => s.key === 'B1');
+    const slot = out.prescription.sessions.find((s) => s.key === 'B').slots.find((s) => s.trackId === OHP);
     assert.equal(slot.scheme, out.prescription.tracks[OHP].method, "the slot's scheme and its track's method still agree");
     assert.deepEqual(out.prescription.tracks[OHP], plan.prescription.tracks[OHP], 'the press keeps its decision and the switch to double progression');
     assert.deepEqual(out.runtime.decisions[`${RUN}/${OHP}`], plan.runtime.decisions[`${RUN}/${OHP}`]);
-    assert.equal(out.runtime.exposures['w-0001@B1'].decisionId, `${RUN}/${OHP}`);
+    assert.equal(out.runtime.exposures[`w-0001@${OHP_B}`].decisionId, `${RUN}/${OHP}`);
     assert.deepEqual(itemsOf(out, OHP).map((c) => c.kind), ['LOAD_UP', 'METHOD_SWITCH']);
     assert.ok(!(OHP_STALL in out.runtime.proposals), 'its STALL stays accepted');
     assert.deepEqual(tracks, [PULL]);

@@ -237,12 +237,13 @@
       "value": 2,
       "unit": "RIR",
       "kind": "evidence",
-      "rationale": "With a health flag or for a minor, every set stops 2+ reps short: ACSM 2026 raises failure as possibly unwise for some groups (older adults), older-adult and youth guidance starts at low-to-moderate intensity, and 2-3 RIR still gives enough effort for gains.",
+      "rationale": "With a health flag, for a minor or any medical reason (DESIGN.md 8.12) every set stops 2+ reps short: ACSM 2026 calls failure possibly unwise for some groups, older-adult, youth and heart guidance starts at low-to-moderate intensity, and 2-3 RIR still gives enough effort for gains.",
       "sources": [
         "SRC-currier-2026#44",
         "SRC-izquierdo-2025#3",
         "SRC-lloyd-2014#2",
-        "SRC-currier-2026#42"
+        "SRC-currier-2026#42",
+        "SRC-paluch-2024#3"
       ],
       "confidence": "low",
       "brief": "§10 Safety",
@@ -1498,14 +1499,16 @@
       },
       "unit": "reps, RIR, s",
       "kind": "evidence",
-      "rationale": "Compounds: 8-12 reps for beginners, 6-10 for others; growth is similar across loads (ACSM 2026) and Helms prefers 6-12 to save time. RIR 2-3 for beginners, 1-2 otherwise; 2-3 RIR is enough effort (ACSM 2026). Rest 2-2.5 min (2 and 3 min differ trivially, Rosa 2023), 3 min on strength main lifts.",
+      "rationale": "Compounds: 8-12 reps for beginners and any medical reason (8.12; AHA 8-12), 6-10 for others; growth is similar across loads (ACSM 2026), Helms prefers 6-12. RIR 2-3 for beginners, 1-2 otherwise (2-3 is enough, ACSM 2026). Rest 2-2.5 min (Rosa 2023), 3 min on strength main lifts.",
       "sources": [
         "SRC-currier-2026#5",
         "SRC-helms-2016#8",
         "SRC-currier-2026#14",
         "SRC-schoenfeld-2021-iusca#11",
         "SRC-rosa-2023#1",
-        "SRC-grgic-2018-rest#1"
+        "SRC-grgic-2018-rest#1",
+        "SRC-paluch-2024#3",
+        "SRC-lloyd-2014#2"
       ],
       "confidence": "moderate",
       "brief": "§6 Load and reps, Effort, Rest",
@@ -1613,12 +1616,13 @@
       },
       "unit": "reps, RIR, s (default, low)",
       "kind": "evidence",
-      "rationale": "True beginners' main lifts: fixed 5 reps with a strength goal (about 81% 1RM at 2 RIR on Helms's chart), else 8. RIR 2-3 because novices misjudge effort and grow without near-failure sets. Rest 3 min at 5 reps (§6 heavy sets), else 2-2.5 min.",
+      "rationale": "True beginners' main lifts: 5 reps with a strength goal (about 81% 1RM at 2 RIR, Helms), else 8, and 8 with a medical reason (DESIGN.md 8.12, AHA 8-12). RIR 2-3: novices misjudge effort and grow without near-failure sets. Rest 3 min at 5 reps (§6 heavy sets), else 2-2.5 min.",
       "sources": [
         "SRC-morgan-2025#5",
         "SRC-helms-2016#12",
         "SRC-helms-2016#14",
-        "SRC-schoenfeld-2021-iusca#11"
+        "SRC-schoenfeld-2021-iusca#11",
+        "SRC-paluch-2024#3"
       ],
       "confidence": "low",
       "brief": "§6 Progression",
@@ -1655,12 +1659,13 @@
       },
       "unit": "reps, RIR, s",
       "kind": "evidence",
-      "rationale": "Intermediate and advanced strength goals: one top set of 3-5 at 1-2 RIR (81-88% of 1RM, ACSM's 80%+), then back-offs of 5-6 at 2-3 RIR. Norton describes this structure from his own coached training and Helms et al. studied it in powerlifters; the numbers are judgement. Rest 3 min (Helms 2016: 3-5).",
+      "rationale": "Intermediate and advanced strength goals: a top set of 3-5 at 1-2 RIR (81-88% 1RM, ACSM's 80%+), back-offs of 5-6 at 2-3 RIR, rest 3 min (Helms: 3-5); Norton coaches it, Helms studied it, the numbers are judgement. Never with a medical reason (8.12): AHA allows 80%+ only without contraindications.",
       "sources": [
         "SRC-norton-2024-foundmyfitness#2",
         "SRC-helms-2018-rpestop#4",
         "SRC-currier-2026#59",
-        "SRC-helms-2016#10"
+        "SRC-helms-2016#10",
+        "SRC-paluch-2024#3"
       ],
       "confidence": "low",
       "brief": "§6 Progression",
@@ -1798,7 +1803,7 @@
       },
       "unit": "share, sessions",
       "kind": "heuristic",
-      "rationale": "Heuristic, low confidence: no verified source sets an adherence threshold. Adherence comes first and plans should fit real life (ACSM 2026; Helms), so fewer days are proposed when under 75 % of expected sessions were done in the window, with at least 2 missed.",
+      "rationale": "Heuristic, low confidence: no verified source sets an adherence threshold. Plans should fit real life (ACSM 2026; Helms), so fewer days come under 75 % of expected sessions with 2 missed, counted outside the window's longest break: one missed block (a holiday) says nothing about fit.",
       "sources": [
         "SRC-currier-2026#30",
         "SRC-helms-2015-pyramid#1",

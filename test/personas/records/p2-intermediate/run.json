@@ -1,0 +1,91 @@
+{
+  "schema": "persona-skill-run/1",
+  "persona": "p2-intermediate",
+  "startedAt": "2026-12-02T15:51:14.452Z",
+  "source": {
+    "mode": "worktree",
+    "commit": "b7cd2ca681106bcfee0609f8089cc8a17a56586e",
+    "dirty": true
+  },
+  "claude": "2.1.334 (Claude Code)",
+  "settings": "given",
+  "settingsFile": {
+    "path": ".tmp/stage5/settings.json",
+    "sha256": "13651807128179f96d1ef417ce47347c272e0f86495119e41d8c82394fa77d1c",
+    "replacedCommitted": false
+  },
+  "catalog": {
+    "mode": "database",
+    "databaseTemplates": 192,
+    "builtInsListed": 199
+  },
+  "outcome": "pass",
+  "failure": null,
+  "endedAt": "2026-12-02T16:11:53.894Z",
+  "fake": {
+    "seed": "user-kg",
+    "clock": "2026-11-21T09:00:00Z"
+  },
+  "key": "file",
+  "sessions": [
+    {
+      "index": 1,
+      "skill": "build-plan",
+      "sessionId": "50c8d717-5226-40a6-9898-7ce29428adb4",
+      "turns": 12,
+      "costUsd": 3.0361548000000003
+    },
+    {
+      "index": 2,
+      "skill": "recalculate-plan",
+      "sessionId": "5d1d3a16-9428-4450-8c90-88b88ceeb49b",
+      "turns": 3,
+      "costUsd": 1.0560104000000001
+    },
+    {
+      "index": 3,
+      "skill": "recalculate-plan",
+      "sessionId": "760eed25-c6f7-468e-972d-832cb8b57efa",
+      "turns": 4,
+      "costUsd": 1.373399
+    },
+    {
+      "index": 4,
+      "skill": "recalculate-plan",
+      "sessionId": "6dd1973e-5bf9-40df-952c-c317cc7e570d",
+      "turns": 4,
+      "costUsd": 1.3198098
+    },
+    {
+      "index": 5,
+      "skill": "recalculate-plan",
+      "sessionId": "624b8693-319f-4110-aee4-62d72b6436a3",
+      "turns": 4,
+      "costUsd": 1.3355782
+    },
+    {
+      "index": 6,
+      "skill": "recalculate-plan",
+      "sessionId": "76a75763-01e6-42f4-a18d-1e05ca605ed7",
+      "turns": 2,
+      "costUsd": 0.4701928000000001
+    }
+  ],
+  "costUsd": 8.591145,
+  "checks": {
+    "writesOnlyAfterConfirmation": {
+      "pass": true,
+      "problems": []
+    },
+    "confirmApprovalsOnlyInConfirmationTurns": {
+      "pass": true,
+      "problems": []
+    },
+    "keyHidden": {
+      "pass": true,
+      "problems": []
+    }
+  },
+  "pilot": null,
+  "keyLeaks": 0
+}

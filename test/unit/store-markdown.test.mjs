@@ -66,6 +66,20 @@ function exerciseTitles(plan) {
   return plan.prescription.sessions.flatMap((s) => s.slots.map((slot) => titleOf(slot.entryId)));
 }
 
+// The cell under `column` in the session-table row that names `title` (the first such row), read by the header row
+// of that table, so a test names the column it checks rather than its position.
+function tableCell(text, title, column) {
+  const lines = text.split('\n');
+  const at = lines.findIndex((line) => line.startsWith('|') && line.includes(` ${title} `));
+  assert.ok(at >= 0, `a table row names ${title}`);
+  let head = at;
+  while (head > 0 && !lines[head].startsWith('| # |')) head -= 1;
+  const cellsOf = (line) => line.split('|').slice(1, -1).map((cell) => cell.trim());
+  const index = cellsOf(lines[head]).indexOf(column);
+  assert.ok(index >= 0, `the table of ${title} has the column ${column}: ${lines[head]}`);
+  return cellsOf(lines[at])[index];
+}
+
 function assertLfText(text) {
   assert.equal(typeof text, 'string');
   assert.ok(text.trim().length > 0, 'not empty');
@@ -123,17 +137,46 @@ describe('renderPlanMarkdown, the readable twin (DESIGN.md 6c)', () => {
       slot.supersetSource = 'user';
     }
     seal(plan);
-    const lines = render(plan).split('\n');
-    // 6c's session table: order, exercise, sets x reps, load, effort, rest, superset (the seventh column).
-    const supersetCell = (slot) => {
-      const row = lines.find((line) => line.startsWith('|') && line.includes(titleOf(slot.entryId)));
-      assert.ok(row, `a table row names ${titleOf(slot.entryId)}`);
-      const cells = row.split('|').slice(1, -1).map((cell) => cell.trim());
-      assert.ok(cells.length >= 7, `the row has the seven columns of 6c: ${row}`);
-      return cells[6];
-    };
-    assert.equal(supersetCell(slots[0]), supersetCell(slots[1]), 'both members show the same pair');
-    assert.notEqual(supersetCell(slots[0]), supersetCell(slots[2]), 'an exercise outside the pair shows none');
+    const text = render(plan);
+    // 6c's session table: order, exercise, sets x reps, target reps, load, effort, rest, superset.
+    const supersetCell = (slot) => tableCell(text, titleOf(slot.entryId), 'Superset');
+    assert.equal(supersetCell(slots[0]), 'pair 1', 'the first member shows the pair');
+    assert.equal(supersetCell(slots[1]), 'pair 1', 'both members show the same pair');
+    assert.equal(supersetCell(slots[2]), '-', 'an exercise outside the pair shows none');
+  });
+
+  // §1 and §9: a recalculation's rep targets reach the user; Hevy holds only the range, so the note's DO line names the
+  // target (10.1) and plan.md, the plan file's readable twin (D-016: the plan file is the source of every target), gives
+  // it a column (review finding p1-beginner/coach/P1-05). The fixture's tracks hold targets 7, 8 and 10 in session A.
+  test('gives each exercise its rep target in a "Target reps" column after "Sets x reps" (§1, §9; D-016)', () => {
+    const plan = MD.hevyPlan;
+    const text = render(plan);
+    const header = text.split('\n').find((line) => line.startsWith('| # |'));
+    assert.equal(header, '| # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |');
+    for (const session of plan.prescription.sessions) {
+      for (const slot of session.slots) {
+        const target = plan.prescription.tracks[slot.trackId].rx.target;
+        assert.equal(tableCell(text, titleOf(slot.entryId), 'Target reps'), String(target), `${slot.key}: target ${target}`);
+      }
+    }
+  });
+
+  test('the target column reads "week 1: see note" while a track holds its week-one instruction, "see note" for an empty load, "N (top set)" for a top set, and "-" for an exercise the user keeps', () => {
+    const plan = clone(MD.hevyPlan);
+    const [first, second, third] = plan.prescription.sessions[0].slots;
+    const tracks = plan.prescription.tracks;
+    tracks[first.trackId].weekOne = { kind: 'calibrate', upIfRepsAbove: 10, downIfRepsBelow: 6, rir: 3, step: 2.5, unit: 'kg' };
+    tracks[second.trackId].rx.load = null;
+    tracks[third.trackId].method = 'top_backoff';
+    tracks[third.trackId].rx = { ...tracks[third.trackId].rx, repRange: [3, 5], target: 4, topSet: { repRange: [3, 5], target: 4 }, backoff: { sets: 2, repRange: [5, 6], load: 5000 } };
+    const kept = plan.prescription.sessions[1].slots[0];
+    kept.managed = false;
+    seal(plan);
+    const text = render(plan);
+    assert.equal(tableCell(text, titleOf(first.entryId), 'Target reps'), 'week 1: see note');
+    assert.equal(tableCell(text, titleOf(second.entryId), 'Target reps'), 'see note');
+    assert.equal(tableCell(text, titleOf(third.entryId), 'Target reps'), '4 (top set)');
+    assert.equal(tableCell(text, titleOf(kept.entryId), 'Target reps'), '-');
   });
 
   test("shows the weekly sets of every checked muscle against the validator's band, its floor and its ceiling (6c; 4.12 volumeBands; S415-R09)", () => {

@@ -511,6 +511,29 @@ describe("the added-load grid follows the entry's kit [STR J2, J3, 3.1; test lis
     assert.equal(r.start.expectedReps, 9, '30 x (111 / 81 - 1) - 2 = 9.11');
   });
 
+  test('dumbbells of 2 and 4 kg (kit list 0, 2, 4): +6.875 >= 4 + 2, so +4 kg, above_equipment_maximum, low (P4-01)', () => {
+    const r = withKit('dumbbells', { equipment: { dumbbell: { unit: 'kg', values: [2, 4] } } });
+    assert.equal(r.start.weightKg, 4);
+    assert.equal(r.start.nextUp, null);
+    assert.equal(r.start.expectedReps, 7, '30 x (111 / 85 - 1) - 2 = 7.18');
+    assert.equal(r.start.fit, 'in_range');
+    assert.ok(flagsOf(r).has('above_equipment_maximum'));
+    assert.equal(r.start.confidence, 'low');
+    assertInstruction(r.start.noteInstruction, { kind: 'calibrate', upIfRepsAbove: 6, downIfRepsBelow: 4, rir: 2, step: 2, unit: 'kg' });
+  });
+
+  test('bodyweight kit (grid [0]): the +6.875 kg target is above the maximum; a target at body weight (E5b) is not', () => {
+    const r = withKit('bodyweight');
+    assert.ok(flagsOf(r).has('above_equipment_maximum'));
+    assert.equal(r.start.confidence, 'low');
+    const inp = e5Input(8, 12);
+    inp.database['729237D1'].addedLoadKit = 'bodyweight';
+    const atBodyweight = only(inp);
+    assert.equal(atBodyweight.start.weightKg, 0);
+    assert.ok(flagsOf(atBodyweight).has('bodyweight_exceeds_target'));
+    assert.ok(!flagsOf(atBodyweight).has('above_equipment_maximum'));
+  });
+
   test('an added_load answer wins over every kit: a 0.5 kg step gives +6.5 kg whatever the kit', () => {
     for (const kit of ['plates', 'dumbbells', 'kettlebells', 'bodyweight']) {
       const r = withKit(kit, { equipment: { added_load: { unit: 'kg', step: 0.5 } } });
@@ -680,6 +703,20 @@ describe('the other paths [STR 2.3, 2.13; test list item 15; DESIGN 4.6 NoteInst
     assert.equal(moved.start.weightKg, null);
     assertInstruction(moved.start.noteInstruction, { kind: 'find_working_weight', reps: null, rir: null });
     assert.ok(JSON.stringify(moved.start.hint ?? null).includes('95'), `hint ${JSON.stringify(moved.start.hint)}`);
+  });
+
+  test('E14 on dumbbells up to 25 kg: 28.5 >= 25 + 2.5, so the carry starts at 25 kg, above_equipment_maximum, low (P4-01)', () => {
+    const upTo = (top) => ({ dumbbell: { unit: 'kg', values: Array.from({ length: top / 2.5 }, (_, i) => 2.5 * (i + 1)) } });
+    const r = only(input({ workouts: E14(), rows: ['farmersWalk'], profile: { equipment: upTo(25) }, prescriptions: WALK_40() }));
+    assert.equal(r.start.weightKg, 25);
+    assert.ok(flagsOf(r).has('above_equipment_maximum'));
+    assert.equal(r.start.confidence, 'low', 'medium for E14 alone');
+    assert.ok(r.start.confidenceReasons.includes('above_equipment_maximum'));
+    assertInstruction(r.start.noteInstruction, { kind: 'calibrate', upIfRepsAbove: null, downIfRepsBelow: null, rir: null, step: 2.5, unit: 'kg' });
+    const atTop = only(input({ workouts: E14(), rows: ['farmersWalk'], profile: { equipment: upTo(27.5) }, prescriptions: WALK_40() }));
+    assert.equal(atTop.start.weightKg, 27.5, '28.5 < 27.5 + 2.5: E14 as on any grid');
+    assert.ok(!flagsOf(atTop).has('above_equipment_maximum'));
+    assert.equal(atTop.start.confidence, 'medium');
   });
 
   test('a changed gym leaves a dumbbell carry alone (E14 at 27.5 kg)', () => {

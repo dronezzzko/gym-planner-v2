@@ -1,0 +1,244 @@
+{
+  "persona": "p3-advanced",
+  "about": "Stage 6 persona P3 (DESIGN.md 13.3 P3 and 13.5; BRIEF §11 persona 3): an advanced lifter, goal lean, 5 days a week, 60 minutes, balanced split, a moderate knee problem (deep knee flexion under load and lunges aggravate it), commercial gym, rich history. Synthetic. The answers are the persona sheet's (test/fixtures/engine/e2e-personas-p3-advanced.json): stated and confirmed advanced although the history reads intermediate, lean only, a reliable 5-day schedule, the exercise count left to the planner, no focus, the knee injury in the user's own words with the sentinel Thistlewick, nothing on the health screen, aged 18 to 39, the same commercial gym with the usual plate and dumbbell steps, dumbbells logged per dumbbell, recovery OK, a desk job, warm-ups in the note, supersets only if time is short, the sentinel Marrowgate in the free text, and the plan name Five Day Lean; the sheet's profile loves no exercise, so the favourites question is answered Start fresh; where the sheet gives no answer the recommended option is taken (13.3: \"Show me\" at the preview's notes check, a dry run that writes nothing). History: the user-kg seed plus the sheet's 30 simulated weeks (5 days, RPE on all sets); the build runs at the sheet's buildAt. Then the sheet's first six weeks in three recalculate-plan sessions of two weeks each (adherence 0.9, progress, Hevy's automatic updates, a stall on the dumbbell lateral raise from week 2, its strength anchored on the plan's prescription when the first simulation starts (anchorOnPlan; 30 weeks of history otherwise leave the lifter far above the cautious start, so the stall never reaches the engine) and each of its sets worked at the middle of its effort band (steadyEffort)): weeks 1-2 with a removed set in session A in week 2 that the next workout follows (the removal question, answered Keep them out); weeks 3-4 with a new mild lower-back pain report whose PAIN proposals the lifter leaves open, and sessions over the cap in week 4; weeks 5-6 with the lower back better, sessions over the cap (the time-cap restructure declined) and a reorder in session B in week 6; other proposals take the recommended option. Check-in answers as the harness gives them: recovery good, sessions about right, body weight about flat, no swaps, nothing changed. Last, a nothing-new re-run that must change nothing. Confirmations: Save to Hevy and Apply changes, each only after its preview.",
+  "fake": {
+    "seed": "user-kg",
+    "clock": "2026-11-21T09:00:00Z"
+  },
+  "key": "file",
+  "preHistory": {
+    "startDate": "2026-11-23",
+    "weeks": 30,
+    "seed": 31,
+    "behaviour": {
+      "adherence": 0.92,
+      "trainingDays": [1, 2, 3, 4, 5],
+      "progressPerWeekBp": 40,
+      "rpe": "all"
+    }
+  },
+  "sessions": [
+    {
+      "skill": "build-plan",
+      "prompt": "I'd like a new gym plan.",
+      "before": {
+        "clock": "2027-06-21T08:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Advanced, Lean, 5 days, Very reliable",
+          "expect": ["Advanced", "Lean", "5 days", "Very reliable"],
+          "step": "interview"
+        },
+        {
+          "reply": "60 minutes, You decide, Balanced, No special focus",
+          "expect": ["You decide", "Balanced", "No special focus"],
+          "step": "interview"
+        },
+        {
+          "reply": "Yes I have some: my knee. Bending the knee deeply under load and lunges make it worse. In my own words: Thistlewick knee aches after deep squats (Thistlewick is me). It's moderate: I avoid exercises that load it heavily. No doctor or physio has told me to avoid anything. Health: None of these. Health more: None of these. Age: 18 to 39",
+          "expect": ["Yes I have some", "None of these", "18 to 39"],
+          "step": "interview"
+        },
+        {
+          "reply": "Yes: Deep knee flexion and Lunge, that's right. Moderate, and no professional advice.",
+          "expect": ["knee flexion"],
+          "step": "interview"
+        },
+        {
+          "reply": "Commercial gym, the same gym as in Hevy. It has the usual 1.25 kg plates and 2.5 kg dumbbell steps; nothing missing and no extras. I log dumbbells as the weight of one dumbbell.",
+          "expect": ["Commercial gym"],
+          "step": "interview"
+        },
+        {
+          "reply": "Favourites: Start fresh. Exercises: nothing to add, avoid, require or leave out. Recovery: OK. Work: Mostly sitting or light. Warm-ups: Describe in the note. Supersets: Only if time is short. Anything else: Marrowgate cutting phase until autumn.",
+          "expect": ["Start fresh"],
+          "step": "interview"
+        },
+        {
+          "reply": "Looks right. Plan name: My own name, Five Day Lean",
+          "expect": ["Looks right", "My own name"],
+          "step": "profile"
+        },
+        {
+          "reply": "Looks good",
+          "expect": ["Looks good", "Swap an exercise"],
+          "step": "explain"
+        },
+        {
+          "reply": "Show me",
+          "expect": ["Show me", "Not needed"],
+          "step": "notes"
+        },
+        {
+          "reply": "Save to Hevy",
+          "expect": ["Change something", "Save locally only"],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": ["recalculate-plan"]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "I've trained for two weeks, please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2027-06-21",
+          "weeks": 2,
+          "seed": 312,
+          "anchorOnPlan": ["dumbbell_lateral_raise"],
+          "steadyEffort": true,
+          "behaviour": {
+            "adherence": 0.9,
+            "progressPerWeekBp": 30,
+            "rpe": "all",
+            "updateRoutineValues": true,
+            "minutesNoiseBp": 500,
+            "stallFromWeek": 2,
+            "stallWeeks": 7,
+            "stallTracks": ["dumbbell_lateral_raise"],
+            "edits": [
+              {"week": 2, "op": {"op": "removeSet", "session": "A", "exercise": 1, "set": 0}}
+            ]
+          }
+        },
+        "clock": "2027-07-05T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Removed: Keep them out. Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed. Body weight: About flat.",
+          "expect": ["Keep them out"],
+          "step": "reconcile-checkin"
+        },
+        {
+          "reply": "I'll take your recommended option for each of those.",
+          "expect": ["ecommended"],
+          "step": "proposals"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": ["Change something", "Not now"],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": ["week"]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Two more weeks done, please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2027-07-05",
+          "weeks": 2,
+          "seed": 302,
+          "steadyEffort": true,
+          "behaviour": {
+            "adherence": 0.9,
+            "progressPerWeekBp": 30,
+            "rpe": "all",
+            "updateRoutineValues": true,
+            "minutesNoiseBp": 500,
+            "stallFromWeek": 0,
+            "stallWeeks": 7,
+            "stallTracks": ["dumbbell_lateral_raise"],
+            "painReport": {"week": 1, "region": "lower_back", "quality": "mild"},
+            "overCapWeeks": [2]
+          }
+        },
+        "clock": "2027-07-19T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain/health: Something new: my lower back. It's a mild, steady ache, not sharp and not getting worse; I can't say which exercises bring it on, and no doctor or physio has advised anything. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed. Body weight: About flat.",
+          "expect": ["Something new"],
+          "step": "checkin"
+        },
+        {
+          "reply": "Not now: leave the lower-back ones open for now. Shorter sessions: No thanks. For anything else, your recommended option.",
+          "expect": ["Keep reduced"],
+          "step": "proposals"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": ["Change something", "Not now"],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": ["week"]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Another two weeks logged, please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2027-07-19",
+          "weeks": 2,
+          "seed": 303,
+          "steadyEffort": true,
+          "behaviour": {
+            "adherence": 0.9,
+            "progressPerWeekBp": 30,
+            "rpe": "all",
+            "updateRoutineValues": true,
+            "minutesNoiseBp": 500,
+            "stallFromWeek": -2,
+            "stallWeeks": 7,
+            "stallTracks": ["dumbbell_lateral_raise"],
+            "overCapWeeks": [1, 2],
+            "edits": [
+              {"week": 2, "op": {"op": "moveExercise", "session": "B", "from": 2, "to": 1}}
+            ]
+          }
+        },
+        "clock": "2027-08-02T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Lower back: Better. Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed. Body weight: About flat.",
+          "expect": ["Better", "Nothing new"],
+          "step": "checkin"
+        },
+        {
+          "reply": "Shorter sessions: No thanks. For the others, your recommended option.",
+          "expect": ["No thanks"],
+          "step": "proposals"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": ["Change something", "Not now"],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": ["week"]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Can you check my plan again?",
+      "before": {
+        "clock": "2027-08-02T12:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "All good",
+          "expect": ["All good", "Report something"],
+          "step": "nothing-new"
+        }
+      ],
+      "final": {
+        "expect": ["week"]
+      }
+    }
+  ]
+}

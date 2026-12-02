@@ -1,0 +1,89 @@
+{
+  "schema": "persona-skill-run/1",
+  "persona": "p3-advanced",
+  "startedAt": "2026-12-02T20:38:11.622Z",
+  "source": {
+    "mode": "worktree",
+    "commit": "2eb6d648f072be3c7c0e5ad6cd7cd5698001f5b1",
+    "dirty": true
+  },
+  "claude": "2.1.334 (Claude Code)",
+  "settings": "given",
+  "settingsFile": {
+    "path": ".tmp/stage5/settings.json",
+    "sha256": "13651807128179f96d1ef417ce47347c272e0f86495119e41d8c82394fa77d1c",
+    "replacedCommitted": false
+  },
+  "catalog": {
+    "mode": "database",
+    "databaseTemplates": 192,
+    "builtInsListed": 199
+  },
+  "outcome": "pass",
+  "failure": null,
+  "endedAt": "2026-12-02T20:56:38.029Z",
+  "fake": {
+    "seed": "user-kg",
+    "clock": "2026-11-21T09:00:00Z"
+  },
+  "key": "file",
+  "sessions": [
+    {
+      "index": 1,
+      "skill": "build-plan",
+      "sessionId": "4800d43c-6c5d-4be5-9345-6bdc5227980f",
+      "today": "2027-06-21",
+      "turns": 11,
+      "costUsd": 2.2406122
+    },
+    {
+      "index": 2,
+      "skill": "recalculate-plan",
+      "sessionId": "0c92eda2-244a-4515-b738-d72edf0ee977",
+      "today": "2027-07-05",
+      "turns": 4,
+      "costUsd": 1.3826074000000002
+    },
+    {
+      "index": 3,
+      "skill": "recalculate-plan",
+      "sessionId": "8a3ae84b-8a67-471b-bb1c-158a40dab92b",
+      "today": "2027-07-19",
+      "turns": 4,
+      "costUsd": 1.5388971999999999
+    },
+    {
+      "index": 4,
+      "skill": "recalculate-plan",
+      "sessionId": "21b3641b-4eb7-42db-ae83-db73a721ff80",
+      "today": "2027-08-02",
+      "turns": 4,
+      "costUsd": 1.7547285999999997
+    },
+    {
+      "index": 5,
+      "skill": "recalculate-plan",
+      "sessionId": "03ab4e1e-d8e1-46c6-988f-8a2ee93c7c31",
+      "today": "2027-08-02",
+      "turns": 2,
+      "costUsd": 0.49480579999999996
+    }
+  ],
+  "costUsd": 7.4116512000000006,
+  "checks": {
+    "writesOnlyAfterConfirmation": {
+      "pass": true,
+      "problems": []
+    },
+    "confirmApprovalsOnlyInConfirmationTurns": {
+      "pass": true,
+      "problems": []
+    },
+    "keyHidden": {
+      "pass": true,
+      "problems": []
+    }
+  },
+  "pilot": null,
+  "keyLeaks": 0
+}

@@ -39,8 +39,10 @@ import { makeProposal, makeQuestion, option, rankStall } from './proposals.mjs';
  * @property {'REAL_REPS' | 'TICKED' | null} [tickedAnswer] the answer to this track's TICKED_DEFAULTS question
  * @property {Record<string, string>} [workoutTimes] start times of earlier workouts by id (the stall span)
  * @property {boolean} [pairTotal] two-implement loads are logged as the pair's total
- * @property {object} [swaps] option candidates the run resolved: `{same, harder, easier}` each `{entryId, templateId}`
- *   or null (null: none passes the pool), absent when unknown
+ * @property {object} [swaps] option candidates the run resolved: `{same, finer, harder, easier, loaded}` each
+ *   `{entryId, templateId}` or null (null: no candidate both passes the pool and is absent from every session that
+ *   holds the track), absent when unknown; `loaded` is a same-stimulus exercise whose load can pass the track's
+ *   ceiling, offered by PROGRESS_BEYOND when `harder` is null
  * @property {object} [ranking] plan-level inputs of the stall ranking: `stalledShare`, `volumeLow`, `trackAgeWeeks`,
  *   `easyWeekAllowed` (false while an easy week is active or one ended within `easyWeek.minGapDays`)
  * @property {object} [setCount] set-count checks the run made: `{plus: blockedBy | null, minus: blockedBy | null}`
@@ -49,6 +51,9 @@ import { makeProposal, makeQuestion, option, rankStall } from './proposals.mjs';
  * @property {number | null} [typoRef] the load in force when the exposures were performed (C), the typo band's `ref`
  *   [PRO 2.4] step 2; without it the track's load (else its last anchor). A run that discounts the load before the
  *   decision (re-entry) passes the load in force, so the band never excludes real sets at the old load (E12)
+ * @property {boolean} [reserved] a slot of the track works around a reported injury (a reported region's caution or
+ *   the injury reserve, C2): a stall's range change only moves to a range at or above the current one at the same or a
+ *   lighter load (§6 Injuries "lower the loads"; Stage 6 finding P3-04)
  * @property {number} [rpeStreak] consecutive earlier exposures of the track without a logged RPE (the top set's on a
  *   top-set track) [PRO 2.9], edge case 17
  */
@@ -78,6 +83,10 @@ const STREAK_MARK = 'NO_PROGRESS_SINCE';
 // its load. The track shape has no field for either ([PRO 2.15]).
 const CEILING_MARK = 'CEILING_SET';
 const LOAD_SET_MARK = 'LOAD_SET';
+// A load at which the range did not hold: a double-progression LOAD_DOWN for two exposures below the range at a load
+// the block never held. A COARSE_STEP whose jump goes there reads it (`failedJump`, [PRO 2.12]); kept with the other
+// marks, since the track shape has no field for it.
+const RANGE_NOT_HELD_MARK = 'RANGE_NOT_HELD';
 const RPE_SUGGEST_AFTER = 2;
 const SNOOZE_BY_LOAD = new Set(['COARSE_STEP', 'PROGRESS_BEYOND', 'AT_MINIMUM_LOAD']);
 const GOAL_STRENGTH = 'strength';
@@ -316,6 +325,7 @@ export function decide(stateBefore, exposures, context, R) {
   if (!evidenceAll) {
     const walk = improvementWalk(usable, env);
     applyAction(action, usable, evaluated, env, out);
+    noteRangeNotHeld(action, usable, env);
     adjustCounters(action, walk, env);
     proposalsAfter(action, walk, usable, env, out, before);
     calibration(action, usable, evaluated, env, out);
@@ -616,7 +626,7 @@ function decideDouble(E, env) {
         open: [{ kind: 'AT_MINIMUM_LOAD', reason: 'BELOW_AT_LIGHTEST', trigger: { load: A }, params: { load: A } }],
       };
     }
-    return { kind: 'LOAD_DOWN', reason: 'BELOW_RANGE_TWICE', rule: 'progression.double.loadDown', load: to, target: lo, from: A, belowStreak: 0, lighterStreak: 0, at: E.at(-1), params: { below: tb } };
+    return { kind: 'LOAD_DOWN', reason: 'BELOW_RANGE_TWICE', rule: 'progression.double.loadDown', load: to, target: targetAfterFailedStep(A, to, E.at(-1), env), from: A, belowStreak: 0, lighterStreak: 0, at: E.at(-1), params: { below: tb } };
   }
   const NB = E.filter((x) => x.cls !== 'BELOW');
   if (NB.length === 0) return { ...hold('BELOW_ONCE', 'progression.double.hold'), belowStreak: tb };
@@ -959,6 +969,46 @@ function recordReduction(action, evaluated, env) {
   c.loadDowns = [...arrayOf(c.loadDowns), { kind: action.kind, workoutId: at?.workoutId ?? null, at: at?.startTime ?? null, exposuresSince: after }];
 }
 
+// [PRO 2.12] COARSE_STEP's evidence that a load did not hold the range. An exposure that holds the range (not BELOW,
+// not partial) at the marked load or a harder one ends the mark. A LOAD_DOWN for two exposures below the range
+// (BELOW_RANGE_TWICE) from a load the block never held (its best is lighter, or there is none) records that load, the
+// range floor, the reps the lifter reached there (the weakest set of the last exposure at that load, brought to the
+// target's minimum RIR with the set's known RIR; the last one only, so the mark does not depend on how the workouts
+// were split into runs) and the block's best before the step, which newBlock is about to clear. A drop from a load
+// the block held is a dip, not a failed step, and records nothing. One mark per track: the latest.
+function noteRangeNotHeld(action, usable, env) {
+  const { track, tol, assisted } = env;
+  const mark = rangeNotHeldMark(track);
+  if (mark && usable.some((e) => e.cls !== null && e.cls !== 'BELOW' && !e.partial && atLeastAsHard(e.anchor, mark.load, tol, assisted))) {
+    dropMark(track, RANGE_NOT_HELD_MARK);
+  }
+  if (action.kind !== 'LOAD_DOWN' || action.reason !== 'BELOW_RANGE_TWICE' || env.lo === null) return;
+  const A = action.from;
+  const best = track.blockBest;
+  if (A === null || A === undefined || (best !== null && !easierBy(best.load, A, tol, assisted))) return;
+  const rirMin = track.rx.effort?.rirMin ?? 0;
+  const failed = usable.filter((e) => e.cls === 'BELOW' && within(e.anchor, A, tol) && e.S.length > 0).at(-1) ?? null;
+  const reps = failed === null ? null : Math.min(...failed.S.map((s) => s.reps + (s.rir ?? rirMin) - rirMin));
+  const last = failed ?? usable.at(-1) ?? null;
+  track.counters.loadDowns = [
+    ...arrayOf(track.counters.loadDowns).filter((e) => e?.kind !== RANGE_NOT_HELD_MARK),
+    {
+      kind: RANGE_NOT_HELD_MARK,
+      load: A,
+      lo: env.lo,
+      reps: reps === null ? null : Math.max(0, reps),
+      at: last?.startTime ?? null,
+      workoutId: last?.workoutId ?? null,
+      best: best === null ? null : { load: best.load, sum: best.sum },
+    },
+  ];
+}
+
+function rangeNotHeldMark(track) {
+  const mark = arrayOf(track?.counters?.loadDowns).find((e) => e?.kind === RANGE_NOT_HELD_MARK);
+  return isObject(mark) && Number.isFinite(mark.load) && Number.isInteger(mark.lo) ? mark : null;
+}
+
 function ageReductions(count, env) {
   const c = env.track.counters;
   const window = env.R.get('progression.stall').repeatedReductions[1];
@@ -1071,6 +1121,7 @@ function buildTrackProposal(spec, action, usable, env) {
     return option('SWAP_VARIATION', target ? { direction, entryId: target.entryId ?? null, templateId: target.templateId ?? null } : { direction });
   };
   let recommended = null;
+  let params = spec.params ?? {};
   if (spec.kind === 'STALL') {
     const harderCount = usable.filter((e) => e.harder).length;
     const fatigue = spec.reason === 'REPEATED_REDUCTIONS'
@@ -1101,12 +1152,38 @@ function buildTrackProposal(spec, action, usable, env) {
       remediesTried: strings(track.remediesTried),
     }, R);
   } else if (spec.kind === 'COARSE_STEP') {
+    // In order: a finer-step variation, one more set, then, after a failed earlier step to the jump's load, a lower
+    // range at that load when the reps the lifter reached there fit it, and last the jump itself, blocked (JUMP_FAILED)
+    // while that failure stands; the first option that passes is recommended (makeProposal). Stage 6 finding P9-02:
+    // the step is too coarse because the shared relation puts the reps the lifter can do at the jump's load below the
+    // range's floor, so the jump as written (target lo) would fall below the range and the down rule would take it
+    // back. The jump therefore carries a range the lifter can reach there (`reachableAtJump`) and the reps expected
+    // there (`expectedReps`); when even the rules' hypertrophy floor is out of reach the jump stays as written, with
+    // `expectedReps` for the skill to state, and the down rule protects.
+    const from = spec.trigger?.load ?? track.rx.load;
+    const jump = track.rx.load === null || from === null || from === undefined ? null : harderG(from, env.lctx);
+    const failed = jump === null ? null : failedJump(track, from, jump, usable, env);
     options.push(swapOption('finer'));
     options.push(setOption(1));
-    const jump = track.rx.load === null ? null : harderG(spec.trigger?.load ?? track.rx.load, env.lctx);
-    options.push(jump === null ? option('TAKE_THE_JUMP', {}, 'NO_HEAVIER_LOAD') : option('TAKE_THE_JUMP', { load: jump, target: env.lo }));
+    const lower = failed === null ? null : lowerRangeAtJump(track, jump, failed.reps, env);
+    if (lower) options.push(option('CHANGE_REP_RANGE', lower));
+    const expected = jump === null ? null : expectedAtJump(from, jump, usable, env);
+    if (jump === null) options.push(option('TAKE_THE_JUMP', {}, 'NO_HEAVIER_LOAD'));
+    else if (failed && !failed.improved) options.push(option('TAKE_THE_JUMP', { load: jump, target: env.lo }, 'JUMP_FAILED'));
+    else if (expected !== null && env.lo !== null && expected < env.lo) {
+      const reach = reachableAtJump(track, jump, expected, env);
+      options.push(reach
+        ? option('TAKE_THE_JUMP', { load: jump, target: reach.target, repRange: reach.repRange, expectedReps: expected })
+        : option('TAKE_THE_JUMP', { load: jump, target: env.lo, expectedReps: expected }));
+    } else options.push(option('TAKE_THE_JUMP', { load: jump, target: env.lo }));
+    if (failed) params = { ...params, jumpFailed: failed };
   } else if (spec.kind === 'PROGRESS_BEYOND') {
-    options.push(swapOption('harder'));
+    // A harder variation, else (Stage 6 findings P3-11 and P4-02) a same-stimulus exercise whose load can go past this
+    // ceiling (`ctx.swaps.loaded`: a loaded one for a reps-only or timed track, one on other equipment for a loaded
+    // track), so a track at its ceiling without a harder swap is not left with a swap that cannot be made.
+    const loadedInstead = isObject(ctx.swaps) && Object.hasOwn(ctx.swaps, 'harder') && ctx.swaps.harder === null
+      && Object.hasOwn(ctx.swaps, 'loaded') && ctx.swaps.loaded !== null;
+    options.push(swapOption(loadedInstead ? 'loaded' : 'harder'));
     options.push(setOption(1));
     recommended = 'SWAP_VARIATION';
   } else if (spec.kind === 'AT_MINIMUM_LOAD') {
@@ -1122,7 +1199,7 @@ function buildTrackProposal(spec, action, usable, env) {
     kind: spec.kind,
     scope,
     trigger,
-    reason: { code: spec.reason, params: spec.params ?? {} },
+    reason: { code: spec.reason, params },
     options,
     recommended,
     openedIn: env.version,
@@ -1132,10 +1209,24 @@ function buildTrackProposal(spec, action, usable, env) {
 // [PRO 2.12] re-anchoring on a range change: from the latest usable exposure, with rMed the median reps of its
 // evaluated sets and rir that set's known RIR or rirMin, new load = floor(A × (30 + rMed + rir) / (30 + lo' + 1 +
 // rirMin)) on the grid, target lo'. One integer expression, floored once.
+// On a track that works around a reported injury (`ctx.reserved`) only a range at or above the current one (neither
+// end lower) whose re-anchored load is no heavier is offered (§6 Injuries: "lower the loads"; Stage 6 finding P3-04):
+// a lower range would re-anchor to a heavier load on the exercise the injury reserve protects.
 function rangeChangeEffect(track, usable, env) {
-  const next = nextAlternative(track, env, (alt, base) => !sameRange(alt, base));
-  if (!next) return null;
-  return reanchor(track, next, usable, env);
+  if (env.ctx.reserved !== true) {
+    const next = nextAlternative(track, env, (alt, base) => !sameRange(alt, base));
+    return next ? reanchor(track, next, usable, env) : null;
+  }
+  const L = track.rx.load;
+  let effect = null;
+  nextAlternative(track, env, (alt, base) => {
+    if (sameRange(alt, base) || alt[0] < base[0] || alt[1] < base[1]) return false;
+    const e = reanchor(track, alt, usable, env);
+    if (L !== null && e.load !== null && harderBy(e.load, L, env.tol, env.assisted)) return false;
+    effect = e;
+    return true;
+  });
+  return effect;
 }
 
 function lowerRangeEffect(track, env) {
@@ -1143,6 +1234,91 @@ function lowerRangeEffect(track, env) {
   const next = nextAlternative(track, env, (alt) => base !== null && alt[0] < base[0]);
   if (!next) return null;
   return reanchor(track, next, [], env);
+}
+
+// [PRO 2.12] COARSE_STEP: the earlier step that did not hold the range at the jump's load. The track's RANGE_NOT_HELD
+// mark applies when the jump goes to that load or a harder one and the range floor is at least the mark's. `improved`:
+// the lifter has since done more at the load the jump starts from than their best before that step, either at a
+// harder load or with every set of an exposure at that load above the old best's average per set (so one extra rep
+// is not enough). Null when no failure applies. The result is the proposal's `jumpFailed` reason param.
+function failedJump(track, from, jump, usable, env) {
+  const { tol, assisted } = env;
+  const mark = rangeNotHeldMark(track);
+  if (mark === null || env.lo === null || env.lo < mark.lo || !atLeastAsHard(jump, mark.load, tol, assisted)) return null;
+  const best = isObject(mark.best) && Number.isFinite(mark.best.load) && Number.isInteger(mark.best.sum) ? mark.best : null;
+  let improved = false;
+  if (best !== null) {
+    improved = harderBy(from, best.load, tol, assisted)
+      || (within(from, best.load, tol) && usable.some((e) => e.cls !== 'BELOW' && !e.partial && !e.placeholder
+        && within(e.anchor, from, tol) && Number.isInteger(e.weakest) && e.weakest * env.n > best.sum));
+  }
+  return { load: mark.load, lo: mark.lo, reps: Number.isInteger(mark.reps) ? mark.reps : null, at: mark.at ?? null, improved };
+}
+
+// [PRO 2.12] COARSE_STEP's lower range at the jump's load: the database's range alternative with a lower floor that the
+// reps reached at that load already meet (the highest such floor, ties to the first listed), within the cap; the load
+// is the jump's and the target the new floor. Null when none fits or nothing was reached there, and on a track that
+// works around a reported injury (`ctx.reserved`), where no range change moves to a lower range at a heavier load (§6
+// Injuries "lower the loads", as `rangeChangeEffect`).
+function lowerRangeAtJump(track, jump, reps, env) {
+  const base = rangeOf(track.base?.repRange);
+  if (!Number.isInteger(reps) || base === null || env.ctx.reserved === true) return null;
+  const limit = capFor(track, env.ctx.repClass ?? null, env.R);
+  const fits = arrayOf(env.ctx.entry?.coaching?.rangeAlternatives).map(rangeOf)
+    .filter((alt) => alt !== null && alt[0] < base[0] && alt[0] <= reps && alt[1] <= Math.max(limit, base[1]));
+  if (fits.length === 0) return null;
+  const pick = fits.reduce((a, b) => (b[0] > a[0] ? b : a));
+  return { repRange: [...pick], load: jump, target: pick[0] };
+}
+
+// Stage 6 finding P9-02: the reps the shared relation expects at `to` at the target's harder end (rirMin) from an
+// exposure at `from` (its weakest evaluated set, with that set's known RIR, else rirMin): floor(D x (e1RM / to - 1) -
+// rirMin), e1RM = from x (D + reps + rir) / D. Null for a load that is not an external weight (added and assisted loads
+// move with body weight), an empty load or no set.
+function expectedReps(from, to, sets, env) {
+  if (env.kind !== 'external' || !(from > 0) || !(to > 0) || !Array.isArray(sets) || sets.length === 0) return null;
+  const rirMin = env.track.rx.effort?.rirMin ?? 0;
+  const weakest = sets.reduce((a, b) => (b.reps + (b.rir ?? rirMin) < a.reps + (a.rir ?? rirMin) ? b : a));
+  const e1rm = (from * (env.D + weakest.reps + (weakest.rir ?? rirMin))) / env.D;
+  return Math.max(0, Math.floor(env.D * (e1rm / to - 1) - rirMin + 1e-9));
+}
+
+// The reps expected at the jump's load from the latest exposure at the top of the range at `from` (TOP or TOP_HARD,
+// complete, at that load); null without one.
+function expectedAtJump(from, jump, usable, env) {
+  const top = [...usable].reverse().find((e) => (e.cls === 'TOP' || e.cls === 'TOP_HARD') && !e.partial && within(e.anchor, from, env.tol));
+  return top ? expectedReps(from, jump, top.S, env) : null;
+}
+
+// P9-02: a range the lifter can reach at the jump's load, `expected` reps there: the database's range alternative with
+// a lower floor that `expected` meets (lowerRangeAtJump), else from max(the rules' hypertrophy floor, or the track's own
+// floor when that is lower, `expected`) up to the current floor, at least two reps wide and within the cap
+// (loadReps.hypertrophyReps; §6: mostly 5 to 15 reps, up to 30 for small isolation). The target is the new floor.
+// Null when even the floor is out of reach there.
+function reachableAtJump(track, jump, expected, env) {
+  const fromDb = lowerRangeAtJump(track, jump, expected, env);
+  if (fromDb) return fromDb;
+  const floor = Math.min(env.R.get('loadReps.hypertrophyReps')[0], env.lo);
+  if (expected < floor) return null;
+  const limit = capFor(track, env.ctx.repClass ?? null, env.R);
+  const lo2 = expected;
+  const hi2 = Math.min(limit, Math.max(env.lo, lo2 + 2));
+  if (hi2 - lo2 < 2) return null;
+  return { repRange: [lo2, hi2], load: jump, target: lo2 };
+}
+
+// P9-02: two exposures below the range after a step up from the block's best load (the jump kept the block, so its best
+// is the load the lifter held and how many reps they did there) send the load back to that load: the rep target there
+// comes from those reps, the best's reps per set, within [lo, top(to)], rather than lo, which could sit ten or more
+// reps short of failure on a light dumbbell (§6: hypertrophy sets end 0 to 3 reps from failure). Any other drop (a dip
+// at a load the block held, or a drop to a load the block has no record at) restarts at lo.
+function targetAfterFailedStep(A, to, last, env) {
+  const { track, lo } = env;
+  const best = track.blockBest;
+  if (lo === null || A === null || A === undefined || best === null || !Number.isInteger(best.sum)) return lo;
+  if (!easierBy(best.load, A, env.tol, env.assisted) || !within(best.load, to, env.tol)) return lo;
+  const perSet = Math.floor(best.sum / env.n);
+  return perSet <= lo ? lo : Math.min(topAt(env, to).top, perSet);
 }
 
 function reanchor(track, range, usable, env) {
@@ -1472,22 +1648,39 @@ function setState(track, state, env) {
 /**
  * The real next step of a track [PRO 4.8] `next`: what a top-of-range (or successful linear, or top-set) exposure at
  * the current load would give, `{allSetsAt, load, restartAt}` with loads in C, including the build-back under a
- * ceiling; null when the load is empty, the track has no load, or no heavier load exists.
+ * ceiling; null when the load is empty, the track has no load, or no heavier load exists. On a double track whose
+ * smallest step is too coarse (`JUMP_TOO_LARGE`, [PRO 2.2]) a heavier load exists, but the top opens `COARSE_STEP`
+ * instead of loading up, so the next step is that proposal's `TAKE_THE_JUMP` (one grid step, restart at `lo`, [PRO
+ * 2.12]), marked `coarse: 'JUMP_TOO_LARGE'`: the lifter is asked before it is taken.
+ * When the shared relation puts the reps at the jump below the range's floor, the restart is the floor of the range the
+ * jump carries there (Stage 6 finding P9-02; `ctx.entry` gives the database's range alternatives).
  * @param {object} track
  * @param {Rules} R
- * @param {{bodyweightC?: number | null, repClass?: string | null}} [ctx]
- * @returns {{allSetsAt: number | null, load: number, restartAt: number | null} | null}
+ * @param {{bodyweightC?: number | null, repClass?: string | null, entry?: object | null}} [ctx]
+ * @returns {{allSetsAt: number | null, load: number, restartAt: number | null, coarse?: 'JUMP_TOO_LARGE'} | null}
  */
 export function nextStep(track, R, ctx = {}) {
   const env = environment(structuredClone(track), isObject(ctx) ? ctx : {}, R);
   const L = track.rx?.load ?? null;
   if (L === null || env.grid === null || env.kind === null) return null;
+  const range = rangeOf(track.rx.repRange);
+  if (track.method === 'double' && range !== null) {
+    const { coarse } = topOfRange(track, L, ctx, R);
+    if (coarse === 'JUMP_TOO_LARGE') {
+      const jump = harderG(L, env.lctx);
+      if (jump === null) return null;
+      // As COARSE_STEP's TAKE_THE_JUMP (P9-02): at the top, all sets at top(L) at the target's harder end, the reps
+      // expected at the jump; below the floor, the jump restarts at the floor of the range reached there.
+      const expected = expectedReps(L, jump, [{ reps: range[1], rir: null }], env);
+      const reach = expected !== null && env.lo !== null && expected < env.lo ? reachableAtJump(track, jump, expected, env) : null;
+      return { allSetsAt: range[1], load: jump, restartAt: reach ? reach.target : range[0], coarse };
+    }
+    if (coarse !== null) return null;
+  }
   const steps = track.method === 'linear' ? (positiveInt(track.linearSteps) ?? linearStepsFor(null, R)) : R.get('progression.loadUpSteps');
   const load = loadUpTo(L, steps, env);
   if (load === null) return null;
-  const range = rangeOf(track.rx.repRange);
   if (track.method === 'carry' || track.method === 'duration' || range === null) return { allSetsAt: null, load, restartAt: null };
-  if (track.method === 'double' && topOfRange(track, L, ctx, R).coarse !== null) return null;
   return { allSetsAt: range[1], load, restartAt: range[0] };
 }
 

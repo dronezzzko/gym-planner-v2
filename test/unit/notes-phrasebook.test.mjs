@@ -997,8 +997,9 @@ describe('the routine note after a later report (DESIGN.md 10.3, 10.7, 16.4 #16)
   function session() {
     return { key: 'A', title: 'A - Upper', kind: 'U', status: 'active', agreedCount: 1, userRoutineLines: [], slots: [toySlot('A0', BENCH)] };
   }
+  // The warm-up line as review finding P5R-07 rewords it ("of each half" became the two lifts it means).
   const tail = [
-    'Warm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.',
+    'Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.',
     'Missed a day? Do the next session in order.',
     'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
     'General guidance, not medical advice.',

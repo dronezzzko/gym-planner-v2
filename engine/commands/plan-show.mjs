@@ -1,8 +1,7 @@
 import { loadCatalog } from '../catalog/sync.mjs';
-import { displayLoad } from '../load/grid.mjs';
 import { MANUAL_ENTRY_FILE, PLAN_MARKDOWN_FILE, planFileLabel, readHeadOrNull, readVersion } from '../store/versions.mjs';
-import { slotSets } from '../store/writeplan.mjs';
 import { fail } from '../util/errors.mjs';
+import { exerciseSets, shownLoads, trackLoadShower } from './_view.mjs';
 import { historySummaryOf } from './history-summary.mjs';
 import { planExists } from './plan-new.mjs';
 
@@ -25,8 +24,9 @@ const FULL_BODY = 'FB';
  * lighter?}`: `name` the exact Hevy title (the synced catalog's, else the database's), the working sets as the
  * routine holds them with the active overlays rendered (`lighter` during an easy week), `load` in the exercise's own
  * unit ("62.5 kg", "25 kg per dumbbell", "10 kg added"; null for an empty load or a bodyweight exercise), `effort` null
- * for a carry, `backoff` `{sets, reps, load}` after a top set; an exercise the user keeps unmanaged has `managed:
- * false` and no prescription. Retired sessions are left out. `verification.routines` lists, for an `unverified`
+ * for a carry, `backoff` `{sets, reps, load}` after a top set (`sets` then counts the top set alone); an exercise the
+ * user keeps unmanaged has `managed: false` and no prescription. A proposal's `reason` shows its loads in the
+ * exercise's unit too. Retired sessions are left out. `verification.routines` lists, for an `unverified`
  * version, each routine whose read-back did not match, with the fields that differed.
  *
  * `--version N` shows that version's prescription and read-back; everything that is runtime and never rolled back
@@ -120,21 +120,18 @@ function exerciseView(plan, slot, c) {
     managed: slot.managed !== false,
   };
   if (!out.managed) return { ...out, sets: null, reps: null, load: null, effort: null, restSec: slot.restSeconds ?? null };
-  const planned = slotSets(plan, slot, { R: c.R, db: c.db, lenient: true });
-  const working = planned.sets.filter((s) => s.part === 'top' || s.part === 'work');
-  const backoff = planned.sets.filter((s) => s.part === 'backoff');
-  const carry = plan.prescription?.tracks?.[slot.trackId]?.method === 'carry' || slot.scheme === 'carry';
+  const view = exerciseSets(plan, slot, { R: c.R, db: c.db });
   Object.assign(out, {
-    sets: working.length,
-    reps: repsText(working[0]),
-    load: loadText(working[0]?.c, planned),
-    effort: carry ? null : effortText(planned.rendered?.effort),
+    sets: view.sets,
+    reps: view.reps,
+    load: view.load,
+    effort: view.effort,
     restSec: slot.restSeconds ?? null,
-    warmups: planned.sets.filter((s) => s.part === 'warmup').length,
+    warmups: view.warmups,
   });
-  if (backoff.length > 0) out.backoff = { sets: backoff.length, reps: repsText(backoff[0]), load: loadText(backoff[0].c, planned) };
+  if (view.backoff) out.backoff = view.backoff;
   if (Number.isInteger(slot.supersetGroup)) out.superset = slot.supersetGroup;
-  if (planned.rendered?.lighter === true) out.lighter = true;
+  if (view.lighter === true) out.lighter = true;
   return out;
 }
 
@@ -162,7 +159,7 @@ function openProposals(head, c) {
       kind: p.kind ?? null,
       scope: structuredClone(isObject(p.scope) ? p.scope : {}),
       ...(slots.length > 0 ? { slots: slots.map((slot) => slot.key), name: titleOf(slots[0], c) } : {}),
-      reason: structuredClone(p.reason ?? null),
+      reason: shownLoads(p.reason ?? null, trackLoadShower(typeof trackId === 'string' ? head.prescription?.tracks?.[trackId] : null, c.db, head)),
       options: listOf(p.options).map((o) => ({ id: o?.id ?? null, validatorOk: o?.validatorOk !== false, ...(o?.blockedBy ? { blockedBy: o.blockedBy } : {}) })),
       recommended: p.recommended ?? null,
     };
@@ -211,25 +208,6 @@ function templateTitles(catalog) {
   const out = new Map();
   for (const t of listOf(catalog?.templates)) if (typeof t?.id === 'string' && !out.has(t.id)) out.set(t.id, t.title);
   return out;
-}
-
-function loadText(c, planned) {
-  if (!Number.isInteger(c)) return null;
-  const field = planned.field !== 'load' ? planned.field : planned.perImplement ? 'per_dumbbell' : 'load';
-  return displayLoad(c, planned.unit === 'lb' ? 'lb' : 'kg', field);
-}
-
-function repsText(row) {
-  if (!isObject(row)) return null;
-  if (Array.isArray(row.repRange)) return row.repRange[0] === row.repRange[1] ? `${row.repRange[0]}` : `${row.repRange[0]}-${row.repRange[1]}`;
-  if (Number.isInteger(row.durationSec)) return `${row.durationSec} s`;
-  if (Number.isInteger(row.distanceM)) return `${row.distanceM} m`;
-  return null;
-}
-
-function effortText(effort) {
-  if (!isObject(effort) || !Number.isInteger(effort.rirMin)) return null;
-  return effort.rirMin === effort.rirMax || !Number.isInteger(effort.rirMax) ? `${effort.rirMin} RIR` : `${effort.rirMin}-${effort.rirMax} RIR`;
 }
 
 function modeOf(plan) {

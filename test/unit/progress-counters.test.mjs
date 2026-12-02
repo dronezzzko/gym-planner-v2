@@ -274,3 +274,29 @@ describe('ceilings: build-back after a pain hold or a gap (E11, [PRO 2.14], [PRO
     sameInstant(result.stateAfter.lastExposureAt, '2026-11-19T17:00:00Z');
   });
 });
+
+// Stage 6 finding P3-04 (§6 Injuries "lower the loads"): on a track a slot of which works around a reported injury
+// (DecideContext `reserved`: a reported region's caution or the injury reserve), a stall's CHANGE_REP_RANGE only moves to
+// a database range at or above the current one whose re-anchored load is no heavier. E6's pulldown (55 kg, 8-12, 55 x
+// 10, 9, 8 three times) with the alternatives [[6, 10], [10, 15]]: unreserved, the first other range is 6-10,
+// re-anchored to floor(5500 x (30 + 9 + 1) / (30 + 6 + 1 + 1)) = 5789 -> 55 kg (heavier relative to its range); reserved,
+// 10-15 at floor(5500 x 40 / 42) = 5238 -> 50 kg, lighter. With only [[6, 10]] a reserved track is offered no range change.
+describe('a stall on a track that works around an injury offers no lower, heavier range (Stage 6 P3-04)', () => {
+  const entry = (alternatives) => ({ id: 'lat_pulldown_cable', coaching: { rangeAlternatives: alternatives }, repsCap: 15 });
+  const stallWith = (alternatives, reserved) => proposalOf(runDecide(pulldown(), [P1(), P2(), P3()], decideContext({ entry: entry(alternatives), reserved })), 'STALL');
+  const rangeOf = (p) => p.options.find((o) => o.id === 'CHANGE_REP_RANGE')?.effect ?? null;
+
+  test('unreserved: the first other database range, 6-10 at 55 kg', () => {
+    assert.deepEqual(rangeOf(stallWith([[6, 10], [10, 15]], false)), { repRange: [6, 10], load: 5500, target: 6 });
+  });
+
+  test('reserved: 10-15 at 50 kg, target 10; the lower 6-10 is skipped', () => {
+    assert.deepEqual(rangeOf(stallWith([[6, 10], [10, 15]], true)), { repRange: [10, 15], load: 5000, target: 10 });
+  });
+
+  test('reserved with only a lower range: no CHANGE_REP_RANGE, and the recommendation is another option', () => {
+    const p = stallWith([[6, 10]], true);
+    assert.equal(rangeOf(p), null);
+    assert.notEqual(p.recommended, 'CHANGE_REP_RANGE');
+  });
+});

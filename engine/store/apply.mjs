@@ -52,6 +52,7 @@ import {
   pointerOf,
   prescriptionOf,
   readHeadOrNull,
+  readVersion,
   runDirOf,
   uncoveredPaths,
 } from './versions.mjs';
@@ -301,7 +302,7 @@ function finishCommitted(c, journal, head) {
     fail('INTERNAL', `The plan's head is version ${head.header.version} but not the version the open apply staged; nothing was changed. This is a bug in the planner.`);
   }
   const dir = planDirOf(c.paths, c.planId);
-  writeTextAtomic(path.join(dir, PLAN_MARKDOWN_FILE), renderPlanMarkdown(head, markdownContext(c, safeInputs(c, null))));
+  writeTextAtomic(path.join(dir, PLAN_MARKDOWN_FILE), renderPlanMarkdown(head, { ...markdownContext(c, safeInputs(c, null)), parent: parentOrNull(c, head) }));
   deleteJournal(c.paths, c.planId);
   pruneRuns(path.join(dir, RUNS_DIR), c.runId);
   return appliedResult(journal, head);
@@ -1619,6 +1620,19 @@ function safeInputs(c, preview) {
 function markdownContext(c, inputs) {
   const x = isObject(inputs) ? inputs : {};
   return { db: x.db, taxonomy: x.taxonomy, R: c.R, catalog: x.catalog ?? null, resolution: x.resolution, links: x.links, phrasebook: x.phrasebook ?? null };
+}
+
+// The version a committed head replaced, which plan.md's changelog is told against (DESIGN.md 6c); null for a first
+// version or a snapshot that is missing or fails its check, since only the readable twin's detail depends on it.
+function parentOrNull(c, head) {
+  const v = head?.header?.parentVersion;
+  if (!Number.isInteger(v)) return null;
+  try {
+    return readVersion(c.paths, c.planId, v);
+  } catch (error) {
+    if (error instanceof EngineError) return null;
+    throw error;
+  }
 }
 
 // The phrasebook the staged plan is re-checked with and the commit installs: the given input, else the run's.

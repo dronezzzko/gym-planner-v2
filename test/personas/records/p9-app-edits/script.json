@@ -1,0 +1,385 @@
+{
+  "persona": "p9-app-edits",
+  "about": "Stage 6 P9 skill run (DESIGN.md 13.3 \"every in-app edit is classified as the scenario says (automatic updates discarded, deliberate edits kept, ambiguous ones asked) and user note text survives\" and 13.5; BRIEF §9 Reconcile and §11 \"in-app edits\"): a lifter who keeps changing the routines in the Hevy app after the plan is saved. Synthetic. The build is P1's (a beginner with no Hevy history, 3 days a week, 45 minutes, full body, commercial gym; the same interview answers, with this persona's own sentinel notes, Fennimore and Larkspur Row, which must stay local; the name Full Body 3x; the volume decisions accepted to keep the 45-minute cap; the exact notes read with \"Show me\" at the preview's notes check, the recommended option and P1's answer, a dry run that writes nothing), saved with \"Save to Hevy\". Hevy's automatic value update (\"Update Routine Values\") is on throughout. Hevy is assumed to leave ranged sets alone (the simulator's rangedExempt default) in weeks 1 to 3, so there it copies only the unranged sets (the planks), and to rewrite them in week 4 (rangedExempt false: H-APP-9 is unverified, PLATFORM-FACTS), where it copies the logged weights and reps into every set and drops the rep ranges. Session 2: week 1, calibration (the logged-reps question answered \"Real reps\", the coarse-step proposals taken with \"Take the jump\", notes refreshed if offered, as for P1). Session 3: before week 2 the lifter edits every routine in the app: in A - Full Body moves the second exercise to the front and swaps the fourth for Plank (a deliberate swap, kept); in B - Full Body removes the last set of the third exercise; in C - Full Body appends \"Seat at notch 5, feet high.\" to the second exercise's note (the exercises are whatever the build chose, which the database catalog decides); then trains the week on the edited routines. The run must tell Hevy's automatic updates from these deliberate edits, keep them, keep the appended note text in the write, and ask about the removed set (the engine cannot tell an app removal from Update Routine after a skipped set): the persona removed it on purpose, so \"Keep them out\" (for one set the skill words the labels in the singular in some runs, \"Put it back\" and \"Keep it out\", so that turn expects the question and its two options, not their number); on the database catalog's plan the run then found the hamstrings one set below their weekly minimum and the plan's checks asked about the removed set and the swap, answered \"Put plan's back\" for both, their recommended option. Session 4: at the start of week 3 the lifter deletes C - Full Body in the app and does that session as a free workout; the run must offer to recreate it, and the persona takes \"Recreate it\" (a permanent new routine, sent only after \"Apply changes\"), and a coarse-step question asked that week (the lateral raise at the top of its range) takes \"Take the jump\", as every coarse-step question of this persona does. Session 5: week 4, with Hevy rewriting the ranged sets after each workout, and then, right before the run, the persona raises the weight of every working set of the Chest Press (Machine) in its first routine by 5 kg in the app (a deliberate load edit on a ranged exercise of a routine Hevy has also rewritten, made after its workout so Hevy cannot copy over it): the run must discard Hevy's copied values, ask once about the dropped rep ranges (answered \"Restore ranges\") and keep the persona's weight change or ask about it (answered: keep it, \"Keep Hevy's numbers\"); when the plan's checks then find the changed exercise over the session's time cap, the persona takes the recommended \"Put plan's back\" (no coarse-step question comes that week: the lateral raise jump was taken in session 4 and the shoulder press is below the top of its range). Session 6: a re-run with nothing new, which must send only GETs and change nothing. Weeks are simulated with test/sim/ at the persona harness's dates and clock (seeds 901 to 904, P1's lifter without the stall). Check-in answers every week: no new pain or health change, recovery good, sessions about right, no further swaps, nothing changed. Each \"Apply changes\" is the persona's explicit confirmation, sent only after a preview.",
+  "fake": {
+    "seed": "empty",
+    "clock": "2026-11-23T07:00:00Z"
+  },
+  "key": "file",
+  "sessions": [
+    {
+      "skill": "build-plan",
+      "prompt": "I'd like a gym plan.",
+      "turns": [
+        {
+          "reply": "Beginner, Mass, 3 days, Very reliable",
+          "expect": [
+            "Beginner",
+            "Mass",
+            "3 days",
+            "Very reliable"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "45 minutes, You decide, Full body, No special focus",
+          "expect": [
+            "45 minutes",
+            "You decide",
+            "Full body",
+            "No special focus"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "No pain or injury. Health: None of these. Health more: None of these. Age: 18 to 39",
+          "expect": [
+            "No pain or injury",
+            "None of these",
+            "18 to 39"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Commercial gym. It has the usual 1.25 kg plates and 2.5 kg dumbbell steps; nothing missing and no extras.",
+          "expect": [
+            "Commercial gym"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Exercises: none to add or leave out; Fennimore (that's me) likes machines more than barbells, just keep that as a note. Recovery: Good. Work: Mostly sitting or light. Warm-ups: Describe in the note. Supersets: Only if time is short. Known lifts: none. Anything else: Larkspur Row gym opens at six.",
+          "expect": [
+            "dislike"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Looks right, and keep the name Full Body 3x",
+          "expect": [
+            "Looks right",
+            "Full Body 3x"
+          ],
+          "step": "profile"
+        },
+        {
+          "reply": "Accept this, for each of them: I want to keep the 45-minute cap",
+          "expect": [
+            "Accept this"
+          ],
+          "step": "decision"
+        },
+        {
+          "reply": "Looks good",
+          "expect": [
+            "Looks good",
+            "Swap an exercise"
+          ],
+          "step": "explain"
+        },
+        {
+          "reply": "Show me",
+          "expect": [
+            "Show me",
+            "Not needed"
+          ],
+          "step": "notes"
+        },
+        {
+          "reply": "Save to Hevy",
+          "expect": [
+            "Change something",
+            "Save locally only"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "recalculate-plan"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "I've done my first week of the plan. Please update it.",
+      "before": {
+        "simulate": {
+          "startDate": "2026-11-23",
+          "weeks": 1,
+          "seed": 901,
+          "behaviour": {
+            "adherence": 1,
+            "progressPerWeekBp": 150,
+            "rpe": "none",
+            "updateRoutineValues": true,
+            "minutesNoiseBp": 500
+          }
+        },
+        "clock": "2026-11-30T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "expect": [
+            "Nothing new",
+            "About right",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Logged reps: Real reps. Take the jump for both. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "Real reps",
+            "Take the jump"
+          ],
+          "step": "proposal"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week or two"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Another week done. Please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2026-11-30",
+          "weeks": 1,
+          "seed": 902,
+          "behaviour": {
+            "adherence": 1,
+            "progressPerWeekBp": 150,
+            "rpe": "none",
+            "updateRoutineValues": true,
+            "minutesNoiseBp": 500,
+            "edits": [
+              {
+                "week": 1,
+                "op": {
+                  "op": "moveExercise",
+                  "session": "A",
+                  "from": 1,
+                  "to": 0
+                }
+              },
+              {
+                "week": 1,
+                "op": {
+                  "op": "swap",
+                  "session": "A",
+                  "exercise": 3,
+                  "templateId": "C6C9B8A0"
+                }
+              },
+              {
+                "week": 1,
+                "op": {
+                  "op": "removeSet",
+                  "session": "B",
+                  "exercise": 2,
+                  "set": "last"
+                }
+              },
+              {
+                "week": 1,
+                "op": {
+                  "op": "appendNote",
+                  "session": "C",
+                  "exercise": 1,
+                  "text": "Seat at notch 5, feet high."
+                }
+              }
+            ]
+          }
+        },
+        "clock": "2026-12-07T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Removed set: Keep them out. Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "expect": [
+            "Removed",
+            "Put",
+            "Keep"
+          ],
+          "step": "reconcile"
+        },
+        {
+          "reply": "Put plan's back for both.",
+          "expect": [
+            "Put plan's back",
+            "Keep mine unmanaged"
+          ],
+          "step": "validator"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week or two"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2026-12-07",
+          "weeks": 1,
+          "seed": 903,
+          "behaviour": {
+            "adherence": 1,
+            "progressPerWeekBp": 150,
+            "rpe": "none",
+            "updateRoutineValues": true,
+            "minutesNoiseBp": 500,
+            "edits": [
+              {
+                "week": 1,
+                "op": {
+                  "op": "deleteRoutine",
+                  "session": "C"
+                }
+              }
+            ]
+          }
+        },
+        "clock": "2026-12-14T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Deleted routine: Recreate it. Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "expect": [
+            "Recreate it",
+            "Retire session"
+          ],
+          "step": "reconcile"
+        },
+        {
+          "reply": "Take the jump",
+          "expect": [
+            "Take the jump",
+            "Not now"
+          ],
+          "step": "proposal"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week or two"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "One more week done. Please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2026-12-14",
+          "weeks": 1,
+          "seed": 904,
+          "behaviour": {
+            "adherence": 1,
+            "progressPerWeekBp": 150,
+            "rpe": "none",
+            "updateRoutineValues": true,
+            "rangedExempt": false,
+            "minutesNoiseBp": 500
+          }
+        },
+        "clock": "2026-12-21T09:00:00Z",
+        "appEdits": [
+          {
+            "op": "editLoad",
+            "exerciseEntry": "machine_chest_press",
+            "addKg": 5
+          }
+        ]
+      },
+      "turns": [
+        {
+          "reply": "Rep ranges: Restore ranges. Values: Keep Hevy's numbers, I raised the chest press weight myself on purpose. Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "expect": [
+            "Restore ranges",
+            "Keep fixed reps"
+          ],
+          "step": "reconcile"
+        },
+        {
+          "reply": "Chest press plan check: Put plan's back.",
+          "expect": [
+            "Put plan's back",
+            "Keep mine unmanaged"
+          ],
+          "step": "validator"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week or two"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Can you check my plan once more?",
+      "before": {
+        "clock": "2026-12-21T09:30:00Z"
+      },
+      "turns": [
+        {
+          "reply": "All good",
+          "expect": [
+            "up to date",
+            "Report something",
+            "All good"
+          ],
+          "step": "nothing-new"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week"
+        ]
+      }
+    }
+  ]
+}

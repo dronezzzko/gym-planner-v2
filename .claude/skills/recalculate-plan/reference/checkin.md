@@ -36,7 +36,14 @@ Read the shared safety text (`docs/skills/safety.md`, named in SKILL.md) before 
 
 Keep each question to one line. Ask them in the order of sections 2 and 3, filling each AskUserQuestion call with up
 to 4 questions, so most runs need two calls (three when several pain holds are active). When the user volunteers
-something in passing ("my knee was sore on Tuesday"), follow it up even if they skipped the question.
+something in passing ("my knee was sore on Tuesday"), follow it up even if they skipped the question. Use the labels
+and descriptions below as written and add no hint that steers an answer (never "pick this if you've just come back
+after a break").
+
+**In plain chat** (no AskUserQuestion): number the questions and letter their options (a, b, c), so neither is
+confused with a heading, and use that reply format every run. A reply example never fills in a pain-hold or Pain and
+health answer: show its place ("1: your answer, 2: a, 3: a, ...") and say that those questions need the user's own
+answer, since none has a default (SKILL.md rule 9).
 
 Pain and health questions carry no recommended answer (D-051): their options are described neutrally and the answer
 that reports nothing is never listed first, so nobody under-reports pain by taking the first option (a question that
@@ -62,7 +69,14 @@ Name each declined question in the summary (section 7).
 
 - Active pain holds (`checkin.painHolds` not empty): ask only their region questions (section 2), write the answers
   file with them and run step 6's preview.
-- No pain hold and `reentryDue` null: stop and change nothing, with one encouraging line and when to run it next.
+- An easy week in progress: run `node engine/cli.mjs plan-show --plan <id>`; when its `planState` is `EASY_WEEK`, say
+  that the easy week is still on (the routines in Hevy hold its lighter version) and to run the update again once
+  each session has been done once at the lighter level, about a week: that run returns to the planned loads.
+  `REENTRY`: the plan is building back after a break, step by step.
+- No pain hold and `reentryDue` null: stop and change nothing, with one encouraging line and when to run it next
+  (preview-apply.md section 8, which also covers an easy week). When the user mentions missed sessions, say that the
+  plan stays as it is and that, if sessions keep being missed, a later update may suggest fitting the plan to fewer
+  days; never say that the misses don't count.
 - `reentryDue` set (a long break before training again): say how long the break has been, write the answers file
   without check-in input and run step 6's preview: it returns kind `none` with the `REENTRY` proposal ("restart about
   N % lighter?"). Record the answer as a decision, preview again, and confirm and apply as usual when it prints a
@@ -87,7 +101,9 @@ Record each answer as a `checkin.pain` entry (`{"region", "status"}`, plus `qual
 empty answer is asked again; the lighter loads stay in place meanwhile. A typed decline: section 1.
 
 **Pain and health** (header "Pain/health"; multiSelect on; no option recommended): "Any new pain, injury or health
-change since last time, or a change in an old one?"
+change since last time, or a change in an old one?" When the profile view (section 7) holds stored injuries without
+an active hold, name their areas in the question ("..., or a change in your knee?"), so a stored problem area is asked
+about every run; the areas are named in the conversation only, never in Hevy.
 
 | Label | Description | Next |
 | --- | --- | --- |
@@ -237,7 +253,7 @@ Ask each with AskUserQuestion when it has a short list of answers, in plain chat
 | Equipment or gym | location; what they have (run `node engine/cli.mjs taxonomy-terms --kind items`; items come grouped, so ask group by group, multiSelect); what is no longer available; the smallest plate and dumbbell steps; a new gym | `equipment` (`location`, `items`, `exclude`, `grids`, `gymChanged` true for a new gym) |
 | Goals | lean, strength, mass (multiSelect, at least one) | `goals` |
 | Focus | a muscle or a lift to prioritise (`node engine/cli.mjs taxonomy-terms --kind focus`, or for a lift `node engine/cli.mjs exercise-search --q <slug>` with the lift's name as a hyphenated slug such as `bench-press`) | `focus` |
-| Experience | beginner, intermediate, advanced, or back after a break | `experience` |
+| Experience | beginner, intermediate, advanced, or back after a break (only when the user says so: a missed week is not one, and the planner offers a lighter restart by itself after a long break, `reentryDue`) | `experience` |
 | Health | the health screen of the safety text (its section 2), asked again when the user reports a health change (the Pain and health question's "Health change", or in passing); or a professional's clearance obtained | `health` (section 7) |
 | Plan type or supersets | only when the user asks for a different split or superset preference | `planType`, `supersets` |
 

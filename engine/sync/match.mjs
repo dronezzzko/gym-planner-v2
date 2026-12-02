@@ -104,9 +104,12 @@ export function transitions(cache, ledger, activeFrom) {
  *    is `skipped`. Unmanaged and retired slots are never exposures, substitutions or skips.
  * 2. Then by exercise: every exercise not yet attached goes to the extras of the workout's exposure of the same
  *    template when there is one (one exposure per template); otherwise to the best active managed slot of that
- *    template by `FIT_ORDER` (distance of the median working reps to the slot's range, a fixed target r as [r, r],
- *    then the distance to its midpoint, then session order, then position; timed types have distance 0); with no
- *    such slot its template is `unplanned`.
+ *    template by `FIT_ORDER`: the distance of the median working reps to the slot's range (a fixed target r as
+ *    [r, r]; timed types have distance 0), then the distance to its midpoint, then, for a workout no session matched
+ *    by routine (a free workout, or one from a routine outside the plan), the session that plans the most of the
+ *    workout's templates (the session the workout was done as), then the smallest difference between the working
+ *    sets performed and the slot's planned working sets, then session order, then position; with no such slot its
+ *    template is `unplanned`. Every key comes from the workout and the version alone, so a re-match is the same.
  * 3. An exposure holds the working sets (type not `warmup`, `reps > 0`, or for timed types a positive duration or
  *    distance), the count of other non-warm-up sets (`droppedSets`), and `possiblePlaceholder` when every working set
  *    equals its planned set's target weight and range start (or target duration or distance) with no RPE.
@@ -121,6 +124,7 @@ export function matchWorkout(w, version, ctx) {
   const performed = arrayOf(w?.exercises);
   const sessions = activeSessions(version);
   const session = sessionOfRoutine(version, sessions, w?.routineId ?? null);
+  const resemblance = session === null ? sessionResemblance(sessions, performed) : null;
   const exposures = [];
   const byTemplate = new Map();
   const substituted = [];
@@ -160,7 +164,7 @@ export function matchWorkout(w, version, ctx) {
       host.extras.push(...workingSets(e, host.templateType).sets);
       continue;
     }
-    const best = bestSlot(version, sessions, template, e, rules);
+    const best = bestSlot(version, sessions, template, e, rules, resemblance);
     if (best === null) {
       if (!unplanned.includes(template)) unplanned.push(template);
       continue;
@@ -384,7 +388,10 @@ function plannedSets(slot, track, rules) {
   return { sets, targets };
 }
 
-function bestSlot(version, sessions, template, e, rules) {
+// The best active managed slot of a template for a performed exercise by `FIT_ORDER` (matchWorkout step 2).
+// `resemblance` (null for a workout matched by routine) is, per active session in order, how many of the workout's
+// templates it plans: two slots that fit the reps alike go to the session the workout was done as.
+function bestSlot(version, sessions, template, e, rules, resemblance) {
   const candidates = [];
   sessions.forEach((session, si) => {
     session.slots.forEach((slot, pi) => {
@@ -404,12 +411,24 @@ function bestSlot(version, sessions, template, e, rules) {
     const d = median < lo ? lo - median : median > hi ? median - hi : 0;
     return [d, Math.abs(median - (lo + hi) / 2)];
   };
+  const shared = ({ si }) => (resemblance === null ? 0 : resemblance[si]);
+  const setGap = ({ p }) => Math.abs(sets.length - p.targets.length);
   candidates.sort((a, b) => {
     const [da, ma] = fit(a);
     const [db, mb] = fit(b);
-    return da - db || ma - mb || a.si - b.si || a.pi - b.pi;
+    return da - db || ma - mb || shared(b) - shared(a) || setGap(a) - setGap(b) || a.si - b.si || a.pi - b.pi;
   });
   return candidates[0].p;
+}
+
+// Per active session (in order), how many distinct templates of the workout, among those performed with a set that
+// is not a warm-up, its slots hold, managed or not: the session a free workout most resembles plans the most of them.
+function sessionResemblance(sessions, performed) {
+  const templates = new Set(performed
+    .filter((e) => arrayOf(e?.sets).some((s) => isObject(s) && s.type !== WARMUP))
+    .map((e) => e?.templateId ?? null)
+    .filter((t) => t !== null));
+  return sessions.map((session) => [...new Set(session.slots.filter(isObject).map((slot) => slot.templateId))].filter((t) => templates.has(t)).length);
 }
 
 function fitRange(track) {

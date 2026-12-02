@@ -354,9 +354,15 @@ a note yourself is shared too.
 - A short **health screen** asks about a heart condition, chest pain or dizziness, a professional's advice to limit
   exercise, pregnancy and recent surgery. Any "yes", a severe injury or a restriction the planner cannot express means:
   get clearance from a qualified professional, and the plan is kept conservative (no high-skill or high-fatigue lifts,
-  at least 2 reps in reserve, no sets to failure, lower volume).
+  moderate weights for 8 reps or more with no heavy low-rep sets, at least 2 reps in reserve, no sets to failure, lower
+  volume, one set fewer on the main strength lifts). It stays
+  conservative while that answer stands: telling the planner you have been cleared records the clearance but does not
+  change the plan. When the answer itself changes (a limit lifted, a surgery recovered from), report it in
+  `recalculate-plan`'s check-in, which offers to rework the plan for it (nothing changes without your confirmation).
 - **The pain rule**, printed in every routine: pain-free or mild, non-worsening discomfort is fine; sharp, increasing or
-  lingering pain means stop that exercise and use its swap.
+  lingering pain means stop that exercise and use its swap. If its note names no swap ("SWAP: none as gentle here; if
+  pain says stop, skip it today."), or the swap hurts too, skip that exercise for today, carry on with the rest of the
+  session under the same rule, and report the pain the next time you run `recalculate-plan`.
 - **Red flags: stop and get help.**
   - Urgent for anyone, pregnant or not: stop now and get medical help (if it is happening now, call your local
     emergency number; otherwise see a doctor promptly, before you train again): chest pain or pressure, fainting,
@@ -368,7 +374,7 @@ a note yourself is shared too.
     the vagina, regular painful contractions, calf pain or swelling, headache, muscle weakness, or shortness of breath
     before starting. Chest pain and feeling faint or dizzy are urgent in pregnancy too (the first group).
 - **Extra care** for anyone under 18, pregnant, 65 or over and new to training, or recovering from surgery: clearance
-  advice and more conservative plans.
+  advice and more conservative plans, with the same moderate weights and reps in reserve.
 - Injuries are worked around, never diagnosed, and no rehab is prescribed.
 
 The safety text the skills follow, with its sources, is in [`docs/skills/safety.md`](docs/skills/safety.md).
@@ -502,7 +508,10 @@ the project does not have: `node engine/cli.mjs db-validate --catalog .cache/hev
 - **Hevy's "Sets per Muscle Group" statistic counts differently** (it includes warm-ups and uses coarser muscle
   groups), so its numbers will not match the planner's.
 - **A few exercises have no gentler swap** in the database (for example the bodyweight calf raise, already the lowest
-  ankle stress of the calf exercises); when they hurt, the plan modifies or drops them (DECISIONS D-037).
+  ankle stress of the calf exercises), and a note names no swap whenever no exercise that is no harsher on any joint
+  fits your equipment and is not already in that session. When such an exercise hurts, skip it for that session (the
+  pain rule above); after you report the pain, `recalculate-plan` offers lighter loads, a gentler swap where one fits,
+  or dropping it (DECISIONS D-037, D-038).
 - **Where the skills run:** in a local Claude Code session started in this project's folder. Project skills do not load
   in claude.ai projects' cloud threads.
 - **Out of scope:** nutrition or supplement plans, medical or rehab programming, editing logged workouts, and anything

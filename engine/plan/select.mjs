@@ -288,10 +288,10 @@ export function injuryModification(entry, injuries, R, ix) {
 
 /**
  * The selection key of generator.md 2.5 for one candidate in one slot, compared element by element (numbers as
- * numbers, the id by code units): lock, injury stress, adjustability with a reported injury, disliked, variety, loved,
- * pattern preference, beginner or cautious fit (skill, stability), familiarity when conservative, tier, familiarity,
- * setup, total joint stress, fatigue, skill, stability, load-step coarseness, adjustability, id. Safety precedes
- * preference, which precedes coaching quality, as BRIEF §1 orders them.
+ * numbers, the id by code units): lock, injury stress, adjustability where a reported injury needs it
+ * (`injuryAdjustability`), disliked, variety, loved, pattern preference, beginner or cautious fit (skill, stability),
+ * familiarity when conservative, tier, familiarity, setup, total joint stress, fatigue, skill, stability, load-step
+ * coarseness, adjustability, id. Safety precedes preference, which precedes coaching quality, as BRIEF §1 orders them.
  * @param {object} entry
  * @param {{family: string, groups: (string | string[])[], lock?: {kind: string, entryId: string, family: string |
  *   null} | null, strengthTier?: boolean, sessionIndex?: number}} slot `groups` are the accepted pattern groups (an
@@ -307,7 +307,6 @@ export function selectionKey(entry, slot, ctx) {
   const R = ctx.rules;
   const ix = ctx.ix ?? indexTaxonomy(ctx.taxonomy);
   const factor = R.get('injury.severityFactor');
-  const injured = listOf(ctx.injuries).length > 0;
   let injury = 0;
   for (const i of listOf(ctx.injuries)) injury += factor[i.severity] * Math.max(0, stressAt(entry, i.region) - 1);
   const adjustments = listOf(entry.adjustments).length;
@@ -320,7 +319,7 @@ export function selectionKey(entry, slot, ctx) {
   return [
     lockRank(entry, slot.lock),
     injury,
-    injured ? -adjustments : 0,
+    injuryAdjustability(entry, ctx.injuries),
     ctx.disliked?.has(entry.id) ? 1 : 0,
     varietyRank(entry, slot, ctx),
     ctx.loved?.has(entry.id) ? 0 : 1,
@@ -339,6 +338,30 @@ export function selectionKey(entry, slot, ctx) {
     -adjustments,
     entry.id,
   ];
+}
+
+/** The adjustments an entry may list (exercise.schema.json `adjustments`; BRIEF §5: grip, stance, range, handle). */
+const ADJUSTMENT_KINDS = Object.freeze(['grip', 'stance', 'range', 'handle']);
+
+/**
+ * Key component 2b of generator.md 2.5, adjustability where a reported injury needs it (BRIEF §5 "can be adjusted to
+ * stay pain-free", R-05-057): 0 without a reported injury; an entry that loads a reported region (stress 1 or more)
+ * ranks by minus its number of `adjustments`, so the more adjustable of two presses under a shoulder report ranks
+ * first (R-05-057's test); an entry that loads none of the reported regions needs no adjustment to stay pain-free there
+ * and ranks with the most adjustable one (minus the number of adjustment kinds). So a knee report never lets a more
+ * adjustable chest press outrank the lifter's familiar barbell bench, which the knee does not feel either, on
+ * adjustments alone, ahead of tier, familiarity and pattern preference (Stage 6 P3-09: a machine chest press, push-ups
+ * and a hanging leg raise chosen that way), and an exercise the complaint does not touch is never ranked below one
+ * that loads the sore region for being less adjustable. Component 12f still ranks adjustments for every lifter as a
+ * late tie-breaker.
+ * @param {object} entry
+ * @param {{region: string}[] | undefined} injuries the normalised injuries
+ * @returns {number}
+ */
+export function injuryAdjustability(entry, injuries) {
+  const list = listOf(injuries);
+  if (list.length === 0) return 0;
+  return list.some((i) => stressAt(entry, i.region) >= 1) ? -listOf(entry.adjustments).length : -ADJUSTMENT_KINDS.length;
 }
 
 /**

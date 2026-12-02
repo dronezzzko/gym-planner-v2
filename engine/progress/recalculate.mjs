@@ -16,9 +16,11 @@ import {
   ENGINE_VERSION, clearCeiling, compareExposures, createTrack, decide, exposureKey, loadSetSince, methodFor, newBlock,
   onGridEasier, rangeCap, recordLoadSet, refreshBackoff, rpeStreakOf, scaleTrackLoad, setCeiling, shownRange,
 } from './decide.mjs';
-import { coversTrack, easyWeekOverlay, easyWeekProgress, nextOverlayId, painOverlay, painReducedLoad, renderTrack } from './overlays.mjs';
+import {
+  RESERVE_OWED_MARK, coversTrack, easyWeekOverlay, easyWeekProgress, nextOverlayId, owedReserve, painOverlay, painReducedLoad, renderTrack,
+} from './overlays.mjs';
 import { ALWAYS_SHOWN, compareTrackProposals, makeProposal, option, planPriority, proposalId, rankStall } from './proposals.mjs';
-import { planSignals, planWorkouts } from './signals.mjs';
+import { planSignals, planWorkouts, stalledTracks } from './signals.mjs';
 
 /**
  * The phase-4 run of [PRO 2.16] (DESIGN.md 4.15): from the rebased plan, this run's exposures, the check-in, profile
@@ -365,6 +367,8 @@ function setup(x) {
     inputsChanged: false,
     reentryApplied: false,
     adoptedSlots: new Set(strings(rebased.adoptedSlots)),
+    adoptedItems: new Map(),
+    restoredItems: new Set(),
     pinned: new Set(strings(rebased.pinned)),
     swappedSlots: new Set(),
     swapTracks: new Map(),
@@ -455,7 +459,40 @@ function applyAdopted(run) {
       kind: 'ADOPTED_EDIT', scope: isObject(a.scope) ? a.scope : {}, paths: strings(a.paths), from: a.from ?? null, to: a.to ?? null,
       reason: { code: a.reason?.code ?? 'USER_EDIT', params: a.reason?.params ?? {} }, rule: 'sync.adopt', auto: false,
     });
+    run.adoptedItems.set(a, run.changelog.at(-1));
   }
+}
+
+// "Put plan's back" on edits adopted this run (Stage 6 finding P2-03): the ADOPTED_EDIT item of each edit the answer
+// undid, which reads "your change in the app, kept", is superseded in place (same id and paths) by an OPTION_APPLIED
+// item with reason PUT_PLAN_BACK (the question, its codes and the edit's own reason code as `edit`), from the app's
+// value back to the plan's, so the changelog, the preview's change list and a later rollback read the decision as it
+// was made. The no-silent-change check still counts its paths as the rebase's, since the sync adopted the edit before
+// the answer put it back.
+function supersedeAdopted(run, it, records) {
+  for (const a of records) {
+    const item = run.adoptedItems.get(a);
+    if (!item || item.kind !== 'ADOPTED_EDIT') continue;
+    const { from, to } = item;
+    item.kind = 'OPTION_APPLIED';
+    item.from = to;
+    item.to = from;
+    item.reason = { code: 'PUT_PLAN_BACK', params: { questionId: it.id, codes: answerReason(it).params.codes, edit: item.reason.code } };
+    item.rule = 'progression.answers.putBack';
+    item.auto = false;
+    run.restoredItems.add(item);
+  }
+}
+
+// The edits adopted this run, as the rebase recorded them, for a slot (its `scope.slot`) or a track (`scope.trackId`).
+function adoptedOf(run, { slot = null, trackId = null }) {
+  return arrayOf(run.rebased.adopted).filter((a) => isObject(a) && isObject(a.scope)
+    && (slot === null || (a.scope.slot ?? a.scope.slotKey) === slot) && (trackId === null || a.scope.trackId === trackId));
+}
+
+// The parts of an adopted edit's kind ('sets', 'range', 'values', 'rest', 'sets+range', ...).
+function editParts(a) {
+  return String(a?.kind ?? '').split('+').filter((k) => k !== '');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -490,7 +527,8 @@ function applyProfileChanges(run) {
 // [PRO 2.16] step 3 (DESIGN.md 4.15 `answered`, [SYN 2.3.10]): this run's answered `validator` and `injury-check`
 // questions, applied to `profile'` and the candidate's slots right after [PRO 2.22] step 1 and before its pool, safety
 // swaps, trial and restructure, so every later step sees the answered values. A question carries `questionId`, `kind`,
-// `session`, the `findings` it lists (`{code, scope}`) and `itemKeys` (an injury check's `INJURY_CHECK:{regions, slot}`
+// `session`, the `findings` it lists (`{code, scope}`, with the `value` "Keep my change" records for a finding that
+// measures an amount) and `itemKeys` (an injury check's `INJURY_CHECK:{regions, slot}`
 // key, or `regions`). Option ids: `use-plan` ("Put plan's back"), `keep-change` ("Keep my change"), `drop` ("Drop it"),
 // `keep-unmanaged` ("Keep mine unmanaged"), `doesnt-bother` ("Doesn't bother it") and `not-now` ("Not now", which the
 // preview applies by skipping the routine; nothing changes here). When two answers touch one exercise the more
@@ -553,8 +591,11 @@ function answeredItem(run, a) {
     run.suggestions.push({ code: 'ANSWER_UNKNOWN', params: { questionId: id, option: typeof a.option === 'string' ? a.option : null } });
     return null;
   }
+  // A finding listed with the `value` its accepted decision records ([SYN 2.3.10]: a question offering "Keep my
+  // change" on a finding that measures an amount, such as C5's estimate within the cap) keeps it, so "Keep my change"
+  // records a decision that relaxes exactly that finding (`decisionCovers`).
   const findings = arrayOf(q.findings).filter((f) => isObject(f) && typeof f.code === 'string' && isObject(f.scope))
-    .map((f) => ({ code: f.code, scope: structuredClone(f.scope) }));
+    .map((f) => ({ code: f.code, scope: structuredClone(f.scope), ...(Number.isFinite(f.value) ? { value: f.value } : {}) }));
   const injury = strings(q.itemKeys).filter((k) => k.startsWith(INJURY_KEY)).map((k) => parseJsonObject(k.slice(INJURY_KEY.length))).find(Boolean) ?? null;
   const session = [q.session, q.scope?.session, ...findings.map((f) => f.scope.session)].find((s) => typeof s === 'string') ?? null;
   const slots = new Set();
@@ -640,7 +681,8 @@ function answerClear(run, it, found) {
 // the plan's: a rest snapped into its class's range (C16), a pair the user formed split by the split rule (C17), each
 // in a REFIT item of its own (`auto: false`); for any other code (a safety or other block on an exercise swapped in
 // or added in the app this run, on a value an app edit pins, or on a set structure, range or rest adopted this run,
-// such as a set added in the app that takes the session past its cap), the head's exercise or values.
+// such as a set added in the app that takes the session past its cap), the head's exercise or values, and for a slot
+// the rebase moved to a track of its own (`splitFrom`), the head's track (`putSplitBack`).
 function answerPutBack(run, it, found) {
   const checks = new Set(it.findings.map(checkOf));
   if (it.kind === 'injury-check' || [...checks].some((c) => c !== 'C16' && c !== 'C17')) {
@@ -656,6 +698,7 @@ function putRestBack(run, it, { session, slot, index, sessionIndex }) {
   if (head && (head.restSeconds !== slot.restSeconds || (head.restSource ?? 'plan') !== slot.restSource)) {
     slot.restSeconds = head.restSeconds;
     slot.restSource = head.restSource ?? 'plan';
+    supersedeAdopted(run, it, adoptedOf(run, { slot: slot.key }).filter((a) => canonicalJson(editParts(a)) === canonicalJson(['rest'])));
     return;
   }
   const track = run.plan.prescription.tracks[slot.trackId];
@@ -685,6 +728,11 @@ function putPairBack(run, it, found) {
       m.restSource = heads[i].restSource ?? 'plan';
     });
     renumberSupersets(session);
+    // The pair edit is undone when every slot it regrouped is one of the members put back; each member's rest edit is.
+    const keys = new Set(members.map((m) => m.key));
+    supersedeAdopted(run, it, arrayOf(run.rebased.adopted).filter((a) => isObject(a) && a.kind === 'superset' && a.scope?.session === session.key
+      && strings(a.scope?.slots).length > 0 && strings(a.scope.slots).every((k) => keys.has(k))));
+    for (const m of members) supersedeAdopted(run, it, adoptedOf(run, { slot: m.key }).filter((a) => canonicalJson(editParts(a)) === canonicalJson(['rest'])));
     return;
   }
   const snapshot = new Map();
@@ -709,31 +757,106 @@ function putSlotBack(run, it, { session, slot, index }) {
     else if (track) track.slots = [...new Set([...strings(track.slots), headSlot.key])];
     if (standIn && standIn.trackId !== headSlot.trackId) retireIfUnused(run, standIn, slot.key);
     run.adoptedSlots.delete(slot.key);
+    supersedeAdopted(run, it, own);
     return;
   }
   if (adopted && (adopted.added === true || adopted.kind === 'add')) {
+    const before = run.changelog.length;
     answerDrop(run, it, [{ session, slot }]);
-    return;
-  }
-  const headTrack = run.head.prescription.tracks[slot.trackId];
-  if (run.pinned.has(slot.trackId) && headTrack) {
-    p.tracks[slot.trackId] = { ...structuredClone(headTrack), slots: strings(p.tracks[slot.trackId]?.slots ?? headTrack.slots) };
-    run.pinned.delete(slot.trackId);
+    if (run.changelog.length > before) supersedeAdopted(run, it, own);
     return;
   }
   const head = headSlotOf(run, session.key, slot.key);
+  // A slot the rebase moved off a track that other sessions' slots share ([SYN 2.4] step 3 `splitOff`): its edit's
+  // record names the new track and `splitFrom`, the head's track, whose values are the plan's to put back.
+  const split = head === null || !isObject(run.head.prescription.tracks[head.trackId]) ? null
+    : own.find((a) => a.splitFrom === head.trackId && a.scope?.trackId === slot.trackId && slot.trackId !== head.trackId) ?? null;
+  if (split !== null && rejoinHeadTrack(run, it, slot, head, own, split)) return;
+  const headTrack = run.head.prescription.tracks[split === null ? slot.trackId : head.trackId];
+  if (run.pinned.has(slot.trackId) && headTrack) {
+    // A split track keeps its own id, and no pending proposal: that stays with the head's track.
+    p.tracks[slot.trackId] = {
+      ...structuredClone(headTrack), trackId: slot.trackId, slots: strings(p.tracks[slot.trackId]?.slots ?? headTrack.slots), ...(split === null ? {} : { pending: null }),
+    };
+    run.pinned.delete(slot.trackId);
+    // The head's track brings back every track-level edit of this run on it (values, sets, ranges, in any of its
+    // slots); a set-structure edit also gets its slot's warm-up sets back, so each such edit is undone in full.
+    const undone = adoptedOf(run, { trackId: slot.trackId }).filter((a) => editParts(a).length > 0 && editParts(a).every((k) => TRACK_EDIT_PARTS.has(k)));
+    for (const a of undone) {
+      if (!editParts(a).includes('sets')) continue;
+      const at = findSlot(run, a.scope.slot ?? a.scope.slotKey);
+      const was = at ? headSlotOf(run, at.session.key, at.slot.key) : null;
+      if (at && was) at.slot.warmups = structuredClone(was.warmups);
+    }
+    supersedeAdopted(run, it, undone);
+    return;
+  }
   const track = p.tracks[slot.trackId];
-  const parts = new Set(own.filter((a) => answerLists(it, a)).flatMap((a) => String(a.kind).split('+')).filter((k) => UNPINNED_EDIT_PARTS.has(k)));
+  const listed = own.filter((a) => answerLists(it, a));
+  const parts = new Set(listed.flatMap(editParts).filter((k) => UNPINNED_EDIT_PARTS.has(k)));
   if (parts.size > 0 && head && headTrack && track) {
     putEditBack(slot, track, head, headTrack, parts);
+    supersedeAdopted(run, it, listed.filter((a) => editParts(a).length > 0 && editParts(a).every((k) => parts.has(k))));
     return;
   }
   run.suggestions.push({ code: 'ANSWER_NOT_APPLIED', params: { questionId: it.id, slot: slot.key, cause: 'no_plan_value' } });
 }
 
+// "Put plan's back" on a slot this run's rebase moved off a track that other sessions' slots share onto a track of its
+// own (`record`, its track-level edit, names the new track and `splitFrom`, the head's track): when the answer lists
+// that edit, or the edit pins the new track (an adopted value, which the head's track brings back whole, as for a
+// track no split made), and the head's track carries no edit of this run that stays (the slots the user left alone
+// kept it; when the user edited every slot of it, the edit of the slots that kept its id must be put back first), the
+// slot goes back onto the head's track as the run has it (its load, counters and state, a repair of this run) with the
+// head slot's warm-up sets, so its prescription is the head's again, and its open exposures follow it, so this run's
+// decision of the head's track takes them. The new track keeps any other slot the user edited alike (their sessions'
+// questions answer for those edits); left with none, it is retired, its pin dropped, and the overlays the split
+// extended to it no longer list it. A rest the answer lists comes back as on any other slot. Returns false when the
+// slot cannot go back: `putSlotBack` then puts the head track's values back on the slot's own track.
+function rejoinHeadTrack(run, it, slot, head, own, record) {
+  const listed = own.filter((a) => answerLists(it, a));
+  if (!run.pinned.has(slot.trackId) && !listed.includes(record)) return false;
+  if (run.pinned.has(head.trackId) || adoptedOf(run, { trackId: head.trackId }).some((a) => run.adoptedItems.get(a)?.kind === 'ADOPTED_EDIT' && editParts(a).some((k) => TRACK_EDIT_PARTS.has(k)))) return false;
+  const p = run.plan.prescription;
+  const splitId = slot.trackId;
+  const headTrack = run.head.prescription.tracks[head.trackId];
+  if (!isObject(p.tracks[head.trackId])) p.tracks[head.trackId] = structuredClone(headTrack);
+  const track = p.tracks[head.trackId];
+  // The rebase retires the head's track when only unmanaged slots still hold it; the slot put back makes it the
+  // head's again.
+  if (track.state === 'RETIRED' && headTrack.state !== 'RETIRED') Object.assign(track, { state: headTrack.state, stateSince: headTrack.stateSince, pending: headTrack.pending ?? null });
+  const order = strings(headTrack.slots);
+  const rank = (k) => (order.includes(k) ? order.indexOf(k) : order.length);
+  track.slots = [...new Set([...strings(track.slots), slot.key])].sort((a, b) => rank(a) - rank(b));
+  slot.trackId = head.trackId;
+  slot.warmups = structuredClone(head.warmups);
+  run.exposures = run.exposures.map((x) => (x.slotKey === slot.key && x.trackId === splitId ? { ...x, trackId: head.trackId } : x));
+  for (const e of Object.values(run.plan.runtime.exposures)) {
+    if (isObject(e) && e.slotKey === slot.key && e.trackId === splitId && e.decisionId === null) e.trackId = head.trackId;
+  }
+  const rests = listed.filter((a) => canonicalJson(editParts(a)) === canonicalJson(['rest']));
+  if (rests.length > 0) {
+    slot.restSeconds = head.restSeconds;
+    slot.restSource = head.restSource ?? 'plan';
+  }
+  supersedeAdopted(run, it, [record, ...rests]);
+  const split = p.tracks[splitId];
+  if (!isObject(split)) return true;
+  retireIfUnused(run, split, slot.key);
+  if (split.state !== 'RETIRED') return true;
+  run.pinned.delete(splitId);
+  if (run.head.prescription.tracks[splitId] !== undefined) return true;
+  for (const o of Object.values(p.overlays ?? {})) {
+    if (isObject(o?.scope) && strings(o.scope.tracks).includes(splitId)) o.scope = { ...o.scope, tracks: strings(o.scope.tracks).filter((t) => t !== splitId) };
+  }
+  return true;
+}
+
 // The parts of 4.13's `adopted` kinds ([SYN 2.4] steps 3 and 4) that pin no track: an adopted set structure (the
 // working-set count and the warm-up sets), rep range or rest.
 const UNPINNED_EDIT_PARTS = new Set(['sets', 'range', 'rest']);
+// The parts that live on the track (a set-structure edit also moves its slot's warm-up sets).
+const TRACK_EDIT_PARTS = new Set(['sets', 'range', 'values']);
 
 // Whether an answered question was raised for an adopted edit: its diff items, or for an edit without items its
 // `kind:scope` key, are among the question's `itemKeys`, as [SYN 2.3.10] names a question's sources; a question that
@@ -1040,8 +1163,10 @@ function poolOf(run) {
 // limit or a preference), then the slot's alternatives, then the generator's best pool entry for the slot. For `pain`
 // (the PAIN proposal's SWAP and a swap requested for pain, [PRO 2.12] and 2.22 step 6) each candidate must also be no
 // harsher than the entry (DESIGN.md 6a, 8.1 change 122), so a floor entry may have none.
-function swapCandidates(run, entry, session, slot, cause) {
-  const inSession = new Set(session.slots.map((s) => s.entryId).filter(Boolean));
+// `held`: the entry ids no candidate may be, by default those of the slot's session; a track-wide swap (PAIN, SKIP)
+// passes those of every session that holds the track (`heldWithTrack`), since it replaces the exercise in all of them.
+function swapCandidates(run, entry, session, slot, cause, held = null) {
+  const inSession = held ?? new Set(session.slots.map((s) => s.entryId).filter(Boolean));
   const swaps = arrayOf(entry.swaps).filter((s) => typeof s?.entryId === 'string');
   const preferred = cause === 'equipment' ? ['same_stimulus_other_equipment', 'home_minimal'] : INJURY_CAUSES.has(cause) ? ['joint_friendlier'] : [];
   const ordered = [
@@ -1097,7 +1222,15 @@ function restructureIfNeeded(run, mark, pending) {
     pinned: pinnedSlots(run, { poolSafe: true }), profileEffects: true, runAt: run.runAt, db: run.db, rules: run.R, resolution: run.resolution, taxonomy: run.taxonomy,
   });
   const generated = generatedOptions(result);
-  const options = generated.map((o) => option(o.id, { ...(isObject(o.effect) ? o.effect : {}), generated: true }, o.validatorOk === false ? (o.blockedBy ?? 'VALIDATION') : null));
+  const before = weeklyVolume(run, run.plan);
+  const options = generated.map((o) => {
+    const effect = { ...(isObject(o.effect) ? o.effect : {}), generated: true };
+    const volume = before === null ? null : volumeChange(run, before, o.prescription);
+    if (volume !== null) effect.volume = volume;
+    const reordered = orderChanges(run, o.prescription);
+    if (reordered.length > 0) effect.reordered = reordered;
+    return option(o.id, effect, o.validatorOk === false ? (o.blockedBy ?? 'VALIDATION') : null);
+  });
   // KEEP_CURRENT (and with it decline and defer) only when the current plan, re-fitted, passes every check under
   // profile' and the current inputs; never when this run adds a medical conservative reason, whose beginner band must
   // lower the volume (edge case 65, R-10-053), and not when the band changed while the volume could not be counted.
@@ -1443,7 +1576,8 @@ const PRICED_OPTIONS = new Set(['CHANGE_REP_RANGE', 'SET_COUNT', 'SWAP_VARIATION
 // it is offered"): an option that fails gets `validatorOk: false` and `blockedBy`, and the recommendation is ranked
 // again (`rerank`). Runs after the plan-level step (2.16 step 8), on the candidate holding every decision, so the
 // answers of step 9 meet the options as offered. A PAIN's SWAP is also held to the no-harsher rule
-// (`painSwapBlocked`), which needs no validator.
+// (`painSwapBlocked`), and every swap to a target no session of the track holds (`swapHeldBlocked`); neither needs the
+// validator.
 function priceOptions(run) {
   const ready = validatorReady(run);
   const base = ready ? candidateFailures(run) : null;
@@ -1456,7 +1590,7 @@ function priceOptions(run) {
     const priced = structuredClone(p);
     for (const o of priced.options) {
       if (!PRICED_OPTIONS.has(o.id) || o.effect?.generated === true || !(o.validatorOk || repriceable(o))) continue;
-      if (painSwapBlocked(run, priced, o) || !ready) continue;
+      if (painSwapBlocked(run, priced, o) || swapHeldBlocked(run, priced, o) || !ready) continue;
       const blocked = optionBlock(run, (trial) => applyOption(trial, priced, o), base);
       if (blocked !== null) {
         o.validatorOk = false;
@@ -1606,31 +1740,64 @@ function withFlags(profile) {
 function adoptPrescription(run, prescription, reason, rule, instructions = null) {
   const p = run.plan.prescription;
   const before = new Map(Object.entries(p.tracks));
-  const keyOf = (t) => `${t.templateId}|${t.method}|${canonicalJson(t.base?.repRange ?? null)}`;
+  const keyOf = (t, range = t.base?.repRange) => `${t.templateId}|${t.method}|${canonicalJson(range ?? null)}`;
+  // A track continues under its own range, or under the range its layout gave it before an accepted range change
+  // (`layoutRange`), so a restructure that lays the exercise out as before keeps its progression state.
   const continuing = new Map();
+  const byLayout = new Map();
   for (const t of [...before.values()].sort((a, b) => cmp(a.trackId, b.trackId))) {
     if (t.state === 'RETIRED') continue;
     if (!continuing.has(keyOf(t))) continuing.set(keyOf(t), []);
     continuing.get(keyOf(t)).push(t);
+    const layout = layoutRange(t);
+    if (layout !== null) {
+      if (!byLayout.has(keyOf(t, layout))) byLayout.set(keyOf(t, layout), []);
+      byLayout.get(keyOf(t, layout)).push(t);
+    }
   }
   const generated = Object.values(prescription.tracks ?? {}).filter(isObject).sort((a, b) => cmp(a.trackId, b.trackId));
   const tracks = {};
   const remap = new Map();
+  const origin = new Map();
   const fresh = [];
+  const taken = new Set();
   for (const t of generated) {
-    const candidates = continuing.get(keyOf(t)) ?? [];
+    const open = (list) => arrayOf(list).filter((old) => !taken.has(old.trackId));
+    let candidates = open(continuing.get(keyOf(t)));
+    if (candidates.length === 0) candidates = open(byLayout.get(keyOf(t)));
     if (candidates.length === 0) {
       fresh.push(t);
       continue;
     }
     const own = new Set(strings(t.slots));
     const i = Math.max(0, candidates.findIndex((old) => strings(old.slots).some((k) => own.has(k))));
-    const [old] = candidates.splice(i, 1);
+    const old = candidates[i];
+    taken.add(old.trackId);
     tracks[old.trackId] = continuedTrack(old, t, [...own]);
     remap.set(t.trackId, old.trackId);
+    origin.set(old.trackId, old.trackId);
   }
+  const extended = new Set();
   for (const t of fresh) {
     const id = before.has(t.trackId) || Object.hasOwn(tracks, t.trackId) ? nextTrackIdOf([...before.keys(), ...Object.keys(tracks)], t.templateId) : t.trackId;
+    // Stage 6 finding p7-local-only N2: a shared track the layout splits (one exercise given different set counts in
+    // two sessions, so the generator makes a track per count) continues on both sides. The split-off track carries the
+    // head track's progression state (load, target, counters, ceiling, history) with the layout's set count, as
+    // `continuedTrack` gives the other side, but no pending proposal (that stays with the head track's id), and every
+    // overlay that covers the head track covers it too, so a pain reduction or an easy week still renders it lighter.
+    const split = splitSource(t, keyOf, continuing, byLayout);
+    if (split !== null) {
+      tracks[id] = { ...continuedTrack(split, t, strings(t.slots)), trackId: id, pending: null };
+      remap.set(t.trackId, id);
+      origin.set(id, split.trackId);
+      for (const [oid, o] of Object.entries(p.overlays ?? {})) {
+        if (o?.scope === 'plan' || !strings(o?.scope?.tracks).includes(split.trackId)) continue;
+        o.scope = { ...o.scope, tracks: [...new Set([...strings(o.scope.tracks), id])].sort(cmp) };
+        extended.add(oid);
+      }
+      noteWeekOne(run, id, tracks[id]);
+      continue;
+    }
     tracks[id] = { ...structuredClone(t), trackId: id };
     if (!loadSetSince(tracks[id]) && tracks[id].lastExposureAt === null) recordLoadSet(tracks[id], run.writeAt);
     remap.set(t.trackId, id);
@@ -1640,16 +1807,106 @@ function adoptPrescription(run, prescription, reason, rule, instructions = null)
   }
   const sessions = structuredClone(prescription.sessions ?? []);
   for (const s of sessions) for (const slot of s.slots ?? []) if (remap.has(slot.trackId)) slot.trackId = remap.get(slot.trackId);
+  carryAlternatives(run, p.sessions, sessions);
   for (const [id, t] of before) {
     if (tracks[id]) continue;
     if (t.state !== 'RETIRED') withdrawStored(run, t.pending);
     tracks[id] = { ...t, slots: [], state: 'RETIRED', stateSince: t.state === 'RETIRED' ? t.stateSince : run.version, pending: null };
   }
+  const headSessions = structuredClone(p.sessions);
+  const headTracks = before;
   p.sessions = sessions;
   p.tracks = sortedObject(tracks);
   addItem(run, {
-    kind: 'RESTRUCTURE', scope: { sessions: sessions.map((s) => s.key) }, paths: ['/sessions', '/tracks'], from: null, to: { sessions: sessions.length },
-    reason, rule, auto: false,
+    kind: 'RESTRUCTURE', scope: { sessions: sessions.map((s) => s.key) }, paths: ['/sessions', '/tracks', ...[...extended].sort(cmp).map((id) => `/overlays/${id}`)],
+    from: null, to: { sessions: sessions.length }, reason, rule, auto: false,
+  });
+  addSlotItems(run, headSessions, headTracks, reason, rule, origin);
+}
+
+// The head track a generated track with no open match splits off from: a head track of its key (its own range, or its
+// layout range) that another generated track already continues, the one sharing a slot key with it first. Null when the
+// key has no head track, so the track is new.
+function splitSource(t, keyOf, continuing, byLayout) {
+  const list = [...arrayOf(continuing.get(keyOf(t))), ...arrayOf(byLayout.get(keyOf(t)))];
+  if (list.length === 0) return null;
+  const own = new Set(strings(t.slots));
+  return list.find((old) => strings(old.slots).some((k) => own.has(k))) ?? list[0];
+}
+
+// Stage 6 finding P7-08 (DESIGN.md 10.1: a SWAP line names the entry's swaps, then the slot's `alternatives`): an
+// exercise that continues through a restructure keeps the alternatives its slot had, so its SWAP line does not change
+// because the layout moved it. Per new slot whose entry a head slot held (the same session first, else any), the head
+// slot's alternatives that still pass the pool come first, then the layout's own, without the exercise itself or a
+// repeat, at most three, as the generator lists them.
+function carryAlternatives(run, headSessions, sessions) {
+  const heads = arrayOf(headSessions).filter((s) => s?.status === 'active');
+  const headSlot = (sessionKey, entryId) => {
+    const own = arrayOf(heads.find((s) => s.key === sessionKey)?.slots).find((x) => x?.entryId === entryId);
+    return own ?? heads.flatMap((s) => arrayOf(s.slots)).find((x) => x?.entryId === entryId) ?? null;
+  };
+  const passes = (id) => {
+    const entry = run.entries.get(id);
+    return isObject(entry) && poolFailure(run, entry) === null;
+  };
+  for (const session of sessions) {
+    for (const slot of arrayOf(session.slots)) {
+      if (!isObject(slot) || typeof slot.entryId !== 'string') continue;
+      const was = headSlot(session.key, slot.entryId);
+      if (was === null) continue;
+      const kept = strings(was.alternatives).filter(passes);
+      const merged = [...new Set([...kept, ...strings(slot.alternatives)])].filter((id) => id !== slot.entryId).slice(0, MAX_ALTERNATIVES);
+      if (canonicalJson(merged) !== canonicalJson(strings(slot.alternatives))) slot.alternatives = merged;
+    }
+  }
+}
+
+// Stage 6 finding P7-01 ([PRO 2.17]; §9 "Preview. Show a compact per-exercise diff (old -> new, with the reason)"): a
+// restructure lists, after its RESTRUCTURE item, one OPTION_APPLIED item per exercise it changes, so the preview's change
+// list and the plan's changelog carry the per-exercise diff the user confirms. Per session, an exercise that stays (its
+// track continues in that session, also as the split-off track `origin` maps to the head track it continues, Stage 6
+// finding p7-local-only N2) gets an item when its working sets, rest, superset group or place in the session
+// change, with only those fields in `from` and `to` (`position` counts from 1); an exercise new to the session gets one
+// from null, and one the session no longer holds one to null, each with its `entryId`, `templateId`, sets, rest,
+// superset group and place. Scope: the session, the slot (the new slot, or the old one for a removed exercise) and the
+// track; paths: the slot and, for a set change, the track's rx.
+function addSlotItems(run, headSessions, headTracks, reason, rule, origin = new Map()) {
+  const p = run.plan.prescription;
+  const view = (slot, index, track) => ({
+    entryId: slot.entryId ?? null, templateId: slot.templateId ?? null, sets: workingSets(track), restSeconds: slot.restSeconds ?? null,
+    supersetGroup: slot.supersetGroup ?? null, position: index + 1,
+  });
+  p.sessions.forEach((session, si) => {
+    if (session.status !== 'active') return;
+    const old = arrayOf(headSessions.find((s) => s.key === session.key && s.status === 'active')?.slots);
+    const seen = new Set();
+    arrayOf(session.slots).forEach((slot, j) => {
+      const track = p.tracks[slot.trackId];
+      const now = view(slot, j, track);
+      const from = origin.get(slot.trackId) ?? slot.trackId;
+      const i = old.findIndex((o, k) => !seen.has(k) && o.trackId === from);
+      const at = `/sessions/${si}/slots/${j}`;
+      if (i < 0) {
+        addItem(run, { kind: 'OPTION_APPLIED', scope: { session: session.key, slot: slot.key, trackId: slot.trackId }, paths: [at], from: null, to: now, reason, rule: `${rule}.slot`, auto: false });
+        return;
+      }
+      seen.add(i);
+      const was = view(old[i], i, headTracks.get(old[i].trackId));
+      const fields = ['sets', 'restSeconds', 'supersetGroup', 'position'].filter((k) => was[k] !== now[k]);
+      if (fields.length === 0) return;
+      addItem(run, {
+        kind: 'OPTION_APPLIED', scope: { session: session.key, slot: slot.key, trackId: slot.trackId },
+        paths: [at, ...(fields.includes('sets') ? [`/tracks/${slot.trackId}/rx`] : [])],
+        from: Object.fromEntries(fields.map((k) => [k, was[k]])), to: Object.fromEntries(fields.map((k) => [k, now[k]])), reason, rule: `${rule}.slot`, auto: false,
+      });
+    });
+    old.forEach((slot, k) => {
+      if (seen.has(k)) return;
+      addItem(run, {
+        kind: 'OPTION_APPLIED', scope: { session: session.key, slot: slot.key, trackId: slot.trackId }, paths: [`/sessions/${si}/slots`],
+        from: view(slot, k, headTracks.get(slot.trackId)), to: null, reason, rule: `${rule}.slot`, auto: false,
+      });
+    });
   });
 }
 
@@ -2084,6 +2341,8 @@ function startPain(run, report) {
     reason: { code: 'PAIN_REPORTED', params: { region: report.region } }, rule: 'progression.pain.reduction', auto: true,
   });
   for (const track of affected) {
+    // An empty load takes the reduction through its week-one instruction (P7-02), as keepReduced does.
+    if (track.rx.load === null) raiseWeekOneReserve(run, track, (track.rx.effort?.rirMax ?? 0) + (p.overlays[id].effects?.rirAdd ?? 0));
     const before = track.state;
     if (before === 'PAIN_HOLD') continue;
     setState(run, track, 'PAIN_HOLD');
@@ -2109,7 +2368,7 @@ function painHoldsOf(run, trackId) {
 function offerPain(run, track, reports) {
   const entry = run.entries.get(track.entryId);
   const session = sessionsOfTrack(run, track.trackId)[0]?.session ?? null;
-  const swap = entry && session ? swapCandidates(run, entry, session, slotsOfTrack(run, track.trackId)[0] ?? {}, 'pain')[0] ?? null : null;
+  const swap = entry && session ? swapCandidates(run, entry, session, slotsOfTrack(run, track.trackId)[0] ?? {}, 'pain', heldWithTrack(run, track.trackId))[0] ?? null : null;
   const failsPool = entry ? poolFailure(run, entry) !== null : false;
   const holds = painHoldsOf(run, track.trackId);
   const reduced = painReducedLoad(track, holds, run.R);
@@ -2156,9 +2415,10 @@ function endPain(run, report) {
       const before = rxView(track);
       const L = track.rx.load;
       const reduced = painReducedLoad(track, [overlay], run.R);
+      const ceiling = settleOwedCut(run, track, L);
       if (L !== null && reduced !== null) {
-        setCeiling(track, L, run.writeAt);
-        track.rx.load = reduced;
+        setCeiling(track, ceiling, run.writeAt);
+        track.rx.load = Math.min(reduced, ceiling);
       }
       setLoTarget(track);
       newBlock(track);
@@ -2384,8 +2644,20 @@ function decideContext(run, track, exposures) {
     setCount: { plus: setCountBlock(run, track, 1), minus: null },
     typoRef: run.base.prescription?.tracks?.[track.trackId]?.rx?.load ?? null,
     rpeStreak: rpeStreakOf(track, Object.values(run.base.runtime?.exposures ?? {}).filter((x) => x?.trackId === track.trackId)),
+    reserved: injuryReserved(run, track),
   };
   return ctx;
+}
+
+// Whether the track works around a reported injury: a slot carries a caution for a reported region or the injury
+// reserve (`cautionIds`, `extraRir` > 0), or its entry would under this run's profile (`injuryModification`, C2), so an
+// injury reported in this run counts before the re-fit writes the slot fields.
+function injuryReserved(run, track) {
+  if (slotsOfTrack(run, track.trackId).some((slot) => strings(slot.cautionIds).length > 0 || (Number.isInteger(slot.extraRir) && slot.extraRir > 0))) return true;
+  const entry = run.entries.get(track.entryId);
+  if (!entry) return false;
+  const { cautionIds, extraRir } = cautionsFor(run, entry);
+  return strings(cautionIds).length > 0 || extraRir > 0;
 }
 
 // Answers given in this run to the questions the first decision raised: "It was real" re-admits a probable typo,
@@ -2498,7 +2770,7 @@ function skipProposal(run, track, since) {
   const entry = run.entries.get(track.entryId);
   const slot = slotsOfTrack(run, track.trackId)[0];
   const session = sessionsOfTrack(run, track.trackId)[0]?.session;
-  const swap = entry && session ? swapCandidates(run, entry, session, slot, 'preference')[0] ?? null : null;
+  const swap = entry && session ? swapCandidates(run, entry, session, slot, 'preference', heldWithTrack(run, track.trackId))[0] ?? null : null;
   const last = lastManaged(run, track);
   let drop;
   if (last) drop = option('DROP', {}, 'C6');
@@ -2600,7 +2872,8 @@ function planLevel(run) {
   const R = run.R;
   const profile = run.plan.profile;
   const exposures = Object.values(run.plan.runtime.exposures);
-  const signals = planSignals(run.plan, { runAt: run.runAt, exposures, workouts: run.rebased.workouts }, R);
+  const proposals = { ...run.plan.runtime.proposals, ...Object.fromEntries(run.runProposals) };
+  const signals = planSignals(run.plan, { runAt: run.runAt, exposures, workouts: run.rebased.workouts, proposals }, R);
   run.signals = signals;
   const found = [];
   const prop = R.get('progression.proposals');
@@ -2615,11 +2888,22 @@ function planLevel(run) {
       run.suggestions.push({ code: 'FATIGUE_AFTER_RECENT_EASY_WEEK', params: { reason: reactive } });
       found.push(planShell('VOLUME_DOWN', { reason: reactive, headVersion: run.head.header.version }, { code: reactive, params: {} }, () => fewerSetsProposal(run, reactive, signals)));
     } else {
-      found.push(planShell('EASY_WEEK', { reason: reactive, headVersion: run.head.header.version }, { code: reactive, params: {} }, () => makeProposal({
-        kind: 'EASY_WEEK', scope: {}, trigger: { reason: reactive, headVersion: run.head.header.version },
-        reason: { code: reactive, params: { regressing: signals.broadDrop.regressing, eligible: signals.broadDrop.eligible } },
-        options: [option('EASY_WEEK', { scope: 'plan' })], recommended: 'EASY_WEEK', openedIn: run.version,
-      })));
+      // The STALLs this run opened wait behind a reactive easy week ([PRO 2.12] "Budgets"): `held` names their tracks,
+      // so the easy week's reason says which stalls it answers (§9; Stage 6 finding P4-06).
+      found.push(planShell('EASY_WEEK', { reason: reactive, headVersion: run.head.header.version }, { code: reactive, params: {} }, () => {
+        const held = newStalls(run);
+        return makeProposal({
+          kind: 'EASY_WEEK', scope: {}, trigger: { reason: reactive, headVersion: run.head.header.version },
+          reason: {
+            code: reactive,
+            params: {
+              regressing: signals.broadDrop.regressing, eligible: signals.broadDrop.eligible, ...(reactive === 'MANY_STALLS' ? { stalled: signals.stalled } : {}),
+              ...(held.length > 0 ? { held } : {}),
+            },
+          },
+          options: [option('EASY_WEEK', { scope: 'plan' })], recommended: 'EASY_WEEK', openedIn: run.version,
+        });
+      }));
     }
   }
   if (signals.overCap !== null && signals.overCap >= R.get('signals.timeCap').share) {
@@ -2627,9 +2911,12 @@ function planLevel(run) {
     const reason = { code: 'OVER_TIME_CAP', params: { share: signals.overCap } };
     found.push(planShell('RESTRUCTURE_SHORTER', trigger, reason, () => generatorProposal(run, { kind: 'RESTRUCTURE_SHORTER', trigger, reason })));
   }
+  // [PRO 2.13] row 3: the shortfall counts outside the window's longest break, since one block of missed sessions (a
+  // holiday, an ill week) says nothing about whether the schedule fits; the suggestion is the days a week kept there.
   const adh = R.get('signals.adherence');
-  if (!run.reentryApplied && signals.adherence !== null && signals.adherence < adh.threshold && signals.missed >= adh.minMissed) {
-    const days = Math.max(1, Math.round((signals.performed * 7) / signals.window.days));
+  const kept = signals.adherenceOutsideBreak;
+  if (!run.reentryApplied && kept !== null && kept < adh.threshold && signals.missedOutsideBreak >= adh.minMissed) {
+    const days = Math.max(1, Math.round(profile.schedule.days * kept));
     if (days < (profile.schedule?.days ?? Infinity)) {
       const trigger = { kind: 'RESTRUCTURE_FEWER_DAYS', window: windowIndex };
       const reason = { code: 'MISSED_SESSIONS', params: { missed: signals.missed, days } };
@@ -2663,11 +2950,38 @@ function planLevel(run) {
     const p = shell.build();
     if (p) run.planProposals.push(p);
   }
+  const planned = ordered.find(isPlannedEasyWeek);
+  if (planned && plannedEasyWeekExtra(run.planProposals, planned)) {
+    const p = planned.build();
+    if (p) run.planProposals.push(p);
+  }
   for (const p of run.planProposals) run.runProposals.set(p.proposalId, p);
   // A deferred plan proposal is re-evaluated at the next run [PRO 2.13]: one this run did not offer again is withdrawn
   // (its decline, if any, and its snooze stay).
   const offeredIds = new Set(run.planProposals.map((p) => p.proposalId));
   for (const p of storedOpen(run)) if (PLAN_PROPOSAL_KINDS.has(p.kind) && !offeredIds.has(p.proposalId)) withdrawStored(run, p.proposalId);
+}
+
+// The tracks of the open STALL proposals this run opened, in track-id order: those a reactive easy week holds back.
+function newStalls(run) {
+  return [...run.runProposals.values()]
+    .filter((p) => p.kind === 'STALL' && p.status === 'open' && p.openedIn === run.version && typeof p.scope?.trackId === 'string')
+    .map((p) => p.scope.trackId)
+    .sort(cmp);
+}
+
+// Stage 6 finding P3-07 (§6 Recovery: a planned easy week roughly every 4 to 8 weeks for intermediate and advanced
+// lifters): a due planned easy week is not counted against `progression.proposals.maxPlanPerRun`. It has the lowest
+// plan priority, so a restructure or another plan proposal offered in every run (sessions that keep running over the
+// cap, a declined restructure whose snooze ends) would otherwise defer it run after run; it is offered beside the
+// run's plan proposal unless that one already manages load (an easy week or a volume cut). Its own decline snoozes it
+// as before.
+function isPlannedEasyWeek(p) {
+  return p?.kind === 'EASY_WEEK' && p.reason?.code === 'PLANNED';
+}
+
+function plannedEasyWeekExtra(chosen, planned) {
+  return !chosen.some((p) => p.proposalId === planned.proposalId || p.kind === 'EASY_WEEK' || p.kind === 'VOLUME_DOWN');
 }
 
 // A plan proposal before it is built: its kind, reason and trigger order and snooze it; `build` makes it (null when it
@@ -2684,10 +2998,84 @@ function planShell(kind, trigger, reason, build) {
 function generatorProposal(run, x) {
   const generated = callRestructure(run, { kind: x.kind, profile: x.profile, days: x.days, trackId: x.trackId, option: x.option });
   if (generated.options.length === 0) return null;
-  const options = generated.options.map((o) => option(o.id, { ...(isObject(o.effect) ? o.effect : {}), generated: true }, o.validatorOk === false ? (o.blockedBy ?? 'VALIDATION') : null));
-  const p = makeProposal({ kind: x.kind, scope: x.scope ?? {}, trigger: x.trigger, reason: x.reason, options, recommended: generated.recommended, openedIn: run.version });
+  const before = weeklyVolume(run, run.plan);
+  const options = generated.options.map((o) => {
+    const effect = { ...(isObject(o.effect) ? o.effect : {}), generated: true };
+    const volume = before === null ? null : volumeChange(run, before, o.prescription);
+    if (volume !== null) effect.volume = volume;
+    const reordered = orderChanges(run, o.prescription);
+    if (reordered.length > 0) effect.reordered = reordered;
+    return option(o.id, effect, o.validatorOk === false ? (o.blockedBy ?? 'VALIDATION') : null);
+  });
+  const p = makeProposal({ kind: x.kind, scope: x.scope ?? {}, trigger: x.trigger, reason: x.reason, options, recommended: recommendedLayout(options, generated.recommended), openedIn: run.version });
   run.generated.set(p.proposalId, generated.options);
   return p;
+}
+
+// Stage 6 findings P3-08 and P5-05 (§1: the user's hard constraints and stated preferences rank above optimality; §6
+// Time budget: supersets, fewer sets or fewer exercises when time is short): the recommended layout of a plan
+// restructure is the first passing option, in the generator's order, that needs no accepted trade-off (no
+// `effect.decisions`, such as a muscle below its weekly floor) and lowers no muscle's weekly sets; else the first
+// passing one that needs no trade-off; else the generator's pick. So a superset layout that the profile allows when time
+// is short (`supersets` "if needed") and that keeps every floor is recommended before fewer exercises that drop arms
+// below their floor, and a layout that takes sets from some muscles is never recommended over one that does not.
+function recommendedLayout(options, given) {
+  // A longer session cap is the user's call (§1: the cap is a hard constraint), so a layout that raises it is offered
+  // but never recommended over one that keeps it.
+  const passing = options.filter((o) => o.validatorOk && !Number.isFinite(o.effect?.profile?.sessionCapMin));
+  const free = passing.filter((o) => arrayOf(o.effect?.decisions).length === 0);
+  const keeps = free.filter((o) => !isObject(o.effect?.volume) || arrayOf(o.effect.volume.lowered).length === 0);
+  return keeps[0]?.id ?? free[0]?.id ?? given;
+}
+
+// Stage 6 finding P5-07 (§9: deliberate app edits are the user's intent, R-09-029): the order changes a generated
+// layout makes, so the user sees them before accepting it. Per active session of the plan whose key the layout keeps,
+// the exercises both hold, in the plan's order (`from`, which holds any order the user set in the app and the sync
+// adopted) and in the layout's (`to`), when the two differ; empty when the layout keeps every such order. The plan
+// records no provenance of an order, so every change is listed, the user's and the planner's alike.
+function orderChanges(run, prescription) {
+  const out = [];
+  for (const session of activeSessionsOf(run.plan)) {
+    const next = arrayOf(prescription?.sessions).find((x) => isObject(x) && x.key === session.key && x.status === 'active');
+    if (!next) continue;
+    const after = arrayOf(next.slots).map((x) => x?.entryId).filter((id) => typeof id === 'string');
+    const from = arrayOf(session.slots).map((x) => x?.entryId).filter((id) => typeof id === 'string' && after.includes(id));
+    const to = after.filter((id) => from.includes(id));
+    if (canonicalJson(from) !== canonicalJson(to)) out.push({ session: session.key, from, to });
+  }
+  return out;
+}
+
+// Weekly working sets per checked muscle of a plan (the shared volume count, [PRO 2.13] 4.9), as half sets; null
+// without a taxonomy.
+function weeklyVolume(run, plan) {
+  const v = volumeOf(run, plan);
+  if (v === null) return null;
+  const muscles = {};
+  for (const muscle of Object.keys(v.report.muscles).sort()) muscles[muscle] = halfSets(v.report, muscle) / v.report.D;
+  let sets = 0;
+  for (const s of activeSessionsOf(plan)) for (const slot of arrayOf(s.slots)) sets += workingSets(plan.prescription.tracks[slot.trackId]);
+  return { muscles, sets };
+}
+
+// What a generated layout does to the weekly volume (P5-05, P7-01): working sets a week before and after, the muscles
+// whose weekly fractional sets rise or fall, and for each of them its weekly sets before and after (`weekly`, muscle to
+// [before, after]), so a layout that mostly changes effort or rest is not presented as "more sets" and a trade-off
+// can be given in numbers.
+function volumeChange(run, before, prescription) {
+  if (!isObject(prescription) || !Array.isArray(prescription.sessions) || !isObject(prescription.tracks)) return null;
+  const after = weeklyVolume(run, { ...run.plan, prescription: { ...run.plan.prescription, sessions: prescription.sessions, tracks: prescription.tracks } });
+  if (after === null) return null;
+  const muscles = [...new Set([...Object.keys(before.muscles), ...Object.keys(after.muscles)])].sort();
+  const delta = (m) => (after.muscles[m] ?? 0) - (before.muscles[m] ?? 0);
+  const changed = muscles.filter((m) => delta(m) !== 0);
+  return {
+    setsBefore: before.sets,
+    setsAfter: after.sets,
+    raised: changed.filter((m) => delta(m) > 0),
+    lowered: changed.filter((m) => delta(m) < 0),
+    weekly: Object.fromEntries(changed.map((m) => [m, [(before.muscles[m] ?? 0) / 2, (after.muscles[m] ?? 0) / 2]])),
+  };
 }
 
 function callRestructure(run, x) {
@@ -2920,11 +3308,12 @@ function compareAnswered(a, b) {
 }
 
 // An accepted option checked on the cumulative candidate [PRO 2.16] step 9: a PAIN's SWAP by the no-harsher rule
-// (`painSwapBlocked`), VOLUME_UP's own band guard (weekly sets stay within the band, 2.13), then the validator
-// (`optionBlock`, which covers the time cap). A generator's option comes priced by the generator.
+// (`painSwapBlocked`), a swap's target against the sessions that hold the track (`swapHeldBlocked`), VOLUME_UP's own
+// band guard (weekly sets stay within the band, 2.13), then the validator (`optionBlock`, which covers the time cap). A
+// generator's option comes priced by the generator.
 function acceptedBlock(run, p, chosen) {
   if (chosen.effect?.generated === true || !PRICED_OPTIONS.has(chosen.id)) return null;
-  if (painSwapBlocked(run, p, chosen)) return chosen.blockedBy;
+  if (painSwapBlocked(run, p, chosen) || swapHeldBlocked(run, p, chosen)) return chosen.blockedBy;
   if (chosen.id === 'ADD_SETS') {
     const add = new Map();
     for (const pick of arrayOf(chosen.effect?.tracks)) {
@@ -3002,6 +3391,7 @@ function declineProposal(run, p) {
 function changeRange(run, track, effect, reason) {
   if (!track || !Array.isArray(effect.repRange)) return;
   const before = rxView(track);
+  rememberLayoutRange(track);
   track.base.repRange = [...effect.repRange];
   if (effect.load !== null && effect.load !== undefined) track.rx.load = onGridEasier(track, effect.load);
   newBlock(track);
@@ -3074,7 +3464,14 @@ function takeTheJump(run, track, effect, reason) {
   if (!track || !Number.isInteger(effect.load)) return;
   const before = rxView(track);
   track.rx.load = effect.load;
-  setLoTarget(track);
+  // A jump that carries a range the lifter can reach at the heavier load (P9-02) takes it as its base range and starts a
+  // new block, as a range change does; the target is the new floor.
+  if (Array.isArray(effect.repRange)) {
+    rememberLayoutRange(track);
+    track.base.repRange = [...effect.repRange];
+    newBlock(track);
+    track.rx.target = effect.target ?? effect.repRange[0];
+  } else setLoTarget(track);
   track.counters.noProgress = 0;
   track.counters.noProgressSince = null;
   track.rx.repRange = shownRange(track, track.rx.load, ctxForTrack(run, track), run.R);
@@ -3084,12 +3481,34 @@ function takeTheJump(run, track, effect, reason) {
   addItem(run, { kind: 'LOAD_UP', scope: trackScope(track), paths: trackPaths(track.trackId), from: before, to: rxView(track), reason, rule: 'progression.coarseStep.takeTheJump', auto: false });
 }
 
+// The range the layout gave a track before an accepted range change (a stall's CHANGE_REP_RANGE, a COARSE_STEP's lower
+// range or re-based jump), kept as a LAYOUT_RANGE mark in `counters.loadDowns` (whose element shape [PRO 4.1] leaves
+// open), so a later restructure that lays the exercise out with that range again continues the track (adoptPrescription)
+// instead of starting a fresh one without its progression state. The first range change records it; later ones keep it.
+const LAYOUT_RANGE_MARK = 'LAYOUT_RANGE';
+
+function rememberLayoutRange(track) {
+  if (layoutRange(track) !== null || !Array.isArray(track.base?.repRange)) return;
+  track.counters.loadDowns = [...arrayOf(track.counters.loadDowns), { kind: LAYOUT_RANGE_MARK, repRange: [...track.base.repRange] }];
+}
+
+function layoutRange(track) {
+  const mark = arrayOf(track?.counters?.loadDowns).find((e) => e?.kind === LAYOUT_RANGE_MARK);
+  return Array.isArray(mark?.repRange) && mark.repRange.length === 2 ? mark.repRange : null;
+}
+
 function keepReduced(run, track, reason) {
   if (!track) return;
   const before = rxView(track);
   const overlays = Object.entries(run.plan.prescription.overlays).filter(([, o]) => o.kind === 'PAIN_REDUCTION' && coversTrack(o, track.trackId));
   const reduced = painReducedLoad(track, overlays.map(([, o]) => o), run.R);
-  if (reduced !== null) track.rx.load = reduced;
+  if (reduced !== null) track.rx.load = Math.min(reduced, settleOwedCut(run, track, track.rx.load));
+  // An empty load keeps the reduction through its week-one instruction (P7-02): the lifter finds the weight with the
+  // reduction's added reserve, the reserve every covering reduction renders (the most of their rirAdd).
+  else if (track.rx.load === null) {
+    const add = Math.max(0, ...overlays.map(([, o]) => o.effects?.rirAdd).filter(Number.isInteger));
+    raiseWeekOneReserve(run, track, (track.rx.effort?.rirMax ?? 0) + add);
+  }
   for (const [id, o] of overlays) removeFromOverlay(run, id, o, track.trackId);
   clearCeiling(track);
   setLoTarget(track);
@@ -3328,10 +3747,14 @@ function refitTrack(run, track, entry, extraRir, oldExtra, grids) {
   track.rx.effort = { ...effort };
   const k = effort.rirMin - before.rirMin;
   if (k > 0 && track.rx.load !== null && Number.isInteger(track.rx.target)) {
-    const D = R.get('strengthModel.epleyDivisor');
-    const t = track.rx.target;
-    const raw = Math.floor((track.rx.load * (D + t + before.rirMin)) / (D + t + before.rirMin + k));
-    track.rx.load = onGridEasier(track, assistedRaw(track, raw, k, before.rirMin, D, t));
+    const cut = reserveCut(run, track, track.rx.load, k, before.rirMin);
+    // A pain reduction covering the track already renders it lighter than this cut: the reserve's load drop waits
+    // until the reduction ends (`owedCut`), so the same complaint does not lower the load twice (Stage 6 P3-06).
+    if (painRendersAtOrBelow(run, track, cut)) oweCut(track, k);
+    else track.rx.load = cut;
+  } else if (k < 0 && owedCut(track) > 0) {
+    // A reserve taken off again before its owed cut was made (the injury no longer calls for it) is owed no more.
+    oweCut(track, Math.max(-owedCut(track), k));
   }
   const adopted = run.pinned.has(track.trackId);
   // An added load's grid also follows its kit (DESIGN.md 8.1 change 125), which the equipment, the entry's `requires`
@@ -3350,6 +3773,19 @@ function refitTrack(run, track, entry, extraRir, oldExtra, grids) {
   clampTarget(track);
   if (adopted) setBackoff(run, track);
   else refreshBackoff(track, R, { entry });
+  if (track.rx.load === null) raiseWeekOneReserve(run, track, effort.rirMax);
+}
+
+// DESIGN.md 8.17 REFIT "a load lowered to match any added reserve", [STR K3]: an empty load has no number to lower, so
+// the week-one instruction's reserve, the only thing that sets the load the lifter picks ("find a weight for about N
+// reps with R left"), carries the added reserve instead. It rises to the start module's rule for the track's effort
+// now, max(startingLoad.weekOne.minRir, rirMax) [STR 2.10 targetInfo], and never falls: a looser effort later leaves the
+// first session's pick conservative, and the instruction ends at the first exposure anyway. Stage 6 finding P7-02.
+function raiseWeekOneReserve(run, track, rirMax) {
+  const w = track.weekOne;
+  if (!isObject(w) || !Number.isInteger(w.rir) || !Number.isInteger(rirMax)) return;
+  const want = Math.min(run.R.get('effort.rirCap'), Math.max(run.R.get('startingLoad.weekOne').minRir, rirMax));
+  if (want > w.rir) track.weekOne = { ...w, rir: want };
 }
 
 // [GEN 2.7] the effort the generator gives a slot of the track's method and category under the run's profile: the
@@ -3624,6 +4060,49 @@ function slotView(slot) {
 }
 
 // [PRO 2.22] step 4 for assisted work: more reserve means more assistance, so the drop runs on the effective load.
+// The load drop for `k` more reps in reserve [PRO 2.22] step 4: by the shared relation at the track's rep target, from
+// a lower bound of `rirOld`, on the grid in the easier direction (an assisted load by its effective load).
+function reserveCut(run, track, load, k, rirOld) {
+  const D = run.R.get('strengthModel.epleyDivisor');
+  const t = track.rx.target;
+  const raw = Math.floor((load * (D + t + rirOld)) / (D + t + rirOld + k));
+  return onGridEasier(track, assistedRaw({ ...track, rx: { ...track.rx, load } }, raw, k, rirOld, D, t));
+}
+
+// Stage 6 P3-06: a new injury reported together with pain in the same region is one complaint, so the re-fit's added
+// reserve and the pain reduction do not both cut the load. While a PAIN_REDUCTION covers the track and renders it at or
+// below the re-fit's cut load, the base keeps its load (the reserve's effort still applies, which C2 requires on the
+// base), and the cut is owed: a RESERVE_OWED mark in `counters.loadDowns` (whose element shape [PRO 4.1] leaves open,
+// as decide's marks) records the reps in reserve it is for. When the reduction ends with a build-back, the ceiling is
+// the base load less that cut (`settleOwedCut`); a kept reduction or a retired track has nothing more to cut. While
+// the mark stands, the reduction's own added reserve renders only above the reserve it records (`renderTrack`), so the
+// effort is not raised twice either.
+function painRendersAtOrBelow(run, track, cut) {
+  const holds = painHoldsOf(run, track.trackId);
+  if (holds.length === 0) return false;
+  const reduced = painReducedLoad(track, holds, run.R);
+  return reduced !== null && cut !== null && reduced <= cut;
+}
+
+function oweCut(track, k) {
+  const owed = owedCut(track) + k;
+  const rest = arrayOf(track.counters.loadDowns).filter((e) => e?.kind !== RESERVE_OWED_MARK);
+  track.counters.loadDowns = owed > 0 ? [...rest, { kind: RESERVE_OWED_MARK, rir: owed }] : rest;
+}
+
+function owedCut(track) {
+  return owedReserve(track);
+}
+
+// The build-back's ceiling for a load whose reserve cut was owed: the load less that cut, from the effort the reserve
+// raised; the mark is spent either way.
+function settleOwedCut(run, track, load) {
+  const k = owedCut(track);
+  track.counters.loadDowns = arrayOf(track.counters.loadDowns).filter((e) => e?.kind !== RESERVE_OWED_MARK);
+  if (k === 0 || load === null || !Number.isInteger(track.rx.target)) return load;
+  return reserveCut(run, track, load, k, track.rx.effort.rirMin - k);
+}
+
 function assistedRaw(track, raw, k, rirOld, D, t) {
   if (readSideType(track.templateType) !== 'bodyweight_assisted' || !Number.isFinite(track.bodyweight)) return raw;
   const effective = track.bodyweight - track.rx.load;
@@ -3662,7 +4141,7 @@ function finish(run) {
   run.plan.runtime.proposals = sortedObject(run.plan.runtime.proposals);
   // [PRO 2.17] the diff runs between the parent's (the head's) prescription and the candidate's, so a change the
   // sync's rebase made is explained by its ADOPTED_EDIT item or rejected (E17).
-  const adopted = run.changelog.filter((c) => c.kind === 'ADOPTED_EDIT');
+  const adopted = run.changelog.filter((c) => c.kind === 'ADOPTED_EDIT' || run.restoredItems.has(c));
   const uncovered = [...new Set([
     ...uncoveredPrescriptionPaths(run.head.prescription, run.base.prescription, adopted),
     ...uncoveredPrescriptionPaths(run.head.prescription, p, run.changelog),
@@ -3745,8 +4224,10 @@ function decisionView(p) {
 }
 
 // The proposals shown this run [PRO 2.12, 2.13] "Budgets": every PAIN, REENTRY, SAFETY_SWAP and PROFILE_RESTRUCTURE;
-// at most `maxTrackPerRun` other track proposals (STALLs opened this run wait while a plan easy week is offered); at
-// most `maxPlanPerRun` plan proposals.
+// at most `maxTrackPerRun` other track proposals (STALLs opened this run wait while a reactive plan easy week is
+// offered, which answers them and names them in `held`; a planned easy week is due by the calendar, answers no stall,
+// and holds none back: Stage 6 finding P4-06); at most `maxPlanPerRun` plan proposals, and beside them a due planned
+// easy week (P3-07).
 function shownProposals(run) {
   const prop = run.R.get('progression.proposals');
   const all = new Map();
@@ -3754,13 +4235,16 @@ function shownProposals(run) {
   for (const [id, p] of run.runProposals) if (p.status === 'open' || ALWAYS_SHOWN.includes(p.kind)) all.set(id, p);
   const list = [...all.values()];
   const always = list.filter((p) => ALWAYS_SHOWN.includes(p.kind));
-  const planEasy = (run.planProposals ?? []).some((p) => p.kind === 'EASY_WEEK');
+  const planEasy = (run.planProposals ?? []).some((p) => p.kind === 'EASY_WEEK' && !isPlannedEasyWeek(p));
   const track = list
     .filter((p) => TRACK_PROPOSAL_KINDS.has(p.kind))
     .filter((p) => !(planEasy && p.kind === 'STALL' && p.openedIn === run.version))
     .sort(compareTrackProposals)
     .slice(0, prop.maxTrackPerRun);
-  const plan = list.filter((p) => PLAN_PROPOSAL_KINDS.has(p.kind)).sort((a, b) => planPriority(a) - planPriority(b) || cmp(a.proposalId, b.proposalId)).slice(0, prop.maxPlanPerRun);
+  const planAll = list.filter((p) => PLAN_PROPOSAL_KINDS.has(p.kind)).sort((a, b) => planPriority(a) - planPriority(b) || cmp(a.proposalId, b.proposalId));
+  const plan = planAll.slice(0, prop.maxPlanPerRun);
+  const planned = planAll.find(isPlannedEasyWeek);
+  if (planned && plannedEasyWeekExtra(plan, planned)) plan.push(planned);
   return [...always.sort((a, b) => cmp(a.kind, b.kind) || cmp(a.proposalId, b.proposalId)), ...track, ...plan];
 }
 
@@ -4002,7 +4486,7 @@ function prescribeSwapIn(run, entry, oldTrack) {
   const beginner = level === 'beginner';
   const goals = strings(profile.goals);
   const type = readSideType(entry.hevy?.type);
-  const method = methodFor({ level, goals, entry, perf: null, strengthMain: false, templateType: type }, R);
+  const method = swapInMethod(run, entry);
   const kind = taxonomyPattern(run, entry.movementPattern)?.kind ?? 'compound';
   const small = repClassOf(run, entry) === 'smallIsolation' && strings(entry.muscles?.primary).some((m) => SMALL_PRIMARIES.has(m));
   const lin = R.get('rx.linear');
@@ -4128,36 +4612,98 @@ function newTrackLoadClass(run, entry) {
 // ---------------------------------------------------------------------------------------------------------------
 // Ranking, set-count and option inputs for decide
 
+// The database swaps a track proposal offers (`ctx.swaps`, [PRO 2.12]), by direction: `same` (same stimulus, the
+// finest load step first), `finer` (same stimulus or joint-friendlier, only with a strictly finer step), `harder`,
+// `easier`, and `loaded` (for PROGRESS_BEYOND when no harder swap passes: a same-stimulus swap whose load can go past
+// this track's ceiling, `passesCeiling`). Every candidate passes the pool and is held in no session that holds the
+// track: an accepted swap replaces the exercise in every one of them (`swapTrack`), so a candidate one of them already
+// holds would appear there twice (Stage 6 finding p2-intermediate N1). On a strength main lift (a top-set or linear
+// track) `same` and `finer` put a candidate that keeps the track's method first, so the swap keeps the main lift and its
+// set layout. Steps compare per working side (`sideStep`, Stage 6 finding p1-beginner N-4).
 function swapOptions(run, track, entry) {
   if (!entry) return undefined;
-  const session = sessionsOfTrack(run, track.trackId)[0]?.session;
-  if (!session) return undefined;
-  const pick = (test, preferFiner) => {
+  const held = heldWithTrack(run, track.trackId);
+  if (held === null) return undefined;
+  const keeps = track.method === 'top_backoff' || track.method === 'linear' ? (e) => swapInMethod(run, e) === track.method : null;
+  const pick = (test, { finest = false, accept = null } = {}) => {
     const list = arrayOf(entry.swaps)
       .filter((s) => typeof s?.entryId === 'string' && test(strings(s.reasons)))
       .map((s) => run.entries.get(s.entryId))
-      .filter((e) => e && e.status !== 'retired' && !session.slots.some((x) => x.entryId === e.id) && poolFailure(run, e) === null);
-    if (preferFiner) list.sort((a, b) => stepOf(a, track.unit) - stepOf(b, track.unit));
+      .filter((e) => e && e.status !== 'retired' && !held.has(e.id) && poolFailure(run, e) === null && (accept === null || accept(e)));
+    if (finest) {
+      const rank = (e) => (keeps !== null && !keeps(e) ? 1 : 0);
+      list.sort((a, b) => rank(a) - rank(b) || sideStep(a, track.unit) - sideStep(b, track.unit));
+    }
     const e = list[0];
     return e ? { entryId: e.id, templateId: e.hevy?.templateId ?? null } : null;
   };
-  const finer = pick((r) => r.includes('same_stimulus_other_equipment') || r.includes('joint_friendlier'), true);
+  const sameStimulus = (r) => r.includes('same_stimulus_other_equipment');
+  const finer = pick((r) => sameStimulus(r) || r.includes('joint_friendlier'), { finest: true });
   return {
-    same: pick((r) => r.includes('same_stimulus_other_equipment'), true),
-    finer: finer && stepOf(run.entries.get(finer.entryId), track.unit) < stepOf(entry, track.unit) ? finer : null,
-    harder: pick((r) => r.includes('harder'), false),
-    easier: pick((r) => r.includes('easier'), false),
+    same: pick(sameStimulus, { finest: true }),
+    finer: finer && sideStep(run.entries.get(finer.entryId), track.unit) < sideStep(entry, track.unit) ? finer : null,
+    harder: pick((r) => r.includes('harder')),
+    easier: pick((r) => r.includes('easier')),
+    loaded: pick(sameStimulus, { accept: (e) => passesCeiling(run, track, entry, e) }),
   };
 }
 
-function stepOf(entry, unit) {
+// The entry ids held in any active session that holds a slot of the track (null when no active session does): a
+// track-wide swap must not bring an exercise one of those sessions already holds.
+function heldWithTrack(run, trackId) {
+  const sessions = sessionsOfTrack(run, trackId);
+  if (sessions.length === 0) return null;
+  return new Set(sessions.flatMap(({ session }) => session.slots.map((s) => s.entryId)).filter((id) => typeof id === 'string'));
+}
+
+// A swap target already held in a session that holds the track (`heldWithTrack`), checked again whenever a SWAP or
+// SWAP_VARIATION is priced or accepted ([PRO 2.16] step 9): an app edit or another accepted option may have put it there
+// since it was offered. Blocks the option (`NO_ELIGIBLE_SWAP`, cause `in_session`); true when it did.
+function swapHeldBlocked(run, p, o) {
+  if ((o.id !== 'SWAP' && o.id !== 'SWAP_VARIATION') || typeof o.effect?.entryId !== 'string' || typeof p.scope?.trackId !== 'string') return false;
+  const track = run.plan.prescription.tracks[p.scope.trackId];
+  const held = track ? heldWithTrack(run, track.trackId) : null;
+  if (held === null || o.effect.entryId === track.entryId || !held.has(o.effect.entryId)) return false;
+  o.validatorOk = false;
+  o.blockedBy = 'NO_ELIGIBLE_SWAP';
+  o.effect = { ...o.effect, cause: 'in_session' };
+  return true;
+}
+
+// The progression method an exercise swapped in would get ([PRO 2.3] `methodFor`, as `prescribeSwapIn` gives it).
+function swapInMethod(run, entry) {
+  const profile = run.plan.profile;
+  const level = profile.experience?.confirmed ?? 'intermediate';
+  return methodFor({ level, goals: strings(profile.goals), entry, perf: null, strengthMain: false, templateType: readSideType(entry.hevy?.type) }, run.R);
+}
+
+// The smallest load step compared on one basis, the load both sides move together: the database step (`smallestStep`,
+// per implement) times 2 for a pair of implements (each hand's dumbbell steps up) and times 2 for a one-sided exercise
+// (each side carries the whole load in turn), so a two-handed bar, stack or machine keeps its step. A 5 kg stack plate
+// and a 2.5 kg step per dumbbell are then the same step, as they are at the lifter's loads (15 to 20 kg is +33 %, and so
+// is 7.5 to 10 kg per hand). Infinity without a step.
+function sideStep(entry, unit) {
   const v = entry?.smallestStep?.[unit === 'lb' ? 'lb' : 'kg'];
-  return Number.isFinite(v) ? v : Infinity;
+  if (!Number.isFinite(v)) return Infinity;
+  return v * (entry.implements === 2 ? 2 : 1) * (entry.unilateral === true ? 2 : 1);
+}
+
+// Whether a same-stimulus candidate can progress past the track's ceiling (PROGRESS_BEYOND, Stage 6 findings P3-11 and
+// P4-02): an exercise that carries a load (its load class is neither none nor assistance), and for a loaded track one
+// of another load class, which has its own heaviest load (the pool has already checked the lifter has it). An unloaded
+// track (reps only, a hold) thereby gets a loaded exercise of the same stimulus; a dumbbell track at the heaviest
+// dumbbell a barbell, cable or machine one.
+function passesCeiling(run, track, entry, candidate) {
+  const cls = newTrackLoadClass(run, candidate);
+  if (cls === null || cls === undefined || cls === 'none' || cls === 'assistance' || !Number.isFinite(sideStep(candidate, track.unit))) return false;
+  const own = newTrackLoadClass(run, entry);
+  return own === 'none' || own === null || own === undefined || cls !== own;
 }
 
 function rankingInputs(run, track, entry) {
   const tracks = activeTracks(run);
-  const stalled = tracks.filter((t) => t.state === 'STALLED').length;
+  const proposals = { ...run.plan.runtime.proposals, ...Object.fromEntries(run.runProposals) };
+  const stalled = stalledTracks(run.plan, tracks, Object.values(run.plan.runtime.exposures), proposals, run.R).length;
   const first = Object.values(run.plan.runtime.exposures).filter((x) => x.trackId === track.trackId).map((x) => parseInstant(x.startTime)).filter(Number.isFinite);
   const earliest = first.length > 0 ? Math.min(...first) : NaN;
   return {

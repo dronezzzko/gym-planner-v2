@@ -1,0 +1,84 @@
+{
+  "schema": "persona-skill-run/1",
+  "persona": "p4-pounds",
+  "startedAt": "2026-12-02T17:02:33.980Z",
+  "source": {
+    "mode": "worktree",
+    "commit": "2eb6d648f072be3c7c0e5ad6cd7cd5698001f5b1",
+    "dirty": true
+  },
+  "claude": "2.1.334 (Claude Code)",
+  "settings": "given",
+  "settingsFile": {
+    "path": ".tmp/stage5/settings.json",
+    "sha256": "13651807128179f96d1ef417ce47347c272e0f86495119e41d8c82394fa77d1c",
+    "replacedCommitted": false
+  },
+  "catalog": {
+    "mode": "database",
+    "databaseTemplates": 192,
+    "builtInsListed": 199
+  },
+  "outcome": "pass",
+  "failure": null,
+  "endedAt": "2026-12-02T17:18:52.232Z",
+  "fake": {
+    "seed": "user-lbs",
+    "clock": "2026-11-19T08:00:00Z"
+  },
+  "key": "file",
+  "sessions": [
+    {
+      "index": 1,
+      "skill": "build-plan",
+      "sessionId": "d3b89edd-df85-411e-8d4d-b9288314a972",
+      "turns": 13,
+      "costUsd": 2.6949649999999994
+    },
+    {
+      "index": 2,
+      "skill": "recalculate-plan",
+      "sessionId": "e9ed09e5-3cff-49e3-900d-37022ef9c207",
+      "turns": 4,
+      "costUsd": 1.270721
+    },
+    {
+      "index": 3,
+      "skill": "recalculate-plan",
+      "sessionId": "0ec21caf-0097-4d8d-9d77-e4f09c19782f",
+      "turns": 3,
+      "costUsd": 0.9907486000000001
+    },
+    {
+      "index": 4,
+      "skill": "recalculate-plan",
+      "sessionId": "750a5f24-17ca-40cb-80a4-e294d2d8ca93",
+      "turns": 4,
+      "costUsd": 1.3185006000000004
+    },
+    {
+      "index": 5,
+      "skill": "recalculate-plan",
+      "sessionId": "92823fe3-9fa6-421e-8113-5bf1816a30a2",
+      "turns": 2,
+      "costUsd": 0.42961220000000006
+    }
+  ],
+  "costUsd": 6.7045474,
+  "checks": {
+    "writesOnlyAfterConfirmation": {
+      "pass": true,
+      "problems": []
+    },
+    "confirmApprovalsOnlyInConfirmationTurns": {
+      "pass": true,
+      "problems": []
+    },
+    "keyHidden": {
+      "pass": true,
+      "problems": []
+    }
+  },
+  "pilot": null,
+  "keyLeaks": 0
+}

@@ -69,19 +69,41 @@ const KIT_ANSWER_CLASS = { dumbbells: 'dumbbell', kettlebells: 'kettlebell' };
 const LINE_BREAK = /[\r\n\p{Zl}\p{Zp}]/u;
 const TOLERANCE = 1e-9;
 const C_PER_UNIT = 100;
+const SEC_PER_MINUTE = 60;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+// Section 9, accepted amounts: the decision findings that measure how far the plan is from their rule. A decision
+// taken on one records that amount as its `value` (`decisionFor`) and relaxes the finding only while the amount stays
+// at most that value (`decisionCovers`). `params` are the finding's params the amount reads, each a finite number;
+// `amount` is null when no decision relaxes the finding (C5 past the cap itself); `withoutValue` says whether a
+// decision recorded without a value still relaxes it by code and scope alone.
+const AMOUNTS = Object.freeze({
+  // C8: the weekly sets under the floor, or over the ceiling.
+  VOLUME_BELOW_FLOOR: { params: ['sets', 'floor'], amount: (p) => p.floor - p.sets, withoutValue: true },
+  VOLUME_ABOVE_CEILING: { params: ['sets', 'ceiling'], amount: (p) => p.sets - p.ceiling, withoutValue: true },
+  // C5: the session's estimate, only while it stays within the cap itself (the accepted CAP_OVERRIDE's when there is
+  // one); accepting CAP_TOO_SHORT without a value relaxes nothing.
+  CAP_TOO_SHORT: {
+    params: ['estimatedSec', 'capMin'],
+    amount: (p) => (p.estimatedSec <= p.capMin * SEC_PER_MINUTE + TOLERANCE ? p.estimatedSec : null),
+    withoutValue: false,
+  },
+});
 
 /**
  * Validates a plan (DESIGN.md 4.12, section 9). `decision` findings are relaxed only by an accepted decision with the
- * same code and an equal scope (canonical JSON), C5's cap only through an accepted `CAP_OVERRIDE` value; `block`
- * findings are never relaxed. In recalc and rollback mode the notes are measured as the note step writes them: a
- * stored HOW or SWAP line (`pushed[session].generatedLines`) is carried while no trigger of 10.6 renders it again
- * (the exercise changed, the recorded caution ids differ from the slot's, a recorded swap no longer passes the pool or
- * is now harsher than the entry, or `ctx.refreshNotes`), and a line named in `userOwned` is not counted (10.2). Every
- * swap a SWAP line names is no harsher than a database slot's entry (10.1). With `written` (recalc, rollback, and
- * build on a replace) C26 places the STOP line as the merge does, and C14 takes a note whose refresh the hard cap
+ * same code and an equal scope (canonical JSON) that covers the finding's amount where it has one (`decisionCovers`:
+ * C8's shortfall or excess, C5's estimate within the cap itself), C5's cap itself only through an accepted
+ * `CAP_OVERRIDE` value; `block` findings are never relaxed. In recalc and rollback mode the notes are measured as the
+ * note step writes them: a stored HOW or SWAP line (`pushed[session].generatedLines`) is carried while no trigger of
+ * 10.6 renders it again (the exercise changed, the recorded caution ids differ from the slot's, a recorded swap no
+ * longer passes the pool or is now harsher than the entry, or `ctx.refreshNotes`), and a line named in `userOwned` is
+ * not counted (10.2). Every swap a SWAP line names is no harsher than a database slot's entry (10.1). With `written`
+ * (recalc, rollback, and build on a replace) C26 places the STOP line as the merge does, and C14 takes a note whose refresh the hard cap
  * skips (`capped`) as it is sent, but reports `NOTE_AT_CAP` when that skipped refresh would hide a safety change: its
- * stored DO line is missing or differs from this run's, or its stored HOW or SWAP line's recorded inputs are no longer
- * safe. `NOTE_AT_CAP` blocks only the write of its routine: `passed` and `blocking` leave it out.
+ * stored DO line is missing or differs from this run's other than in its rep target (the aim, 10.1: a progression
+ * goal inside the range the set rows hold, so a target-only difference is a skipped refresh and nothing more), or its
+ * stored HOW or SWAP line's recorded inputs are no longer safe. `NOTE_AT_CAP` blocks only the write of its routine:
+ * `passed` and `blocking` leave it out.
  * @param {object} plan a Prescription `{sessions, tracks, overlays, planState}`, or a DraftPlan or Plan holding one in
  *   `prescription` (`draft.loads[].instruction` gives the week-one note instructions by slot: a build's DraftPlan, or a
  *   Plan the recalculation preview and `apply` give its tracks' `weekOne` that way; a track's `weekOne` is not read
@@ -261,6 +283,73 @@ export function volumeBands(profile, ctx) {
   return out;
 }
 
+/**
+ * Whether one accepted decision relaxes a `decision` finding (DESIGN.md section 9): the same code, an equal scope
+ * (canonical JSON, every key) and, for a finding that measures how far the plan is from its rule, an amount at most
+ * the one the decision recorded as its `value` when the user took it, so a deeper shortfall, a larger excess or a
+ * longer session is a new decision the user is asked about again rather than one an old answer silently covers:
+ * - C8 `VOLUME_BELOW_FLOOR`: the weekly sets under the floor (`floor - sets`), so a lower count or a higher floor (a
+ *   band level that rises, as at `RETURN_TO_LEVEL`) asks again; `VOLUME_ABOVE_CEILING`: the weekly sets over the
+ *   ceiling (`sets - ceiling`), so a higher count or a lower ceiling (a conservative or medical band) asks again. A
+ *   decision recorded without a `value` (as before amounts were recorded) still relaxes the finding by code and scope.
+ * - C5 `CAP_TOO_SHORT`: the session's estimate (`estimatedSec`), relaxed only while it stays within the cap itself
+ *   (`capMin` minutes: `sessionCapMin`, or the accepted `CAP_OVERRIDE`'s value). The margin `budgetSec` keeps below
+ *   the cap is the planner's allowance for error in its own estimate (BRIEF §6), which the user may give up for an
+ *   edit of their own (§9: deliberate edits are the user's intent); the cap is the user's hard constraint (§1), which
+ *   only a longer accepted cap moves. Without a `value` an accepted `CAP_TOO_SHORT` relaxes nothing.
+ * Every other code relaxes its finding by code and scope alone. A `block`, `tradeoff` or `info` finding is never
+ * relaxed. The generator's findings carry the same codes, scopes and params: it must read its acceptances through this
+ * function too, or a plan it calls ok fails here (`assembleDraft`'s GENERATOR_SELF_CHECK) once a decision records an
+ * amount.
+ * @param {{code: string, scope?: object, value?: number}} decision an item of `profile.acceptedDecisions`
+ * @param {{code: string, severity: string, scope: object, params?: object}} finding
+ * @returns {boolean}
+ */
+export function decisionCovers(decision, finding) {
+  if (!isObject(decision) || !isObject(finding) || finding.severity !== 'decision') return false;
+  if (decision.code !== finding.code || canonicalJson(decision.scope ?? {}) !== canonicalJson(finding.scope ?? {})) return false;
+  const spec = AMOUNTS[finding.code];
+  if (spec === undefined) return true;
+  const amount = amountOf(finding);
+  if (amount === null) return false;
+  if (!isFiniteNumber(decision.value)) return spec.withoutValue;
+  return amount <= decision.value + TOLERANCE;
+}
+
+/**
+ * The accepted decision to record when the user takes a `decision` finding as it is (DESIGN.md section 9; "Accept
+ * this" at build, "Keep my change" at recalculation, `KEEP_AS_IS`, an option that relies on it): `{code, scope,
+ * choice, value?, at}` with the finding's code and whole scope and, for a finding that measures an amount (see
+ * `decisionCovers`), that amount as `value`, so the record relaxes exactly this finding and nothing deeper. Null when no
+ * accepted decision can relax the finding: a block, trade-off or info finding, or `CAP_TOO_SHORT` past the cap itself,
+ * which only a longer accepted cap (`CAP_OVERRIDE`) or a shorter session resolves.
+ * @param {{code: string, severity: string, scope: object, params?: object}} finding a validator finding (the
+ *   generator's has the same shape)
+ * @param {{choice: string, at: string}} x the choice recorded (`accept`, `keep`) and the day it was taken (YYYY-MM-DD)
+ * @returns {{code: string, scope: object, choice: string, value?: number, at: string} | null}
+ * @throws {EngineError} INPUT_INVALID for a finding without a code or scope, an empty choice or a day not in
+ *   YYYY-MM-DD form
+ */
+export function decisionFor(finding, x) {
+  if (!isObject(finding) || typeof finding.code !== 'string' || !isObject(finding.scope)) invalid('decisionFor needs a finding with its code and scope.');
+  if (typeof x?.choice !== 'string' || x.choice === '') invalid(`An accepted decision records the option chosen, not ${describe(x?.choice)}.`);
+  if (typeof x.at !== 'string' || !DATE.test(x.at)) invalid(`An accepted decision records the day it was taken (YYYY-MM-DD), not ${describe(x.at)}.`);
+  if (finding.severity !== 'decision') return null;
+  const amount = AMOUNTS[finding.code] === undefined ? undefined : amountOf(finding);
+  if (amount === null) return null;
+  return { code: finding.code, scope: structuredClone(finding.scope), choice: x.choice, ...(amount === undefined ? {} : { value: amount }), at: x.at };
+}
+
+// The amount of a finding with one (AMOUNTS): a finite number, or null when no decision relaxes it, also when its
+// params cannot give the amount (failing closed).
+function amountOf(finding) {
+  const spec = AMOUNTS[finding.code];
+  const params = isObject(finding.params) ? finding.params : {};
+  if (!spec.params.every((k) => isFiniteNumber(params[k]))) return null;
+  const amount = spec.amount(params);
+  return isFiniteNumber(amount) ? amount : null;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Context
 
@@ -293,7 +382,7 @@ function contextOf(plan, ctx) {
   const band = bandOf(profile, R, reasons);
 
   const decisions = listOf(profile.acceptedDecisions).filter(isObject);
-  const isAccepted = (code, scope) => decisions.some((d) => d.code === code && canonicalJson(d.scope ?? {}) === canonicalJson(scope));
+  const accepts = (finding) => decisions.some((d) => decisionCovers(d, finding));
   const override = decisions.find((d) => d.code === 'CAP_OVERRIDE' && canonicalJson(d.scope ?? {}) === '{}' && isFiniteNumber(d.value) && d.value > 0);
   const capMin = override ? override.value : profile.sessionCapMin;
 
@@ -321,7 +410,7 @@ function contextOf(plan, ctx) {
     healthLimited: flags.health.flag === true || reasons.includes('minor'),
     band,
     bandLevel: band.level,
-    isAccepted,
+    accepts,
     capMin,
     sessions,
     active,
@@ -542,27 +631,21 @@ function markersOf(V) {
 function findingSink() {
   const list = [];
   const messages = new Map();
-  const fixed = new Set();
   return {
     list,
     messages,
-    fixed,
-    add(code, severity, scope, params, message, opts = {}) {
+    add(code, severity, scope, params, message) {
       const id = `${code}|${canonicalJson(scope)}`;
       if (messages.has(id)) return;
       list.push({ code, severity, scope, params: jsonSafe(params), accepted: false });
       messages.set(id, message);
-      if (opts.relaxable === false) fixed.add(id);
     },
   };
 }
 
 function resultOf(V, ctx, sink) {
   const findings = sink.list.sort(compareFindings);
-  for (const f of findings) {
-    const id = `${f.code}|${canonicalJson(f.scope)}`;
-    f.accepted = f.severity === 'decision' && !sink.fixed.has(id) && V.isAccepted(f.code, f.scope);
-  }
+  for (const f of findings) f.accepted = f.severity === 'decision' && V.accepts(f);
   const blocking = findings
     .filter((f) => (f.severity === 'block' && !ROUTINE_WRITE_ONLY.has(f.code)) || (f.severity === 'decision' && !f.accepted))
     .map((f) => `${blockingKey(f)}: ${sink.messages.get(`${f.code}|${canonicalJson(f.scope)}`)}`);
@@ -1169,7 +1252,11 @@ function checkSessionTime(V, s, sink) {
   }
   const budget = budgetSec(V.capMin, V.R);
   if (sec > budget) {
-    sink.add('CAP_TOO_SHORT', 'decision', { session: s.key }, { estimatedSec: sec, budgetSec: budget, capMin: V.capMin }, `routine ${s.key} is estimated at ${minutesText(sec)}, over the ${minutesText(budget)} that a ${V.capMin}-minute cap leaves after its margin; only a longer accepted cap (CAP_OVERRIDE) or a shorter session resolves it.`, { relaxable: false });
+    const params = { estimatedSec: sec, budgetSec: budget, capMin: V.capMin };
+    const resolves = amountOf({ code: 'CAP_TOO_SHORT', params }) === null
+      ? 'and past the cap itself; only a longer accepted cap (CAP_OVERRIDE) or a shorter session resolves it.'
+      : 'though within the cap itself; a shorter session, a longer accepted cap (CAP_OVERRIDE) or your choice to keep this session as it is (an accepted CAP_TOO_SHORT recording its estimate) resolves it.';
+    sink.add('CAP_TOO_SHORT', 'decision', { session: s.key }, params, `routine ${s.key} is estimated at ${minutesText(sec)}, over the ${minutesText(budget)} that a ${V.capMin}-minute cap leaves after its margin, ${resolves}`);
   }
 }
 
@@ -1763,8 +1850,8 @@ function stopLineMissing(V, s, written, sink) {
 
 // C14, 10.2: a note whose refresh the hard cap skips is sent as Hevy holds it, so none of its lines is checked against
 // a fresh render or the budget; NOTE_AT_CAP holds back its routine when the skipped refresh would hide a safety change:
-// the stored DO line, the only carrier of the effort target, is missing or differs from this run's DO line, or a
-// stored HOW or SWAP line's recorded inputs are no longer safe (10.6).
+// the stored DO line, the only carrier of the effort target, is missing or differs from this run's DO line other than
+// in its rep target (`doLinesOf`), or a stored HOW or SWAP line's recorded inputs are no longer safe (10.6).
 function checkCappedNote(V, s, x, note, nctx, sink) {
   const pushed = V.pushed[s.key];
   const stored = isObject(pushed?.generatedLines?.[x.key]) ? pushed.generatedLines[x.key] : {};
@@ -1779,18 +1866,52 @@ function checkCappedNote(V, s, x, note, nctx, sink) {
 
 // This run's DO line in both of its compaction forms (10.2: levels 0 and 1 keep the long effort and find-weight
 // phrases, levels 2 and 3 the short ones), so a change of level alone, from a longer PROGRESS line or a STOP line that
-// moved, is no change of what DO prescribes; the forms come from renders that only the budget separates.
+// moved, is no change of what DO prescribes; the forms come from renders that only the budget separates. Each form is
+// also rendered at every rep target its range allows (`repTargets`), so a stored DO that differs from this run's only
+// in its aim ("8-12 (aim for 10)", 10.1), written before the target moved or before DO stated one, matches: the target
+// is the progression's next rep goal inside the range that the set rows already hold, never an effort, a reserve, a
+// set count, a range or a rest, so a skipped refresh that leaves it stale hides no safety change (C14, 10.2) and is
+// the preview's NOTE_REFRESH_SKIPPED, not NOTE_AT_CAP, which would otherwise hold back the routine at every run that
+// raises the target (Stage 6 finding N4).
 function doLinesOf(V, x, note, nctx) {
   const lines = new Set([lineText(note.lines.DO)]);
+  const rxs = repTargets(nctx.rx, Math.max(V.R.get('loadReps.maxReps'), V.R.get('loadReps.smallIsolationMaxReps')));
   for (const budget of [Number.MAX_SAFE_INTEGER, 1]) {
     const R = Object.freeze({ ...V.R, get: (key) => (key === 'notes.exerciseBudgetChars' ? budget : V.R.get(key)) });
-    try {
-      lines.add(lineText(renderExerciseNote(x.slot, { ...nctx, R }).lines.DO));
-    } catch (error) {
-      if (!(error instanceof EngineError || error instanceof TypeError || error instanceof RangeError)) throw error;
+    for (const rx of rxs) {
+      try {
+        lines.add(lineText(renderExerciseNote(x.slot, { ...nctx, rx, R }).lines.DO));
+      } catch (error) {
+        if (!(error instanceof EngineError || error instanceof TypeError || error instanceof RangeError)) throw error;
+      }
     }
   }
   return lines;
+}
+
+// The rendered prescription at each rep target of its ranges: the straight sets' `target` across `repRange`, the top
+// set's across its own range (`topSet.repRange`, else `repRange`), each only where that range is a real range that
+// ends within C18's highest limit (`maxReps`): a target that is the prescribed reps itself (no range) is never varied,
+// and a range past the limit, which C18 blocks, is compared as given. The prescription as given comes first.
+function repTargets(rx, maxReps) {
+  if (!isObject(rx)) return [rx];
+  const top = isObject(rx.topSet) ? rx.topSet : null;
+  const straight = wholeRange(rx.repRange, maxReps);
+  const topRange = top === null ? null : wholeRange(top.repRange ?? rx.repRange, maxReps);
+  const targets = new Set();
+  for (const range of [straight, topRange]) {
+    if (range !== null) for (let t = range[0]; t <= range[1]; t += 1) targets.add(t);
+  }
+  const out = [rx];
+  for (const t of targets) {
+    out.push({ ...rx, target: straight === null ? rx.target : t, topSet: topRange === null ? rx.topSet : { ...top, target: t } });
+  }
+  return out;
+}
+
+function wholeRange(range, maxReps) {
+  const whole = Array.isArray(range) && range.length === 2 && Number.isInteger(range[0]) && Number.isInteger(range[1]);
+  return whole && range[0] >= 1 && range[0] <= range[1] && Number.isFinite(maxReps) && range[1] <= maxReps ? range : null;
 }
 
 // A stored HOW is unsafe when its recorded caution set differs from the slot's, its inputs were not recorded, or it
@@ -1971,7 +2092,7 @@ function checkNote(V, s, x, note, nctx, carriesStop, sink) {
     sink.add('NOTE_MARKUP', 'block', scope, { entryId: x.slot.entryId ?? null, found: [...found].sort(byCodeUnits) }, `the note of ${name} in routine ${s.key} would contain ${[...found].map((c) => JSON.stringify(c)).join(', ')}, which notes never contain.`);
   }
   if (nctx.carried.SWAP === undefined && nctx.swaps.length === 0) {
-    sink.add('SWAP_NONE', 'info', scope, { entryId: x.slot.entryId ?? null }, `no swap for ${name} fits your setup.`);
+    sink.add('SWAP_NONE', 'info', scope, { entryId: x.slot.entryId ?? null }, `the note of ${name} names no swap: none that is available and no harsher on any joint (DESIGN.md 10.1).`);
   }
 }
 

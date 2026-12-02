@@ -41,7 +41,8 @@ answer, make the judgement calls it leaves to you, and explain the result in pla
    name ("Full Body 3x") and say that it becomes the folder title and the first line of every routine note, and that
    shared routines, shared folders and public profiles show titles and notes to other people. Translated phrases
    stay general ("joint-friendly option", never the user's condition).
-5. **Safety.** Say once, briefly, that this is general fitness guidance, not medical advice. Read
+5. **Safety.** Say once, in the opener of your first message on every path (Flow), that this is general fitness
+   guidance, not medical advice. Read
    `${CLAUDE_PROJECT_DIR}/docs/skills/safety.md` before the health and injury questions and follow it for the health
    screen, clearance advice, the pain rule, red flags and special populations. Work around injuries, never through
    them; never diagnose or prescribe rehab. Health and injury questions are never answered for the user: a timed-out
@@ -100,8 +101,12 @@ answer, make the judgement calls it leaves to you, and explain the result in pla
 ## Flow
 
 Connect, read the profile and history, interview, build, validate, preview, confirm, save to Hevy and locally, hand
-over: always in this order. Each command prints one JSON document (`ok`, `data`, `warnings`, or `error` with `code`,
-`message`, `details`); exit codes are in `docs/skills/engine.md` section 2.
+over: always in this order. **The opener:** your first message, on every path (the key conversation, local-only mode
+and a problem at step 1 or 2 included), starts with these lines before anything else, in the user's language: "Here
+is how this works: I ask you some questions, build your plan and explain it, then show you a preview of what will be
+saved. Nothing reaches Hevy until you say so. This is general fitness guidance, not medical advice." Each command
+prints one JSON document (`ok`, `data`, `warnings`, or `error` with `code`, `message`, `details`); exit codes are in
+`docs/skills/engine.md` section 2.
 
 1. **Check.** Run `node engine/cli.mjs doctor`. "command not found", "The term 'node' is not recognized" or exit 127:
    Node.js is missing; give the README's setup steps (Node.js 22 or newer from https://nodejs.org, then reopen the
@@ -113,8 +118,9 @@ over: always in this order. Each command prints one JSON document (`ok`, `data`,
    plan from new workouts, that is `recalculate-plan`; when they want an existing local-only plan created in Hevy,
    follow `saving.md`, "A local-only plan, later in Hevy".
 2. **Connect.** Run `node engine/cli.mjs connect`. On success note `account.weightUnit` and `account.isPro`.
-   `HEVY_NO_KEY` or `HEVY_KEY_INVALID`: the key conversation of `docs/skills/api-key.md` (explain once what the key
-   does, link https://developers.hevy.com/api-key, Pro needed, the three ways to provide it), or local-only mode.
+   `HEVY_NO_KEY` or `HEVY_KEY_INVALID`: after the opener, the key conversation of `docs/skills/api-key.md` (in the same
+   message, before the options: what the key does, link https://developers.hevy.com/api-key, Pro needed; then the
+   three ways to provide it), or local-only mode.
    Other `HEVY_*` errors: explain in plain words, offer to try again later, and offer local-only mode when
    `details.localOnlyAvailable` is true. Warning `HEVY_NOT_PRO`: explain Hevy's free-account caps (4 routines,
    counting existing ones, and 7 custom exercises), offer a plan of at most 4 sessions or local-only mode, and never
@@ -132,15 +138,16 @@ over: always in this order. Each command prints one JSON document (`ok`, `data`,
    length, exercise count, plan type, focus; (c) pain, the health screen and age, with the follow-ups in plain chat;
    (d) location, equipment and load steps; (e) exercises loved, disliked, must include, must exclude; (f) the
    optional questions, only where the answer can change this user's plan (sex is never asked: no rule uses it); (g)
-   one open question, "anything else?". Map the user's words through the engine, never by guesswork: movement tags
-   for an injury with `node engine/cli.mjs taxonomy-terms --kind tags`, equipment with `--kind items`, a muscle focus
-   with `--kind focus` (a custom layout's muscles with `--kind muscles`), and every exercise name (a lift focus,
-   favourites, loves, dislikes, musts, known lifts) with `node engine/cli.mjs exercise-search --q <slug>`, the slug
-   being its English name in lowercase with hyphens (`interview.md` section 1, "Exercise names"). When the stated
-   experience differs from the history's apparent level, plan with the level the user confirms and say that
-   starting weights follow the more conservative of the two, and why.
-5. **Confirm the profile.** Summarise it back, with every "not sure" answer's default and the proposed plan name
-   (neutral; visible when shared). On "Looks right", write `plans/_inbox/profile.json` and run
+   always, last and never merged away, one open question, "anything else?". Map the user's words through the engine,
+   never by guesswork: movement tags for an injury with `node engine/cli.mjs taxonomy-terms --kind tags`, equipment
+   with `--kind items`, a muscle focus with `--kind focus` (a custom layout's muscles with `--kind muscles`), and every
+   exercise name (a lift focus, favourites, loves, dislikes, musts, known lifts) with
+   `node engine/cli.mjs exercise-search --q <slug>`, the slug being its English name in lowercase with hyphens
+   (`interview.md` section 1, "Exercise names"). When the stated experience differs from the history's apparent
+   level, plan with the level the user confirms and say that starting weights follow the more conservative of the
+   two, and why.
+5. **Confirm the profile.** Once (g) is answered, summarise it back, with every "not sure" answer's default and the
+   proposed plan name (neutral; visible when shared). On "Looks right", write `plans/_inbox/profile.json` and run
    `node engine/cli.mjs plan-new --profile plans/_inbox/profile.json`. A name clash with a local plan: ask as
    `saving.md` section 2 says. When `plan-new` returns a `name` other than the profile's `planName` (a new version),
    write that name into `planName` before the next command. `CONSERVATIVE_MISMATCH`: copy the engine's derived values
@@ -156,16 +163,19 @@ over: always in this order. Each command prints one JSON document (`ok`, `data`,
    `node engine/cli.mjs plan-evaluate --plan <id> --edits plans/_inbox/edits.json` (route 2); find swap candidates
    with `node engine/cli.mjs shortlist --plan <id> --slot <key>`. Run it again until `status` is `ok` and
    `validation.passed` is true (`building.md`).
-7. **Explain** in plain language (`building.md`, "Explaining the plan"): the weekly structure, why these exercises,
-   weekly sets per muscle against the target band, estimated minutes per session against the cap, what was traded
-   off or accepted, and every starting weight with its basis and confidence. For a lean goal, say plainly that fat
-   loss is driven by nutrition, which this planner does not plan. Offer changes; a change goes back to step 6.
-8. **Preview.** Run `node engine/cli.mjs plan-preview --plan <id>` (`--local-only` in local-only mode). Show exactly
-   what will be created, updated in place or renamed as retired (folder, routines, exercises, sets, loads, rest,
+7. **Explain** in plain language (`building.md`, "Explaining the plan"): first what each option the user chose
+   changed (`building.md` section 4, "After the re-run"), then the weekly structure, why these exercises, weekly
+   sets per muscle against the target band, estimated minutes per session against the cap, what was traded off or
+   accepted, and every starting weight with its basis and confidence. For a lean goal, say plainly that fat loss is
+   driven by nutrition, which this planner does not plan. `alternatives` are never the notes' swaps or a swap for
+   pain. Offer changes; a change goes back to step 6.
+8. **Preview.** Run `node engine/cli.mjs plan-preview --plan <id>` (`--local-only` in local-only mode). Show what
+   will be created, updated in place or renamed as retired (folder, routines, exercises, sets, loads, rest,
    supersets, notes), that Hevy objects cannot be deleted through the API (only in the app), and the free-account
    check. Answer a `name-clash` question before anything else (`saving.md`). A failed validation is explained from
    its findings and fixed at step 6, except a `--local-only` preview that fails although the build passed: follow
-   `saving.md` section 9, never step 6 unchanged.
+   `saving.md` section 9, never step 6 unchanged. Then offer the notes check, and run `apply` without `--confirm`
+   only after the user's "Show me" (`saving.md` section 3).
 9. **Confirm** with AskUserQuestion (header `Save`), no option marked recommended: "Change something" first, then
    "Save to Hevy", and "Save locally only" only while no part of the plan is in Hevy (`saving.md` section 7: never
    for a `replace` of a plan in Hevy, which the engine refuses); in local-only mode "Change something" and

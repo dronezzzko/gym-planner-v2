@@ -6,10 +6,10 @@ import { compareKeys, creditedPrimaries, creditedSecondaries, hardSetsOf, listOf
  * Exercise count G4 and allocation G6 of the plan generator (docs/design/generator.md 2.6, 2.9): the agreed or
  * engine-chosen count per session, then for each time mode (straight sets; supersets; supersets and the low end of
  * every rest range) on a fresh copy of the structure: focus room, the fit-the-minimum ladder (fewer main sets, fewer
- * exercises, never a zeroed major muscle), water-filling L0 (floors), LB (balance repair), L1 (focus targets) and L2
- * (every target) with the sets, ceiling, per-session, time and balance guards and the admission test for every
- * exercise added after the structure, the agreed-count top-up, the score, and the relax pass on the chosen plan.
- * Pure.
+ * exercises, never a zeroed major muscle), water-filling L0 (floors), LB (balance repair), L1 (the targets of the focus
+ * muscles and of a performance focus's assistance muscles) and L2 (every target) with the sets, ceiling, per-session,
+ * time and balance guards and the admission test for every exercise added after the structure, the agreed-count
+ * top-up, the score, and the relax pass on the chosen plan. Pure.
  */
 
 const DROPPABLE = new Set(['rotation', 'focus', 'volume', 'count']);
@@ -217,7 +217,7 @@ function steerable(G, side) {
   return side !== null && !G.restrictedSides.has(side) && !G.emptySides.has(side);
 }
 
-function balanceWorse(G, st, entry) {
+function balanceWorse(G, st, entry, added = 1) {
   const side = hardSetsOf(entry) ? G.ix.patterns.get(entry.movementPattern)?.side : null;
   if (!SIDES.includes(side)) return false;
   const s = sides(G, st);
@@ -228,13 +228,24 @@ function balanceWorse(G, st, entry) {
     const other = side === a ? b : a;
     if (!steerable(G, other)) continue;
     const ratio = side === a ? ratios[aOverB] : ratios[bOverA];
-    if (excess(s[side] + 1, s[other], ratio, slack) > 0) return true;
+    if (excess(s[side] + added, s[other], ratio, slack) > 0) return true;
   }
   return false;
 }
 
-function refusal(G, st, slot, balanceGuard) {
-  if (slot.fixed || slot.sets >= G.setsMax) return 'sets';
+// generator.md 2.9 Grow, guard `sets`: an exercise is at its maximum at `sets.max`; an entry of high systemic fatigue
+// (database `fatigue` high: the barbell back, front and box squats, the conventional, sumo and trap-bar deadlifts, the
+// walking lunge, the sled push) already at the plan's main-lift set count (`sets.main`, less the conservative delta;
+// G.setsMain) is held there (`fatigueHeld`), so an unlocked heavy lift gets no more working sets than the same lift
+// gets as a strength main lift while the fill can take the muscle's volume from lower-fatigue exercises or a new one
+// (BRIEF §5 systemic fatigue cost, §6 "volume only where it pays"; Stage 6 P3-10: a deadlift grown to 5 sets during a
+// cut). Only to reach a floor, when nothing else can, does it grow past (`act`'s last resort).
+function fatigueHeld(G, slot) {
+  return slot.entry.fatigue === 'high' && slot.sets >= G.setsMain && slot.sets < G.setsMax;
+}
+
+function refusal(G, st, slot, balanceGuard, holdFatigue = true) {
+  if (slot.fixed || slot.sets >= G.setsMax || (holdFatigue && fatigueHeld(G, slot))) return 'sets';
   const entry = slot.entry;
   for (const m of bandedOf(G, entry)) if (weeklyHalf(st, m) + weightOf(entry, m) > G.bands.get(m).ceiling) return 'ceiling';
   const session = st.sessions[slot.session];
@@ -247,11 +258,18 @@ function refusal(G, st, slot, balanceGuard) {
   return null;
 }
 
-function admission(G, st, session, entry, kind) {
+// The admission test of generator.md 2.9 step 3 for an exercise added after the structure (focus room, Open, top-up):
+// every banded muscle it trains stays within its ceiling, none of its primary muscles passes `sessionDirectCap` in the
+// session, the session still fits and, in L1 and L2 (`balanceGuard`), it does not make a steerable T9 check fail by
+// more, as the Grow guard of those levels refuses a set. Open needs no other gate: the test reads every muscle and
+// side the new exercise touches, so a refusal that came from another muscle of a candidate (a row refused because upper
+// back is at its ceiling, when biceps need sets) never keeps a direct exercise for the muscle out (Stage 6 P7-05).
+function admission(G, st, session, entry, kind, balanceGuard = false) {
   const slot = makeSlot(G, session, entry, prescribeSlot(G, entry, { lock: null }), { type: kind, reason: kind, muscle: null, anchor: null, pinned: false, lock: null }, [], 'only', st.uid.uid);
   const n = slot.sets;
   for (const m of bandedOf(G, entry)) if (weeklyHalf(st, m) + n * weightOf(entry, m) > G.bands.get(m).ceiling) return 'ceiling';
   for (const p of creditedPrimaries(entry)) if (directSets(session, p) + n > G.sessionDirectCap) return 'session_cap';
+  if (balanceGuard && balanceWorse(G, st, entry, n)) return 'balance';
   slot.rest = st.lowRest ? slot.rx.restLow : slot.rx.restDefault;
   session.slots.push(slot);
   assignWarmups(G, session);
@@ -261,12 +279,12 @@ function admission(G, st, session, entry, kind) {
   return t > G.budgetSec ? 'time' : null;
 }
 
-function addAdmitted(G, st, session, m, kind, reasons) {
+function addAdmitted(G, st, session, m, kind, reasons, balanceGuard = false) {
   let tried = false;
   const choice = chooseMuscle(G, G.pool, session, m, st.usage, (entry) => {
     if (tried) return false;
     tried = true;
-    const r = admission(G, st, session, entry, kind);
+    const r = admission(G, st, session, entry, kind, balanceGuard);
     if (r !== null) reasons?.add(r);
     return r === null;
   });
@@ -353,28 +371,39 @@ function fitMinimum(G, st) {
   return ok;
 }
 
+// Water-filling (generator.md 2.9 step 3). L0 first brings the focus muscles and a performance focus's assistance
+// muscles to their floors, then every muscle to its floor: when the cap cannot hold every floor, the shortfall falls
+// on muscles outside the user's focus, never on the focus lift's helpers (§6 Focus: "targeted assistance"; Stage 6
+// P2-02). It is floors only, so a focus still never takes another muscle's floor time for its own target (§6
+// Balance): L1 grows focus and assistance targets only after every floor.
 function fill(G, st, open) {
+  const focused = G.fillOrder.filter((m) => G.focusMuscles.includes(m) || G.assistMuscles.includes(m));
+  if (focused.length > 0) water(G, st, 'L0', open, focused);
   water(G, st, 'L0', open);
   balanceRepair(G, st);
-  water(G, st, 'L1', open);
+  water(G, st, 'L1', open, focused);
   water(G, st, 'L2', open);
 }
 
-function water(G, st, level, open) {
-  const muscles = level === 'L1' ? G.fillOrder.filter((m) => G.focusMuscles.includes(m)) : G.fillOrder;
+function water(G, st, level, open, only = null) {
+  const muscles = only ?? G.fillOrder;
   const goalOf = (m) => (level === 'L0' ? G.bands.get(m).floor : G.bands.get(m).target);
   const guard = level !== 'L0';
   for (;;) {
     let progress = false;
     for (const m of muscles) {
       if (weeklyHalf(st, m) >= goalOf(m)) continue;
-      if (act(G, st, m, guard, open)) progress = true;
+      if (act(G, st, m, guard, open, level === 'L0')) progress = true;
     }
     if (!progress) break;
   }
 }
 
-function act(G, st, m, guard, open) {
+// One action of water-filling for muscle m (generator.md 2.9 step 3): Grow the best candidate that every guard admits,
+// else Open a new exercise for m in a session with a free slot, admitted by the admission test (which, in L1 and L2,
+// includes the balance guard), else, on the way to a floor (`floor`), grow a high-fatigue exercise held at the main-lift
+// set count (`fatigueHeld`) in candidate order, else record the muscle's cause.
+function act(G, st, m, guard, open, floor = false) {
   const candidates = [];
   for (const s of st.sessions) {
     const half = sessionHalf(s, m);
@@ -395,15 +424,23 @@ function act(G, st, m, guard, open) {
     }
     reasons.add(r);
   }
-  if (open && !reasons.has('ceiling') && !reasons.has('balance')) {
+  if (open) {
     const order = st.sessions
       .filter((s) => hasFreeSlot(st, s) && muscleCandidates(G, G.pool, s, m).length > 0)
       .sort((a, b) => sessionHalf(a, m) - sessionHalf(b, m) || a.slots.length - b.slots.length || a.index - b.index);
     for (const session of order) {
-      if (addAdmitted(G, st, session, m, 'volume', reasons)) {
+      if (addAdmitted(G, st, session, m, 'volume', reasons, guard)) {
         st.causes.delete(m);
         return true;
       }
+    }
+  }
+  if (floor) {
+    for (const { x } of candidates) {
+      if (!fatigueHeld(G, x) || refusal(G, st, x, guard, false) !== null) continue;
+      x.sets += 1;
+      st.causes.delete(m);
+      return true;
     }
   }
   if (capHeld(G, st, m)) reasons.add('session_cap');

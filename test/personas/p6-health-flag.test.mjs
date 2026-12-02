@@ -1,6 +1,7 @@
 // Persona P6 (DESIGN.md 13.3): a flagged health screen. Build and two weekly runs: clearance recommended in the
 // plan's profile, no high-skill or high-fatigue lifts, at least 2 reps in reserve everywhere, no failure targets or
-// sets, the beginner band with floors x 0.75 and one main set fewer (8.12, 11.7, C3, C19, C27).
+// sets, the beginner band with floors x 0.75 and one main set fewer, and moderate straight sets only: no top set and
+// no range starting below the beginner compound row (8.12 medicalPrescription, Stage 6 P6-01; 11.7, C3, C19, C27).
 
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
@@ -14,6 +15,7 @@ const script = loadScript('p6-health-flag');
 function healthProblems(label, plan, bodies) {
   const { entries, value } = designData();
   const minRir = value('effort.healthMinRir');
+  const floor = value('rx.doubleCompound').beginner[0];
   const problems = [];
   for (const body of bodies) {
     for (const exercise of body.routine.exercises) {
@@ -28,6 +30,12 @@ function healthProblems(label, plan, bodies) {
       if (entry.skill === 'high' || entry.fatigue === 'high') problems.push(`${label}: ${entry.id} is high skill or high fatigue`);
       const efforts = [track.rx.effort, track.rx.backoff?.effort].filter(Boolean);
       if (efforts.some((e) => e.rirMin < minRir)) problems.push(`${label}: ${entry.id} RIR ${JSON.stringify(efforts)} below ${minRir}`);
+      if (track.method === 'top_backoff') problems.push(`${label}: ${entry.id} has a top set with a medical reason (8.12)`);
+      const cap = Math.min(entry.repsCap ?? Infinity, value('loadReps.maxReps'));
+      const lowest = track.method === 'linear' ? Math.min(floor, cap) : Math.min(floor, cap - 1);
+      for (const range of [track.base?.repRange, track.rx.repRange].filter(Array.isArray)) {
+        if (range[0] < lowest) problems.push(`${label}: ${entry.id} range ${range.join('-')} starts below ${lowest} with a medical reason (8.12)`);
+      }
     }
   }
   return problems;

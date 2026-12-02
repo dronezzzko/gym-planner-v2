@@ -22,8 +22,10 @@ const ID_DIGITS = 4;
  * The rendered prescription of a track: its `rx` with every covering overlay applied [PRO 2.14] (sets =
  * `max(1, ceil(sets × setsBp / 10000))`; load = `scale(L, loadBp, easier)` when a pain reduction covers the track,
  * else `scale(L, loadBp, nearest)`; effort `[min(cap, rirMin + rirAdd), min(cap, rirMax + rirAdd)]` with the cap
- * `effort.rirCap` at both ends; target `lo`; on a top-set track `sets` counts the top set and its back-off sets, as
- * `rx.sets` does, so the rendered back-off sets are the rendered sets less the top set (none when one set is left) and
+ * `effort.rirCap` at both ends, where a pain reduction's `rirAdd` counts less the reserve the track owes it
+ * (`owedReserve`: a re-fit's injury reserve whose load cut the reduction stands in for), so the same complaint does not
+ * add its reserve twice (Stage 6 finding P3-06); target `lo`; on a top-set track `sets` counts the top set and its
+ * back-off sets, as `rx.sets` does, so the rendered back-off sets are the rendered sets less the top set (none when one set is left) and
  * their load follows the rendered top set by the e1RM relation [PRO 2.9]; exercises, rep range, duration, distance
  * and frequency unchanged), plus what the notes read
  * (DESIGN.md 4.18 RenderedRx): `next` [PRO 4.8] from the base, `grid`, `base` for a carry (with `ctx.entry`), and
@@ -49,7 +51,7 @@ export function renderTrack(track, overlays, R, ctx = {}) {
     backoff: rx.backoff ? { ...rx.backoff, repRange: [...rx.backoff.repRange] } : null,
     durationSec: Number.isInteger(rx.durationSec) ? rx.durationSec : null,
     distanceM: Number.isInteger(rx.distanceM) ? rx.distanceM : null,
-    next: nextStep(track, R, { bodyweightC: options.bodyweightC ?? null }),
+    next: nextStep(track, R, { bodyweightC: options.bodyweightC ?? null, entry: options.entry ?? null }),
     grid: track.grid ? structuredClone(track.grid) : null,
     lighter: false,
     overlays: [],
@@ -59,7 +61,8 @@ export function renderTrack(track, overlays, R, ctx = {}) {
   if (list.length === 0) return out;
   const setsBp = Math.min(...list.map((o) => o.effects.setsBp));
   const loadBp = Math.min(...list.map((o) => o.effects.loadBp));
-  const rirAdd = Math.max(...list.map((o) => o.effects.rirAdd));
+  const owed = owedReserve(track);
+  const rirAdd = Math.max(...list.map((o) => (o.kind === 'PAIN_REDUCTION' ? Math.max(0, o.effects.rirAdd - owed) : o.effects.rirAdd)));
   const pain = list.some((o) => o.kind === 'PAIN_REDUCTION');
   const cap = R.get('effort.rirCap');
   out.sets = scaledSets(rx.sets, setsBp);
@@ -77,6 +80,23 @@ export function renderTrack(track, overlays, R, ctx = {}) {
   out.lighter = true;
   out.overlays = list.map((o, i) => o.id ?? `#${i}`).sort();
   return out;
+}
+
+/** The `counters.loadDowns` mark of a reserve whose load cut a pain reduction stands in for (Stage 6 finding P3-06). */
+export const RESERVE_OWED_MARK = 'RESERVE_OWED';
+
+/**
+ * The reps in reserve a track's base carries for a re-fit whose load cut is owed to a covering pain reduction (its
+ * RESERVE_OWED mark, which `recalculate` sets while the reduction renders the track at or below that cut and spends
+ * when the reduction ends): the base's effort already holds that reserve and the reduction's lower load stands in for
+ * its cut, so the reduction's own added reserve counts only above it. 0 without a mark.
+ * @param {object} track
+ * @returns {number}
+ */
+export function owedReserve(track) {
+  const marks = Array.isArray(track?.counters?.loadDowns) ? track.counters.loadDowns : [];
+  const mark = marks.find((e) => e?.kind === RESERVE_OWED_MARK);
+  return Number.isInteger(mark?.rir) && mark.rir > 0 ? mark.rir : 0;
 }
 
 /**

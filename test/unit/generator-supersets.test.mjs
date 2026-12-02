@@ -34,15 +34,18 @@
 // | 14 | beginner | incline_db + leg_press | 15 | 930 / 870 | 750 (90) / 720 (60) | no: 930 |
 // | 15 | intermediate | curl_db + pushdown_rope | 15 | 810 / 750 | 720 (60) / 720 (60) | yes: 720, R 60 |
 // Inside a pair the member with fewer sets goes first; with equal sets the 2.10 order key decides: class (compound 3
-// before isolation 4), then demand 2 x fatigue + skill (higher first), then creation order (must-includes in id order).
+// before isolation 4), then fatigue (higher first), then lower-body work before the rest, then skill (higher first),
+// then creation order (must-includes in id order). Row 13's leg press (knee side) therefore leads the incline press.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
   FIXTURE_ENTRIES,
+  RULES,
   entryOf,
   findingsOf,
+  fn,
   generate,
   makeDb,
   rulesWith,
@@ -134,7 +137,7 @@ describe('generator.md 6.7: superset compatibility, row by row (test list item 9
   });
 
   test('incline_db + leg_press: an intermediate pairs them, 701 s at R 65 (low rests)', () => {
-    assertPaired(pairPlan('intermediate', ['incline_db', 'leg_press'], 15), ['incline_db', 'leg_press'], { sec: 701, roundRest: 65 }, 'row 13');
+    assertPaired(pairPlan('intermediate', ['incline_db', 'leg_press'], 15), ['leg_press', 'incline_db'], { sec: 701, roundRest: 65 }, 'row 13');
   });
 
   test('incline_db + leg_press: a beginner does not (two compounds that are not a push and a pull)', () => {
@@ -231,5 +234,63 @@ describe('superset rules read the rules file (test list item 45; DESIGN.md 6b su
       assert.deepEqual(barbellMains(generate(o).plan), [], JSON.stringify(o));
     }
     assert.ok(pairedWhenOpen > 0, 'the rule is what keeps them apart: without it the loved bench and overhead press are paired');
+  });
+});
+
+// Stage 6 P5-03, P5-04, P8-02 and P8-05: Hevy runs one rest timer per exercise (H-APP-8), so in a pair laid out with the
+// member with fewer sets first, the other member's sets beyond its partner's run on the round rest alone. An engine pair
+// therefore has equal working sets, or the member with fewer sets is also the one the order key ranks first and the
+// round rest covers the other member's own rest (`keepsRest`); a pair the user forces keeps its members as they are.
+// Time model of the rules fixture: work = 15 + 3 x mid(reps), a 6-10 compound 39 s, a 12-20 small isolation 63 s;
+// R = snap(max(60, rest(first) - (work(last) + 15), rest(last) - (work(first) + 15))).
+describe('keepsRest: an engine pair keeps every set\'s rest and the session\'s priority order (generator.md 2.9, 2.10)', () => {
+  const keepsRest = fn('keepsRest');
+  const P = fn('timeParams')(RULES);
+  const slot = (id, sets, rest, repRange) => ({ entry: { id, setup: 'low', unilateral: false }, rx: { repRange, backoff: null }, sets, rest, warmups: [] });
+  const press = (sets, rest = 120) => slot('press', sets, rest, [6, 10]);
+  const raise = (sets, rest = 60) => slot('raise', sets, rest, [12, 20]);
+
+  test('equal sets always keep it, whichever member ranks first', () => {
+    assert.equal(keepsRest([press(4), raise(4)], press(4), raise(4), P), true);
+    const [p, r] = [press(4), raise(4)];
+    assert.equal(keepsRest([r, p], p, r, P), true);
+  });
+
+  test('a 3-set compound leading a 5-set isolation keeps it: the raise\'s two extra sets rest the 60 s round rest, its own rest', () => {
+    // R = snap(max(60, 120 - (63 + 15), 60 - (39 + 15))) = 60 >= the raise's 60.
+    const [p, r] = [press(3), raise(5)];
+    assert.equal(keepsRest([p, r], p, r, P), true);
+    assert.equal(keepsRest([p, r], p, raise(5, 90), P), false, 'at its 90 s default rest the raise\'s extra sets would rest 60 s');
+  });
+
+  test('a 3-set isolation with a 5-set compound never does: the raise would lead the compound (P8-05), and the compound\'s two extra sets would rest 60 s, below its 120 s (P8-02)', () => {
+    const [p, r] = [press(5), raise(3)];
+    assert.equal(keepsRest([p, r], p, r, P), false, 'the member with fewer sets is not the one the order key ranks first');
+    assert.equal(keepsRest([r, p], p, r, P), false, 'ranked first, the raise still leaves the press\'s extra sets on R = 60 < 120');
+  });
+
+  test('two compounds of 3 and 5 sets at 150 s: R = snap(max(60, 150 - 54, 150 - 54)) = 95 < 150, so no pair', () => {
+    const [a, b] = [press(3, 150), press(5, 150)];
+    assert.equal(keepsRest([a, b], a, b, P), false);
+  });
+
+  test('read through generatePlan: a pair of unequal sets is laid out only with its shorter member first and the longer one\'s extra sets at no less than its own low rest', () => {
+    let unequal = 0;
+    for (const o of [
+      { level: 'intermediate', goals: ['mass'], days: 4, planType: 'upper_lower', cap: 50, supersets: 'preferred' },
+      { level: 'intermediate', goals: ['mass', 'strength'], days: 4, planType: 'balanced', cap: 60, supersets: 'preferred' },
+      { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 40 },
+    ]) {
+      for (const s of generate(o).plan.sessions) {
+        for (let i = 0; i + 1 < s.exercises.length; i += 1) {
+          const [a, b] = [s.exercises[i], s.exercises[i + 1]];
+          if (a.supersetGroup === null || a.supersetGroup !== b.supersetGroup || workingSetsOf(a) === workingSetsOf(b)) continue;
+          unequal += 1;
+          assert.ok(workingSetsOf(a) < workingSetsOf(b), `${JSON.stringify(o)} ${s.key}: fewer sets first`);
+          assert.ok(b.restSeconds >= b.restLow, `${JSON.stringify(o)} ${s.key}: ${b.entryId} rests ${b.restSeconds} s between its extra sets`);
+        }
+      }
+    }
+    assert.ok(unequal > 0, 'the profiles lay out pairs of unequal sets (a leg curl leading a calf raise, for example)');
   });
 });

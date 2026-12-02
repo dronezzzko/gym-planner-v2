@@ -186,6 +186,49 @@ describe('matching by exercise wherever it was performed (2.3.3 step 4, FIT_ORDE
     assert.deepEqual(sortedSlots(match(benchOnly('w-114', [[70, 8], [70, 8], [70, 8]]), p)), ['A0']);
   });
 
+  // Stage 6 finding P9-01: a free workout done as session C (its routine deleted in the app) credited C's exercises to
+  // A's tracks, since equal fits fell back to session order.
+  /** Fixture F with C0's range made A0's (6-10), so a Bench set fits both slots alike. */
+  const sameBenchRange = () => fixtureF((spec) => { spec.sessions[2].slots[0].range = [6, 10]; });
+  const freeWorkout = (id, exercises, routineId = null) => workout({ id, routineId, start: '2026-11-27T18:00:00+00:00', created: '2026-11-27T19:00:00.000Z', exercises });
+  const sessionC = (benchSets) => [wx(T.BENCH, benchSets), wx(T.LAT_PULLDOWN, [[60, 11], [60, 10], [60, 10]]), wx(T.PULL_UP_ASSISTED, [[20, 8], [20, 8], [20, 7]])];
+
+  test('a free workout done as session C (Bench, Lat Pulldown, Pull Up Assisted): Bench fits A0 and C0 alike, and goes to C0, since C plans all three of its templates and A one', () => {
+    const result = match(freeWorkout('w-130', sessionC([[70, 8], [70, 8], [70, 8]])), sameBenchRange());
+    assert.deepEqual(sortedSlots(result), ['C0', 'C1', 'C2']);
+    assert.equal(result.session, null);
+    for (const exposure of result.exposures) assert.equal(exposure.matchedBy, 'exercise');
+  });
+
+  test('the same workout from a routine outside the plan also goes to C0', () => {
+    assert.deepEqual(sortedSlots(match(freeWorkout('w-131', sessionC([[70, 8], [70, 8], [70, 8]]), 'someone-elses-routine'), sameBenchRange())), ['C0', 'C1', 'C2']);
+  });
+
+  test('the session a free workout resembles never overrides the rep fit: Bench at 7 reps lies in A0 (6-10) and 3 below C0 (10-12), so it goes to A0', () => {
+    assert.deepEqual(sortedSlots(match(freeWorkout('w-132', sessionC([[70, 7], [70, 7], [70, 7]])), fixtureF())), ['A0', 'C1', 'C2']);
+  });
+
+  test('Bench alone fits A0 and C0 alike and both sessions plan it: the slot whose planned set count is nearer the sets performed wins (C0 plans 4, A0 3, and 4 sets were done)', () => {
+    const p = fixtureF((spec) => { Object.assign(spec.sessions[2].slots[0], { range: [6, 10], sets: 4 }); });
+    assert.deepEqual(sortedSlots(match(benchOnly('w-133', [[70, 8], [70, 8], [70, 8], [70, 8]]), p)), ['C0']);
+    assert.deepEqual(sortedSlots(match(benchOnly('w-134', [[70, 8], [70, 8], [70, 8]]), p)), ['A0']);
+  });
+
+  test('a workout matched by routine sends an exercise outside its session by the rep fit and session order alone: Bench and Lat Pulldown added to routine-B\'s workout give Bench to A0, not to C0 for sharing Lat Pulldown with C', () => {
+    const w = freeWorkout('w-135', [wx(T.SQUAT, [[100, 6], [100, 6], [100, 6]]), wx(T.BENCH, [[70, 8], [70, 8], [70, 8]]), wx(T.LAT_PULLDOWN, [[60, 11], [60, 10], [60, 10]])], 'routine-B');
+    const result = match(w, sameBenchRange());
+    assert.equal(result.session, 'B');
+    assert.deepEqual(sortedSlots(result), ['A0', 'B0', 'C1']);
+  });
+
+  test('through reconcile: with routine-C deleted in the app, a free workout of session C\'s exercises gives exposures to C\'s slots only', () => {
+    const p = sameBenchRange();
+    const w = freeWorkout('w-136', sessionC([[70, 8], [70, 8], [70, 8]]));
+    const report = reconcile(p, workoutCache(liveEntries(w)), readsFor(p, { C: 'deleted' }), reconcileCtx(p));
+    const line = report.workouts.find((x) => x.id === 'w-136');
+    assert.deepEqual([line.session, [...line.exposures].sort()], [null, ['C0', 'C1', 'C2']]);
+  });
+
   test('a second entry of the same template becomes the first exposure\'s extras, never a second track\'s exposure', () => {
     const w = workout({
       id: 'w-115',

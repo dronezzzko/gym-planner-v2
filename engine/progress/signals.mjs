@@ -5,7 +5,8 @@ import { compareExposures, evaluateExposure, exposureKey, harderLoad } from './d
 import { coversTrack } from './overlays.mjs';
 
 /**
- * Plan-level signals of [PRO 2.13] (E13): adherence and missed sessions over the window, sessions over the time cap,
+ * Plan-level signals of [PRO 2.13] (E13): adherence and missed sessions over the window and outside its longest
+ * break, sessions over the time cap,
  * a broad performance drop, the stalled and progressing shares, and whether a planned easy week is due. Pure: `runAt`
  * is the only clock.
  *
@@ -17,12 +18,25 @@ import { coversTrack } from './overlays.mjs';
  * @property {number | null} expected `floor(daysPerWeek × windowDays / 7)`
  * @property {number | null} adherence performed ÷ expected; null when the window is shorter than `minAgeDays`
  * @property {number | null} missed expected − performed (at least 0)
+ * @property {{start: string, end: string, days: number, sessions: number} | null} longestBreak the window's longest
+ *   break: its stretch without a plan session that held the most planned sessions, when that is at least a week's
+ *   (`daysPerWeek`): one block of misses, such as a holiday or an ill week; `sessions` is the planned sessions it held
+ *   (see `longestBreakIn`); null without one or without a window
+ * @property {number | null} adherenceOutsideBreak performed ÷ (expected − longestBreak.sessions), the adherence of the
+ *   window outside its longest break (equal to `adherence` without one); null without a window or when nothing is
+ *   expected outside the break
+ * @property {number | null} missedOutsideBreak expected − longestBreak.sessions − performed (at least 0)
  * @property {number | null} overCap the share of the last plan sessions that ran over the cap by `overBp`; null with
  *   fewer than `minSessions` timed sessions or no durations
  * @property {{holds: boolean, eligible: number, regressing: number, workouts: number, tracks: string[]}} broadDrop
  *   `tracks` are the regressing tracks' ids, sorted
  * @property {number | null} regressingShare regressing ÷ eligible tracks
- * @property {number | null} stalledShare stalled active tracks ÷ active tracks
+ * @property {number | null} stalledShare stalled active tracks ÷ active tracks: a track counts as stalled while its
+ *   open proposal is a STALL and its latest usable exposure did not reach the top of its range; a track held by its
+ *   load steps (COARSE_STEP, PROGRESS_BEYOND or AT_MINIMUM_LOAD open, or a stall at the top of its range, which a
+ *   heavier load or a harder variation answers) is not fatigue, which the easy week answers (§6 Recovery; Stage 6
+ *   finding P4-03)
+ * @property {string[]} stalled the active tracks counted as stalled, by id
  * @property {number | null} progressShare tracks with an improved exposure in the window ÷ tracks with a usable one
  * @property {boolean} plannedEasyDue intermediate or advanced, and `plannedEveryWeeks` since the last easy week ended
  *   (or the first apply)
@@ -39,8 +53,10 @@ const TRAINED_LEVELS = new Set(['intermediate', 'advanced']);
  * session when its routine belongs to the plan, an exposure of it was aligned with a session's routine, or its
  * templates overlap a session's by at least `signals.planSessionOverlap` (Jaccard). Session lengths for `overCap` come
  * from `ctx.workouts` (`{id or workoutId, startTime, endTime, routineId}`); without them `overCap` is null.
+ * A track's open proposal is read from `ctx.proposals` (by id; the run's proposals, also those opened in it), else
+ * from `plan.runtime.proposals`.
  * @param {object} plan
- * @param {{runAt: string, exposures?: object[], workouts?: object[]}} ctx
+ * @param {{runAt: string, exposures?: object[], workouts?: object[], proposals?: Record<string, object>}} ctx
  * @param {Rules} R
  * @returns {Signals}
  */
@@ -61,29 +77,77 @@ export function planSignals(plan, ctx, R) {
   let expected = null;
   let adherence = null;
   let missed = null;
+  let longestBreak = null;
+  let adherenceOutsideBreak = null;
+  let missedOutsideBreak = null;
   if (hasWindow && Number.isInteger(days) && days > 0) {
-    performed = [...workouts.values()].filter((w) => w.planSession && w.ms >= startMs && w.ms <= runAtMs).length;
+    const times = [...workouts.values()].filter((w) => w.planSession && w.ms >= startMs && w.ms <= runAtMs).map((w) => w.ms).sort((a, b) => a - b);
+    performed = times.length;
     expected = Math.floor((days * windowDays) / DAYS_PER_WEEK);
     adherence = expected > 0 ? performed / expected : null;
     missed = Math.max(0, expected - performed);
+    longestBreak = longestBreakIn(times, startMs, runAtMs, days);
+    const outside = expected - (longestBreak?.sessions ?? 0);
+    adherenceOutsideBreak = outside > 0 ? performed / outside : null;
+    missedOutsideBreak = Math.max(0, outside - performed);
   }
 
   const tracks = activeTracks(plan, sessions);
   const evaluations = evaluateTracks(plan, tracks, exposures, R);
   const drop = broadDrop(evaluations, runAtMs, R);
-  const stalled = tracks.filter((t) => t.state === 'STALLED').length;
+  const stalled = stalledTracks(plan, tracks, exposures, ctx?.proposals, R);
   return {
     window: { start: new Date(startMs).toISOString(), end: new Date(runAtMs).toISOString(), days: windowDays },
     performed,
     expected,
     adherence,
     missed,
+    longestBreak,
+    adherenceOutsideBreak,
+    missedOutsideBreak,
     overCap: overCap(plan, workouts, ctx?.workouts, R),
     broadDrop: drop,
     regressingShare: drop.eligible > 0 ? drop.regressing / drop.eligible : null,
-    stalledShare: tracks.length > 0 ? stalled / tracks.length : null,
+    stalledShare: tracks.length > 0 ? stalled.length / tracks.length : null,
+    stalled,
     progressShare: progressShare(evaluations, startMs, runAtMs),
     plannedEasyDue: plannedEasyDue(plan, runAtMs, R),
+  };
+}
+
+/**
+ * [PRO 2.13] The window's longest break. The window splits at its plan sessions into stretches without one: between
+ * two plan sessions, from the window's start to the first, from the last to `runAt`, or the whole window when it holds
+ * none. A stretch of L days held round(L × daysPerWeek / 7) − 1 planned sessions between two plan sessions; an edge
+ * stretch counts the unseen session beyond the edge as half a spacing outside it, so round(L × daysPerWeek / 7 − 1/2),
+ * and the whole window round(L × daysPerWeek / 7). The break is the stretch that held the most (ties: the longer, then
+ * the earlier), when it held at least a week's planned sessions (`daysPerWeek`): a week's sessions missed in a row is a
+ * break (a holiday, an ill week), while one or two missed sessions are part of the schedule's pattern.
+ * @param {number[]} times the window's plan sessions, epoch milliseconds, ascending
+ * @param {number} startMs
+ * @param {number} endMs
+ * @param {number} days the profile's days per week
+ * @returns {{start: string, end: string, days: number, sessions: number} | null}
+ */
+function longestBreakIn(times, startMs, endMs, days) {
+  const bounds = [startMs, ...times, endMs];
+  const last = bounds.length - 2;
+  let best = null;
+  for (let i = 0; i <= last; i += 1) {
+    const spanMs = bounds[i + 1] - bounds[i];
+    const edges = (i === 0 ? 1 : 0) + (i === last ? 1 : 0);
+    const share = (spanMs * days) / (DAYS_PER_WEEK * MS_PER_DAY);
+    const sessions = Math.max(0, Math.round(share + edges / 2) - 1);
+    if (best === null || sessions > best.sessions || (sessions === best.sessions && spanMs > best.spanMs)) {
+      best = { from: bounds[i], spanMs, sessions };
+    }
+  }
+  if (best === null || best.sessions < days) return null;
+  return {
+    start: new Date(best.from).toISOString(),
+    end: new Date(best.from + best.spanMs).toISOString(),
+    days: best.spanMs / MS_PER_DAY,
+    sessions: best.sessions,
   };
 }
 
@@ -182,6 +246,41 @@ function broadDrop(evaluations, runAtMs, R) {
   const holds = eligible >= rules.minEligible && regressing.length * BP_ONE >= rules.regressingShareBp * eligible
     && workouts >= rules.minWorkouts;
   return { holds, eligible, regressing: regressing.length, workouts, tracks: tracks.sort() };
+}
+
+/**
+ * The active tracks that count as stalled for the plan-level easy week [PRO 2.13] `stalledShare` and the stall
+ * ranking [PRO 2.12]: STALLED tracks whose open proposal is a STALL (NO_PROGRESS, REPEATED_REDUCTIONS,
+ * LINEAR_EXHAUSTED) and whose latest complete exposure is not at the top of its range (TOP or TOP_HARD). A track that
+ * waits on a load step (COARSE_STEP: the step is too coarse; PROGRESS_BEYOND: no heavier load or no assistance left;
+ * AT_MINIMUM_LOAD) or that stalls at the top of its range is held by its equipment, not by fatigue, so it never calls
+ * for an easy week (§6 Recovery: performance, pain or fatigue signals; Stage 6 finding P4-03). A pending id that no
+ * proposal list holds counts as a STALL.
+ * @param {object} plan
+ * @param {object[]} tracks the active tracks
+ * @param {object[]} exposures the plan's exposures (any order)
+ * @param {Record<string, object> | Map<string, object> | undefined} given proposals by id, before `runtime.proposals`
+ * @param {Rules} R
+ * @returns {string[]} track ids, sorted
+ */
+export function stalledTracks(plan, tracks, exposures, given, R) {
+  const stored = isObject(plan?.runtime?.proposals) ? plan.runtime.proposals : {};
+  const lookup = given instanceof Map ? Object.fromEntries(given) : isObject(given) ? given : {};
+  const out = [];
+  for (const track of tracks) {
+    if (track?.state !== 'STALLED') continue;
+    const p = typeof track.pending === 'string' ? (lookup[track.pending] ?? stored[track.pending] ?? null) : null;
+    if (p !== null && p.kind !== 'STALL') continue;
+    const own = exposures.filter((x) => x?.trackId === track.trackId).sort(compareExposures);
+    let latest = null;
+    for (const x of own) {
+      const e = evaluateExposure(track, x, {}, R);
+      if (!e.incomplete && !e.partial) latest = e;
+    }
+    if (latest !== null && (latest.cls === 'TOP' || latest.cls === 'TOP_HARD')) continue;
+    out.push(track.trackId);
+  }
+  return out.sort();
 }
 
 function progressShare(evaluations, startMs, endMs) {
@@ -303,4 +402,8 @@ function sameLoad(a, b, tol) {
 
 function isExposure(x) {
   return x !== null && typeof x === 'object' && typeof x.workoutId === 'string' && typeof x.slotKey === 'string';
+}
+
+function isObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
 }

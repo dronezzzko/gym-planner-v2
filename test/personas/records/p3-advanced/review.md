@@ -1,0 +1,820 @@
+# Critical-coach review: P3, advanced lifter, lean, 5 days, knee pain
+
+Reviewer: a Stage 6 critical-coach agent that built none of the engine, skills, driver or record. Written 2026-12-02.
+
+**Scope.** Every plan version in this record (`plans/five-day-lean-v1.md` to `-v4.md`), the four previews, the
+transcript (five sessions: one build-plan and four recalculate-plan runs, the last a nothing-new re-run), the request
+log at the fake (`requests.json`, 185 requests, 21 of them writes), the simulated events (`events.json`) and the
+script (`script.json`). Each version is judged against BRIEF §6, §7 (starting weights), §8 (notes) and §9
+(recalculation decisions), against the persona's hard constraints (5 days, a 60-minute cap, a full commercial gym
+with 1.25 kg plates and 2.5 kg dumbbell steps, a moderate knee problem that deep knee flexion under load and lunges
+aggravate), and against the question of whether the plan reads as if a careful coach wrote it.
+
+**Inputs I read besides the record (all synthetic or project files):** the database entries of every exercise in the
+plan and of their swaps (`data/exercises/*.json`), the fake's `user-kg` template pages
+(`test/fixtures/hevy/user-kg/exercise-templates-page-*.json`), `data/rules.json` (`pain.reduction`,
+`easyWeek.plannedEveryWeeks`, `progression.proposals`), `data/notes/en.json`, `engine/progress/overlays.mjs`
+(`renderTrack`), `engine/notes/render.mjs` (`nextStepC`, `swapBody`), `engine/commands/recalc-preview.mjs`
+(`changesOf`), `engine/progress/recalculate.mjs` (plan proposals), `engine/progress/signals.mjs`
+(`plannedEasyDue`), `engine/progress/proposals.mjs` (`PLAN_PRIORITY`), `engine/load/start.mjs` (start rounding) and
+`test/personas/p3-advanced.test.mjs`. I ran no engine command and made no Hevy request; I read the record with
+`python3` and `grep` one-off commands (shown under "Commands" below), and wrote no file but this one.
+
+**Severity tags (BUILD-RULES):** requirement, correctness, safety, optional.
+
+## What holds
+
+- **Hard constraints at build.** Five sessions for five days. Estimated 49 to 57 min against the 60-min cap (v1), and
+  the logged weeks 1 to 2 agree (47.5 to 59.2 min). Only commercial-gym equipment is used. Every load is on the
+  user's grid: barbell in 2.5 kg steps, dumbbells in 2.5 kg steps per dumbbell, stacks in 5 kg steps.
+- **Knee, at selection.** No exercise in any version carries `deep_knee_flexion` or `lunge`: no squat, leg press,
+  split squat or lunge. The skill asked about open-chain extension and loaded flexion instead of guessing, and the
+  quads keep direct work. The leg extension gets the knee caution ("Pain-free arc, no kicking.") and one more rep in
+  reserve (1-3 RIR against the default 0-2). The knee/hip balance passes without cutting hip work (13 hamstring sets).
+- **Volume, frequency, balance.** Every banded muscle sits at 10 to 14 fractional sets against a 10 to 20 band, close
+  to the lean anchor of 12.5. Every major muscle is trained at least twice a week. Push and pull pass. The commonly
+  neglected areas are covered: rear delts and upper back (face pull, two rows), hamstrings, calves, trunk.
+- **Effort and rest.** Compounds stop 1 to 2 (deadlift 2) reps short. Failure is used only on low-risk isolation.
+  Compounds rest 2 min 30 s and isolation 1 min to 1 min 30 s.
+- **§7.** History was read first. The conflict between stated "Advanced" and the logged history ("reads intermediate")
+  was resolved toward the cautious side for loading, and the skill said why. Every starting weight is shown with its
+  basis and confidence. Week-one calibration lines and "find your working weight" notes are in place. The starts
+  were conservative: the row, cable row and leg extension all reached the top of their ranges in weeks 1 to 2.
+- **Lean goal.** Lean volume, no toning circuits, and the plain statement that fat loss comes from nutrition (build
+  turns 1 and 7, and every check-in that asked about body weight).
+- **§8 notes.** Every exercise note follows DO / HOW / PROGRESS / SWAP, with STOP on one exercise per routine. The
+  longest exercise note is 387 characters (v3, Romanian deadlift) and every routine note is 257. The persona's
+  sentinels "Thistlewick" and "Marrowgate" appear in no request. "knee" and "back" appear only in generic technique
+  cues ("Soft knees", "Knee at the pivot", "Stop before your back rounds"). Titles are neutral.
+- **§9 mechanics.** Load-ups at the top of the range (row 60 to 62.5 kg, cable row 55 to 60 kg, leg extension 105 to
+  110 kg), rep-target increases within the range, and stall proposals with a reason (leg extension, face pull). The
+  user's removed chest-press set ("Keep them out") and the B reorder are kept. Hevy's automatic updates are not
+  mistaken for edits. The pain report gets the pain rule and the red flags. The nothing-new re-run sends only GETs (8)
+  and changes nothing. Writes reach the fake only in the four confirmation turns (`run.json` checks pass).
+
+## Version by version
+
+| Version | What changed | Coach's view |
+| --- | --- | --- |
+| v1, build (2027-06-21) | 5-day split A Upper, B Lower, C Push, D Pull, E Legs; 4 to 5 exercises, almost every one at 5 sets; knee-safe pool; machine chest press, deadlift and seated leg curl as "find your weight". | Constraints and knee selection hold. But the user's history-backed bench and overhead press are dropped for a machine press used twice and bodyweight push-ups (P3-09). Three barbell lifts at lower-back stress 3 each get 5 sets, plus 13 sets of hanging leg raises, during a cut (P3-10). 15 of 22 notes have no swap, an artefact of the fake's catalog (P3-03). The seated leg curl's cue says "Pause near full bend" next to a "Shorter bend" caution (P3-05). |
+| v2, run 2 (2027-07-05) | Calibrations, load-ups and rep targets; chest press A at 4 sets (user's edit); lateral raise 7.5 to 10 kg (coarse step taken); hanging leg raise E 3 to 4 sets. | Progression decisions are sound. The hanging leg raise is at its rep cap with no harder variation in the database, so it stays at the top of its range (P3-11). |
+| v3, run 3 (2027-07-19) | Lower-back ache (mild, steady). Preview: row 60 kg, RDL 75 kg, deadlift 97.5 kg at 2-3 RIR. Written: 47.5, 60 and 77.5 kg at 4 RIR, with PROGRESS lines "add 15 / 17.5 / 22.5 kg". | The user confirmed one change and got another (P3-02). The notes in Hevy tell a lifter with a sore back to jump 15 to 22.5 kg on spinal-loading lifts (P3-01). The reduction is stacked twice (P3-06). "Lighter" cues are added on two exercises whose loads do not change (P3-12). |
+| v4, run 4 (2027-08-02) | Back better: overlay ends, reduced loads become the new base, build back 2.5 kg at a time. Leg extension stall: 110 kg x 10-15 to 120 kg x 8-12. Face pull 15-25 with "ask for a harder variation". Shorter sessions declined. | The leg extension, the only loaded knee exercise, gets heavier on a stall (P3-04). The cut is not reversed; it becomes a slow rebuild (P3-06). The planned easy week due at week 6 is crowded out (P3-07). "Fewer exercises", which breaks the arm floor, is recommended over supersets the user had pre-approved (P3-08). |
+| Run 5 (2027-08-02) | Nothing new. | Correct: nothing changed and only GETs were sent. |
+
+## Findings
+
+### P3-01 (safety): during the pain hold, the notes in Hevy tell the lifter to add 15, 17.5 and 22.5 kg to the three spinal-loading lifts
+
+- **Evidence.**
+  - v3 (written to Hevy 2027-07-19, live until v4 on 2027-08-02):
+    - Bent Over Row at 47.5 kg: "PROGRESS: all sets at 10 -> add 15 kg, restart at 6." (`five-day-lean-v3.md` line
+      33)
+    - Romanian deadlift at 60 kg: "add 17.5 kg" (line 91).
+    - Deadlift at 77.5 kg: "add 22.5 kg" (line 285).
+  - The same deadlift note's caution line reads "Brace, neutral back, small jumps." The database caution behind it
+    (`conventional_deadlift`, lower back) says "add it back in small steps" and avoid "big jumps in load".
+  - The PUT bodies of turn s3t3 carry exactly these notes and weights (`weight_kg` 47.5, 60, 77.5).
+  - Cause: `renderTrack` takes `next` "from the base" (`overlays.mjs`; DESIGN 4.15 row `renderTrack`), and
+    `nextStepC` in `engine/notes/render.mjs` renders the step as `next.load - rx.load`, where `rx.load` is the
+    overlay-reduced load. So the step is base + one step - reduced load: 60 + 2.5 - 47.5 = 15, 75 + 2.5 - 60 = 17.5,
+    97.5 + 2.5 - 77.5 = 22.5.
+  - The skill spotted the lines and told the user in chat not to follow them (s3 turns 2 and 3), but they were
+    written anyway. A lifter reads the note mid-workout, not the old chat. P4's review reports the same mechanism
+    (P4-04).
+- **Why it matters.** §6 Injuries: work around pain and lower the loads. §5's injury-resilient definition calls for
+  gradual progression. A +29 to +32 % jump on a barbell row, an RDL or a deadlift, written into the note of a lifter
+  who has just reported a back ache, is the load-management error that note exists to prevent.
+- **Suggested fix.**
+  - S4-12 (and S4-14's `renderTrack`): while an overlay covers a track, render PROGRESS from the rendered load: the
+    smallest grid step (or `progression.buildBackSteps`), or "hold this weight while it is lighter".
+  - S4-11: add a C14 check that a rendered PROGRESS step never exceeds the track's build-back or grid step.
+  - Add an e2e test of a pain hold on a barbell track that asserts the step in the PROGRESS line.
+
+### P3-02 (requirement): the run-3 preview showed one change and apply wrote another; the changelog misstates it too
+
+- **Evidence.**
+  - What the user confirmed (s3 turn 2, "What would change in Hevy"):
+    - Bent Over Row "62.5 kg -> 60 kg ... Stop 2-3 reps short".
+    - Romanian Deadlift "77.5 kg -> 75 kg ... Stop 2-3 reps short".
+    - Deadlift "102.5 kg -> 97.5 kg ... Stop 3 reps short".
+  - What apply wrote (s3t3 PUTs; v3 table): 47.5 kg, 60 kg and 77.5 kg, all at "stop 4 reps before failure".
+  - The skill found the mismatch only after the write: "the weights saved for the back exercises are lower than the
+    preview showed you ... it isn't what you approved" (s3 turn 3).
+  - Cause: `changesOf` (`engine/commands/recalc-preview.mjs`) builds `changes` from the changelog's `from`/`to`,
+    which are the base prescription (the profile re-fit: 62.5 to 60 kg). The `PAIN_REDUCTION` overlay's changelog
+    item is "none -> kind PAIN_REDUCTION", with no load per exercise. So the 20 % cut and the +2 RIR that apply
+    writes appear nowhere in `changes`. DESIGN 5.3 defines `changes` as "per exercise, old to new".
+  - The local changelog repeats the gap. v3's changelog lists "Bent Over Row: 62.5 kg ... -> 60 kg (profile change)".
+    v4's lists "Pain hold - Bent Over Row: 60 kg ... -> 47.5 kg (pain better)", which reads as if the back getting
+    better cut the load.
+- **Why it matters.** §9: "Preview. Show a compact per-exercise diff (old -> new, with the reason) ... Apply only
+  after confirmation." CLAUDE.md requires the user's answer "to that exact preview". This time the change went in the
+  conservative direction. The same path would hide any overlay effect in either direction.
+- **Suggested fix.**
+  - S4-14: give overlay changelog items (added, ended, build-back) per-track `from`/`to` of the rendered values.
+  - S4-16 `recalc-preview`: `changes` shows the rendered load, sets and effort that the payload carries.
+  - Add an e2e assertion that every `changes[].to` load and effort equals what `writeplan.json` sends for that slot.
+  - recalculate-plan skill: when a run adds or ends an overlay, show the rendered values.
+
+### P3-03 (requirement): the run used a 41-template catalog, so the commercial-gym plan has no swaps and "the only suitable option" everywhere
+
+- **Evidence.**
+  - The fake's `user-kg` catalog has 43 templates. Only 34 of the database's 193 entries resolve to it (computed
+    from `test/fixtures/hevy/user-kg/exercise-templates-page-*.json` against `data/exercises/*.json`).
+  - In every version, 15 of 22 exercise notes read "SWAP: none fits your setup; ask when you run recalculate-plan."
+    The database itself lists swaps a commercial gym has for each of them, for example:
+    - lateral raise: cable or machine lateral raise;
+    - curl: cable curl, hammer curl;
+    - pushdown: machine or overhead extension;
+    - face pull: machine reverse fly, chest-supported reverse fly;
+    - RDL: dumbbell RDL, back extension, cable pull-through;
+    - cable row: machine row, chest-supported dumbbell row.
+  - The STOP line ("stop and swap") sits on exercises whose SWAP names nothing in B (RDL), C (Push Up) and D (cable
+    row).
+  - The skill's "Why this one" says "the only suitable option" for the lateral raise, curl, pushdown, face pull and
+    leg extension. Recalculation says:
+    - "no finer-step swap fits your equipment" (lateral raise coarse step, s2 turn 1);
+    - "already the gentlest option for your back with your equipment" (RDL pain, s3 turn 1);
+    - "no similar exercise fits your setup" (leg extension stall, s4 turn 1).
+
+    For a user who said "nothing missing", each of these is false.
+- **Why it matters.** §7: "For every exercise, write ... swap options". §8: "SWAP: <option 1> / <joint-friendly
+  option 2>". As recorded, this plan does not meet them, and this review cannot judge P3's selection, swaps or pain
+  responses on a realistic pool.
+- **Suggested fix.**
+  - driver, with S4-17: run the persona skill runs on a fake whose built-in catalog holds every template the database
+    maps (D-010 allows Hevy's public catalog ids and titles in fixtures). Then re-run P3 and re-review.
+  - S4-12 (`data/notes/en.json` `swap.none`): when the cause is the catalog and not the equipment, do not say "fits
+    your setup".
+
+### P3-04 (correctness): a stall on the leg extension, the knee's only loaded exercise, is answered by making it heavier
+
+- **Evidence.**
+  - v4: Leg Extension 110 kg x 10-15 -> 120 kg x 8-12 in both B and E. "Change rep range" was recommended (s4 turn 1)
+    and taken.
+  - `leg_extension.coaching.rangeAlternatives` is `[[8, 12], [12, 15]]`. The engine took the heavier one.
+  - The entry's knee caution (shown on the note as "Pain-free arc, no kicking.") says "with a moderate load" and
+    avoid "heavy loads through a painful arc".
+  - The slot already carries the injury reserve (1-3 RIR). So the planner treats the knee as relevant to this
+    exercise, then raises its load by 9 % at lower reps.
+- **Why it matters.** §6 Injuries: work around them, "choose the best-tolerated variation, lower the loads". For a
+  moderate knee problem, a careful coach answers a leg-extension plateau with the higher-rep alternative (12-15),
+  tempo or pauses, or an easy week, not with heavier loads.
+- **Suggested fix.** S4-14 (stall options), with S4-10 sharing the rule: for a slot that carries a reported-region
+  caution or `extraRir` above 0, offer only range alternatives at or above the current range, at the same or a
+  lighter load. Add a progress test with a moderate knee injury and a stalled leg extension.
+
+### P3-05 (safety): the seated leg curl note tells a lifter whose knee is aggravated by deep loaded flexion to pause near full bend
+
+- **Evidence.**
+  - Every version, B - Lower: "HOW: Shorter bend, smooth reps. Knees at the pivot, pad at heels. Curl the heels
+    under. Pause near full bend. Lower slowly." (`five-day-lean-v1.md` line 118, v4 line 118; sent in every B write)
+  - The knee caution (`seated_leg_curl`, hip slice) says: "curl smoothly and stop short of the full bend". Avoid:
+    "forcing the last degrees of bend".
+  - The entry's own third cue is "Pause near full bend". The renderer puts the caution and the cue side by side.
+  - The user said "Bending the knee deeply under load ... make[s] it worse" (s1 turn 3). The planner applied the
+    knee caution to this exercise ("adjusted for your knee", s1 turn 7).
+- **Why it matters.** The one line that tells the lifter how to do the exercise instructs the aggravating position.
+  §6: injuries are worked around, never through.
+- **Suggested fix.**
+  - hip slice, with S4-12: mark cues that depend on full range (for example "Pause near full bend"), or give the
+    caution a replacement cue, so the renderer drops or replaces them when a range-limiting caution applies.
+  - Add a V8 or C14 check that no rendered HOW line pairs a range-limiting caution with a full-range cue.
+
+### P3-06 (correctness): the pain response is stacked twice and then kept as a slow rebuild instead of being reversed
+
+- **Evidence.**
+  - Report: "a mild, steady ache, not sharp and not getting worse" (s3 turn 1). §10's own pain rule calls mild,
+    non-worsening discomfort acceptable.
+  - Step 1, the profile re-fit for the new injury: row 62.5 to 60 kg, 1-2 to 2-3 RIR (v3 changelog, "profile
+    change").
+  - Step 2, the `PAIN_REDUCTION` overlay on top: x0.8 load and +2 RIR, giving 47.5 kg and 4 RIR. RDL and deadlift
+    follow the same path.
+  - Net: about -24 % load (62.5 to 47.5, 77.5 to 60, 102.5 to 77.5 kg) and 4 RIR instead of 1-2, against
+    `pain.reduction` = 80 % and +2 RIR in `data/rules.json`.
+  - On "Better" (v4), the reduced loads became the base: row 47.5, RDL 60, deadlift 77.5 kg. They build back one
+    2.5 kg step per top of range toward 60 / 75 / 97.5 kg, the re-fit loads, not the pre-report 62.5 / 77.5 / 102.5.
+    That is 5, 6 and 8 steps, and each lift is trained once a week, so the rebuild takes at least five to eight weeks
+    of a cut.
+- **Why it matters.**
+  - §9: a reduction is "applied as a temporary state that the next run reverses".
+  - §6 Lean: "keep loads heavy".
+  - A mild ache is counted twice, and the lifter then spends more than a month well below their working loads. The
+    one-step build-back default is a documented design choice (DESIGN 16.4 #12), but here it combines with the double
+    cut.
+- **Suggested fix.**
+  - S4-14: derive the overlay from the pre-re-fit base, or skip the re-fit's load cut on tracks the overlay covers.
+  - On "better", rebuild faster toward the pre-report load (for example half the gap per exposure while pain-free).
+  - rules: say in `pain.reduction`'s rationale what the combined effect with an injury re-fit should be.
+
+### P3-07 (correctness): the planned easy week due at week 6 is crowded out by a time-cap restructure the user had already declined
+
+- **Evidence.**
+  - `easyWeek.plannedEveryWeeks` is 6. `plannedEasyDue` counts from `runtime.activeFrom`, the first apply at
+    2027-06-21T08:00Z. Run 4 ran at 2027-08-02T09:00Z, 42.04 days later, so a planned easy week was due.
+  - Run 4 offered no plan-level easy week (s4 turn 1 lists the leg extension, the face pull and session length).
+  - `progression.proposals.maxPlanPerRun` is 1, and `RESTRUCTURE_SHORTER` (priority 2) outranks a planned easy week
+    (`proposals.mjs` `PLAN_PRIORITY`).
+  - The run-3 decline snoozed the restructure for 14 days, which ended exactly at run 4 (`planSnoozed`), so it took
+    the only slot and was declined again.
+  - With runs every two weeks and sessions still over the cap, this repeats and the planned easy week never shows.
+  - The hand-over never mentioned planned easy weeks.
+  - Inferred from the code and the record's clocks: run-0004's `preview.json` is not in the record, so the dropped
+    proposal itself is unverified.
+- **Why it matters.** §6 Recovery: easy weeks "planned roughly every 4 to 8 weeks for intermediate and advanced
+  lifters". This lifter is advanced, in a cut, had a back ache and was training 73 to 87 min sessions in weeks 4 to 6.
+- **Suggested fix.**
+  - S4-14: do not count a due planned easy week against `maxPlanPerRun`, or rank it above a restructure the user
+    declined in the previous run.
+  - build-plan hand-over: tell intermediate and advanced lifters that an easy week will be offered about every six
+    weeks.
+
+### P3-08 (correctness): for sessions over the cap, the recommended option drops arm volume below the floor instead of using the supersets the user had pre-approved
+
+- **Evidence.**
+  - Interview: "Supersets: Only if time is short" (s1 turn 6).
+  - Run 4 (s4 turn 1): "Fewer exercises: Recommended ... weekly work for biceps and triceps would drop below the
+    plan's usual minimum", with "Supersets" as option 2.
+  - Logged sessions in weeks 4 to 6 ran 73 to 87 min against 60 (`events.json`, 12 over-cap sessions).
+- **Why it matters.**
+  - §6 Rest: "Use antagonist or non-competing supersets when time is short."
+  - §6 Volume and the validator's bands: no muscle below its floor without the user's decision.
+  - §1: stated preferences rank above theoretical optimality.
+  - The recommended default is what most users accept, and here it was the option that breaks a floor while one that
+    keeps it was available.
+- **Suggested fix.** S4-14 (restructure options) with S4-10's priced options: when the profile allows supersets "if
+  time is short" and a superset option fits the cap without breaking a floor, recommend it first. Never recommend a
+  floor-breaking option while a floor-keeping one is available.
+
+### P3-09 (correctness): exercise selection does not suit an advanced lifter on a cut: history-backed heavy presses dropped, a repeated machine and bodyweight push-ups instead
+
+- **Evidence.**
+  - The lifter's most-trained lifts include Bench Press (Barbell) and Overhead Press (Barbell) (s1 turn 5). Both are
+    in the fake's catalog and both are logged in the history.
+  - The plan has no barbell or dumbbell press at all.
+  - Chest work is one machine chest press, used twice (5 sets in A, then 2 sets in C after push-ups), with no
+    history ("find your working weight").
+  - C - Push is led by Push Up 5 x 8-15. Its only progression is "ask for a harder variation", and the catalog has
+    none.
+  - The heaviest pressing prescription is 8-11 reps on the machine. Incline Bench Press (Dumbbell) and Seated
+    Dumbbell Shoulder Press were also in the catalog.
+  - Across the week, 16 distinct exercises fill 22 slots: chest press, lateral raise, curl and leg extension appear
+    twice each, the hanging leg raise three times.
+- **Why it matters.**
+  - §6 Experience: "Advanced lifters get more variation."
+  - §6 Goals: lean means "keep loads heavy".
+  - §7: starting weights come from the user's history wherever it exists.
+  - "Start fresh" removed the favourites' priority, not the lifts. A careful coach would keep a loadable, familiar
+    press as the lead compound and vary the second chest slot.
+- **Suggested fix.** S4-10 (selection key and session variety): for intermediate and advanced lifters, prefer a
+  loadable compound with history over a `reps_only` one as a session's lead press. Avoid repeating the same entry in
+  a second session when an entry of equal tier for the same muscles is in the pool. Re-check after P3-03's catalog fix,
+  since the pool will change.
+
+### P3-10 (correctness): spinal loading and fatigue are not budgeted: three lower-back-3 barbell lifts at 5 sets each, plus 13 sets of hanging leg raises, during a cut
+
+- **Evidence.**
+  - v1 lifts at lower-back stress 3 (database `joints.lower_back`):
+    - Deadlift 5 x 6-8 at 2 RIR, fatigue `high`;
+    - Romanian deadlift 5 x 6-10;
+    - barbell row 5 x 6-10.
+  - Add the hanging leg raise (lower back 2) at 5 + 5 + 3 sets: 28 weekly sets at lower-back stress 2 or more. Row
+    on Monday and RDL on Tuesday load the lower back on consecutive days.
+  - "Spinal erectors" counts only 5 fractional sets, so neither the bands nor the validator see this load.
+  - The deadlift's database defaults (5-8 reps at 2-3 RIR, 180 s rest) became 6-8 at 2 RIR and 150 s.
+  - Nearly every exercise sits at the 5-set maximum (s2: "it's already at the most sets the plan allows").
+  - The week-3 back ache was scripted, so I make no causal claim.
+- **Why it matters.**
+  - §6 Lean: "hold volume at a recoverable level".
+  - §5: the injury-resilient definition includes balanced joint loading, and the database records a fatigue cost.
+  - A careful coach would dose the conventional deadlift at about 3 working sets (or a top set and back-offs) and put
+    a chest-supported row on one of the two row days.
+- **Suggested fix.**
+  - S4-10: cap set counts on `fatigue: high` entries (for example 3 to 4).
+  - Add a weekly per-region stress budget (sets at stress 2 or more) as a generator constraint, tighter under lean.
+  - S4-11: report it as a validator warning.
+
+### P3-11 (correctness): dead-end progressions: PROGRESS lines promise "a harder variation" that the database cannot supply
+
+- **Evidence.**
+  - Hanging Leg Raise reached 15, its rep cap, in weeks 1 to 2 (s2 turn 1: "You've outgrown this exercise").
+  - The note says "all sets at 15 -> ask for a harder variation" (v4 lines 187, 255, 313). The answer is "no harder
+    variation fits your equipment". It stays at the top of its range, 14 sets a week, through v4.
+  - E got a fourth set instead, which adds volume for a lean goal.
+  - In the full database `hanging_leg_raise` has no `harder` swap (cable crunch is `same_stimulus_other_equipment`;
+    the other three are easier) and no loadable model (`reps_only`, `repsCap` 15). So this is not only the
+    catalog.
+  - Face Pull in v4: "all sets at 25 -> ask for a harder variation" (line 237). `face_pull` has no `harder` swap either.
+- **Why it matters.** §6 Progression: double progression, and the PROGRESS line must say what to do next. §9: a stall
+  gets one usable change. For an advanced lifter, sets that are no longer close to failure are not the hard sets §6
+  counts.
+- **Suggested fix.**
+  - trunk-calves-neck and pull-horizontal slices: give these entries a loadable progression (for example a weighted
+    hanging leg raise entry, or cable crunch tagged `harder`).
+  - S4-14: when no harder variation is in the pool, offer the next load with a lower restart, or a range up to 20 to
+    30 for small isolation (§6 allows 30), instead of a promise the planner cannot keep.
+
+### P3-12 (correctness): notes say "Lighter" on exercises whose load is unchanged
+
+- **Evidence.**
+  - v3 and v4: Standing Calf Raise "HOW: Lighter stack, stand tall." at an unchanged 65 kg (v4 line 109).
+  - Seated Cable Row: "HOW: Lighter weight, no rocking." at an unchanged 60 kg, with its rep target raised 8 to 10
+    to 11 (v4 line 217). The skill had to explain "(the weight stays 60 kg)" (s3 turn 2).
+  - These two exercises are outside the pain overlay (lower-back stress 1), but their lower-back cautions were
+    rendered.
+- **Why it matters.** §8: the note is what the lifter reads mid-set. A note that says "lighter" over a weight that is
+  not lighter leaves them to guess which one to follow.
+- **Suggested fix.** S4-12: render a caution whose `noteText` asks for less load only when the rendered load is below
+  the base. Otherwise use a load-neutral form (for example "Stand tall, no rocking"), or let the database carry one.
+
+### P3-13 (correctness): the readable plan file shows engine codes and tells a non-developer to run CLI commands
+
+- **Evidence.**
+  - "Open proposals": "PAIN on tr-55E6546F-1: PAIN_REPORTED; recommended: KEEP_REDUCED" (five such lines, v3 lines
+    387 to 391); "PROGRESS_BEYOND on tr-F8356514-1: NO_HEAVIER_LOAD; recommended: SWAP_VARIATION" (v2 line 387).
+  - Changelog: "session B: 0 B0, 1 B1, 2 B2, 3 B3 -> 0 B0, 1 B2, 2 B1, 3 B3 (app reorder)" (v4 line 391).
+  - "How to roll back": "List the versions with `node engine/cli.mjs versions --plan five-day-lean`, preview ... then
+    apply that preview" (every version).
+- **Why it matters.**
+  - §7 asks for "a readable Markdown version".
+  - §1: most users are not developers. The hand-over points them to this file.
+  - Rollback is recalculate-plan's job ("Can also undo an earlier change"). The acceptance audit's transcript check
+    forbids telling the user to run commands.
+- **Suggested fix.** S4-15 (`markdown.mjs`): render proposals and changelog items with the exercise and session
+  names and plain-language reasons, as the skill does in chat. Replace the CLI recipe with "ask recalculate-plan to
+  roll back to version N".
+
+### P3-14 (optional): week-one calibration thresholds sit inside the prescribed range
+
+- **Evidence.**
+  - Push Up "DO: 5 x 8-15" with "set 1 over 10 -> ask for a harder variation".
+  - Hanging Leg Raise 10-15 with "over 12 -> harder".
+  - Lateral Raise 12-25 with "over 20 -> add 2.5 kg per dumbbell" (v1 lines 150, 187, 52).
+- **Why it matters.** A lifter doing 12 push-ups at the stated effort is inside the DO line but is told to change
+  the exercise.
+- **Suggested fix.** S4-06 (`noteInstruction`) or S4-12: base the calibration thresholds on the DO range, or word
+  them in effort terms ("set 1 easier than 2 left").
+
+### P3-15 (optional): parts of the plan read as machine output rather than a coach's
+
+- **Evidence.**
+  - Duplicated cues:
+    - "Pain-free arc, no kicking. ... Lift without kicking." (leg extension);
+    - "Lighter, torso braced and still. Hinge to 45 degrees, back braced. Torso still." (row, v3).
+  - The warm-up line "2 light ramp sets before the first lift of each half" is written for full-body sessions and is
+    ambiguous on Upper, Push or Pull days. Two ramp sets are also thin before 5 x 6-8 deadlifts.
+  - Odd range ends: Face Pull 12-23, Triceps Rope Pushdown 10-18, Lateral Raise 12-23.
+  - A Bicep Curl at 10 kg x 10-20 in A and 12.5 kg x 10-18 in D (v4).
+  - In B and E the calf raise comes before the leg extension and leg curl. The user moved B's leg extension ahead of
+    the calf raise themselves in week 6.
+- **Suggested fix.**
+  - S4-12: drop a cue that repeats the caution, and add a split-day warm-up phrase ("before the first lift", with more
+    ramp sets for a heavy barbell opener).
+  - S4-10: order isolation work by demand (quads and hamstrings before calves), and prefer conventional range ends
+    when widening.
+
+### P3-16 (optional): the build-plan explanation describes rounding as "to the nearest weight"
+
+- **Evidence.**
+  - s1 turn 7: "for the lateral raise, curls and face pull ... They're rounded to the nearest weight you can load".
+  - The engine rounds an external starting load down (`engine/load/start.mjs`, `floorG`), as §7 requires ("Round
+    down").
+- **Suggested fix.** build-plan (or `docs/skills/`): say "rounded down to the next weight you can load".
+
+## Verdict
+
+**Does not pass the critical-coach review.** Two safety findings (P3-01, P3-05), two requirement findings (P3-02,
+P3-03) and nine correctness findings (P3-04, P3-06 to P3-13) are open. P3-14 to P3-16 are optional.
+
+The build gets the essentials of the knee right: no deep knee flexion or lunge, quads kept with a reserve, balance
+kept without cutting hip work. It respects the 60-minute cap, its volume suits a cut, and its §9 mechanics (progression,
+user edits, nothing-new) work. But it does not read as if a careful coach wrote it:
+
+- It drops the lifter's familiar heavy presses for a repeated machine and push-ups.
+- It loads the lower back with 28 hard sets a week during a cut.
+- It tells a knee-sensitive lifter to pause near full knee bend.
+- When the back aches, it cuts the loads twice, writes notes that say to jump 15 to 22.5 kg, and saves weights the
+  user never saw in the preview.
+- It answers a leg-extension plateau by making the knee's only loaded exercise heavier.
+- It lets the six-week easy week slip behind a time-cap proposal the user had already turned down.
+
+P3-03 also means this record cannot show P3's swaps and exercise pool as a real account would see them. After the
+fixes, P3 should be re-run on a representative catalog and reviewed again.
+
+## Commands
+
+All read-only, run from the repository root.
+
+- Note lengths per version: a `python3` one-off over `plans/*.md`. Longest exercise notes: v1 378 (Push Up), v2 350,
+  v3 387 (Romanian Deadlift), v4 369. Every routine note is 257. None is over 400.
+- Payload loads and PROGRESS lines: a `python3` one-off over `requests.json`. s2t3 PUT A row 62.5 "add 2.5 kg".
+  s3t3 PUT A row 47.5 "add 15 kg", B RDL 60 "add 17.5 kg", E deadlift 77.5 "add 22.5 kg". s4t3: 47.5, 60 and 77.5
+  with "add 2.5 kg".
+- Catalog coverage: a `python3` one-off over `test/fixtures/hevy/user-kg/exercise-templates-page-*.json` and
+  `data/exercises/*.json`. 43 templates; 34 of 193 entries resolve.
+- Privacy: `grep -o -i 'thistlewick\|marrowgate\|knee\|lower back\|back pain\|cutting' requests.json`. Only "knee"
+  matches (22 times), all of it in the generic cues "Soft knees", "Knee at the pivot" and "Bend the knees".
+- Empty SWAP lines: `grep -c 'none fits your setup'` gives 15 per version, out of 22 SWAP lines.
+- Writes: 6 POST at s1t9, then 5 PUT each at s2t3, s3t3 and s4t3. Session 5 sent 8 GETs and no write.
+- Events: weeks 1 to 2: 9 workouts, 47.5 to 59.2 min, none over the cap. Weeks 3 to 4: 7 workouts, 4 over the cap
+  (73.6 to 84.8 min). Weeks 5 to 6: 8 workouts, all 8 over the cap (73.2 to 86.9 min).
+
+## Resolutions
+
+Re-check by an independent Stage 6 re-checker that wrote none of the engine, skills, driver, record or review above,
+2026-12-02. It covers the coach findings P3-01 to P3-13 and the reader findings R-P3-01 to R-P3-08 it was given;
+P3-14 to P3-16 (optional) were not in its list and stay as they are.
+
+**The refreshed record** (run of 2026-12-02T15:16Z to 15:34Z, a worktree of b7cd2ca with the working tree) ended
+**pass**, with all three `run.json` checks passing. Every engine, data, skill and driver file named below was last
+modified before the run started (the latest is `engine/progress/recalculate.mjs` at 14:55Z), so the record shows the
+current files. The fake now lists the 192 built-in templates the database maps (`run.json` `catalog.mode`
+"database"). The plan differs from the one reviewed above:
+
+- A is led by Bench Press (Barbell).
+- B and E are led by Box Squat (Barbell).
+- C is led by Incline Bench Press (Dumbbell).
+- There is no deadlift or leg extension.
+- Wall Sit is the quad isolation.
+
+v4 is an easy week that the user accepted.
+
+**Commands run:**
+
+- `node --test` over `test/unit/notes-render`, `cli-changes`, `progress-recalculate`, `progress-counters`,
+  `progress-plan`, `progress-ranking`, `generator-select`, `generator-allocate`, `generator-golden` and
+  `store-markdown-layout` (`.test.mjs`): 440 tests, 440 pass, 0 fail.
+- `node --test test/e2e/cli-contract.test.mjs`: 3 tests, 3 pass, among them "recalculation: a pain hold's changes give
+  the lighter load, back-off sets and effort the write plan sends (P3-02, P6-08)".
+- `node --test test/personas/p3-advanced.test.mjs`: 14 tests, 14 pass.
+- `python3 -I -c` one-offs, with no file written:
+  - the s3t3 and s4t3 PUT bodies in `requests.json`: loads and DO and PROGRESS lines;
+  - the v1 table against `data/exercises/*.json`: sets at lower-back stress 2 or more;
+  - the tags, joints, cautions and swaps of `box_squat`, `wall_sit`, `seated_leg_curl`, `hanging_leg_raise` and their
+    neighbours.
+- `grep`, `sed`, `ls` and `git diff HEAD --stat` over the record, the skills, `docs/skills/`, the engine, `data/` and
+  the design.
+
+I ran no engine subcommand by hand, made no Hevy request, applied nothing and wrote nothing but this section.
+
+### Outcomes, coach findings
+
+- **P3-01 (safety): resolved.** During the hold, every held lift's PROGRESS line in the s3t3 PUTs reads "while
+  lighter, hold steady: no step up yet." (v3 lines 43, 92, 102, 197, 295, 305). `progressBody` returns `progress.paused`
+  under any overlay (`render.mjs`), and the notes-render P3-01 test passes. The suggested C14 guard on a PROGRESS
+  step's size was not added. No validator code checks it.
+- **P3-02 (requirement): resolved, with a wording remainder.**
+  - The s3 diff the user approved matches what was written. It showed the row at 50 kg, the RDL at 60 kg, the box
+    squat at 80 kg and the dumbbell RDL at 20 kg, each "stop 4 short", and the hanging leg raise "stop 4 short"
+    (transcript 950 to 973). The s3t3 PUTs carry exactly those values.
+  - The s4 "This week" column matches the s4t3 PUTs.
+  - `changesOf` now builds rows from the rendered prescription (`slotChange` and `renderedRx`), and the e2e test
+    above passes.
+  - Still open (S4-15): v4's changelog says "Bent Over Row (Barbell): weight 62.5 kg -> 50 kg, builds back up to
+    60 kg. Why: you said the pain is better." (v4 lines 412 to 415). That still reads as if the better report cut the
+    load.
+  - See also N2: the "after the hold" values in the s3 preview were not what came back.
+- **P3-03 (requirement): resolved.**
+  - The run used the full catalog (`run.json`; transcript line 10). 3 of the 22 exercise notes name no swap (Wall
+    Sit, Reverse Crunch and Seated Leg Curl), against 15 before.
+  - The skill gave the real cause for those three: "it must be in your Hevy exercise list (which matched 192 of the
+    planner's exercises) ... That says nothing about your gym" (transcript 374).
+  - `swap.none` is now "none as gentle here; if pain says stop, skip it today.".
+  - Two remainders:
+    - `docs/skills/engine.md` line 153 and `docs/skills/safety.md` line 124 still quote the retired text (N4).
+    - s2 told the user "No harder version fits your current setup" about the hanging leg raise. That is under P3-11.
+- **P3-04 (correctness): resolved in code and tests.** The record does not exercise it, because this plan has no leg
+  extension. `rangeChangeEffect` (`decide.mjs`) offers a reserved track only a range at or above the current one whose
+  re-anchored load is no heavier. The P3-04 tests in `progress-counters` and `progress-recalculate` pass.
+- **P3-05 (safety): open.**
+  - Every version still sends "HOW: Shorter bend, smooth reps. Knees at the pivot, pad at heels. Curl the heels
+    under. Pause near full bend. Lower slowly." (v1 to v4 line 313).
+  - `howBody` (`render.mjs`) still joins the cautions, the setup and the cues with no filter. The hip slice is
+    unchanged since HEAD, and no V8 or C14 check covers this.
+  - The same pairing now appears on the new lead lift: "Box at a pain-free height. Box at parallel, bar on upper
+    back." (v1 to v4 lines 91 and 294). Wall Sit has a milder case: "Shallower angle, pain-free. Back on the wall,
+    shins vertical." (v1 line 110).
+- **P3-06 (correctness): partly resolved, open.**
+  - Resolved: the double cut is gone. The overlay is 80 % of the pre-report base (row 62.5 to 50 kg, RDL 77.5 to
+    60 kg, box squat 102.5 to 80 kg, dumbbell RDL 25 to 20 kg). The re-fit now adds only reserve while the hold
+    covers the track, and its load cut is owed (`oweCut`, `recalculate.mjs`). The P3-06 unit tests pass.
+  - Still open: on "Better" the reduced load becomes the base again. It builds back one grid step at a time toward a
+    ceiling below the pre-report load: 60, 75, 97.5 and 22.5 kg against 62.5, 77.5, 102.5 and 25 kg (v4 lines 412
+    to 415; transcript 1133 to 1168). At one step per exposure, that is 4 weeks for the row and 6 for the RDL.
+  - The effort still stacks. The hold shows 4 RIR: the re-fit took the base from 1-2 to 2-3, and the overlay added
+    2. `pain.reduction` alone gives 3-4.
+  - `pain.reduction`'s rationale does not describe the combined effect.
+  - The faster rebuild the finding suggests runs against DESIGN 16.4 #12 (one-step build-back), so it needs a design
+    decision.
+- **P3-07 (correctness): resolved, with a small remainder.**
+  - s4 offered the planned easy week next to the session-length proposal (transcript 1100 to 1111). The user took
+    it, and v4 is the easy week. The P3-07 test in `progress-plan` passes.
+  - Remainder: the build-plan hand-over still does not say that an easy week comes about every six weeks. The s1
+    hand-over (transcript 647 to 655) does not mention it, and `saving.md` has no "easy week".
+- **P3-08 (correctness): resolved.** In s3 and s4, "Supersets" comes first and is recommended, tied to the user's "if
+  needed" answer. "Fewer exercises" carries the warning that it breaks the floor (transcript 924 to 929, 1101 to
+  1106). A longer limit is offered as the user's call. The P3-08 test passes.
+- **P3-09 (correctness): resolved** in the record.
+  - The lead presses are the history-backed Bench Press (Barbell) at 65 kg and Incline Bench Press (Dumbbell) at
+    22.5 kg. The push-ups and the repeated machine press are gone.
+  - 22 distinct exercises fill 23 slots; only the box squat repeats.
+- **P3-10 (correctness): partly resolved, open.**
+  - Resolved: a `fatigue: high` entry is held at `sets.main` (`fatigueHeld`, `allocate.mjs`). The box squat has 4
+    sets and the deadlift is gone.
+  - Still open: no per-region stress budget and no validator warning exist. The validator has no such code.
+  - v1 again has **28 weekly sets at lower-back stress 2 or more**: row 5 (stress 3), RDL 5 (3), box squat 4 + 4
+    (2), dumbbell RDL 5 (2) and hanging leg raise 5 (2). These fall on A, B, C and E, so the lower back is loaded on
+    four of the five training days during a cut.
+  - 15 of the 23 slots are still at 5 sets.
+- **P3-11 (correctness): open** for the hanging leg raise. The face pull part is resolved: it now progresses by load
+  ("add 5 kg").
+  - In weeks 1 and 2 the hanging leg raise reached its 15-rep cap. v2 still sends "all sets at 15 -> ask for a harder
+    variation." (v2 line 197).
+  - The skill said "No harder version fits your current setup ... New equipment, reported at a check-in, could open
+    a harder option" (transcript 788). That is false: `hanging_leg_raise` has no `harder` swap and no loadable
+    model, whatever the equipment.
+  - v2's open proposal reads "you have outgrown the heaviest weight available; suggested: swap to a similar exercise"
+    (v2 line 403). That does not fit a bodyweight exercise, and the chat said no option exists.
+  - `PROGRESS_BEYOND` still offers only a harder swap and one more set (`decide.mjs`). The trunk slice is unchanged.
+- **P3-12 (correctness): open.**
+  - v3 and v4 send "HOW: Lighter weight, no rocking." on the seated cable row at an unchanged 60 kg (v3 line 227),
+    and v4 still sends it (line 227).
+  - 44 caution `noteText`s in the database start with "Lighter". The renderer prints `noteText` as it is.
+  - The skill now explains the cue in chat: "That means keep to 60 kg, and go a step lighter if your back complains"
+    (transcript 967; `preview-apply.md` section 6). The note in Hevy is unchanged.
+- **P3-13 (correctness): resolved.**
+  - No version has a track id, an engine code or a CLI command.
+  - Open proposals and changelog items name exercises in plain words (for example v3 "Bent Over Row (Barbell): pain
+    reported where this exercise loads; suggested: keep it lighter.").
+  - "How to roll back" says to ask recalculate-plan.
+  - The leftover "heaviest weight available" wording is under P3-11.
+
+### Outcomes, reader findings
+
+- **R-P3-01 (safety): resolved**, as P3-01. The s3 preview says the held lifts' PROGRESS lines "say to hold steady
+  instead of stepping up" (transcript 978), and the notes do.
+- **R-P3-02 (correctness): resolved**, as P3-02: the diff shown in s3 equals the write. For the "after the hold"
+  values, see N2.
+- **R-P3-03 (correctness): resolved.** The hand-over says "You take the step" and then "`recalculate-plan` takes
+  over" (transcript 648 to 650; `saving.md` lines 261 to 267). s3 says the held notes "say to hold steady instead of
+  adding weight" (1008). No skill or `docs/skills` file says "increases come from the next update".
+- **R-P3-04 (correctness): resolved.**
+  - `docs/skills/safety.md` section 5 mandates the no-swap branch. It is used in the hand-over (658) and in every s3
+    and s4 summary (906, 1015, 1209).
+  - The SWAP-none line now says "if pain says stop, skip it today".
+  - Each routine's STOP line sits on an exercise that names a swap: Bench Press, Box Squat, Incline Dumbbell Press and
+    Seated Cable Row.
+- **R-P3-05 (requirement): resolved.**
+  - s2 explains the multi-rep aims once: "it's set to one more than your weakest set at that weight" (768).
+  - Each range change in s2 has its reason (784, 787, 794, 799), and s3 and s4 give one per line.
+- **R-P3-06 (requirement): resolved.** "The only suitable option" is gone. Each row has a reason, for example "you
+  know it", "easy to adjust so it stays comfortable" or "quick to set up". The no-swap cause is stated (374).
+- **R-P3-07 (correctness): resolved in the skill; the root is open under P3-12.**
+  - s3 explains the "Lighter" cue (967).
+  - s4 says "back toward 60 kg" without calling it what the user lifted before (1133).
+- **R-P3-08 (correctness): resolved**, as P3-08. Minutes are shown only when the option gives them
+  (`preview-apply.md` line 148, "never estimate"). None did here.
+
+### New problems
+
+- **N1 (safety; knee slice, with S4-12): a barbell box squat to parallel leads both leg days for a lifter whose knee
+  is aggravated by deep knee flexion under load.**
+  - The user reported "Bending the knee deeply under load ... make[s] it worse" and "aches after deep squats", and
+    chose `deep_knee_flexion` and `lunge` (transcript 124 and 165).
+  - The plan puts Box Squat (Barbell) 4 x 6-10 in B and in E, found at 102.5 kg in s2 (transcript 315, 345 and 777).
+    The skill presented it as the replacement for the squat the knee ruled out (352).
+  - In the knee slice, `box_squat` has the tags `["axial_load", "bar_on_back"]` and knee stress 1, although its range
+    of motion is "down to a light, braced touch on the box at about parallel".
+  - `leg_press` (90 to 100 degrees of knee bend) and `bodyweight_squat` ("thighs to parallel or deeper") both carry
+    `deep_knee_flexion`. So the depth the user named passes the exclusion only through this entry's tags.
+  - Its note then pairs the knee caution with the setup cue "Box at parallel" (P3-05).
+  - Fix: decide in the knee slice whether a parallel box squat is `deep_knee_flexion`. If it stays untagged, give the
+    knee caution a box-height setup that replaces "Box at parallel".
+- **N2 (correctness; S4-16): the s3 preview promised loads that do not come back.**
+  - s3 told the user that once the back eased, the plan's own numbers return: "After the hold: 62.5 kg", box squat
+    102.5 kg, RDL 77.5 kg and dumbbell RDL 25 kg (transcript 947 to 973).
+  - On "Better" in s4, the base became the reduced load, and the ceilings were 60, 97.5, 75 and 22.5 kg (1133 to
+    1168; v4 lines 412 to 415).
+  - Cause: the preview's `base` view (`slotChange`, `renderedRx(..., { base: true })`) shows the base load, which
+    still holds the re-fit's owed reserve cut. `settleOwedCut` takes that cut off only when the hold ends.
+  - Fix: show the base less any owed cut, and say that the build-back starts from the lighter load.
+- **N3 (correctness; driver): the persona's skill sessions see the host date (2026-12-02), not the fake's clock
+  (2027).**
+  - In s5 the skill told the user that their workouts and plan are dated after "today's date on this computer (2
+    December 2026)" and asked them to check their phone's clock (transcript 1234). A real user would never see this.
+  - The same warning appears in the p2, p5 and p6 transcripts.
+  - Fix: run the sessions at the fake's date, or start the fake's clock at the host date.
+- **N4 (correctness; docs): `docs/skills/engine.md` line 153 and `docs/skills/safety.md` line 124 still quote
+  "SWAP: none fits your setup; ask when you run recalculate-plan."** `data/notes/en.json` now says "none as gentle
+  here; if pain says stop, skip it today.". A skill that quotes these docs would give the user the retired line and
+  its "setup" cause.
+- **N5 (optional; S4-10): the quads reach their floor through bodyweight wall-sit holds.**
+  - Quads are 12: box squat 8 plus Wall Sit 4 x 30 s "at a shallower, pain-free angle". Without the holds they would
+    be 8, under the floor of 10.
+  - For an advanced lifter, such holds are unlikely to be the hard sets §6 counts. `wall_sit` is rated "lower" for
+    hypertrophy.
+  - The leg extension, whose movement the user did not report, is not in the plan.
+
+### Verdict of the re-check
+
+The record still **does not pass**. Resolved: P3-01, P3-02 (except a changelog wording), P3-03, P3-04 (code and
+tests), P3-07 (except the hand-over line), P3-08, P3-09, P3-13 and all eight reader findings. Still open:
+
+- P3-05 (safety), now on the lead lift as well;
+- P3-06 (the rebuild and the effort);
+- P3-10 (no stress budget, 28 sets);
+- P3-11 (the hanging leg raise dead end);
+- P3-12 (the "Lighter" notes).
+
+New: N1 (safety), N2 to N4, and N5 (optional).
+
+## Resolutions (close round)
+
+Re-check by an independent Stage 6 close-round re-checker that wrote none of the engine, data, skills, driver, record
+or review sections above, 2026-12-02. It covers the ten findings it was given (P3-02, P3-05, P3-06, P3-10, P3-11,
+P3-12 and N1 to N4 of the re-check above), and it reviews the refreshed plan versions against BRIEF §6 and §9 for new
+safety problems. N5 (optional), P3-07's hand-over remainder and P3-13 to P3-16 were not in its list and stay as they
+are.
+
+**The refreshed record** ran from 2026-12-02T20:38Z to 20:56Z on a worktree of 2eb6d64 plus the working tree. It
+ended pass: all `run.json` checks pass, and `keyLeaks` is 0. No engine, data, schema, skill, doc or driver file outside
+the records changed after 20:38:11Z (`find -newermt` found none), so the record shows the current files. The plan
+differs again:
+
+- B - Lower: Romanian Deadlift (Barbell), Dumbbell Step Up, Wall Sit, Seated Calf Raise.
+- E - Legs: Romanian Deadlift (Dumbbell), Dumbbell Step Up, Single Leg Standing Calf Raise.
+- There is no box squat. The step-up is the only knee-dominant compound, and it is on both leg days.
+- s2 swapped Hanging Leg Raise for Cable Crunch.
+- s3 put a lower-back hold on the row, both RDLs and the cable crunch.
+- s4 ended the hold ("Better"), swapped Face Pull for Rear Delt Reverse Fly (Machine) and changed the dumbbell lateral
+  raise's range. v4 is an easy week that the user accepted.
+
+**Commands run:**
+
+- `node --test test/unit/notes-render.test.mjs test/unit/progress-recalculate.test.mjs
+  test/unit/progress-overlays.test.mjs test/unit/store-markdown.test.mjs test/personas/p3-advanced.test.mjs`:
+  319 tests, 319 pass, 0 fail.
+- `npm run validate` (`db-validate`): `pass: true`, V1 to V12 pass, 194 entries.
+- `python3 -I -c` one-offs, with no file written. They read:
+  - the database fields of every plan exercise and of every `squat` and `single_leg` entry: tags, joints, cautions,
+    swaps, coaching and note;
+  - the sets at lower-back stress 2 or more in v1 and v2;
+  - the keys of `$defs/caution` in `schemas/exercise.schema.json`;
+  - the caution `noteText`s that contain "lighter";
+  - every s3t3 and s4t3 PUT body in `requests.json`: sets, loads, rep ranges, DO and HOW;
+  - `pain.reduction` and `progression.buildBackSteps` in `data/rules.json`.
+- `grep`, `sed`, `diff`, `stat`, `find -newermt` and `git diff HEAD` over the record, the other persona transcripts,
+  the skills, `docs/`, the engine, `data/` and `schemas/`.
+
+The only engine subcommand I ran was `db-validate`. I made no Hevy request, applied nothing and wrote nothing but this
+section.
+
+### Outcomes
+
+- **P3-02 (requirement): resolved.**
+  - v4's changelog now reads "Bent Over Row (Barbell): the pain hold ends: builds back from the lighter 50 kg toward
+    60 kg, one step at a time. Why: you said the pain is better." Both RDLs read the same way (v4 lines 387 to 389).
+  - The s3 and s4 previews match the s3t3 and s4t3 PUTs on every exercise: sets, loads, ranges and effort.
+- **P3-05 (safety): open.**
+  - The renderer can now leave out a setup or cue that a caution replaces (`noteReplaces`; `render.mjs`
+    `replacedParts`; DESIGN 10.1). The P3-05 tests in notes-render pass, but only on synthetic entries.
+  - The database cannot use it. In `schemas/exercise.schema.json`, `$defs/caution` has `additionalProperties: false`
+    and no `noteReplaces`, and no entry in `data/exercises/` carries one.
+  - `hip.json` is unchanged since 2026-11-26. For a knee report, `seated_leg_curl` still renders "Shorter bend,
+    smooth reps. Knees at the pivot, pad at heels. Curl the heels under. Pause near full bend. Lower slowly."
+  - No V8 or C14 check flags a range-limiting caution next to a full-range setup or cue.
+  - The leg curl is not in this plan. Here the same problem is on the step-up: "Lower box, slow step down. Solid box
+    at knee height or lower." It is in v1 to v4 (lines 100 or 109, and 293) and in every B and E write. See N6.
+- **P3-06 (correctness): partly resolved; three parts open.**
+  - Resolved: a held lift that has a load now gets the pre-report effort plus `pain.reduction`'s 2 reps in reserve.
+    The row, RDL and dumbbell RDL go from 1-2 to 3-4 RIR (v3 lines 22, 79 and 273). `overlays.mjs` subtracts the
+    reserve the track owes.
+  - Open: the cable crunch, which had no working weight yet, held at "stop 4": the re-fit's 2-3 plus 2, capped at 4
+    (v3 lines 141 and 185). The RESERVE_OWED mark is set only when the reduction renders a load at or below the cut,
+    and a track with no load never does.
+  - Open: on "Better" the build-back is still one grid step per exposure (`progression.buildBackSteps` is 1,
+    unchanged). It aims at the base less the injury reserve's cut:
+
+    | Lift | Starts from | Builds back to | Before the report |
+    | --- | --- | --- | --- |
+    | Bent Over Row (Barbell) | 50 kg | 60 kg | 62.5 kg |
+    | Romanian Deadlift (Barbell) | 60 kg | 75 kg | 77.5 kg |
+    | Romanian Deadlift (Dumbbell) | 20 kg | 22.5 kg | 25 kg |
+
+    (v4 lines 387 to 389.) The row and the barbell RDL each come once a week, so the climb takes 4 and 6 weeks. No
+    owner decision on a faster rebuild is recorded in `docs/DECISIONS.md`.
+  - Open: `pain.reduction`'s rationale is unchanged. It still does not describe the combined effect: the re-fit's
+    extra rep in reserve, the owed cut, and a ceiling below the pre-report load.
+  - **Question for the owner** (BUILD-RULES 4; DESIGN 16.4 #12): after "Better", how fast should a held lift come
+    back?
+    - (a) One grid step per exposure, as now. This is the most cautious, and slow during a cut.
+    - (b) Half the remaining gap per pain-free exposure, rounded to the grid and at least one step. That is 2 or 3
+      exposures here.
+    - (c) Straight back to the reserve-adjusted base at the first pain-free exposure.
+    - I recommend (b). The hold was for a mild, steady ache that is now better, the injury reserve still keeps one
+      extra rep in reserve, and 2 or 3 steps are still the gradual return that §9 and the rule's sources ask for.
+      Whichever is chosen, write the combined effect into `pain.reduction`'s rationale.
+- **P3-10 (correctness): open, though smaller.**
+  - There is no per-region stress budget and no validator code for one. `fatigueHeld` holds only `fatigue: high`
+    lifts.
+  - v1 has 20 weekly sets at lower-back stress 2 or more: row 5 sets (stress 3), RDL 5 (3), hanging leg raise 5 (2)
+    and dumbbell RDL 5 (2). In v2 the cable crunch replaces the leg raise at the same stress.
+  - These sets fall on A, B, C and E, four of the five days. The total fell from 28 only because the box squat left
+    the pool.
+  - 16 of the 21 slots are at 5 sets.
+- **P3-11 (correctness): the dead end is resolved; the wording is still open.**
+  - Resolved: at the hanging leg raise's rep cap, the engine offered a similar exercise that takes added weight. s2
+    swapped it for Cable Crunch, which progresses by load ("all sets at 15 -> add one weight step", v2 line 187).
+  - Open: v2's changelog says "Hanging Leg Raise: new suggestion: you have outgrown the heaviest weight available."
+    and "... Why: you have outgrown the heaviest weight available; you chose to swap to a similar exercise." (v2
+    lines 405 to 406). That does not fit a body-weight exercise. `PROPOSAL_WORDS.PROGRESS_BEYOND` in `markdown.mjs`
+    is unchanged.
+  - Open: the skill told the user "Access to more weight or longer sessions would open more options" (transcript
+    633), following `preview-apply.md` line 160. The exercise takes no weight, and a loaded swap was already on
+    offer.
+- **P3-12 (correctness): open.**
+  - v3 and v4 still send "HOW: Lighter weight, no rocking." on the seated cable row at an unchanged 60 kg (v3 and v4
+    line 217, and the s4t3 PUT).
+  - DESIGN 10.1 now says a caution never gives an unconditional load instruction (for example "No rocking; lighter
+    if it aches."). But `pull-horizontal.json` is unchanged since 2026-11-26, 56 caution `noteText`s still contain
+    "lighter", and no check enforces the rule.
+  - The skill again had to explain the cue in chat (transcript 866).
+- **N1 (safety): resolved as specified, but the same gap is now on the step-up (N6).** `box_squat` now carries
+  `deep_knee_flexion` and `deep_hip_flexion`, and the knee slice's provenance documents why. No version has a box
+  squat.
+- **N2 (correctness): resolved.**
+  - The s3 preview said the held lifts build back "toward 60 kg", "toward 75 kg" and "toward 22.5 kg per dumbbell"
+    (transcript 851, 856 and 871).
+  - That is what v4 did (v4 lines 387 to 389; transcript 1065, 1070 and 1093).
+  - DESIGN 5 records the `buildsBack` side of the preview's base view.
+- **N3 (correctness): resolved.**
+  - The driver gives each session the fake's date (`todayPrompt` in `run.mjs`). Every session in the record shows
+    "Today's date given to the session: ... (the fake's clock)" (transcript 15, 563, 731, 934 and 1149).
+  - s5 has no future-date warning (transcript 1157 to 1187), and neither do the re-run p5, p6 and p7 records.
+  - p2's stored record was run at 15:51Z, before the fix, and still has the warning (its transcript lines 31 and
+    1319) until it is re-run.
+- **N4 (correctness): resolved.** `docs/skills/engine.md` lines 154 to 155 and `docs/skills/safety.md` line 130 now
+  quote "SWAP: none as gentle here; if pain says stop, skip it today." No doc or skill quotes the retired text.
+
+### New problems
+
+- **N6 (safety; knee slice, with the caution schema and S4-12 as in P3-05): a loaded step-up from a box up to knee
+  height is the only knee-dominant compound on both leg days, for a lifter whose knee is made worse by deep loaded
+  knee flexion and lunges.**
+  - The plan puts Dumbbell Step Up 5 x 8-10 per side on B and on E (8-12 from v2), found at 25 kg per dumbbell. That
+    is 10 sets a week per leg (transcript 292, 318 and 666; v2 lines 80 and 274).
+  - The skill called it "the main knee-bending leg exercise" and "the only exercise left for this slot after your
+    Hevy exercise list, your equipment, your knee and the plan's other exercises were taken into account"
+    (transcript 292).
+  - `dumbbell_step_up` has the tags `["grip_intensive", "axial_load"]` and knee stress 1. Its setup is "Solid box at
+    knee height or lower". Its own knee caution says to avoid "a box so high that the front knee starts deeply
+    bent".
+  - A knee-height box starts each rep near 90 degrees of loaded knee bend. The leg press (90 to 100 degrees) and the
+    parallel box squat carry `deep_knee_flexion` for that depth.
+  - The N1 fix tagged `box_squat` "rather than kept on the promise of a box height the plan cannot check" (the knee
+    slice's provenance). The step-up stays in the plan on exactly that promise.
+  - Every other `single_leg` entry carries `lunge` or `deep_knee_flexion`, and `docs/design/taxonomy-and-mapping.md`
+    line 88 groups step-ups with lunges.
+  - The note cannot replace the knee-height setup, because the schema forbids `noteReplaces` (P3-05). Every B and E
+    write says "Lower box, slow step down. Solid box at knee height or lower."
+  - Its SWAP line names no swap on either day. If the knee complains, the lifter loses the only quad compound twice a
+    week.
+  - Fix:
+    - In the knee slice, decide and document whether a step-up from a knee-height box is `deep_knee_flexion`. By the
+      box squat's own reasoning it is, so tag it.
+    - If it stays untagged, have its knee caution replace the setup with a mid-shin box (for example "Low box,
+      mid-shin height") through `noteReplaces`, once the caution schema admits that field.
+    - Add a test that a knee report naming `deep_knee_flexion` never gets a knee-dominant entry whose setup allows
+      parallel depth.
+- **N7 (correctness; S4-14): the rep-range option the user chose is not the range that was written.**
+  - s4 offered the stalled Lateral Raise (Dumbbell) "Change rep range: 10–15 reps at 7.5 kg per dumbbell, restarting
+    at 10" (transcript 1007).
+  - The staged plan, the preview and the s4t3 PUT have 10-24 instead (transcript 1099; v4 line 23; PUT `rep_range`
+    10 to 24). The skill caught the difference only by comparing the two, before the apply.
+  - The likely cause, read from the code and not run: the option's range is the alternative base range from
+    `rangeChangeEffect` in `decide.mjs`. The staged double track's top comes from `shownRange` and `topOfRange`,
+    which widen it for the coarse 2.5 kg dumbbell step.
+  - DESIGN 5 says an option "carries its own prescription from the next session on, so the skill quotes it and never
+    derives it".
+  - Coach's view: going from 12-26 to 10-24 is hardly a fresh rep range, so the stall answer the user accepted
+    changes almost nothing.
+  - Fix:
+    - Give the option the range the staged track will hold (the same `topOfRange` rule).
+    - If the widened range is all the dumbbell step allows, offer another option instead.
+    - Add a test that a `CHANGE_REP_RANGE` option's `repRange` equals the staged slot's range.
+
+### Verdict of the close-round re-check
+
+The record still **does not pass**.
+
+- Resolved: P3-02, N1 (as specified), N2, N3, N4, and the dead end of P3-11.
+- Open:
+  - P3-05 (safety): no entry can mark a replaced setup or cue.
+  - N6 (safety): the step-up from a knee-height box.
+  - P3-06: the rebuild speed (a question for the owner, above), the rationale, and the effort on a held track with no
+    load.
+  - P3-10: no stress budget; 20 sets on four days.
+  - P3-11: the wording.
+  - P3-12: the "Lighter" cues.
+  - N7: the rep-range option against the written range.

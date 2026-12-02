@@ -71,8 +71,12 @@ export function cToKg(c, unit) {
   throw new TypeError(`unknown unit ${unit}`);
 }
 
-/** Rest as 10.1 writes it: "2 min", "1 min 30 s", "45 s". */
-export function formatRest(sec) {
+/**
+ * Rest as 10.1 writes it: "2 min", "1 min 30 s", "45 s"; a superset member's 0 s says where the 0 s goes below level 2
+ * ("0 s, go straight to the superset partner", review finding P5R-07).
+ */
+export function formatRest(sec, { superset = false, level = 0 } = {}) {
+  if (superset && sec === 0 && level < 2) return NOTE.restSuperset;
   if (sec < 60) return fill(NOTE.restSeconds, { sec });
   const min = Math.floor(sec / 60);
   const rest = sec % 60;
@@ -113,6 +117,16 @@ export function gridAbove(grid, loadC) {
   return grid.max !== null && grid.max !== undefined && next > grid.max ? null : next;
 }
 
+/** The next grid load strictly below `loadC` (progression 2.2 `below(L)`), or null at or below the lowest. */
+export function gridBelow(grid, loadC) {
+  const list = gridValues(grid);
+  if (list !== null) return [...list].reverse().find((v) => v < loadC) ?? null;
+  if (loadC <= grid.base) return null;
+  const at = grid.base + Math.ceil((loadC - grid.base) / grid.step - 1e-9) * grid.step;
+  const below = at < loadC ? at : at - grid.step;
+  return grid.max !== null && grid.max !== undefined ? Math.min(below, grid.max) : below;
+}
+
 /** The largest grid load at or below `x` (8.5 `floorG`), or null below the lowest. */
 export function gridFloor(grid, x) {
   const list = gridValues(grid);
@@ -129,15 +143,20 @@ function gridMin(grid) {
 
 /**
  * The top of a double track's shown range (progression 2.2 and 2.10; DESIGN 8.1 change 134): an empty load shows
- * `hi`, a `reps_only` track `[lo, cap]`, a load without a heavier grid load the cap, else max(hi, need) capped.
+ * `hi`, a `reps_only` track `[lo, cap]`, a load without a harder grid load the cap, else max(hi, need) capped, with
+ * `need` read on effective loads: the load itself, or for a `bodyweight_assisted` track the body weight less the
+ * assistance, whose harder load is one grid step less assistance (D-015); with the body weight unknown, `hi`.
  */
-export function topOfRange({ lo, hi, rirMin, loadC, grid, cap, type = 'weight_reps' }) {
+export function topOfRange({ lo, hi, rirMin, loadC, grid, cap, type = 'weight_reps', bodyweightC = null }) {
   if (type === 'reps_only') return cap;
   if (loadC === null) return hi;
-  if (type !== 'weight_reps') unsupported(`the top of the range of a ${type} track with a load`);
-  const harder = gridAbove(grid, loadC);
+  if (type !== 'weight_reps' && type !== 'bodyweight_assisted') unsupported(`the top of the range of a ${type} track with a load`);
+  const assisted = type === 'bodyweight_assisted';
+  const harder = assisted ? gridBelow(grid, loadC) : gridAbove(grid, loadC);
   if (harder === null) return cap;
-  const need = Math.ceil((harder * (30 + lo + rirMin) - loadC * (30 + rirMin)) / loadC);
+  if (assisted && bodyweightC === null) return hi;
+  const effective = (c) => (assisted ? bodyweightC - c : c);
+  const need = Math.ceil((effective(harder) * (30 + lo + rirMin) - effective(loadC) * (30 + rirMin)) / effective(loadC));
   return need > cap ? cap : Math.max(hi, need);
 }
 
@@ -239,6 +258,14 @@ function stepText(stepC, unit, entry) {
   return `${stepC / 100} ${unit}${perDumbbell(entry)}`;
 }
 
+/** The body weight a bodyweight track's effective load reads, in C of the track's unit (the profile's, 6c). */
+function bodyweightOf(plan, track) {
+  const kg = plan.profile.bodyweight?.kg;
+  if (!Number.isFinite(kg)) return null;
+  if (track.unit !== 'kg') unsupported(`a ${track.unit} body weight`);
+  return Math.round(kg * 100);
+}
+
 function repsText([lo, hi]) {
   return lo === hi ? `${lo}` : `${lo}-${hi}`;
 }
@@ -257,7 +284,7 @@ function instructionFor(track, entry, draftKind) {
 
 function doLine(slot, track, entry, level, instruction) {
   const side = entry.unilateral ? NOTE.perSide : '';
-  const rest = formatRest(slot.restSeconds);
+  const rest = formatRest(slot.restSeconds, { superset: slot.supersetGroup !== null, level });
   const [lo, hi] = track.base.repRange ?? [null, null];
   let extra = '';
   if (slot.extraRir > 0 && (track.method === 'duration' || track.method === 'carry')) unsupported('the injury reserve phrase');
@@ -283,33 +310,55 @@ function howLine(slot, entry, level) {
   return fill(NOTE.how, { setup: entry.note.setup, cues: cues.join('. ') });
 }
 
+/**
+ * The load step a PROGRESS line names (10.1): one grid step the harder way, added load or less assistance (D-015);
+ * null at the hardest load. A calibration names that step both ways.
+ */
+function harderStep(track, entry, load) {
+  const assisted = entry.hevy.type === 'bodyweight_assisted';
+  const harder = assisted ? gridBelow(track.grid, load) : gridAbove(track.grid, load);
+  return harder === null ? null : Math.abs(harder - load);
+}
+
 function progressLine(track, entry, level, instruction) {
   const load = track.rx.load;
+  const short = level >= 2;
+  const assisted = entry.hevy.type === 'bodyweight_assisted';
   if (track.method === 'duration') {
-    if (instruction.kind === 'calibrate') return fill(level >= 2 ? NOTE.progressCalibrateHoldShort : NOTE.progressCalibrateHold, { step: NOTE.holdStepSec });
+    if (instruction.kind === 'calibrate') return fill(short ? NOTE.progressCalibrateHoldShort : NOTE.progressCalibrateHold, { step: NOTE.holdStepSec });
     if (entry.durationCapSec !== null && track.rx.durationSec >= entry.durationCapSec) unsupported('a hold at its cap');
     return fill(NOTE.progressSeconds, { seconds: track.rx.durationSec });
   }
   if (instruction.kind === 'calibrate' && entry.hevy.type === 'reps_only') {
     const [lo, hi] = track.base.repRange;
-    return fill(level >= 2 ? NOTE.progressCalibrateNoStepShort : NOTE.progressCalibrateNoStep, { hi, lo });
+    return fill(short ? NOTE.progressCalibrateNoStepShort : NOTE.progressCalibrateNoStep, { hi, lo });
   }
   if (instruction.kind === 'calibrate') {
-    const step = gridAbove(track.grid, load);
-    if (step === null) unsupported('a calibration line without a heavier load');
-    const text = stepText(step - load, track.unit, entry);
+    const step = harderStep(track, entry, load);
+    if (step === null) unsupported('a calibration line at the hardest load');
+    if ((assisted ? gridAbove(track.grid, load) : gridBelow(track.grid, load)) === null) unsupported('a calibration line at the easiest load');
+    const text = stepText(step, track.unit, entry);
+    const [up, down] = assisted
+      ? [short ? NOTE.changeLessShort : NOTE.changeLess, short ? NOTE.changeMoreShort : NOTE.changeMore]
+      : [short ? NOTE.changeAddShort : NOTE.changeAdd, short ? NOTE.changeDropShort : NOTE.changeDrop];
     const [lo, hi] = track.base.repRange;
-    return fill(level >= 2 ? NOTE.progressCalibrateShort : NOTE.progressCalibrate, { hi, lo, step: text });
+    return fill(short ? NOTE.progressCalibrateShort : NOTE.progressCalibrate, { hi, lo, up: fill(up, { step: text }), down: fill(down, { step: text }) });
   }
-  const harder = load === null ? null : gridAbove(track.grid, load);
-  const change = load === null ? NOTE.changeSmallest : harder === null ? null : fill(NOTE.changeAdd, { step: stepText(harder - load, track.unit, entry) });
+  const step = load === null ? null : harderStep(track, entry, load);
+  let change;
+  if (entry.hevy.type === 'reps_only') change = short ? NOTE.changeCeilingShort : NOTE.changeCeiling;
+  else if (load === null) change = assisted ? NOTE.changeLessSmallest : NOTE.changeSmallest;
+  else if (step === null && assisted) change = short ? NOTE.changeLeastAssistanceShort : NOTE.changeLeastAssistance;
+  else if (step === null) change = short ? NOTE.changeHeaviestShort : NOTE.changeHeaviest;
+  else change = fill(assisted ? NOTE.changeLess : NOTE.changeAdd, { step: stepText(step, track.unit, entry) });
+  const atCeiling = entry.hevy.type === 'reps_only' || (load !== null && step === null);
   if (track.method === 'linear') {
-    if (change === null) unsupported('a linear track without a heavier load');
+    if (atCeiling) unsupported('a linear track without a heavier load');
     return fill(NOTE.progressLinear, { reps: track.rx.repRange[0], change });
   }
   if (track.method !== 'double') unsupported(`the ${track.method} PROGRESS line`);
   const [lo, top] = track.rx.repRange;
-  if (entry.hevy.type === 'reps_only' || change === null) return fill(NOTE.progressAtTop, { top, change: NOTE.changeHarder });
+  if (atCeiling) return fill(NOTE.progressAtTop, { top, change });
   return fill(NOTE.progressDouble, { top, change, lo });
 }
 
@@ -439,7 +488,8 @@ export function prescriptionProblems(plan, ctx) {
     const entry = ctx.entries.get(track.entryId);
     if (track.method === 'double') {
       const [lo, hi] = track.base.repRange;
-      const top = topOfRange({ lo, hi, rirMin: track.rx.effort.rirMin, loadC: track.rx.load, grid: track.grid, cap: entry.repsCap, type: entry.hevy.type });
+      const bodyweightC = entry.hevy.type === 'bodyweight_assisted' && track.rx.load !== null ? bodyweightOf(plan, track) : null;
+      const top = topOfRange({ lo, hi, rirMin: track.rx.effort.rirMin, loadC: track.rx.load, grid: track.grid, cap: entry.repsCap, type: entry.hevy.type, bodyweightC });
       if (track.rx.repRange[0] !== lo || track.rx.repRange[1] !== top) {
         problems.push(`${trackId}: shown range ${track.rx.repRange.join('-')}, the design gives ${lo}-${top}`);
       }
@@ -671,7 +721,7 @@ if (isMain) {
     assert.equal(ex.exerciseNoteLines[2], fill(NOTE.progressDouble, { top: 12, change: fill(NOTE.changeAdd, { step: '2.5 kg' }), lo: 8 }));
   });
 
-  test('oracle: the 10.3 routine note for "Full Body 3x" at version 2 measures 251 characters', () => {
+  test(`oracle: the 10.3 routine note for "Full Body 3x" at version 2 measures ${ex.routineNoteLength} characters`, () => {
     const text = routineNoteText({ planName: ex.routineNotePlanName, noteVersion: ex.routineNoteVersion, fullBody: true, warmupSets: false });
     assert.equal(noteLength(text), ex.routineNoteLength);
     assert.equal(text.split('\n')[0], 'Full Body 3x v2.');
@@ -682,6 +732,9 @@ if (isMain) {
     assert.equal(`Rest ${formatRest(60)}.`, ex.durationDoRest);
     assert.equal(`Rest ${formatRest(90)}.`, ex.carryDoRest);
     assert.equal(formatRest(45), '45 s');
+    assert.equal(`Rest ${formatRest(0, { superset: true })}.`, 'Rest 0 s, go straight to the superset partner.', '10.1: a superset member\'s 0 s');
+    assert.equal(`Rest ${formatRest(0, { superset: true, level: 2 })}.`, 'Rest 0 s.', '10.2: from level 2');
+    assert.equal(`Rest ${formatRest(0)}.`, 'Rest 0 s.', '10.1: 0 s outside a superset');
     assert.equal(effortPhrase({ rirMin: 2, rirMax: 3 }), 'stop 2-3 reps before failure');
     assert.equal(effortPhrase({ rirMin: 1, rirMax: 2 }, true), '1-2 reps short');
     assert.equal(effortPhrase({ rirMin: 0, rirMax: 2 }), 'last set to failure');
@@ -691,6 +744,10 @@ if (isMain) {
     for (const c of EXPECTED.topOfRangeExamples.cases) {
       assert.equal(topOfRange({ ...c, type: 'weight_reps' }), c.top, JSON.stringify(c));
     }
+    for (const c of EXPECTED.topOfRangeExamples.assisted) {
+      assert.equal(topOfRange({ ...c, type: 'bodyweight_assisted' }), c.top, JSON.stringify(c));
+    }
+    assert.equal(topOfRange({ ...EXPECTED.topOfRangeExamples.assisted[0], bodyweightC: null, type: 'bodyweight_assisted' }), 10, 'body weight unknown: hi');
     assert.equal(topOfRange({ lo: 12, hi: 15, rirMin: 2, loadC: null, grid: null, cap: 30, type: 'reps_only' }), 30);
     assert.equal(topOfRange({ lo: 8, hi: 12, rirMin: 2, loadC: null, grid: null, cap: 15 }), 12);
   });
@@ -710,6 +767,10 @@ if (isMain) {
     const dumbbells = { kind: 'list', loads: [500, 1000, 1500] };
     assert.equal(gridAbove(dumbbells, 1500), null);
     assert.equal(gridFloor(dumbbells, 1200), 1000);
+    assert.equal(gridBelow(bar, 6000), 5750);
+    assert.equal(gridBelow(bar, 2000), null);
+    assert.equal(gridBelow({ kind: 'linear', base: 0, step: 500, max: null }, 2500), 2000, 'one step less assistance');
+    assert.equal(gridBelow(dumbbells, 1200), 1000);
   });
 
   test('oracle: the commercial-gym inventory holds the standard items closed under implies', () => {

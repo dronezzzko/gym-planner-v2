@@ -1,8 +1,8 @@
 // Persona P5 (DESIGN.md 13.3; BRIEF §11 persona 5): someone returning after a long layoff, 2 days a week. Build: the
 // returning band (beginner band, goal anchor 0), loads below the pre-layoff loads with a cautious margin and lowered
 // confidence. Eight weeks: build-back, RETURN_TO_LEVEL once four weeks of training have passed (taken), a stall,
-// missed weeks and the adherence proposal, and in-app edits: a reorder, an Update Routine result and the automatic
-// value update switched off.
+// two weeks missed in a row (one break, so no adherence proposal), and in-app edits: a reorder, an Update Routine
+// result and the automatic value update switched off.
 
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
@@ -83,12 +83,12 @@ describe('persona P5: returning after a long layoff, 2 days a week', () => {
     assert.ok(!run.plan.profile.conservative.reasons.includes('returning'), 'the returning reason ends');
   });
 
-  test('the missed weeks bring the adherence restructure proposal, declined', () => {
+  test('the two weeks missed in a row are one break: no fewer-days restructure', () => {
     assert.equal(weeks[5].workouts.length, 0);
     assert.equal(weeks[6].workouts.length, 0);
     const offered = weeks.flatMap((w) => w.proposals.filter((p) => p.kind === 'RESTRUCTURE_FEWER_DAYS').map(() => w.n));
-    assert.ok(offered.includes(8), `RESTRUCTURE_FEWER_DAYS at week 8 (4 of 8 sessions in 28 days); offered in ${offered}`);
-    assert.equal(run.plan.profile.schedule.days, 2, 'declined');
+    assert.deepEqual(offered, [], `weeks 6 and 7 missed in a row, then back, are one break: week 8's 4 of 8 sessions in 28 days are all kept outside it ([PRO 2.13]); offered in ${offered}`);
+    assert.equal(run.plan.profile.schedule.days, 2, 'still two days');
   });
 
   test('the toggle switched off: no automatic update reaches the routines afterwards', () => {

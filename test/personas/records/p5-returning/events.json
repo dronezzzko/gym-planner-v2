@@ -1,0 +1,458 @@
+[
+  {
+    "before": "session 2",
+    "planId": "comeback-2x",
+    "workouts": 4,
+    "stallTracks": {
+      "leg_press": [
+        "C7973E0E"
+      ]
+    },
+    "anchoredOnPlan": [
+      "C7973E0E"
+    ],
+    "steadyEffort": [
+      "C7973E0E"
+    ],
+    "events": [
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2027-03-02",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "workoutId": "88f65253-9d8f-46ab-910f-1014d8f9fae8",
+        "startTime": "2027-03-02T17:33:16Z",
+        "endTime": "2027-03-02T18:30:09Z",
+        "minutes": 56.88,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2027-03-04",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "workoutId": "1bdb08fb-b659-4f43-955a-4702f9de6ca3",
+        "startTime": "2027-03-04T17:26:17Z",
+        "endTime": "2027-03-04T18:22:47Z",
+        "minutes": 56.5,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "edit",
+        "week": 2,
+        "date": "2027-03-08",
+        "op": "appEdit",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "ops": [
+          {
+            "op": "moveExercise",
+            "from": 2,
+            "to": 0
+          }
+        ]
+      },
+      {
+        "type": "workout",
+        "week": 2,
+        "date": "2027-03-09",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "workoutId": "aca4f16c-7185-4d60-9f8e-52675b4fdb48",
+        "startTime": "2027-03-09T17:48:23Z",
+        "endTime": "2027-03-09T18:45:16Z",
+        "minutes": 56.88,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 2,
+        "date": "2027-03-11",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "workoutId": "b7ba72ba-f472-4fc8-8c5c-0b15efc200a1",
+        "startTime": "2027-03-11T17:44:56Z",
+        "endTime": "2027-03-11T18:41:26Z",
+        "minutes": 56.5,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      }
+    ]
+  },
+  {
+    "before": "session 3",
+    "planId": "comeback-2x",
+    "workouts": 4,
+    "stallTracks": {
+      "leg_press": [
+        "C7973E0E"
+      ]
+    },
+    "steadyEffort": [
+      "C7973E0E"
+    ],
+    "events": [
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2027-03-16",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "workoutId": "650affd1-a2bf-425b-9d8d-9ba57cfbe95d",
+        "startTime": "2027-03-16T17:21:29Z",
+        "endTime": "2027-03-16T18:18:22Z",
+        "minutes": 56.88,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2027-03-18",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "workoutId": "9f541f08-5ce4-4a00-a9d4-e5e1e84d19e2",
+        "startTime": "2027-03-18T17:29:18Z",
+        "endTime": "2027-03-18T18:24:29Z",
+        "minutes": 55.18,
+        "overCap": false,
+        "ticked": false,
+        "structure": "update"
+      },
+      {
+        "type": "edit",
+        "week": 1,
+        "date": "2027-03-18",
+        "op": "updateRoutine",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "workoutId": "9f541f08-5ce4-4a00-a9d4-e5e1e84d19e2",
+        "changes": [
+          {
+            "op": "removeSet",
+            "exercise": 1
+          }
+        ],
+        "scheduledWeek": 1
+      },
+      {
+        "type": "workout",
+        "week": 2,
+        "date": "2027-03-23",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "workoutId": "66092758-8747-43e0-8970-e1b7259ca7af",
+        "startTime": "2027-03-23T17:15:10Z",
+        "endTime": "2027-03-23T18:12:03Z",
+        "minutes": 56.88,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 2,
+        "date": "2027-03-25",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "workoutId": "72927046-810e-48e9-aac0-be93a7253605",
+        "startTime": "2027-03-25T17:46:34Z",
+        "endTime": "2027-03-25T18:41:45Z",
+        "minutes": 55.18,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      }
+    ]
+  },
+  {
+    "before": "session 4",
+    "planId": "comeback-2x",
+    "workouts": 4,
+    "stallTracks": {
+      "leg_press": [
+        "C7973E0E"
+      ]
+    },
+    "steadyEffort": [
+      "C7973E0E"
+    ],
+    "events": [
+      {
+        "type": "edit",
+        "week": 1,
+        "date": "2027-03-29",
+        "op": "setUpdateRoutineValues",
+        "value": false
+      },
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2027-03-30",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "workoutId": "be2006e1-66cc-44e8-8cfe-716fecd1bfb6",
+        "startTime": "2027-03-30T17:39:56Z",
+        "endTime": "2027-03-30T18:36:49Z",
+        "minutes": 56.88,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2027-04-01",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "workoutId": "b1371c05-ee65-4198-924a-adab28197cf9",
+        "startTime": "2027-04-01T17:31:30Z",
+        "endTime": "2027-04-01T18:28:18Z",
+        "minutes": 56.8,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "missed",
+        "week": 2,
+        "date": "2027-04-06",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "reason": "missWeek"
+      },
+      {
+        "type": "missed",
+        "week": 2,
+        "date": "2027-04-08",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "reason": "missWeek"
+      },
+      {
+        "type": "missed",
+        "week": 3,
+        "date": "2027-04-13",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "reason": "missWeek"
+      },
+      {
+        "type": "missed",
+        "week": 3,
+        "date": "2027-04-15",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "reason": "missWeek"
+      },
+      {
+        "type": "workout",
+        "week": 4,
+        "date": "2027-04-20",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "workoutId": "82830897-ffb8-4cc1-946c-456caefc2046",
+        "startTime": "2027-04-20T17:28:02Z",
+        "endTime": "2027-04-20T18:24:55Z",
+        "minutes": 56.88,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 4,
+        "date": "2027-04-22",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "workoutId": "8a652736-1e4b-4890-94af-0a523df05305",
+        "startTime": "2027-04-22T17:16:01Z",
+        "endTime": "2027-04-22T18:12:49Z",
+        "minutes": 56.8,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      }
+    ]
+  },
+  {
+    "before": "session 5",
+    "planId": "comeback-2x",
+    "workouts": 2,
+    "stallTracks": {
+      "leg_press": [
+        "C7973E0E"
+      ]
+    },
+    "steadyEffort": [
+      "C7973E0E"
+    ],
+    "events": [
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2027-04-27",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "workoutId": "65b4ec27-462e-4f21-a533-86d81430e29f",
+        "startTime": "2027-04-27T17:47:50Z",
+        "endTime": "2027-04-27T18:24:02Z",
+        "minutes": 36.2,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2027-04-29",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "workoutId": "5f5f1c03-f622-470d-94b1-219b69434654",
+        "startTime": "2027-04-29T17:30:28Z",
+        "endTime": "2027-04-29T18:06:14Z",
+        "minutes": 35.77,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      }
+    ]
+  },
+  {
+    "before": "session 6",
+    "planId": "comeback-2x",
+    "workouts": 8,
+    "stallTracks": {
+      "leg_press": [
+        "C7973E0E"
+      ]
+    },
+    "steadyEffort": [
+      "C7973E0E"
+    ],
+    "events": [
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2027-05-04",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "workoutId": "548a404f-cbc0-439a-ae4d-17355c99c446",
+        "startTime": "2027-05-04T17:49:59Z",
+        "endTime": "2027-05-04T18:46:50Z",
+        "minutes": 56.85,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2027-05-06",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "workoutId": "bb4dbf4e-7966-4356-84db-35a2e20d3501",
+        "startTime": "2027-05-06T17:45:18Z",
+        "endTime": "2027-05-06T18:42:21Z",
+        "minutes": 57.05,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 2,
+        "date": "2027-05-11",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "workoutId": "964f4f38-f10a-42b8-8003-2d1a3505fd06",
+        "startTime": "2027-05-11T17:16:01Z",
+        "endTime": "2027-05-11T18:12:52Z",
+        "minutes": 56.85,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 2,
+        "date": "2027-05-13",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "workoutId": "fbe9219d-7a8b-4cd1-8dd3-a9624f305c75",
+        "startTime": "2027-05-13T17:44:37Z",
+        "endTime": "2027-05-13T18:41:40Z",
+        "minutes": 57.05,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 3,
+        "date": "2027-05-18",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "workoutId": "09f00522-cc59-4782-9733-cb5d16c80e79",
+        "startTime": "2027-05-18T17:43:54Z",
+        "endTime": "2027-05-18T18:40:45Z",
+        "minutes": 56.85,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 3,
+        "date": "2027-05-20",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "workoutId": "077bf9d7-ee7b-4042-ae4a-715fb611484c",
+        "startTime": "2027-05-20T17:34:02Z",
+        "endTime": "2027-05-20T18:31:05Z",
+        "minutes": 57.05,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 4,
+        "date": "2027-05-25",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "workoutId": "8169be87-79eb-4830-992c-11136ed1e846",
+        "startTime": "2027-05-25T17:34:08Z",
+        "endTime": "2027-05-25T18:30:59Z",
+        "minutes": 56.85,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 4,
+        "date": "2027-05-27",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "workoutId": "dcabe77d-5a97-4929-bef4-b685a977db0a",
+        "startTime": "2027-05-27T17:29:31Z",
+        "endTime": "2027-05-27T18:26:34Z",
+        "minutes": 57.05,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      }
+    ]
+  }
+]

@@ -16,9 +16,13 @@
 // The model below is the oracle for every expected request body. It is written from the design, not from the engine's
 // output, and covers only the cases these scenarios use, each guarded so a scenario outside them fails loudly:
 // - [PRO] 2.7 double progression with one exposure per track per run, every set at one grid load, no RPE: a track
-//   without a load is CALIBRATED to the logged load (T3; E9 P10), a track whose every set reached the top of the range
-//   loads up one grid step (LOAD_UP, E1), anything else in the range changes no rendered field (REPS_UP or HOLD only move
-//   the target, which no payload carries). The range is `[lo, top(load)]` with [PRO] 2.2's `need` (widenRir = rirMin).
+//   without a load is CALIBRATED to the logged load with the target `min(top, reps + 1)` (T3; E9 P10), a track whose
+//   every set reached the top of the range loads up one grid step and restarts at `lo` (LOAD_UP, E1), reps at or above
+//   the target raise it to `min(top, reps + 1)` (REPS_UP), fewer reps in the range hold it (HOLD), and one exposure
+//   below the range holds everything (BELOW_ONCE; a second in a row is outside these scenarios). The range is
+//   `[lo, top(load)]` with [PRO] 2.2's `need` (widenRir = rirMin).
+// - The target reaches Hevy only through the DO line (Stage 6 finding P1-05; 10.1 `do.aim`): a target above `lo` is
+//   stated after the range, "8-13 (aim for 10)" ("(aim 10)" from level 2), so REPS_UP is a rendered change of DO.
 // - DESIGN.md 7.4's body: the full routine, `folder_id` the plan folder, the routine note re-sent with its version
 //   label (10.3 `{planName} v{noteVersion}.`), ranged sets with `reps: null`, `weight_kg` = load / 100 for kg.
 // - Notes (10.1, 10.2, 10.5, 10.6): DO and PROGRESS are rendered again from data/notes/en.json when the prescription
@@ -50,6 +54,7 @@ const ruleValue = (key) => {
   return entry !== null && typeof entry === 'object' && 'value' in entry ? entry.value : entry;
 };
 export const NOTE_BUDGET = ruleValue('notes.exerciseBudgetChars');
+
 assert.equal(ruleValue('progression.widenRir'), 'rirMin', 'the model reads [PRO] 2.2 with widenRir = rirMin');
 
 /** Database entries by id (data/exercises/<slice>.json), for `implements` (DESIGN.md 6a, 10.1 "per dumbbell"). */
@@ -118,7 +123,8 @@ async function untilDone(world, args) {
 
 /**
  * Builds and applies the plan as build-plan does (DESIGN.md 11.3). Returns the plan id, the folder id, the routine ids
- * by session, the POST bodies by session (Hevy's routines after the build) and plan.json version 1.
+ * by session, the POST bodies by session (Hevy's routines after the build), plan.json version 1 and the plan summary
+ * the build was confirmed on (`summary`, plan-generate's 5.3 output: its `weekly` sets per muscle with their floors).
  * @param {Awaited<ReturnType<typeof openWorld>>} world
  */
 export async function buildPlan(world) {
@@ -163,7 +169,7 @@ export async function buildPlan(world) {
     routineIds[session.key] = plan.hevy.bindings[session.key].routineId;
   });
   world.clearRequests();
-  return { planId, plan, folderId, routineIds, posts, profile };
+  return { planId, plan, folderId, routineIds, posts, profile, summary: generated };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -222,7 +228,10 @@ export function restText(seconds) {
 }
 
 const FIND_WEIGHT = [templateRe(PHRASES['extra.findWeight']), templateRe(PHRASES['extra.findWeight.short'])];
-const DO_LINE = /^DO: (\d+) x (\d+(?:-\d+)?)( per side)?, (.+?)\. Rest (.+?)\.(?: (.*))?$/;
+// The DO line of 10.1 with its rep range, the aim after it when the target is above `lo` (`do.aim`, `do.aim.short`),
+// the per-side phrase, the effort, the rest and the extras.
+const AIM = ['do.aim', 'do.aim.short'].map((key) => escapeRe(PHRASES[key].replace('{reps}', '')).replace(/\\\{target\\\}/, '\\d+')).join('|');
+const DO_LINE = new RegExp(`^DO: (\\d+) x (\\d+(?:-\\d+)?)(?:${AIM})?( per side)?, (.+?)\\. Rest (.+?)\\.(?: (.*))?$`);
 
 function longEffort(effort) {
   const short = templateRe(PHRASES['effort.stop.short']).exec(effort);
@@ -274,7 +283,9 @@ export class RecalcModel {
       this.sessionSlots[session.key] = session.slots.map((slot, index) => {
         assert.equal(exercises[index].exercise_template_id, slot.templateId, `${slot.key} is exercise ${index} of its routine`);
         assert.deepEqual(slot.warmups, [], 'the scenario profile writes no warm-up sets');
-        this.slots.set(slot.key, { key: slot.key, session: session.key, index, trackId: slot.trackId, rest: slot.restSeconds, userLines: [] });
+        this.slots.set(slot.key, {
+          key: slot.key, session: session.key, index, trackId: slot.trackId, rest: slot.restSeconds, superset: exercises[index].superset_id !== null, userLines: [],
+        });
         return slot.key;
       });
     }
@@ -296,12 +307,15 @@ export class RecalcModel {
         hi,
         top: hi,
         load: track.rx.load,
+        target: track.rx.target,
+        below: 0,
         rirMin: track.rx.effort.rirMin,
         repsCap: track.repsCap,
         implements: entry.implements,
         slots: [...track.slots],
       });
       assert.equal(track.unit, 'kg');
+      assert.equal(track.rx.target, lo, `${trackId}: a build starts the target at the bottom of the range`);
       if (track.templateType === 'weight_reps') assert.equal(track.rx.load, null, `${trackId}: no history, so no load (T2)`);
       else assert.equal(track.templateType, 'reps_only', `${trackId}: the model covers weight_reps and reps_only`);
     }
@@ -364,28 +378,46 @@ export class RecalcModel {
   }
 
   /**
-   * [PRO] 2.7 for one exposure per track, every set at the logged load and `repsDone` reps, no RPE, not below the
-   * range (each guarded). Returns the decision kind.
+   * [PRO] 2.7 for one exposure per track, every set at the logged load and `repsDone` reps, no RPE (each path
+   * guarded). Returns the decision kind: CALIBRATED, LOAD_UP and REPS_UP change what the routine renders;
+   * NO_RENDERED_CHANGE (HOLD, or BELOW_ONCE below the range) does not.
    */
   decide(trackId, repsDone) {
     const track = this.tracks.get(trackId);
-    assert.ok(repsDone >= track.lo, `${trackId}: the scenario stays off the below-range path`);
+    if (repsDone < track.lo) {
+      assert.ok(track.load !== null || track.templateType === 'reps_only', `${trackId}: the scenario calibrates in the range`);
+      track.below += 1;
+      assert.ok(track.below < 2, `${trackId}: the scenario stays off LOAD_DOWN (two exposures below the range in a row)`);
+      return 'NO_RENDERED_CHANGE';
+    }
+    track.below = 0;
     if (track.templateType === 'reps_only') {
       assert.ok(repsDone < track.top, `${trackId}: the scenario stays off PROGRESS_BEYOND`);
-      return 'NO_RENDERED_CHANGE';
+      return this.#raiseTarget(track, repsDone);
     }
     if (track.load === null) {
       assert.ok(repsDone < track.hi, `${trackId}: a calibration exposure in the range`);
       track.load = calibrationLoad(track.grid);
       track.top = this.topOf(track, track.load);
+      track.target = Math.min(track.top, repsDone + 1);
       return 'CALIBRATED';
     }
     if (repsDone >= track.top) {
       track.load = harder(track.grid, track.load);
       track.top = this.topOf(track, track.load);
+      track.target = track.lo;
       return 'LOAD_UP';
     }
-    return 'NO_RENDERED_CHANGE';
+    return this.#raiseTarget(track, repsDone);
+  }
+
+  // [PRO] 2.7 at the prescribed load: reps at or above the target raise it to min(top, reps + 1).
+  #raiseTarget(track, repsDone) {
+    if (repsDone < track.target) return 'NO_RENDERED_CHANGE';
+    const target = Math.min(track.top, repsDone + 1);
+    if (target === track.target) return 'NO_RENDERED_CHANGE';
+    track.target = target;
+    return 'REPS_UP';
   }
 
   /** An in-app rest change adopted as the user's (DESIGN.md 6c `restSource`, [SYN] 2.4). */
@@ -401,7 +433,7 @@ export class RecalcModel {
 
   #state() {
     return structuredClone({
-      tracks: [...this.tracks].map(([id, t]) => [id, { load: t.load, top: t.top }]),
+      tracks: [...this.tracks].map(([id, t]) => [id, { load: t.load, top: t.top, target: t.target, below: t.below }]),
       rests: [...this.slots].map(([key, s]) => [key, s.rest]),
     });
   }
@@ -421,7 +453,7 @@ export class RecalcModel {
     return lines.join('\n');
   }
 
-  #doLine(previousDo, track, rest, level) {
+  #doLine(previousDo, track, rest, superset, level) {
     const m = DO_LINE.exec(previousDo);
     assert.ok(m, `DO line the model can read: ${previousDo}`);
     const [, sets, , perSide, effort, , extra] = m;
@@ -435,13 +467,15 @@ export class RecalcModel {
         tail = ` ${fill(PHRASES[level === 0 ? 'extra.findWeight' : 'extra.findWeight.short'], { mid: values[0], rir: values[1] })}`;
       }
     }
-    const reps = track.lo === track.top ? `${track.lo}` : `${track.lo}-${track.top}`;
+    const range = track.lo === track.top ? `${track.lo}` : `${track.lo}-${track.top}`;
+    const aimed = track.target > track.lo && track.target <= track.top && !(track.templateType === 'weight_reps' && track.load === null);
+    const reps = aimed ? fill(PHRASES[level === 0 ? 'do.aim' : 'do.aim.short'], { reps: range, target: track.target }) : range;
     const body = fill(PHRASES['do.sets'], {
       sets: track.sets,
       reps,
       perSide: perSide ?? '',
       effort: level === 0 ? longEffort(effort) : shortEffort(longEffort(effort)),
-      rest: restText(rest),
+      rest: superset && rest === 0 && level === 0 ? PHRASES['rest.superset'] : restText(rest),
     });
     return `${PHRASES['label.DO']} ${body}${tail}`;
   }
@@ -453,7 +487,10 @@ export class RecalcModel {
     return `${PHRASES['label.PROGRESS']} ${fill(PHRASES['progress.double'], { top: track.top, change, lo: track.lo })}`;
   }
 
-  /** One exercise note: DO and PROGRESS rendered from the model where the slot has a load, the rest carried. */
+  /**
+   * One exercise note: DO rendered from the model where the slot has a load, a new rest or a new target, PROGRESS where
+   * it has a load, the rest carried.
+   */
   #note(previousNote, slotKey) {
     const slot = this.slots.get(slotKey);
     const track = this.trackOf(slotKey);
@@ -462,7 +499,7 @@ export class RecalcModel {
     const rendered = (level) =>
       generated.map((line) => {
         const label = labelOf(line);
-        if (label === 'DO' && (loaded || slot.rest !== this.#lastRest(slotKey))) return this.#doLine(line, track, slot.rest, level);
+        if (label === 'DO' && (loaded || slot.rest !== this.#lastRest(slotKey) || track.target !== this.#lastTarget(track))) return this.#doLine(line, track, slot.rest, slot.superset, level);
         if (label === 'PROGRESS' && loaded) return this.#progressLine(track);
         return line;
       });
@@ -470,6 +507,10 @@ export class RecalcModel {
     if (noteLength(lines) > NOTE_BUDGET) lines = rendered(2);
     assert.ok(noteLength(lines) <= NOTE_BUDGET, `${slotKey}: the note fits at level 2`);
     return [...lines, ...slot.userLines].join('\n');
+  }
+
+  #lastTarget(track) {
+    return new Map(this.states[this.version].tracks).get(track.trackId).target;
   }
 
   #lastRest(slotKey) {
@@ -589,11 +630,14 @@ export function decideAll(model, ...loggedMaps) {
   return decisions;
 }
 
-/** The kinds a preview's `changes` list must carry for the model's decisions: every slot of each changed track. */
+/**
+ * The CALIBRATED and ALL_SETS_AT_TOP rows a preview's `changes` list must carry for the model's decisions: every slot of
+ * each calibrated or loaded-up track (a REPS_UP row has the reason TARGET_MET, which the scenarios do not filter for).
+ */
 export function expectedChanges(model, decisions) {
   const out = [];
   for (const [trackId, kind] of decisions) {
-    if (kind === 'NO_RENDERED_CHANGE') continue;
+    if (kind !== 'CALIBRATED' && kind !== 'LOAD_UP') continue;
     const track = model.tracks.get(trackId);
     for (const slot of track.slots) out.push({ slot, reason: kind === 'CALIBRATED' ? 'CALIBRATED' : 'ALL_SETS_AT_TOP', repRange: [track.lo, track.top] });
   }

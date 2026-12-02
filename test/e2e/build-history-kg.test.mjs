@@ -51,7 +51,8 @@ describe('build-plan for a kg lifter with history: intermediate, upper/lower 4x'
     const loaded = tracks.filter((t) => t.rx.load !== null);
     assert.ok(loaded.length >= 3, `${loaded.length} loads from history`);
     const fromHistory = build.steps.generate.loads.filter((l) => l.value !== null);
-    assert.ok(fromHistory.every((l) => l.basis !== 'no_history' && / kg( per dumbbell)?$/.test(l.value)), JSON.stringify(fromHistory.map((l) => l.value)));
+    // Every load in the user's unit, as 5.3 shows it: "62.5 kg", "20 kg per dumbbell", "35 kg assistance", "10 kg added".
+    assert.ok(fromHistory.every((l) => l.basis !== 'no_history' && / kg( per dumbbell| assistance| added)?$/.test(l.value)), JSON.stringify(fromHistory.map((l) => l.value)));
     for (const t of loaded) {
       if (t.confidence !== 'high') {
         const load = build.runFolder.draftLoads.find((l) => l.trackId === t.trackId);

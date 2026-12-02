@@ -1316,7 +1316,7 @@
       },
       "portable": true,
       "station": null,
-      "repsCap": 25,
+      "repsCap": 30,
       "durationCapSec": null,
       "distanceCapM": null,
       "adjustments": [
@@ -1459,7 +1459,7 @@
         "draftedBy": "S3 push-vertical slice owner (build agent)",
         "reviewedBy": "Independent slice reviewer B1 (review:push-vertical:1, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: independent slice reviewer B1 (review:push-vertical:1, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. Stage 4d (2026-11-26, slice owner): re-checked against DESIGN.md 6a 'Tier rule' (8.1 change 119) and the swap reasons (6a 'Swap reasons', changes 121 and 123); no change was needed."
+        "notes": "Review record: independent slice reviewer B1 (review:push-vertical:1, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. Stage 4d (2026-11-26, slice owner): re-checked against DESIGN.md 6a 'Tier rule' (8.1 change 119) and the swap reasons (6a 'Swap reasons', changes 121 and 123); no change was needed. Stage 6 (2026-12-02, slice owner; persona review P1-03): repsCap raised from 25 to 30, the rules' limit for small isolation (progression.repsCap.smallIsolation and loadReps.smallIsolationMaxReps, both 30), as the arms and pull-horizontal slices set it on their dumbbell isolation entries. Light sets of 20 to 30 or more reps taken near failure still grow muscle (SRC-schoenfeld-2020-calf#1, SRC-schoenfeld-2021-continuum#2, SRC-lasevicius-2022#1, the rules key's sources). The next dumbbell is a large relative step at the light loads a front raise is done with (2.5 kg on 5 kg is 50 %), and §6 asks to widen the rep range before adding load there; with 25 the widening stopped five reps short of the limit. The range defaults and alternatives are unchanged. This change has had no independent review yet."
       }
     },
     {
@@ -1529,7 +1529,7 @@
       },
       "portable": true,
       "station": null,
-      "repsCap": 25,
+      "repsCap": 30,
       "durationCapSec": null,
       "distanceCapM": null,
       "adjustments": [
@@ -1703,7 +1703,7 @@
         "draftedBy": "S3 push-vertical slice owner (build agent)",
         "reviewedBy": "Independent slice reviewer B1 (review:push-vertical:1, workflow wf_af74c343-117); fixes re-checked by independent re-reviewers (wf_af74c343-117, wf_0817b67f-962); whole-database reviewer (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: independent slice reviewer B1 (review:push-vertical:1, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. Stage 4d (2026-11-26, slice owner): re-checked against DESIGN.md 6a 'Tier rule' (8.1 change 119) and the swap reasons (6a 'Swap reasons', changes 121 and 123); no change was needed."
+        "notes": "Review record: independent slice reviewer B1 (review:push-vertical:1, stage 3 slice review, workflow wf_af74c343-117) reviewed this entry on 2026-11-25 against BRIEF §3 and §5 and the design, without having written it. The fixes made after that review, in the stage 3 fix rounds (wf_af74c343-117) and closing rounds (wf_0817b67f-962), were re-checked by an independent re-reviewer in the round that followed (recheck:push-vertical:1 to 3 and recheck:push-vertical:1 to 2). The whole-database review (whole-db:review, wf_0817b67f-962, 2026-11-25) then covered every entry of the database. Stage 4d (2026-11-26, slice owner): re-checked against DESIGN.md 6a 'Tier rule' (8.1 change 119) and the swap reasons (6a 'Swap reasons', changes 121 and 123); no change was needed. Stage 6 (2026-12-02, slice owner; persona review P1-03): repsCap raised from 25 to 30, the rules' limit for small isolation (progression.repsCap.smallIsolation and loadReps.smallIsolationMaxReps, both 30), as the arms and pull-horizontal slices set it on their dumbbell isolation entries. Light sets of 20 to 30 or more reps taken near failure still grow muscle (SRC-schoenfeld-2020-calf#1, SRC-schoenfeld-2021-continuum#2, SRC-lasevicius-2022#1, the rules key's sources). The next dumbbell is a large relative step at the light loads a lateral raise is done with (2.5 kg on 5 kg is 50 %), and §6 asks to widen the rep range before adding load there; with 25 the widening stopped five reps short of the limit. The range defaults and alternatives are unchanged. This change has had no independent review yet."
       }
     },
     {

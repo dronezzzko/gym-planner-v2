@@ -11,10 +11,12 @@ import { contextMarkers, findPersonal, phraseKey } from './phrasebook.mjs';
  * @typedef {import('./phrasebook.mjs').Markers} Markers
  * @typedef {'DO' | 'HOW' | 'PROGRESS' | 'SWAP' | 'STOP'} Label
  * @typedef {object} RenderedRx the rendered prescription ([PRO 4.1] rx through `renderTrack`) plus the fields the note
- *   reads: `load` (C or null), `sets`, `repRange` [lo, hi], `target`, `effort` {rirMin, rirMax} or null, `topSet`
- *   {repRange, target} and `backoff` {sets, repRange} for a top set, `durationSec`, `distanceM`, `base` (a carry's
- *   base prescription, {distanceM} or {durationSec}), `next` ([PRO 4.8] {allSetsAt, load, restartAt}, loads in C;
- *   null when no heavier load exists), `grid` (the track's grid), `restSeconds` (used when the slot has none), and
+ *   reads: `load` (C or null), `sets`, `repRange` [lo, hi], `target` (the rep target, which DO states as "(aim for
+ *   N)" when it is above `lo`), `effort` {rirMin, rirMax} or null, `topSet` {repRange, target} and `backoff`
+ *   {sets, repRange} for a top set, `durationSec`, `distanceM`, `base` (a carry's
+ *   base prescription, {distanceM} or {durationSec}), `next` ([PRO 4.8] {allSetsAt, load, restartAt}, loads in C,
+ *   with `coarse: 'JUMP_TOO_LARGE'` when the step is too coarse to take without asking; null when no heavier load
+ *   exists), `grid` (the track's grid), `restSeconds` (used when the slot has none), and
  *   `lighter: true` or a non-empty `overlays` list under an overlay
  * @typedef {{kind: 'find_working_weight', reps: number | null, rir: number | null, seconds?: number | null}
  *   | {kind: 'calibrate', upIfRepsAbove: number | null, downIfRepsBelow: number | null, rir: number | null,
@@ -42,6 +44,7 @@ const MAX_SWAPS = 2;
 const SWAP_SEPARATOR = ' / ';
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_UNIT = 's';
+const COARSE_JUMP = 'JUMP_TOO_LARGE';
 const C_PER_UNIT = 100;
 const IMPLEMENT_PAIR = 2;
 const SAFETY_PLACEMENT = 'first_fitting_generated';
@@ -61,20 +64,27 @@ const LOAD_KIND = new Map([
 const PLACEHOLDER = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 const LINE_BREAK = /[\r\n\p{Zl}\p{Zp}]/u;
 const SENTENCE_END = /\p{Sentence_Terminal}$/u;
+const REPLACED_SETUP = 'setup';
+const REPLACED_CUE = /^cue([1-9][0-9]*)$/;
 
 /**
  * Renders one exercise note (DESIGN.md 10.1, 10.2): DO, HOW, PROGRESS and SWAP, plus STOP last when `safetyLine` is
  * set, compacted in levels until the note fits `notes.exerciseBudgetChars` (level 1: two cues; level 2: the short
- * effort, reserve, find-your-working-weight and calibration forms; level 3: one caution, the region of highest stress,
+ * effort, reserve, find-your-working-weight, calibration, coarse-step, ceiling and aim forms, and a superset member's
+ * rest of 0 s without its "go straight to the superset partner"; level 3: one caution, the region of highest stress,
  * ties by region order), never dropping the rest, a swap name or a cue below two. A hold or a carry whose slot carries
  * the injury reserve (`slot.extraRir` above 0) states it on DO with the reserve phrase, before any other extra (10.1,
- * 8.1 change 133). The note is measured as written: carried HOW and SWAP lines (`carried`) at their written length,
- * one the user owns (`userOwned`) not at all. A carried line
+ * 8.1 change 133). HOW leaves out the parts of the entry's note (its setup, or a cue by position) that a caution of the
+ * slot's caution set replaces (`caution.noteReplaces`, 10.1), whether or not that caution's own text is on the line,
+ * so no setup or cue contradicts a caution. The note is measured as written: carried HOW and SWAP lines (`carried`) at
+ * their written length, one the user owns (`userOwned`) not at all. A carried line
  * that cannot stay is rendered again and listed in `renderedAgain`: whether or not the user owns it, when a phrase it
- * used was dropped (`phrasebook.dropped`), when the current character rules (or the current label) reject it; when it
+ * used was dropped (`phrasebook.dropped`), when the current character rules (or the current label) reject it, or (HOW)
+ * when it holds a setup or cue that a caution of the slot now replaces; when it
  * is counted, when the note does not fit at level 3 with it (HOW first, SWAP only when level 3 is still over with it),
  * after which the note takes the lowest level that fits.
- * @param {object} slot the Slot (6c): `entryId`, `templateType`, `scheme`, `restSeconds`, `extraRir`, `alternatives`
+ * @param {object} slot the Slot (6c): `entryId`, `templateType`, `scheme`, `restSeconds`, `extraRir`, `alternatives`,
+ *   `supersetGroup`
  * @param {object} ctx
  * @param {object | null} ctx.entry the database entry, null for a transient slot (8.11)
  * @param {RenderedRx} ctx.rx
@@ -96,8 +106,9 @@ const SENTENCE_END = /\p{Sentence_Terminal}$/u;
  * @param {Rules} ctx.R
  * @returns {RenderedNote}
  * @throws {TypeError | RangeError} for input that cannot be rendered: no rx or rules, a rest, set count or range that
- *   is not a whole number, an entry without note text, a caution id the entry lacks, a calibrate instruction whose
- *   step is neither null nor a positive number, or a load step without a unit of kg or lb
+ *   is not a whole number, an entry without note text, a caution id the entry lacks, a caution whose `noteReplaces`
+ *   names a part the entry's note does not have, a calibrate instruction whose step is neither null nor a positive
+ *   number, or a load step without a unit of kg or lb
  */
 export function renderExerciseNote(slot, ctx) {
   const input = noteInput(slot, ctx);
@@ -210,8 +221,13 @@ function keyed(map, key) {
 /**
  * The routine-level note (DESIGN.md 10.3), rendered at payload time: the plan name and version, the warm-up, the
  * missed-day rule, the pain rule and the disclaimer, one sentence per line, then the session's `userRoutineLines`,
- * which are not counted. The first line reads `Plan` for the name when the name contains a personal marker of the
- * current profile (10.7, D-012) or something the current character rules reject (a character of
+ * which are not counted. Under the profile's health flag (`ctx.profile.health.flag`, 8.12) the note also says to
+ * breathe out on each lift and never hold the breath (after the warm-up) and to cool down (after the pain rule): a
+ * heart condition, chest pain or dizziness with exertion, or medical advice to limit exercise are among the flag's
+ * causes, and breath-holding under effort is what the health exclusions guard against (`health.exclude`;
+ * SRC-izquierdo-2025#3; review finding P6-03). Both lines are general wording that names no condition (D-012), and
+ * every caller passes the current profile. The first line reads `Plan` for the name when the name contains a
+ * personal marker of the current profile (10.7, D-012) or something the current character rules reject (a character of
  * `notes.forbiddenChars`, a marker of `notes.markupMarkers`, a line break), as the folder title keeps a name that
  * cannot be changed (H-RT-8).
  * @param {object} session the SessionPrescription (`userRoutineLines`)
@@ -224,8 +240,8 @@ function keyed(map, key) {
  * @param {Rules} ctx.R
  * @param {Markers} [ctx.markers] the current profile's markers (`personalMarkers`, built with the database); the name
  *   check cannot run without them, so the call is refused without them or `ctx.profile` and `ctx.taxonomy` (4.18)
- * @param {object} [ctx.profile] with `ctx.taxonomy`, the current profile the markers are built from when
- *   `ctx.markers` is absent
+ * @param {object} [ctx.profile] the current profile: its `health.flag` adds the health lines, and with
+ *   `ctx.taxonomy` the markers are built from it when `ctx.markers` is absent
  * @param {object} [ctx.taxonomy]
  * @param {object} [ctx.db] with `ctx.profile`, the Database whose English text joins the markers' allow-list, as in
  *   the markers C14 checks the name with (4.18 `personalMarkers`)
@@ -248,11 +264,14 @@ export function renderRoutineNote(session, ctx) {
   const P = phraseSource(ctx.phrasebook, rules);
   const writable = !LINE_BREAK.test(planName) && breaks(planName, rules).length === 0;
   const personal = findPersonal(planName, markers, { name: true }).length > 0;
+  const healthFlag = isObject(ctx.profile) && isObject(ctx.profile.health) && ctx.profile.health.flag === true;
   const lines = [
     fill(P.template('routine.title'), { name: writable && !personal ? planName : P.template('routine.plan'), version: ctx.noteVersion }),
     P.template(ctx.warmupSets === true ? 'routine.warmupSets' : 'routine.warmup'),
+    ...(healthFlag ? [P.template('routine.breathing')] : []),
     P.template(ctx.fullBodyPlan === true ? 'routine.missedFullBody' : 'routine.missedSplit'),
     P.template('routine.pain'),
+    ...(healthFlag ? [P.template('routine.cooldown')] : []),
     P.template('routine.disclaimer'),
   ].map(oneLine);
   const generated = lines.join('\n');
@@ -301,6 +320,7 @@ function noteInput(slot, ctx) {
     unilateral: entry?.unilateral === true,
     perImplement: entry !== null && entry.implements === IMPLEMENT_PAIR ? (entry.equipment?.class === 'dumbbell' ? 'load.perDumbbell' : 'load.perHand') : null,
     lighter: rx.lighter === true || listOf(rx.overlays).length > 0,
+    superset: slot.supersetGroup !== null && slot.supersetGroup !== undefined,
     reserve: (scheme === 'duration' || scheme === 'carry') && Number.isFinite(slot.extraRir) && slot.extraRir > 0,
     instruction: isObject(ctx.instruction) ? ctx.instruction : null,
     cautionIds: listOf(Array.isArray(ctx.cautionIds) ? ctx.cautionIds : slot.cautionIds).filter((id) => typeof id === 'string'),
@@ -338,7 +358,9 @@ function result(note, level, overBudget, mustRender, again) {
   return { lines: note.lines, text: note.text, length: note.length, level, overBudget, renderedAgain };
 }
 
-// Carried lines (10.6) that cannot stay whoever owns them: a dropped phrase, the character rules, a changed label.
+// Carried lines (10.6) that cannot stay whoever owns them: a dropped phrase, the character rules, a changed label, and
+// for HOW a setup or cue that a caution of the slot now replaces (a database release that added the replacement, with
+// the caution set unchanged, leaves such a line in Hevy; it contradicts the caution, so it is rendered again).
 function carriedLines(input, P, rules) {
   const keep = {};
   const mustRender = new Set();
@@ -351,11 +373,37 @@ function carriedLines(input, P, rules) {
       !LINE_BREAK.test(line) &&
       breaks(line, rules).length === 0 &&
       line.startsWith(`${P.template(phraseKey.label(label))} `) &&
-      !usesDropped(line, label === 'HOW' ? howKeys(input) : swapKeys(input), P);
+      !usesDropped(line, label === 'HOW' ? howKeys(input) : swapKeys(input), P) &&
+      !(label === 'HOW' && holdsReplaced(line, input, P));
     if (stays) keep[label] = line;
     else mustRender.add(label);
   }
   return { keep, mustRender };
+}
+
+// Whether a carried HOW line holds, as one of its sentences, a part of the entry's note that a caution of the slot
+// replaces: in the phrasebook's current text, in English, or in the text of a dropped phrase. A sentence that this
+// run's own HOW line also holds (a kept part that contains it) is not one, so the check never renders a line again
+// that the fresh render would write the same.
+function holdsReplaced(line, input, P) {
+  const { entry } = input;
+  if (entry === null) return false;
+  const replaced = replacedParts(input);
+  if (!replaced.setup && replaced.cues.size === 0) return false;
+  const parts = [];
+  if (replaced.setup) parts.push([phraseKey.setup(entry.id), entry.note.setup]);
+  for (const i of replaced.cues) parts.push([phraseKey.cue(entry.id, i), entry.note.cues[i]]);
+  const fresh = ` ${labelled(P, 'HOW', howBody(input, P, 0))}`;
+  const carried = ` ${line}`;
+  for (const [key, english] of parts) {
+    const texts = new Set([P.text(key, english), oneLine(english)]);
+    if (P.dropped.has(key) && P.dropped.get(key) !== null) texts.add(P.dropped.get(key));
+    for (const text of texts) {
+      const part = ` ${sentence(text)}`;
+      if (carried.includes(part) && !fresh.includes(part)) return true;
+    }
+  }
+  return false;
 }
 
 function usesDropped(line, keys, P) {
@@ -392,7 +440,7 @@ function swapKeys(input) {
 function doBody(input, P, short) {
   const { rx } = input;
   const perSide = input.unilateral ? ` ${P.template('do.perSide')}` : '';
-  const rest = restText(input.restSeconds, P);
+  const rest = restText(input.restSeconds, P, input.superset && !short);
   const sets = wholeNumber(rx.sets, 'rx.sets', 1);
   if (input.scheme === 'duration' || input.scheme === 'carry') {
     if (byDistance(input)) return fill(P.template('do.meters'), { sets, meters: wholeNumber(rx.distanceM, 'rx.distanceM', 1), perSide, rest });
@@ -401,7 +449,7 @@ function doBody(input, P, short) {
   const effort = effortText(rx.effort, P, short);
   if (input.scheme === 'top_backoff' && isObject(rx.topSet) && isObject(rx.backoff) && effort !== null) {
     return fill(P.template('do.topBackoff'), {
-      topReps: repsText(rx.topSet.repRange ?? rx.repRange, rx.topSet.target),
+      topReps: aimedReps(input, P, rx.topSet.repRange ?? rx.repRange, rx.topSet.target, short),
       backoffSets: wholeNumber(rx.backoff.sets, 'rx.backoff.sets', 1),
       backoffReps: repsText(rx.backoff.repRange, null),
       perSide,
@@ -409,9 +457,26 @@ function doBody(input, P, short) {
       rest,
     });
   }
-  const reps = repsText(rx.repRange, rx.target);
+  const reps = aimedReps(input, P, rx.repRange, rx.target, short);
   if (effort === null) return fill(P.template('do.setsNoEffort'), { sets, reps, perSide, rest });
   return fill(P.template('do.sets'), { sets, reps, perSide, effort, rest });
+}
+
+// §1 and §9: a recalculation raises the rep target within the range, and the target must reach Hevy, whose routine
+// sets hold only the range (`rep_range` with `reps` null, H-APP-7). So DO states it after the range, "8-14 (aim for
+// 13)" (short form from level 2: "8-14 (aim 13)"), wherever it says more than the range does: a target above the
+// bottom of a real range. A target at the bottom (a fresh build, the restart after a load increase, an overlay) is
+// the range's own first number, which PROGRESS's "restart at" already names, so the line stays as before. Week one
+// states none: its instruction (find your working weight, or calibrate from set 1) is what the lifter follows, and
+// so does an empty load on a loaded type, whose DO line carries the find-your-working-weight phrase instead. The
+// phrase wraps the range, so a translated do.sets keeps working and only do.aim falls back to English until it is
+// translated (10.4). From level 2 it adds at most 9 characters (a two-digit target), less than the shortest
+// find-your-working-weight extra (34) that V8's worst case of a loaded type carries on the same line instead.
+function aimedReps(input, P, range, target, short) {
+  const reps = repsText(range, target);
+  if (input.instruction !== null || (input.loadKind !== null && !Number.isFinite(input.rx.load))) return reps;
+  if (!isRange(range) || !Number.isInteger(target) || target <= range[0] || target > range[1]) return reps;
+  return fill(P.template(`do.aim${short ? '.short' : ''}`), { reps, target });
 }
 
 // 10.1 and 8.1 change 133: a hold or a carry states no RIR, so the injury reserve its slot carries (`extraRir` above
@@ -471,7 +536,12 @@ function effortText(effort, P, short) {
   return fill(P.template(`effort.stop${suffix}`), { rir: lo === hi ? `${lo}` : `${lo}-${hi}` });
 }
 
-function restText(seconds, P) {
+// A superset member's rest of 0 s means "go straight to the partner", not "no rest between your own sets" (H-APP-8: the
+// first member rests 0 s, the round rest comes after the last; review finding P5R-07), so its long form says so. The
+// short form, from level 2, is the plain "0 s": it is never longer than the rest V8's worst case renders for the entry
+// (its default rest, never below "0 s"), so a note V8 lets fit at level 3 still fits.
+function restText(seconds, P, superset = false) {
+  if (superset && seconds === 0) return P.template('rest.superset');
   if (seconds < SECONDS_PER_MINUTE) return fill(P.template('rest.seconds'), { sec: seconds });
   const min = Math.floor(seconds / SECONDS_PER_MINUTE);
   const sec = seconds % SECONDS_PER_MINUTE;
@@ -490,25 +560,69 @@ function repsText(range, target) {
 function howBody(input, P, level) {
   const { entry } = input;
   if (entry === null) return P.template('how.general');
+  const note = noteOf(entry);
+  const replaced = replacedParts(input);
+  const cautions = cautionsFor(input, level >= ONE_CAUTION_FROM_LEVEL).map((caution) => P.text(phraseKey.caution(entry.id, caution.id), caution.noteText));
+  const setup = replaced.setup ? [] : [P.text(phraseKey.setup(entry.id), note.setup)];
+  const cues = note.cues
+    .map((cue, i) => ({ cue, i }))
+    .filter(({ i }) => !replaced.cues.has(i))
+    .slice(0, level >= TWO_CUES_FROM_LEVEL ? COMPACT_CUES : FULL_CUES)
+    .map(({ cue, i }) => P.text(phraseKey.cue(entry.id, i), cue));
+  return [...cautions, ...setup, ...cues].map(sentence).join(' ');
+}
+
+function noteOf(entry) {
   const note = entry.note;
   if (!isObject(note) || typeof note.setup !== 'string' || !Array.isArray(note.cues) || note.cues.some((cue) => typeof cue !== 'string')) {
     throw new TypeError(`The entry ${entry.id} has no note text (note.setup and note.cues).`);
   }
-  const cautions = cautionsFor(input, level >= ONE_CAUTION_FROM_LEVEL).map((caution) => P.text(phraseKey.caution(entry.id, caution.id), caution.noteText));
-  const setup = P.text(phraseKey.setup(entry.id), note.setup);
-  const cues = note.cues
-    .slice(0, level >= TWO_CUES_FROM_LEVEL ? COMPACT_CUES : FULL_CUES)
-    .map((cue, i) => P.text(phraseKey.cue(entry.id, i), cue));
-  return [...cautions, setup, ...cues].map(sentence).join(' ');
+  return note;
 }
 
-function cautionsFor(input, one) {
+// 10.1 (review finding P3-05): the parts of the entry's note (its setup, "setup", or a cue by its position from 1,
+// "cue2") that a caution of the slot's caution set replaces (`noteReplaces`). The entry's setup and cues coach the full
+// range or load for every lifter; a caution narrows them for a reported region ("Shorter bend, smooth reps." against
+// "Pause near full bend"), so the part it replaces is never on the same note. Every caution of the set counts, also
+// one that level 3 leaves off the line: the caution still applies to the lifter, and the replaced part would still
+// contradict it. The cues left keep their order, and compaction keeps the first two of them; none is ever put back to
+// make two (V8 keeps an entry's replacements from leaving fewer than two cues, R-08-011).
+function replacedParts(input) {
   const { entry } = input;
-  const cautions = input.cautionIds.map((id) => {
+  const replaced = { setup: false, cues: new Set() };
+  if (entry === null) return replaced;
+  const note = noteOf(entry);
+  for (const caution of slotCautions(input)) {
+    if (caution.noteReplaces === undefined) continue;
+    if (!Array.isArray(caution.noteReplaces)) {
+      throw new RangeError(`The caution ${caution.id} of the entry ${entry.id} has a noteReplaces that is not a list of note parts.`);
+    }
+    for (const part of caution.noteReplaces) {
+      const cue = typeof part === 'string' ? REPLACED_CUE.exec(part) : null;
+      if (part === REPLACED_SETUP) {
+        replaced.setup = true;
+      } else if (cue !== null && Number(cue[1]) <= note.cues.length) {
+        replaced.cues.add(Number(cue[1]) - 1);
+      } else {
+        throw new RangeError(`The caution ${caution.id} of the entry ${entry.id} replaces ${JSON.stringify(part)}, which is not "setup" or one of its ${note.cues.length} cues ("cue1" to "cue${note.cues.length}").`);
+      }
+    }
+  }
+  return replaced;
+}
+
+function slotCautions(input) {
+  const { entry } = input;
+  return input.cautionIds.map((id) => {
     const caution = listOf(entry.cautions).find((c) => c?.id === id);
     if (!isObject(caution) || typeof caution.noteText !== 'string') throw new RangeError(`The entry ${entry.id} has no caution ${id} with a noteText.`);
     return caution;
   });
+}
+
+function cautionsFor(input, one) {
+  const { entry } = input;
+  const cautions = slotCautions(input);
   if (!one || cautions.length <= 1) return cautions;
   const stress = (caution) => {
     const given = input.stressByRegion[caution.region];
@@ -530,58 +644,73 @@ function cautionsFor(input, one) {
 // ---------------------------------------------------------------------------------------------------------------
 // PROGRESS
 
+// Under an overlay (an easy week or a pain reduction, [PRO 2.14]) the base is never changed and every exposure is
+// evidence only ([PRO 2.4] step 5; a pain hold never raises the load), so this week's sets earn no step: PROGRESS says
+// to hold, whatever the scheme. A step read off `next` would be wrong as well as unearned: `next` is the base's [PRO
+// 4.8] while `rx.load` is the lighter load, so their difference is the overlay's cut plus a step (review findings
+// P2-01, P3-01 and P4-04: "add 12.5 kg" in an easy week, "add 22.5 kg" on a deadlift during a pain hold). The week-one
+// calibration waits too, since its "add" would undo the lighter load; DO's " Lighter this week." gives the reason
+// without the cause (D-012), and the run that ends the overlay renders the base's own line again.
 function progressBody(input, P, short) {
+  if (input.lighter) return P.template('progress.paused');
   if (input.instruction?.kind === 'calibrate') return calibrateBody(input, P, short);
   switch (input.scheme) {
     case 'duration':
-      return durationBody(input, P);
+      return durationBody(input, P, short);
     case 'carry':
-      return carryBody(input, P);
+      return carryBody(input, P, short);
     case 'top_backoff':
-      return topSetBody(input, P);
+      return topSetBody(input, P, short);
     case 'linear':
-      return linearBody(input, P);
+      return linearBody(input, P, short);
     default:
-      return doubleBody(input, P);
+      return doubleBody(input, P, short);
   }
 }
 
-function doubleBody(input, P) {
+// A step too coarse to take automatically ([PRO 2.2] `JUMP_TOO_LARGE`; `next.coarse`, [PRO 4.8]) still names the
+// heavier load, the `COARSE_STEP` proposal's `TAKE_THE_JUMP`, and says that recalculate-plan asks before taking it.
+// Its short form comes from level 2, and at either level it adds less to the step line than the find-your-working-
+// weight extra adds to the DO line of V8's worst case, so a note V8 lets fit still fits. With no heavier load the
+// line states the ceiling instead (`ceilingText`, 10.1).
+function doubleBody(input, P, short) {
   const { rx } = input;
   const next = isObject(rx.next) ? rx.next : null;
   const top = wholeNumber(next?.allSetsAt ?? rx.repRange?.[1], 'the top of the rep range', 1);
-  const change = loadChange(input, P);
-  if (change.kind === 'harder') return fill(P.template('progress.allSetsAt'), { top, change: change.text });
-  return fill(P.template('progress.double'), { top, change: change.text, lo: wholeNumber(next?.restartAt ?? rx.repRange?.[0], 'the bottom of the rep range', 1) });
+  const change = loadChange(input, P, short);
+  if (change.kind === 'ceiling') return fill(P.template('progress.allSetsAt'), { top, change: change.text });
+  const lo = wholeNumber(next?.restartAt ?? rx.repRange?.[0], 'the bottom of the rep range', 1);
+  const coarse = change.kind === 'step' && next?.coarse === COARSE_JUMP;
+  return fill(P.template(coarse ? `progress.coarse${short ? '.short' : ''}` : 'progress.double'), { top, change: change.text, lo });
 }
 
-function linearBody(input, P) {
+function linearBody(input, P, short) {
   const { rx } = input;
   const reps = wholeNumber((isObject(rx.next) ? rx.next.allSetsAt : null) ?? rx.repRange?.[0] ?? rx.target, 'the linear rep target', 1);
-  const change = loadChange(input, P);
-  if (change.kind === 'harder') return fill(P.template('progress.allSetsAt'), { top: reps, change: change.text });
+  const change = loadChange(input, P, short);
+  if (change.kind === 'ceiling') return fill(P.template('progress.allSetsAt'), { top: reps, change: change.text });
   return fill(P.template('progress.linear'), { reps, change: change.text });
 }
 
-function topSetBody(input, P) {
+function topSetBody(input, P, short) {
   const { rx } = input;
   const hi = wholeNumber((isObject(rx.next) ? rx.next.allSetsAt : null) ?? rx.topSet?.repRange?.[1] ?? rx.repRange?.[1], 'the top of the top-set range', 1);
   const rir = rx.effort?.rirMin;
-  const change = loadChange(input, P);
+  const change = loadChange(input, P, short);
   if (Number.isInteger(rir) && rir > 0) return fill(P.template('progress.topSet'), { hi, rir, change: change.text });
   return fill(P.template('progress.topSetAny'), { hi, change: change.text });
 }
 
-function durationBody(input, P) {
+function durationBody(input, P, short) {
   const seconds = wholeNumber(input.rx.durationSec, 'rx.durationSec', 1);
   const cap = input.entry?.durationCapSec;
   const step = wholeNumber(input.R.get('progression.durationStepSec'), 'progression.durationStepSec', 1);
-  if (Number.isFinite(cap) && seconds >= cap) return fill(P.template('progress.seconds'), { seconds, change: P.template('change.harder') });
+  if (Number.isFinite(cap) && seconds >= cap) return fill(P.template('progress.seconds'), { seconds, change: ceilingText(input, P, short) });
   const add = Number.isFinite(cap) ? Math.min(step, cap - seconds) : step;
   return fill(P.template('progress.seconds'), { seconds, change: fill(P.template('change.add'), { step: fill(P.template('rest.seconds'), { sec: add }) }) });
 }
 
-function carryBody(input, P) {
+function carryBody(input, P, short) {
   const { rx, entry } = input;
   const distance = byDistance(input);
   const amount = wholeNumber(distance ? rx.distanceM : rx.durationSec, distance ? 'rx.distanceM' : 'rx.durationSec', 1);
@@ -591,8 +720,8 @@ function carryBody(input, P) {
   const base = isObject(rx.base) ? (distance ? rx.base.distanceM : rx.base.durationSec) : null;
   const measure = (value) => (distance ? `${value} m` : fill(P.template('rest.seconds'), { sec: value }));
   if (!Number.isFinite(cap)) return fill(P.template('progress.carryOpen'), { amount: measure(step) });
-  const change = loadChange(input, P);
-  const withBase = Number.isFinite(base) && change.kind !== 'harder';
+  const change = loadChange(input, P, short);
+  const withBase = Number.isFinite(base) && change.kind !== 'ceiling';
   if (amount >= cap) {
     return withBase
       ? fill(P.template('progress.carryAtCap'), { change: change.text, base: measure(base) })
@@ -628,28 +757,58 @@ function calibrationChanges(input, P, suffix) {
   }
   const assisted = input.loadKind === 'assistance';
   const text = loadText(input, P, step, UNITS.has(unit) ? unit : input.unit);
+  const up = fill(P.template(`${assisted ? 'change.less' : 'change.add'}${suffix}`), { step: text });
+  const down = fill(P.template(`${assisted ? 'change.more' : 'change.drop'}${suffix}`), { step: text });
   return {
-    up: fill(P.template(`${assisted ? 'change.less' : 'change.add'}${suffix}`), { step: text }),
-    down: fill(P.template(`${assisted ? 'change.more' : 'change.drop'}${suffix}`), { step: text }),
+    up: atGridEnd(input, true) ? P.template(`change.keep${suffix}`) : up,
+    down: atGridEnd(input, false) ? P.template(`change.easier${suffix}`) : down,
   };
 }
 
-// The real next step [PRO 4.8]: one grid step of load (less assistance for assisted work), the smallest step when the
-// load is still empty and no grid tells it (an empty added load too: it means 0, and harder is one step more, [PRO
-// 2.10]), or a harder variation when no heavier load exists.
-function loadChange(input, P) {
+// Whether the starting load is already the hardest (heaviest, or no assistance left) or the easiest load of its grid,
+// so a calibration step that way cannot be set up (review finding P4-07: "set 1 over 10 -> add 5 lb" on the 50 lb
+// dumbbell of a 5-50 lb set). There the double progression's lever is reps ([PRO 2.2]: no heavier load lets the top of
+// the range reach the cap), so "keep it, add reps"; at the easiest load, an easier exercise ([PRO 2.12]
+// `AT_MINIMUM_LOAD`), the line 10.1 gives a calibration without a load step. False when the load or the grid is not
+// known, which leaves the step as the instruction gives it.
+function atGridEnd(input, harder) {
+  const { rx, loadKind } = input;
+  if (loadKind === null || !Number.isFinite(rx.load) || !isObject(rx.grid)) return false;
+  const heavier = loadKind === 'assistance' ? !harder : harder;
+  return (heavier ? aboveG(rx.grid, rx.load) : belowG(rx.grid, rx.load)) === null;
+}
+
+// The real next step [PRO 4.8]: one grid step of load (less assistance for assisted work; at a coarse step the jump
+// the lifter is asked about), the smallest step when the load is still empty and no grid tells it (an empty added
+// load too: it means 0, and harder is one step more, [PRO 2.10]), or the ceiling when no heavier load exists.
+function loadChange(input, P, short) {
   const kind = input.loadKind;
-  const harder = { kind: 'harder', text: P.template('change.harder') };
-  if (kind === null) return harder;
+  const ceiling = () => ({ kind: 'ceiling', text: ceilingText(input, P, short) });
+  if (kind === null) return ceiling();
   const { rx } = input;
   const next = isObject(rx.next) ? rx.next : null;
   if (next !== null && Number.isFinite(next.load)) {
     const stepC = nextStepC(input, next.load);
     if (stepC !== null) return { kind: 'step', text: fill(P.template(kind === 'assistance' ? 'change.less' : 'change.add'), { step: loadText(input, P, stepC / C_PER_UNIT) }) };
   } else if (next !== null || Number.isFinite(rx.load)) {
-    return harder;
+    return ceiling();
   }
   return { kind: 'smallest', text: P.template(kind === 'assistance' ? 'change.lessSmallest' : 'change.smallest') };
+}
+
+// 10.1 (review findings P4-07 and P3-11): at a ceiling (no heavier load, no assistance left to take away, the rep cap
+// of an exercise without a weight, a hold's cap) the plan holds and recalculate-plan's PROGRESS_BEYOND looks for a
+// next step ([PRO 2.2, 2.7, 2.12]), which may find none that passes the pool (no harder variation in the database or
+// none the equipment allows, no room for another set). So the line states the ceiling and that the lifter stays there,
+// and names no option the planner may not have: "all sets at 15 -> heaviest weight, so stay there; recalculate-plan
+// looks for a next step." It names "heaviest weight" (or "least assistance") only when a load is in force, the one case
+// where that is the ceiling. The short form, from level 2, is shorter than the step line V8's worst case renders with
+// the find-your-working-weight extra, so a note V8 lets fit still fits.
+function ceilingText(input, P, short) {
+  const suffix = short ? '.short' : '';
+  const { loadKind, rx } = input;
+  if (loadKind === null || !Number.isFinite(rx.load)) return P.template(`change.ceiling${suffix}`);
+  return P.template(`${loadKind === 'assistance' ? 'change.leastAssistance' : 'change.heaviest'}${suffix}`);
 }
 
 function nextStepC(input, nextLoad) {

@@ -1,48 +1,35 @@
-Here's exactly what saving to Hevy would do. Nothing has been sent yet; this is only a preview.
+Here's the preview. Nothing has been sent to Hevy yet.
 
-## What gets created in your Hevy account
-- **Folder:** "Full Body 3x"
-- **Routines:** "A - Full Body", "B - Full Body" and "C - Full Body"
+## What would be created in your Hevy account
+- The folder **Full Body 3x**
+- Three routines inside it: **A - Full Body**, **B - Full Body** and **C - Full Body**
 
-Nothing gets updated, renamed or retired, because this is a brand-new plan. The plan passed validation again during the preview.
+These are **permanent**. Hevy's API can't delete them; only you can, in the app. Your account is Pro, so the free-account limits don't apply.
 
 ## What's in each routine
-Every weight is left empty, so your first session is about finding your working weight. No warm-up sets are written; the routine note describes the warm-up.
+Every exercise is set to stop 2 reps before failure and starts with no weight filled in, so you find your working weight as described earlier. No warm-up sets are written as sets; the routine note describes the warm-up.
 
-- **A:**
-  1. Romanian Deadlift (Barbell), 2 × 8–10, rest 120 s
-  2. Leg Press (Machine), 2 × 8–12, rest 120 s
-  3. Superset: Chest Press (Machine), 3 × 8–12, with Crunch, 3 × 12–30, then rest 80 s
-  4. Seated Cable Row - V Grip (Cable), 3 × 8–12, rest 120 s
-  5. Face Pull, 4 × 12–20, rest 60 s
-- **B:**
-  1. Deadlift (Barbell), 2 × 8, rest 120 s
-  2. Superset: Shoulder Press (Dumbbell), 4 × 8–12, with Standing Calf Raise (Machine), 4 × 12–20, then rest 70 s
-  3. Goblet Squat, 2 × 8–12, rest 150 s
-  4. Superset: Lat Pulldown (Cable), 4 × 8–12, with Plank, 4 × 30 s, then rest 60 s
-- **C:**
-  1. Romanian Deadlift (Barbell), 2 × 8–10, rest 150 s
-  2. Leg Press (Machine), 2 × 8–12, rest 150 s
-  3. Superset: Chest Press (Machine), 4 × 8–12, with Lateral Raise (Dumbbell), 4 × 12–20, then rest 70 s
-  4. Seated Cable Row - V Grip (Cable), 2 × 8–12, rest 120 s
-  5. Seated Calf Raise, 3 × 12–20, rest 60 s
+- **A:** Single Leg Press 2×8–12 (rest 2 min 30 s), then Back Extension 2×10–15 (2 min), then **superset** Chest Press 3×8–12 with Reverse Crunch 3×10–20 (1 min 20 s after the pair), then Seated Row 3×8–12 (2 min), then Rear Delt Reverse Fly 3×12–20 (1 min)
+- **B:** **superset** Leg Press 3×8–12 with Calf Press 3×12–20 (1 min 10 s after the pair), then Weighted Back Extension 2×8–12 (2 min), then **superset** Seated Shoulder Press 4×8–12 with Crunch 4×12–30 (1 min after the pair), then Lat Pulldown 3×8–12 (2 min)
+- **C:** Single Leg Press 2×8–12 (2 min 30 s), then Back Extension 2×10–15 (2 min), then **superset** Chest Press 3×8–12 with Dumbbell Lateral Raise 3×12–20 (1 min 10 s after the pair), then Seated Row 3×8–12 (2 min), then Standing Calf Raise 3×12–20 (1 min)
 
 ## The notes
-- **Routine note:** starts with the plan name and version, then the warm-up, what to do if you miss a day, the pain rule and a short general-guidance line.
-- **Exercise notes:**
+- **Each routine note** has:
+  - the plan name and version
+  - the short warm-up
+  - what to do after a missed day
+  - the pain rule in short form
+  - a line saying it's general guidance
+- **Each exercise note** has:
   - **DO:** sets, reps, effort and rest
   - **HOW:** setup and form cues
-  - **PROGRESS:** when to add weight
-  - **SWAP:** an alternative. As mentioned, most exercises won't name one.
-  - **STOP:** the pain rule, on one exercise per routine.
+  - **PROGRESS:** your next step up
+  - **SWAP:** one or two alternatives that are no harder on any joint
+- **One exercise per routine** also carries the STOP line, a short reminder of the pain rule.
+- The **Reverse Crunch** in A is the one exercise whose SWAP line names no alternative, as mentioned earlier.
 
-Everything in the notes is general and nothing personal goes into Hevy. Your note about machines, the gym's opening time and your health answers stay on this computer. If you'd like to read the exact note texts first, I can do a dry run that sends nothing. Claude Code will still ask permission for it, as it does for every `apply` command.
+All notes are written by the planner and are general. Nothing personal goes into them.
 
-## Good to know
-- **This is permanent from the planner's side.** Hevy's API can't delete folders or routines; only you can, in the Hevy app.
-- **No free-account limits apply.** You have Pro, so the plan doesn't need to fit the free-account caps.
-
-**Save: what would you like to do?**
-1. **Change something**: Nothing is saved. Tell me what to change.
-2. **Save to Hevy**: Creates the folder "Full Body 3x" and 3 routines ("A - Full Body", "B - Full Body", "C - Full Body") in your Hevy account now. These are permanent, and only the app can delete them. It also saves the plan files on this computer.
-3. **Save locally only**: Nothing goes to Hevy. The plan is saved as files you can enter by hand or send to Hevy later.
+**Before you decide, would you like to read the exact notes?**
+1. **Show me** (Recommended): every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
+2. **Not needed**

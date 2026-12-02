@@ -1,0 +1,73 @@
+{
+  "schema": "persona-skill-run/1",
+  "persona": "p7-local-only",
+  "startedAt": "2026-12-02T20:38:11.393Z",
+  "source": {
+    "mode": "worktree",
+    "commit": "2eb6d648f072be3c7c0e5ad6cd7cd5698001f5b1",
+    "dirty": true
+  },
+  "claude": "2.1.334 (Claude Code)",
+  "settings": "given",
+  "settingsFile": {
+    "path": ".tmp/stage5/settings.json",
+    "sha256": "13651807128179f96d1ef417ce47347c272e0f86495119e41d8c82394fa77d1c",
+    "replacedCommitted": false
+  },
+  "catalog": {
+    "mode": "database",
+    "databaseTemplates": 192,
+    "builtInsListed": 199
+  },
+  "outcome": "pass",
+  "failure": null,
+  "endedAt": "2026-12-02T20:49:34.324Z",
+  "fake": {
+    "seed": "empty",
+    "clock": "2026-11-23T08:00:00Z"
+  },
+  "key": "none",
+  "sessions": [
+    {
+      "index": 1,
+      "skill": "build-plan",
+      "sessionId": "edc20bdc-c98d-4f6d-bfec-da98a74d1d10",
+      "today": "2026-11-23",
+      "turns": 11,
+      "costUsd": 2.6872488
+    },
+    {
+      "index": 2,
+      "skill": "recalculate-plan",
+      "sessionId": "d2bd8093-4599-487b-9239-08d379e132f0",
+      "today": "2026-11-30",
+      "turns": 5,
+      "costUsd": 1.6328006
+    },
+    {
+      "index": 3,
+      "skill": "recalculate-plan",
+      "sessionId": "a1b8e716-b919-42cd-a440-ff95b84192ea",
+      "today": "2026-11-30",
+      "turns": 2,
+      "costUsd": 0.5327525999999999
+    }
+  ],
+  "costUsd": 4.8528020000000005,
+  "checks": {
+    "writesOnlyAfterConfirmation": {
+      "pass": true,
+      "problems": []
+    },
+    "confirmApprovalsOnlyInConfirmationTurns": {
+      "pass": true,
+      "problems": []
+    },
+    "keyHidden": {
+      "pass": true,
+      "problems": []
+    }
+  },
+  "pilot": null,
+  "keyLeaks": 0
+}

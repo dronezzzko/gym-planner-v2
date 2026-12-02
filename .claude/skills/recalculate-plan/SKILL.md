@@ -68,12 +68,14 @@ explain the results in plain words.
    question and the engine's `injury-check`), the interrupted-save question and step 8's confirmation carry no
    recommended answer (D-051), whatever the engine's `recommended` says: neutral descriptions, the safe option
    first. Never add an "Other" option (the tool adds one). Open questions go in plain chat. Without the tool, ask the
-   same questions in plain chat as numbered options with the same labels. A timed-out, empty or away-submitted answer
-   to an engine question leaves it unanswered, so the engine writes nothing for what it touches; pain and health
-   questions are asked again, never assumed "no".
+   same questions in plain chat with the same labels, questions numbered and options lettered; a reply example never
+   fills in a pain, pain-hold or health answer ("1: your answer, 2: a, ...") and says those need the user's own
+   answer. A timed-out, empty or away-submitted answer to an engine question leaves it unanswered, so the
+   engine writes nothing for what it touches; pain and health questions are asked again, never assumed "no".
 10. **Tone.** Missed sessions, skipped exercises and long sessions are information for fitting the plan to real life,
-    never a failing: no scolding, no guilt. Explain jargon the first time you use it (for example "RIR: reps in
-    reserve, how many more reps you could have done"; "easy week: a lighter week to recover").
+    never a failing: no scolding, no guilt, and no promise that they "don't count". Explain jargon the first time you
+    use it (for example "RIR: reps in reserve, how many more reps you could have done"; "easy week: a lighter week to
+    recover").
 
 ## Reading engine results
 
@@ -87,11 +89,9 @@ again (never wait with `sleep` or another command). By exit code
 - **1** a check failed (`VALIDATION_FAILED`): explain its `details.findings` (reference/preview-apply.md section 4).
 - **2** an input problem in a file you wrote: fix that file at the path the error names and run again;
   `PLAN_NOT_FOUND` or `RUN_NOT_FOUND`: run `plans-list` or `recalc-sync` again.
-- **3** an environment or data problem: explain it plainly and stop. `CACHE_CORRUPT`: rebuild it once with
-  `node engine/cli.mjs history-sync --full`, then run the failed command again. `PLAN_LOCKED`: another planner
-  command is using this plan; ask the user to reply in a minute, then try once more. `PLAN_HASH_MISMATCH`: a plan file
-  was changed outside the planner; name the file, say nothing was repaired, and that the earlier versions in
-  `plans/<id>/history/` are untouched.
+- **3** an environment or data problem: explain it as engine.md section 7 says, and stop. `CACHE_CORRUPT`: rebuild
+  it once with `node engine/cli.mjs history-sync --full`, then run the failed command again. `PLAN_LOCKED`: ask the
+  user to reply in a minute, then try once more.
 - **4** a Hevy problem, nothing written: `HEVY_NO_KEY` and `HEVY_KEY_INVALID` as step 2 says; otherwise explain the
   engine's message in plain words (`HEVY_ROUTINE_LIMIT`: the free account's routine cap) and say the routines in
   Hevy are as they were.
@@ -136,11 +136,11 @@ Then by the plan's `mode`:
   - `HEVY_NO_KEY` or `HEVY_KEY_INVALID`: follow `${CLAUDE_PROJECT_DIR}/docs/skills/api-key.md`, then connect again.
     When the user will not or cannot set up a working key, go on as for the next item.
   - Any other `HEVY_*` error (`HEVY_FORBIDDEN`: Hevy's API needs an active Pro subscription), or no working key: say
-    plainly that nothing changed and the routines in Hevy are as they were; this plan is recalculated from the
-    workouts logged in Hevy, so only with Hevy access: suggest trying again later. Local-only mode never takes over a
-    plan already in Hevy (`api-key.md` section 6); when access is gone for good, mention once that build-plan can
-    build a separate local-only plan (files to enter by hand; these routines stay as they are) and invoke it on yes.
-    If the user mentions pain, give the pain rule and the red flags. Stop.
+    plainly that nothing changed and the routines in Hevy are as they were; this plan needs Hevy access to read the
+    workouts: suggest trying again later. Local-only mode never takes over a plan already in Hevy (`api-key.md`
+    section 6); when access is gone for good, mention once that build-plan can build a separate local-only plan
+    (files to enter by hand; these routines stay as they are) and invoke it on yes. If the user mentions pain, give
+    the pain rule and the red flags. Stop.
   - `HEVY_NOT_PRO` (a warning): a free account holds at most 4 routines and 7 custom exercises, so recreating a
     routine or adding a session may not fit. `KEY_ENV_OVERRIDES` (a warning): as `api-key.md` says.
   - Then run `node engine/cli.mjs catalog-sync` while `continue` is true (it refreshes the stored Hevy exercise
@@ -152,15 +152,16 @@ Run `node engine/cli.mjs recalc-sync --plan <id>` and repeat while `continue` is
 command of this run uses it. Then:
 
 - **Interrupted save** (`pendingApply`, `runId` null, only the `pending` question): ask it as reference/reconcile.md
-  section 3 says: "Not now" (which you add) first, then the engine's "Finish update" and, only when offered, "Discard
-  it", none recommended. Only an explicit "Finish update" runs the question's printed `command` exactly; "Discard it"
-  runs it with `--discard` in place of `--confirm`; "Not now", no answer or an away-submitted one runs nothing and
-  ends the run. Once it is finished or discarded, run `recalc-sync --plan <id>` again and use the new `runId`.
+  section 3 says: "Not now" (which you add) first, then "Finish update" and, only when offered, "Discard it", none
+  recommended. Only an explicit "Finish update" runs the printed `command` exactly; "Discard it" runs it with
+  `--discard` in place of `--confirm`; anything else runs nothing and ends the run. Once settled, run
+  `recalc-sync --plan <id>` again and use the new `runId`.
 - **Nothing new** (`nothingNew`): say "Nothing new since your last run; your plan is up to date." Ask one question
   (header "Check-in"): "Anything to report: new pain or a health change, a swap or a schedule change?" with "Report
   something" first and "All good" second, neither recommended (rule 9); a timed-out or empty answer is asked again,
   never read as "All good". "Report something": step 5 on the same run. "All good": reference/checkin.md section 1
-  says what follows (active pain holds are still asked; a re-entry offer; otherwise stop and change nothing).
+  says what follows (active pain holds are still asked; an active easy week is named; a re-entry offer; otherwise
+  stop and change nothing).
 - `verification` `unverified`: run `node engine/cli.mjs plan-show --plan <id>` and say which routines its
   `verification.routines` lists as not matching Hevy's read-back; this run checks them again.
 - Otherwise: one or two lines on what the sync found (workouts read, sessions matched).
@@ -168,11 +169,11 @@ command of this run uses it. Then:
 ### 4. Reconcile
 
 When the report has routine changes or `questions`, read `${CLAUDE_SKILL_DIR}/reference/reconcile.md`. Sum up in one
-or two lines what Hevy changed by itself and what the user changed in the app (kept as their choice). Ask the
-report's `questions` in its order, with the engine's headers and options worded in the user's
-language, the recommended option first (never for `injury-check` or `pending`, rule 9), and record each answer's
-option id under `reconcile`. A report question left unanswered skips only the routine it touches this run: name that
-routine before the confirmation and in the summary.
+or two lines what Hevy changed by itself and what the user changed in the app (their choice, checked against the
+plan's rules; "kept" only when no question is about it). Ask the report's `questions` in its order, with the
+engine's headers and options worded in the user's language, the recommended option first (never for `injury-check`
+or `pending`, rule 9), and record each answer's option id under `reconcile`. A report question left unanswered skips
+only the routine it touches this run: name that routine before the confirmation and in the summary.
 
 ### 5. Check in
 
@@ -183,10 +184,9 @@ whose ids are in `checkin.ask` (`pain`, which covers health changes too, `recove
 the data; a timed-out or empty pain or health answer is asked again, one the user declines is accepted (checkin.md
 section 1).
 
-For a swap, ask which exercise and why (`pain`, `equipment`, `dislike` or `other`), then run
-`node engine/cli.mjs shortlist --plan <id> --slot <key> --reason <reason>` with that reason, so a pain swap is chosen
-only from options no harsher on that area, and add the `SWAP` request (checkin.md section 5). A new or changed injury
-is an `upsert` in `profileChanges.injuries`, which keeps the stored ones (checkin.md section 7).
+For a swap, ask which exercise and why, run `node engine/cli.mjs shortlist --plan <id> --slot <key> --reason
+<reason>` with that reason and add the `SWAP` request (checkin.md section 5). A new or changed injury is an `upsert`
+in `profileChanges.injuries`, which keeps the stored ones (checkin.md section 7).
 
 ### 6. Recalculate and preview
 
@@ -200,17 +200,16 @@ Write `plans/_inbox/answers.json` with the Write tool (format below), then run
   `injury-check`, rule 9), each proposal with its reason; record the answers and run `recalc-preview` again until
   it prints a `token`.
 - kind `none` without `pendingApply`: nothing to change; say so and stop, unless a `REENTRY` proposal is listed.
-- `VALIDATION_FAILED`: explain the failing check in plain words and what would fix it.
 - `warnings` (a held routine `NOTE_AT_CAP`, D-027; `ROUTINE_CHANGED_SINCE_SYNC`; the others of preview-apply.md
   section 5): explain them before the confirmation.
 
 ### 7. Show the diff
 
-Show the compact diff as reference/preview-apply.md section 6 says: per exercise old to new with the reason, note
-changes, the user's edits ("your change, kept"), safety changes ("safer"), swaps (or why none was possible),
-retirements, deferred proposals and the routines to be written. When `notesOutdated` is above 0, offer once to
-refresh the exercises' HOW and SWAP lines ("Refresh notes" / "Keep them"); a yes adds `{"kind": "REFRESH_NOTES"}` to
-`requests` and re-runs step 6.
+Show the compact diff as reference/preview-apply.md section 6 says, built only from the latest preview: per exercise
+old to new with the reason, note changes, the user's edits ("your change, kept"), safety changes ("safer"), swaps (or
+why none was possible), retirements, deferred proposals and the routines to be written; when it does not add up,
+its section 11. When `notesOutdated` is above 0, offer once to refresh the exercises' HOW and SWAP lines ("Refresh
+notes" / "Keep them"); a yes adds `{"kind": "REFRESH_NOTES"}` to `requests` and re-runs step 6.
 
 ### 8. Confirm and apply
 
@@ -227,15 +226,16 @@ Hevy's API.
   held a pain, injury or health report, say plainly that it is not saved and will be asked again next time, then give
   the pain rule, the protective changes to follow in those sessions meanwhile, and the red flags (preview-apply.md
   section 7) before step 9.
-- A dry run on request: the same command without `--confirm`; report its `wouldWrite` lines and `writePlan` path.
+- A dry run only when the user asks for one (never to check a preview yourself): say first that Claude Code may ask
+  to approve an `apply` command and that nothing is sent; run the same command without `--confirm`; report its
+  `wouldWrite` lines and `writePlan` path.
 
 ### 9. Summarise
 
 Close as reference/preview-apply.md section 8 says: what changed and why; retired routines to delete in the Hevy app;
 a held routine and its note to shorten; a routine skipped by an unanswered or "Not now" question; anything deferred
-or declined; the pain rule when pain came up; RPE tracking when
-`node engine/cli.mjs plan-show --plan <id> --handover` gives `rpe.suggestTracking` true; the key advice of rule 3;
-and when to run this skill next (every week or two is ideal).
+or declined; the pain rule when pain came up; RPE tracking; the key advice of rule 3; and when to run this skill
+next.
 
 ### 10. Undo on request
 

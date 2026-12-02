@@ -1,7 +1,7 @@
 // Persona P1 (DESIGN.md 13.3; BRIEF §11 persona 1): a beginner with no history, 3 days, 45 minutes, full body.
 // Build: the full-body rule, empty loads with find-your-working-weight notes, the validator passing after the recorded
 // decisions. Eight simulated weeks with a recalculation after each: calibration, steady progress, a stall on one
-// lift, one missed week (the adherence restructure proposal at the next run), a reorder in the app and Hevy's automatic value update.
+// lift, one missed week (one break: no fewer-days proposal at the next run), a reorder in the app and Hevy's automatic value update.
 
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
@@ -98,15 +98,15 @@ describe('persona P1: beginner, no history, 3 days, 45 min, full body', () => {
     assert.ok(offered.length > 0, `no STALL proposal for ${track.trackId}; proposals: ${JSON.stringify(weeks.map((w) => w.proposals.map((p) => `${w.n}:${p.kind}:${p.scope?.trackId}`)))}`);
   });
 
-  test('the missed week: nothing new stops the run, the next run offers the adherence restructure, declined', () => {
+  test('the missed week: nothing new stops the run, and the weeks after it bring no fewer-days restructure', () => {
     const missed = weeks[1];
     assert.equal(missed.workouts.length, 0, 'week 2 has no workout');
     assert.ok(missed.events.some((e) => e.type === 'missed' && e.reason === 'missWeek'));
     assert.equal(missed.report.nothingNew, true, 'a week without workouts is "nothing new"');
     assert.equal(missed.stopped, 'nothingNew', '"All good": stop and change nothing (11.4 step 3)');
     const offered = weeks.flatMap((w) => w.proposals.filter((p) => p.kind === 'RESTRUCTURE_FEWER_DAYS').map(() => w.n));
-    assert.ok(offered.includes(3), `RESTRUCTURE_FEWER_DAYS at week 3 (6 of 9 sessions in 21 days, adherence < 0.75 and 3 missed, [PRO 2.13]); offered in weeks ${offered}`);
-    assert.equal(run.plan.profile.schedule.days, 3, 'declined: still three days');
+    assert.deepEqual(offered, [], `one whole week missed, then back, is one break, not a schedule that does not fit: week 3's 6 of 9 sessions in 21 days are 6 of 6 outside it ([PRO 2.13]); offered in weeks ${offered}`);
+    assert.equal(run.plan.profile.schedule.days, 3, 'still three days');
   });
 
   test('the reorder in the app is a deliberate edit, kept in the next write', () => {

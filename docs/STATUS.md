@@ -69,8 +69,13 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   - [x] Pilot (wf_b835ae49-92a, committed f107172): real build-plan via claude -p for P1 against the fake with the drafted
     settings in the clone; passed (interview before generate; one apply --confirm asked by the ask rule and hook,
     approved only after "Save to Hevy"; writes at the fake only then); independently checked.
-  - [ ] Fan-out (wf_457424a8-85d): 9 personas (P1-P5 of §11, health flag, local-only, name clash, app edits), builds and
-    multi-week recalculations, coach and reader reviews, fixes, re-runs and re-checks.
+  - [x] Fan-out (wf_457424a8-85d): 9 personas (P1-P5 of §11, health flag, local-only, name clash, app edits), builds and
+    multi-week recalculations through claude -p; every run's write checks passed (writes only after the persona's
+    explicit confirmation, ask rule and hook active, keyLeaks 0). Reviews: 285 findings, 156 non-optional; one fix round
+    and re-runs left 61 open (3 safety: P3 box squat depth and leg-curl cue under a knee caution, P6 health flag not
+    conservative), P5 and P7 re-runs blocked by a restructure preview fault, and the suite at 8898/8949 (39 fail).
+  - [ ] Close round (wf_bca6c479-282, task wl4qazi10): triage of the suite failures, owner fixes in two engine waves,
+    bounded suite fix rounds, skills and docs, re-runs of p3/p5/p6/p7 through claude -p, re-checks of all 61 findings.
   - §12 item 7 key scan, 2026-12-02 (owner supplied the test key in chat; the lead wrote it to a scratch pattern file,
     never on a command line, then deleted it): `git grep -F -f <pattern>` over the tracked tree, every one of 38
     commits and all commit messages, plus untracked non-ignored files: 0 matches; the only copy is the git-ignored
@@ -85,7 +90,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
   built from the journal instead of a resume; linear workflows are resumed.
 - Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
-- Running: `wf_457424a8-85d` stage6-personas (task wpzxpk3ts). The project `.claude/settings.json` is drafted in
+- Running: `wf_bca6c479-282` stage6-close (task wl4qazi10). The project `.claude/settings.json` is drafted in
   `.tmp/stage5/settings.json` (validated against the hooks docs; hook pipe-tested) and installed in the finishing step (D-050). Next: stage4e (S4-16 CLI and hook, S4-19 e2e and persona
   tests, full-suite loop) in parallel with Stage 5 (skills, settings, README, CLAUDE.md).
 - Done: `wf_af74c343-117` stage3b-slices. Running: `wf_0817b67f-962` stage3c-db-close (task wofia0uhz).

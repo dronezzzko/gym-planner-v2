@@ -58,7 +58,12 @@ const SAME_VALUE = 1e-9;
 /**
  * Summarises the workout cache for the interview's pre-fill (DESIGN.md 8.13): live workouts (tombstoned ones and
  * earlier versions are not history) that started on or before `asOf`. "The last N days" are `asOf` and the N - 1 days
- * before it; weeks are UTC weeks starting on Monday.
+ * before it; weeks are UTC weeks starting on Monday. For a returning lifter (more than
+ * `startingLoad.returningAfterDays` days since the last workout) the windows that describe how they trained end at the
+ * last workout instead of `asOf`: `schedule.sessionsPerWeek` and `consistency`, `equipment`, `favourites`, `rpe` and
+ * `byEntry.sessions12w` then describe the weeks before the break (8.14). `workouts.last84Days`, the training weeks, the
+ * unit and dumbbell votes and the body weight stay counted back from `asOf`. The schedule leaves out the weeks of a
+ * layoff inside its window (`scheduleOf`).
  * @param {object} cache the workout cache of DESIGN.md 6d (`{workouts: {<id>: {deleted, body: NWorkout}}}`)
  * @param {{asOf: string, user?: {weightUnit?: string} | null, catalog?: {templates?: object[]} | null,
  *   resolution?: object | null, db: object, taxonomy: object, rules: Rules, bodyWeights?: any, links?: object | null}} ctx
@@ -84,10 +89,16 @@ export function summarizeHistory(cache, ctx) {
   const workouts = records.map((r) => r.w);
   const lastDay = workouts.length > 0 ? workouts[workouts.length - 1].day : null;
   const daysSinceLast = lastDay === null ? null : asOfDay - lastDay;
+  const layoffDays = R.get('startingLoad.returningAfterDays');
+  const returning = daysSinceLast !== null && daysSinceLast > layoffDays;
+  // DESIGN.md 8.13, 8.14: the windows that describe how the lifter trains (schedule, equipment, favourites, RPE
+  // logging, familiarity) end at the break for a returning lifter, as each strength estimate's window does; ended at
+  // asOf they would hold only the break (review finding P5-02).
+  const habitDay = returning ? lastDay : asOfDay;
   const weeks = trainingWeeks(workouts, asOfDay, R);
   const account = accountUnit(ctx.user?.weightUnit);
-  const entries = entryHistory(workouts, resolver, asOfDay, R);
-  const rpeShare = rpeShareOf(workouts, asOfDay);
+  const entries = entryHistory(workouts, resolver, habitDay, R);
+  const rpeShare = rpeShareOf(workouts, habitDay);
 
   return {
     asOf,
@@ -97,13 +108,13 @@ export function summarizeHistory(cache, ctx) {
       lastDate: lastDay === null ? null : isoDay(lastDay),
       daysSinceLast,
     },
-    schedule: { ...scheduleOf(workouts, asOfDay, prefill), typicalMinutes: typicalMinutesOf(records, prefill) },
+    schedule: { ...scheduleOf(workouts, habitDay, layoffDays, prefill), typicalMinutes: typicalMinutesOf(records, prefill) },
     experience: {
       apparent: apparentLevel(weeks, R),
       trainingWeeks: weeks,
-      returning: daysSinceLast !== null && daysSinceLast > R.get('startingLoad.returningAfterDays'),
+      returning,
     },
-    equipment: equipmentOf(workouts, asOfDay, resolver, ctx.catalog, ix, prefill),
+    equipment: equipmentOf(workouts, habitDay, resolver, ctx.catalog, ix, prefill),
     units: { account, perEntry: unitsOf(entries, workouts, resolver, asOfDay, account, R) },
     dumbbellConvention: conventionOf(entries, workouts, resolver, asOfDay, account, ix, R),
     rpe: { share: rpeShare, suggestTracking: rpeShare === null || rpeShare < prefill.rpeLoggedShare },
@@ -113,8 +124,10 @@ export function summarizeHistory(cache, ctx) {
   };
 }
 
-// Per database entry: the days of the workouts in which it has a working set, newest last.
-function entryHistory(workouts, resolver, asOfDay, R) {
+// Per database entry: the days of the workouts in which it has a working set, newest last; `recent` and `familiar`
+// count those within RECENT_DAYS and generator.familiarityWeeks of `habitDay` (asOf, or a returning lifter's last
+// workout).
+function entryHistory(workouts, resolver, habitDay, R) {
   const familiarDays = R.get('generator.familiarityWeeks') * DAYS_PER_WEEK;
   const out = new Map();
   for (const w of workouts) {
@@ -126,27 +139,35 @@ function entryHistory(workouts, resolver, asOfDay, R) {
       if (!out.has(entryId)) out.set(entryId, { entryId, days: [], recent: 0, familiar: 0 });
       const record = out.get(entryId);
       record.days.push(w.day);
-      if (asOfDay - w.day < RECENT_DAYS) record.recent += 1;
-      if (asOfDay - w.day < familiarDays) record.familiar += 1;
+      if (habitDay - w.day < RECENT_DAYS) record.recent += 1;
+      if (habitDay - w.day < familiarDays) record.familiar += 1;
     }
   }
   return [...out.values()].sort((a, b) => compareText(a.entryId, b.entryId));
 }
 
-// DESIGN.md 8.13: the median workouts per week over the last scheduleWeeks weeks after the first workout.
-function scheduleOf(workouts, asOfDay, prefill) {
-  if (workouts.length === 0) return { sessionsPerWeek: null, consistency: null };
-  const lastWeek = weekOf(asOfDay);
-  const firstWeek = weekOf(workouts[0].day);
-  if (lastWeek - firstWeek + 1 < MIN_SCHEDULE_WEEKS) return { sessionsPerWeek: null, consistency: null };
-  const fromWeek = Math.max(firstWeek, lastWeek - prefill.scheduleWeeks + 1);
+// DESIGN.md 8.13: the median workouts per week over the last scheduleWeeks weeks up to `habitDay`'s week after the
+// first workout, leaving out the weeks of a layoff: a week with no workout inside a gap of more than `layoffDays`
+// (startingLoad.returningAfterDays) between two workouts. A layoff is a break, not a schedule (8.14), so a lifter who
+// trained three days a week before and after a long break is not read as training once a week (review finding
+// P5-02); a shorter gap's empty weeks still count as weeks of 0. Null with fewer than MIN_SCHEDULE_WEEKS weeks left.
+function scheduleOf(workouts, habitDay, layoffDays, prefill) {
+  const none = { sessionsPerWeek: null, consistency: null };
+  if (workouts.length === 0) return none;
+  const lastWeek = weekOf(habitDay);
+  const fromWeek = Math.max(weekOf(workouts[0].day), lastWeek - prefill.scheduleWeeks + 1);
   const counts = new Map();
-  for (const w of workouts) {
-    const week = weekOf(w.day);
+  const layoffWeeks = new Set();
+  for (let i = 0; i < workouts.length; i += 1) {
+    const week = weekOf(workouts[i].day);
     if (week >= fromWeek && week <= lastWeek) counts.set(week, (counts.get(week) ?? 0) + 1);
+    if (i > 0 && workouts[i].day - workouts[i - 1].day > layoffDays) {
+      for (let between = weekOf(workouts[i - 1].day) + 1; between < week; between += 1) layoffWeeks.add(between);
+    }
   }
   const perWeek = [];
-  for (let week = fromWeek; week <= lastWeek; week += 1) perWeek.push(counts.get(week) ?? 0);
+  for (let week = fromWeek; week <= lastWeek; week += 1) if (!layoffWeeks.has(week)) perWeek.push(counts.get(week) ?? 0);
+  if (perWeek.length < MIN_SCHEDULE_WEEKS) return none;
   const m = median(perWeek);
   return {
     sessionsPerWeek: Math.min(MAX_DAYS_PER_WEEK, Math.max(MIN_DAYS_PER_WEEK, Math.round(m))),
@@ -168,8 +189,8 @@ function typicalMinutesOf(records, prefill) {
 }
 
 // [TAX T12]: items from the single-item clauses of database entries, else from Hevy's equipment; the location guess
-// from the gym signals of the newest lastSessions workouts of the window.
-function equipmentOf(workouts, asOfDay, resolver, catalog, ix, prefill) {
+// from the gym signals of the newest lastSessions workouts of the window, the windowDays days up to `habitDay`.
+function equipmentOf(workouts, habitDay, resolver, catalog, ix, prefill) {
   const templates = new Map();
   for (const t of Array.isArray(catalog?.templates) ? catalog.templates : []) {
     if (t !== null && typeof t === 'object' && typeof t.id === 'string' && !templates.has(t.id)) templates.set(t.id, t);
@@ -179,7 +200,7 @@ function equipmentOf(workouts, asOfDay, resolver, catalog, ix, prefill) {
   const evidence = new Map();
   const signals = [];
   for (const w of workouts) {
-    if (asOfDay - w.day >= prefill.windowDays) continue;
+    if (habitDay - w.day >= prefill.windowDays) continue;
     const items = new Set();
     for (const x of w.exercises) {
       if (x.templateId === null || nonTraining.has(x.templateId)) continue;
@@ -240,11 +261,12 @@ function conventionOf(entries, workouts, resolver, asOfDay, account, ix, R) {
   return voteDumbbellConvention(values, R);
 }
 
-function rpeShareOf(workouts, asOfDay) {
+// Working sets with an RPE over working sets, in the RECENT_DAYS days up to `habitDay`.
+function rpeShareOf(workouts, habitDay) {
   let total = 0;
   let withRpe = 0;
   for (const w of workouts) {
-    if (asOfDay - w.day >= RECENT_DAYS) continue;
+    if (habitDay - w.day >= RECENT_DAYS) continue;
     for (const x of w.exercises) {
       for (const s of x.sets) {
         if (!isWorkingSet(s)) continue;

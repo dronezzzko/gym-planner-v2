@@ -1,0 +1,860 @@
+# Critical-coach review: P7, local-only mode (no key), beginner, 3 days, 45 then 40 minutes, full body, home gym
+
+Reviewer: a Stage 6 critical-coach agent that built none of the engine, skills, driver or record. Written 2026-12-02.
+
+**Scope.** I read every file in this record:
+
+- both plan versions and their hand-entry guides (`plans/home-start-3x-v1.md`, `-v1-hevy-entry.md`, `-v2.md`,
+  `-v2-hevy-entry.md`)
+- the two preview texts
+- the transcript of three sessions: the build (local-only, "Save locally only"), a check-in-only recalculation a week
+  later (new mild knee ache, cap cut to 40 minutes, "Apply changes"), and a re-run half an hour later with nothing new
+- the requests at the fake (`requests.json`: none), `events.json` (none), the permission log and trail, `run.json` and
+  the script
+
+I judged each version against:
+
+- BRIEF §6, and the full-body rule in particular
+- §7 starting weights, §8 notes and §9 recalculation decisions
+- §10 local-only mode
+- the persona's hard constraints:
+  - 3 very reliable days
+  - a 45-minute cap, then 40 minutes
+  - a home gym: dumbbells 2.5 to 30 kg in 2.5 kg steps, logged per dumbbell, an adjustable bench and a pull-up bar,
+    nothing else
+  - no injury at build, then a new mild, steady knee ache with no known trigger
+- whether the plan reads as if a careful coach wrote it
+
+**Other files I read, all synthetic or project docs:**
+
+- Docs: DESIGN 8.3, 8.6, 8.17, 10.1, 11.8, 13.3, 13.5 and 14; DECISIONS D-018, D-021, D-028, D-037, D-038, D-044 and
+  D-049; `.claude/skills/recalculate-plan/reference/preview-apply.md`.
+- Database entries (joints, swaps, muscles, tiers, skill, stability), among them:
+  - `dumbbell_squat`, `goblet_squat`, `dumbbell_split_squat`
+  - `pull_up`, `chin_up`, the whole `pull-vertical` slice
+  - `dumbbell_upright_row`, `dumbbell_curl`
+  - `dumbbell_floor_press`, `dumbbell_bench_press`, `incline_dumbbell_press`, `incline_push_up`
+  - `chest_supported_dumbbell_row`, `one_arm_dumbbell_row`
+- Rules: `order.classes`, `time.margin`, `rest.ranges`, `superset.*`.
+- Engine code:
+  - `engine/plan/layout.mjs` (`orderedSlots`, `layoutSession`) and `structure.mjs` (rep ranges)
+  - `engine/notes/render.mjs` (`findWeightText`, `loadChange`, `swapBody`)
+  - `engine/progress/recalculate.mjs` (the `RESTRUCTURE` changelog item near line 1650, `offerPain`,
+    `keepReduced`)
+  - `engine/commands/recalc-preview.mjs` (`changesOf`)
+
+**Commands.** I ran:
+
+- `diff` over the plan versions and the entry guides
+- a scratch Node script under `.tmp/p7-review/` (deleted) that read the database slices and measured note lengths
+- `grep` over the docs and the engine
+
+I ran no engine command and sent no Hevy request.
+
+**Severity tags (BUILD-RULES):** requirement, correctness, safety, optional.
+
+## What holds
+
+- **Local-only mode (§10, DESIGN 11.8, 13.3 P7).**
+  - The fake received zero requests in all three sessions (`requests.json` is `[]`), and `run.json` passes its three
+    checks.
+  - The build wrote `plan.json`, `plan.md` and `hevy-entry.md`.
+  - The entry guide gives:
+    - the folder title and the routine titles
+    - the exact Hevy titles in order
+    - every set row with its range
+    - rest timers, superset partners and the notes to paste
+  - The hand-over explains what recalculation can and cannot do without a key, and the double-copy risk of connecting
+    later.
+- **Hard constraints.**
+  - 3 sessions a week.
+  - v1: about 42 min each against 45, which is the `time.margin` minimum of 3 minutes.
+  - v2: about 37 min each against 40.
+  - Every exercise uses only the listed kit.
+  - No injury at build. In v2 the knee ache is worked around (P7-02 and P7-15 qualify this).
+- **Full-body rule (§6).**
+  - Every session in both versions has:
+    - a knee-dominant lift: Split Squat in A and C, Squat (Dumbbell) in B
+    - a hip-dominant lift: Single Leg RDL in A, RDL in B and C
+    - a push: Floor Press in A and C, Shoulder Press in B
+    - a pull: Chest Supported Incline Row in A and C, Pull Up in B
+  - No rotation group goes untrained across two consecutive sessions in either version, by D-018's 1.0-set
+    threshold:
+    - calves in B and C
+    - abs in A and B
+    - side delts in B and C
+    - rear delts in A and C
+    - arms indirectly in every session
+- **Volume (§6, fractional counting).**
+  - I recomputed both tables from the sessions, and every row matches. Some examples:
+    - v1 biceps: rows 6 x 0.5 + pull-ups 4 x 0.5 + upright row 2 x 0.5 = 6
+    - v1 upper back: 6 + 2 + reverse fly 4 x 0.5 = 10
+    - v2 triceps: 6 x 0.5 + 4 x 0.5 = 5
+  - v1 sits inside the beginner band of 6 to 10, except glutes at 12. That was an explained and accepted decision, the
+    price of hamstring work in every session, and it is no coaching concern for glutes.
+  - v2 puts abs, biceps and triceps at 5. The user accepted this as the cost of the 40-minute cap (see P7-01 on how
+    it was shown).
+- **Frequency.** Every major muscle is trained at least twice a week.
+- **Balance.** Push and pull are comparable. Knee and hip are 6 against 6 in both versions.
+- **Neglected areas.** All are covered: rear delts, upper back, hamstrings, calves and trunk.
+- **Prescriptions.**
+  - Load and reps: compounds 8-12; isolation 12-20, 12-15 or 15-30 (calves); trunk 10-20 and 12-30. All inside §6.
+  - Effort: 2 RIR everywhere, which is conservative for a beginner.
+  - Rest: compounds 2 to 2.5 min. Pairs rest 60 to 70 s after the round, and with the partner's work the round counts
+    toward the compound's 2 minutes (DESIGN 8.3, 8.6).
+  - Supersets are used because time is short, which matches the stated preference, and the user was told so.
+- **Progression.** Double progression throughout. Light isolation lifts get widened ranges (12-20) because of the
+  2.5 kg step (§6). The hand-over states the 2.5 kg per-dumbbell step.
+- **Starting weights (§7).**
+  - Every load is empty, with a "Start light: find a weight for about N reps with 2 left" instruction, and the user
+    was told why.
+  - The known goblet-squat lift was not used, because the plan has no goblet squat and D-028 allows no unsourced
+    ratio. The skill offered the swap that would use it. This is correct and honest.
+- **Notes (§8).**
+  - All 19 notes in each version keep the DO / HOW / PROGRESS / SWAP layout, with one STOP line per routine.
+  - The longest note is 380 characters in v1 and 387 in v2, against a budget of 400. I measured them with the scratch
+    script.
+  - The routine note carries the plan name and version, the warm-up, the missed-day rule, the pain rule and the
+    general-guidance line.
+  - Nothing personal appears: no sentinel (Brindlecote, Wexmoor), no "flat" and no knee report. The added cautions
+    are general cues.
+- **Safety (§10).** The pain rule, the red flags and the one-line "general guidance" note are all present. The skill
+  handled the knee report with the pain rule and the warning signs, without diagnosing it.
+- **Re-run (§9).** Session 3, with nothing new, changed nothing and wrote no version.
+
+## Version by version
+
+| Version | What changed | Coach's view |
+| --- | --- | --- |
+| v1, build (2026-11-23) | Three full-body sessions: 6, 7 and 6 exercises. Supersets throughout to fit 45 min. Every load is empty. Glutes are at 12 (accepted), and B has a 7th exercise (accepted) to lift biceps to the floor. | A safe, sensible home template. But B puts its squat last (P7-03). The pull-ups are probably out of reach for an untested beginner, with no way down (P7-04). The "biceps" exercise is an upright row (P7-05). Eight notes name no swap (P7-10). |
+| v2, check-in only (2026-11-30) | Cap 45 to 40 min: sets cut in A, B and C, B reordered, pairs changed, Pull Up 4 to 2 sets alone. Knee: cautions added to the split squats, the single-leg RDL and the squat; Squat (Dumbbell) 2 to 3 RIR. Abs, biceps and triceps at 5 (accepted). | The hard constraints hold. But the user confirmed without seeing the new sessions (P7-01). The squat's note picks the load at 2 RIR while asking for 3 (P7-02). The knee handling was misexplained, and the cautions were left out of the hand-entry list (P7-06, P7-07). C's floor press lost its swap (P7-08). The changelog does not say what changed (P7-09). |
+| Run 3 (2026-11-30, +30 min) | Nothing new and the knee about the same; no change. | Correct and idempotent. |
+
+## Findings
+
+### P7-01 (requirement): the 40-minute restructure was confirmed without a per-exercise preview of it
+
+- **Evidence.**
+  - The recalculation preview (session 2, turn 3, transcript lines 572 to 575) says: "The new 40-minute sessions aren't
+    listed. The preview doesn't show which exercises or sets change in the rearrangement, so I can't show you the new
+    sessions."
+  - The user then answered "Apply changes". The per-routine list of what changed appeared only after the write (turn
+    4, lines 602 to 615):
+    - 4 to 3 sets on three exercises in A
+    - B reordered and re-paired, Crunch 3 to 2 sets, Pull Up 4 to 2 sets and alone
+    - three set cuts and two re-pairings in C
+  - The note changes were shown neither before nor after; see P7-07.
+  - The trade-off was described before confirmation only as "a bit less weekly work than the planner's usual minimum"
+    for abs, biceps and triceps. The numbers (5 against a floor of 6) were never shown.
+  - Cause in the engine:
+    - `recalculate.mjs` records the restructure as one changelog item, with `from: null`,
+      `to: {sessions: 3}` and scope `{sessions}`.
+    - `recalc-preview.mjs` `changesOf` builds the preview's `changes` only from changelog items. So a restructure's
+      set, order, pair and rest changes never reach `changes`.
+    - The same item appears in v2's `plan.md` as "Plan restructured - sessions A, B, C: none -> sessions 3".
+- **Why it matters.**
+  - §9: "Preview. Show a compact per-exercise diff (old → new, with the reason) and the note changes. Apply only after
+    confirmation."
+  - The confirmation covered changes the user could not see.
+  - A local-only user must re-type every change by hand, so the preview is their only way to judge the work before
+    accepting it.
+- **Owner.** S4-14, the restructure changelog: one item per changed slot, with from and to. S4-16 (`changesOf`)
+  carries it into the preview. recalculate-plan should then present the changes and the `notes` list.
+- **Resolution.** Open.
+
+### P7-02 (safety): v2's knee-protected squat asks for 3 RIR but tells the lifter to pick the load at 2 RIR
+
+- **Evidence.**
+  - v2 `plan.md` line 157, Squat (Dumbbell), session B: "DO: 2 x 8-12, stop 3 reps before failure. Rest 0 s. Start
+    light: find a weight for about 10 reps with 2 left."
+  - The load is empty, so this "find a weight" sentence is the only thing that sets it.
+  - A lifter who follows it chooses the same load as in v1, then stops a rep earlier. The knee sees the same load per
+    rep.
+  - The design's re-fit (DESIGN 8.17, REFIT) promises "a load lowered to match any added reserve". With an empty load
+    there is nothing to lower.
+  - `render.mjs` `findWeightText` takes `rir` from the track's stored week-one instruction, which still holds 2, and
+    not from the slot's added reserve.
+  - `keepReduced` (the accepted `KEEP_REDUCED` option) changes nothing when the reduced load is null.
+  - The skill told the user "You still find the weight in the session, as before" (line 564).
+- **Why it matters.**
+  - §6 Injuries: "Remove or modify aggravating patterns, choose the best-tolerated variation, lower the loads".
+  - The only load-setting instruction for the exercise the engine judged most knee-loading cancels the extra reserve
+    meant to protect the knee.
+  - The note also contradicts itself (3 left, then 2 left) on a phone mid-set.
+  - The ache is mild and the size of the gap is small (about one rep). But it is the injury workaround that fails, in
+    every local-only or no-history plan with a reported region.
+- **Owner.** S4-14: the re-fit and `KEEP_REDUCED` must raise an empty track's week-one instruction `rir` by the added
+  reserve. S4-12 should take the larger of the instruction's and the prescription's reserve when it renders.
+- **Resolution.** Open.
+
+### P7-03 (correctness): session B does its squat, the only knee-dominant lift, last
+
+- **Evidence.**
+  - v1 B order: RDL, Upright Row, Crunch, Shoulder Press, Pull Up, Standing Calf Raise, then **Squat (Dumbbell)** in
+    7th place, after 19 working sets (v1 lines 96 to 104).
+  - v2 B: RDL, Crunch, Shoulder Press, Standing Calf Raise, Pull Up, then the Squat in 6th place, now also the
+    knee-protected lift.
+  - In A and C the lower-body lifts come first.
+  - Cause:
+    - `orderedSlots` sorts anchors by demand, `2 x fatigue + skill`. The squat scores 5 (fatigue medium, skill low),
+      against 6 for the RDL, the shoulder press and the pull-up (skill moderate).
+    - `layoutSession` then places each pair at its earlier member, which pulls the upright row, crunch and calf raise
+      ahead of the straight-set squat.
+- **Why it matters.**
+  - §6 Order: "The priority and most demanding lifts go first."
+  - The heaviest bilateral lower-body lift of the session should not follow six exercises, including four sets of
+    calf raises.
+  - The warm-up's "ramp sets before the first lift of each half" go before the RDL, not the squat.
+  - No coach would write B in this order.
+- **Owner.** S4-10 (`layout.mjs`): order the anchors by their region and load, not by the skill rating, and place pairs
+  so that a straight-set anchor is not pushed behind accessory pairs.
+- **Resolution.** Open.
+
+### P7-04 (correctness): 4 x 8-12 bodyweight pull-ups for an untested beginner, with no way down in the plan or the database
+
+- **Evidence.**
+  - v1 B prescribes Pull Up 4 x 8-12 at 2 RIR. That needs a 10- to 14-rep maximum.
+  - The note has no fallback: "PROGRESS: all sets at 12 -> ask for a harder variation." and "SWAP: none fits your
+    setup".
+  - For a `reps_only` exercise without history the note adds no find-your-level line (`findWeightText` returns
+    nothing for a type with no weight).
+  - The skill saw the problem only in chat:
+    - "if you can't yet do about 8 in a row, tell me" (line 352)
+    - "if pull-ups turn out to be out of reach for now, run /recalculate-plan and ask for a swap" (line 449)
+  - That promise cannot be kept with this kit:
+    - `pull_up`'s swaps are the lat pulldown, the assisted machine, the band-assisted pull-up, the band pulldown and
+      the weighted pull-up. Each needs a cable, a machine or bands, or is harder.
+    - The `pull-vertical` slice has no bar-only regression (no eccentric or negative pull-up).
+    - `chin_up` is not among the swaps, and its wrist stress of 2 would make it "harsher" under D-038 anyway.
+  - The entry's own hypertrophy default is 6-10. The plan shows the beginner compound range, 8-12.
+- **Why it matters.**
+  - §6 Experience: beginners get simpler exercises they can do.
+  - §7: handle bodyweight exercises correctly.
+  - §1: a plan the user can start at their next session.
+  - The plan files are what a local-only lifter has in Hevy. If they cannot do 8 pull-ups, lats and upper back lose
+    4 of their sets in B, and nothing tells them what to do instead.
+- **Owner.** `pull-vertical`:
+  - add a bar-only regression, such as an eccentric pull-up or a flexed-arm hang
+  - link the regression and the chin-up as easier swaps
+  - S4-12 / S4-10 should give a `reps_only` exercise without history a week-one line, as the calibration template of
+    DESIGN 10.1 already does for `reps_only` capacities: "set 1 under {lo} -> ask for an easier one".
+- **Resolution.** Open.
+
+### P7-05 (correctness): the 7th exercise accepted "to bring biceps up to the minimum" is a dumbbell upright row, the plan's harshest exercise
+
+- **Evidence.**
+  - The decision at build (line 261) says: "Session B gets a 7th exercise, which brings biceps up to the minimum." The
+    user accepted it.
+  - The exercise added is Upright Row (Dumbbell). B's other six cover the four anchors, trunk and calves, and biceps
+    were at 5 before it.
+  - In the database it has primary side delts and secondary traps and biceps, so its 2 sets credit biceps with 1.
+  - Its shoulder stress is 3, the highest joint rating of any exercise in the plan. Its own joint-friendlier swap is
+    the lateral raise, which C already has.
+  - The explanation's "Why this one" says only "a change from your other sessions" (line 298).
+  - Biceps and triceps get no direct set in either version.
+  - In v2 both fall to 5, below the floor, while the upright row keeps its 2 sets.
+  - Bicep Curl (Dumbbell) fits this kit, at shoulder 0 and elbow 1, and its 2 sets would give biceps 2 direct.
+- **Why it matters.**
+  - §5 and §6 favour a high stimulus for the joint cost, and simpler, more stable choices for beginners.
+  - The user was told the slot fixes biceps, but it fixes them only by a half-credit from a shoulder-stress-3
+    exercise.
+  - A careful coach fills a biceps gap with a curl, or with chin-ups instead of pull-ups.
+- **Owner.** S4-10: the fill should give a slot added for a muscle's shortfall to an exercise whose primary muscle is
+  that muscle, in joint-cost order. build-plan should name the exercise when it presents such a decision.
+- **Resolution.** Open.
+
+### P7-06 (correctness): the recalculation misexplained the knee handling and called it a possible planner fault
+
+- **Evidence.**
+  - Before confirmation (line 568): "Split Squat: you didn't name any movements, so the planner only changed the
+    dumbbell squat."
+  - v2 in fact added knee cautions to:
+    - both split squats: "Longer stance, pain-free depth." (v2 lines 33 and 209)
+    - the single-leg RDL: "Hold a support, soft knee." (line 43)
+    - the squat (line 158)
+  - The squat alone got the extra reserve because the database rates its knee stress at 2, against 1 for the split
+    squat. The user's answer did not decide it.
+  - After apply (lines 595 to 600): "Your knee protection did not stay active ... the plan has no active lighter-load
+    hold ... That looks like a fault in the planner".
+  - The knee stays in the stored profile, and the cautions and 3 RIR stand. Run 3 confirms the knee is still saved
+    (line 664).
+  - Cause:
+    - `preview-apply.md` line 200 describes `OVERLAY_REVERSED` only as "it ends and the planned loads return".
+    - Under `KEEP_REDUCED`, `keepReduced` ends the overlay and keeps the reduction.
+    - The changelog shows the overlay added and ended in the same version, and two Squat items whose from and to are
+      identical (P7-09).
+- **Why it matters.**
+  - §1: the plan should read as if a careful coach wrote it.
+  - Telling a lifter with a new knee ache that their protection "did not stay active" and that the planner may be
+    faulty undermines trust in the safety handling.
+  - It also told them something false about which exercises changed and why.
+- **Owner.** recalculate-plan:
+  - explain `KEEP_REDUCED` in `reference/preview-apply.md`: the overlay ends because the reduction becomes the plan's
+    own while the injury stays in the profile
+  - read the cautions from the preview's `notes` instead of inferring scope
+- **Resolution.** Open.
+
+### P7-07 (correctness): the local-only "what to change in Hevy by hand" list leaves out the knee cautions and most rest changes
+
+- **Evidence.** The after-apply list (lines 602 to 615) names set counts, pairs and the squat's RIR. The diff of the
+  entry guides shows changes it does not mention:
+  - New HOW lines on both Split Squats, the Single Leg RDL and the Squat (the knee cautions).
+  - Rest changes:
+    - B Shoulder Press 1 min to 0 s
+    - B Crunch 0 s to 1 min
+    - B Squat 2 min 30 s to 0 s
+    - C Floor Press 0 s to 1 min
+    - C Single Leg Calf Raise 1 min to 0 s
+    - C Lateral Raise 1 min to 1 min 10 s
+  - C Floor Press's SWAP line (P7-08).
+  - The routine notes' "v2" label.
+- **Mitigation.** The list does say "Edit them from `hevy-entry.md`, which has the order, rest timers and notes".
+  `hevy-entry.md` is a full listing and does not mark what changed.
+- **Why it matters.**
+  - §9 asks for the note changes to be shown.
+  - In local-only mode the user's hand edits are the only way changes reach Hevy.
+  - A lifter who works from the list keeps v1's notes, so the knee cautions never reach the phone.
+- **Owner.** recalculate-plan: build the hand-entry list from the preview's `changes` and `notes` for every routine,
+  cautions first. Optionally S4-15: mark changed lines in `hevy-entry.md`.
+- **Resolution.** Open.
+
+### P7-08 (correctness): v2 drops C's Floor Press swap while A's identical Floor Press keeps it
+
+- **Evidence.**
+  - v1: both Floor Press notes read "SWAP: Incline Push Ups".
+  - v2: A still reads "SWAP: Incline Push Ups" (line 54), but C reads "SWAP: none fits your setup; ask when you run
+    recalculate-plan." (line 229).
+  - Incline Push Ups still fits this kit and is no harsher: shoulder, elbow and wrist are all at 1, the same as the
+    floor press.
+  - Nothing new entered session C.
+  - DESIGN 10.1 keeps a carried-over line "while each still passes the pool and stays no harsher". The likely cause is
+    that the restructure gave C's floor press a new slot without the old slot's alternatives. I did not verify this:
+    `plan.json` is not in the record.
+  - Neither the preview nor the after-apply list mentions the change.
+- **Why it matters.** §8 and §7 ask for swap options in every note. The same exercise now has two different SWAP lines
+  in one plan, and the lifter who does C loses the one option the plan had.
+- **Owner.** S4-14 (restructure: carry a continuing slot's alternatives and SWAP line). S4-11's C14 could flag two
+  differing SWAP lines for one entry in one version.
+- **Resolution.** Open.
+
+### P7-09 (correctness): v2's changelog records no-op entries and omits what actually changed
+
+- **Evidence.** v2 `plan.md` lines 326 to 333 list:
+  - two "profile update" items
+  - "Plan restructured - sessions A, B, C: none -> sessions 3"
+  - an overlay added and then ended
+  - "Pain hold ... CALIBRATING -> PAIN_HOLD"
+  - two Squat items whose from and to are identical: "empty load, range 8-12, target 8, 2 sets"
+
+  It never mentions:
+  - the change from 2 to 3 RIR
+  - the four new cautions
+  - any set, order or pair change
+- **Why it matters.**
+  - §9 Apply asks for "a new version with a changelog". This one cannot tell a lifter or a later reviewer what v2
+    changed.
+  - The effort change lives on the slot's reserve, which the track's `rx` view leaves out.
+- **Owner.** S4-15 (`markdown.mjs`: show effort and slot-level changes, and drop items whose from and to are equal).
+  S4-14 (item per changed slot, as in P7-01).
+- **Resolution.** Open.
+
+### P7-10 (correctness): 8 of 19 notes in v1 and 9 of 19 in v2 name no swap, beside a routine note that says "stop and swap"
+
+- **Evidence.**
+  - v1 has no swap for:
+    - Chest Supported Reverse Fly, Chest Supported Incline Row (in A and C) and Reverse Crunch
+    - Shoulder Press (Dumbbell), Pull Up and Standing Calf Raise
+    - Lateral Raise
+  - v2 adds C's Floor Press (P7-08).
+  - The routine note says "sharp, rising or lingering means stop and swap".
+  - Most of these empty lines follow from D-038's no-harsher rule applied to this kit:
+    - Dumbbell Row loads the lower back at 1 against the chest-supported row's 0
+    - Overhead Press (Dumbbell) loads the lower back at 2 against 1
+    - Rear Delt Reverse Fly (Dumbbell) loads the lower back at 2 against 0
+    - Chin Up loads the wrist at 2 against 1
+    - the single-leg calf raises load the ankle at 2 against 1
+  - So this persona's gap is narrower than P1-01's commercial-gym case, but it has the same root.
+- **Why it matters.**
+  - §8's SWAP line and §10's pain rule assume an alternative exists.
+  - On nearly half the notes, the lifter who follows "stop and swap" finds nothing to swap to.
+  - The fallback "ask when you run recalculate-plan" does not help mid-session.
+- **Owner.** S4-12 (`data/notes/en.json` `swap.none`): when no swap qualifies, give a usable in-session fallback, for
+  example "none fits; if it hurts, go lighter or stop this one today". The database slices could add home-kit
+  no-harsher swaps where they exist. This finding is tracked together with P1-01.
+- **Resolution.** Open.
+
+### P7-11 (optional): both chest exposures are a partial-range floor press, though the bench allows a full-range press
+
+- **Evidence.**
+  - A and C both use Floor Press (Dumbbell): hypertrophy tier middle, `longLength` "no".
+  - The user has an adjustable bench. Bench Press (Dumbbell) and Incline Bench Press (Dumbbell) are upper tier with
+    `longLength` "yes", and skill moderate is within `beginner.maxSkill`.
+  - The choice ("easy on the joints") comes from the beginner selection key (D-044), not from any injury.
+- **Coach's view.**
+  - For a mass goal (§6, and §3's long-length principle), one of the two exposures should be a full-range dumbbell
+    press.
+  - §6 also asks to vary exercises between sessions. A and C share three of their four anchors.
+- **Owner.** S4-10 (selection key or variation for beginners).
+- **Resolution.** Open.
+
+### P7-12 (optional): the generator's first draft used Superman as the hip-dominant lift in A and C
+
+- **Evidence.**
+  - Transcript line 255: "The first draft had hamstrings in session B only, with 2 sets a week, which is below the
+    6-set minimum."
+  - The skill fixed this with shortlist edits and a decision. The saved plan is fine.
+- **Coach's view.**
+  - The generator chose a back extension, which works the erectors and not the hamstrings, to keep glutes under their
+    ceiling.
+  - That kept a muscle at its ceiling at the cost of one of §6's commonly neglected areas.
+  - A lifter whose session catches less would get that baseline.
+- **Owner.** S4-10.
+- **Resolution.** Open.
+
+### P7-13 (optional): note wording a coach would tighten
+
+- **Evidence and view.**
+  - "PROGRESS: ... add one weight step": the user's grid is a uniform 2.5 kg, and §8's example says "add 2.5 kg". The
+    hand-over already says "2.5 kg per dumbbell".
+  - "Rest 0 s" on the first member of every pair reads like no rest. "Straight to the partner" would be clearer.
+  - "Squat to a box" (v2), but the inventory has no box; "to the bench" would fit.
+  - v2's notes still say "Start light: find a weight ..." after the user has trained for a week. In local-only mode
+    nothing records the weights the user found.
+- **Owner.** S4-12.
+- **Resolution.** Open.
+
+### P7-14 (optional): `plan.md` tells a non-developer to run engine commands to roll back
+
+- **Evidence.** In both versions, "How to roll back" gives `node engine/cli.mjs versions ...` and
+  `rollback-preview ...`. Yet recalculate-plan offers rollback in conversation.
+- **Owner.** S4-15. P1-06 makes the same point.
+- **Resolution.** Open.
+
+### P7-15 (optional): for a knee ache with no known trigger, the split squats keep their effort
+
+- **Evidence.**
+  - Four of the six weekly knee-dominant sets are split squats, which keep 2 RIR and get only a stance and depth cue.
+  - The database rates the dumbbell split squat at knee 1 and the dumbbell squat at knee 2, and tags the split squat
+    as the squat's joint-friendlier swap.
+  - I did not verify whether that rating matches the knee-load evidence for split squats and lunges. It is a database
+    judgement this review cannot settle.
+- **Coach's view.**
+  - With the trigger unknown, the pain rule and the cues are a defensible start.
+  - A careful coach would keep both knee-dominant patterns on the same footing until the lifter reports which one
+    bothers them.
+- **Owner.** `knee` (the joint rating and the joint-friendlier tag), for a sourced re-check.
+- **Resolution.** Open.
+
+## Not verified
+
+- The validator result for each version. The transcript reports that the checks passed, and `plan.md` shows the
+  balance passing, but `plan.json` is not in the record and I ran no engine command.
+- The session-time estimates (42 and 37 min). I checked them against the cap and `time.margin`, not by recomputing
+  the time model.
+- The cause of P7-08. It is inferred from DESIGN 10.1 and the restructure code, not from the run's `plan.json`.
+- The knee-load biomechanics behind P7-15.
+
+## Verdict
+
+**Does not pass the critical-coach review.** These findings are open:
+
+- one requirement finding (P7-01)
+- one safety finding (P7-02)
+- eight correctness findings (P7-03 to P7-10)
+
+Local-only mode itself works:
+
+- no request reached the fake
+- the three files were written
+- the entry guide is complete enough to type the plan into Hevy
+- the conversation was honest about what a keyless plan can and cannot do
+
+The v1 programme is close to what a careful coach would give a home-gym beginner:
+
+- interchangeable full-body sessions inside the cap
+- conservative effort
+- a calibration week instead of guessed loads
+- balanced weekly volume with fractional counting
+
+What stops it from reading as a coach's work:
+
+- the squat placed last in B
+- pull-ups the lifter probably cannot do yet, with no way down
+- a shoulder-harsh upright row presented as the biceps fix
+- notes with nothing to swap to
+
+The v2 recalculation kept the hard constraints, but the lifter accepted a restructure they could not see. The
+knee-protected squat still picks its load at the old effort, and the explanation and the hand-entry list misstated or
+left out the knee changes.
+
+## Resolutions
+
+Re-check by an independent Stage 6 re-checker that wrote none of the engine, skills, driver, record or review above,
+2026-12-02. It covers the coach findings P7-01 to P7-10 and the reader findings P7-UX-01 to P7-UX-13 it was given;
+P7-11 to P7-15 (optional) were not in its list and stay as they are.
+
+**The refreshed record** (run of 2026-12-02T15:23Z, a worktree of b7cd2ca with the working tree; every skill, engine
+and data file named below was last modified before the run started) ended **fail**: session 2 stopped at turn 3,
+where the skill refused to ask for "Apply changes" because the preview's change rows did not match the exercises
+(transcript lines 619 to 624). So the record holds v1 only, no v2 and no session 3. Findings about v2 were re-checked
+against the code, the unit tests and the engine-level P7 persona test, which builds the same persona and applies a
+40-minute, knee-ache check-in through the CLI (`.tmp/personas/p7-local-only/`, git-ignored, rewritten by the command
+below). That test's plan differs from the skill run's (it accepts the build decisions rather than taking the
+recommended options, and its answers carry no `profileChanges.injuries`, so it has no re-fit).
+
+**Commands run:**
+
+- `node --test test/unit/progress-weekone.test.mjs test/unit/progress-plan.test.mjs test/unit/store-markdown-layout.test.mjs test/unit/store-markdown-plain.test.mjs test/unit/generator-layout.test.mjs test/unit/generator-allocate.test.mjs`:
+  165 tests, 165 pass, 0 fail.
+- `node --test test/personas/p7-local-only.test.mjs`: 3 tests, 3 pass.
+- A scratch Python script under `.tmp/p7-recheck/` (deleted) that set each `changes` row of that test's
+  `checkin/preview-2.json` beside the v1 plan's slot of the same key.
+- `grep`, `sed` and `ls` over the record, the skills, `docs/skills/`, the engine, `data/` and DESIGN. No engine
+  subcommand by hand, no Hevy request, nothing applied.
+
+### Outcomes
+
+- **P7-01 (requirement): open.** The changelog part is done: `addSlotItems` (recalculate.mjs, after the RESTRUCTURE
+  item) writes one OPTION_APPLIED item per changed exercise with the right from and to, and its unit test passes. But
+  the preview rows are wrong (N1 below): `recalc-preview`'s `changesOf` overlays each row with the head slot of the
+  same key, and the layout keys slots by position, so every exercise the restructure moves shows another exercise's
+  sets and range as its "from". In the refreshed run the skill rightly refused to confirm (preview-apply.md section
+  11), so the 40-minute cap and the knee report were not saved and the user still saw no per-exercise diff. The
+  owner of what remains is S4-16 (N1).
+- **P7-02 (safety): resolved** (code and tests; the refreshed record stopped before any v2). `raiseWeekOneReserve`
+  lifts an empty-load track's week-one reserve for a re-fit's added reserve, a pain reduction and KEEP_REDUCED, and
+  the unit tests "an added reserve on an empty load raises the week-one instruction's reserve (Stage 6 P7-02)" pass.
+  In the engine P7 test's v2 the kept-reduced Squat (Dumbbell) reads "stop 2 reps before failure ... find a weight for
+  about 10 reps with 4 left": the line that sets the load now carries the larger reserve.
+- **P7-03 (correctness): resolved** in the record. v1 B starts with the Goblet Squat (plan.md line 108); A and C start
+  with the RDL pair. The generator-layout P7-03 test passes.
+- **P7-04 (correctness): partly resolved, open.** The slice now has `negative_pull_up` (bar plus a step), linked as
+  easier from `pull_up` and `chin_up`, and B uses it at 3 x 5-8 (plan.md line 112) instead of 4 x 8-12 pull-ups. Still
+  open:
+  - the entry is UNREVIEWED (its own provenance says so);
+  - there is no way down when 5 slow negatives are out of reach. Every swap easier than it needs a cable, a machine or
+    bands. The note's SWAP line names the harder Pull Up (line 161), and the note has no line for reps that fall
+    short;
+  - the note treats it as an added-load lift (N3).
+- **P7-05 (correctness): open.** The `allocate.mjs` change (Open gated by its admission test alone) and its tests are
+  in. But in the refreshed run the accepted "7 exercises" option again brings biceps to the floor through half-credits
+  only. Biceps are 6 with 0 direct sets (plan.md line 313): rows 6 x 0.5, negatives 3 x 0.5 and the upright row 3 x
+  0.5. Upright Row (Dumbbell), shoulder 3, is still in B, now at 3 sets (line 109). No exercise has biceps as its
+  primary muscle, though Bicep Curl (Dumbbell) fits the kit.
+- **P7-06 (correctness): resolved** in the skill text, not exercised (no apply in the record).
+  - preview-apply.md's reason table explains OPTION_APPLIED with PAIN_KEEP_REDUCED, OVERLAY_REVERSED with
+    KEEP_REDUCED, and REFIT.
+  - Section 6 says to read every changed caution (HOW) line from `notes`.
+  - Section 11 says never to call output a bug or a fault.
+  - checkin.md section 3 names stored injury areas in the pain question.
+  - In session 2, turn 3 of the refreshed run, the skill described the mismatch neutrally.
+- **P7-07 (correctness): resolved** in the skill text, not exercised. preview-apply.md section 7 has the local-only
+  list per routine from `changes` and `notes`, cautions and SWAP lines first, and has a restructured routine
+  re-entered whole from the new `hevy-entry.md`. The optional S4-15 change marks were not made.
+- **P7-08 (correctness): resolved.** `carryAlternatives` (recalculate.mjs) and its unit test are in. In the engine P7
+  test's v2, both Floor Press notes still read "SWAP: Incline Push Ups" (v2 lines 54 and 210).
+- **P7-09 (correctness): partly resolved, open.** The changelog now gives set, rest, order and pair changes per
+  exercise in sentences, and it drops items whose from and to are equal (the store-markdown tests pass). The engine P7
+  test's v2 "Changes in this version" still has these problems:
+  - "Shoulder Press (Dumbbell): your choice applied." and "Standing Calf Raise: your choice applied." stand for items
+    that only changed place or pair. The user chose nothing for these two.
+  - "Chest Supported Incline Row (Dumbbell) in A - Full Body: no rest timer (was off)." describes a change that
+    belongs to C. A's row is unchanged (N2).
+  - The kept-reduced line reads "with no change to weight, reps or sets". It does not name the lighter find-weight
+    reserve that the change set.
+- **P7-10 (correctness): resolved.** `swap.none` now reads "none as gentle here; if pain says stop, skip it today."
+  (plan.md lines 46, 73, 82, 91, 143, 170, 249, 258). The hand-over gives the skip-and-report fallback. The 8 notes of 19
+  without a swap remain, tracked with P1-01.
+- **P7-UX-01 (requirement): resolved.** Batch (g) is asked (transcript line 208), and the answer is used in the
+  profile summary.
+- **P7-UX-02 (requirement): open.** SKILL.md standing rule 5 now asks for the line "in your first reply on every path
+  (local-only too)". But session 1 never says it: "medical" matches only line 517, which is in session 2.
+- **P7-UX-03 (requirement): partly resolved.** The first reply (lines 21 to 39) says:
+  - what the key does and that it is sent only to api.hevyapp.com;
+  - that it needs Hevy Pro;
+  - where to make it, and how to replace it;
+  - local-only as option 4.
+
+  Still missing are the two or three lines that SKILL.md "Flow" requires before any question: questions, then the plan,
+  then a preview, and nothing reaches Hevy until the user says so.
+- **P7-UX-04 (requirement): resolved on the skill side.** The skill did not ask for "Apply changes" over a preview it
+  could not check, and it offered no dry run (lines 619 to 624). The engine cause is N1.
+- **P7-UX-05 (correctness): resolved** in the skill text (preview-apply.md sections 6 and 7), not exercised.
+  Unverified: the interim knee advice of session 2, turn 3 names only the goblet squat. The record keeps no
+  `preview.json`, so I could not check whether the preview's `notes` carried knee cautions for the split squats or the
+  single-leg RDL that this advice left out.
+- **P7-UX-06 (correctness): resolved**, as for P7-06.
+- **P7-UX-07 (correctness): resolved.** Turn 7 sketches the draft first (lines 274 to 283), glosses Superman, and
+  asks before changing anything. The profile edits come in turn 8, after the answer.
+- **P7-UX-08 (correctness): open.** building.md now says to name, after the re-run, each exercise an option added
+  and its numbers, and never to present partial work as direct work. Turn 8 does neither:
+  - it never says what "7 exercises" added per session;
+  - the biceps result appears only as "Biceps | 6" (line 354), with nothing saying that biceps get no direct set;
+  - the option promised "Session C can't fit a seventh exercise, so I'd then ask you to OK that" (line 283), yet C
+    has 7 exercises and nothing was asked or explained.
+- **P7-UX-09 (correctness): resolved.** "Swap in Goblet Squat" was recommended (line 295). The plan starts it at 12.5
+  kg from the reported lift, marked low confidence (line 370).
+- **P7-UX-10 (correctness): open.** The run asked about the negatives after the build, as building.md item 10 says
+  (line 379), and the persona gave no answer. Turn 9 then told the user (line 436): "the note's first-week line says
+  what to do if your reps fall short, and you can ask for an easier version at any time". The note has no such line:
+  it says "Start light: find a weight for about 6 reps with 2 left". The database also has no easier version for
+  this kit. The rep figures now agree (5-8, about 6).
+- **P7-UX-11 (correctness): resolved** in the skill text, not exercised. preview-apply.md section 6 says to give
+  minutes and weekly sets when the preview or the option gives them; the option's `effect.volume.weekly` holds every
+  muscle that moved. Section 8 gives minutes after a time change.
+- **P7-UX-12 (correctness): resolved**, as for P7-02.
+- **P7-UX-13 (correctness): resolved.**
+  - v1 `plan.md` has plain trade-offs and no codes, and "How to roll back" points to recalculate-plan (line 347).
+  - The v2 changelog renders in sentences (store-markdown-plain tests).
+  - The hand-over (line 501) says not to run commands from `plan.md`.
+
+  The remaining wording problems are under P7-09.
+
+### New problems
+
+- **N1 (requirement; S4-16, `recalc-preview` `changesOf`): after a restructure, preview rows carry another exercise's
+  numbers.**
+  - Evidence, the engine P7 test's `checkin/preview-2.json` against v1:
+    - B1 Crunch shows "from" 2 x 8-12, which is the Squat (Dumbbell) at B1 in v1.
+    - B3 Shoulder Press shows "from" 4 x 12-30 (v1's B3, the Crunch).
+    - B4 Standing Calf Raise shows "from" 4 x 5-8 (v1's B4, the Negative Pull Up).
+    - B5 Negative Pull Up shows "from" 4 x 15-30 (v1's B5, the calf raise).
+    - The squat's PAIN_HOLD and kept-reduced rows show "from" 4 sets (v1's B2, the Shoulder Press). The squat had 2.
+  - The changelog items themselves are right.
+  - Cause:
+    - `slotChange(staged, head, key)` reads `activeSlotOf(head, key)`.
+    - `changeRow` and `withView` replace the item's own values with that view.
+    - `layout.mjs` (line 468) keys slots by position (`${session.key}${i}`).
+  - The skill run met the same thing: Standing Calf Raise was shown from the Upright Row's 3 x 12-15 (line 622).
+  - Neither the P7-01 unit test, whose layout keeps the keys, nor the persona engine test, which checks no row
+    values, catches it.
+  - This blocks every restructure that reorders a session, P7-01 and P7-UX-04 included.
+- **N2 (correctness; S4-14 and S4-15): a split shared track shows as noise.**
+  - In the engine P7 test, the chest-supported row that A and C share (`tr-914F3A96-1`, slots A4 and C4) stays in A,
+    and C gets a fresh `tr-914F3A96-2` because its set count differs.
+  - The preview lists C's row twice: an "added" and a "removed" row under C4.
+  - `plan.md` says "Chest Supported Incline Row (Dumbbell) in A - Full Body: no rest timer (was off)." A's row did not
+    change.
+  - Unverified: whether, in a connected plan, the continuing row in C loses its progression (load, targets) by
+    starting a fresh track.
+- **N3 (correctness; S4-12 notes and S4-06 start): the negative pull-up is written as an added-load lift, though its
+  kit is body weight alone.**
+  - The record writes it as an added-load lift:
+    - `plan.md` line 112: load "empty".
+    - Lines 158 to 160: "Start light: find a weight for about 6 reps with 2 left" and "PROGRESS: all sets at 8 -> add
+      one weight step, restart at 5".
+    - `hevy-entry.md` lines 6 and 213 to 221: sets "empty", "A weight marked "empty" is yours to find".
+  - The entry says otherwise. It is `bodyweight_weighted`, `loadModel` nominal, and its `requires` holds no load item,
+    so by DESIGN row 125 its added-load kit is `bodyweight`, grid [0]. Its `repsCap` is 10, and its
+    `smallestStep.basis` reads "Progress by reps, then move on to the full pull-up".
+  - The skill said "Body-weight exercises start with your body weight alone" (line 371), and the hand-over's
+    progression section says to move up a dumbbell step (line 474).
+  - A beginner is told to find and add weight to an exercise they may not yet manage at body weight.
+- **N4 (optional; S4-15).** `plan.md`'s effort column gives the Wall Sit, a timed hold, "2 RIR" (line 26). Its DO line
+  carries no effort, and the skill told the user it has none (line 312).
+
+### Verdict of the re-check
+
+**Still does not pass.**
+
+- **Resolved (12):** P7-02, P7-03, P7-06, P7-08 and P7-10; P7-UX-01, -04, -06, -07, -09, -12 and -13.
+- **Resolved in text only, because this run never reached an apply (3):** P7-07, P7-UX-05 and P7-UX-11.
+- **Open or partly open (8):** P7-01, P7-04, P7-05 and P7-09; P7-UX-02, -03, -08 and -10.
+- **New:** N1 to N4.
+
+N1 stops every recalculation whose restructure reorders a session. P7 needs a fresh skill run once N1 is fixed, so
+that v2, the hand-entry list and session 3 can be checked from a record.
+
+## Resolutions (close round)
+
+Close-round re-check by an independent re-checker and critical coach that wrote none of the engine, skills, data,
+driver, record or reviews above, 2026-12-02. It covers the eleven findings it was given: N1, N2 and N3; P7-01, P7-04,
+P7-05 and P7-09; P7-UX-02, -03, -08 and -10. Everything else above stays as it is.
+
+**The refreshed record.** The run started 2026-12-02T20:38Z in a worktree of 2eb6d64 plus the working tree, and it
+passed on run 1. Every engine, data and skill file named below was last modified before the run started; the latest is
+`docs/skills/engine.md` at 20:34Z. The record holds v1 and v2 with their `hevy-entry.md` files, the two previews, and
+session 3, which changed nothing. `requests.json` is `[]`. The two `apply --confirm` calls ran only in their
+confirmation turns (s1 t10 after "Save locally only", s2 t4 after "Apply changes").
+
+**Commands run:**
+
+- `node --test test/unit/cli-changes.test.mjs test/unit/progress-plan.test.mjs test/unit/store-markdown-layout.test.mjs test/unit/store-markdown-plain.test.mjs test/unit/generator-allocate.test.mjs test/unit/progress-weekone.test.mjs test/personas/p7-local-only.test.mjs`:
+  127 tests, 127 pass, 0 fail.
+- `node --test test/personas/p7-local-only.test.mjs`: 3 tests, 3 pass. It rewrote `.tmp/personas/p7-local-only/`
+  (git-ignored).
+- `node --test test/unit/progress-recalculate.test.mjs`: 45 tests, 45 pass.
+- A scratch test under `.tmp/p7-close/` (since deleted). It used `test/unit/progress-harness.test.mjs` to build the toy
+  bench plan of the P3-06 tests, then reported a shoulder injury and new mild shoulder pain, accepting `KEEP_REDUCED`
+  in the same run. Its output:
+  - report run: base 8000, effort 2-3, rendered 6250, `KEEP_REDUCED` option `{"load":6250}`;
+  - same-run `KEEP_REDUCED`: load 6000, effort 2-3, no mark;
+  - items: `OPTION_APPLIED` `PAIN_KEEP_REDUCED` 8000 -> 6250, then `REFIT` `PROFILE_CHANGE` 6250 -> 6000.
+- `grep`, `sed`, `diff` and `ls` over the record, the engine, the skills, `data/` and the design documents. I also read
+  `.tmp/personas/p7-local-only/checkin/preview-2.json`. I ran no engine subcommand by hand, sent no Hevy request and
+  applied nothing.
+
+### Outcomes
+
+- **N1 (requirement): resolved.**
+  - `changesOf` (`engine/commands/recalc-preview.mjs`) now pairs each session's slots by track, then by exercise
+    (`slotPairs`), and never by key alone.
+  - The tests "changes: a restructure that reorders a session (p7 N1, P5-08)" pass.
+  - In the record, all 15 change rows of the s2 t3 preview (`previews/s2-t03-...`, lines 20 to 41) match the v1 -> v2
+    `plan.md` diff of the exercise each row names: sets, rests, places, pairs, and the Goblet Squat's load and effort.
+- **P7-01 (requirement): resolved.**
+  - The preview gave every moved or changed exercise with its own from and to, per session, and listed the unchanged
+    ones (transcript lines 709 to 730).
+  - The user confirmed with "Apply changes", and v2 holds what the preview showed.
+  - The note changes in that preview are a separate gap (N6 below).
+- **N2 (correctness): resolved.**
+  - `restructure` in `recalculate.mjs` now continues a split-off track from the head track (`splitSource` ->
+    `continuedTrack`), and its overlays cover the split-off track too.
+  - The unit tests "the split-off bench in B continues the bench track's state with 2 sets, and the diff reads B: 3 ->
+    2 sets" and "a pain reduction covering the bench track covers the split-off track too" pass.
+  - In the record, the preview lists C's Chest Supported Incline Row once (line 39), and v2 `plan.md` line 362 puts its
+    change under C.
+  - A local-only plan has no load on that row, so the record cannot show whether progression carries over. The unit
+    test covers that.
+- **N3 (correctness): open.**
+  - The negative pull-up is still written as an added-load lift. v1 `plan.md` gives its load as "empty" (line 112), and
+    its note says "Start light: find a weight for about 6 reps with 2 left" and "add one weight step, restart at 5"
+    (lines 158 to 160). v2 says the same (lines 111 and 149 to 151).
+  - `hevy-entry.md` gives the sets as "empty" (v1 lines 213 to 219), under the header line "A weight marked "empty" is
+    yours to find in the first session" (line 6).
+  - Neither `engine/notes/render.mjs` nor `engine/load/start.mjs` has a case for a `bodyweight_weighted` exercise whose
+    added-load kit is body weight alone.
+- **P7-04 (correctness): partly resolved, open.**
+  - Done:
+    - `negative_pull_up` now lists `chest_supported_dumbbell_row` as an easier swap that fits this kit.
+    - The SWAP line reads "Chest Supported Incline Row (Dumbbell) / Pull Up" (v1 line 161, v2 line 152).
+    - The skill offered the row as the easier option (transcript line 432).
+  - Still open:
+    - The entry's provenance still says "Not yet reviewed independently".
+    - There is no bar-only step below negatives.
+    - The note has no line for reps that fall short.
+    - The SWAP line still names the harder Pull Up second. `noteSwapIds` (`engine/plan/select.mjs`) takes any
+      no-harsher swap as the second one and does not leave out swaps tagged only `harder`. So a beginner who stops for
+      pain is pointed at a full pull-up.
+  - I did not review the entry's sources.
+- **P7-05 (correctness): open.**
+  - The accepted "7 exercises" option added a wall sit in A, an upright row in B and a triceps extension in C
+    (transcript line 321).
+  - Biceps reach 6 with 0 direct sets (v1 line 313). In v2 they have 4.5, again with 0 direct (line 313).
+  - Upright Row (Dumbbell), shoulder 3, is still B's biceps credit. No curl was chosen, although Bicep Curl (Dumbbell)
+    fits the kit.
+- **P7-09 (correctness): resolved** on its three points:
+  - Place-only and pair-only changes now go into one line per session ("now done as a superset", "now comes before",
+    v2 lines 347 to 349), with no "your choice applied".
+  - C's split row is told under C (line 362).
+  - The kept-reduced line no longer says "no change to weight, reps or sets" (lines 366 and 367). The empty-load case,
+    which names the reserve to find the weight with, is covered by a store-markdown-layout test that passes.
+
+  New wording problems are under N8.
+- **P7-UX-02 (requirement): resolved.** Session 1's first reply says "This is general fitness guidance, not medical
+  advice." (transcript line 23).
+- **P7-UX-03 (requirement): resolved.** The same line 23 outlines the flow before any question: "I ask you some
+  questions, build your plan and explain it, then show you a preview of what will be saved. Nothing reaches Hevy until
+  you say so."
+- **P7-UX-08 (correctness): resolved.**
+  - Line 321 names each added exercise per session and the sets that made room.
+  - It gives biceps 5 -> 6 and says "None of the new exercises works the biceps directly".
+  - Line 325 explains that the question about session C never came up.
+- **P7-UX-10 (correctness): resolved as stated.**
+  - Turn 8 names the shortlist's easier option, the row (line 432), and no longer says that the note covers reps that
+    fall short.
+  - Turn 9 says only "do the reps you can with good control and log them" (line 471).
+  - The fallback it gives in place of the note claim is wrong for local-only mode (N7).
+
+### New problems
+
+- **N5 (correctness; S4-14, `engine/progress/recalculate.mjs`): "keep reduced" accepted in the same run as the injury
+  report cuts the load twice.**
+  - In the record:
+    - The "Keep reduced" option said 10 kg, but the preview and v2 give 7.5 kg (transcript lines 734 and 757).
+    - v2 `plan.md` stacks two items: "weight 12.5 kg -> 10 kg ... you chose to keep it lighter" and "weight 10 kg ->
+      7.5 kg, reps in reserve 2 -> 3 ... brought in line with your updated answers" (lines 367 and 368).
+  - Reproduced with the scratch test above: the option said 62.5 kg, and the applied load is 60 kg.
+  - The design says the opposite. `docs/design/progression-and-versions.md` (the paragraph on "A new injury and pain in
+    the same region", about lines 549 to 556) treats them as one complaint, and "keep reduced" spends the owed cut.
+  - The cause:
+    - `recalculate()` runs `applyAnswers` before `refit`.
+    - `keepReduced` takes the track out of the pain overlay.
+    - So `painRendersAtOrBelow` finds no hold, and `refitTrack` makes the reserve cut on top of the reduced load.
+  - The P3-06 tests accept "keep reduced" only in a later run.
+  - The result is not unsafe, since the load is lighter. But it breaks DESIGN 5.3's rule that the skill quotes an
+    option's own load, and it leaves a lifter who did 16 kg x 10 at RPE 7 on 7.5 kg for 8 reps with 3 in reserve.
+- **N6 (requirement; S4-16, `recalc-preview` `noteChanges`): a local-only preview never carries note changes.**
+  - `noteChanges` reads only sessions in `writes`. A local-only plan writes nothing to Hevy, so `notes` is always `[]`.
+  - Evidence from the engine P7 test's `checkin/preview-2.json`: `mode` "local-only", `writes` `[]`, `notes` `[]`. Yet
+    the DO lines changed between its v1 and v2 (sets 3 -> 2, rests, "with 4 left").
+  - In the skill run, v2 added knee cautions to the HOW lines of five exercises: Wall Sit (line 44), Split Squat in A
+    and C (lines 53 and 229), Goblet Squat (line 122) and Single Leg Romanian Deadlift (line 168).
+  - The preview told the user "The Goblet Squat is the only exercise the knee report changed" (transcript line 732).
+    It also listed the Split Squat as "Unchanged" (lines 713 and 730).
+  - This misses BRIEF §9 ("the note changes" in the preview). preview-apply.md asks the skill to read changed HOW lines
+    from `notes`, and to build the local-only hand-entry list from `notes`; neither can be done.
+  - In this run the routines were re-entered whole from `hevy-entry.md`, so the cautions did reach the new notes. In a
+    local-only run that does not restructure, a new safety caution would never be listed for the user to type in.
+- **N7 (correctness; build-plan, `reference/building.md` item 10.4): a local-only user is promised automatic help
+  that local-only cannot give.**
+  - Turn 8 says: "If you're below 5 for two sessions in a row, recalculate-plan will propose an easier rep range or
+    exercise" (transcript line 433).
+  - Item 10.4 tells the skill that `recalculate-plan` reads what they logged. In local-only mode it cannot (session 2,
+    line 595; the same session's hand-over, line 552).
+  - In local-only mode the skill should say instead to report it at the next check-in, as a swap or "too hard".
+- **N8 (optional; S4-15, `engine/store/markdown.mjs`): changelog wording.**
+  - The per-session lines read "Wall Sit a new safety caution in its note" (v2 lines 347 to 349), with no verb: the
+    `cautionText` part is joined straight to the name.
+  - "Goblet Squat: lighter loads while it hurts" and "no weight increases while it hurts" (lines 364 and 365) describe a
+    hold that this same version ends ("keep reduced"). v2 has no hold, and the PROGRESS line adds weight.
+- **N9 (optional; S4-12, `progress.coarse.short`): "big step, ask first" in a local-only plan.**
+  - v2's Goblet Squat PROGRESS line ends "big step, ask first" (line 123). The long form says recalculate-plan asks.
+  - A local-only plan's recalculate-plan never sees the logged reps, so it never asks, and the hand-over tells the user
+    to take the steps themselves (transcript line 552).
+- **N10 (optional; recalculate-plan, `preview-apply.md` section 7, with P7-13): re-entering a restructured
+  routine blanks the weights found in week one.**
+  - After apply, the user is told to re-enter each routine "with their sets, reps, weights" from the new
+    `hevy-entry.md` (transcript line 766). Every weight there except the Goblet Squat's is "empty", under "yours to find
+    in the first session", and the DO lines say "Start light" again.
+  - Nothing tells the user to keep the weights they found, and the check-in did not ask for them.
+
+### Coach's review of the refreshed v1 and v2 (BRIEF §6, §9)
+
+No new safety problem in the prescriptions.
+
+- Every session of both versions has a knee-dominant lift, a hip-dominant lift, a push and a pull.
+- Effort stays conservative for a beginner.
+- Each routine carries the pain rule and one STOP line.
+- v2 fits the new 40-minute cap: each session is about 37 minutes.
+- The knee report was handled conservatively: the Goblet Squat was lightened, and the four other knee-loading
+  exercises got caution cues.
+- Biceps (4.5) and abs (5) below their floor are the trade-off of the shorter sessions. The skill stated it plainly
+  (transcript line 707), and the user accepted it (v2 lines 335 and 336).
+
+The safety-relevant gap is N6: the knee cautions were in the files but missing from the preview the user confirmed.
+The coaching cost is N5, a squat cut to well below a useful load. P7-15's point stands: the split squats keep 2 RIR
+for a knee ache with no known trigger.
+
+### Not verified
+
+- What the skill run's `preview.json` held in `changes` for the caution changes. The record does not keep it. The
+  empty `notes` is shown from the engine test's local-only preview and from the code, not from this run's file.
+- Whether the note step (`notesAndMerge`) and `noteChanges` key the head's pushed lines (`runtime.pushed[...]
+  .generatedLines`) and Hevy's notes by slot key after a reorder in a **connected** plan. If they do, they would
+  compare another exercise's note: N1's cause, in the notes. I read the code but ran no connected restructure.
+- The sources of the `negative_pull_up` entry (P7-04).
+
+### Verdict of the close round
+
+**Does not pass yet.**
+
+- **Resolved (8):** N1, N2, P7-01, P7-09, P7-UX-02, P7-UX-03, P7-UX-08 and P7-UX-10.
+- **Open (3):** N3, P7-04 (partly done) and P7-05.
+- **New:**
+  - N5 (correctness) and N6 (requirement), which need engine fixes and a fresh P7 run of session 2;
+  - N7 (correctness, skill text);
+  - N8, N9 and N10 (optional).
+
+Local-only mode itself held: no request reached the fake, the files were written only after "Save locally only" and
+"Apply changes", and the preview the user confirmed matched every number that was saved.

@@ -17,6 +17,7 @@ import {
   FIXTURE_ENTRIES,
   RULES,
   TAXONOMY,
+  accepted,
   compareIds,
   entriesWith,
   exercisesOf,
@@ -426,5 +427,61 @@ describe('buildPool called directly (DESIGN.md 4.11: {pool, removed, restrictedS
     const profile = makeProfile({ ...INTERMEDIATE, equipment: { location: 'home_gym', items: ['dumbbells', 'flat_bench'] } });
     const out = fn('analysePool')({ profile, db: DB, rules: RULES, taxonomy: TAXONOMY, resolution: makeResolution(DB) });
     assert.deepEqual([...out.inventory].sort(compareIds), [...loadInventoryOf(profile, indexTaxonomy(TAXONOMY))].sort(compareIds));
+  });
+});
+
+// Stage 6 P4-09: calves, a commonly neglected area (BRIEF §6: direct work "unless the user opts out"), got zero sets
+// because the account's catalog held no calf exercise, and only a trade-off (MUSCLE_EXCUSED) said so, so the user was
+// never asked. A neglected area whose muscles the pool excuses for a reason other than an injury (the catalog, the
+// equipment, the user's exclusions) is now NEGLECTED_MISSING {group}, a decision with cause no_exercise and the
+// database entries the plan could create as custom exercises; one the injury handling excused stays a trade-off.
+describe('a neglected area left at zero by the catalog or equipment is a decision (generator.md 2.11; Stage 6 P4-09)', () => {
+  const BOTH_CALVES = { calf_db: 'not_found', calf_machine: 'not_found' };
+  const calvesOut = (o = {}, unavailable = BOTH_CALVES, db = DB) => generate({ ...INTERMEDIATE, ...o }, { db, resolution: makeResolution(db, { unavailable }) }).plan;
+
+  test('no calf exercise in the catalog: NEGLECTED_MISSING {group: calves}, a decision with direct 0 and cause no_exercise, beside MUSCLE_EXCUSED', () => {
+    const plan = calvesOut();
+    assert.equal(weeklyOf(plan, 'calves').class, 'excused');
+    const f = findingsWith(plan, 'NEGLECTED_MISSING', { group: 'calves' });
+    assert.equal(f.length, 1);
+    assert.equal(f[0].severity, 'decision');
+    assert.deepEqual(scopeOf(f[0]), { group: 'calves' });
+    assert.deepEqual(f[0].params, { direct: 0, min: RULES.get('volume.neglectedDirectMin'), cause: 'no_exercise', customCandidates: [] }, 'built-in calf raises cannot be created as custom exercises');
+    assert.equal(findingsWith(plan, 'MUSCLE_EXCUSED', { muscle: 'calves' })[0].severity, 'tradeoff');
+    assert.ok(plan.weekly.neglectedMissing.includes('calves'));
+    assert.equal(plan.status, 'needsDecision');
+  });
+
+  test('the user decides: accepting it, or opting out of the area, leaves no open decision about calves', () => {
+    const acceptedPlan = calvesOut({ acceptedDecisions: [accepted('NEGLECTED_MISSING', { group: 'calves' })] });
+    assert.equal(findingsWith(acceptedPlan, 'NEGLECTED_MISSING', { group: 'calves' })[0].accepted, true);
+    const optedOut = calvesOut({ optOuts: ['calves'] });
+    assert.equal(findingsWith(optedOut, 'NEGLECTED_MISSING', { group: 'calves' }).length, 0);
+    assert.equal(weeklyOf(optedOut, 'calves').class, 'excluded');
+    for (const plan of [acceptedPlan, optedOut]) {
+      assert.deepEqual(plan.findings.filter((f) => f.severity === 'decision' && !f.accepted && f.code === 'NEGLECTED_MISSING'), []);
+    }
+  });
+
+  test('an injury that removes every calf exercise leaves a trade-off only (safety, generator.md 5): no NEGLECTED_MISSING', () => {
+    // An ankle area excluded after surgery (stress limit 0): both calf raises (ankle 1) leave the pool for injury_stress.
+    const plan = calvesOut({ injuries: [{ region: 'ankle', severity: 'excluded', tags: [] }] }, {});
+    assert.deepEqual(['calf_db', 'calf_machine'].map((id) => removedMap(plan)[id]), ['injury_stress', 'injury_stress']);
+    assert.equal(weeklyOf(plan, 'calves').class, 'excused');
+    assert.equal(findingsWith(plan, 'MUSCLE_EXCUSED', { muscle: 'calves' }).length, 1);
+    assert.equal(findingsWith(plan, 'NEGLECTED_MISSING', { group: 'calves' }).length, 0);
+  });
+
+  test('a database calf raise the plan may create as a custom exercise is offered (customCandidates); consenting plans it and clears the decision', () => {
+    const toyCalf = toyEntry('calf_db', { id: 'toy_custom_calf', templateId: 'F000000C', title: 'Toy Custom Calf Raise' }, (e) => {
+      e.hevy = { status: 'unresolved', customTitle: 'Toy Custom Calf Raise', type: 'weight_reps', reason: 'synthetic test entry' };
+    });
+    const db = makeDb([...FIXTURE_ENTRIES, toyCalf]);
+    const unavailable = { ...BOTH_CALVES, toy_custom_calf: 'not_found' };
+    const offered = calvesOut({}, unavailable, db);
+    assert.deepEqual(paramOf(findingsWith(offered, 'NEGLECTED_MISSING', { group: 'calves' })[0], 'customCandidates'), ['toy_custom_calf']);
+    const consented = calvesOut({ customConsents: ['toy_custom_calf'] }, unavailable, db);
+    assert.equal(findingsWith(consented, 'NEGLECTED_MISSING', { group: 'calves' }).length, 0);
+    assert.ok(exercisesOf(consented).some((x) => x.entryId === 'toy_custom_calf' && x.templateId === 'custom:toy_custom_calf'));
   });
 });

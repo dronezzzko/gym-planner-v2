@@ -253,7 +253,10 @@ function isPerf(G, slot) {
 
 /**
  * The pairs of a session for its time estimate (generator.md 2.9): the pairs the user forces, then, when supersets are
- * allowed, compatible pairs taken greedily, largest saving first (ties by the sorted id pair), while a pair saves time.
+ * allowed, compatible pairs that keep every set's rest (`keepsRest`), taken greedily, largest saving first (ties by the
+ * sorted id pair), while a pair saves time. Pairs are recomputed at every estimate, so a set the fill adds to one
+ * member can split the pair in that estimate, and the time guard prices it. A pair the user forces
+ * (`overrides.forcePair`) keeps its members as they are.
  * @param {object} G
  * @param {object} session
  * @param {boolean} allowed supersets allowed in the current mode
@@ -273,13 +276,14 @@ export function pairsFor(G, session, allowed, P) {
     }
   }
   if (!allowed) return pairs;
+  const order = orderedSlots(G, session);
   const free = session.slots.filter((s) => !used.has(s));
   const options = [];
   for (let i = 0; i < free.length; i += 1) {
     for (let j = i + 1; j < free.length; j += 1) {
       const a = free[i];
       const b = free[j];
-      if (!compatible(G, a, b)) continue;
+      if (!compatible(G, a, b) || !keepsRest(order, a, b, P)) continue;
       const saving = singleTime(a, P) + singleTime(b, P) - pairTime(a, b, P).sec;
       if (saving <= 0) continue;
       const ids = [a.entry.id, b.entry.id].sort(byCodeUnits);
@@ -289,23 +293,45 @@ export function pairsFor(G, session, allowed, P) {
   options.sort((p, q) => q.saving - p.saving || byCodeUnits(p.ids[0], q.ids[0]) || byCodeUnits(p.ids[1], q.ids[1]));
   for (const o of options) {
     if (used.has(o.a) || used.has(o.b)) continue;
-    pairs.push(orderPair(G, session, o.a, o.b));
+    pairs.push(order.indexOf(o.a) <= order.indexOf(o.b) ? [o.a, o.b] : [o.b, o.a]);
     used.add(o.a);
     used.add(o.b);
   }
   return pairs;
 }
 
-function orderPair(G, session, a, b) {
-  const order = orderedSlots(G, session);
-  return order.indexOf(a) <= order.indexOf(b) ? [a, b] : [b, a];
+/**
+ * Whether an engine-made pair keeps every set's rest and the session's priority order (Hevy runs one rest timer per
+ * exercise, H-APP-8; generator.md 2.8, 2.10): members of equal working sets always do, the order key's earlier member
+ * leading; with unequal sets the member with fewer sets goes first and the other's sets beyond its partner's run on
+ * the pair's round rest alone, so the pair is made only when the member with fewer sets is also the one the order key
+ * ranks first (an isolation or trunk member never leads a compound) and the round rest is at least the longer member's
+ * own rest in the time mode. A compound's extra sets therefore never run on a 60 to 80 s round rest below its 120 to
+ * 180 s, and the time model, which prices those sets at the round rest, prices the rest they really get (Stage 6
+ * P5-03, P5-04, P8-02, P8-05).
+ * @param {object[]} order the session's slots in the order key's order (`orderedSlots`)
+ * @param {object} a
+ * @param {object} b
+ * @param {object} P
+ * @returns {boolean}
+ */
+export function keepsRest(order, a, b, P) {
+  if (a.sets === b.sets) return true;
+  const [first, last] = a.sets < b.sets ? [a, b] : [b, a];
+  if (order.indexOf(first) > order.indexOf(last)) return false;
+  return pairTime(first, last, P).roundRest >= last.rest;
 }
 
 /**
- * The order key of generator.md 2.10 step 1, `[class, -demand, creation order]`, demand = 2 x fatigue + skill: the
- * heavy focus exposure 0, strength main lifts 1, the first exercise whose primary muscles include a focus muscle 0.5
- * (1.5 when the goals include strength and the session has a strength main lift), anchors and other focus exposures
- * 2, other compounds 3, isolation 4, trunk 5 (4 when abs are a focus muscle).
+ * The order key of generator.md 2.10 step 1, `[class, -fatigue, region, -skill, creation order]`: the heavy focus
+ * exposure 0, strength main lifts 1, the first exercise whose primary muscles include a focus muscle 0.5 (1.5 when the
+ * goals include strength and the session has a strength main lift), anchors and other focus exposures 2, other
+ * compounds 3, isolation 4, trunk 5 (4 when abs are a focus muscle); inside a class the more fatiguing exercise first,
+ * then lower-body work (the knee and hip sides) before the rest, then the higher skill, then creation order, which
+ * puts a session's knee anchor before its hip, push and pull anchors. §6's "the priority and most demanding lifts go
+ * first" reads systemic fatigue and the large lower-body lifts before technique, so a low-skill squat is never
+ * ordered behind every upper-body anchor of a full-body session for its skill rating alone (Stage 6 P7-03; the earlier
+ * demand, 2 x fatigue + skill, did that).
  * @param {object} G
  * @param {object} session
  * @returns {object[]} the session's slots in order
@@ -322,9 +348,12 @@ export function orderedSlots(G, session) {
     if (kind === 'trunk') return absFocus ? C.trunkWhenAbsFocus : C.trunk;
     return C.compound;
   };
-  const demand = (slot) => 2 * (LEVEL[slot.entry.fatigue] ?? 2) + (SKILL[slot.entry.skill] ?? 2);
-  const keyOf = (slot, cls) => [cls, -demand(slot), slot.uid];
-  const cmp = (a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.key[2] - b.key[2];
+  const region = (slot) => (LOWER.has(G.ix.patterns.get(slot.entry.movementPattern)?.side) ? 0 : 1);
+  const keyOf = (slot, cls) => [cls, -(LEVEL[slot.entry.fatigue] ?? 2), region(slot), -(SKILL[slot.entry.skill] ?? 2), slot.uid];
+  const cmp = (a, b) => {
+    for (let i = 0; i < a.key.length; i += 1) if (a.key[i] !== b.key[i]) return a.key[i] - b.key[i];
+    return 0;
+  };
   const rows = session.slots.map((slot) => ({ slot, key: keyOf(slot, base(slot)) })).sort(cmp);
   if (G.focusMuscles.length > 0) {
     const focus = rows.find((r) => listOf(r.slot.entry.muscles?.primary).some((m) => G.focusMuscles.includes(m)));
@@ -393,7 +422,8 @@ export function rampSets(ramp) {
 
 /**
  * The final layout of one session in the baseline-plan shape (generator.md 4.2, 2.10 steps 2 and 4): exercises in the
- * order key's order, a pair at the position of its earlier member with the member with fewer sets first, superset
+ * order key's order, a pair at the position of its earlier member with the member with fewer sets first (in an engine
+ * pair that is the earlier member, `keepsRest`; only a pair the user forces can lead with a later-ranked one), superset
  * groups 0, 1, ... in order of appearance, the first member at rest 0 and the last at the round rest, keys `<session
  * key><position>`, ramp sets before working sets. The estimate is `time.mjs`'s `sessionSec` of the laid-out session.
  * @param {object} G

@@ -17,6 +17,7 @@ import {
   QUESTION_ORDER,
   RS_ROUTINE_ID,
   designQuestionId,
+  failureRuledOutPlan,
   questionRank,
   RS_WORKOUT_ID,
   T,
@@ -880,6 +881,71 @@ describe('set-type beyond a set retyped on Bench (DESIGN.md 16.4 #27, 5.3): an e
     const second = edited(plan, 'B', (c) => { exOf(c, T.SQUAT).sets[1].type = 'normal'; });
     itemOf(second.rr, 'setType', `${T.SQUAT}#0`, 1);
     assert.deepEqual(second.report.questions, []);
+  });
+});
+
+describe('set-type when the profile keeps every set short of failure (a health flag or a minor: DESIGN.md C3, C19): a failure or drop set is asked about in the safety class of the reconciliation design 2.3.10, never kept as the user\'s (Stage 6 finding P6-02)', () => {
+  function edited(plan, key, edit) {
+    const report = run(plan, { changes: { [key]: currentOf(plan, key, LATER, edit) } });
+    const found = questionsOf(report, 'set-type');
+    assert.equal(found.length, 1, 'one set-type question');
+    assertAskable(found[0]);
+    assert.equal(recommendedLabel(found[0]), "Put plan's back");
+    return found[0];
+  }
+  const failureOnBench = (c) => { exOf(c, T.BENCH).sets[2].type = 'failure'; };
+
+  test('a heart condition on the health screen, and set 3 of Bench retyped to a failure set: "Put plan\'s back" first, then "Drop it", never "Keep mine unmanaged"; the text names the set and gives the safety reason', () => {
+    const q = edited(failureRuledOutPlan('health'), 'A', failureOnBench);
+    assert.deepEqual(labelsOf(q), ["Put plan's back", 'Drop it']);
+    assert.match(q.text, /Bench Press \(Barbell\): set 3 is a failure set\./);
+    assert.match(q.text, /Your health answers keep every set short of failure, so a failure or drop set cannot stay\./);
+    assert.match(q.text, /should that exercise leave the session\?/);
+    assert.match(q.options[1].description, /^The exercise with the failure or drop set leaves this session; its history is kept\.$/);
+  });
+
+  test('a lifter under 18 with a clear health screen, and set 3 of Bench retyped to a drop set: the same safety form, with the age as the reason', () => {
+    const q = edited(failureRuledOutPlan('minor'), 'A', (c) => { exOf(c, T.BENCH).sets[2].type = 'dropset'; });
+    assert.deepEqual(labelsOf(q), ["Put plan's back", 'Drop it']);
+    assert.match(q.text, /Bench Press \(Barbell\): set 3 is a drop set\./);
+    assert.match(q.text, /For a lifter under 18 the plan keeps every set short of failure/);
+  });
+
+  test('on the session\'s last managed exercise, "Not now" replaces "Drop it" (C6, C26), and the text says why it cannot leave', () => {
+    const q = edited(failureRuledOutPlan('health', (spec) => { spec.sessions[0].slots = spec.sessions[0].slots.slice(0, 1); }), 'A', failureOnBench);
+    assert.deepEqual(labelsOf(q), ["Put plan's back", 'Not now']);
+    assert.match(q.text, /The session needs at least one exercise the plan manages, so that exercise cannot leave it\./);
+  });
+
+  test('Seated Leg Curl (Machine) swapped in for Romanian Deadlift with a failure set: the safety form, naming the exercise swapped in and its set', () => {
+    const seated = appExercise(T.SEATED_LEG_CURL, [nset('normal', 40, null, [10, 12]), nset('normal', 40, null, [10, 12]), nset('failure', 40, null, [10, 12])]);
+    const q = edited(failureRuledOutPlan('health'), 'B', (c) => { c.exercises[2] = seated; });
+    assert.deepEqual(labelsOf(q), ["Put plan's back", 'Drop it']);
+    assert.match(q.text, /Seated Leg Curl \(Machine\) \(swapped in\): set 3 is a failure set\./);
+  });
+
+  test('a failure set on Bench and a warm-up after a working set on Bent Over Row in one edit: one question in the safety form; "Drop it" takes out only Bench and gives the Row\'s set back', () => {
+    const q = edited(failureRuledOutPlan('health'), 'A', (c) => {
+      failureOnBench(c);
+      exOf(c, T.ROW).sets[2].type = 'warmup';
+    });
+    assert.deepEqual(labelsOf(q), ["Put plan's back", 'Drop it']);
+    assert.match(q.text, /Bench Press \(Barbell\): set 3 is a failure set; Bent Over Row \(Barbell\): set 3 is a warm-up after a working set\./);
+    assert.match(q.text, /should that exercise leave the session\?/);
+    assert.match(q.options[1].description, /Every other set listed goes back to the plan's\.$/);
+  });
+
+  test('a warm-up after a working set alone is no set to failure: under a health flag the question keeps its usual form ("Keep mine unmanaged")', () => {
+    const q = edited(failureRuledOutPlan('health'), 'A', (c) => { exOf(c, T.BENCH).sets[2].type = 'warmup'; });
+    assert.deepEqual(labelsOf(q), ["Put plan's back", 'Keep mine unmanaged']);
+    assert.match(q.text, /Bench Press \(Barbell\): set 3 is a warm-up after a working set\./);
+    assert.doesNotMatch(q.text, /short of failure/);
+  });
+
+  test('without a health flag or a minor, a failure set keeps the usual form, and the text still names the set', () => {
+    const q = edited(fixtureF(), 'A', failureOnBench);
+    assert.deepEqual(labelsOf(q), ["Put plan's back", 'Keep mine unmanaged']);
+    assert.match(q.text, /^Session A has sets the plan cannot keep\. Bench Press \(Barbell\): set 3 is a failure set\. Should the plan's set types go back, or should the plan stop managing that exercise\?$/);
   });
 });
 

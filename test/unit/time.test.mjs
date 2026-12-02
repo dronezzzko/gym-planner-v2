@@ -23,6 +23,12 @@
 // 1: it is never unilateral, so an exercise both alternating and unilateral, or with a non-boolean alternating, is
 // INPUT_INVALID. Absent means false, and the field changes only sets timed by distance. Each pace is read only when a
 // carry at that pace is timed, so rules without one still time every other exercise.
+//
+// Ramp sets the routine note describes instead of writing (`describedWarmupSets`; profile.warmupSets false, DESIGN.md
+// 8.5) are timed exactly as written warm-up sets, time.warmupSetSec (90 s) each, so the estimate holds the warm-up the
+// lifter is told to do whether or not the routine writes it (BRIEF §6; Stage 6 P8-03). They add to the written ones,
+// are never sets of the exercise (its work, rests and round rest stay as they were), and absent or null means 0; a
+// count that is not a whole number 0 or more is INPUT_INVALID.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -873,6 +879,107 @@ describe('sessionSec: a superset group of three or more members, and a group of 
   });
 });
 
+describe('ramp sets the routine note describes (describedWarmupSets) are timed as written ones (DESIGN.md 8.5; Stage 6 P8-03)', () => {
+  const described = (x, n) => ({ ...x, describedWarmupSets: n });
+
+  test('singleSec: bench 3 x 6-10 with 2 described ramp sets -> 717, as with 2 written (1 -> 627, 3 -> 807)', () => {
+    assert.equal(singleSec(described(BENCH(), 2), R), 717);
+    assert.equal(singleSec(described(BENCH(), 2), R), singleSec(BENCH({ warmups: 2 }), R));
+    assert.equal(singleSec(described(BENCH(), 1), R), 627);
+    assert.equal(singleSec(described(BENCH(), 3), R), 807);
+  });
+
+  test('absent, null or 0 adds nothing: bench -> 537', () => {
+    assert.equal(singleSec(BENCH(), R), 537);
+    assert.equal(singleSec(described(BENCH(), null), R), 537);
+    assert.equal(singleSec(described(BENCH(), 0), R), 537);
+  });
+
+  test('described ramp sets add to written ones: 1 written + 2 described -> 537 + 3 x 90 = 807', () => {
+    assert.equal(singleSec(described(BENCH({ warmups: 1 }), 2), R), 807);
+  });
+
+  test('an exercise given by its sets: 3 working rows and 2 described ramp sets -> 717, as with 2 warm-up rows', () => {
+    const rows = (n, set) => Array.from({ length: n }, () => ({ type: 'normal', ...set }));
+    const benchBySets = { setup: 'high', restSeconds: 150, sets: rows(3, { repRange: { start: 6, end: 10 } }) };
+    assert.equal(singleSec(benchBySets, R), 537);
+    assert.equal(singleSec(described(benchBySets, 2), R), 717);
+    const written = { ...benchBySets, sets: [{ type: 'warmup', repRange: [8, 8] }, { type: 'warmup', repRange: [5, 5] }, ...benchBySets.sets] };
+    assert.equal(singleSec(written, R), 717);
+  });
+
+  test('they are never sets of the exercise: its work (39 s) and its rests stay, only 90 s a ramp set is added', () => {
+    assert.equal(workSec(described(BENCH(), 3), R), 39);
+    // 120 + 2 x 90 + 3 x 39 + 2 x 150: no rest follows a ramp set, and no working set is added.
+    assert.equal(singleSec(described(BENCH(), 2), R), 120 + 2 * 90 + 3 * 39 + 2 * 150);
+  });
+
+  test('each costs time.warmupSetSec from the rules file: 60 s -> 537 + 2 x 60 = 657', () => {
+    assert.equal(singleSec(described(BENCH(), 2), makeRules({ 'time.warmupSetSec': 60 })), 657);
+  });
+
+  test('pairSec: row with 2 described ramp sets + lateral raise -> 791, R 70, in either argument order', () => {
+    assert.deepEqual(pairOf(described(CS_ROW(), 2), LATERAL_RAISE()), { sec: 791, roundRestSec: 70 });
+    assert.deepEqual(pairOf(LATERAL_RAISE(), described(CS_ROW(), 2)), { sec: 791, roundRestSec: 70 });
+    assert.deepEqual(pairOf(described(CS_ROW(), 2), LATERAL_RAISE()), pairOf(CS_ROW({ warmups: 2 }), LATERAL_RAISE()));
+  });
+
+  test('they never change which member goes first nor the round rest: lateral raise (4) with 2 + row (3) -> 744 + 180', () => {
+    assert.deepEqual(pairOf(described(LATERAL_RAISE({ sets: 4 }), 2), CS_ROW()), { sec: 924, roundRestSec: 70 });
+  });
+
+  test('sessionSec: bench with 2 described ramp sets -> 1,017, as with 2 written', () => {
+    assert.equal(sessionSec(session('A', [described(BENCH(), 2)]), R), 1017);
+    assert.equal(sessionSec(session('A', [BENCH({ warmups: 2 })]), R), 1017);
+  });
+
+  test('a session in mode 1 with 2 described ramp sets on the bench, a pair member: 1,580.5 + 180 = 1,760.5', () => {
+    const s = session('A', [
+      described(BENCH({ group: 0 }), 2), CS_ROW({ group: 0 }), LATERAL_RAISE({ group: 1 }), CURL({ group: 1 }),
+    ]);
+    assert.equal(sessionSec(s, R), 1760.5);
+  });
+
+  test('a group of three with 2 described ramp sets on the row: 909 + 180, its round rest unchanged', () => {
+    const members = [described(CS_ROW({ group: 0 }), 2), LATERAL_RAISE({ sets: 4, group: 0 }), CURL({ sets: 2, group: 0 })];
+    assert.equal(sessionSec(session('A', members), R), 300 + 909 + 180);
+  });
+
+  test('P8-03: a session that fits a 30-minute cap on the general warm-up alone does not once its note\'s ramp sets count', () => {
+    // generator 6.9 session A (leg press 4, bench_db 2, cs_row_db 2) fits exactly at 1,620 s. The routine note's
+    // warm-up adds 2 ramp sets before the first lower-body lift (the leg press) and 2 before the first upper-body lift
+    // (the bench): 1,620 + 4 x 90 = 1,980 s, over the budget, the same as with the 4 ramp sets written into the routine.
+    const budget = budgetSec(30, R);
+    const plain = gen69A(4, 2, 2);
+    assert.equal(sessionSec(plain, R), budget);
+    const [legPress, bench, row] = plain.exercises;
+    const withNote = session('A', [described(legPress, 2), described(bench, 2), row]);
+    assert.equal(sessionSec(withNote, R), 1980);
+    assert.ok(sessionSec(withNote, R) > budget);
+    const written = session('A', [
+      exercise({ setup: 'medium', sets: 4, reps: [8, 12], rest: 150, warmups: 2 }),
+      exercise({ setup: 'low', sets: 2, reps: [8, 12], rest: 150, warmups: 2 }),
+      row,
+    ]);
+    assert.equal(sessionSec(written, R), 1980);
+  });
+
+  test('two ramp sets are the whole time.margin at a 50- or 60-minute cap (3 min = 180 s)', () => {
+    assert.equal(50 * 60 - budgetSec(50, R), 2 * R.get('time.warmupSetSec'));
+    assert.equal(60 * 60 - budgetSec(60, R), 2 * R.get('time.warmupSetSec'));
+  });
+
+  test('singleSec, pairSec and sessionSec leave an exercise with described ramp sets unchanged', () => {
+    const a = described(CS_ROW({ group: 0 }), 2);
+    const b = LATERAL_RAISE({ group: 0 });
+    const before = structuredClone([a, b]);
+    singleSec(a, R);
+    pairSec(a, b, R);
+    sessionSec(session('A', [a, b]), R);
+    assert.deepEqual([a, b], before);
+  });
+});
+
 describe('carries (generator 2.7): by duration as 2.8 duration sets; by distance as duration sets of mid(m) x pace', () => {
   test('a carry by duration (weight_duration) 3 x 30 s, rest 90: 45 a set -> 60 + 135 + 180 = 375, with or without a pace', () => {
     for (const [label, rules] of [['defaults', R], ['no pace', NO_PACE], ['1.5 s/m', paced(1.5)]]) {
@@ -1204,6 +1311,17 @@ describe('failures: INPUT_INVALID for input that cannot be timed; RULES_INVALID 
     for (const n of [-1, 2.5, '3', Number.NaN]) {
       assert.throws(() => singleSec({ ...BENCH(), workingSets: n }, R), INPUT_INVALID, `workingSets ${n}`);
       assert.throws(() => singleSec({ ...BENCH(), warmupSets: n }, R), INPUT_INVALID, `warmupSets ${n}`);
+    }
+  });
+
+  test('a described ramp-set count that is not a whole number, 0 or more, alone, in a pair, in a session and by its sets', () => {
+    const { workingSets: _workingSets, warmupSets: _warmupSets, ...bySets } = BENCH();
+    for (const n of [-1, 2.5, '2', Number.NaN, Number.POSITIVE_INFINITY, true]) {
+      const label = `describedWarmupSets ${String(n)}`;
+      assert.throws(() => singleSec({ ...BENCH(), describedWarmupSets: n }, R), INPUT_INVALID, label);
+      assert.throws(() => singleSec({ ...bySets, describedWarmupSets: n }, R), INPUT_INVALID, label);
+      assert.throws(() => pairSec({ ...CS_ROW(), describedWarmupSets: n }, LATERAL_RAISE(), R), INPUT_INVALID, label);
+      assert.throws(() => sessionSec(session('A', [{ ...BENCH(), describedWarmupSets: n }]), R), INPUT_INVALID, label);
     }
   });
 

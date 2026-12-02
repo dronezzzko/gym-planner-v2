@@ -367,6 +367,33 @@ describe('R1 and R2: rep ranges', () => {
     for (const j of [0, 1, 2]) assert.equal(byTag.get(`repRange C7973E0E#0 s${j}`).class, 'edit');
   });
 
+  test('R1 (Stage 6 P9 R-01): a weight typed after Hevy\'s copy cleared the ranges leaves the reps automatic, so each cleared range follows the policy, sourced to the copy, and only the weight is the user\'s', () => {
+    const retyped = () => autoC((c) => {
+      exOf(c, T.LEG_PRESS).sets.forEach((s) => { s.repRange = null; s.weightKg = 170; });
+    });
+    for (const [policy, cls] of [[null, 'auto-range'], ['restore', 'auto'], ['adopt', 'edit']]) {
+      const byTag = classified(B_B, retyped(), { K: [w102], policy: { rangeClearedByAuto: policy } });
+      for (const j of [0, 1, 2]) {
+        const range = byTag.get(`repRange C7973E0E#0 s${j}`);
+        assert.equal(range.class, cls, `policy ${policy}: set ${j}'s cleared range`);
+        assert.equal(range.source, 'w-102', `policy ${policy}: set ${j}'s range is sourced to the copy`);
+        const value = byTag.get(`value C7973E0E#0 s${j} reps+weightKg`);
+        assert.equal(value.class, 'ambiguous', `set ${j}'s typed weight is asked about (a workout since the baseline)`);
+        assert.deepEqual([value.autoFields, value.residual], [['reps'], ['weightKg']], `set ${j}: the reps are Hevy's copy, the weight the user's`);
+      }
+    }
+  });
+
+  test('R1 does not apply when the reps themselves are residual: a range cleared while the user also typed the reps is an R2 edit', () => {
+    const byTag = classified(B_B, autoC((c) => {
+      exOf(c, T.LEG_PRESS).sets.forEach((s) => { s.repRange = null; s.weightKg = 170; s.reps = 6; });
+    }), { K: [w102] });
+    for (const j of [0, 1, 2]) {
+      assert.equal(byTag.get(`repRange C7973E0E#0 s${j}`).class, 'edit', `set ${j}`);
+      assert.deepEqual([...byTag.get(`value C7973E0E#0 s${j} reps+weightKg`).residual].sort(), ['reps', 'weightKg']);
+    }
+  });
+
   test('R1 needs the same set\'s value item to be auto: ranges cleared with no value change are R2 edits', () => {
     const byTag = classified(B_B, cur('B', LATER, (c) => { exOf(c, T.LEG_PRESS).sets.forEach((s) => { s.repRange = null; }); }));
     assert.equal(byTag.size, 3);

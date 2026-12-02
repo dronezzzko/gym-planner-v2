@@ -279,11 +279,13 @@ describe('summarizeHistory on the user-kg fixture (8.13)', () => {
     assert.equal(summary.experience.returning, false);
   });
 
-  test('schedule: the 66-day break leaves six empty weeks in the 12-week window; median minutes 55', () => {
-    // Weeks from 11-16 back: 2, 3, 4, 2, 2, 3, then six empty weeks. The middle two of the sorted twelve are 0 and 2,
-    // so the median is 1; the six empty weeks and the three weeks of two lie within one session of it (DESIGN 4.6).
-    assert.equal(summary.schedule.sessionsPerWeek, 1);
-    near(summary.schedule.consistency, 9 / 12, 1e-9, 'consistency');
+  test('schedule: the six weeks of the 66-day break in the 12-week window are a layoff, left out; median minutes 55', () => {
+    // Weeks from 11-16 back: 2, 3, 4, 2, 2, 3, then six empty weeks inside the gap from 08-07 to 10-12 (66 days, more
+    // than startingLoad.returningAfterDays 42), which are a layoff, not weeks of 0 (8.13, 8.14; review finding P5-02).
+    // The middle two of the sorted six are 2 and 3, so the median is 2.5, rounded to 3; the weeks of 2 and 3 lie within
+    // one session of 2.5 and the week of 4 does not: 5 of 6 (DESIGN 4.6).
+    assert.equal(summary.schedule.sessionsPerWeek, 3);
+    near(summary.schedule.consistency, 5 / 6, 5e-5, 'consistency');
     assert.equal(summary.schedule.typicalMinutes, 55);
   });
 
@@ -356,6 +358,52 @@ describe('summarizeHistory on the user-kg fixture (8.13)', () => {
     assert.deepEqual(again, before);
     assert.deepEqual(first, summary);
     assert.equal(JSON.stringify(first), JSON.stringify(summary));
+  });
+});
+
+describe('summarizeHistory on the user-kg fixture after a break: asOf 2027-03-01, 103 days after the last workout (8.13, 8.14)', () => {
+  // Persona 5's build date (review finding P5-02). The lifter is returning, so the habit windows end at the last
+  // workout (2026-11-18): every workout they hold is one that the windows of asOf 2026-11-20 (two days after it) hold
+  // too, so schedule, equipment, favourites, RPE and familiarity equal that summary's, which the describe above pins.
+  const { cache } = userKgCache();
+  const bodyWeights = measurementsOf('user-kg');
+  const late = summarizeHistory(cache, ctxFor({ asOf: '2027-03-01', bodyWeights }));
+  const early = summarizeHistory(userKgCache().cache, ctxFor({ asOf: '2026-11-20', bodyWeights }));
+
+  test('returning: 103 days since the last workout and none in the last 84 days', () => {
+    assert.deepEqual(late.workouts, { total: 28, last84Days: 0, lastDate: '2026-11-18', daysSinceLast: 103 });
+    assert.deepEqual(late.experience, { apparent: 'beginner', trainingWeeks: 11, returning: true });
+  });
+
+  test('schedule: the weeks before the break, about 3 a week, not the empty weeks since', () => {
+    assert.equal(late.schedule.sessionsPerWeek, 3);
+    near(late.schedule.consistency, 5 / 6, 5e-5, 'consistency');
+    assert.equal(late.schedule.typicalMinutes, 55);
+    assert.deepEqual(late.schedule, early.schedule);
+  });
+
+  test('equipment, favourites and RPE logging describe the weeks before the break', () => {
+    assert.equal(late.equipment.locationGuess, 'commercial_gym');
+    assert.equal(late.equipment.gymSessions, 11);
+    assert.equal(late.equipment.of, 12);
+    assert.deepEqual(late.equipment, early.equipment);
+    assert.equal(late.favourites.length, 8);
+    assert.deepEqual(late.favourites[0], { entryId: 'bench_press_barbell', name: 'Bench Press (Barbell)', sessions: 7 });
+    assert.deepEqual(late.favourites, early.favourites);
+    assert.deepEqual(late.rpe, early.rpe);
+    assert.ok(late.rpe.share > 0, 'RPE was logged before the break');
+  });
+
+  test("familiarity (byEntry, the generator's input for familiar exercises first, 8.14) counts the sessions before the break", () => {
+    assert.deepEqual(late.byEntry.bench_press_barbell, { sessions12w: 7, lastDate: '2026-11-18' });
+    assert.deepEqual(late.byEntry.squat_barbell, { sessions12w: 5, lastDate: '2026-11-16' });
+    assert.deepEqual(late.byEntry, early.byEntry);
+  });
+
+  test('the unit and dumbbell votes and the body weight are unchanged', () => {
+    assert.deepEqual(late.units, { account: 'kg', perEntry: {} });
+    assert.equal(late.dumbbellConvention, 'unknown');
+    assert.deepEqual(late.bodyweight, { kg: 81.4, date: '2026-11-15' });
   });
 });
 
@@ -457,6 +505,24 @@ describe('summarizeHistory: schedule (R-07-008, R-07-009)', () => {
     assert.equal(summarize(bodies, ctxFor({ asOf: SUNDAY })).schedule.sessionsPerWeek, 7);
   });
 
+  test('the empty weeks of a gap of more than 42 days between workouts are a layoff and left out; at 42 days they count as 0', () => {
+    // Monday, Wednesday and Friday in the four weeks from 10-26 (last on 11-20), and before them eight workouts every
+    // other day ending 43 or 42 days before 10-26. Window: the twelve weeks from 08-31 to 11-16.
+    const recent = [0, 1, 2, 3].flatMap((k) => [0, 2, 4].map((d) => nWorkout(addDays(mondayOfWeek(k), d), [THREE_SETS()])));
+    const before = (gap) => Array.from({ length: 8 }, (_, i) => nWorkout(addDays('2026-10-26', -gap - 2 * i), [THREE_SETS()]));
+    // 43 days (last 09-13): weeks of 08-31 and 09-07 hold 3 and 4; the six weeks from 09-14 to 10-19 are a layoff;
+    // the four recent weeks hold 3 each. Median of 3, 4, 3, 3, 3, 3 is 3; every week lies within one session of it.
+    const layoff = summarize([...before(43), ...recent], ctxFor({ asOf: SUNDAY })).schedule;
+    assert.equal(layoff.sessionsPerWeek, 3);
+    near(layoff.consistency, 1, 1e-9, 'consistency');
+    // 42 days (last 09-14): weeks of 08-31, 09-07 and 09-14 hold 4, 3 and 1; the five weeks from 09-21 to 10-19 hold 0;
+    // the four recent weeks 3. Sorted: five 0s, 1, five 3s, 4; the middle two are 1 and 3, so 2; the weeks of 1 and 3
+    // lie within one session of 2: 6 of 12.
+    const gap = summarize([...before(42), ...recent], ctxFor({ asOf: SUNDAY })).schedule;
+    assert.equal(gap.sessionsPerWeek, 2);
+    near(gap.consistency, 0.5, 1e-9, 'consistency');
+  });
+
   test('fewer than 4 weeks of history: no sessions-per-week value', () => {
     const bodies = [addDays(SUNDAY, -12), addDays(SUNDAY, -9), addDays(SUNDAY, -5), addDays(SUNDAY, -2)].map((d) => nWorkout(d, [THREE_SETS()]));
     assert.equal(summarize(bodies, ctxFor({ asOf: SUNDAY })).schedule.sessionsPerWeek, null);
@@ -533,6 +599,33 @@ describe('summarizeHistory: which workouts count', () => {
     assert.equal(at(43).workouts.daysSinceLast, 43);
     assert.equal(at(43).experience.returning, true);
     assert.equal(at(42).experience.returning, false);
+  });
+
+  test("a returning lifter's habit windows end at the last workout, not at asOf (8.13, 8.14; review finding P5-02)", () => {
+    // Monday, Wednesday and Friday for the eight weeks from 08-17 to 10-05: 24 bench workouts, the last on Friday 10-09.
+    const block = Array.from({ length: 8 }, (_, k) => k + 6).flatMap((k) => [0, 2, 4].map((d) => nWorkout(addDays(mondayOfWeek(k), d), [THREE_SETS()])));
+    const at = (gap) => summarize(block, ctxFor({ asOf: addDays('2026-10-09', gap) }));
+    // 43 days later (asOf 11-21): returning, so every window ends at 10-09 and holds the whole block.
+    const back = at(43);
+    assert.equal(back.experience.returning, true);
+    assert.equal(back.workouts.last84Days, 18, 'the plain count stays the last 84 days up to asOf: the 18 workouts from 08-31');
+    assert.equal(back.schedule.sessionsPerWeek, 3, 'eight weeks of three');
+    near(back.schedule.consistency, 1, 1e-9, 'consistency');
+    assert.deepEqual(back.favourites, [{ entryId: 'bench_press_barbell', name: 'Bench Press (Barbell)', sessions: 24 }]);
+    assert.deepEqual(back.byEntry.bench_press_barbell, { sessions12w: 24, lastDate: '2026-10-09' });
+    assert.deepEqual(back.equipment, { locationGuess: 'home_gym', gymSessions: 0, of: 12, items: { barbell: 24, flat_bench: 24, rack: 24 } });
+    assert.equal(back.rpe.share, 0, 'working sets without RPE before the break, not null');
+    // 42 days later (asOf 11-20): not returning, so the windows end at asOf. The schedule's twelve weeks from 08-31 hold
+    // six weeks of 3 and six of 0 (a trailing gap of 42 days is no layoff): median 1.5, rounded to 2, and no week lies
+    // within one session of 1.5. Favourites and familiarity count the 18 workouts from 08-31 (08-28 is 84 days back);
+    // equipment the 21 from 08-24 (the 90 days from 08-23).
+    const recent = at(42);
+    assert.equal(recent.experience.returning, false);
+    assert.equal(recent.schedule.sessionsPerWeek, 2);
+    near(recent.schedule.consistency, 0, 1e-9, 'consistency');
+    assert.deepEqual(recent.favourites, [{ entryId: 'bench_press_barbell', name: 'Bench Press (Barbell)', sessions: 18 }]);
+    assert.deepEqual(recent.byEntry.bench_press_barbell, { sessions12w: 18, lastDate: '2026-10-09' });
+    assert.deepEqual(recent.equipment.items, { barbell: 21, flat_bench: 21, rack: 21 });
   });
 
   test('a workout after asOf and a tombstoned workout are ignored; a workout on asOf counts', () => {

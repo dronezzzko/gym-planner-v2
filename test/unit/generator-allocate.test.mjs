@@ -28,6 +28,7 @@ import {
   RULES,
   accepted,
   deepValues,
+  entryOf,
   exercisesOf,
   findingsOf,
   findingsWith,
@@ -237,7 +238,7 @@ describe('the admission test for focus room, open and top-up (generator.md 2.9 s
     assert.equal(findingsWith(room, 'VOLUME_BELOW_TARGET', { muscle: 'lats' }).length, 0);
   });
 
-  test('top-up: an agreed count of 3 cannot take the lat pulldown past the upper-back ceiling (COUNT_REDUCED, cause limits); a lats exercise that spares upper back is added', () => {
+  test('top-up: an agreed count of 3 cannot take the lat pulldown past the upper-back ceiling (COUNT_REDUCED, cause limits); a lats exercise that spares upper back is opened by the fill', () => {
     const capped = generate({ ...upper, count: 3 }, { db: three(), rules: beginnerBand([1, 3]), taxonomy: backs }).plan;
     assert.deepEqual(entries(capped), [['cs_row_db', 'anchor'], ['face_pull', 'rotation']]);
     const reduced = findingsWith(capped, 'COUNT_REDUCED', { session: 'A' });
@@ -252,8 +253,11 @@ describe('the admission test for focus room, open and top-up (generator.md 2.9 s
       e.tags = [];
     });
     const db = makeDb([...FIXTURE_ENTRIES.filter((e) => ['cs_row_db', 'face_pull'].includes(e.id)), straightArm]);
+    // The row's refusals came from upper back's ceiling, not from lats, so Open is tried and its admission test (lats
+    // only) passes: the fill adds the pulldown for lats' target (slot type volume) before the top-up runs (Stage 6
+    // P7-05: a refusal from another muscle's ceiling no longer keeps a direct exercise out).
     const room = generate({ ...upper, count: 3 }, { db, rules: beginnerBand([1, 3]), taxonomy: backs }).plan;
-    assert.deepEqual(entries(room).find(([id]) => id === 'toy_straight_arm_pulldown'), ['toy_straight_arm_pulldown', 'count']);
+    assert.deepEqual(entries(room).find(([id]) => id === 'toy_straight_arm_pulldown'), ['toy_straight_arm_pulldown', 'volume']);
     assert.equal(findingsOf(room, 'COUNT_REDUCED').length, 0);
     assert.equal(weeklyOf(room, 'upper_back').sets, 3, 'upper back unchanged at its ceiling');
   });
@@ -351,12 +355,12 @@ describe('the exercise count (generator.md 2.6; test list item 27)', () => {
     assert.equal(findingsOf(plan, 'COUNT_REDUCED').length, 0);
   });
 
-  test('an agreed count of 7 at 45 min does not fit in A and C: COUNT_REDUCED {session} there, B gets its 7 (6.11 options)', () => {
+  test('an agreed count of 7 at 45 min does not fit in B and C: COUNT_REDUCED {session} there, A gets its 7 (6.11 options)', () => {
     const { plan } = generate({ ...P1, count: 7 });
-    assert.deepEqual(findingsOf(plan, 'COUNT_REDUCED').map((f) => scopeOf(f).session).sort(), ['A', 'C']);
+    assert.deepEqual(findingsOf(plan, 'COUNT_REDUCED').map((f) => scopeOf(f).session).sort(), ['B', 'C']);
     for (const f of findingsOf(plan, 'COUNT_REDUCED')) assert.equal(f.severity, 'decision');
-    assert.equal(sessionOf(plan, 'B').exercises.length, 7);
-    for (const key of ['A', 'C']) assert.ok(sessionOf(plan, key).exercises.length < 7, key);
+    assert.equal(sessionOf(plan, 'A').exercises.length, 7);
+    for (const key of ['B', 'C']) assert.ok(sessionOf(plan, key).exercises.length < 7, key);
     for (const s of plan.sessions) assert.ok(s.estimatedSec <= 2520, `${s.key} fits the cap`);
   });
 
@@ -478,8 +482,11 @@ describe('time modes and the relax pass (generator.md 2.9; test list item 32)', 
   test('persona 1 needs mode 2 at 45 min: the shortened rests sit at the low end of each range (6.11)', () => {
     const { plan } = generate({ ...P1, supersets: 'if_needed' });
     assert.equal(plan.budget.timeMode, 2);
-    const rdl = sessionOf(plan, 'A').exercises[0];
-    assert.deepEqual([rdl.restSeconds, rdl.restDefault], [120, 150]);
+    const shortened = plan.sessions.flatMap((s) => s.exercises).filter((x) => x.supersetGroup === null && x.restSeconds < x.restDefault);
+    assert.ok(shortened.length > 0, 'some straight-set rest is shortened');
+    for (const x of shortened) assert.equal(x.restSeconds, x.restLow, `${x.key} ${x.entryId}`);
+    const hack = sessionOf(plan, 'A').exercises[1];
+    assert.deepEqual([hack.entryId, hack.restSeconds, hack.restDefault], ['hack_squat', 120, 150]);
   });
 
   test('the cap wins: no session over its budget unless the plan is infeasible', () => {
@@ -492,6 +499,103 @@ describe('time modes and the relax pass (generator.md 2.9; test list item 32)', 
       const { plan } = generate(o);
       if (plan.status === 'infeasible') continue;
       for (const s of plan.sessions) assert.ok(s.estimatedSec <= plan.budget.budgetSec, `${JSON.stringify(o)} ${s.key}: ${s.estimatedSec}`);
+    }
+  });
+});
+
+// Stage 6 P7-05: biceps below their floor could not open a direct exercise because their only candidates, the rows,
+// were refused for another muscle's ceiling (upper back), and the plan's later free slot went to an exercise for another
+// muscle. Open is now gated only by its admission test, which reads every muscle and side the new exercise touches.
+describe('Open is gated by the admission test alone (generator.md 2.9 step 3; Stage 6 P7-05)', () => {
+  // Toy majors upper back, rear delts and biceps; one upper session (custom kind U) whose pull anchor is the
+  // chest-supported row (upper back / lats, rear delts, biceps) and whose neglected rear-delt slot takes the face pull
+  // (rear delts / upper back); beginner band 2-3: floor 2 sets (4 half-sets), ceiling 3 sets (6). At 2 sets each: upper
+  // back 4 + 2 = 6 and rear delts 4 + 2 = 6, both at their ceiling; biceps 2 half-sets (the row's indirect sets), below
+  // the floor. A third row set would pass both ceilings (refused for ceiling); the dumbbell curl at 2 sets adds 4
+  // half-sets of biceps only: 6, its ceiling, so the admission test passes.
+  const backs = taxonomyWithMajors(['upper_back', 'rear_delts', 'biceps']);
+  const upper = { level: 'beginner', goals: ['mass'], days: 1, planType: 'custom', customSessions: [{ kind: 'U' }], cap: 60, supersets: 'no', optOuts: ['hamstrings', 'calves', 'trunk'] };
+  const db = () => makeDb(FIXTURE_ENTRIES.filter((e) => ['cs_row_db', 'face_pull', 'curl_db'].includes(e.id)));
+
+  test('a muscle whose candidates are refused by other muscles\' ceilings opens a direct exercise in a free slot', () => {
+    const plan = generate(upper, { db: db(), rules: beginnerBand([2, 3]), taxonomy: backs }).plan;
+    assert.deepEqual(sessionOf(plan, 'A').exercises.map((x) => [x.entryId, x.slot.type, workingSetsOf(x)]), [
+      ['cs_row_db', 'anchor', 2],
+      ['face_pull', 'rotation', 2],
+      ['curl_db', 'volume', 2],
+    ]);
+    assert.deepEqual(['upper_back', 'rear_delts', 'biceps'].map((m) => weeklyOf(plan, m).sets), [3, 3, 3]);
+    assert.equal(findingsWith(plan, 'VOLUME_BELOW_FLOOR', { muscle: 'biceps' }).length, 0);
+  });
+
+  test('the admission test still refuses the new exercise at its own muscle\'s ceiling: band 2-2 leaves biceps short, cause ceiling', () => {
+    // Ceiling 2 sets (4 half-sets): the curl would put biceps at 2 + 4 = 6 > 4.
+    const plan = generate(upper, { db: db(), rules: beginnerBand([2, 2]), taxonomy: backs }).plan;
+    assert.equal(sessionOf(plan, 'A').exercises.some((x) => x.entryId === 'curl_db'), false);
+    assert.equal(paramOf(findingsWith(plan, 'VOLUME_BELOW_FLOOR', { muscle: 'biceps' })[0], 'cause'), 'ceiling');
+  });
+});
+
+// Stage 6 P3-10: a conventional deadlift grew to 5 sets during a cut while lower-fatigue exercises could have taken the
+// volume. An entry of high fatigue is held at the plan's main-lift set count (sets.main, less the conservative delta)
+// and grows past it only as the last resort to reach a floor (generator.md 2.9 Grow, guard sets).
+describe('a high-fatigue entry is held at sets.main except to reach a floor (generator.md 2.9; Stage 6 P3-10)', () => {
+  const high = (plan) => plan.sessions.flatMap((s) => s.exercises.filter((x) => entryOf(x.entryId).fatigue === 'high').map((x) => [s.key, x.entryId, workingSetsOf(x)]));
+
+  test('targets never take it past sets.main: an advanced lifter\'s barbell RDL and deadlift stay at 4 with time to spare', () => {
+    const { plan } = generate({ level: 'advanced', goals: ['mass'], days: 3, planType: 'full_body', cap: 120 });
+    assert.deepEqual(high(plan), [['A', 'rdl_bb', 4], ['C', 'deadlift_bb', 4]]);
+    const ham = weeklyOf(plan, 'hamstrings');
+    assert.ok(ham.sets >= ham.floor, `hamstrings ${ham.sets} at or above the floor`);
+  });
+
+  test('a floor nothing else can reach takes the last resort: two full sessions of 8 exercises at 5 sets give the RDL a fifth set for the hamstring floor', () => {
+    // Intermediate, two full-body days, 120 min: every session holds its 8 exercises ("you decide"), every other
+    // hamstring exercise is at sets.max, so the only set left for the hamstring floor of 10 is the barbell RDL's fifth.
+    const { plan } = generate({ level: 'intermediate', goals: ['mass'], days: 2, planType: 'full_body', cap: 120 });
+    assert.deepEqual(high(plan), [['A', 'rdl_bb', 5]]);
+    assert.equal(weeklyOf(plan, 'hamstrings').sets, 10);
+    assert.equal(findingsWith(plan, 'VOLUME_BELOW_FLOOR', { muscle: 'hamstrings' }).length, 0);
+  });
+
+  test('a beginner\'s or a conservative lifter\'s main-lift count holds it lower (sets.main 3; 4 less 1 for a conservative reason other than returning, here a physical job)', () => {
+    for (const o of [
+      { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 90 },
+      { level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 90, lifestyle: { physicalJob: true } },
+    ]) {
+      const { plan } = generate(o);
+      const held = high(plan);
+      assert.ok(held.length > 0, `${JSON.stringify(o)}: a high-fatigue entry is planned`);
+      for (const [session, id, sets] of held) assert.ok(sets <= 3, `${JSON.stringify(o)} ${session} ${id}: ${sets} sets`);
+    }
+  });
+});
+
+// Stage 6 P2-02: the bench focus's assistance muscle, the triceps, ended below its floor while trunk and rear-delt work
+// took the upper days' time. A performance focus's assistance muscles now fill right after the focus muscles: their
+// floors first at L0, their targets with the focus's at L1; the shortfall a cap forces lands outside the focus.
+describe('a performance focus\'s assistance muscles fill right after the focus muscles (generator.md 2.1, 2.9; DESIGN.md 8.7; Stage 6 P2-02)', () => {
+  const P2 = { level: 'intermediate', goals: ['mass', 'strength'], focus: { kind: 'performance', entryId: 'bench_bb' }, injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }], days: 4, planType: 'balanced', cap: 75, warmupSets: true };
+
+  test('at every cap from 50 to 65 minutes the triceps (the bench\'s assistance) reach their floor of 10; the floors the cap cannot hold are other muscles\'', () => {
+    for (const cap of [50, 55, 60, 65]) {
+      const { plan } = generate({ ...P2, cap });
+      const triceps = weeklyOf(plan, 'triceps');
+      assert.equal(triceps.class, 'assist');
+      assert.ok(triceps.sets >= triceps.floor, `cap ${cap}: triceps ${triceps.sets} of a floor ${triceps.floor}`);
+      const short = findingsOf(plan, 'VOLUME_BELOW_FLOOR').map((f) => scopeOf(f).muscle);
+      assert.ok(short.length > 0 && !short.includes('triceps') && !short.includes('chest'), `cap ${cap}: ${short}`);
+    }
+  });
+
+  test('a volume finding on a focus or assistance muscle names its link to the focus (class, the lift\'s entry); others do not', () => {
+    const { plan } = generate({ ...P2, cap: 55 });
+    const volume = plan.findings.filter((f) => f.code === 'VOLUME_BELOW_FLOOR' || f.code === 'VOLUME_BELOW_TARGET');
+    assert.ok(volume.some((f) => scopeOf(f).muscle === 'chest' || scopeOf(f).muscle === 'triceps'), 'a focus or assistance muscle is short of its target');
+    for (const f of volume) {
+      const cls = weeklyOf(plan, scopeOf(f).muscle).class;
+      if (cls === 'focus' || cls === 'assist') assert.deepEqual([f.params.class, f.params.focusEntryId], [cls, 'bench_bb'], scopeOf(f).muscle);
+      else assert.deepEqual([f.params.class, f.params.focusEntryId], [undefined, undefined], scopeOf(f).muscle);
     }
   });
 });

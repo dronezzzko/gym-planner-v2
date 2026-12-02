@@ -1,0 +1,658 @@
+# Critical-coach review: P2 intermediate (Stage 6 skill run)
+
+Reviewer: an agent that wrote none of the planner, its skills, the driver or this record. Date of review: 2026-12-02.
+Record reviewed: this folder as written by the run of 2026-12-02 (`run.json`: outcome pass, source worktree of
+b7cd2ca, settings `.tmp/stage5/settings.json`). Read: `script.json`, `transcript.md`, `turns.json`, `plans/` v1 to v4,
+`previews/`, `requests.json` (every write body), `events.json`, `permission-trail.json`, `run.json`. Judged against
+BRIEF §1, §6, §7, §8, §9, §10 and the persona's hard constraints; engine code, `data/rules.json`, the database and
+DECISIONS were read only to find causes. Nothing was run against Hevy; no command but read-only shell reads was run.
+
+## The persona and its hard constraints
+
+Intermediate, rich history (126 workouts), goals mass and strength, bench-press performance focus, 4 days a week
+(very reliable), 60-minute cap, upper/lower, commercial gym, 1.25 kg plates and 2.5 kg dumbbell steps, dumbbells
+logged per dumbbell, written warm-up sets, supersets only if time is short. Shoulder, moderate: overhead pressing and
+deep dips aggravate it; the bench press does not; no professional restriction. Then four recalculations: after weeks
+1-2, 3-5 and 6-8 (missed sessions, a squat stall set up by the script, a note edit, an app swap, an added set and an
+"Update Routine" result) and a nothing-new run.
+
+## Summary
+
+The build is safe and mostly well made: the shoulder is worked around (overhead pressing and dips out, seven
+exercises cued, one more rep in reserve at shoulder stress 2, nothing personal in Hevy), every session fits 60 minutes
+with the margin, volume is counted correctly, balance and neglected areas hold, the main lifts use top set and
+back-off loading, and starting weights carry their basis and confidence. The recalculations progress sensibly, keep
+the user's note and swap, and ask when an edit breaks the time cap. It does not pass the review yet: the bench focus
+has no real targeted assistance (triceps are the least-trained muscle), the easy week wrote wrong PROGRESS steps into
+Hevy, the version history records the opposite of the user's answer, a user edit that fit the cap was pushed back,
+the explanation misdescribed the main lifts, and three things the review must judge (a stall, an easy week's reversal,
+exercise selection on a real catalog) are not shown by this record.
+
+Open: 4 requirement, 4 correctness, 0 safety, 11 optional.
+
+## Per version
+
+- **v1 (build, 2027-06-07).** Days 4, cap 60 (A 57, B 56, C 57, D 57 min), equipment and injury constraints met;
+  bench first on A (heavy, 1 x 3-5 + 3 x 5, 3 min) and C (volume, 5 x 6-10, 2 min); squat and deadlift top sets at
+  1-2 RIR, 3 min; isolation 12-25 or 10-20 with the last set to failure (low-risk work only). Weekly fractional sets
+  re-added by hand from the tables and match (chest 13, side delts 9, rear delts 10.5, lats 10, upper back 11.5,
+  biceps 9, triceps 8.5, abs 11, glutes 18, quads 12, hamstrings 13, calves 10). Push/pull and knee/hip pass; every
+  major muscle trained twice a week. Fails on focus assistance (P2-02); explanation error (P2-08).
+- **v2 (after weeks 1-2).** 7 workouts, each processed once. Calibrations sensible (chest press 55 kg, deadlift 90 kg
+  from logged effort), every load up one step or rep targets up, three COARSE_STEP questions widened first and asked
+  before the jump (§6), user's bench note line kept. Minor note mismatches (P2-10, P2-11).
+- **v3 (after weeks 3-5).** App swap (seated to lying leg curl in B) kept as the user's choice (§9); progression
+  steady. The swapped slot restarted calibration below the same exercise's level in D (P2-09); cable row range
+  narrowed to 8-11 without a reason (P2-11). The squat stall never surfaced (P2-06).
+- **v4 (after weeks 6-8).** Planned easy week at week 8 (§6: 4-8 weeks; rules 6): half the sets, about 90 % of the
+  new targets, +2 RIR, no failure sets, notes say "Lighter this week". Wrong PROGRESS steps written to Hevy (P2-01);
+  changelog says the user's extra sets were kept although they were put back (P2-03); the extra curl set was pushed
+  back although it fit the cap (P2-04). Reversal not shown (P2-07).
+- **Session 5 (nothing new).** Only GETs, nothing changed, correct; a clock artefact in the message (P2-18).
+
+## Findings
+
+Each finding is open; resolution to be recorded here by the owner.
+
+### P2-01 (correctness, owner S4-12): easy-week notes tell the lifter to add 4 to 7 times the normal step
+
+- Problem: every PROGRESS line written to Hevy for the easy week gives an oversized step: squat and deadlift "add
+  12.5 kg", Romanian deadlift "add 12.5 kg", leg press "add 17.5 kg", bench "add 10 kg", cable row, chest press, face
+  pull, pushdown, calf raises and leg curls "add 10 kg", curls "add 5 kg per dumbbell" (normal steps 2.5 or 5 kg).
+  The skill saw it, called it a bug and told the user to ignore those lines, but they are in the app until the next
+  run. Followed literally after an easy-week session they land one step above the planned post-easy load.
+- Evidence: `requests.json` turn s4t3, the four PUT bodies (for example D04AC939 "top set at 5 with 3+ left -> add
+  12.5 kg", C7973E0E "add 17.5 kg"); `plans/upper-lower-4x-v4.md` lines 39, 121, 131, 295, 304; transcript lines
+  970-976 and 1000. Each step equals (planned post-easy load + one step) - easy-week load (squat 95 + 2.5 - 85 = 12.5,
+  leg press 152.5 + 2.5 - 137.5 = 17.5, bench 77.5 + 2.5 - 70 = 10). Cause: `engine/notes/render.mjs` `nextStepC`
+  subtracts the rendered (overlaid) load from `rx.next.load`, which `engine/progress/overlays.mjs` line 52 takes from
+  the base track. The same path serves PAIN_REDUCTION overlays (code reading only; not in this record), where the
+  line would tell an injured lifter to jump back past the reduced load: check P3's pain hold.
+- Suggested fix: under any overlay compute the step against the base load, or render PROGRESS as "Lighter this week:
+  keep these weights; the next run restores your plan"; add unit tests with an EASY_WEEK and a PAIN_REDUCTION
+  overlay; re-run P2 session 4.
+
+### P2-02 (requirement, owner S4-10, rules): the bench focus gets no targeted assistance
+
+- Problem: §6 Focus asks a performance focus for "more frequent practice of that lift and its close variations plus
+  targeted assistance". The bench's listed assistance muscle, the triceps, ends as the least-trained banded muscle in
+  the plan: 8.5 fractional sets, 2 of them direct (two pushdown sets a week), below its floor of 10, while trunk work
+  takes an upper-day superset slot (4 crunch sets on A) and face pulls get 8 direct sets. Bench practice is the two
+  weekly exposures any upper/lower plan gives an upper lift; there is no close variation. When the cap forced three
+  muscles under the floor, the decision text said "about one set a week under the minimum" (triceps were 1.5 under)
+  and never said the triceps are the focus lift's helper, so the user's "Accept this" was not informed about the
+  focus.
+- Evidence: v1 weekly table (triceps 8.5, direct 2; abs 11; rear delts 10.5); transcript lines 278-293 and 365-388.
+  Cause: `engine/plan/generate.mjs` lines 732-738 give an assistance muscle position `max(A, perfPositions.assist)`,
+  and `perfPositions.assist` (0.5) equals `volume.goalAnchor.mass` (0.5), so under a mass goal the assist band is
+  the same as any muscle's; line 754 puts only class `focus` muscles first in `fillOrder`, so assistance muscles get
+  no fill priority either. Bench entry: `assistance: ["triceps"]`.
+- Suggested fix: fill assistance muscles right after focus muscles, and give them a target above the goal anchor;
+  when an upper day is short of time, prefer moving trunk sets to a lower day before cutting the focus's assistance;
+  name the focus link in the VOLUME_BELOW_FLOOR decision text. Re-run the P2 build: triceps at or above the floor at
+  60 minutes, or the decision says the triceps are the bench's main helper.
+
+### P2-03 (correctness, owner S4-14): the version history records the opposite of the user's answer
+
+- Problem: the user answered "Put plan's back" for the extra curl set (C) and the extra squat set (D). The routines
+  written have the plan's sets, but v4's changelog says "Your change in the app, kept ... 5 sets (app edit), on your
+  answer" for both, and no item records the restoration. The preview's change list had the same labels; the skill had
+  to warn the user. Rollback and the plan's history now misreport the decision.
+- Evidence: `plans/upper-lower-4x-v4.md` lines 402-403; transcript lines 977 and 1007; s4t3 PUT bodies: C's curl has
+  2 sets (ceil(4 x 0.5)) and the squat a top set plus one back-off set (ceil(4 x 0.5)), so the base is 4 sets, not 5.
+  Cause: `engine/progress/recalculate.mjs` `applyAdopted` (line 451) logs sync's adoption; the validator answer that
+  reverses it neither removes that item nor adds one.
+- Suggested fix: on "Put plan's back" drop or supersede the ADOPTED_EDIT item with an item naming the restoration;
+  add a test that the changelog of a put-back edit reads as restored.
+
+### P2-04 (correctness, owner S4-11, S4-13): a user edit inside the user's own cap was pushed back
+
+- Problem: the user saved a fifth curl set in C. C then ran 57.9 minutes, under the 60-minute cap (the three logged C
+  workouts with it took 57.88 minutes), and it lifted biceps from 9 to the floor of 10, the very muscle accepted below
+  the floor at the build. The engine treated the planner's 3-minute margin as a rule that cannot be kept: only "Put
+  plan's back" (recommended) or "Keep mine unmanaged", which ends progression on the curls. §9 says deliberate edits
+  are the user's intent; §6's margin is for the planner's own estimates. The squat's extra set, by contrast, really
+  broke the cap (D logged 60.23 minutes) and was rightly asked.
+- Evidence: transcript lines 894-904; `events.json` session 4 window (C 57.88 min x 3, D 60.23 min x 2).
+- Suggested fix: compare a user's own edit with the stated cap, or offer "Keep my change" recorded as an accepted
+  decision when only the margin is eaten. This touches D-030's option classes and is a trade-off between §9 and §6,
+  so it may need the owner's decision; recommendation: keepable within the stated cap.
+
+### P2-05 (requirement, owner driver): the fake's 41-template catalog makes exercise selection unreviewable
+
+- Problem: the fake serves 41 built-in templates (`test/fake-hevy/README.md` line 40; `state.mjs` `builtInTemplates`),
+  so selection, swaps and focus variants reflect the fixture, not the planner on Hevy's catalog. In a fully equipped
+  commercial gym, 14 of 23 v1 notes say "SWAP: none fits your setup; ask when you run recalculate-plan", the
+  explanation says lateral raise, face pull, curl and pushdown "were the only suitable option for their slots", and no
+  close bench variation is possible. The database lists suitable swaps (cable lateral raise, machine reverse fly, cable
+  and hammer curls, dumbbell Romanian deadlift, cable pull-through, machine row) that the fake does not have. A real
+  user would see a different plan, so §6 (selection, focus variations) and §7 (swap options in every note) are
+  unverified for P2.
+- Evidence: `plans/upper-lower-4x-v1.md` SWAP lines (14 of 23 "none fits"); transcript line 359-360; the swap lists
+  of `dumbbell_lateral_raise`, `face_pull`, `dumbbell_curl`, `barbell_romanian_deadlift` in `data/exercises/`.
+- Suggested fix: run the Stage 6 personas against a synthetic catalog built from the database's own resolved
+  template ids and titles (D-010 allows catalog ids and titles in fixtures), or load the git-ignored cached catalog
+  into the fake at run time without committing it; then re-review P2's selection and SWAP lines.
+
+### P2-06 (requirement, owner driver): the scripted squat stall never happened
+
+- Problem: the script stalls the back squat (D04AC939, `data/exercises/knee.json`) from week 2 for the rest of the
+  run, but the squat progressed every run, 87.5 to 90 to 92.5 to 95 kg, "all sets at top" each time; no stall signal
+  or proposal appears. §9 "Stalled for several sessions: propose one change ... and give the reason" and DESIGN 13.3
+  P2's "a stall on one lift" are unverified for P2. Likely cause (inferred, not verified): the conservative start left
+  the simulated lifter's flat strength above the prescribed loads for the whole eight weeks.
+- Evidence: `script.json` sessions 2-4 `stallTracks: ["D04AC939"]`; changelogs of v2, v3, v4 ("Load up - Squat ...
+  (all sets at top)").
+- Suggested fix: start the stall at the build or set the stalled lift's simulated strength close to the prescribed
+  top set, add an `expect` for the stall proposal, re-run.
+
+### P2-07 (requirement, owner driver): the easy week's reversal is not shown
+
+- Problem: session 4 applies the easy week; session 5 runs one day later with no workouts, so §9's "temporary state
+  that the next run reverses" (full sessions and the post-easy targets coming back, PROGRESS lines back to normal) is
+  unverified for P2.
+- Evidence: transcript lines 1014-1051; `script.json` session 5 has no `simulate`.
+- Suggested fix: add a session after the easy week's four sessions are logged and expect the reversal.
+
+### P2-08 (correctness, owner build-plan): the walkthrough misdescribed the main lifts
+
+- Problem: the explanation the user approved ("Looks good") gave the bench and squat as "3 warm-ups + 4 x 3-5" at the
+  top weight and said nothing of last sets taken to failure; the preview then opened with "a correction to my
+  walkthrough" (one top set plus lighter back-off sets; failure on the last set of six exercises). Corrected before the
+  save, but the explain step is where §7 asks the plan to be explained.
+- Evidence: transcript lines 276, 318, 328, 347 versus 425; `.claude/skills/build-plan/reference/building.md` section 9
+  item 2 asks for sets x reps, weight, effort and rest but says nothing on top set and back-off tracks or failure sets.
+- Suggested fix: add to building.md section 9 how to present a top set and its back-off sets and a failure set from
+  the summary's fields; add a skills test for a top-set plan's explanation.
+
+### P2-09 (optional, owner S4-14): the app swap started below the user's own level on the same machine
+
+- Problem: after the swap to Lying Leg Curl in B, the slot was set at 35 kg, "aim for 10", with a week-one
+  calibration line, while the plan's D track of the same exercise stood at 40 kg x 15, and three B sessions with it
+  had been logged since the swap (dates 06-22, 06-29, 07-06; whether they reached the top is not in the record). v4
+  then needed a COARSE_STEP question to take B to 40 kg while D moved to 45 kg: two loads for one machine in one plan.
+- Evidence: `plans/upper-lower-4x-v3.md` changelog lines 402-403 and the B note; `events.json` session 3 window;
+  transcript lines 780-784 and 906-911.
+- Suggested fix: when an app swap brings in an exercise the plan already tracks, seed the slot from that track and
+  from the sessions logged since the swap, and say so in the preview.
+
+### P2-10 (optional, owner S4-12): PROGRESS lines that differ from what the planner then does
+
+- Problem: v1's lying leg curl note said "all sets at 15 -> ask for a harder variation" on a stack machine; v2 then
+  proposed a 35 to 40 kg jump. v1's lateral raise said "set 1 over 20 -> add 2.5 kg per dumbbell"; v2 then asked
+  whether to take that same jump, with "Not now" and "No thanks".
+- Evidence: `plans/upper-lower-4x-v1.md` lines 76 and 321; transcript lines 598-619.
+- Suggested fix: when the next step waits for a COARSE_STEP proposal, write "all sets at 15 -> the next run offers a
+  heavier weight"; apply a stated calibration rule without asking again.
+
+### P2-11 (optional, owner S4-14, S4-12): parts read like an algorithm, not a coach
+
+- Problem: rep ranges such as 12-23, 12-21, 10-17 and 8-11; a range that narrows at each load step with no stated
+  reason (cable row 8-12 to 8-11 in v3; the skill could only say "the planner sets the rep range to 8-11"), against
+  §9's "old -> new, with the reason"; superset first members' DO lines end "Rest 0 s.".
+- Evidence: v2 to v4 tables and changelogs; transcript line 769; v1 lines 47, 65, 137, 201, 219.
+- Suggested fix: round widened ranges to coach-like values or keep a range that already covers the needed top; give
+  the reason when a range changes; for a superset member write "straight to the paired exercise" in place of "Rest 0
+  s".
+
+### P2-12 (optional, owner rules): superset choices around the heavy hinge and the reported shoulder
+
+- Problem: the barbell Romanian deadlift (5 x 6-10 at 1-2 RIR, lower-back stress 3, `failure.lowRisk` false) is paired
+  with crunches to 1-2 RIR, 1 minute after the pair; D-021's reason (Iversen 2021, no supersets on heavy free-weight
+  compounds) applies to it as much as to the "main" lifts. Chest Press (Machine) is paired with Lateral Raise, both
+  loading the reported shoulder region and both carrying a shoulder caution.
+- Evidence: v1 D rows 2-3 and A rows 4-5; `data/rules.json` `superset.excludedMainClasses`,
+  `superset.maxSharedJointStress`; database entries `barbell_romanian_deadlift`, `machine_chest_press`,
+  `dumbbell_lateral_raise`.
+- Suggested fix: keep barbell entries whose failure is not low-risk out of supersets, and never pair two members that
+  both load a reported injury region.
+
+### P2-13 (optional, owner rules): failure sets on exercises cued for the shoulder
+
+- Problem: Lateral Raise and Face Pull take the last set to failure while their HOW line opens with the shoulder
+  caution ("Light, thumbs up, arms a bit forward"; "Lighter, pause, comfortable range"), a mixed message for a
+  moderate shoulder. `effort.injuryExtraRir` adds reserve only at stress 2, and both are stress 1.
+- Evidence: v1 lines 74-75 and 83-84; `data/rules.json` `effort.injuryExtraRir`.
+- Suggested fix: keep at least one rep in reserve on any exercise carrying a caution for a reported region.
+
+### P2-14 (optional, owner S4-10): lower days are not differentiated; no ramp before the deadlift
+
+- Problem: the squat is one track with the same heavy top set (1 x 3-5 + 3 x 5-6) on B and D, although the
+  walkthrough calls D "Lower (volume)"; a mass and strength blend would vary the second squat exposure. The deadlift
+  top set (3-5 reps, 90 kg and more) follows the squat with no ramp set (§6 is met, since ramps come before the first
+  heavy lift of the region, but a coach would add one or two for a second heavy barbell pattern).
+- Evidence: v1 B and D tables; transcript lines 308-311.
+- Suggested fix: a lighter or higher-rep second exposure for a non-focus main lift with a mass goal; one ramp set
+  before a second heavy barbell lift in a session.
+
+### P2-15 (optional, owner recalculate-plan): repeated misses of the focus lift's heavy day went unmentioned
+
+- Problem: all three missed sessions were A - Upper, the heavy bench day (done in 5 of 8 weeks). No run pointed it out
+  or repeated the routine note's "do the next session in order".
+- Evidence: `events.json` missed 2027-06-07, 06-28, 07-26 (all A); transcript lines 550, 721, 844.
+- Suggested fix: report a session missed more than once in a run's window when it carries the focus lift's exposure.
+
+### P2-16 (optional, owner S4-06): pre-fill defaults below the lifter's recent pattern
+
+- Problem: the interview recommended "3 days (your usual)" for a lifter whose last 28 weeks were four planned days at
+  90 % adherence (98 workouts, 3.5 a week); `scheduleOf` counts the in-progress week (the build ran Monday 08:00, so a
+  certain zero) in its 12-week median. The dumbbell question recommended "Both together (your history looks logged
+  this way)" against the persona's per-dumbbell logging. The history is not in the record, so both causes are
+  unverified.
+- Evidence: transcript lines 22, 41, 162; `engine/history/summary.mjs` lines 136-154; `events.json` preHistory 98.
+- Suggested fix: end the schedule window at the last complete week; check the convention vote against the
+  simulator's dumbbell values.
+
+### P2-17 (optional, owner arms): an unclear cue on the rope pushdown
+
+- Problem: "Rise past parallel." does not say what rises; read mid-set it is unclear.
+- Evidence: v1 line 238; `data/exercises/arms.json` (rope pushdown note cues).
+- Suggested fix: "Let forearms rise just past parallel."
+
+### P2-18 (optional, owner driver): a clock artefact reached the user
+
+- Problem: the nothing-new run told the user that Hevy's dates are later than "today (2 December 2026)" and to check
+  their device clock: Claude's own date differs from the fake clock (2027-08-03).
+- Evidence: transcript line 1026.
+- Suggested fix: give Claude the fake clock's date in the run, or have the skill take "today" from the engine.
+
+### P2-19 (optional, owner driver): the script pre-empts the closing open question
+
+- Problem: §7 asks the interview to end with one open "anything else" question. The skill never asked it (turn 4
+  listed questions 19-24 without it; turn 5 said "that's everything") because the reply to turn 4 already held
+  "Anything else: ...". The record cannot show the skill asks it.
+- Evidence: transcript lines 180-210; `script.json` turn 5 reply.
+- Suggested fix: answer "anything else" in its own turn, with an `expect` for the question.
+
+## Checked and found sound (no finding)
+
+- Hard constraints: 4 sessions, every estimate at or under 57 of 60 minutes, commercial-gym kit only, overhead
+  pressing excluded, dips excluded by name after the user's correction (the over-broad "deep shoulder extension" tag
+  was caught and explained, and the user chose), bench kept as the user said.
+- Injury handling: cautions on seven exercises (grip, range, never behind the neck), +1 RIR on stress-2 shoulder work
+  (bench, pulldown), pain rule on every routine and a STOP line once per routine, red flags named, one "not medical
+  advice" line.
+- Load and effort: strength top sets 3-5 at 1-3 RIR, hypertrophy 6-12, small isolation up to 25 or 30, failure only on
+  low-risk isolation and machine work; rest 3 minutes on top sets, 2-2.5 on other compounds, 1-1.5 on isolation, with
+  shortened rests disclosed as a trade-off.
+- Starting weights: from the user's sessions with basis and confidence, medium confidence named, find-your-weight for
+  three exercises without history (deadlift per D-028, which allows no unsourced proxy), first-week checks, every
+  load on the kg grid; dumbbells per dumbbell.
+- Notes: four-line layout plus STOP, planner text at most 394 characters (the bench note passes 400 only with the
+  user's own line, 401 and 417 characters), nothing personal in any title or note (every write body read).
+- Recalculation: each workout processed once (7, 11, 11, 0); progression by double progression and top-set autoreg;
+  coarse steps widen the range first and ask before a large jump; the user's note line and swap kept; edits that break
+  the cap asked; the easy week planned at week 8 and explained; writes only after "Save to Hevy" or "Apply changes",
+  each read back; the nothing-new run sends only GETs.
+
+## Verdict
+
+**Not passed.** The plan is safe for this lifter and its constraints hold in every version, but four requirement
+findings (P2-02 focus assistance; P2-05, P2-06 and P2-07, which leave selection, the stall and the easy week's
+reversal unverified) and four correctness findings (P2-01 easy-week PROGRESS steps, P2-03 changelog, P2-04 user edit
+within the cap, P2-08 explanation) are open, so P2 does not meet §12 item 4 yet. No safety finding; P2-01's code path
+may be safety-relevant under a pain hold and should be checked in P3's review.
+
+## Resolutions
+
+Re-check by an independent Stage 6 re-checker that wrote none of the engine, skills, driver, record or review above,
+2026-12-02. It covers the coach findings P2-01 to P2-08 and the reader findings P2R-01 to P2R-15 it was given (the
+reader findings came with the re-check task and are not written out above). P2-09 to P2-19 (optional) were not in its
+list and stay as they are.
+
+**The refreshed record** (run of 2026-12-02T15:51Z to 16:11Z, a worktree of b7cd2ca with the working tree, settings
+`.tmp/stage5/settings.json`) ended **pass**, with all three `run.json` checks passing. Every engine, data, skill and
+driver file read below was last modified before the run started (the latest is `engine/progress/recalculate.mjs` at
+14:55Z; the script at 15:51:08Z), and nothing under `engine/`, `data/`, `docs/`, `.claude/`, `schemas/` or `test/unit/`
+changed after the record was written, so the record shows the current files. The fake listed the 192 built-in
+templates the database maps (`run.json` `catalog.mode` "database"). The record now has six sessions: the build, three
+recalculations after weeks 1-2, 3-5 and 6-8, one after the easy week, and a nothing-new run. The plan differs from the
+one reviewed above: A is Bench Press, Seated Cable Row with Reverse Crunch, Chest Press (Machine) with Lateral Raise
+(Dumbbell), Cable Curl; C is Bench Press, Lat Pulldown, Face Pull, Lateral Raise (Cable) with Rope Pushdown, Dumbbell
+Curl; B and D are squat-led. Session 3 swapped the stalled squat for the leg press; session 4 put the user's two app
+edits back and started the easy week; session 5 ended it.
+
+**Commands run:**
+
+- `node --test --test-reporter=tap` over `test/unit/notes-render`, `progress-answered`, `generator-allocate`,
+  `generator-golden` and `progress-overlays` (`.test.mjs`): 343 tests, 343 pass, 0 fail.
+- `node --test --test-reporter=tap test/unit/validator.test.mjs`: 313 tests, 300 pass, **13 fail** (N4). Its P2-04
+  tests pass.
+- `node --test --test-reporter=tap test/personas/p2-intermediate.test.mjs`: 13 tests, 13 pass.
+- `python3 -I -c` one-offs, with no file written: PROGRESS lines and set counts of the s4t3 and s5t3 PUT bodies in
+  `requests.json`; A's and C's bench note lengths in s4t3; every tool call per session in `permission-trail.json`;
+  workout minutes per window in `events.json`.
+- `grep`, `sed`, `stat`, `find -newer` and `git diff HEAD` over the record, the skills, `docs/skills/`, the engine,
+  `data/` and the design.
+
+I ran no engine subcommand by hand, made no Hevy request, applied nothing and wrote nothing but this section.
+
+### Outcomes, coach findings
+
+- **P2-01 (correctness): resolved.** Every PROGRESS line of the easy week reads "while lighter, hold steady: no step
+  up yet." (v4, all 21 exercises, lines 39 to 302), and the s4t3 PUT bodies carry the same 21 lines. When the easy week
+  ended, the s5t3 PUTs and v5 give the normal steps again (2.5 or 5 kg, 2.5 kg per dumbbell; for example bench A "top
+  set at 5 with 2+ left -> add 2.5 kg"). `progressBody` returns `progress.paused` under any overlay
+  (`engine/notes/render.mjs` lines 562 to 570), and the notes-render P2-01 test passes. The pain-hold side was
+  confirmed in P3's re-check (P3-01).
+- **P2-02 (requirement): resolved by its own re-check criterion, with remainders.**
+  - v1 has the triceps at 10 against a floor of 10 (3 direct), shown as "supports the bench" (transcript 414). They are
+    not among the six muscles accepted below the floor (333 to 345).
+  - Code: `fillOrder` is focus, then assistance, then the rest (`engine/plan/generate.mjs` lines 757 to 763), and
+    `fill` brings focus and assistance muscles to their floors first (`engine/plan/allocate.mjs` lines 373 to 384).
+    VOLUME_BELOW_FLOOR and VOLUME_BELOW_TARGET now carry `class` and `focusEntryId` (generate.mjs lines 893 to 897).
+    The generator-allocate P2-02 test passes.
+  - Remainders: the assistance target is still the goal anchor (`volume.perfPositions.assist` 0.5 equals
+    `volume.goalAnchor.mass` 0.5, `data/rules.json` lines 3413 and 3503), so the triceps sit at the floor, 5 sets under
+    their target. There is no close bench variation. Trunk work still takes an upper-day slot (Reverse Crunch, 5 sets in
+    A). The shortfall moved onto rear delts (6 of 10), side delts (8), upper back (8.5), lats (9), biceps (8.5) and
+    calves (9); the user accepted it with those numbers. `building.md` section 11 and `docs/skills/engine.md` do not
+    tell the skill to use the finding's focus link when an assistance muscle is below its floor; that case did not
+    come up here.
+- **P2-03 (correctness): resolved.** v4's changelog reads "Lateral Raise (Cable): sets 4 -> 3. Why: a plan check
+  questioned your change in the app, and you chose to put the plan's back." and the same for the leg press (v4 lines
+  386 and 387). The `PUT_PLAN_BACK` item replaces the adoption (`recalculate.mjs` lines 464 to 478), and the
+  progress-answered P2-03 tests pass. Remainder under N2: line 387 names B's leg press too, which never had 5 sets.
+- **P2-04 (correctness): open.** It happened again in this record, with both edits:
+  - C with the user's 4th Lateral Raise (Cable) set was logged at 58.78 minutes three times (estimate 58.8). D with
+    the 5th leg press set was logged at 57.48 minutes (estimate 57.5). Both are under the 60-minute cap (`events.json`,
+    session 4 window).
+  - The only options were "Put plan's back" (recommended) and "Keep mine unmanaged" (transcript 1041 to 1056).
+  - The validator can now record and relax a session kept within the cap itself (CAP_TOO_SHORT with a `value`; the
+    validator.test P2-04 tests pass). But `engine/sync/reconcile.mjs` still treats CAP_TOO_SHORT as a rule that
+    cannot be kept: `KEEPABLE_CODES` (line 123) holds only REST_OUTSIDE_RANGE, SUPERSET_COMPETING and
+    SUPERSET_DECLINED, and `validatorQuestion` gives such codes "Put plan's back" and "Keep mine unmanaged". So "Keep
+    my change" never reaches an app edit.
+  - No entry in DECISIONS settles it. Owner S4-13, with S4-11. This touches D-030's option classes, so the owner may
+    need to decide. The recommendation is unchanged: offer "Keep my change", recorded with its estimate, when the
+    session stays within the stated cap.
+- **P2-05 (requirement): resolved.** The run used the database catalog (`run.json`; transcript line 10). 2 of v1's 21
+  SWAP lines name none (Reverse Crunch, Seated Leg Curl). The others name the kind of swaps the finding listed: cable
+  lateral raise, machine and dumbbell reverse flies, cable and hammer curls, dumbbell RDL, cable pull-through and
+  machine row. There is still no close bench variation (under P2-02).
+- **P2-06 (requirement): resolved.** The script anchors the squat on the plan and holds its effort steady
+  (`anchorOnPlan`, `steadyEffort`; `events.json` lists D04AC939 as anchored and held). The squat stayed at 87.5 kg, and
+  session 3 raised the stall: "Over the last 9 sessions (27 days), your barbell squat has stayed at 87.5 kg", with the
+  options and why a range or set change was not on offer (transcript 879 to 887). Remainders: the script's proposal
+  turn expects only "ecommended", so a run without the stall would still pass; and the change it led to is N1.
+- **P2-07 (requirement): resolved.** Session 5 runs after the four easy-week workouts (`events.json`, 2027-08-02 to
+  08-06, 30.7 to 36.9 minutes). The preview restores every exercise's loads, sets and effort (transcript 1204 to 1243),
+  and the s5t3 PUTs carry the full sets and the normal PROGRESS lines.
+- **P2-08 (correctness): resolved in the record; the skill text lags the engine.**
+  - Before "Looks good", the walkthrough defines top set, back-off sets and "last set to failure" (transcript 365 to
+    368). It gives bench A as "4 working sets of 3-5: a top set, then 3 lighter back-off sets of 5" (371), the squat
+    and the deadlift the same way (381 and 382), and marks each failure set (377 to 402). The starting weights list
+    both loads (438 and 440). The preview needed no correction, and the notes check says the layouts match (629).
+  - Remainders:
+    - No skills test was added; `test/skills/` holds only the frontmatter, references-and-commands and settings
+      tests.
+    - Four texts still say the plan summary gives no back-off loads: `building.md` section 9 item 2 ("the summary
+      does not show which") and section 12 ("a top set's back-off weights are not in the summary"), `saving.md`
+      section 3 item 2, and the plan summary's field list in `docs/skills/engine.md`.
+    - `plan-generate` now returns `backoff` {sets, reps, load} (`plan-generate.mjs` lines 358 to 362 and 427 to 428).
+      A later run that follows the text could leave the back-off loads out of the walkthrough again (N5).
+
+### Outcomes, reader findings
+
+- **P2R-01 (safety): resolved**, as P2-01. The easy-week preview says the notes carry "a 'hold steady' progress line"
+  (transcript 1077), and they do.
+- **P2R-02 (correctness): resolved.** `preview-apply.md` section 11 (lines 420 to 450) covers it:
+  - never call such a preview safe;
+  - never call it a bug, ask the user to report it, or point them to a maintainer;
+  - name every affected line and say which value to follow.
+
+  In this record the skill named an unexplained note change neutrally ("The preview doesn't say why", 1083), and the
+  leg-press anomaly without calling it a bug (1048). With P2-01 fixed, the full rule was not exercised.
+- **P2R-03 (requirement): resolved.**
+  - 2 of 21 SWAP lines name none.
+  - The skill gives the real checks and says nothing about the gym: "it's in your Hevy exercise list (which matched
+    192 of the planner's exercises) ... nothing passed all of those checks" (431).
+  - Each exercise has one reason (371 to 402), and "the only suitable option" is gone.
+  - `building.md` section 11 (`SWAP_NONE`) forbids naming a cause.
+- **P2R-04 (correctness): resolved.**
+  - The pain rule has the no-swap branch: "If its note names no swap, or the swap hurts too, skip that exercise for
+    today, carry on ... and report the pain" (675).
+  - The hand-over names the two notes without a swap (658).
+  - The SWAP-none line now reads "none as gentle here; if pain says stop, skip it today.".
+  - Alternatives are offered only as other options the planner weighed (458), never as Hevy's swaps.
+- **P2R-05 (correctness): resolved in the record**, as P2-08, with the same stale-text remainder (N5). `interview.md`
+  section 13 now has "To failure" and "Top set, back-off sets" (lines 469 to 472).
+- **P2R-06 (correctness): resolved for the skill; the root cause is open.**
+  - At the injury follow-up the skill no longer says the bench is "not flagged". It says the groups are broad and that
+    it will check the bench after the first draft (145 to 152).
+  - After the first `plan-generate` it reported the bench gone and offered "Narrow the record" (299 to 305). The user
+    had to answer once more, not repeat themselves.
+  - Root cause not done: FOCUS_UNAVAILABLE carries only `reason` and `alternatives`, not the tag (`generate.mjs` line
+    794). `data/taxonomy.json` is unchanged since 2026-11-26, with no descriptions or example exercises. So the skill
+    still guessed: "It's almost certainly deep shoulder extension" (299).
+- **P2R-07 (correctness): resolved in the skill text; the announcement is not visible in the record.**
+  - The dry run ran only after the user's "Show me" (`permissions.jsonl` line 1, session 1 turn 10).
+  - `saving.md` section 3 (lines 89 to 101) and SKILL.md step 8 (line 175) require one line before it saying that
+    Claude Code will ask and that nothing is sent.
+  - The driver records only each turn's final message, so whether that line came before the prompt is not in the
+    record. Neither the final message nor the offer ("Nothing is sent or saved", 527) mentions the prompt.
+  - No file path was given to the user (540).
+- **P2R-08 (correctness): resolved.** Sessions 2 to 6 ran no `apply` without `--confirm`. Each session's only `apply`
+  is the confirmed one (`permissions.jsonl` lines 3 to 6; `permission-trail.json` sessions 2 to 6).
+- **P2R-09 (correctness): resolved for build-plan; the notes part stays open under P2-11.** The walkthrough says how
+  each pair with different set counts runs (374, 385 and 401), and the hand-over gives the rule with examples (661;
+  `building.md` section 9 item 2). The first members' DO lines still end "Rest 0 s." without naming the partner (v1
+  lines 47, 65, 136, 209 and 281; v5 the same).
+- **P2R-10 (correctness): resolved in the skill text; the active-overlay case was not exercised.**
+  - `checkin.md` section 1 (lines 72 to 74): on a nothing-new run, check `plan-show`, and while the easy week is on,
+    say so and when to run next.
+  - Session 4's closing line gives that timing (1137).
+  - Session 6 came after the reversal. It ran `plan-show` and said "No easy week or pain protections are active"
+    (1341).
+- **P2R-11 (requirement): resolved in the skill and the record; a changelog remainder.** `preview-apply.md` section 6
+  (lines 233 to 238) has the rule. Session 2 explains it once (756) and gives a reason for each range change (761 to
+  780), and session 4 gives one for the pushdown (1093). v4's changelog still gives that range change only "every set
+  reached the top of the rep range" (v4 line 395).
+- **P2R-12 (correctness): resolved.** `reconcile.md` line 24 (`mirror`): "they count as your choice, and I'll ask about
+  any that doesn't fit the plan". Sessions 3 and 4 use it (831 and 993), and the questions that follow do not
+  contradict it.
+- **P2R-13 (correctness): resolved for the skill; the uneven choice is P2-04.** The `validator` row and section 5 of
+  `reconcile.md` cover it. Session 4 turn 1 (1041 to 1046):
+  - explains the buffer and how far over each session is (58.8 and 57.5 against 57);
+  - says both are under 60;
+  - says what "unmanaged" means and how to hand the exercise back;
+  - says that a longer limit is a schedule change.
+
+  No option affecting the same session came up together here.
+- **P2R-14 (correctness): resolved**, as P2-03. `preview-apply.md` section 11 also covers a changelog that records the
+  opposite of an answer.
+- **P2R-15 (correctness): resolved.** `checkin.md` lines 43 to 45 cover it. Every run's example leaves question 1
+  open: "1: …, 2: a" (711), "1: your answer, 2: a" (865, 1027 and 1190). Session 6 asks one question with no default
+  (1329).
+
+### New problems
+
+- **N1 (correctness; S4-14): the stall swap put a second leg press into D and took the strength goal's main lift
+  away.**
+  - The recommended "Swap variation" replaced the barbell squat (a main lift for the strength goal and a favourite)
+    with Leg Press (Machine) in both lower sessions.
+  - D already held a leg press, so it now has two: 4 x 8-10 and 3 x 8-10, both at 150 kg, 7 sets of one machine in
+    one session (v3 lines 248 to 250; transcript 914, 928, 940 and 941). The skill warned before the confirmation; the
+    script took the recommended options.
+  - Cause: `swapOptions` (`engine/progress/recalculate.mjs` lines 4471 to 4491) leaves out exercises of the track's
+    first session only (`sessionsOfTrack(run, track.trackId)[0]`), here B.
+  - D's own SWAP line, built per session, had already left the leg press out ("Squat (Smith Machine) / Box Squat
+    (Barbell)", v1 line 265).
+  - The `same` pick prefers the smallest load step, not a barbell variation of the same pattern, so the top-set layout
+    went too.
+  - Fix: check every session of a track when choosing a swap. For a strength main lift, prefer a barbell variation
+    (Box Squat was available). Add a test with a two-session track where one session already holds the first swap.
+- **N2 (correctness; S4-13 with S4-14): an app edit in D changed B too.**
+  - "Update Routine" added a set to D's first leg press. Since the swap, that leg press shares one track with B's.
+  - The first-pass preview gave B's leg press 5 sets as well, with no item or question for B; the skill had to point
+    it out (transcript 1048).
+  - After "Put plan's back" both came back to 4 (1075). But v4's changelog records "Leg Press (Machine) in B - Lower
+    and D - Lower: sets 5 -> 4" (v4 line 387), although B had 4 sets in v3 (line 104) and in Hevy.
+  - What "Keep mine unmanaged" would have done to B is not in the record.
+  - Fix: apply an adopted edit only to the slot the user edited, or ask about the other sessions. The changelog names
+    only the slots that changed. Add a test.
+- **N3 (optional; S4-12, with S4-16 for `notesOutdated`): the easy week cut a cue that came back only through a
+  mislabelled refresh.**
+  - In the easy week, A's bench note lost its last HOW cue, "Press up and slightly back." (v4 line 38). C's bench kept
+    it (v4 line 183).
+  - Inferred cause: the longer DO line pushed the planner text of A's note, which also carries the user's own line, to
+    415 characters, over the 400-character budget (s4t3 line lengths 99, 123, 53, 53 and 55, plus the user's 22).
+  - The preview gave no reason (transcript 1083).
+  - After the easy week the cue came back only through "Refresh notes", described as "from an older version of the
+    planner's notes" (1247 and 1267 to 1269). With "Keep them" it would have stayed off.
+  - Fix: render a HOW line that an overlay shortened again when the overlay ends, and give the cut a reason in the
+    preview.
+- **N4 (correctness; S4-11 with S4-12; outside the record): `test/unit/validator.test.mjs` fails 13 of 313 tests.**
+  - All 13 are under "C14 notes within budget, plain and impersonal":
+    - the 10.1 example note is over budget at 240 (NOTE_OVER_BUDGET A/A0);
+    - capped notes whose stored lines hold get NOTE_AT_CAP;
+    - the stored-line checks label DO next to HOW or SWAP.
+  - These failures are in the tree the run used. The cause was not investigated. Since HEAD, `data/notes/en.json`
+    added `do.aim` "(aim for N)" and `render.mjs` and `validate.mjs` changed; whether those cause the failures is
+    unverified. `docs/STATUS.md` does not list these failures.
+- **N5 (correctness; build-plan, with the owner of `docs/skills/engine.md`): the skill text says the plan summary has
+  no back-off loads, but it now has them.** The texts are `building.md` section 9 item 2 and section 12, `saving.md`
+  section 3 item 2, and `docs/skills/engine.md`'s plan summary fields; the engine returns `backoff` (P2-08). Fix:
+  render the top set and back-off sets with both loads from `backoff`, list back-off loads with their basis in section
+  12, and add `backoff` to engine.md's field list.
+
+Open after this re-check: P2-04 (correctness), with N1, N2, N4 and N5 (correctness) and N3 (optional) new. The
+remainders above (P2-02, P2-06, P2-08, P2R-06, P2R-09, P2R-11) are noted under their findings.
+
+## Resolutions (close round, static)
+
+Re-checker: an independent close-round agent that wrote none of the engine, skills, record or findings. Written
+2026-12-02 against the current working tree. This is not a new skill run: the record predates the fix round, so each
+finding is judged on the code, data, skill text and design, with engine runs on synthetic input where that settles it.
+
+**Commands.**
+
+- `node --test --test-reporter=tap test/unit/validator.test.mjs`: 316 tests, 316 pass.
+- `node --test --test-reporter=tap test/unit/reconcile-questions.test.mjs test/unit/progress-answered.test.mjs`: 87
+  tests, 87 pass.
+- `node --test --test-reporter=tap test/unit/progress-swaps.test.mjs test/unit/reconcile-rebase.test.mjs`: 204 tests,
+  204 pass.
+- `node --test --test-reporter=tap test/unit/store-apply-recalc.test.mjs test/unit/store-versions.test.mjs
+  test/unit/store-markdown-plain.test.mjs`: 102 tests, 102 pass. Both store files were on the fix round's failing
+  list.
+- `node --test test/e2e/recalc-dry-run.test.mjs test/e2e/cli-contract.test.mjs`: 9 tests, 9 pass.
+  `recalc-dry-run.test.mjs` runs the CLI against the local fake. Its week-2 test is the P2-04 case end to end (below).
+- `node --test --test-reporter=tap test/personas/p2-intermediate.test.mjs`: 13 tests, 13 pass. The harness run's
+  STALL proposals list no swap target (N6).
+- `npm run test:skills`: 159 tests, 146 pass, 1 fail, 12 skipped. The failure and the skips are the uninstalled
+  `.claude/settings.json` (D-050).
+- `python3 -I` over `data/exercises/knee.json`: Squat (Barbell)'s swaps, with each target's role, type and step.
+- A scratch probe, `.tmp/p2-recheck/n2-changelog.test.mjs`, now deleted. It rendered `renderPlanMarkdown` on the
+  store-markdown fixture with a row shared by A and B, a retired split track of it, and an `OPTION_APPLIED`
+  `PUT_PLAN_BACK` item scoped to B's slot on the split track. Output: "- Seated Cable Row - V Grip (Cable): sets 4 ->
+  3. Why: a plan check questioned your change in the app, and you chose to put the plan's back."
+- I did not run the full suite: it rewrites every persona's `.tmp/personas` record, which other re-checkers may be
+  reading. No real Hevy request was made, and nothing was applied.
+
+| Finding | Outcome |
+| --- | --- |
+| P2-04 (correctness) | Resolved. No DECISIONS entry yet (optional) |
+| N1 (correctness) | Resolved. An optional remainder on which variation is picked |
+| N2 (correctness) | Resolved. An optional remainder on the changelog wording |
+| N4 (correctness) | Resolved |
+| N5 (correctness) | Resolved |
+| N6 (correctness, new) | Open: a swap option is offered without naming the exercise it swaps to |
+
+- **P2-04.**
+  - `engine/sync/reconcile.mjs` now has `WITHIN_LIMIT_CODES` (`CAP_TOO_SHORT`, line 129). `findingClass` (line 3484)
+    makes such a finding keepable while the validator's `decisionFor` can record it. That holds when the estimate is
+    within the cap itself, or within an accepted `CAP_OVERRIDE` (`engine/plan/validate.mjs` `AMOUNTS.CAP_TOO_SHORT`,
+    lines 85 to 89). Past the cap itself it stays in the class that cannot be kept.
+  - The question then offers "Keep my change" first, then "Put plan's back". It lists the finding with the estimate as
+    `value` (`keptFinding`), and its text gives the estimate, the time the plan allows and the cap (`timeReason`).
+  - `applyAnswered` (`engine/progress/recalculate.mjs` line 538) records the decision with that value. The decision
+    therefore relaxes that session and no longer one (`decisionCovers`).
+  - End to end, in `recalc-dry-run.test.mjs` lines 225 to 231: a rest the user lengthened takes B past the plan's time
+    but within the 70-minute cap. The question offers and recommends "Keep my change". After that answer, the preview
+    has no question and issues a token.
+  - Unit tests cover within the cap, past it, within an accepted CAP_OVERRIDE, and a mix with codes that cannot be kept:
+    `reconcile-questions` lines 485 to 530, and `progress-answered` "Keep my change on a session past the plan's time".
+  - `reconcile.md` line 85 tells the skill how to explain the margin and the two cases. DESIGN.md section 9 and the
+    reconciliation design record the rule.
+  - Remainder (optional): `docs/DECISIONS.md` has no entry for this refinement of D-030's option classes. D-030 does
+    not list codes, so it is not contradicted. BRIEF §6 keeps the time cap unless the user decides otherwise, and the
+    cap still binds. Only the planner's own margin yields to the user's explicit answer. So I read this as a threshold
+    choice, not an owner trade-off. A DECISIONS line would make it binding.
+- **N1.**
+  - `swapOptions` (`recalculate.mjs` lines 4623 to 4648) now leaves out every exercise held in any active session of
+    the track (`heldWithTrack`, line 4653), not only the first session's. `offerPain` and `skipProposal` pass the same
+    set.
+  - `swapHeldBlocked` (line 4662) checks the target again when a SWAP or SWAP_VARIATION is priced or accepted. It
+    blocks a target held there since the offer (`NO_ELIGIBLE_SWAP`, cause `in_session`).
+  - On a top-set or linear track, `same` and `finer` rank first a candidate that keeps the track's method
+    (`swapInMethod`).
+  - `progress-swaps.test.mjs` lines 640 to 723 cover all three, with a two-session track where one session already
+    holds the first swap.
+  - With the real database and P2's commercial gym, Squat (Barbell)'s same-stimulus swaps are, in order: Leg Press (now
+    excluded, since D holds it), Hack Squat, Squat (Smith Machine), Goblet Squat and Belt Squat. Only the Smith squat
+    is a `main` weight_reps entry. D's own v1 SWAP line names it, so it passes P2's pool. It keeps `top_backoff` for a
+    strength intermediate, so the stall swap would now be Squat (Smith Machine) with its top set, not a second leg
+    press. This is derived from the code and the data; I did not run session 3 again.
+  - Remainder (optional): the preference is by method, not by equipment. Box Squat (Barbell) is only
+    `joint_friendlier` in the database, so it is never the `same` pick. In a gym without a Smith machine (or another
+    main variation), the stall swap still takes an accessory and drops the strength goal's top-set main lift.
+- **N2.**
+  - The rebase now groups the slots of an edited track by how the run leaves each one (`trackGroups`,
+    `engine/sync/reconcile.mjs` lines 2238 to 2267). It moves edited slots that the track's other slots do not share to
+    a track of their own (`splitOff`, lines 2278 to 2307). The split track carries the head's progression state, the
+    overlays covering the track and the slot's open exposures. The adopted record names the new track and `splitFrom`.
+  - This applies to every adopted set count or range, including an Update Routine result. So D's added leg press set
+    no longer reaches B, and the first-pass preview has nothing to show for B.
+  - `progress-answered.test.mjs` "answers on an edit made on one slot of a track other sessions share" covers each
+    answer:
+    - "Put plan's back": the slot rejoins the head's track with its sets, the split track is retired, and the changelog
+      has one `PUT_PLAN_BACK` item scoped to the edited slot;
+    - "Keep my change": the split track keeps 5 sets, and the others keep 4;
+    - "Keep mine unmanaged": only the edited slot leaves management, and the others keep the head's track and sets;
+    - an edit in two sessions answered in one.
+  - `reconcile-rebase.test.mjs` "Stage 6 P2 N2" covers the split itself.
+  - Remainder (optional): the probe above shows that a put-back item on a split track reads "<exercise>: sets 5 ->
+    4" and names no session. `trackLabel` finds no active slot on the retired split track. It no longer names a
+    session that never changed, which was the defect. But when two sessions share the exercise, it does not say which
+    one the user's edit was in.
+- **N4.**
+  - `validator.test.mjs` passes 316 of 316. Two causes were fixed for the right reasons.
+  - The "aim for N" DO wording (`aimedReps`, `engine/notes/render.mjs` line 475) adds nothing at the bottom of the
+    range, which is a fresh build's target. The 10.1 budget fixture now sets the target there to match DESIGN 10.1's
+    254-character example (`validator.test.mjs` lines 2355 to 2365). A new test measures the raised target: 249
+    characters at level 2, blocking at 248 (lines 2408 to 2420).
+  - NOTE_AT_CAP no longer labels DO when the stored DO differs from this run's only in its aim. `doLinesOf`
+    (`validate.mjs` lines 1876 to 1910) renders every rep target in the range (`repTargets`). The aim is a rep goal
+    inside the range that the set rows already hold, never a safety change. A changed effort still labels DO (the test
+    at line 2969).
+- **N5.**
+  - `building.md` section 9 item 2 (lines 233 to 239) shows a top-set lift with both loads ("1 x 3-5 at 57.5 kg, then
+    2 x 5-6 at 52.5 kg") from `backoff`. It notes that the summary's `sets` counts both kinds of set, while
+    `plan-show`'s counts the top set alone.
+  - `building.md` section 12 (lines 393 to 395) gives the back-off load with the top set's basis and confidence.
+  - `saving.md` section 3 item 2 (lines 76 to 78) says the same for the preview.
+  - `docs/skills/engine.md` lines 133 to 135 list `backoff` among the summary's fields.
+  - The engine matches the text: `plan-generate.mjs` `exerciseLine` (line 427) reads `backoff` from the routine's set
+    rows (`_view.mjs` `exerciseSets`), and `sets` is the generator's `workingSets`. `cli-contract.test.mjs` checks the
+    summary's back-off sets and loads against the write plan.
+  - No text still says the summary lacks back-off loads.
+- **N6 (correctness, new; S4-16 for `recalc-preview` and `plan-show`, with the recalculate-plan skill and DESIGN
+  5.3): a swap option is offered without the exercise it swaps to.**
+  - `optionView` (`engine/commands/recalc-preview.mjs` line 1608) passes an option's `load`, `repRange`, `target`,
+    `expectedReps` and `sets`. It drops `effect.entryId` and `templateId`, the exercise a SWAP_VARIATION or SWAP
+    would put in. `plan-show`'s open proposals give only `id`, `validatorOk` and `blockedBy`. DESIGN 5.3's option
+    shape has no field for the target either.
+  - So the user chooses "Swap variation" without knowing what it becomes. The record shows this: "The next preview
+    shows which one before anything is saved" (transcript 882). The leg press, and the duplicate in D, were named
+    only after the user had accepted (914 to 941). P3's transcript has the same line (1008 and 1013).
+  - The harness run above shows the same: its week-7 STALL proposals on the squat offer SWAP_VARIATION with no target.
+  - With N1 fixed, the target is a sound one, but the user still accepts it blind and needs a second round to back
+    out.
+  - Fix: carry the target's exact Hevy title (and its method or layout when that changes, for example "keeps the top
+    set") on SWAP_VARIATION and SWAP options in the preview and in `plan-show`. Add it to DESIGN 5.3. Have
+    `preview-apply.md` name the target before the user chooses. Test it in `cli-proposals.test.mjs` with a computed
+    target.
+
+Open after this re-check: N6 (correctness, new). Optional remainders: a DECISIONS entry for P2-04, N1's preference by
+method rather than equipment, and N2's put-back line naming no session. P2-04, N1, N2, N4 and N5 are resolved. N3
+(optional) and the earlier remainders were not in this round's list.

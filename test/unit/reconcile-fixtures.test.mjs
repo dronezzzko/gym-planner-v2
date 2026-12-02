@@ -800,6 +800,20 @@ export function fixtureF(edit = null) {
   return buildPlan(spec);
 }
 
+/**
+ * A fixture-F plan whose profile keeps every set short of failure (DESIGN.md C3 and C19, the validator's
+ * `healthLimited`), in profile.schema.json's form of the answers: `health`, a heart condition on the health screen;
+ * `minor`, a clear health screen and the age range under 18. The stored `flag` and `clearance` follow the answers,
+ * although reconciliation derives them from the answers alone.
+ */
+export function failureRuledOutPlan(kind, edit = null) {
+  const plan = fixtureF(edit);
+  const screen = { heartCondition: kind === 'health', chestPainOrDizziness: false, advisedToLimit: false, pregnancy: false, recentSurgery: false };
+  plan.profile.health = { screen, flag: kind === 'health', clearance: 'recommended' };
+  if (kind === 'minor') plan.profile.population = { ageRange: 'under_18', ageYears: 16 };
+  return plan;
+}
+
 export function routineIdOf(plan, sessionKey) {
   return plan.hevy.bindings[sessionKey].routineId;
 }

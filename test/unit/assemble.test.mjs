@@ -62,7 +62,8 @@ const validDef = (def, value) => validateJson({ $defs: PLAN_SCHEMA.$defs, $ref: 
 const LB_PER_KG = RULES.get('startingLoad.lbPerKg');
 
 const P1 = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 };
-const P1_OK = { ...P1, acceptedDecisions: [accepted('VOLUME_BELOW_FLOOR', { muscle: 'biceps' }), accepted('VOLUME_BELOW_FLOOR', { muscle: 'triceps' })] };
+// Persona 1 with its three floors accepted (biceps, side delts, triceps; generator-golden's recomputed 6.11).
+const P1_OK = { ...P1, acceptedDecisions: ['biceps', 'side_delts', 'triceps'].map((muscle) => accepted('VOLUME_BELOW_FLOOR', { muscle })) };
 const P2 = {
   level: 'intermediate',
   goals: ['mass', 'strength'],
@@ -179,21 +180,21 @@ describe('8.16 step 1: slots from the baseline', () => {
 });
 
 describe('8.16 step 1: tracks shared by the slots that prescribe one template the same way (6c, PRO 2.1)', () => {
-  test('persona 1 has 15 tracks for 18 slots: the barbell RDL, hack squat and row each serve A and C; the chest press is A 4 sets and C 3, two tracks', () => {
+  test('persona 1 has 15 tracks for 18 slots: the barbell RDL, chest press and row each serve A and C; the hack squat is A 3 sets and C 2, two tracks', () => {
     const draft = assemble(generate(P1));
     const tracks = Object.values(draft.prescription.tracks);
     assert.equal(slotsOf(draft).length, 18);
     assert.equal(tracks.length, 15);
-    for (const id of ['rdl_bb', 'hack_squat', 'cs_row_db']) {
+    for (const id of ['rdl_bb', 'chest_press_m', 'cs_row_db']) {
       const t = trackFor(draft, id);
       assert.deepEqual([...t.slots].sort(), slotsOf(draft).filter((s) => s.entryId === id).map((s) => s.key).sort(), id);
       assert.equal(t.slots.length, 2, id);
     }
-    const chest = slotsOf(draft).filter((s) => s.entryId === 'chest_press_m');
+    const hack = slotsOf(draft).filter((s) => s.entryId === 'hack_squat');
     assert.deepEqual(
-      chest.map((s) => [s.session, trackOf(draft, s).slots, trackOf(draft, s).base.sets]),
-      [['A', [chest[0].key], 4], ['C', [chest[1].key], 3]],
-      'a slot has no set count of its own (6c), so one track for both would give C 4 sets: 2,611 s against its 2,520 s budget',
+      hack.map((s) => [s.session, trackOf(draft, s).slots, trackOf(draft, s).base.sets]),
+      [['A', [hack[0].key], 3], ['C', [hack[1].key], 2]],
+      'a slot has no set count of its own (6c), so one track for both would give C 3 sets: 2,566 s against its 2,520 s budget',
     );
   });
 
@@ -266,8 +267,8 @@ describe('8.16 step 2: track creation (progression T1, T2; top(L) for double tra
     }
     // Dead bug 3 x 10-15: trunk work whose one primary (abs) is a small muscle, so small isolation; repsCap 30 -> 10-30.
     assert.deepEqual(trackFor(draft, 'dead_bug').rx.repRange, [10, 30]);
-    const chest = trackFor(draft, 'chest_press_m');
-    assert.deepEqual(chest.base, { sets: 4, repRange: [8, 12], effort: { rirMin: 2, rirMax: 3 } }, 'the first slot\'s prescription (A: 4 sets)');
+    const hack = trackFor(draft, 'hack_squat');
+    assert.deepEqual(hack.base, { sets: 3, repRange: [8, 12], effort: { rirMin: 2, rirMax: 3 } }, 'the first slot\'s prescription (A: 3 sets)');
     assert.deepEqual(trackFor(draft, 'rdl_bb').base.repRange, [8, 8]);
     assert.equal(trackFor(draft, 'rdl_bb').method, 'linear');
   });
@@ -385,7 +386,7 @@ describe('8.16 steps 3 and 4: the rendered draft', () => {
 
 const LABELS = ['DO', 'HOW', 'PROGRESS', 'SWAP'];
 const STOP_LINE = 'STOP: sharp, rising or lingering pain -> stop and swap.';
-const SWAP_NONE = 'SWAP: none fits your setup; ask when you run recalculate-plan.';
+const SWAP_NONE = 'SWAP: none as gentle here; if pain says stop, skip it today.';
 const noteOf = (draft, session, slot) => {
   const note = draft.draft.notes?.[session]?.[slot];
   if (!note) assert.fail(`draft.notes has no note for ${session} ${slot}`);
@@ -476,14 +477,17 @@ describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
   test('DO: sets x reps, the effort phrase, the rest always stated, and with an empty load the find-your-weight extra of the starting-load instruction', () => {
     const out = generate(P1);
     const draft = assemble(out, { chest_press_m: 50 });
-    // A0: the barbell RDL, linear 2 x 8, RIR 2-3, rest 120; no load: instruction reps floor((8 + 8) / 2) = 8, RIR 3.
-    assert.equal(lineOf(noteOf(draft, 'A', 'A0'), 'DO'), 'DO: 2 x 8, stop 2-3 reps before failure. Rest 2 min. Start light: find a weight for about 8 reps with 3 left.');
-    // A1: the hack squat, 2 x 8-12, rest 120; instruction reps floor(20 / 2) = 10.
-    assert.equal(lineOf(noteOf(draft, 'A', 'A1'), 'DO'), 'DO: 2 x 8-12, stop 2-3 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 3 left.');
-    // The chest press with its 50 kg load: no extra; its rest is the pair's round rest of 90 s.
+    // A0: the barbell RDL, linear 2 x 8, RIR 2-3, rest 150; no load: instruction reps floor((8 + 8) / 2) = 8, RIR 3.
+    assert.equal(lineOf(noteOf(draft, 'A', 'A0'), 'DO'), 'DO: 2 x 8, stop 2-3 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 8 reps with 3 left.');
+    // A1: the hack squat, 3 x 8-12, rest 120; instruction reps floor(20 / 2) = 10.
+    assert.equal(lineOf(noteOf(draft, 'A', 'A1'), 'DO'), 'DO: 3 x 8-12, stop 2-3 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 3 left.');
+    // The chest press with its 50 kg load leads its pair with the row: no extra; its rest is the first member's 0 s,
+    // said as going straight to the partner (Stage 6 P5R-07, S4-12's phrasebook), and the row's the pair's round rest
+    // of 60 s.
     const press = sessionOf(out.plan, 'A').exercises.find((x) => x.entryId === 'chest_press_m');
-    assert.equal(lineOf(noteOf(draft, 'A', press.key), 'DO'), `DO: ${workingSetsOf(press)} x 8-12, stop 2-3 reps before failure. Rest 1 min 30 s.`);
-    assert.equal(press.restSeconds, 90);
+    assert.equal(lineOf(noteOf(draft, 'A', press.key), 'DO'), `DO: ${workingSetsOf(press)} x 8-12, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.`);
+    assert.equal(press.restSeconds, 0);
+    assert.equal(sessionOf(out.plan, 'A').exercises.find((x) => x.entryId === 'cs_row_db').restSeconds, 60);
   });
 
   test('DO for a top set with back-off sets and for a duration: 10.1\'s top-set and seconds forms', () => {
@@ -547,7 +551,7 @@ describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
           if (want.names.length === 0) {
             seen.none += 1;
             const info = draft.draft.findings.filter((f) => f.severity === 'info' && scopeOf(f).slot === x.key);
-            assert.ok(info.length > 0, `${s.key} ${x.key}: "none fits" is an info finding`);
+            assert.ok(info.length > 0, `${s.key} ${x.key}: a SWAP line naming none is an info finding`);
           }
           assert.equal(lineOf(noteOf(draft, s.key, x.key), 'SWAP'), want.line, `${o.planType} ${s.key} ${x.key} ${x.entryId}`);
         }
@@ -598,7 +602,8 @@ describe('8.16 step 4: the routine notes (DESIGN.md 10.3)', () => {
     const draft = assemble(generate(P1));
     for (const key of ['A', 'B', 'C']) {
       const note = draft.draft.routineNotes[key];
-      assert.deepEqual(note.lines, ['Test Plan v1.', 'Warm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.', 'Missed a day? Just do the next session.', ...tail], key);
+      // Stage 6 P5R-07 (S4-12's phrasebook): the warm-up line names the first upper-body and first lower-body lift.
+      assert.deepEqual(note.lines, ['Test Plan v1.', 'Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.', 'Missed a day? Just do the next session.', ...tail], key);
       assert.equal(note.text, note.lines.join('\n'));
       assert.ok(note.text.length <= RULES.get('notes.routineBudgetChars') && note.overBudget === false);
     }
@@ -881,32 +886,33 @@ describe('the DraftPlan (DESIGN.md 4.11 assembleDraft, 8.16)', () => {
   const P1_LOADS_KG = { rdl_bb: 60, hack_squat: 80, cs_row_db: 20, chest_press_m: 50, face_pull: 25, cable_crunch: 30, rdl_db: 20, leg_press: 100, calf_machine: 50, ohp_db: 15, lat_pulldown: 45, calf_db: 20, lat_raise_cable: 5 };
 
   test('the week-one instructions decide the verdict: at a 220-character budget the dumbbell shoulder press\'s calibration note does not fit, so the draft fails C14 unstamped, as validatePlan finds on {prescription, draft: {loads}} and not on the bare prescription (S4-10 review R05, RR03)', () => {
-    // Persona 1 with both arm floors accepted, every loaded exercise at high confidence without an instruction, except
-    // the seated dumbbell shoulder press (B3, its own track): 15 kg at medium confidence with [STR K3]'s calibrate
+    // Persona 1 with its three floors accepted, every loaded exercise at high confidence without an instruction, except
+    // the seated dumbbell shoulder press (B2, its own track; 3 sets leading its pair with the calf raise, so rest 0 s):
+    // 15 kg at medium confidence with [STR K3]'s calibrate
     // instruction (its base range 8-12, RIR target 3, the dumbbell list's 2.5 kg step at 15 kg); top(15) = 15. Its SWAP
     // line names no option (10.1, 8.1 change 122: its one swap, the lateral raise, trains another muscle, and its
-    // alternatives are the harsher barbell press and two chest presses), so it reads the 62-character "none fits"
-    // line. B3 at level 3 (10.2; no caution and two cues, so level 2's short forms): lines of 41, 39, 89 and 62
-    // characters and 3 line breaks, 234 > 220, NOTE_OVER_BUDGET. Without the instruction (a bare prescription, 4.12)
+    // alternatives are the harsher barbell press and two chest presses), so it reads the 60-character swap.none
+    // line. B2 at level 3 (10.2; no caution and two cues, so level 2's short forms): lines of 39, 39, 89 and 60
+    // characters and 3 line breaks, 230 > 220, NOTE_OVER_BUDGET. Without the instruction (a bare prescription, 4.12)
     // PROGRESS is the double line "PROGRESS: all sets at 15 -> add 2.5 kg per dumbbell, restart at 8." (66): at level 3
-    // 41 + 39 + 66 + 62 + 3 = 211, within 220. Every other note fits 220.
+    // 39 + 39 + 66 + 60 + 3 = 207, within 220. Every other note fits 220.
     const budget = 220;
     const out = generate(P1_OK, { rules: rulesWith({ 'notes.exerciseBudgetChars': budget }) });
     assert.equal(out.plan.status, 'ok');
     const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 3, step: 2.5, unit: 'kg' };
     const draft = assemble(out, { ...P1_LOADS_KG, ohp_db: { value: 15, unit: 'kg', confidence: 'medium', instruction } });
     const presses = slotsOf(draft).filter((x) => x.entryId === 'ohp_db');
-    assert.deepEqual(presses.map((x) => `${x.session} ${x.key}`), ['B B3']);
-    assert.deepEqual(draft.draft.loads.find((l) => l.slot === 'B3').instruction, instruction, 'draft.loads carries the instruction');
+    assert.deepEqual(presses.map((x) => `${x.session} ${x.key}`), ['B B2']);
+    assert.deepEqual(draft.draft.loads.find((l) => l.slot === 'B2').instruction, instruction, 'draft.loads carries the instruction');
 
-    const b3 = noteOf(draft, 'B', 'B3');
-    assert.equal(b3.text, [
-      'DO: 4 x 8-15, 2-3 reps short. Rest 1 min.',
+    const b2 = noteOf(draft, 'B', 'B2');
+    assert.equal(b2.text, [
+      'DO: 3 x 8-15, 2-3 reps short. Rest 0 s.',
       'HOW: Synthetic setup. Cue one. Cue two.',
       'PROGRESS: week 1: set 1 over 12 -> +2.5 kg per dumbbell; under 8 -> -2.5 kg per dumbbell.',
       SWAP_NONE,
     ].join('\n'));
-    assert.deepEqual([b3.length, b3.level, b3.overBudget], [234, 3, true]);
+    assert.deepEqual([b2.length, b2.level, b2.overBudget], [230, 3, true]);
     for (const x of slotsOf(draft).filter((y) => y.entryId !== 'ohp_db')) {
       const note = noteOf(draft, x.session, x.key);
       assert.ok(note.overBudget === false && note.length <= budget, `${x.session} ${x.key} ${x.entryId}: ${note.length} characters`);
@@ -914,7 +920,7 @@ describe('the DraftPlan (DESIGN.md 4.11 assembleDraft, 8.16)', () => {
 
     const key = (f) => `${f.code}|${canonical(scopeOf(f))}`;
     const blocks = draft.draft.findings.filter((f) => f.severity === 'block').map(key).sort();
-    assert.deepEqual(blocks, [key({ code: 'NOTE_OVER_BUDGET', scope: { session: 'B', slot: 'B3' } })]);
+    assert.deepEqual(blocks, [key({ code: 'NOTE_OVER_BUDGET', scope: { session: 'B', slot: 'B2' } })]);
     assert.equal(draft.draft.validation.passed, false);
     assert.equal(draft.draft.validation.blocking.length, 1);
     assert.equal(draft.validation, null, 'no stamp without a pass');
@@ -1018,7 +1024,7 @@ describe('a consented custom exercise at assembly (DESIGN.md 4.11 buildPool, C1,
 
 
 describe('the validator and the stamp (DESIGN.md 8.16 step 4, section 9)', () => {
-  for (const [name, o] of [['persona 1 with both arm floors accepted', P1_OK], ['persona 3', P3]]) {
+  for (const [name, o] of [['persona 1 with its three floors accepted', P1_OK], ['persona 3', P3]]) {
     test(`${name}: the stamped draft passes validatePlan again, with the same stamp; stampMatches holds and fails once the plan or the profile changes`, () => {
       const out = generate(o);
       assert.equal(out.plan.status, 'ok');
@@ -1065,14 +1071,14 @@ describe('GENERATOR_SELF_CHECK on a deliberately corrupted ok plan (generator.md
   });
 
   test('an ok baseline whose session A is pushed past its budget by a longer rest inside its range (the validator\'s C5)', () => {
-    // A is at its 2,520 s budget exactly (6.11 as recomputed); the RDL's rest 120 -> 150 (its default, inside the
-    // compound range 120-180) adds 30 s: 2,550 s. The plan still claims ok and 2,520 s.
+    // A is at its 2,520 s budget exactly (6.11 as recomputed); the hack squat's rest 120 -> 150 (its default, inside the
+    // compound range 120-180) between its 3 sets adds 2 x 30 = 60 s: 2,580 s. The plan still claims ok and 2,520 s.
     const out = generate(P1_OK);
     const plan = structuredClone(out.plan);
     const a = sessionOf(plan, 'A');
     assert.equal(a.estimatedSec, 2520);
-    assert.deepEqual([a.exercises[0].entryId, a.exercises[0].restSeconds, a.exercises[0].supersetGroup], ['rdl_bb', 120, null]);
-    a.exercises[0].restSeconds = 150;
+    assert.deepEqual([a.exercises[1].entryId, a.exercises[1].restSeconds, a.exercises[1].supersetGroup], ['hack_squat', 120, null]);
+    a.exercises[1].restSeconds = 150;
     expectSelfCheck(() => assemble({ ...out, plan }), 'session A over its cap');
   });
 

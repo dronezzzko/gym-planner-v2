@@ -998,6 +998,13 @@
           ]
         },
         {
+          "entryId": "negative_pull_up",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
           "entryId": "weighted_pull_up",
           "reasons": [
             "harder"
@@ -1071,7 +1078,7 @@
         "draftedBy": "S3 pull-vertical slice owner (build agent)",
         "reviewedBy": "Independent slice reviewers B1 and B2 with a round-3 re-check (workflow wf_af74c343-117), then the close-round and whole-database reviewers (wf_0817b67f-962), then the independent stage 4d re-checker (wf_9f57d0c4-683); build agents",
         "reviewedAt": "2026-11-26",
-        "notes": "Review record: drafted 2026-11-25 and reviewed the same day by the independent slice reviewers of workflow wf_af74c343-117 (rounds 1 and 2, findings B1-PV-A-* and B2-PV-B-*, then a round-3 re-check; their optional findings are in docs/REVIEW-LOG.md), then re-checked in the close round and the whole-database review of wf_0817b67f-962, and on 2026-11-26 by the independent re-check of stage 4d (wf_9f57d0c4-683; its findings on this slice are PV-RC-1 to PV-RC-3 and B2-PV-B-19). The release record (B2-PV-B-19, V12) was written by the stage 4d release step (databaseVersion 1.0.0), and the release step records it again after each later round of slice edits. bodyweightFraction 0.95 is derived from verified segment-mass claims, not measured for this exercise (no registry source measures the load of a pull-up): the hands stay on the bar or handles and the forearms pivot under them, ending each rep about where they started, so the lift raises the rest of the body. Hand plus forearm per side is 0.61 + 1.62 = 2.23% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 0.56 + 1.38 = 1.94% in the female values (SRC-giraud-2026#1), 2.3% in Clauser's cadaver means and 2.2% in Dempster's adjusted values (SRC-clauser-1969#1, SRC-clauser-1969#2). f = 1 - 2 x share = 0.955, 0.961, 0.954 and 0.956; taken as 0.95, rounded down, the same value on every pull-up and chin-up entry so their variant proxies share one system-load scale. Limits: the tables come from small or older samples (SRC-clauser-1969#3, SRC-otmani-2023#1); Johnson et al. count the whole body mass in a pull-up 1RM (SRC-johnson-2009#1), which would give 1.0; the upper arms rise only about half as far as the trunk, which would give about 0.93 (geometry estimate, unsourced). Muscles: biceps stay secondary although the candidate list made them primary, because the volume evidence the rules follow codes pulldowns and rows as indirect biceps work (SRC-pelland-2024#18) and rows grew the elbow flexors about half as much as curls (SRC-mannarino-2021#1); no registry source measures chin-up biceps growth. No proxies (closing round 1, 2026-11-25, D-028): the related pull_up proxy at ratio 1.0 is removed, because no registry claim compares chin-up and pull-up loads, so its ratio had no source. With only pull-up history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift. No chin-up variant entries exist (Chin Up (Assisted) D23C609B and Chin Up (Weighted) 023943F1 are left out to keep the slice focused). Fix round 1 (2026-11-25): the hypertrophy tier no longer credits Jeff Nippard (B1-PV-A-02): SRC-nippard-2023-pull#3 only says every pull day needs a vertical pull, and its article names pulldowns, not pull-ups or chin-ups, so the tier is general practice on SRC-schoenfeld-2021-iusca#4 and SRC-currier-2026#58. The shoulder caution drops the behind-the-neck and high-five text, its sources SRC-bonilla-2022#2 and SRC-kolber-2013#2 and the SRC-kolber-2013#3 dissent (B1-PV-A-03): a palms-up, shoulder-width chin-up is not pulled behind the neck, and those sources are about behind-the-neck pulldowns and presses. Stage 4d tier-rule re-check (2026-11-26, DESIGN 8.1 change 119): the hypertrophy tier rests on the stimulus, a loaded full hang, and stays; no change."
+        "notes": "Review record: drafted 2026-11-25 and reviewed the same day by the independent slice reviewers of workflow wf_af74c343-117 (rounds 1 and 2, findings B1-PV-A-* and B2-PV-B-*, then a round-3 re-check; their optional findings are in docs/REVIEW-LOG.md), then re-checked in the close round and the whole-database review of wf_0817b67f-962, and on 2026-11-26 by the independent re-check of stage 4d (wf_9f57d0c4-683; its findings on this slice are PV-RC-1 to PV-RC-3 and B2-PV-B-19). The release record (B2-PV-B-19, V12) was written by the stage 4d release step (databaseVersion 1.0.0), and the release step records it again after each later round of slice edits. bodyweightFraction 0.95 is derived from verified segment-mass claims, not measured for this exercise (no registry source measures the load of a pull-up): the hands stay on the bar or handles and the forearms pivot under them, ending each rep about where they started, so the lift raises the rest of the body. Hand plus forearm per side is 0.61 + 1.62 = 2.23% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 0.56 + 1.38 = 1.94% in the female values (SRC-giraud-2026#1), 2.3% in Clauser's cadaver means and 2.2% in Dempster's adjusted values (SRC-clauser-1969#1, SRC-clauser-1969#2). f = 1 - 2 x share = 0.955, 0.961, 0.954 and 0.956; taken as 0.95, rounded down, the same value on every pull-up and chin-up entry so their variant proxies share one system-load scale. Limits: the tables come from small or older samples (SRC-clauser-1969#3, SRC-otmani-2023#1); Johnson et al. count the whole body mass in a pull-up 1RM (SRC-johnson-2009#1), which would give 1.0; the upper arms rise only about half as far as the trunk, which would give about 0.93 (geometry estimate, unsourced). Muscles: biceps stay secondary although the candidate list made them primary, because the volume evidence the rules follow codes pulldowns and rows as indirect biceps work (SRC-pelland-2024#18) and rows grew the elbow flexors about half as much as curls (SRC-mannarino-2021#1); no registry source measures chin-up biceps growth. No proxies (closing round 1, 2026-11-25, D-028): the related pull_up proxy at ratio 1.0 is removed, because no registry claim compares chin-up and pull-up loads, so its ratio had no source. With only pull-up history this entry has no estimate (no_history) and gets find-your-working-weight, unless the user reports a lift. No chin-up variant entries exist (Chin Up (Assisted) D23C609B and Chin Up (Weighted) 023943F1 are left out to keep the slice focused). Fix round 1 (2026-11-25): the hypertrophy tier no longer credits Jeff Nippard (B1-PV-A-02): SRC-nippard-2023-pull#3 only says every pull day needs a vertical pull, and its article names pulldowns, not pull-ups or chin-ups, so the tier is general practice on SRC-schoenfeld-2021-iusca#4 and SRC-currier-2026#58. The shoulder caution drops the behind-the-neck and high-five text, its sources SRC-bonilla-2022#2 and SRC-kolber-2013#2 and the SRC-kolber-2013#3 dissent (B1-PV-A-03): a palms-up, shoulder-width chin-up is not pulled behind the neck, and those sources are about behind-the-neck pulldowns and presses. Stage 4d tier-rule re-check (2026-11-26, DESIGN 8.1 change 119): the hypertrophy tier rests on the stimulus, a loaded full hang, and stays; no change. Stage 6 (2026-12-02, slice owner; persona review P7-04): the new entry negative_pull_up (Negative Pull Up F60BDDF8) is linked after band_assisted_pull_up as a joint-friendlier and easier swap (V4: no region above this entry's, wrist 1 against 2 so a lower total; skill low, stability medium), the bar-only regression for a lifter who cannot yet reach the range. This change has had no independent review yet."
       }
     },
     {
@@ -2082,6 +2089,295 @@
       }
     },
     {
+      "id": "negative_pull_up",
+      "name": "Negative Pull Up",
+      "status": "active",
+      "hevy": {
+        "status": "resolved",
+        "templateId": "F60BDDF8",
+        "title": "Negative Pull Up",
+        "type": "bodyweight_weighted",
+        "verifiedAt": "2026-11-20",
+        "snapshot": {
+          "equipment": "none",
+          "primary": "lats",
+          "secondary": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ]
+        },
+        "aliases": [],
+        "reviewOk": []
+      },
+      "muscles": {
+        "primary": [
+          "lats"
+        ],
+        "secondary": [
+          "upper_back",
+          "biceps"
+        ],
+        "emphasis": []
+      },
+      "movementPattern": "pull_vertical",
+      "unilateral": false,
+      "liftFamily": "pull_up",
+      "role": "accessory",
+      "assistance": [
+        "biceps",
+        "upper_back"
+      ],
+      "longLength": {
+        "value": "yes",
+        "note": "Each rep lowers the whole body weight into a full hang, where the lats are at their longest.",
+        "sources": [
+          "SRC-pedrosa-2026#1",
+          "SRC-schoenfeld-2021-iusca#4"
+        ],
+        "confidence": "low"
+      },
+      "equipment": {
+        "class": "bodyweight",
+        "requires": [
+          [
+            "pull_up_bar"
+          ],
+          [
+            "household_surface"
+          ]
+        ],
+        "loadClass": null
+      },
+      "implements": 1,
+      "bodyweightFraction": 0.95,
+      "loadModel": "nominal",
+      "durationKind": null,
+      "setup": "medium",
+      "skill": "low",
+      "stability": "medium",
+      "fatigue": "medium",
+      "smallestStep": {
+        "kg": 1.25,
+        "lb": 2.5,
+        "basis": "Progress by reps, then move on to the full pull-up; 1.25 kg or 2.5 lb is the added-load default, the smallest plate on a belt."
+      },
+      "failure": {
+        "lowRisk": false,
+        "note": "Near failure the lowering turns into a drop into the hang; stop while you can still lower slowly."
+      },
+      "portable": false,
+      "station": "pull_up_bar",
+      "repsCap": 10,
+      "durationCapSec": null,
+      "distanceCapM": null,
+      "adjustments": [
+        "grip",
+        "range"
+      ],
+      "tiers": {
+        "hypertrophy": {
+          "tier": "middle",
+          "rationale": "Lowers the whole body weight into a full hang where the lats are longest, but trains only the lowering half of a pull-up.",
+          "confidence": "low",
+          "sources": [
+            "SRC-pedrosa-2026#1",
+            "SRC-currier-2026#38"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": {
+            "text": "Eccentric-only training grew more muscle than concentric-only in one of four reviews, which could rate it level with the pull-up; no registry source compares it with full reps.",
+            "sources": [
+              "SRC-currier-2026#22"
+            ]
+          }
+        },
+        "strength": {
+          "tier": "lower",
+          "rationale": "A step toward body-weight pull-ups rather than a test of them; strength is specific to the exercise trained.",
+          "confidence": "low",
+          "sources": [
+            "SRC-haugen-2023#4"
+          ],
+          "attributions": [],
+          "basis": "general_practice",
+          "dissent": null
+        }
+      },
+      "joints": {
+        "shoulder": 2,
+        "elbow": 2,
+        "wrist": 1,
+        "neck": 0,
+        "lower_back": 0,
+        "hip": 0,
+        "knee": 0,
+        "ankle": 0
+      },
+      "tags": [
+        "hanging",
+        "overhead_reach",
+        "elbow_flexion_loaded",
+        "grip_intensive"
+      ],
+      "cautions": [
+        {
+          "id": "shoulders_set_stop_short",
+          "region": "shoulder",
+          "complaint": "Pain at the front or top of the shoulder as the lowering ends in the hang",
+          "modify": "Set the shoulders down at the top, lower in front of the bar with a neutral or shoulder-width grip and stop each rep just short of a painful hang; if it still hurts, use a band or a pulldown.",
+          "avoid": "Dropping into the hang, very wide grips and lowering behind the head.",
+          "why": "The lowering ends in an overhead hang under the whole body weight; lowering behind the neck puts the shoulder in the high-five position that is linked to signs of anterior instability, so lowering in front is advised; going past comfortable limits brings no extra benefit.",
+          "noteText": "Shoulders down, no deep hang.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#2",
+            "SRC-kolber-2013#2",
+            "SRC-nippard-2020-rom#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Nippard",
+              "claim": "SRC-nippard-2020-rom#1"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": {
+            "text": "Kolber et al. advise modifying high-five exercises rather than avoiding them; neither source has intervention data.",
+            "sources": [
+              "SRC-kolber-2013#3"
+            ]
+          }
+        },
+        {
+          "id": "neutral_grip_fewer_reps",
+          "region": "elbow",
+          "complaint": "Pain at the inside or outside of the elbow during or after negatives",
+          "modify": "Switch to a neutral grip, cut the reps or use a band; change one of these at a time and keep what does not make the pain worse.",
+          "avoid": "Dropping into the hang and adding reps while the elbow aches.",
+          "why": "The elbows straighten under the whole body weight on every rep; changing the grip or the exercise when one is uncomfortable, and adjusting the reps one step at a time, keeps training going without making the pain worse.",
+          "noteText": "Neutral grip, fewer reps.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2024-foundmyfitness#10"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2024-foundmyfitness#10"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        }
+      ],
+      "swaps": [
+        {
+          "entryId": "lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "assisted_pull_up",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "band_assisted_pull_up",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "chest_supported_dumbbell_row",
+          "reasons": [
+            "joint_friendlier",
+            "easier"
+          ]
+        },
+        {
+          "entryId": "pull_up",
+          "reasons": [
+            "harder"
+          ]
+        },
+        {
+          "entryId": "band_lat_pulldown",
+          "reasons": [
+            "same_stimulus_other_equipment",
+            "home_minimal",
+            "joint_friendlier",
+            "easier"
+          ]
+        }
+      ],
+      "proxies": [],
+      "coaching": {
+        "setup": "Stand on a box or bench under the bar, take it palms forward a little wider than the shoulders and step or jump up until the chin is over the bar.",
+        "cues": [
+          "Start with the chin over the bar and the shoulders set down",
+          "Lower slowly, about 3 to 5 seconds, all the way to straight arms",
+          "Step back up for each rep instead of pulling up"
+        ],
+        "rom": "From the chin above the bar down to a full hang with straight arms, as deep as stays comfortable.",
+        "commonError": "Dropping through the bottom half instead of lowering under control all the way to straight arms.",
+        "progression": "double",
+        "defaults": {
+          "hypertrophy": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 120
+          },
+          "strength": {
+            "repRange": [
+              5,
+              8
+            ],
+            "rir": [
+              1,
+              2
+            ],
+            "restSec": 150
+          }
+        },
+        "rangeAlternatives": [
+          [
+            6,
+            10
+          ]
+        ]
+      },
+      "note": {
+        "setup": "From a box, chin over the bar",
+        "cues": [
+          "Shoulders down at the top",
+          "Lower slowly, 3-5 s",
+          "Step up for each rep"
+        ]
+      },
+      "provenance": {
+        "draftedBy": "Stage 6 pull-vertical slice owner (build agent)",
+        "reviewedBy": "Not yet reviewed independently (awaiting the Stage 6 re-check)",
+        "reviewedAt": "2026-12-02",
+        "notes": "UNREVIEWED: drafted 2026-12-02 for the Stage 6 persona finding P7-04 (an untested beginner with only a pull-up bar got 4 x 8-12 body-weight pull-ups with no bar-only regression in the database, so the SWAP line read \"none fits your setup\" and no easier swap could be offered at recalculation). reviewedAt holds the drafting date only because the schema needs a date; no agent other than the drafter has reviewed this entry. Hevy: the built-in F60BDDF8 \"Negative Pull Up\", read back as bodyweight_weighted (weight is added load, 0 is body weight only), primary lats, secondary upper back, biceps and forearms, equipment none, in the live catalog read of 2026-11-20 (PLATFORM-FACTS H-EX-2) and the web-library snapshot. loadModel nominal: the strength design names this template as eccentric-only work whose load follows no load-reps relation (strength design 2.3 table and 2.13), so it has no proxies (V3) and with no history week one finds the level. The requires list holds no load item, so its added-load kit is body weight alone (DESIGN 4.16 addedLoadKit) and progression is by reps up to repsCap 10, then the harder swap to pull_up (PROGRESS_BEYOND). bodyweightFraction 0.95: the derivation on pull_up (hands on the bar, the rest of the body lowered), kept the same on every pull-up and chin-up entry. Ratings: skill low (the lowering is the only phase and a step replaces the pull; pull_up is moderate), stability medium as on every hanging entry, setup medium (a box or bench under the bar), fatigue medium as pull_up. Joints as pull_up (shoulder 2, elbow 2, wrist 1): the same hang, grip and elbow loading, so it is an easier swap of pull_up (V4: no more skill, no less stable, no region above) but not a joint-friendlier one (equal total). Hypertrophy middle, low confidence: the full hang under body weight is long-length loading (SRC-pedrosa-2026#1), but only the lowering is trained; eccentric-only training grew muscle, more than concentric-only (SRC-currier-2026#38), but that evidence compares it with concentric-only training, not with full reps (SRC-currier-2026#22), which the dissent records. Strength lower as the assisted entries (SRC-haugen-2023#4). Defaults 5-8 reps (loadReps.hypertrophyReps starts at 5), rangeAlternatives 6-10 at repsCap 10: lowering reps of about 3 to 5 s are long sets for a lifter who cannot yet pull up, and the pull-up takes over once 10 come easily. Cautions follow pull_up's sources (shoulder: SRC-bonilla-2022#2, SRC-kolber-2013#2, SRC-nippard-2020-rom#1 with the Kolber dissent; elbow: SRC-bonilla-2022#3, SRC-norton-2024-foundmyfitness#10), worded for a lowering-only exercise. Effect on selection: for a beginner (the fit components of the selection key put skill ahead of tier) this entry ranks ahead of pull_up wherever both are available, which is a home with a bar and no pulldown, assisted machine or bands; elsewhere the lat pulldown (more stable), the assisted machine (higher tier) and the band-assisted pull-up (lower total joint stress) still rank first, and for intermediate and advanced lifters pull_up's upper tier ranks first. Not linked: chin_up as an easier swap of pull_up, because its wrist stress 2 is above pull_up's 1 and an easier swap never raises a region (V4; removed for that reason in stage 4d, WDB-12). Stage 6 follow-up (2026-12-02, selection owner; finding p7-local-only P7-04, also unreviewed): a swap to chest_supported_dumbbell_row (joint_friendlier, easier) is added before pull_up, so a lifter who cannot yet do 5 slow lowerings has a way down inside a dumbbell-and-bench home kit, where every other easier swap needs a pulldown, an assisted machine or bands. It shares the lats as a primary muscle, has no region above this entry's (shoulder 1, elbow 1, wrist 0, lower back 0 against 2, 2, 1, 0) and a lower total, needs no more skill (low) and is no less stable (medium), so it meets both reasons (DESIGN 6a Swap reasons, V4). No bar-only step below the lowering (a flexed-arm hang or a scapular pull-up) is added: Hevy has a Scapular Pull Ups template (C7AE420A) but no flexed-arm hang, and registry 1.2.0 has no verified claim for either as a pull-up progression, so such an entry could cite nothing."
+      }
+    },
+    {
       "id": "pull_up",
       "name": "Pull Up",
       "status": "active",
@@ -2290,6 +2586,12 @@
           ]
         },
         {
+          "entryId": "negative_pull_up",
+          "reasons": [
+            "easier"
+          ]
+        },
+        {
           "entryId": "weighted_pull_up",
           "reasons": [
             "harder"
@@ -2374,7 +2676,7 @@
         "draftedBy": "S3 pull-vertical slice owner (build agent)",
         "reviewedBy": "Independent slice reviewers B1 and B2 with a round-3 re-check (workflow wf_af74c343-117), then the close-round and whole-database reviewers (wf_0817b67f-962), then the independent stage 4d re-checker (wf_9f57d0c4-683); build agents",
         "reviewedAt": "2026-11-26",
-        "notes": "Review record: drafted 2026-11-25 and reviewed the same day by the independent slice reviewers of workflow wf_af74c343-117 (rounds 1 and 2, findings B1-PV-A-* and B2-PV-B-*, then a round-3 re-check; their optional findings are in docs/REVIEW-LOG.md), then re-checked in the close round and the whole-database review of wf_0817b67f-962, and on 2026-11-26 by the independent re-check of stage 4d (wf_9f57d0c4-683; its findings on this slice are PV-RC-1 to PV-RC-3 and B2-PV-B-19). The release record (B2-PV-B-19, V12) was written by the stage 4d release step (databaseVersion 1.0.0), and the release step records it again after each later round of slice edits. bodyweightFraction 0.95 is derived from verified segment-mass claims, not measured for this exercise (no registry source measures the load of a pull-up): the hands stay on the bar or handles and the forearms pivot under them, ending each rep about where they started, so the lift raises the rest of the body. Hand plus forearm per side is 0.61 + 1.62 = 2.23% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 0.56 + 1.38 = 1.94% in the female values (SRC-giraud-2026#1), 2.3% in Clauser's cadaver means and 2.2% in Dempster's adjusted values (SRC-clauser-1969#1, SRC-clauser-1969#2). f = 1 - 2 x share = 0.955, 0.961, 0.954 and 0.956; taken as 0.95, rounded down, the same value on every pull-up and chin-up entry so their variant proxies share one system-load scale. Limits: the tables come from small or older samples (SRC-clauser-1969#3, SRC-otmani-2023#1); Johnson et al. count the whole body mass in a pull-up 1RM (SRC-johnson-2009#1), which would give 1.0; the upper arms rise only about half as far as the trunk, which would give about 0.93 (geometry estimate, unsourced). Proxies: the variant weighted_pull_up (ratio 1, confidence moderate: the same movement, only the belt load differs). The assisted_pull_up variant is removed (stage 4d, 2026-11-26, WDB-11), because an assisted machine joins a proxy only with an entry of its own station (DESIGN 8.1 change 127, V3): its counterweight number is not the kilograms of support it gives (lever and cable ratios differ by machine), so the sign of the error is unknown; with only assisted-machine history this entry has no estimate (no_history). No related proxy to lat_pulldown (fix round 1, 2026-11-25, B2-PV-B-04). The strength design (2.9) limits related proxies to the same pattern and similar equipment, and a stack number is not a body-weight load: the pulldown may run on any cable station, and a 2:1 station doubles the number, which would put a large added load on a hanging lift. The published relation is also weak: the pull-up and lat-pull 1RMs correlated r = 0.78 in men but only r = 0.44 (not significant) in women (SRC-johnson-2009#1), and body-weight pull-up reps did not track lat-pull 1RM in trained men (r = 0.09, SRC-sanchez-moreno-2016#1). With only pulldown history this entry has no estimate (no_history), and the skill may ask for a reported lift. No related chin_up proxy (closing round 1, 2026-11-25, D-028): its ratio of 1.0 had no source, because no registry claim compares chin-up and pull-up loads, so it is removed and only the two variants remain; with only chin-up history this entry also has no estimate. Fix round 1 (2026-11-25): the hypertrophy tier no longer credits Jeff Nippard, as on chin_up (B1-PV-A-02): the article behind SRC-nippard-2023-pull#3 names pulldowns, not pull-ups, as the vertical pull. Stage 4d (2026-11-26; independently re-checked the same day in wf_9f57d0c4-683, no finding on its content): the proxy change above (WDB-11), and the easier swap to chin_up is removed (WDB-12; DESIGN 8.1 change 123, V4): chin_up's wrist stress (2) is above this entry's (1), an easier swap never raises a region, and it had no other reason. Tier-rule re-check (change 119): the hypertrophy tier rests on the stimulus, a loaded full hang, and stays upper."
+        "notes": "Review record: drafted 2026-11-25 and reviewed the same day by the independent slice reviewers of workflow wf_af74c343-117 (rounds 1 and 2, findings B1-PV-A-* and B2-PV-B-*, then a round-3 re-check; their optional findings are in docs/REVIEW-LOG.md), then re-checked in the close round and the whole-database review of wf_0817b67f-962, and on 2026-11-26 by the independent re-check of stage 4d (wf_9f57d0c4-683; its findings on this slice are PV-RC-1 to PV-RC-3 and B2-PV-B-19). The release record (B2-PV-B-19, V12) was written by the stage 4d release step (databaseVersion 1.0.0), and the release step records it again after each later round of slice edits. bodyweightFraction 0.95 is derived from verified segment-mass claims, not measured for this exercise (no registry source measures the load of a pull-up): the hands stay on the bar or handles and the forearms pivot under them, ending each rep about where they started, so the lift raises the rest of the body. Hand plus forearm per side is 0.61 + 1.62 = 2.23% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 0.56 + 1.38 = 1.94% in the female values (SRC-giraud-2026#1), 2.3% in Clauser's cadaver means and 2.2% in Dempster's adjusted values (SRC-clauser-1969#1, SRC-clauser-1969#2). f = 1 - 2 x share = 0.955, 0.961, 0.954 and 0.956; taken as 0.95, rounded down, the same value on every pull-up and chin-up entry so their variant proxies share one system-load scale. Limits: the tables come from small or older samples (SRC-clauser-1969#3, SRC-otmani-2023#1); Johnson et al. count the whole body mass in a pull-up 1RM (SRC-johnson-2009#1), which would give 1.0; the upper arms rise only about half as far as the trunk, which would give about 0.93 (geometry estimate, unsourced). Proxies: the variant weighted_pull_up (ratio 1, confidence moderate: the same movement, only the belt load differs). The assisted_pull_up variant is removed (stage 4d, 2026-11-26, WDB-11), because an assisted machine joins a proxy only with an entry of its own station (DESIGN 8.1 change 127, V3): its counterweight number is not the kilograms of support it gives (lever and cable ratios differ by machine), so the sign of the error is unknown; with only assisted-machine history this entry has no estimate (no_history). No related proxy to lat_pulldown (fix round 1, 2026-11-25, B2-PV-B-04). The strength design (2.9) limits related proxies to the same pattern and similar equipment, and a stack number is not a body-weight load: the pulldown may run on any cable station, and a 2:1 station doubles the number, which would put a large added load on a hanging lift. The published relation is also weak: the pull-up and lat-pull 1RMs correlated r = 0.78 in men but only r = 0.44 (not significant) in women (SRC-johnson-2009#1), and body-weight pull-up reps did not track lat-pull 1RM in trained men (r = 0.09, SRC-sanchez-moreno-2016#1). With only pulldown history this entry has no estimate (no_history), and the skill may ask for a reported lift. No related chin_up proxy (closing round 1, 2026-11-25, D-028): its ratio of 1.0 had no source, because no registry claim compares chin-up and pull-up loads, so it is removed and only the two variants remain; with only chin-up history this entry also has no estimate. Fix round 1 (2026-11-25): the hypertrophy tier no longer credits Jeff Nippard, as on chin_up (B1-PV-A-02): the article behind SRC-nippard-2023-pull#3 names pulldowns, not pull-ups, as the vertical pull. Stage 4d (2026-11-26; independently re-checked the same day in wf_9f57d0c4-683, no finding on its content): the proxy change above (WDB-11), and the easier swap to chin_up is removed (WDB-12; DESIGN 8.1 change 123, V4): chin_up's wrist stress (2) is above this entry's (1), an easier swap never raises a region, and it had no other reason. Tier-rule re-check (change 119): the hypertrophy tier rests on the stimulus, a loaded full hang, and stays upper. Stage 6 (2026-12-02, slice owner; persona review P7-04): the new entry negative_pull_up (Negative Pull Up F60BDDF8) is linked as an easier swap after band_assisted_pull_up, the first bar-only regression, so a lifter with only a bar who cannot yet reach the range has an easier option in the SWAP line and at recalculation (V4: skill low, stability medium, no region above this entry's; not joint_friendlier, the same total). chin_up stays unlinked as an easier swap (WDB-12 above). This change has had no independent review yet."
       }
     },
     {

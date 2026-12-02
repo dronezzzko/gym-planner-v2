@@ -122,8 +122,10 @@ export function changeDirection(templateType, field, from, to) {
  *   `[TYPO_RATIO_LOW, TYPO_RATIO_HIGH]`; `large-harder-change`: a weight harder than `B`'s by more than
  *   `sync.maxAdoptedHarderChange` load steps) are `ambiguous`.
  * - V5: otherwise `edit`.
- * - R1: a range cleared on a set whose value item is `auto` follows `policy.rangeClearedByAuto` (unset: `auto-range`;
- *   `restore`: `auto`; `adopt`: `edit`); R2: any other `repRange` item is an `edit`.
+ * - R1: a range cleared on a set whose reps are automatic (its value item is `auto`, or `reps` is among its
+ *   `autoFields` while the user changed another field, such as a weight typed after Hevy's copy) follows
+ *   `policy.rangeClearedByAuto` (unset: `auto-range`; `restore`: `auto`; `adopt`: `edit`), sourced to the workout the
+ *   reps came from; R2: any other `repRange` item is an `edit`.
  * - S1 to S3: structural items, when `C`'s structure signature differs from `B`'s and the first member of `K` with a
  *   variant of `C`'s signature started before `B` was written, are `stale`; when it started at or after, `mirror`
  *   (the "Update Routine" choice); otherwise `edit`.
@@ -189,9 +191,10 @@ export function classify(items, ctx) {
     const bSet = setAt(bx, bIndex.get(x.key), x.set);
     const cSet = setAt(cx, cIndex.get(x.key), x.set);
     const cleared = (bSet?.repRange ?? null) !== null && (cSet?.repRange ?? null) === null;
-    if (cleared && value?.class === 'auto') {
+    const source = automaticRepsSource(value);
+    if (cleared && source !== null) {
       x.class = policy === 'restore' ? 'auto' : policy === 'adopt' ? 'edit' : 'auto-range';
-      if (value.source !== undefined) x.source = value.source;
+      if (source !== undefined) x.source = source;
     } else {
       x.class = 'edit';
     }
@@ -296,6 +299,18 @@ function classifyValue(x, env) {
   x.residual = residual;
   x.reasons = reasons;
   x.class = reasons.length > 0 ? 'ambiguous' : 'edit';
+}
+
+// R1's test on the same set's value item: whether Hevy's copy of a workout wrote the set's reps, which is what clears a
+// range (H-APP-7: the copy writes fixed reps). True when the item is `auto` (V1, V2) or when `reps` is among its
+// automatic fields while another field is residual (a weight the user typed after the copy): the range follows the
+// policy, and only the residual field is the user's. Returns the workout the reps came from (undefined when the item
+// names none), or null when the reps are not automatic (no value item, or reps residual or display).
+function automaticRepsSource(value) {
+  if (value === undefined) return null;
+  if (value.class === 'auto') return value.source ?? undefined;
+  if (arrayOf(value.autoFields).includes('reps')) return value.autoSource ?? undefined;
+  return null;
 }
 
 function newestWithSet(K, cx, ci, setIndex, keysFor) {

@@ -1,0 +1,2880 @@
+[
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "1",
+      "pageSize": "100"
+    },
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "2",
+      "pageSize": "100"
+    },
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/workouts/count",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/workouts",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/workouts",
+    "query": {
+      "page": "2",
+      "pageSize": "10"
+    },
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/body_measurements",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t10",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t10",
+    "method": "GET",
+    "path": "/v1/routine_folders",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t12",
+    "method": "POST",
+    "path": "/v1/routine_folders",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine_folder": {
+        "title": "Home Dumbbell 3x"
+      }
+    }
+  },
+  {
+    "turn": "s1t12",
+    "method": "POST",
+    "path": "/v1/routines",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "A - Full Body",
+        "folder_id": 1000001,
+        "notes": "Home Dumbbell 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "B5D3A742",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 0 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot. Drive through front heel.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Reverse Lunge / Split Squat (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "F1E57334",
+            "superset_id": 0,
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 8-15 per side, stop 1-2 reps before failure. Rest 1 min.\nHOW: Knee and hand on bench, back flat. Elbow toward the hip. Hips square. Long reach at the bottom.\nPROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 8 -> drop 5 lb.\nSWAP: Chest Supported Incline Row (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "07B38369",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-15, stop 1-2 reps before failure. Rest 0 s.\nHOW: Bench at 30-45 degrees, blades back. Lower toward the upper chest. Slow, controlled stretch. Press up and together.\nPROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 8 -> drop 5 lb per dumbbell.\nSWAP: Floor Press (Dumbbell) / Bench Press (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "937292AB",
+            "superset_id": 1,
+            "rest_seconds": 95,
+            "notes": "DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 1 min 35 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: One leg, weight in the other hand. Hinge at the standing hip. Hips square to the floor. Stop at a big stretch.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Glute Bridge / Single Leg Hip Thrust (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "B582299E",
+            "superset_id": null,
+            "rest_seconds": 75,
+            "notes": "DO: 2 x 12-20, last set to failure. Rest 1 min 15 s. Start light: find a weight for about 16 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s1t12",
+    "method": "GET",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t12",
+    "method": "POST",
+    "path": "/v1/routines",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "B - Full Body",
+        "folder_id": 1000001,
+        "notes": "Home Dumbbell 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "72CFFAD5",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-10, stop 1-2 reps before failure. Rest 0 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Single Leg Glute Bridge\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "878CD1D0",
+            "superset_id": 0,
+            "rest_seconds": 95,
+            "notes": "DO: 2 x 8-14, stop 1-2 reps before failure. Rest 1 min 35 s.\nHOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad. Elbows a little forward.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 5 lb per dumbbell; under 8 -> drop 5 lb per dumbbell.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 15.87575183024739,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 15.87575183024739,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "3D0C7C75",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "DO: 3 x 8-15, stop 1-2 reps before failure. Rest 0 s.\nHOW: Dumbbell at the chest, toes out. Sit between the heels. Chest up, weight close. Drive through whole foot.\nPROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 8 -> drop 5 lb.\nSWAP: Squat (Bodyweight) / Split Squat (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "914F3A96",
+            "superset_id": 1,
+            "rest_seconds": 65,
+            "notes": "DO: 3 x 8-10, stop 1-2 reps before failure. Rest 1 min 5 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "DCF3B31B",
+            "superset_id": null,
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 12-30, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> ask for a harder variation.\nSWAP: Reverse Crunch",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s1t12",
+    "method": "GET",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t12",
+    "method": "POST",
+    "path": "/v1/routines",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "C - Full Body",
+        "folder_id": 1000001,
+        "notes": "Home Dumbbell 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "3601968B",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-15, stop 1-2 reps before failure. Rest 0 s.\nHOW: Feet planted, shoulder blades back. Elbows slightly tucked. Slow, controlled stretch. Press up and together.\nPROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 8 -> drop 5 lb per dumbbell.\nSWAP: Floor Press (Dumbbell) / Incline Push Ups\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "218DA87C",
+            "superset_id": 0,
+            "rest_seconds": 80,
+            "notes": "DO: 2 x 10-15, stop 1-2 reps before failure. Rest 1 min 20 s.\nHOW: Face down, arms forward, gaze down. Lift arms, chest and legs. Only a few centimetres. Hold, then lower slowly.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "F2A37357",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-15 per side, stop 1-2 reps before failure. Rest 0 s.\nHOW: Feet together, hands at the chest. Step wide, sit back. Other leg straight. Push back to the start.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Wall Sit / Squat (Bodyweight)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "F1E57334",
+            "superset_id": 1,
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 8-15 per side, stop 1-2 reps before failure. Rest 1 min.\nHOW: Knee and hand on bench, back flat. Elbow toward the hip. Hips square. Long reach at the bottom.\nPROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 8 -> drop 5 lb.\nSWAP: Chest Supported Incline Row (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "238BA231",
+            "superset_id": null,
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 12-30 per side, last set to failure. Rest 1 min.\nHOW: One foot on a step, hand on wall. Rise high onto the big toe. Heel below the step. Pause at the bottom.\nPROGRESS: all sets at 30 -> ask for a harder variation.\nSWAP: Standing Calf Raise",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s1t12",
+    "method": "GET",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2026-12-02T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "1",
+      "pageSize": "100"
+    },
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "2",
+      "pageSize": "100"
+    },
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/body_measurements",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/workouts/events",
+    "query": {
+      "since": "2026-11-25T09:00:00Z",
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/workouts/events",
+    "query": {
+      "since": "2026-11-25T09:00:00Z",
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/workouts/count",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/workouts",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/workouts",
+    "query": {
+      "page": "2",
+      "pageSize": "10"
+    },
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/workouts",
+    "query": {
+      "page": "3",
+      "pageSize": "10"
+    },
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/routines",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/routine_folders/1000001",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t1",
+    "method": "GET",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t1",
+    "method": "GET",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t1",
+    "method": "GET",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t2",
+    "method": "GET",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t2",
+    "method": "GET",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t2",
+    "method": "GET",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "PUT",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "A - Full Body",
+        "folder_id": 1000001,
+        "notes": "Home Dumbbell 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "B5D3A742",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-13 (aim for 12) per side, stop 1-2 reps before failure. Rest 0 s.\nHOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot. Drive through front heel.\nPROGRESS: all sets at 13 -> add 5 lb per dumbbell, restart at 8.\nSWAP: Reverse Lunge / Split Squat (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "F1E57334",
+            "superset_id": 0,
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 8-15 per side, stop 1-2 reps before failure. Rest 1 min.\nHOW: Knee and hand on bench, back flat. Elbow toward the hip. Hips square. Long reach at the bottom.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Chest Supported Incline Row (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "07B38369",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-15, stop 1-2 reps before failure. Rest 0 s.\nHOW: Bench at 30-45 degrees, blades back. Lower toward the upper chest. Slow, controlled stretch. Press up and together.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Floor Press (Dumbbell) / Bench Press (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "937292AB",
+            "superset_id": 1,
+            "rest_seconds": 95,
+            "notes": "DO: 2 x 8-13 (aim for 12) per side, stop 1-2 reps before failure. Rest 1 min 35 s.\nHOW: One leg, weight in the other hand. Hinge at the standing hip. Hips square to the floor. Stop at a big stretch.\nPROGRESS: all sets at 13 -> add 5 lb, restart at 8.\nSWAP: Glute Bridge / Single Leg Hip Thrust (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "B582299E",
+            "superset_id": null,
+            "rest_seconds": 75,
+            "notes": "DO: 2 x 12-23 (aim for 19), last set to failure. Rest 1 min 15 s.\nHOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.\nPROGRESS: all sets at 23 -> add 5 lb per dumbbell, restart at 12.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 9.071858188712795,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 23
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 9.071858188712795,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 23
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "PUT",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "B - Full Body",
+        "folder_id": 1000001,
+        "notes": "Home Dumbbell 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "72CFFAD5",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-13 (aim for 12), stop 1-2 reps before failure. Rest 0 s.\nHOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.\nPROGRESS: all sets at 13 -> add 5 lb per dumbbell, restart at 8.\nSWAP: Single Leg Glute Bridge\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "878CD1D0",
+            "superset_id": 0,
+            "rest_seconds": 95,
+            "notes": "DO: 2 x 8-14 (aim for 9), stop 1-2 reps before failure. Rest 1 min 35 s.\nHOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad. Elbows a little forward.\nPROGRESS: all sets at 14 -> add 5 lb per dumbbell, restart at 8.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 15.87575183024739,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 15.87575183024739,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "DCFF3E9F",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "DO: 3 x 8-10, stop 1-2 reps before failure. Rest 0 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Dumbbells at your sides, toes out. Sit between the heels. Arms long, chest up. Drive through whole foot.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Squat (Bodyweight) / Split Squat (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "914F3A96",
+            "superset_id": 1,
+            "rest_seconds": 65,
+            "notes": "DO: 3 x 8-13 (aim for 12), stop 1-2 reps before failure. Rest 1 min 5 s.\nHOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.\nPROGRESS: all sets at 13 -> add 5 lb per dumbbell, restart at 8.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "DCF3B31B",
+            "superset_id": null,
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 12-30 (aim for 13), stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> ask for a harder variation.\nSWAP: Reverse Crunch",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "PUT",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "C - Full Body",
+        "folder_id": 1000001,
+        "notes": "Home Dumbbell 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "3601968B",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-15 (aim for 10), stop 1-2 reps before failure. Rest 0 s.\nHOW: Feet planted, shoulder blades back. Elbows slightly tucked. Slow, controlled stretch. Press up and together.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Floor Press (Dumbbell) / Incline Push Ups\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "218DA87C",
+            "superset_id": 0,
+            "rest_seconds": 80,
+            "notes": "DO: 2 x 10-15 (aim for 12), stop 1-2 reps before failure. Rest 1 min 20 s.\nHOW: Face down, arms forward, gaze down. Lift arms, chest and legs. Only a few centimetres. Hold, then lower slowly.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "F2A37357",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-15 (aim for 9) per side, stop 1-2 reps before failure. Rest 0 s.\nHOW: Feet together, hands at the chest. Step wide, sit back. Other leg straight. Push back to the start.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Wall Sit / Squat (Bodyweight)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "F1E57334",
+            "superset_id": 1,
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 8-15 per side, stop 1-2 reps before failure. Rest 1 min.\nHOW: Knee and hand on bench, back flat. Elbow toward the hip. Hips square. Long reach at the bottom.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Chest Supported Incline Row (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "238BA231",
+            "superset_id": null,
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 12-30 (aim for 14) per side, last set to failure. Rest 1 min.\nHOW: One foot on a step, hand on wall. Rise high onto the big toe. Heel below the step. Pause at the bottom.\nPROGRESS: all sets at 30 -> ask for a harder variation.\nSWAP: Standing Calf Raise",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2026-12-17T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t0",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t0",
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "1",
+      "pageSize": "100"
+    },
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t0",
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "2",
+      "pageSize": "100"
+    },
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t0",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t0",
+    "method": "GET",
+    "path": "/v1/body_measurements",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t0",
+    "method": "GET",
+    "path": "/v1/workouts/events",
+    "query": {
+      "since": "2026-12-09T18:13:55Z",
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t0",
+    "method": "GET",
+    "path": "/v1/workouts/events",
+    "query": {
+      "since": "2026-12-09T18:13:55Z",
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t0",
+    "method": "GET",
+    "path": "/v1/workouts/count",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t0",
+    "method": "GET",
+    "path": "/v1/routines",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t0",
+    "method": "GET",
+    "path": "/v1/routine_folders/1000001",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t1",
+    "method": "GET",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t1",
+    "method": "GET",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t1",
+    "method": "GET",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t2",
+    "method": "GET",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t2",
+    "method": "PUT",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "A - Full Body",
+        "folder_id": 1000001,
+        "notes": "Home Dumbbell 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "B5D3A742",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-13 (aim for 13) per side, stop 1-2 reps before failure. Rest 0 s.\nHOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot. Drive through front heel.\nPROGRESS: all sets at 13 -> add 5 lb per dumbbell, restart at 8.\nSWAP: Reverse Lunge / Split Squat (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.\nBench at the second notch.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "F1E57334",
+            "superset_id": 0,
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 8-15 per side, stop 1-2 reps before failure. Rest 1 min.\nHOW: Knee and hand on bench, back flat. Elbow toward the hip. Hips square. Long reach at the bottom.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Chest Supported Incline Row (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "07B38369",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-15, stop 1-2 reps before failure. Rest 0 s.\nHOW: Bench at 30-45 degrees, blades back. Lower toward the upper chest. Slow, controlled stretch. Press up and together.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Floor Press (Dumbbell) / Bench Press (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "937292AB",
+            "superset_id": 1,
+            "rest_seconds": 95,
+            "notes": "DO: 2 x 8-13 (aim for 13) per side, stop 1-2 reps before failure. Rest 1 min 35 s.\nHOW: One leg, weight in the other hand. Hinge at the standing hip. Hips square to the floor. Stop at a big stretch.\nPROGRESS: all sets at 13 -> add 5 lb, restart at 8.\nSWAP: Glute Bridge / Single Leg Hip Thrust (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "B582299E",
+            "superset_id": null,
+            "rest_seconds": 75,
+            "notes": "DO: 2 x 12-23 (aim for 20), last set to failure. Rest 1 min 15 s.\nHOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.\nPROGRESS: all sets at 23 -> add 5 lb per dumbbell, restart at 12.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 9.071858188712795,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 23
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 9.071858188712795,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 23
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s3t2",
+    "method": "GET",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t2",
+    "method": "GET",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t2",
+    "method": "PUT",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "B - Full Body",
+        "folder_id": 1000001,
+        "notes": "Home Dumbbell 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "72CFFAD5",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-13 (aim for 12), stop 1-2 reps before failure. Rest 0 s.\nHOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.\nPROGRESS: all sets at 13 -> add 5 lb per dumbbell, restart at 8.\nSWAP: Single Leg Glute Bridge\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "878CD1D0",
+            "superset_id": 0,
+            "rest_seconds": 95,
+            "notes": "DO: 2 x 8-14 (aim for 9), stop 1-2 reps before failure. Rest 1 min 35 s.\nHOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad. Elbows a little forward.\nPROGRESS: all sets at 14 -> add 5 lb per dumbbell, restart at 8.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 15.87575183024739,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 15.87575183024739,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "DCFF3E9F",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "DO: 3 x 8-13 (aim for 11), stop 1-2 reps before failure. Rest 0 s.\nHOW: Dumbbells at your sides, toes out. Sit between the heels. Arms long, chest up. Drive through whole foot.\nPROGRESS: all sets at 13 -> add 5 lb per dumbbell, restart at 8.\nSWAP: Squat (Bodyweight) / Split Squat (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "914F3A96",
+            "superset_id": 1,
+            "rest_seconds": 65,
+            "notes": "DO: 3 x 8-13 (aim for 12), stop 1-2 reps before failure. Rest 1 min 5 s.\nHOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.\nPROGRESS: all sets at 13 -> add 5 lb per dumbbell, restart at 8.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "DCF3B31B",
+            "superset_id": null,
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 12-30 (aim for 14), stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> ask for a harder variation.\nSWAP: Reverse Crunch",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s3t2",
+    "method": "GET",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t2",
+    "method": "GET",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s3t2",
+    "method": "PUT",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "C - Full Body",
+        "folder_id": 1000001,
+        "notes": "Home Dumbbell 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "07B38369",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-15, stop 1-2 reps before failure. Rest 0 s.\nHOW: Bench at 30-45 degrees, blades back. Lower toward the upper chest. Slow, controlled stretch. Press up and together.\nPROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 8 -> drop 5 lb per dumbbell.\nSWAP: Floor Press (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "218DA87C",
+            "superset_id": 0,
+            "rest_seconds": 80,
+            "notes": "DO: 2 x 10-15 (aim for 13), stop 1-2 reps before failure. Rest 1 min 20 s.\nHOW: Face down, arms forward, gaze down. Lift arms, chest and legs. Only a few centimetres. Hold, then lower slowly.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "F2A37357",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-15 (aim for 11) per side, stop 1-2 reps before failure. Rest 0 s.\nHOW: Feet together, hands at the chest. Step wide, sit back. Other leg straight. Push back to the start.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Wall Sit / Squat (Bodyweight)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "F1E57334",
+            "superset_id": 1,
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 8-15 per side, stop 1-2 reps before failure. Rest 1 min.\nHOW: Knee and hand on bench, back flat. Elbow toward the hip. Hips square. Long reach at the bottom.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Chest Supported Incline Row (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "238BA231",
+            "superset_id": null,
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 12-30 (aim for 15) per side, last set to failure. Rest 1 min.\nHOW: One foot on a step, hand on wall. Rise high onto the big toe. Heel below the step. Pause at the bottom.\nPROGRESS: all sets at 30 -> ask for a harder variation.\nSWAP: Standing Calf Raise",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s3t2",
+    "method": "GET",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2026-12-31T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "1",
+      "pageSize": "100"
+    },
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "2",
+      "pageSize": "100"
+    },
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/body_measurements",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/workouts/events",
+    "query": {
+      "since": "2026-12-23T18:13:57Z",
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/workouts/events",
+    "query": {
+      "since": "2026-12-23T18:13:57Z",
+      "page": "2",
+      "pageSize": "10"
+    },
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/workouts/events",
+    "query": {
+      "since": "2026-12-23T18:13:57Z",
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/workouts/count",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/workouts",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/workouts",
+    "query": {
+      "page": "2",
+      "pageSize": "10"
+    },
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/workouts",
+    "query": {
+      "page": "3",
+      "pageSize": "10"
+    },
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/workouts",
+    "query": {
+      "page": "4",
+      "pageSize": "10"
+    },
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/routines",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t0",
+    "method": "GET",
+    "path": "/v1/routine_folders/1000001",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t1",
+    "method": "GET",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t1",
+    "method": "GET",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t1",
+    "method": "GET",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t2",
+    "method": "GET",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t2",
+    "method": "GET",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t2",
+    "method": "GET",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t3",
+    "method": "GET",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t3",
+    "method": "PUT",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "A - Full Body",
+        "folder_id": 1000001,
+        "notes": "Home Dumbbell 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "B5D3A742",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 1 x 8-15 per side, stop 3-4 reps before failure. Rest 0 s. Lighter this week.\nHOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot. Drive through front heel.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Reverse Lunge / Split Squat (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.\nBench at the second notch.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "F1E57334",
+            "superset_id": 0,
+            "rest_seconds": 60,
+            "notes": "DO: 1 x 8-15 per side, stop 3-4 reps before failure. Rest 1 min. Lighter this week.\nHOW: Knee and hand on bench, back flat. Elbow toward the hip. Hips square. Long reach at the bottom.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Chest Supported Incline Row (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "07B38369",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "DO: 1 x 8-15, stop 3-4 reps before failure. Rest 0 s. Lighter this week.\nHOW: Bench at 30-45 degrees, blades back. Lower toward the upper chest. Slow, controlled stretch. Press up and together.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Floor Press (Dumbbell) / Bench Press (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "937292AB",
+            "superset_id": 1,
+            "rest_seconds": 95,
+            "notes": "DO: 1 x 8-15 per side, stop 3-4 reps before failure. Rest 1 min 35 s. Lighter this week.\nHOW: One leg, weight in the other hand. Hinge at the standing hip. Hips square to the floor. Stop at a big stretch.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Glute Bridge / Single Leg Hip Thrust (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "B582299E",
+            "superset_id": null,
+            "rest_seconds": 75,
+            "notes": "DO: 1 x 12-23, stop 2-4 reps before failure. Rest 1 min 15 s. Lighter this week.\nHOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 9.071858188712795,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 23
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s4t3",
+    "method": "GET",
+    "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t3",
+    "method": "GET",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t3",
+    "method": "PUT",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "B - Full Body",
+        "folder_id": 1000001,
+        "notes": "Home Dumbbell 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "72CFFAD5",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 1 x 8-15, stop 3-4 reps before failure. Rest 0 s. Lighter this week.\nHOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Single Leg Glute Bridge\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "878CD1D0",
+            "superset_id": 0,
+            "rest_seconds": 95,
+            "notes": "DO: 1 x 8-14, stop 3-4 reps before failure. Rest 1 min 35 s. Lighter this week.\nHOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad. Elbows a little forward.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 13.607787283069193,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "DCFF3E9F",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "DO: 2 x 8-15, stop 3-4 reps before failure. Rest 0 s. Lighter this week.\nHOW: Dumbbells at your sides, toes out. Sit between the heels. Arms long, chest up. Drive through whole foot.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Squat (Bodyweight) / Split Squat (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "914F3A96",
+            "superset_id": 1,
+            "rest_seconds": 65,
+            "notes": "DO: 2 x 8-15, stop 3-4 reps before failure. Rest 1 min 5 s. Lighter this week.\nHOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "DCF3B31B",
+            "superset_id": null,
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 12-30, stop 3-4 reps before failure. Rest 1 min. Lighter this week.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Reverse Crunch",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s4t3",
+    "method": "GET",
+    "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t3",
+    "method": "GET",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s4t3",
+    "method": "PUT",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "C - Full Body",
+        "folder_id": 1000001,
+        "notes": "Home Dumbbell 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "exercises": [
+          {
+            "exercise_template_id": "07B38369",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "DO: 1 x 8-15, stop 3-4 reps before failure. Rest 0 s. Lighter this week.\nHOW: Bench at 30-45 degrees, blades back. Lower toward the upper chest. Slow, controlled stretch. Press up and together.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Floor Press (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "218DA87C",
+            "superset_id": 0,
+            "rest_seconds": 80,
+            "notes": "DO: 1 x 10-15, stop 3-4 reps before failure. Rest 1 min 20 s. Lighter this week.\nHOW: Face down, arms forward, gaze down. Lift arms, chest and legs. Only a few centimetres. Hold, then lower slowly.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "F2A37357",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "DO: 1 x 8-15 per side, stop 3-4 reps before failure. Rest 0 s. Lighter this week.\nHOW: Feet together, hands at the chest. Step wide, sit back. Other leg straight. Push back to the start.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Wall Sit / Squat (Bodyweight)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "F1E57334",
+            "superset_id": 1,
+            "rest_seconds": 60,
+            "notes": "DO: 1 x 8-15 per side, stop 3-4 reps before failure. Rest 1 min. Lighter this week.\nHOW: Knee and hand on bench, back flat. Elbow toward the hip. Hips square. Long reach at the bottom.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Chest Supported Incline Row (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20.41168092460379,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "238BA231",
+            "superset_id": null,
+            "rest_seconds": 60,
+            "notes": "DO: 1 x 12-30 per side, stop 2-4 reps before failure. Rest 1 min. Lighter this week.\nHOW: One foot on a step, hand on wall. Rise high onto the big toe. Heel below the step. Pause at the bottom.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Standing Calf Raise",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s4t3",
+    "method": "GET",
+    "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
+    "at": "2027-01-29T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s5t0",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2027-01-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s5t0",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2027-01-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s5t0",
+    "method": "GET",
+    "path": "/v1/body_measurements",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2027-01-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s5t0",
+    "method": "GET",
+    "path": "/v1/workouts/events",
+    "query": {
+      "since": "2027-01-20T17:38:21Z",
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2027-01-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s5t0",
+    "method": "GET",
+    "path": "/v1/workouts/events",
+    "query": {
+      "since": "2027-01-20T17:38:21Z",
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2027-01-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s5t0",
+    "method": "GET",
+    "path": "/v1/workouts/count",
+    "at": "2027-01-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s5t0",
+    "method": "GET",
+    "path": "/v1/routines",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2027-01-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s5t0",
+    "method": "GET",
+    "path": "/v1/routine_folders/1000001",
+    "at": "2027-01-30T09:00:00.000Z",
+    "apiKey": "present"
+  }
+]

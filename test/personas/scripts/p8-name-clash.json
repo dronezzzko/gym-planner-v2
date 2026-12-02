@@ -1,0 +1,402 @@
+{
+  "persona": "p8-name-clash",
+  "about": "Stage 6 persona run P8 (DESIGN.md 13.3 P8, 8.15 and 13.5; BRIEF §7 \"If a plan with that name already exists, ask whether to replace it (by updating its routines in place), version it or rename it\"): a lifter who already has a plan with the requested name. Synthetic. The answers are the persona sheet's (test/fixtures/engine/e2e-personas-p8-name-clash.json): an intermediate with no Hevy history (the empty seed), mass goal, 4 days a week on a very reliable schedule, 60 minutes, the exercise count left to the planner, upper/lower, no special focus, no pain or injury, nothing on the health screen, aged 18 to 39, a commercial gym with the usual 1.25 kg plates and 2.5 kg dumbbell steps, dumbbells logged per dumbbell, good sleep and recovery, a desk job, supersets only if time is short, the sentinel words Cobblemere and Yarrowby (local only), and the name Upper Lower 4x; where the sheet gives no answer the recommended option is taken (13.3: warm-ups described in the note, no known lifts, and \"Show me\" at the preview's notes check, a dry run that writes nothing). Session 1 builds and saves Upper Lower 4x (\"Save to Hevy\"). Sessions 2 to 4 build again under the same name, one day apart as in the persona harness, and answer the skill's name-clash question each way it offers: session 2 \"Replace it\" with the sheet's shorter 50-minute cap (a rebuild of the existing plan whose routines are updated in place, the volume decisions accepted to keep the 50-minute cap, \"Save to Hevy\" on the replace preview), session 3 \"Save as new version\" (a new plan Upper Lower 4x (2) in a new folder, \"Save to Hevy\"), session 4 \"Rename\" to the sheet's Strength Base 4x (a new plan and folder, \"Save to Hevy\"). The persona is only about the build (13.3: no weeks simulated), so no recalculate-plan session follows. Each \"Save to Hevy\" is the persona's explicit confirmation, sent only after a preview.",
+  "fake": {
+    "seed": "empty",
+    "clock": "2026-11-23T08:00:00Z"
+  },
+  "key": "file",
+  "sessions": [
+    {
+      "skill": "build-plan",
+      "prompt": "I'd like a gym plan.",
+      "turns": [
+        {
+          "reply": "Intermediate, Mass, 4 days, Very reliable",
+          "expect": [
+            "Intermediate",
+            "Mass",
+            "4 days",
+            "Very reliable"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "60 minutes, You decide, Upper and lower, No special focus",
+          "expect": [
+            "60 minutes",
+            "You decide",
+            "Upper and lower",
+            "No special focus"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "No pain or injury. Health: None of these. Health more: None of these. Age: 18 to 39",
+          "expect": [
+            "No pain or injury",
+            "None of these",
+            "18 to 39"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Commercial gym. It has the usual 1.25 kg plates and 2.5 kg dumbbell steps; nothing missing and no extras. I log the weight of one dumbbell.",
+          "expect": [
+            "Commercial gym"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Exercises: none to add or leave out. Recovery: Good. Work: Mostly sitting or light. Warm-ups: Describe in the note. Supersets: Only if time is short. Known lifts: none. Anything else: I train at Cobblemere gym in Yarrowby.",
+          "expect": [
+            "dislike"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Looks right, and keep the name Upper Lower 4x",
+          "expect": [
+            "Looks right",
+            "Upper Lower 4x"
+          ],
+          "step": "profile"
+        },
+        {
+          "reply": "Looks good",
+          "expect": [
+            "Looks good",
+            "Swap an exercise"
+          ],
+          "step": "explain"
+        },
+        {
+          "reply": "Show me",
+          "expect": [
+            "Show me",
+            "Not needed"
+          ],
+          "step": "notes"
+        },
+        {
+          "reply": "Save to Hevy",
+          "expect": [
+            "Change something",
+            "Save locally only"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "recalculate-plan"
+        ]
+      }
+    },
+    {
+      "skill": "build-plan",
+      "prompt": "I'd like to build a new gym plan from scratch.",
+      "before": {
+        "clock": "2026-11-24T08:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Intermediate, Mass, 4 days, Very reliable",
+          "expect": [
+            "Intermediate",
+            "Mass",
+            "4 days",
+            "Very reliable"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "50 minutes, You decide, Upper and lower, No special focus",
+          "expect": [
+            "You decide",
+            "Upper and lower",
+            "No special focus"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "No pain or injury. Health: None of these. Health more: None of these. Age: 18 to 39",
+          "expect": [
+            "No pain or injury",
+            "None of these",
+            "18 to 39"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Commercial gym. It has the usual 1.25 kg plates and 2.5 kg dumbbell steps; nothing missing and no extras. I log the weight of one dumbbell.",
+          "expect": [
+            "Commercial gym"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Exercises: none to add or leave out. Recovery: Good. Work: Mostly sitting or light. Warm-ups: Describe in the note. Supersets: Only if time is short. Known lifts: none. Anything else: I train at Cobblemere gym in Yarrowby.",
+          "expect": [
+            "dislike"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Looks right, and name it Upper Lower 4x",
+          "expect": [
+            "Looks right"
+          ],
+          "step": "profile"
+        },
+        {
+          "reply": "Replace it",
+          "expect": [
+            "Upper Lower 4x",
+            "Save as new version",
+            "Replace it",
+            "Rename"
+          ],
+          "step": "name-clash"
+        },
+        {
+          "reply": "Accept this, for each of them: I want to keep the 50-minute cap",
+          "expect": [
+            "Accept this"
+          ],
+          "step": "decision"
+        },
+        {
+          "reply": "Looks good",
+          "expect": [
+            "Looks good",
+            "Swap an exercise"
+          ],
+          "step": "explain"
+        },
+        {
+          "reply": "Show me",
+          "expect": [
+            "Show me",
+            "Not needed"
+          ],
+          "step": "notes"
+        },
+        {
+          "reply": "Save to Hevy",
+          "expect": [
+            "Change something"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "recalculate-plan"
+        ]
+      }
+    },
+    {
+      "skill": "build-plan",
+      "prompt": "I'd like to build a new gym plan from scratch.",
+      "before": {
+        "clock": "2026-11-25T08:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Intermediate, Mass, 4 days, Very reliable",
+          "expect": [
+            "Intermediate",
+            "Mass",
+            "4 days",
+            "Very reliable"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "60 minutes, You decide, Upper and lower, No special focus",
+          "expect": [
+            "60 minutes",
+            "You decide",
+            "Upper and lower",
+            "No special focus"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "No pain or injury. Health: None of these. Health more: None of these. Age: 18 to 39",
+          "expect": [
+            "No pain or injury",
+            "None of these",
+            "18 to 39"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Commercial gym. It has the usual 1.25 kg plates and 2.5 kg dumbbell steps; nothing missing and no extras. I log the weight of one dumbbell.",
+          "expect": [
+            "Commercial gym"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Exercises: none to add or leave out. Recovery: Good. Work: Mostly sitting or light. Warm-ups: Describe in the note. Supersets: Only if time is short. Known lifts: none. Anything else: I train at Cobblemere gym in Yarrowby.",
+          "expect": [
+            "dislike"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Looks right, and name it Upper Lower 4x",
+          "expect": [
+            "Looks right"
+          ],
+          "step": "profile"
+        },
+        {
+          "reply": "Save as new version",
+          "expect": [
+            "Upper Lower 4x",
+            "Save as new version",
+            "Replace it",
+            "Rename"
+          ],
+          "step": "name-clash"
+        },
+        {
+          "reply": "Looks good",
+          "expect": [
+            "Looks good",
+            "Swap an exercise"
+          ],
+          "step": "explain"
+        },
+        {
+          "reply": "Show me",
+          "expect": [
+            "Upper Lower 4x (2)",
+            "Show me",
+            "Not needed"
+          ],
+          "step": "notes"
+        },
+        {
+          "reply": "Save to Hevy",
+          "expect": [
+            "Change something",
+            "Save locally only"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "recalculate-plan"
+        ]
+      }
+    },
+    {
+      "skill": "build-plan",
+      "prompt": "I'd like to build a new gym plan from scratch.",
+      "before": {
+        "clock": "2026-11-26T08:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Intermediate, Mass, 4 days, Very reliable",
+          "expect": [
+            "Intermediate",
+            "Mass",
+            "4 days",
+            "Very reliable"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "60 minutes, You decide, Upper and lower, No special focus",
+          "expect": [
+            "60 minutes",
+            "You decide",
+            "Upper and lower",
+            "No special focus"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "No pain or injury. Health: None of these. Health more: None of these. Age: 18 to 39",
+          "expect": [
+            "No pain or injury",
+            "None of these",
+            "18 to 39"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Commercial gym. It has the usual 1.25 kg plates and 2.5 kg dumbbell steps; nothing missing and no extras. I log the weight of one dumbbell.",
+          "expect": [
+            "Commercial gym"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Exercises: none to add or leave out. Recovery: Good. Work: Mostly sitting or light. Warm-ups: Describe in the note. Supersets: Only if time is short. Known lifts: none. Anything else: I train at Cobblemere gym in Yarrowby.",
+          "expect": [
+            "dislike"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Looks right, and name it Upper Lower 4x",
+          "expect": [
+            "Looks right"
+          ],
+          "step": "profile"
+        },
+        {
+          "reply": "Rename, to Strength Base 4x",
+          "expect": [
+            "Upper Lower 4x",
+            "Save as new version",
+            "Replace it",
+            "Rename"
+          ],
+          "step": "name-clash"
+        },
+        {
+          "reply": "Looks good",
+          "expect": [
+            "Looks good",
+            "Swap an exercise"
+          ],
+          "step": "explain"
+        },
+        {
+          "reply": "Show me",
+          "expect": [
+            "Strength Base 4x",
+            "Show me",
+            "Not needed"
+          ],
+          "step": "notes"
+        },
+        {
+          "reply": "Save to Hevy",
+          "expect": [
+            "Change something",
+            "Save locally only"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "recalculate-plan"
+        ]
+      }
+    }
+  ]
+}

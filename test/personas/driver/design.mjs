@@ -203,12 +203,15 @@ export function expectedSets(plan, slot) {
 // ---------------------------------------------------------------------------------------------------------------
 // Notes (DESIGN.md 10.1 to 10.3)
 
+// DESIGN.md 10.3's lines; the warm-up line names the two lifts the ramp sets go before (review finding P5R-07).
 const ROUTINE_NOTE_LINES = Object.freeze({
-  warmup: 'Warm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.',
+  warmup: 'Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.',
   warmupSets: 'Warm-up: 5 min easy; ramp sets are in the routine.',
   missedFullBody: 'Missed a day? Just do the next session.',
   missedSplit: 'Missed a day? Do the next session in order.',
   pain: 'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
+  breathing: 'Breathe out as you lift; never hold your breath.',
+  cooldown: 'Cool-down: 5 min easy.',
   disclaimer: 'General guidance, not medical advice.',
 });
 export const STOP_LINE = 'STOP: sharp, rising or lingering pain -> stop and swap.';
@@ -222,13 +225,20 @@ export function activeSessions(plan) {
   return plan.prescription.sessions.filter((s) => s.status !== 'retired' && plan.hevy?.bindings?.[s.key]?.status !== 'retired');
 }
 
-/** DESIGN.md 10.3: the routine-level note for a plan at a note version (the name line as the plan name). */
+/**
+ * DESIGN.md 10.3: the routine-level note for a plan at a note version (the name line as the plan name). Under a
+ * health flag (8.12) the note also says to breathe out on the lift, after the warm-up line, and to cool down, after
+ * the pain line (review finding P6-03; SRC-izquierdo-2025#3).
+ */
 export function routineNote(plan, session, noteVersion) {
+  const healthFlag = plan.profile.health?.flag === true;
   const lines = [
     `${plan.name} v${noteVersion}.`,
     plan.profile.warmupSets ? ROUTINE_NOTE_LINES.warmupSets : ROUTINE_NOTE_LINES.warmup,
+    ...(healthFlag ? [ROUTINE_NOTE_LINES.breathing] : []),
     isFullBodyPlan(plan) ? ROUTINE_NOTE_LINES.missedFullBody : ROUTINE_NOTE_LINES.missedSplit,
     ROUTINE_NOTE_LINES.pain,
+    ...(healthFlag ? [ROUTINE_NOTE_LINES.cooldown] : []),
     ROUTINE_NOTE_LINES.disclaimer,
     ...(session.userRoutineLines ?? []),
   ];
@@ -274,8 +284,13 @@ export function checkExerciseNote(plan, slot, note, { userLines = [] } = {}) {
   else if (track.method === 'duration') prefix = `DO: ${r.sets} x `;
   else if (track.method !== 'carry') prefix = `DO: ${r.sets} x ${reps(...track.rx.repRange)}`;
   if (prefix && !doLine.startsWith(prefix)) problems.push(`${where}: DO line should start with "${prefix}", got ${JSON.stringify(doLine)}`);
-  if (!doLine.includes(`Rest ${restText(slot.restSeconds)}.`)) {
-    problems.push(`${where}: DO line should state "Rest ${restText(slot.restSeconds)}." (R-08-009), got ${JSON.stringify(doLine)}`);
+  // 10.1: a superset member resting 0 s says where the 0 s goes (review finding P5R-07); from level 2 (10.2) it reads
+  // "Rest 0 s." alone, as a rest of 0 s outside a superset does.
+  const rests = slot.supersetGroup !== null && slot.restSeconds === 0
+    ? [`Rest ${restText(0)}, go straight to the superset partner.`, `Rest ${restText(0)}.`]
+    : [`Rest ${restText(slot.restSeconds)}.`];
+  if (!rests.some((rest) => doLine.includes(rest))) {
+    problems.push(`${where}: DO line should state ${rests.map((rest) => `"${rest}"`).join(' or ')} (R-08-009), got ${JSON.stringify(doLine)}`);
   }
   if (r.overlay && !doLine.includes('Lighter this week.')) problems.push(`${where}: DO line under an overlay lacks "Lighter this week."`);
   if (!r.overlay && doLine.includes('Lighter this week.')) problems.push(`${where}: DO line says "Lighter this week." without an overlay`);
@@ -289,7 +304,7 @@ export function checkExerciseNote(plan, slot, note, { userLines = [] } = {}) {
   return problems;
 }
 
-const NO_SWAP = 'SWAP: none fits your setup; ask when you run recalculate-plan.';
+const NO_SWAP = 'SWAP: none as gentle here; if pain says stop, skip it today.';
 
 /** 10.1 SWAP: exact Hevy titles of database entries that share a primary muscle and are no harsher than the entry. */
 export function checkSwapLine(plan, slot, line) {

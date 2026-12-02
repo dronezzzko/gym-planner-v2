@@ -242,6 +242,136 @@ describe('pain: T14, T15 and the PAIN proposal (E11, [PRO 2.12], [PRO 2.14])', (
   });
 });
 
+// Stage 6 finding P3-06: a new injury reported with pain in the same region is one complaint, so the re-fit's added
+// reserve ([PRO 2.22] step 4: effort.injuryExtraRir, +1 RIR at shoulder stress 2) and the pain reduction ({10000, 8000,
+// 2}) do not both cut the load. Bench 80 kg x 8-12, target 10, effort 1-2: the re-fit alone would give 2-3 and
+// floor(8000 x (30 + 10 + 1) / (30 + 10 + 2)) = 7809 -> 77.5 kg, and the reduction on that 62 -> 60 kg (-25 %). With the
+// rule the base keeps 80 kg with the reserve's effort 2-3 (C2 requires it on the base), the reduction renders
+// 64 -> 62.5 kg, and the cut is owed: "better" builds back from 62.5 kg toward the ceiling 77.5 kg, the load the
+// reserve calls for, and "keep reduced" keeps 62.5 kg.
+describe('a new injury and pain in the same region cut the load once (Stage 6 P3-06)', () => {
+  const SHOULDER = {
+    region: 'shoulder', severity: 'moderate', aggravatingTags: [], restrictionTags: [], adviceUnmapped: false,
+    description: 'synthetic test injury', professionalAdvice: null,
+  };
+  const pain = (status) => ({ pain: [{ region: 'shoulder', status, quality: 'mild', exercises: [] }] });
+  const rendered = (candidate) => api('renderTrack')(track(candidate, BENCH), Object.values(candidate.plan.prescription.overlays), R);
+  const reported = () => runRecalc({ plan: basePlan(), exposures: [], runAt: '2026-11-24T09:00:00Z', profileChanges: { injuries: [SHOULDER] }, checkin: pain('new') });
+
+  test('the report: base 80 kg at 2-3 RIR, rendered 62.5 kg (80 % of 80 kg, floored), no REFIT load drop; the candidate passes', () => {
+    const head = basePlan();
+    const candidate = reported();
+    const bench = track(candidate, BENCH);
+    assert.equal(bench.state, 'PAIN_HOLD');
+    assert.equal(bench.rx.load, 8000, 'the re-fit leaves the load to the pain reduction');
+    assert.deepEqual(bench.rx.effort, { rirMin: 2, rirMax: 3 }, 'the injury reserve is on the base');
+    assert.equal(rendered(candidate).load, 6250, 'one cut: 80 % of the pre-report load');
+    assert.equal(track(candidate, SQUAT).rx.load, 10000, 'the squat (shoulder stress 1) carries no reserve');
+    noSilentChange(head, candidate);
+    assert.equal(commit(candidate).validation.passed, true, 'C2 holds: the base carries the reserve');
+  });
+
+  // Stage 6 finding P3-06 (the effort): the reduction's +2 RIR stands in for the re-fit's +1 as its load does for the
+  // re-fit's cut, so the hold renders the pre-report 1-2 plus 2, 3-4 (pain.reduction alone), not 2-3 plus 2 (4-4 at the
+  // cap); the base keeps 2-3 for C2.
+  test('the report: the hold renders 3-4 RIR, the pre-report effort plus the reduction\'s 2, not the re-fit\'s 2-3 plus 2', () => {
+    const candidate = reported();
+    assert.deepEqual(track(candidate, BENCH).rx.effort, { rirMin: 2, rirMax: 3 }, 'the base carries the injury reserve');
+    assert.deepEqual(rendered(candidate).effort, { rirMin: 3, rirMax: 4 });
+    assert.equal(commit(candidate).validation.passed, true);
+  });
+
+  test('a reduction with no owed reserve renders its full +2 on the base (an injury from an earlier run: 2-3 + 2, capped 4-4)', () => {
+    const head = commit(runRecalc({ plan: basePlan(), exposures: [], runAt: '2026-11-22T09:00:00Z', profileChanges: { injuries: [SHOULDER] } }));
+    const candidate = runRecalc({ plan: head, exposures: [], runAt: '2026-11-24T09:00:00Z', checkin: pain('new') });
+    assert.deepEqual(track(candidate, BENCH).rx.effort, { rirMin: 2, rirMax: 3 });
+    assert.deepEqual(rendered(candidate).effort, { rirMin: 4, rirMax: 4 }, 'the reserve the lifter already trains with plus the reduction');
+  });
+
+  test('"better" next run: base 62.5 kg, ceiling 77.5 kg (the load the reserve calls for), effort 2-3, target 8', () => {
+    const head = commit(reported());
+    const candidate = runRecalc({ plan: head, exposures: [], runAt: '2026-11-28T09:00:00Z', checkin: pain('better') });
+    const bench = track(candidate, BENCH);
+    assert.equal(bench.state, 'PROGRESSING');
+    assert.deepEqual([bench.rx.load, bench.ceiling, bench.rx.target], [6250, 7750, 8]);
+    assert.deepEqual(bench.rx.effort, { rirMin: 2, rirMax: 3 });
+    assert.ok(!bench.counters.loadDowns.some((e) => e?.kind === 'RESERVE_OWED'), 'the owed cut is spent');
+    noSilentChange(head, candidate);
+  });
+
+  test('"keep reduced": base 62.5 kg, no ceiling, the owed cut spent', () => {
+    const opened = reported();
+    const painId = opened.proposals.find((p) => p.kind === 'PAIN').proposalId;
+    const candidate = runRecalc({
+      plan: commit(opened), exposures: [], runAt: '2026-11-28T09:00:00Z', checkin: pain('same'), decisions: { [painId]: { action: 'accept', option: 'KEEP_REDUCED' } },
+    });
+    const bench = track(candidate, BENCH);
+    assert.deepEqual([bench.rx.load, bench.ceiling], [6250, null]);
+    assert.ok(!bench.counters.loadDowns.some((e) => e?.kind === 'RESERVE_OWED'));
+  });
+
+  test('the injury taken off again while the reduction holds: nothing is owed, so "better" builds back toward 80 kg', () => {
+    const cleared = runRecalc({ plan: commit(reported()), exposures: [], runAt: '2026-11-26T09:00:00Z', profileChanges: { injuries: [] }, checkin: pain('same') });
+    const held = track(cleared, BENCH);
+    assert.deepEqual([held.rx.load, held.rx.effort], [8000, { rirMin: 1, rirMax: 2 }]);
+    assert.ok(!held.counters.loadDowns.some((e) => e?.kind === 'RESERVE_OWED'));
+    const better = runRecalc({ plan: commit(cleared), exposures: [], runAt: '2026-11-28T09:00:00Z', checkin: pain('better') });
+    assert.deepEqual([track(better, BENCH).rx.load, track(better, BENCH).ceiling], [6250, 8000]);
+  });
+
+  test('an injury reported in an earlier run is the plan the lifter follows: pain later reduces the reserve\'s load (77.5 -> 62 -> 60 kg)', () => {
+    const injured = commit(runRecalc({ plan: basePlan(), exposures: [], runAt: '2026-11-24T09:00:00Z', profileChanges: { injuries: [SHOULDER] } }));
+    assert.equal(track({ plan: injured }, BENCH).rx.load, 7750, 'the re-fit cut, with no pain reduction covering bench');
+    const candidate = runRecalc({ plan: injured, exposures: [], runAt: '2026-11-28T09:00:00Z', checkin: pain('new') });
+    assert.equal(track(candidate, BENCH).rx.load, 7750);
+    assert.equal(rendered(candidate).load, 6000);
+  });
+});
+
+// Stage 6 finding P3-04 through recalculate: bench (shoulder stress 2, the toy rangeAlternatives [[8, 12], [5, 8]])
+// stalls at 80 kg (80 x 10, 9, 8 three times over 14 days against a block best of 30 reps), one stalled track of three
+// (the squat and a dumbbell row, shoulder stress 1, are not), so no plan-level easy week holds the stall back. Uninjured,
+// its stall offers the lower range 5-8; with a moderate shoulder injury reported in the same run (the re-fit writes the
+// slot's caution and reserve only after the decisions, so the run's profile decides), no range change is offered, since
+// 5-8 would re-anchor to a heavier relative load on the exercise the reserve protects.
+describe('a stall under a newly reported injury offers no lower range (Stage 6 P3-04)', () => {
+  const SHOULDER = {
+    region: 'shoulder', severity: 'moderate', aggravatingTags: [], restrictionTags: [], adviceUnmapped: false,
+    description: 'synthetic test injury', professionalAdvice: null,
+  };
+  const last = '2026-11-20T17:00:00Z';
+  const head = () => makePlan({
+    tracks: [
+      makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], load: 8000, target: 10, slots: ['A0', 'B0', 'C0'], lastExposureAt: last, blockBest: { load: 8000, sum: 30 } }),
+      makeTrack({ templateId: 'D04AC939', entryId: 'squat_barbell', grid: GRID.BAR, range: [6, 10], load: 10000, target: 7, slots: ['A1', 'B1', 'C1'], lastExposureAt: last }),
+      makeTrack({ templateId: 'F1E57334', entryId: 'dumbbell_row', grid: GRID.DB, range: [8, 12], load: 2400, target: 10, slots: ['A2', 'B2', 'C2'], role: 'accessory', lastExposureAt: last }),
+    ],
+    sessions: ['A', 'B', 'C'].map((k) => makeSession(k, [
+      makeSlot({ key: `${k}0`, entryId: 'bench_press_barbell', templateId: '79D0BB3A' }),
+      makeSlot({ key: `${k}1`, entryId: 'squat_barbell', templateId: 'D04AC939' }),
+      makeSlot({ key: `${k}2`, entryId: 'dumbbell_row', templateId: 'F1E57334' }),
+    ])),
+    planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' }, runtime: { activeFrom: '2026-06-01T10:00:00Z' },
+  });
+  const streak = ['2026-11-22', '2026-11-29', '2026-12-06'].map((d, i) => makeExposure({ id: `s-${i + 1}`, slot: 'A0', trackId: BENCH, at: `${d}T17:00:00Z`, sets: at(80, 10, 9, 8) }));
+  const stallOf = (profileChanges) => runRecalc({ plan: head(), exposures: streak, runAt: '2026-12-07T09:00:00Z', profileChanges })
+    .proposals.find((p) => p.kind === 'STALL' && p.scope.trackId === BENCH);
+  const rangeOption = (p) => p.options.find((o) => o.id === 'CHANGE_REP_RANGE') ?? null;
+
+  test('uninjured: CHANGE_REP_RANGE to 5-8', () => {
+    const p = stallOf({});
+    assert.ok(p, 'the stall is shown');
+    assert.deepEqual(rangeOption(p)?.effect?.repRange, [5, 8]);
+  });
+
+  test('a moderate shoulder injury reported in the run: no CHANGE_REP_RANGE', () => {
+    const p = stallOf({ injuries: [SHOULDER] });
+    assert.ok(p, 'the stall is shown');
+    assert.equal(rangeOption(p), null);
+    assert.notEqual(p.recommended, 'CHANGE_REP_RANGE');
+  });
+});
+
 // Two pain reductions on one track (S4-14-R10; T14 "any active" track, T15, [PRO 2.14] "Several overlays compose" and
 // "'Better' or 'gone' for the region ends it"). A region's report ends that region's reduction only: while another
 // pain reduction covers the track it stays in PAIN_HOLD (the 2.3 invariant: "a PAIN_REDUCTION overlay covers it; rx.load

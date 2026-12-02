@@ -10,10 +10,13 @@
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
+import { renderExerciseNote } from '../../engine/notes/render.mjs';
 import { contentHash } from '../../engine/util/canonical.mjs';
 import {
-  GRID, R, api, clone, commit, deepFreeze, makePlan, makeRules, makeSession, makeSlot, makeTrack, runRecalc,
+  GRID, R, api, at, clone, commit, deepFreeze, makeExposure, makePlan, makeRules, makeSession, makeSlot, makeTrack, proposalOf,
+  runDecide, runRecalc,
 } from './progress-harness.test.mjs';
 
 function easyWeek(spec = {}) {
@@ -310,5 +313,70 @@ describe('render details ([PRO 2.14])', () => {
     const b = api('renderTrack')(clone(BENCH), deepFreeze(clone(overlays)), R);
     assert.deepEqual(a, b);
     assert.deepEqual(overlays, copy);
+  });
+});
+
+// The real next step `next` ([PRO 4.8]) the PROGRESS line reads (DESIGN.md 10.1). At a coarse step ([PRO 2.2]
+// JUMP_TOO_LARGE) a heavier load exists, but the top opens COARSE_STEP instead of loading up ([PRO 2.12], E4), so
+// `next` is that proposal's TAKE_THE_JUMP, one grid step restarting at lo, marked `coarse`; only with no heavier load
+// is it null, the case the PROGRESS line's "ask for a harder variation" is for (review finding
+// p1-beginner/coach/P1-02). Each expected need is ceil((E(harder) x (30 + lo + rirMin) - E(L) x (30 + rirMin)) / E(L)).
+describe('the real next step ([PRO 4.8] next): a normal step, a coarse step and no heavier load', () => {
+  const inclineSpec = {
+    templateId: '07B38369', entryId: 'incline_bench_press_dumbbell', grid: GRID.DB, range: [8, 12], effort: [1, 2], repsCap: 15, target: 12, shownTop: 15,
+  };
+  const INCLINE = makeTrack({ ...inclineSpec, load: 600 });
+  const HEAVIEST = makeTrack({ ...inclineSpec, load: 3000 });
+  const EN = JSON.parse(readFileSync(new URL('../../data/notes/en.json', import.meta.url), 'utf8'));
+  const progressLine = (track) => renderExerciseNote(makeSlot({ key: 'A0', templateId: track.templateId }), {
+    entry: null, rx: render(track, []), unit: 'kg', swaps: [], instruction: null, cautionIds: [], stressByRegion: {},
+    safetyLine: false, carried: {}, phrasebook: EN, R,
+  }).lines.PROGRESS;
+
+  test('a normal step: the 62.5 kg bench in 8-12 (need 10) gives all sets at 12 -> 65 kg, restart at 8, with no coarse mark', () => {
+    assert.deepEqual(render(BENCH, []).next, { allSetsAt: 12, load: 6500, restartAt: 8 });
+  });
+
+  test('E4: the 6 kg incline dumbbell press (need 21 > its cap 15, shown 8-15) gives the jump to 8 kg, restart at 8, marked JUMP_TOO_LARGE', () => {
+    assert.deepEqual(render(INCLINE, []).next, { allSetsAt: 15, load: 800, restartAt: 8, coarse: 'JUMP_TOO_LARGE' });
+  });
+
+  test('E4: the press at 7.5 kg on the 2.5 kg dumbbell list in 6-10 (need 19 > 15, shown 6-15) gives the jump to 10 kg, restart at 6', () => {
+    const press = makeTrack({ templateId: '07B38369', grid: GRID.DB25, range: [6, 10], effort: [1, 2], repsCap: 15, load: 750, shownTop: 15 });
+    assert.deepEqual(render(press, []).next, { allSetsAt: 15, load: 1000, restartAt: 6, coarse: 'JUMP_TOO_LARGE' });
+  });
+
+  test('the coarse next step is the COARSE_STEP proposal\'s TAKE_THE_JUMP at the top: 6 kg x 15, 15, 15 offers 8 kg, target 8', () => {
+    const result = runDecide(INCLINE, [makeExposure({ id: 'w-403', trackId: 'tr-07B38369-1', at: '2026-11-10T17:00:00Z', sets: at(6, 15, 15, 15) })]);
+    const jump = proposalOf(result, 'COARSE_STEP').options.find((o) => o.id === 'TAKE_THE_JUMP');
+    assert.equal(jump.validatorOk, true);
+    const next = render(INCLINE, []).next;
+    assert.deepEqual({ load: next.load, restartAt: next.restartAt }, { load: jump.effect.load, restartAt: jump.effect.target });
+  });
+
+  // Stage 6 findings P9-02 and P5-09: the lateral raise at 5 kg in 12-20 shown 12-25 on the 2.5 kg list, effort 2-2:
+  // 5 x 25 at 2 RIR is an e1RM of 9.5 kg, so at 7.5 kg the relation expects floor(30 x (9.5 / 7.5 - 1) - 2) = 6 reps,
+  // below 12; the jump carries the range 6-12 there, so the next step restarts at 6, as the proposal's jump does.
+  test('a jump whose reps at the heavier load fall below the floor restarts at the floor of the range reached there: 5 kg x 25 -> 7.5 kg, restart at 6 (P9-02)', () => {
+    const raise = makeTrack({ templateId: '422B08F1', grid: GRID.DB25, range: [12, 20], effort: [2, 2], repsCap: 25, load: 500, target: 25, shownTop: 25 });
+    assert.deepEqual(render(raise, []).next, { allSetsAt: 25, load: 750, restartAt: 6, coarse: 'JUMP_TOO_LARGE' });
+    const result = runDecide(raise, [makeExposure({ id: 'w-501', trackId: 'tr-422B08F1-1', at: '2026-11-10T17:00:00Z', sets: at(5, 25, 25, 25) })]);
+    const jump = proposalOf(result, 'COARSE_STEP').options.find((o) => o.id === 'TAKE_THE_JUMP');
+    assert.deepEqual(jump.effect, { load: 750, target: 6, repRange: [6, 12], expectedReps: 6 });
+  });
+
+  test('no heavier load: at the heaviest dumbbell (30 kg) there is no next step', () => {
+    assert.equal(render(HEAVIEST, []).next, null);
+  });
+
+  test('the next step comes from the base, so an easy week keeps the coarse jump from 6 kg', () => {
+    assert.deepEqual(render(INCLINE, [easyWeek()]).next, { allSetsAt: 15, load: 800, restartAt: 8, coarse: 'JUMP_TOO_LARGE' });
+  });
+
+  // Stage 6 findings P3-11 and P4-07 (DESIGN.md 10.1, the notes package): at the heaviest load the line states the
+  // ceiling and that recalculate-plan looks for the next step, since the database may hold no harder variation.
+  test('the PROGRESS line names the coarse jump and that recalculate-plan asks first; at the heaviest load it states the ceiling', () => {
+    assert.equal(progressLine(INCLINE), 'PROGRESS: all sets at 15 -> add 2 kg, restart at 8; a big step, so recalculate-plan asks first.');
+    assert.equal(progressLine(HEAVIEST), 'PROGRESS: all sets at 15 -> heaviest weight, so stay there; recalculate-plan looks for a next step.');
   });
 });

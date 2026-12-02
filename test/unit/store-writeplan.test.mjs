@@ -480,9 +480,10 @@ describe("desiredRoutine: an unmanaged exercise is Hevy's, but for our intact ST
 // `renderRoutineNote` and `dropped`, 10.3, 10.4, 10.7; 4.14 `desiredRoutine`, `retiredRoutine`; 8.1 changes 131, 132).
 
 describe("desiredRoutine and retiredRoutine render with the note step's phrasebook, its dropped set included (DESIGN.md 4.18, 10.3, 10.4, 10.7)", () => {
+  // 10.3's English note; its warm-up line names the two lifts the ramp sets go before (review finding P5R-07).
   const EN_LINES = Object.freeze([
     'Full Body 3x v1.',
-    'Warm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.',
+    'Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.',
     'Missed a day? Just do the next session.',
     'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
     'General guidance, not medical advice.',

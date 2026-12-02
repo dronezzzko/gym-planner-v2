@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "databaseVersion": "1.0.0",
-  "contentHash": "sha256:6a92a054cdc7817b5d067d1d49f1b8423e3e6de0f07c8c3f25952e4bc174beec",
+  "contentHash": "sha256:07cdf2b3bd00db4b054506fc0607b5f4c8bd53b30f1e30eb8490dcd276767d7d",
   "taxonomyVersion": "1.2.0",
   "registryVersion": "1.2.0",
   "slices": [
@@ -17,7 +17,7 @@
   "releases": [
     {
       "databaseVersion": "1.0.0",
-      "contentHash": "sha256:6a92a054cdc7817b5d067d1d49f1b8423e3e6de0f07c8c3f25952e4bc174beec"
+      "contentHash": "sha256:07cdf2b3bd00db4b054506fc0607b5f4c8bd53b30f1e30eb8490dcd276767d7d"
     }
   ],
   "releasedIds": [
@@ -154,6 +154,7 @@
     "machine_row",
     "machine_shoulder_press",
     "machine_triceps_extension",
+    "negative_pull_up",
     "nordic_hamstring_curl",
     "one_arm_dumbbell_row",
     "overhead_cable_triceps_extension",

@@ -21,8 +21,9 @@ const fake = await startFakeHevy({ seed: 'user-kg', clock: createFakeClock('2026
 await fake.close();
 ```
 
-`startFakeHevy(opts)` takes `{seed?, key?, clock?, variants?, port?}`: `seed` defaults to `"empty"`, `port` to 0 (any
-free port), `clock` to `createFakeClock()` (manual, starting at `DEFAULT_START`, `2026-11-21T00:00:00.000Z`).
+`startFakeHevy(opts)` takes `{seed?, key?, clock?, variants?, extraTemplates?, port?}`: `seed` defaults to `"empty"`,
+`port` to 0 (any free port), `clock` to `createFakeClock()` (manual, starting at `DEFAULT_START`,
+`2026-11-21T00:00:00.000Z`), `extraTemplates` to none (see Seeds).
 
 By hand: `node test/fake-hevy/server.mjs --seed user-kg --port 4010 [--key K] [--now 2026-11-12T08:00:00Z]` prints
 `{"url", "seed", "key"}` (the key's source, never its value) and runs until Ctrl+C. The default key is
@@ -45,6 +46,10 @@ Other exports: `createFakeClock(startIso?)` (`{now(): string, advance(ms)}`; `st
 Built-in templates are the same 41 in every seed (D-010: the full catalog stays in the git-ignored cache). The
 built-in-only seeds carry them because every Hevy account sees the built-in catalog (H-EX-5); that the API serves a
 key whose account lost Pro is itself an assumption (`user-not-pro`, fixture README assumption 19).
+`extraTemplates` adds more built-ins to any seed, for a caller that needs more of that library than the 41: an array
+of templates with the live list's eight keys (H-EX-1; `is_custom` false, `thumbnail_url` may be left out and is then
+null). One whose id the seed already lists is left out, and each takes its place in the list's title order. The
+Stage 6 persona driver passes every built-in the database maps (`test/personas/driver/run.mjs`).
 
 **Time and the seeds.** Every read answers as of the fake's time: a seeded workout is visible from its `created_at`
 and shows the latest version whose `updated_at` has passed, a seeded deletion takes effect at its `deleted_at`, and a

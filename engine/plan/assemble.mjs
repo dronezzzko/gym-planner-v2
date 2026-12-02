@@ -6,7 +6,7 @@ import { createTrack } from '../progress/decide.mjs';
 import { renderTrack } from '../progress/overlays.mjs';
 import { placeStopLine, renderExerciseNote, renderRoutineNote } from '../notes/render.mjs';
 import { personalMarkers } from '../notes/phrasebook.mjs';
-import { analysePool, noteSwapIds } from './select.mjs';
+import { analysePool, isMedical, noteSwapIds } from './select.mjs';
 import { carryTrackEffort } from './structure.mjs';
 import { stampFor, validatePlan } from './validate.mjs';
 
@@ -64,6 +64,7 @@ export function assembleDraft(x) {
     beginner: profile?.experience?.confirmed === 'beginner',
     conservative: pool.flags.conservative.value === true,
     healthLimited: pool.flags.health.flag === true || reasons.includes('minor'),
+    medical: isMedical(reasons),
   };
 
   const tracks = {};

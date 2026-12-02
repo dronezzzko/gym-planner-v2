@@ -47,6 +47,9 @@ const PLAN_SCHEMA = JSON.parse(fs.readFileSync(path.join(REPO, 'schemas', 'plan.
 const RETIRE_NOTE = 'Retired by recalculate-plan. Delete this routine in the Hevy app.';
 const OHP = 'tr-7B8D84E8-1';
 const RDL = 'tr-2B4B7310-1';
+/** The exposures of one workout (w-0001) on a track's slots, keyed as the plan keys them: the layout orders a session's
+ * slots (engine/plan/layout.mjs; persona findings P7-03, P5-03 and P8-02), so no test fixes a slot key. */
+const exposuresOf = (plan, trackId) => plan.prescription.tracks[trackId].slots.map((slot) => `w-0001@${slot}`);
 
 /** Version 1 applied, then version 2 (a calibration) staged as run-0002 and, unless `apply` is false, applied. */
 async function recalc(t, label, { worldOpts, before, apply = true, stage = {}, version = calibrated } = {}) {
@@ -295,9 +298,10 @@ describe('routines a run does not write: held, refused, and the decisions they c
   test("a held routine's plan staged with its own decision withheld is committed as checked: the decision of the shared track kept, the held track's exposure still open (8.1 change 115)", async (t) => {
     const withheld = (head) => {
       const plan = decidedVersion(head, [RDL]);
-      plan.runtime.exposures['w-0001@B1'] = {
+      const [slot] = head.prescription.tracks[OHP].slots;
+      plan.runtime.exposures[`w-0001@${slot}`] = {
         workoutId: 'w-0001',
-        slotKey: 'B1',
+        slotKey: slot,
         trackId: OHP,
         matchedBy: 'routine',
         startTime: '2026-11-23T18:00:00.000Z',
@@ -315,7 +319,7 @@ describe('routines a run does not write: held, refused, and the decisions they c
     assert.deepEqual(after.prescription, next.prescription, 'the prescription the preview validated and stamped');
     assert.equal(after.validation.planSha256, next.validation.planSha256);
     assert.deepEqual(after.prescription.tracks[OHP], head.prescription.tracks[OHP]);
-    assert.equal(after.runtime.exposures['w-0001@B1'].decisionId, null, 'decided exactly once, by the run that writes B');
+    for (const id of exposuresOf(head, OHP)) assert.equal(after.runtime.exposures[id].decisionId, null, 'decided exactly once, by the run that writes B');
     assert.deepEqual(after.runtime.decisions[`run-0002/${RDL}`], next.runtime.decisions[`run-0002/${RDL}`], 'the RDL decision commits with A and C');
     assert.deepEqual(pendingOf(after), ['B']);
   });
@@ -349,12 +353,12 @@ describe('routines a run does not write: held, refused, and the decisions they c
 
     assert.deepEqual(after.prescription.tracks[OHP], head.prescription.tracks[OHP], "B's own track is the re-fit of its decision's stateBefore: the head's track");
     assert.ok(!(`run-0002/${OHP}` in after.runtime.decisions), 'its decision is not recorded');
-    assert.equal(after.runtime.exposures['w-0001@B1'].decisionId, null, 'its exposure is open again, for the next run to decide once');
+    for (const id of exposuresOf(head, OHP)) assert.equal(after.runtime.exposures[id].decisionId, null, 'its exposure is open again, for the next run to decide once');
     assert.deepEqual(after.changelog.filter((c) => c.scope?.trackId === OHP), [], "its decision's item is dropped");
 
     assert.deepEqual(after.prescription.tracks[RDL], next.prescription.tracks[RDL], 'the RDL, which A and C carry too, keeps its decision');
     assert.deepEqual(after.runtime.decisions[`run-0002/${RDL}`], next.runtime.decisions[`run-0002/${RDL}`]);
-    for (const slot of ['A0', 'B0', 'C0']) assert.equal(after.runtime.exposures[`w-0001@${slot}`].decisionId, `run-0002/${RDL}`, `${slot}'s exposure stays consumed`);
+    for (const id of exposuresOf(head, RDL)) assert.equal(after.runtime.exposures[id].decisionId, `run-0002/${RDL}`, `${id} stays consumed`);
     assert.equal(after.changelog.filter((c) => c.scope?.trackId === RDL).length, 1);
 
     assert.deepEqual(after.runtime.pushed.B, head.runtime.pushed.B, "the refused routine's pushed record stays");
@@ -375,7 +379,7 @@ describe('routines a run does not write: held, refused, and the decisions they c
     assert.equal(result.partial, true);
     assert.deepEqual(after.prescription.tracks[OHP], head.prescription.tracks[OHP]);
     assert.ok(!(`run-0002/${OHP}` in after.runtime.decisions));
-    assert.equal(after.runtime.exposures['w-0001@B1'].decisionId, null);
+    for (const id of exposuresOf(head, OHP)) assert.equal(after.runtime.exposures[id].decisionId, null);
     assert.deepEqual(pendingOf(after), ['B']);
     assert.equal(after.validation.planSha256, contentHash(after.prescription));
   });

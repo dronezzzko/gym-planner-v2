@@ -176,3 +176,54 @@ describe('recalculate carries weekOne until the track is trained', () => {
     assert.deepEqual(candidate.instructions, []);
   });
 });
+
+// Stage 6 finding P7-02 (safety; DESIGN.md 8.17 REFIT "a load lowered to match any added reserve", [STR K3]): an empty
+// load has no number to lower, so the week-one instruction ("find a weight for about N reps with R left"), the only
+// thing that sets the weight the lifter picks, carries the added reserve. The untrained pulldown (shoulder stress 2) on
+// FIND {reps 10, rir 2} at effort 1-2: a new moderate shoulder injury adds effort.injuryExtraRir (1), effort 2-3, so the
+// instruction's reserve rises to max(startingLoad.weekOne.minRir, rirMax) = 3; a new shoulder pain covers it with
+// pain.reduction's rirAdd 2 (rendered 3-4), so the instruction's reserve rises to 4, and "keep reduced" keeps it there.
+describe('an added reserve on an empty load raises the week-one instruction\'s reserve (Stage 6 P7-02)', () => {
+  const SHOULDER = {
+    region: 'shoulder', severity: 'moderate', aggravatingTags: [], restrictionTags: [], adviceUnmapped: false,
+    description: 'synthetic test injury', professionalAdvice: null,
+  };
+  const pain = (status) => ({ pain: [{ region: 'shoulder', status, quality: 'mild', exercises: [] }] });
+  const runAt = '2026-11-23T09:00:00Z';
+
+  test('a new injury\'s re-fit: effort 2-3 and the instruction "about 10 reps with 3 left"; the load stays empty', () => {
+    const head = headWith(pulldown(startOf(null, clone(FIND))));
+    const candidate = runRecalc({ plan: head, exposures: [], runAt, profileChanges: { injuries: [SHOULDER] } });
+    const pull = candidate.plan.prescription.tracks[PULL];
+    assert.equal(pull.rx.load, null);
+    assert.deepEqual(pull.rx.effort, { rirMin: 2, rirMax: 3 });
+    assert.deepEqual(pull.weekOne, { ...FIND, rir: 3 });
+    assert.deepEqual(candidate.instructions.map((l) => [l.slot, l.instruction]), [['A2', { ...FIND, rir: 3 }]]);
+    assertSchema('track', pull, 'the re-fitted track');
+  });
+
+  test('a calibrate instruction on a loaded track is not touched: its load drops for the reserve and the instruction goes with it', () => {
+    const head = headWith(pulldown(startOf(45, clone(CALIBRATE))));
+    const candidate = runRecalc({ plan: head, exposures: [], runAt, profileChanges: { injuries: [SHOULDER] } });
+    const pull = candidate.plan.prescription.tracks[PULL];
+    assert.ok(pull.rx.load < 4500, `the reserve lowers the load (${pull.rx.load})`);
+    assert.equal(Object.hasOwn(pull, 'weekOne'), false);
+  });
+
+  test('a new pain report: the instruction\'s reserve is the rendered 4 (2 + rirAdd 2), and "keep reduced" keeps it', () => {
+    const head = headWith(pulldown(startOf(null, clone(FIND))));
+    const opened = runRecalc({ plan: head, exposures: [], runAt, checkin: pain('new') });
+    const pull = opened.plan.prescription.tracks[PULL];
+    assert.equal(pull.state, 'PAIN_HOLD');
+    assert.deepEqual(pull.rx.effort, { rirMin: 1, rirMax: 2 }, 'the base effort is the overlay\'s to change, not the run\'s');
+    assert.deepEqual(pull.weekOne, { ...FIND, rir: 4 });
+    const painId = opened.proposals.find((p) => p.kind === 'PAIN' && p.scope.trackId === PULL).proposalId;
+    const kept = runRecalc({
+      plan: commit(opened), exposures: [], runAt: '2026-11-25T09:00:00Z', checkin: pain('same'), decisions: { [painId]: { action: 'accept', option: 'KEEP_REDUCED' } },
+    });
+    const after = kept.plan.prescription.tracks[PULL];
+    assert.equal(after.rx.load, null);
+    assert.ok(!Object.values(kept.plan.prescription.overlays).some((o) => o.kind === 'PAIN_REDUCTION' && o.scope.tracks.includes(PULL)), 'the reduction ended');
+    assert.deepEqual(after.weekOne, { ...FIND, rir: 4 }, 'the lighter pick is the plan\'s own');
+  });
+});

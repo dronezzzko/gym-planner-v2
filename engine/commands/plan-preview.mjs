@@ -23,6 +23,7 @@ import { EngineError, fail } from '../util/errors.mjs';
 import { readJson, withLock, writeJsonAtomic } from '../util/fsx.mjs';
 import { writeAccount } from './_hevy.mjs';
 import { LIST_CAPS, capList, pausedResult, warning } from './_output.mjs';
+import { exerciseSets } from './_view.mjs';
 import { PLAN_PHRASEBOOK_FILE, entryTitle } from './plan-generate.mjs';
 import { normName, profileHash, readDraftFile, requirePlan, versionName } from './plan-new.mjs';
 
@@ -192,7 +193,7 @@ async function preview(ctx, x) {
     folderClash: folderIds.length > 0 && x.sameName ? { choice: 'same-name', folderIds } : null,
     questions,
   });
-  const changes = job.kind === 'replace' ? changesOf(head, staged, db, resolution) : [];
+  const changes = job.kind === 'replace' ? changesOf(head, staged, { db, R, resolution }) : [];
   const notes = merged === null ? [] : noteChanges(head, staged, merged.sessions);
   const data = previewData({
     runId,
@@ -747,9 +748,13 @@ function previewData(x) {
   return data;
 }
 
-// A rebuild's per-exercise changes (5.3 `changes`): each slot whose exercise or prescription differs from the head's
-// slot of the same key, old to new.
-function changesOf(head, staged, db, resolution) {
+// A rebuild's per-exercise changes (5.3 `changes`): each slot whose exercise or routine exercise differs from the
+// head's slot of the same key, old to new, as the routine holds it (`_view.mjs` `exerciseSets`, the set rows the
+// payload is built from), in the plan summary's terms: `sets` every working set (a top set's back-off sets included,
+// as `rx.sets` counts them), `reps`, `load` and `effort` the first working set's, `backoff` `{sets, reps, load}` the
+// back-off sets among them with their own reps and lighter load, then the ramp sets, the rest and the superset
+// group; loads in the exercise's unit.
+function changesOf(head, staged, c) {
   const out = [];
   const before = new Map();
   for (const s of listOf(head.prescription?.sessions)) if (s.status !== 'retired') for (const slot of listOf(s.slots)) before.set(slot.key, { slot, plan: head });
@@ -757,19 +762,30 @@ function changesOf(head, staged, db, resolution) {
   for (const s of listOf(staged.prescription?.sessions)) if (s.status !== 'retired') for (const slot of listOf(s.slots)) after.set(slot.key, { slot, plan: staged });
   const keys = [...new Set([...before.keys(), ...after.keys()])].sort(compareSlotKeys);
   for (const key of keys) {
-    const from = before.has(key) ? exerciseView(before.get(key), db, resolution) : null;
-    const to = after.has(key) ? exerciseView(after.get(key), db, resolution) : null;
+    const from = before.has(key) ? exerciseView(before.get(key), c) : null;
+    const to = after.has(key) ? exerciseView(after.get(key), c) : null;
     if (canonicalJson(from) === canonicalJson(to)) continue;
     out.push({ slot: key, name: (to ?? from).name, from, to, reason: 'REBUILD' });
   }
   return out;
 }
 
-function exerciseView({ slot, plan }, db, resolution) {
-  const track = plan.prescription.tracks?.[slot.trackId];
-  const rx = track?.rx ?? {};
-  const range = Array.isArray(rx.repRange) ? (rx.repRange[0] === rx.repRange[1] ? `${rx.repRange[0]}` : `${rx.repRange[0]}-${rx.repRange[1]}`) : null;
-  return { name: entryTitle(db.entries.get(slot.entryId), resolution, slot.entryId ?? slot.templateId), sets: rx.sets ?? null, reps: range, restSec: slot.restSeconds ?? null };
+function exerciseView({ slot, plan }, c) {
+  const name = entryTitle(c.db.entries.get(slot.entryId), c.resolution, slot.entryId ?? slot.templateId);
+  if (slot.managed === false) return { name, managed: false, restSec: slot.restSeconds ?? null };
+  const view = exerciseSets(plan, slot, { R: c.R, db: c.db });
+  return {
+    name,
+    sets: view.sets + (view.backoff?.sets ?? 0),
+    reps: view.reps,
+    load: view.load,
+    effort: view.effort,
+    warmups: view.warmups,
+    ...(view.backoff ? { backoff: view.backoff } : {}),
+    restSec: slot.restSeconds ?? null,
+    ...(Number.isInteger(slot.supersetGroup) ? { superset: slot.supersetGroup } : {}),
+    ...(view.lighter === true ? { lighter: true } : {}),
+  };
 }
 
 // A rebuild's note lines that differ from the lines stored for the slot (5.3 `notes`).

@@ -1,6 +1,8 @@
 import { cToKg } from '../load/grid.mjs';
 import { readSideType } from '../load/history.mjs';
+import { deriveProfileFlags } from '../plan/select.mjs';
 import { snapRest } from '../plan/time.mjs';
+import { decisionFor } from '../plan/validate.mjs';
 import { vectorFor } from '../plan/volume.mjs';
 import { mergeNote, normText, noteWritten, userOwnedLabels } from '../notes/merge.mjs';
 import { canonicalJson, sha256Hex } from '../util/canonical.mjs';
@@ -120,6 +122,14 @@ const OPTIONS = Object.freeze({
 const SAFETY_CODES = new Set(['INJURY_EXCLUDED', 'INJURY_NOT_CLEARED', 'INJURY_CAUTION_MISSING', 'INJURY_RESERVE_MISSING', 'CAUTION_UNKNOWN', 'HEALTH_EXCLUDED', 'HEALTH_EFFORT', 'EFFORT']);
 const HEAVY_CODES = new Set(['SUPERSET_HEAVY']);
 const KEEPABLE_CODES = new Set(['REST_OUTSIDE_RANGE', 'SUPERSET_COMPETING', 'SUPERSET_DECLINED']);
+// The decision codes "Keep my change" may keep only while an accepted decision can relax the finding, as the
+// validator's `decisionFor` says, recording the finding's amount as its `value`: C5's CAP_TOO_SHORT while the session's
+// estimate stays within the user's cap itself (or an accepted CAP_OVERRIDE), past only the margin the planner keeps for
+// its own estimate (DESIGN.md section 9 `decisionCovers`; Stage 6 finding P2-04). Past the cap itself it cannot be kept.
+const WITHIN_LIMIT_CODES = new Set(['CAP_TOO_SHORT']);
+// `decisionFor` records the day the user took the decision; the question needs only whether a decision can relax the
+// finding and the value it records, and the progression records the run's day when it applies the answer.
+const PROBE = Object.freeze({ choice: 'keep', at: '1970-01-01' });
 const INJURY_CODE = 'INJURY_NOT_CLEARED';
 const CLASS_RANK = Object.freeze({ safety: 0, other: 1, heavy: 2, keepable: 3 });
 const REST_CODES = new Set(['REST_OUTSIDE_RANGE', 'REST_OFF_GRID']);
@@ -151,6 +161,10 @@ const PLANNABLE_TYPES = new Set(['weight_reps', 'reps_only', 'bodyweight_weighte
 const STORABLE_TYPES = new Set([...PLANNABLE_TYPES, 'distance_duration']);
 const ASSISTANCE_TYPES = new Set(['bodyweight_assisted']);
 const PLAN_SET_TYPES = new Set(['warmup', 'normal']);
+// The set types that take a set to failure, or past it: never kept when the profile keeps every set short of failure
+// (a health flag or a minor; DESIGN.md C3 `HEALTH_EFFORT`, C19). A drop set goes on past the point where the set before
+// it ended, so it counts as one.
+const FAILURE_SET_TYPES = new Set(['failure', 'dropset']);
 const NO_WARMUP_TYPES = new Set([...ASSISTANCE_TYPES, ...TIMED_TYPES, 'distance_duration']);
 // The pattern kinds whose straight sets rest in the isolation class of `rest.ranges` (DESIGN.md C16).
 const ISOLATION_REST_KINDS = new Set(['isolation', 'trunk', 'carry']);
@@ -227,6 +241,7 @@ export function reconcile(plan, cache, reads, ctx) {
     changedIds: new Set(trans.filter((t) => t.kind === 'NEW' || t.kind === 'AMENDED').map((t) => t.id)),
     unseen: trans.filter((t) => t.kind === 'DELETED_UNSEEN'),
     policy: isObject(rt.sync?.policy) ? rt.sync.policy : { rangeClearedByAuto: null },
+    failureRuledOut: failureRuledOut(plan?.profile),
   };
 
   const routines = [];
@@ -608,7 +623,7 @@ function reconcileRoutine(session, binding, read, env) {
   }
   if (removals.length > 0) questions.push(removalQuestion(entry, removals, left > 0));
   const typeItems = unheldSetTypes(B, C, slots, classified);
-  if (typeItems.length > 0) questions.push(setTypeQuestion(entry, typeItems, left));
+  if (typeItems.length > 0) questions.push(setTypeQuestion(entry, typeItems, left, { B, C, slots, titles: rawTitles(read.routine), ruledOut: env.failureRuledOut }));
   const retypedBack = retypedSets(typeItems);
   const ambiguous = classified.filter((x) => x.class === 'ambiguous' && !retypedBack.has(setKey(x)));
   for (const key of [...new Set(ambiguous.map((x) => x.key))]) {
@@ -1156,21 +1171,119 @@ function removalQuestion(entry, items, managedKept) {
 // "Put plan's back" first, as for a validator rule an adopted edit fails; "Not now" replaces "Keep mine unmanaged"
 // when that would leave the session without a managed exercise (C6, C26). An exercise swapped in or added stays
 // adopted either way: "Put plan's back" keeps only the sets the plan can hold, "Keep mine unmanaged" makes it the
-// user's.
-function setTypeQuestion(entry, items, managedKept) {
-  const exercises = new Set(items.map((x) => x.key)).size;
-  const unmanage = managedKept - exercises > 0;
+// user's. When the profile keeps every set short of failure (`failureRuledOut`) and a failure or drop set is among
+// them, the question takes the safety class of [SYN 2.3.10] (sets taken to failure, C3 and C19), since a safety rule
+// is never kept against the plan: "Put plan's back" first, then "Drop it" (the exercises with such a set leave the
+// session, `droppedKeys`; every other set listed goes back to the plan's), or "Not now" when that would leave the
+// session without a managed exercise, and the text gives the reason. The text names every set the plan cannot keep,
+// by its exercise as Hevy shows it and its number.
+function setTypeQuestion(entry, items, managedKept, facts) {
+  const found = unheldSets(items, facts);
+  const listed = found.map((f) => `${f.title ?? 'an exercise'}${f.origin === null ? '' : ` (${f.origin})`}: ${f.sets.map((s) => `set ${s.index + 1} is ${s.words}`).join(', ')}`).join('; ');
+  const base = { session: entry.session, routineId: entry.routineId, items: items.map((x) => x.id), current: entry.current };
+  const dropKeys = facts.ruledOut === null ? new Set() : droppedKeys(items, facts.C);
+  const unsafe = found.filter((f) => dropKeys.has(f.key));
+  if (unsafe.length > 0) {
+    const drop = managedKept - unsafe.length > 0;
+    const those = unsafe.length === 1 ? 'that exercise' : 'those exercises';
+    const why = facts.ruledOut === 'minor'
+      ? 'For a lifter under 18 the plan keeps every set short of failure, so a failure or drop set cannot stay.'
+      : 'Your health answers keep every set short of failure, so a failure or drop set cannot stay.';
+    const ask = drop
+      ? `Should the plan's sets go back, or should ${those} leave the session?`
+      : `Should the plan's sets go back? The session needs at least one exercise the plan manages, so ${those} cannot leave it.`;
+    const others = found.length > unsafe.length ? ' Every other set listed goes back to the plan\'s.' : '';
+    const dropIt = {
+      ...OPTIONS.dropIt,
+      description: unsafe.length === 1
+        ? `The exercise with the failure or drop set leaves this session; its history is kept.${others}`
+        : `The exercises with a failure or drop set leave this session; their history is kept.${others}`,
+    };
+    return makeQuestion('set-type', {
+      ...base,
+      text: `Session ${entry.session} has sets the plan cannot keep. ${listed}. ${why} ${ask}`,
+      options: [OPTIONS.putPlanTypes, drop ? dropIt : NOT_NOW],
+    });
+  }
+  const unmanage = managedKept - found.length > 0;
+  const one = found.length === 1;
   const ask = unmanage
-    ? 'Should the plan\'s set types go back, or should the plan stop managing those exercises?'
-    : 'Should the plan\'s set types go back? The session needs at least one exercise the plan manages, so it cannot let go of them.';
+    ? `Should the plan's set types go back, or should the plan stop managing ${one ? 'that exercise' : 'those exercises'}?`
+    : `Should the plan's set types go back? The session needs at least one exercise the plan manages, so it cannot let go of ${one ? 'it' : 'them'}.`;
   return makeQuestion('set-type', {
-    session: entry.session,
-    routineId: entry.routineId,
-    items: items.map((x) => x.id),
-    current: entry.current,
-    text: `Session ${entry.session} has sets the plan cannot keep on ${exercises} exercise(s): a failure or drop set, a warm-up after a working set, or a warm-up on an assisted or timed exercise. ${ask}`,
+    ...base,
+    text: `Session ${entry.session} has sets the plan cannot keep. ${listed}. ${ask}`,
     options: [OPTIONS.putPlanTypes, unmanage ? OPTIONS.keepUnmanaged : NOT_NOW],
   });
+}
+
+// The sets the set-type question is about, per exercise in `C`'s order: its key, its title in Hevy (null when the read
+// gives none), its origin (`swapped in`, `added` or null) and each set the plan cannot keep with its index in `C`, its
+// type and what is wrong with it. On a kept exercise these are the sets of the question's `setType` and `setAdded`
+// items; on an exercise swapped in or added, the sets of it that the plan cannot hold (`holdableSets`).
+function unheldSets(items, { B, C, slots, titles }) {
+  const cx = arrayOf(C.exercises);
+  const byKey = new Map();
+  const at = (x, origin, templateType) => {
+    if (!byKey.has(x.key)) byKey.set(x.key, { key: x.key, cIndex: x.cIndex, title: titles[x.cIndex] ?? null, origin, templateType, indexes: new Set() });
+    return byKey.get(x.key);
+  };
+  for (const x of items) {
+    if (x.kind === 'swap' || x.kind === 'added') {
+      const f = at(x, x.kind === 'swap' ? 'swapped in' : 'added', plannedNewType(x, C));
+      const sets = arrayOf(cx[x.cIndex]?.sets);
+      const kept = new Set(holdableSets(sets, f.templateType));
+      sets.forEach((s, j) => { if (!kept.has(s)) f.indexes.add(j); });
+    } else if (Number.isInteger(x.set)) {
+      const slotKey = arrayOf(B.exercises)[x.bIndex]?.trackKey ?? null;
+      at(x, null, slots[slotKey]?.templateType ?? null).indexes.add(x.set);
+    }
+  }
+  return [...byKey.values()].sort((a, b) => a.cIndex - b.cIndex).map((f) => ({
+    key: f.key,
+    title: f.title,
+    origin: f.origin,
+    sets: [...f.indexes].sort((a, b) => a - b).map((j) => {
+      const type = arrayOf(cx[f.cIndex]?.sets)[j]?.type ?? null;
+      return { index: j, type, words: unheldSetWords(type, f.templateType) };
+    }),
+  }));
+}
+
+function unheldSetWords(type, templateType) {
+  if (type === 'failure') return 'a failure set';
+  if (type === 'dropset') return 'a drop set';
+  if (type === 'warmup' && !holdsWarmups(templateType)) {
+    return ASSISTANCE_TYPES.has(templateType ?? '') ? 'a warm-up, which an assisted exercise cannot have' : 'a warm-up, which a timed exercise cannot have';
+  }
+  if (type === 'warmup') return 'a warm-up after a working set';
+  if (type === 'normal') return 'a working set before a warm-up';
+  return 'a set type the plan cannot hold';
+}
+
+// The keys of the exercises the set-type question's "Drop it" takes out of the session: those with a failure or drop
+// set among the question's sets (`unheldSets`: the set of a `setType` or `setAdded` item, any set of an exercise
+// swapped in or added, since the plan holds neither type).
+function droppedKeys(items, C) {
+  const cx = arrayOf(C?.exercises);
+  const out = new Set();
+  for (const x of items) {
+    const sets = arrayOf(cx[x.cIndex]?.sets);
+    let types = [];
+    if (x.kind === 'swap' || x.kind === 'added') types = sets.map((s) => s?.type ?? null);
+    else if (Number.isInteger(x.set)) types = [sets[x.set]?.type ?? null];
+    if (types.some((t) => FAILURE_SET_TYPES.has(t))) out.add(x.key);
+  }
+  return out;
+}
+
+// Whether the profile keeps every set short of failure, as the validator reads it (`healthLimited`: C3, C19): a health
+// flag or a minor, derived from the profile's answers (`deriveProfileFlags`), never from its stored fields. 'health'
+// when the health answers raise a flag, 'minor' for a lifter under 18 without one, null otherwise.
+function failureRuledOut(profile) {
+  const flags = deriveProfileFlags(isObject(profile) ? profile : {});
+  if (flags.health.flag === true) return 'health';
+  return flags.conservative.reasons.includes('minor') ? 'minor' : null;
 }
 
 function valueQuestion(entry, items, B, slots) {
@@ -1447,9 +1560,15 @@ function mergedExposures(stored, view) {
  * or, when the plan cannot manage it (an unplannable type, or a swap of the user's own exercise), an unmanaged slot
  * with a retired stand-in track (`unmanaged: true`), copied from Hevy into every write; an adopted removal retires
  * its track. Adopted values (V5, or "Keep Hevy's numbers") become the track's targets and pin it (DESIGN.md 16.4 #27:
- * the easiest adopted value of the working sets); the `set-type` question's "Put plan's back" adopts none of the sets
+ * the easiest adopted value of the working sets); an adopted set count, range or value applies only to the slots it
+ * was made on, so the slots of a track that other sessions' slots share and that the user edited differently move to a
+ * track of their own (`finishTrackEdits`, `splitOff`: the track's state copied, no pending proposal, its overlays
+ * extended, its open exposures moved, the adopted item naming the new track and `splitFrom`); the `set-type` question's "Put plan's back" adopts none of the sets
  * the plan cannot hold (a retyped set gets its baseline type back, an added one is left out, an exercise swapped in or
- * added keeps only the sets the plan can hold) and "Keep mine unmanaged" makes the exercise the user's; adopted set
+ * added keeps only the sets the plan can hold) and "Keep mine unmanaged" makes the exercise the user's, while the
+ * safety form's "Drop it" takes each exercise with a failure or drop set out of the session (an adopted `remove` with
+ * reason `SET_TYPES_DROPPED`, its track retired, for a slot of the head; an exercise swapped in or added is not
+ * adopted) and gives the question's other sets back as "Put plan's back" does; adopted set
  * structure, ranges, rest (`restSource: "user"`), supersets (`supersetSource: "user"` on a pair the user formed or
  * whose partners changed, `plan` outside pairs) and the title are taken over, and an ungrouped pair's members whose
  * rest the edit left get the split rule's plan rest (`report.routines[].splitRests`); every other value stays the
@@ -1748,8 +1867,13 @@ function applyRoutine(ctx, session, B, rr, { answerOf, questionOf }) {
   // The set-type question's items: on a kept exercise, the set changes it holds back, which "Put plan's back" does not
   // adopt (nor a value or range typed on a set it gives back its type); on an exercise swapped in or added, which
   // stays adopted, its answer decides whether the new slot keeps only the sets the plan can hold or is the user's.
-  const heldBack = new Set(arrayOf(questionOf('set-type')?.items));
+  // Its safety form's "Drop it" takes the exercises with a failure or drop set out of the session (`droppedKeys`: a
+  // kept one's slot is retired, one swapped in or added is not adopted, and the slot it replaced is retired); its
+  // other sets are held back as on "Put plan's back".
+  const typeQ = questionOf('set-type');
+  const heldBack = new Set(arrayOf(typeQ?.items));
   const keepUnmanaged = answerOf('set-type') === OPTIONS.keepUnmanaged.id;
+  const dropped = answerOf('set-type') === OPTIONS.dropIt.id ? droppedKeys(items.filter((x) => heldBack.has(x.id)), C) : new Set();
   const questioned = (x) => heldBack.has(x.id) && SET_STRUCTURE_KINDS.has(x.kind);
   const retypedBack = retypedSets(items.filter(questioned));
   const heldSet = (x) => questioned(x) || retypedBack.has(setKey(x));
@@ -1790,9 +1914,10 @@ function applyRoutine(ctx, session, B, rr, { answerOf, questionOf }) {
   });
   let entries = [];
   if (reapply) {
-    entries = bx.map((_, i) => ({ type: 'kept', b: i, c: cOfB.get(i) ?? null }));
+    entries = bx.map((_, i) => ({ type: 'kept', b: i, c: cOfB.get(i) ?? null })).filter((e) => !dropped.has(al.refKeys[e.b]));
   } else {
     cx.forEach((_, j) => {
+      if (dropped.has(swapOfC.has(j) ? al.refKeys[swapOfC.get(j)] : al.otherKeys[j])) return;
       if (swapOfC.has(j)) {
         const i = swapOfC.get(j);
         const swap = itemOf('swap', al.refKeys[i]);
@@ -1879,7 +2004,21 @@ function applyRoutine(ctx, session, B, rr, { answerOf, questionOf }) {
   for (const slot of retired) retireIfUnused(ctx, slot.trackId, slot.unmanaged ? null : slot.key);
   const replacedKeys = new Set(placed.map((p) => p.created?.replaces).filter((k) => typeof k === 'string'));
   for (const slot of retired.filter((s) => !s.unmanaged && !replacedKeys.has(s.key))) {
-    const gone = itemOf('removed', refKeyOf(slot.key));
+    const refKey = refKeyOf(slot.key);
+    if (dropped.has(refKey)) {
+      const dropItems = items.filter((x) => heldBack.has(x.id) && x.key === refKey).map((x) => x.id);
+      ctx.adopted.push({
+        kind: 'remove',
+        scope: { session: session.key, slot: slot.key, trackId: slot.trackId },
+        paths: [...slotPaths(ctx, session, slot.key, { list: true }), ...countPaths, `/tracks/${slot.trackId}`],
+        from: { slot: slot.key, templateId: slot.templateId },
+        to: null,
+        reason: { code: 'SET_TYPES_DROPPED', params: { questionId: typeQ.id, items: dropItems } },
+        items: dropItems,
+      });
+      continue;
+    }
+    const gone = itemOf('removed', refKey);
     ctx.adopted.push({
       kind: 'remove',
       scope: { session: session.key, slot: slot.key, trackId: slot.trackId },
@@ -2038,9 +2177,8 @@ function adoptSlotFields(ctx, session, p, env) {
     ctx.trackEdits.set(track.trackId, edit);
   }
 
-  if (structure) adoptSetCount(track, sets);
-  if (rangeItems.length > 0) adoptRanges(track, sets, rangeItems, cEx);
-  // The values and ramp sets wait for every routine of the run (`finishTrackEdits`), so the from and to are set there.
+  // The set count, ranges, values and ramp sets wait for every routine of the run (`finishTrackEdits`), which gives
+  // the slots of one track that end the run prescribed differently their own tracks; the from and to are set there.
   const kinds = [structure ? 'sets' : null, rangeItems.length > 0 ? 'range' : null, valueItems.length > 0 ? 'values' : null].filter(Boolean);
   const record = {
     kind: kinds.join('+'),
@@ -2052,32 +2190,119 @@ function adoptSlotFields(ctx, session, p, env) {
     items: [...structureItems, ...rangeItems, ...valueItems].map((x) => x.id),
   };
   ctx.adopted.push(record);
-  edit.parts.push({ slot, sets, valueItems, structure, record, warmBefore: structuredClone(slot.warmups) });
+  edit.parts.push({ slot, sets, valueItems, rangeItems, cEx, structure, record, warmBefore: structuredClone(slot.warmups) });
 }
 
-// Adopted values become the track's or its ramp sets' targets and pin the track for this run [SYN 2.4 step 3; T17],
-// once per track over every slot of the run that prescribes it: a track that slots of several sessions share holds one
-// load (DESIGN.md 16.4 #27), so it takes the easiest value the user set in any of them and no session is written
-// heavier than the user set it there. Ramp sets are then taken against the track's final load. Each slot's adopted
-// item shows the track as this run's first adopted edit found it and as the run leaves it.
+// The track-level edits adopted this run [SYN 2.4 step 3; T17], applied once every routine is resolved. An edit
+// applies to the slots the user made it on (Stage 6 finding P2 N2; DESIGN.md 6c: slots share a track only while they
+// prescribe the exercise the same way, and a slot holds no set count of its own): the active slots of a track are
+// grouped by how the run leaves them, a slot the user left alone as the track was, an edited one by the set count and
+// ranges its adopted edits give it (`trackGroups`), and each group of edited slots that the track's other slots do
+// not share moves to a track of its own (`splitOff`), so an edit made in one session never changes another session's
+// prescription. Within a group, adopted set counts and ranges are applied in routine order, and adopted values become
+// the track's or its ramp sets' targets and pin it for this run: slots of several sessions that the user edited alike
+// share one load (DESIGN.md 16.4 #27), so the track takes the easiest value the user set in any of them and no session
+// is written heavier than the user set it there. Ramp sets are then taken against the track's final load. Each slot's
+// adopted item shows the track as this run's first adopted edit found it and the track it leaves the slot on.
 function finishTrackEdits(ctx) {
   for (const [trackId, edit] of ctx.trackEdits) {
-    const track = ctx.out.prescription.tracks[trackId];
-    const valued = edit.parts.filter((p) => p.valueItems.length > 0);
-    const workingValues = valued.length > 0 && applyValues(track, valued, ctx.params, ctx.nextVersion);
-    let warmupValues = false;
-    for (const p of edit.parts) {
-      const ramp = p.valueItems.some((x) => p.sets[x.set]?.type === 'warmup');
-      if (p.structure || ramp) p.slot.warmups = adoptWarmups(p.slot.warmups, p.sets, p.valueItems, track, ctx.params);
-      warmupValues ||= ramp;
-    }
-    if (workingValues || warmupValues) ctx.pinned.add(trackId);
-    const after = rxView(track);
-    for (const p of edit.parts) {
-      p.record.from = { ...structuredClone(edit.before), warmups: p.warmBefore };
-      p.record.to = { ...structuredClone(after), warmups: structuredClone(p.slot.warmups) };
+    for (const { track, parts } of trackGroups(ctx, trackId, edit)) {
+      for (const p of parts) {
+        if (p.structure) adoptSetCount(track, p.sets);
+        if (p.rangeItems.length > 0) adoptRanges(track, p.sets, p.rangeItems, p.cEx);
+      }
+      const valued = parts.filter((p) => p.valueItems.length > 0);
+      const workingValues = valued.length > 0 && applyValues(track, valued, ctx.params, ctx.nextVersion);
+      let warmupValues = false;
+      for (const p of parts) {
+        const ramp = p.valueItems.some((x) => p.sets[x.set]?.type === 'warmup');
+        if (p.structure || ramp) p.slot.warmups = adoptWarmups(p.slot.warmups, p.sets, p.valueItems, track, ctx.params);
+        warmupValues ||= ramp;
+      }
+      if (workingValues || warmupValues) ctx.pinned.add(track.trackId);
+      const after = rxView(track);
+      for (const p of parts) {
+        p.record.from = { ...structuredClone(edit.before), warmups: p.warmBefore };
+        p.record.to = { ...structuredClone(after), warmups: structuredClone(p.slot.warmups) };
+      }
     }
   }
+}
+
+// The groups of `finishTrackEdits` for one edited track, each `{track, parts}`: the active slots that hold the track
+// are keyed by how the run leaves their prescription (a slot no adopted edit touched by the track as it is; an edited
+// one by the set count, ranges and back-off its set-count and range edits give a copy of the track, values aside, so
+// slots the user edited alike stay together and share the easiest value). The group of untouched slots keeps the
+// track; when every slot was edited, the group of the first slot in session order keeps it. Every other group of
+// edited slots moves to a new track (`splitOff`).
+function trackGroups(ctx, trackId, edit) {
+  const track = ctx.out.prescription.tracks[trackId];
+  const partsOf = new Map();
+  for (const p of edit.parts) partsOf.set(p.slot.key, [...(partsOf.get(p.slot.key) ?? []), p]);
+  const holders = activeSessions(ctx.out).flatMap((s) => arrayOf(s.slots)).filter((slot) => isObject(slot) && slot.trackId === trackId).map((slot) => slot.key);
+  for (const k of partsOf.keys()) if (!holders.includes(k)) holders.push(k);
+  const keyOf = (slotKey) => {
+    const own = partsOf.get(slotKey);
+    if (own === undefined) return 'untouched';
+    const shaped = structuredClone(track);
+    for (const p of own) {
+      if (p.structure) adoptSetCount(shaped, p.sets);
+      if (p.rangeItems.length > 0) adoptRanges(shaped, p.sets, p.rangeItems, p.cEx);
+    }
+    const view = rxView(shaped);
+    return `edited:${canonicalJson({ sets: view.sets, repRange: view.repRange, base: shaped.base?.repRange ?? null, topSet: view.topSet?.repRange ?? null, backoff: view.backoff === null ? null : { sets: view.backoff.sets, repRange: view.backoff.repRange } })}`;
+  };
+  const groups = new Map();
+  for (const slotKey of holders) {
+    const key = keyOf(slotKey);
+    groups.set(key, [...(groups.get(key) ?? []), slotKey]);
+  }
+  const stays = groups.has('untouched') ? 'untouched' : groups.keys().next().value;
+  const out = [];
+  for (const [key, slots] of groups) {
+    if (key === 'untouched') continue;
+    const parts = slots.flatMap((k) => partsOf.get(k) ?? []);
+    out.push({ track: key === stays ? track : splitOff(ctx, trackId, slots, parts), parts });
+  }
+  return out;
+}
+
+// Moves the slots `keys` (edited alike this run) off the track `trackId`, which the track's other active slots keep,
+// onto a new track [SYN 2.4 step 3; DESIGN.md 6c]: a copy of the track as the run found it (its progression state,
+// counters and history), with no pending proposal, which stays with the track's id, as the progression's own layout
+// split does, and covered by every overlay that covers the track, so a pain reduction or an easy week still renders it
+// lighter. The slots' open exposures go with them, and the track keeps its other slots (it is retired as a stand-in
+// when only unmanaged slots hold it, `retireIfUnused`). Each moved slot's adopted record names the new track, its
+// paths cover the new track, the old track's slot list and the overlays extended, and it records `splitFrom`, the
+// head's track its slot left. Returns the new track.
+function splitOff(ctx, trackId, keys, parts) {
+  const { out } = ctx;
+  const p = out.prescription;
+  const old = p.tracks[trackId];
+  const moved = new Set(keys);
+  const id = nextTrackId(out, old.templateId);
+  p.tracks[id] = { ...structuredClone(old), trackId: id, slots: arrayOf(old.slots).filter((k) => moved.has(k)).concat(keys.filter((k) => !arrayOf(old.slots).includes(k))), pending: null };
+  old.slots = arrayOf(old.slots).filter((k) => !moved.has(k));
+  for (const session of activeSessions(out)) {
+    for (const slot of arrayOf(session.slots)) if (isObject(slot) && moved.has(slot.key) && slot.trackId === trackId) slot.trackId = id;
+  }
+  const overlays = [];
+  for (const [oid, o] of Object.entries(p.overlays ?? {})) {
+    if (!isObject(o) || !isObject(o.scope) || !arrayOf(o.scope.tracks).includes(trackId)) continue;
+    o.scope = { ...o.scope, tracks: [...new Set([...arrayOf(o.scope.tracks), id])].sort() };
+    overlays.push(`/overlays/${oid}`);
+  }
+  for (const e of Object.values(out.runtime?.exposures ?? {})) {
+    if (isObject(e) && moved.has(e.slotKey) && e.trackId === trackId && e.decisionId === null) e.trackId = id;
+  }
+  retireIfUnused(ctx, trackId, null);
+  for (const part of parts) {
+    const r = part.record;
+    r.scope = { ...r.scope, trackId: id };
+    r.paths = [...r.paths.filter((x) => !x.startsWith(`/tracks/${trackId}/`)), `/tracks/${id}`, `/tracks/${trackId}/slots`, ...overlays];
+    r.splitFrom = trackId;
+  }
+  return p.tracks[id];
 }
 
 // An adopted set count [SYN 2.4 step 3]: `rx.sets` and `base.sets` count every working set, a top set's back-off sets
@@ -2940,7 +3165,9 @@ function linesRecord(value) {
  * no accepted decision relaxes) is asked about when this run's adopted app edits cause it (an adopted edit of
  * `rebased.adopted` on its slot, pair or track, a reorder that changed a neighbour of a slot it names, an adopted set
  * count, range or values of a track that one of its slots holds, whichever session the edit was made in (6c: a track
- * that slots of several sessions share holds one prescription), for a session-wide finding any adopted edit of its
+ * that slots of several sessions share holds one prescription; after the rebase that is so only for slots the user
+ * edited alike, since `finishTrackEdits` moves the slots of an edit the track's other slots do not share to a track of
+ * their own, Stage 6 finding P2 N2), for a session-wide finding any adopted edit of its
  * session's slots or of a track the session holds, and for a finding of the whole week (a muscle's weekly sets, a
  * group, a balance) an adopted set count, swap or addition that can move it: a raised count or an addition only past a
  * ceiling, a lowered count only under a floor or to zero, and with `x.volume` only an exercise that credits the
@@ -2954,11 +3181,16 @@ function linesRecord(value) {
  * value are grouped by their scope (`itemKeys` the sorted `code + ":" + canonical(scope)` strings). Its options follow
  * the strictest class among its codes: a safety code (C2, C3, C19) "Put plan's back" then "Drop it"; any other code
  * that cannot be kept "Put plan's back" then "Keep mine unmanaged" ("Drop it" when the exercise is already
- * unmanaged); C17's `SUPERSET_HEAVY` "Put plan's back" then "Keep my change"; only `REST_OUTSIDE_RANGE`, `SUPERSET_COMPETING` and `SUPERSET_DECLINED` "Keep my change"
- * then "Put plan's back", except that "Put plan's back" comes first for `SUPERSET_DECLINED` when this run's check-in
- * declined supersets (`x.profileChanges.supersets` `no`, else the candidate's `profile.supersets` `no` where the
- * head's, `rebased.plan`, is not). For the last managed exercise of a session "Not now" replaces "Drop it" and "Keep
- * mine unmanaged". A slot outside the database that is not cleared for every reported region (C2's
+ * unmanaged); C17's `SUPERSET_HEAVY` "Put plan's back" then "Keep my change"; only `REST_OUTSIDE_RANGE`,
+ * `SUPERSET_COMPETING`, `SUPERSET_DECLINED` and C5's `CAP_TOO_SHORT` while the session's estimate stays within the
+ * user's cap itself (or an accepted `CAP_OVERRIDE`; past only the margin the plan keeps for its own estimate, as the
+ * validator's `decisionFor` reads it; Stage 6 finding P2-04) "Keep my change" then "Put plan's back", except that "Put
+ * plan's back" comes first for `SUPERSET_DECLINED` when this run's check-in declined supersets
+ * (`x.profileChanges.supersets` `no`, else the candidate's `profile.supersets` `no` where the head's, `rebased.plan`,
+ * is not); `CAP_TOO_SHORT` past the cap itself cannot be kept. A question that offers "Keep my change" lists each
+ * finding that measures an amount with the `value` its accepted decision records (`decisionFor`: C5's estimate in
+ * seconds), and its text gives C5's numbers (the estimate, the time the plan allows, the cap). For the last managed
+ * exercise of a session "Not now" replaces "Drop it" and "Keep mine unmanaged". A slot outside the database that is not cleared for every reported region (C2's
  * `INJURY_NOT_CLEARED`) gets one `injury-check` naming those regions, `itemKeys` the one string `"INJURY_CHECK:" +
  * canonical({regions, slot})`: "Doesn't bother it", "Put plan's back" when this run's app swap replaced a plan exercise
  * there, and "Drop it" (or "Not now"). Ids follow 2.3.10's rule over the session's routine and `C` (`questionId`).
@@ -3075,7 +3307,8 @@ function findingSlots(scope, session) {
 }
 
 // Whether an adopted edit causes a finding: an edit of a kind its code can come from (`kindCauses`) on a slot, pair or
-// track it names, or a set count, range or values of a track one of its slots holds, made in whichever session (6c);
+// track it names, or a set count, range or values of a track one of its slots holds, made in whichever session (6c;
+// slots edited alike in several sessions keep one track, `finishTrackEdits`);
 // for a finding of a whole session, any such edit of its slots or of a track it holds; for a finding of the week,
 // `weekCauses`.
 function editCauses(a, f, c) {
@@ -3179,20 +3412,21 @@ function notClearedRegions(f, slot, plan) {
 
 function validatorQuestion(v, env) {
   const { session } = v;
-  const listed = uniqueFindings(v.findings);
+  const found = uniqueFindings(v.findings);
+  const listed = found.map(({ code, scope }) => ({ code, scope }));
   const codes = [...new Set(listed.map((f) => f.code))].sort();
   const slots = [...v.slots].sort();
   const itemKeys = v.earlier === null ? [...new Set(v.sources.flatMap(sourceItems))].sort() : listed.map((f) => `${f.code}:${canonicalJson(f.scope)}`).sort();
   const { routineId, current } = routineOf(env, session.key);
   const id = questionId({ kind: 'validator', routineId, itemKeys, current });
-  const rank = Math.min(...codes.map(codeClass));
+  const rank = Math.min(...found.map(findingClass));
   const managed = arrayOf(session.slots).filter((s) => isObject(s) && s.managed !== false).map((s) => s.key);
   const last = managed.length > 0 && managed.filter((k) => !slots.includes(k)).length === 0;
   const allUnmanaged = slots.length > 0 && slots.every((k) => !managed.includes(k));
   const priced = v.earlier !== null && env.price !== null ? env.price({ session: session.key, slots, codes, findings: listed, kind: v.earlier }) : null;
   const reshaped = priced === true || (isObject(priced) && priced.reshaped === true);
   const putBack = { ...OPTIONS.putPlanBack, description: putBackText(v, reshaped) };
-  const keep = { ...OPTIONS.keepChange, description: keepText(codes, env.declinedNow) };
+  const keep = { ...OPTIONS.keepChange, description: keepText(found, env.declinedNow) };
   const giveUp = last ? NOT_NOW : allUnmanaged || rank === CLASS_RANK.safety ? OPTIONS.dropIt : OPTIONS.keepUnmanaged;
   let options;
   if (rank === CLASS_RANK.safety || rank === CLASS_RANK.other) options = [putBack, giveUp];
@@ -3203,7 +3437,11 @@ function validatorQuestion(v, env) {
     : v.earlier === 'pair'
       ? 'the superset you formed in the app earlier'
       : slots.length >= 2 ? 'your superset from the app' : `your change to ${nameOf(env, session.key, slots[0]) ?? 'an exercise'} in the app`;
-  const text = `In session ${session.key}, ${subject} does not pass the plan's checks: ${reasonText(listed, session.key)}.${reshaped ? ' Putting the plan\'s version back would make the session too long, so the plan would reshape it to fit.' : ''}`;
+  const text = `In session ${session.key}, ${subject} does not pass the plan's checks: ${reasonText(found, session.key)}.${reshaped ? ' Putting the plan\'s version back would make the session too long, so the plan would reshape it to fit.' : ''}`;
+  // "Keep my change" records an accepted decision for every listed finding; one that measures an amount carries the
+  // value the validator's `decisionFor` records for it (C5: the session's estimate), so the decision relaxes exactly
+  // this finding and nothing longer.
+  const kept = options.includes(keep) ? found.map(keptFinding) : listed;
   return {
     ...makeQuestion('validator', { session: session.key, routineId, items: itemKeys, current, text, options }),
     id,
@@ -3212,7 +3450,7 @@ function validatorQuestion(v, env) {
     ...(slots.length === 1 ? { slot: slots[0] } : {}),
     slots,
     codes,
-    findings: listed,
+    findings: kept,
   };
 }
 
@@ -3241,18 +3479,38 @@ function injuryQuestion(c, env) {
   };
 }
 
-function codeClass(code) {
-  if (SAFETY_CODES.has(code)) return CLASS_RANK.safety;
-  if (HEAVY_CODES.has(code)) return CLASS_RANK.heavy;
-  if (KEEPABLE_CODES.has(code)) return CLASS_RANK.keepable;
+// A finding's option class [SYN 2.3.10]: by its code, apart from a code of `WITHIN_LIMIT_CODES`, which "Keep my change"
+// may keep only while an accepted decision can relax the finding (`keptDecision`), and cannot be kept otherwise.
+function findingClass(f) {
+  if (SAFETY_CODES.has(f.code)) return CLASS_RANK.safety;
+  if (HEAVY_CODES.has(f.code)) return CLASS_RANK.heavy;
+  if (KEEPABLE_CODES.has(f.code)) return CLASS_RANK.keepable;
+  if (WITHIN_LIMIT_CODES.has(f.code) && keptDecision(f) !== null) return CLASS_RANK.keepable;
   return CLASS_RANK.other;
 }
 
+// The accepted decision "Keep my change" would record for a finding, as the validator's `decisionFor` gives it (its day
+// aside); null when no accepted decision can relax it (a block, or CAP_TOO_SHORT past the cap itself).
+function keptDecision(f) {
+  return decisionFor({ code: f.code, severity: f.severity, scope: f.scope, params: f.params }, PROBE);
+}
+
+// A listed finding as a question offering "Keep my change" lists it: `{code, scope}`, with the `value` its accepted
+// decision records when it measures an amount.
+function keptFinding(f) {
+  const out = { code: f.code, scope: structuredClone(f.scope) };
+  const decision = f.severity === 'decision' ? keptDecision(f) : null;
+  if (decision !== null && Number.isFinite(decision.value)) out.value = decision.value;
+  return out;
+}
+
+// The question's findings, one per code and scope, sorted by that key, each with the severity and params of its first
+// occurrence (the class and the decision's value read them; the question lists only code, scope and value).
 function uniqueFindings(list) {
   const seen = new Map();
   for (const f of list) {
     const key = `${f.code}:${canonicalJson(f.scope)}`;
-    if (!seen.has(key)) seen.set(key, { code: f.code, scope: structuredClone(f.scope) });
+    if (!seen.has(key)) seen.set(key, { code: f.code, scope: structuredClone(f.scope), severity: f.severity, params: isObject(f.params) ? structuredClone(f.params) : {} });
   }
   return [...seen.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, f]) => f);
 }
@@ -3279,17 +3537,39 @@ function putBackText(v, reshaped) {
   return reshaped ? `${text} The session would then be reshaped to fit its time.` : text;
 }
 
-function keepText(codes, declinedNow) {
-  if (!codes.includes('SUPERSET_DECLINED')) return OPTIONS.keepChange.description;
+function keepText(findings, declinedNow) {
+  const codes = new Set(findings.map((f) => f.code));
+  const times = findings.filter((f) => f.code === 'CAP_TOO_SHORT');
+  const time = times.length === 0 ? '' : ` ${times.map((f) => `Session ${f.scope.session} keeps its estimate of ${minutesOf(f.params.estimatedSec)} minutes, within your ${minutesOf(f.params.capMin * 60)}-minute limit.`).join(' ')}`;
+  if (!codes.has('SUPERSET_DECLINED')) return `${OPTIONS.keepChange.description}${time}`;
   return declinedNow
-    ? 'Only this superset stays as you made it; supersets stay off everywhere else in the plan.'
-    : 'This superset stays, and the plan allows supersets again where they fit.';
+    ? `Only this superset stays as you made it; supersets stay off everywhere else in the plan.${time}`
+    : `This superset stays, and the plan allows supersets again where they fit.${time}`;
+}
+
+// Seconds as minutes to one decimal ("57.5", "60").
+function minutesOf(sec) {
+  return String(Math.round((sec / 60) * 10) / 10);
+}
+
+// C5's reason with the session's numbers [SYN 2.3.10]: past the margin the plan keeps under the user's cap, the
+// estimate, the time the plan allows and the cap; past the cap itself, the estimate and the cap.
+function timeReason(f, elsewhere) {
+  const p = isObject(f.params) ? f.params : {};
+  const where = elsewhere === null ? 'the session' : `session ${elsewhere}, which has the same exercise,`;
+  if (![p.estimatedSec, p.budgetSec, p.capMin].every((n) => typeof n === 'number' && Number.isFinite(n))) {
+    return elsewhere === null ? 'the session no longer fits its time' : `session ${elsewhere}, which has the same exercise, no longer fits its time`;
+  }
+  const estimate = minutesOf(p.estimatedSec);
+  const cap = minutesOf(p.capMin * 60);
+  if (keptDecision(f) === null) return `${where} would take about ${estimate} minutes, past your ${cap}-minute limit`;
+  return `${where} would take about ${estimate} minutes, within your ${cap}-minute limit but past the ${minutesOf(p.budgetSec)} minutes the plan allows so that a slow set or a busy machine does not push it over`;
 }
 
 // Each listed finding's reason, the question's own session first; another session, or a muscle, is named.
 function reasonText(findings, sessionKey) {
   const away = (f) => typeof f.scope.session === 'string' && f.scope.session !== sessionKey;
-  const reasons = [...findings.filter((f) => !away(f)), ...findings.filter(away)].map(({ code, scope }) => {
+  const reasons = [...findings.filter((f) => !away(f)), ...findings.filter(away)].map(({ code, scope, severity, params }) => {
     const elsewhere = typeof scope.session === 'string' && scope.session !== sessionKey ? scope.session : null;
     const muscle = typeof scope.muscle === 'string' ? scope.muscle.replace(/_/g, ' ') : null;
     if (code === 'REST_OUTSIDE_RANGE') return 'the rest is outside the plan\'s range for this kind of exercise';
@@ -3299,7 +3579,8 @@ function reasonText(findings, sessionKey) {
     if (code === 'SUPERSET_DECLINED') return 'your answers say no supersets';
     if (code.startsWith(SUPERSET_PREFIX)) return 'the superset cannot stay laid out as it is';
     if (SAFETY_CODES.has(code)) return 'it conflicts with your injury or health answers';
-    if (code === 'CAP_TOO_SHORT' || code === 'SESSION_TIME_UNKNOWN') return elsewhere === null ? 'the session no longer fits its time' : `session ${elsewhere}, which has the same exercise, no longer fits its time`;
+    if (code === 'CAP_TOO_SHORT') return timeReason({ code, scope, severity, params }, elsewhere);
+    if (code === 'SESSION_TIME_UNKNOWN') return elsewhere === null ? 'the session no longer fits its time' : `session ${elsewhere}, which has the same exercise, no longer fits its time`;
     if (code === 'VOLUME_ABOVE_CEILING' && muscle !== null) return `${muscle} get more sets a week than the plan's ceiling`;
     if (code === 'VOLUME_BELOW_FLOOR' && muscle !== null) return `${muscle} get fewer sets a week than the plan's floor`;
     if (code === 'MUSCLE_ZERO' && muscle !== null) return `${muscle} get no working sets in the week`;

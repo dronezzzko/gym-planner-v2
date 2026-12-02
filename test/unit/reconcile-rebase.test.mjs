@@ -29,6 +29,7 @@ import {
   deepFreeze,
   exOf,
   exposureOf,
+  failureRuledOutPlan,
   fingerprintOf,
   fixtureF,
   labelsOf,
@@ -58,6 +59,7 @@ import {
   ws,
   wx,
 } from './reconcile-fixtures.test.mjs';
+import { painOverlay } from '../../engine/progress/overlays.mjs';
 
 const reconcile = (...args) => syncFn('reconcile')(...args);
 const rebase = (...args) => syncFn('rebase')(...args);
@@ -621,6 +623,102 @@ describe('a track that two sessions share, its values edited in both (2.4 step 3
   }
 });
 
+describe('Stage 6 P2 N2: an adopted edit on one slot of a track another session shares applies to that slot alone (2.4 step 3; DESIGN.md 6c: a slot holds no set count of its own)', () => {
+  const SQUAT = 'tr-D04AC939-1';
+  const OWN = 'tr-D04AC939-2';
+  const addSquatSet = (c) => { const e = exOf(c, T.SQUAT); e.sets.push(structuredClone(e.sets.at(-1))); };
+  const dropSquatSet = (c) => { exOf(c, T.SQUAT).sets.pop(); };
+  /** The head's Squat track with another set count and slot list, for comparing what else a split track carries. */
+  const asHead = (track, head) => ({ ...track, trackId: head.trackId, slots: head.slots, pending: head.pending, rx: { ...track.rx, sets: head.rx.sets }, base: { ...track.base, sets: head.base.sets } });
+
+  test('a set added to Squat in B, after a workout of B this run: B0 moves to a track of its own with the extra set and the head\'s progression state; C3 keeps the head\'s track as it was; B0\'s open exposure goes with it', () => {
+    const plan = sharedTracksPlan();
+    const head = plan.prescription.tracks[SQUAT];
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, addSquatSet) }, workoutCache(liveEntries(w102)));
+    assert.deepEqual(report.questions, [], 'an edit in the app (S3), adopted with no question');
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    const tracks = rebased.plan.prescription.tracks;
+    assert.equal(slotOf(rebased.plan, 'B', 'B0').trackId, OWN);
+    assert.equal(slotOf(rebased.plan, 'C', 'C3').trackId, SQUAT);
+    assert.deepEqual(tracks[SQUAT], { ...head, slots: ['C3'] }, 'C3\'s track is the head\'s, only its slot list changes');
+    assert.deepEqual([tracks[OWN].trackId, tracks[OWN].slots, tracks[OWN].rx.sets, tracks[OWN].base.sets, tracks[OWN].pending], [OWN, ['B0'], head.rx.sets + 1, head.base.sets + 1, null]);
+    assert.deepEqual(asHead(tracks[OWN], head), { ...head, pending: head.pending }, 'every other field is the head track\'s state');
+    const records = rebased.adopted.filter((a) => a.scope?.trackId === OWN || a.scope?.trackId === SQUAT);
+    assert.deepEqual(records.map((a) => [a.kind, a.scope, a.splitFrom]), [['sets', { session: 'B', slot: 'B0', trackId: OWN }, SQUAT]]);
+    assert.deepEqual([records[0].from.sets, records[0].to.sets], [head.rx.sets, head.rx.sets + 1]);
+    for (const path of [`/tracks/${OWN}`, `/tracks/${SQUAT}/slots`, '/sessions/B/slots/B0']) assert.ok(records[0].paths.includes(path), `the record covers ${path}`);
+    assert.ok(!records[0].paths.some((x) => x.startsWith(`/tracks/${SQUAT}/rx`) || x.startsWith('/sessions/C')), 'nothing of C3 is the edit\'s');
+    assert.deepEqual(rebased.adopted.filter((a) => a.scope?.session === 'C'), [], 'no adopted edit in C');
+    const squatExposures = rebased.exposures.filter((e) => e.workoutId === 'w-102' && e.slotKey === 'B0');
+    assert.equal(squatExposures.length, 1, 'the workout\'s Squat exposure is open');
+    assert.equal(squatExposures[0].trackId, OWN, 'and goes with B0 to its own track');
+    assert.equal(rebased.plan.runtime.exposures['w-102@B0'].trackId, OWN);
+    assert.deepEqual(rebased.pinned, [], 'a set count pins nothing');
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('Squat raised one step in B only: B0\'s own track takes the user\'s 102.5 kg and is pinned; C3 keeps the plan\'s 100 kg, never a weight the user did not set there', () => {
+    const { plan, report, rebased } = sharedEdit(T.SQUAT, { B: 102.5 });
+    assert.deepEqual(report.questions, []);
+    const tracks = rebased.plan.prescription.tracks;
+    assert.deepEqual([slotOf(rebased.plan, 'B', 'B0').trackId, slotOf(rebased.plan, 'C', 'C3').trackId], [OWN, SQUAT]);
+    assert.equal(tracks[OWN].rx.load, 10250);
+    assert.deepEqual(tracks[SQUAT].rx, plan.prescription.tracks[SQUAT].rx);
+    assert.deepEqual(rebased.pinned, [OWN]);
+    const [record] = rebased.adopted.filter((a) => a.kind === 'values');
+    assert.deepEqual([record.scope, record.splitFrom, record.from.load, record.to.load], [{ session: 'B', slot: 'B0', trackId: OWN }, SQUAT, 10000, 10250]);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('a set added in B and one removed in C: each slot ends with the count the user set in its session, B0 on the track (the first in session order), C3 on a track of its own', () => {
+    const plan = sharedTracksPlan();
+    const head = plan.prescription.tracks[SQUAT];
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, addSquatSet), C: currentOf(plan, 'C', LATER, dropSquatSet) });
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    const tracks = rebased.plan.prescription.tracks;
+    assert.deepEqual([slotOf(rebased.plan, 'B', 'B0').trackId, slotOf(rebased.plan, 'C', 'C3').trackId], [SQUAT, OWN]);
+    assert.deepEqual([tracks[SQUAT].rx.sets, tracks[OWN].rx.sets], [head.rx.sets + 1, head.rx.sets - 1]);
+    assert.deepEqual([tracks[SQUAT].slots, tracks[OWN].slots], [['B0'], ['C3']]);
+    assert.deepEqual(rebased.adopted.filter((a) => a.kind === 'sets').map((a) => [a.scope.slot, a.scope.trackId, a.splitFrom ?? null, a.to.sets]), [
+      ['B0', SQUAT, null, head.rx.sets + 1],
+      ['C3', OWN, SQUAT, head.rx.sets - 1],
+    ]);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('the same set added to Squat in B and in C: both slots stay on the one track, which takes the count', () => {
+    const plan = sharedTracksPlan();
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, addSquatSet), C: currentOf(plan, 'C', LATER, addSquatSet) });
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    const tracks = rebased.plan.prescription.tracks;
+    assert.deepEqual([slotOf(rebased.plan, 'B', 'B0').trackId, slotOf(rebased.plan, 'C', 'C3').trackId], [SQUAT, SQUAT]);
+    assert.equal(tracks[OWN], undefined);
+    assert.equal(tracks[SQUAT].rx.sets, plan.prescription.tracks[SQUAT].rx.sets + 1);
+    assert.ok(rebased.adopted.every((a) => a.splitFrom === undefined));
+  });
+
+  test('a pain reduction that covers the shared track covers the split track too, and the record names the overlay', () => {
+    const plan = sharedTracksPlan();
+    plan.prescription.overlays['ov-0001'] = painOverlay({ id: 'ov-0001', tracks: [SQUAT], region: 'knee', appliedIn: plan.header.version, appliedAt: '2026-11-20T09:00:00.000Z' }, R);
+    assert.deepEqual(planProblems(plan), [], 'the premise: the head with its overlay conforms to the schema');
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, addSquatSet) });
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    assert.deepEqual(rebased.plan.prescription.overlays['ov-0001'].scope.tracks, [SQUAT, OWN]);
+    const [record] = rebased.adopted.filter((a) => a.kind === 'sets');
+    assert.ok(record.paths.includes('/overlays/ov-0001'));
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('an assisted pull-up given more assistance in A only: A5 moves to a track of its own; C2 keeps the head\'s 20 kg', () => {
+    const { plan, rebased } = sharedEdit(T.PULL_UP_ASSISTED, { A: 25 });
+    const ASSISTED = 'tr-2C37EC5E-1';
+    const tracks = rebased.plan.prescription.tracks;
+    assert.deepEqual([slotOf(rebased.plan, 'A', 'A5').trackId, slotOf(rebased.plan, 'C', 'C2').trackId], ['tr-2C37EC5E-2', ASSISTED]);
+    assert.deepEqual([tracks['tr-2C37EC5E-2'].rx.load, tracks[ASSISTED].rx.load], [2500, plan.prescription.tracks[ASSISTED].rx.load]);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+});
+
 describe('ranges cleared with an automatic update (2.3.10 range-cleared)', () => {
   function e4b() {
     const plan = fixtureF();
@@ -646,6 +744,26 @@ describe('ranges cleared with an automatic update (2.3.10 range-cleared)', () =>
     assert.deepEqual(rebased.policy, { rangeClearedByAuto: 'adopt' });
     const range = rebased.plan.prescription.tracks['tr-79D0BB3A-1'].rx.repRange;
     assert.ok(Array.isArray(range) && range[0] === range[1], `a fixed rep target, got ${JSON.stringify(range)}`);
+  });
+
+  test('Stage 6 P9 R-01: the user raises Bench to 85 kg after the copy cleared its ranges; "Restore ranges" and "Keep Hevy\'s numbers" give 85 kg at Bench\'s own 6-10 range, never the copied reps', () => {
+    const plan = fixtureF();
+    const C = currentOf(plan, 'A', LATER, (c) => {
+      autoUpdate(c, w101);
+      exOf(c, T.BENCH).sets.forEach((s) => { s.repRange = null; s.weightKg = 85; });
+    });
+    const report = reportFor(plan, { A: C }, workoutCache(liveEntries(w101)));
+    const bench = report.routines.find((r) => r.session === 'A').items.filter((x) => x.key === `${T.BENCH}#0`);
+    assert.deepEqual([...new Set(bench.filter((x) => x.kind === 'repRange').map((x) => x.class))], ['auto-range'], 'the cleared ranges are Hevy\'s copy, not the user\'s range edit');
+    assert.deepEqual(bench.filter((x) => x.kind === 'value').map((x) => x.residual), [['weightKg'], ['weightKg'], ['weightKg']], 'only the weight is the user\'s');
+    const rebased = rebaseWith(plan, report, ['range-cleared', 'Restore ranges'], ['value', "Keep Hevy's numbers"]);
+    const head = plan.prescription.tracks['tr-79D0BB3A-1'];
+    const track = rebased.plan.prescription.tracks['tr-79D0BB3A-1'];
+    assert.equal(track.rx.load, 8500, 'the weight the user set');
+    assert.deepEqual([track.rx.repRange, track.base.repRange, track.rx.target], [head.rx.repRange, head.base.repRange, head.rx.target], 'the plan\'s range and rep target');
+    const records = rebased.adopted.filter((a) => a.scope?.trackId === 'tr-79D0BB3A-1');
+    assert.deepEqual(records.map((a) => a.kind), ['values'], 'a value edit, no range edit');
+    assert.deepEqual(planProblems(rebased.plan), []);
   });
 
   test('unanswered: no policy is stored and routine-A is skipped', () => {
@@ -1368,6 +1486,92 @@ describe('the set-type answers beyond a set retyped on Bench (DESIGN.md 16.4 #27
   });
 });
 
+describe('the set-type question\'s safety form when the profile keeps every set short of failure (a health flag or a minor; C3, C19; Stage 6 finding P6-02): "Drop it" takes the exercise with the failure or drop set out of the session, its history kept', () => {
+  function answered(plan, key, edit, label) {
+    const report = reportFor(plan, { [key]: currentOf(plan, key, LATER, edit) });
+    const rebased = rebaseWith(plan, report, ['set-type', label]);
+    return { report, rebased };
+  }
+
+  function acknowledgedKey(rebased, key, templateId) {
+    const found = statusOf(rebased, key).acknowledge.exercises.find((e) => e.templateId === templateId);
+    assert.ok(found, `the acknowledged state holds ${templateId}`);
+    return found.trackKey;
+  }
+
+  const counts = (rebased, key) => {
+    const s = sessionOf(rebased.plan, key);
+    return [s.agreedCount, s.slots.filter((x) => x.managed !== false).length];
+  };
+
+  test('set 3 of Bench retyped to a failure set under a health flag, "Drop it": routine-A is resolved without Bench, whose track is retired; one adopted removal records the answer (SET_TYPES_DROPPED, with the question and its item), and agreedCount becomes 4', () => {
+    const plan = failureRuledOutPlan('health');
+    const { report, rebased } = answered(plan, 'A', (c) => { exOf(c, T.BENCH).sets[2].type = 'failure'; }, 'Drop it');
+    assert.equal(statusOf(rebased, 'A').status, 'resolved');
+    assert.deepEqual(slotKeys(rebased.plan, 'A'), ['A1', 'A2', 'A3', 'A4']);
+    assert.equal(rebased.plan.prescription.tracks['tr-79D0BB3A-1'].state, 'RETIRED');
+    assert.equal(rebased.plan.prescription.tracks['tr-79D0BB3A-2'].state, plan.prescription.tracks['tr-79D0BB3A-2'].state, 'session C\'s Bench track is another track and stays');
+    const [q] = questionsOf(report, 'set-type');
+    const removals = rebased.adopted.filter((a) => a.kind === 'remove');
+    assert.deepEqual(removals.map((a) => [a.scope.slot, a.reason.code, a.reason.params.questionId, a.items]), [['A0', 'SET_TYPES_DROPPED', q.id, q.items]]);
+    assert.equal(acknowledgedKey(rebased, 'A', T.BENCH), null, 'the plan no longer holds Hevy\'s Bench, so the next write takes it out');
+    assert.deepEqual(counts(rebased, 'A'), [4, 4]);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('the same edit, "Put plan\'s back": Bench stays managed on its track with the plan\'s sets, and nothing is adopted', () => {
+    const plan = failureRuledOutPlan('health');
+    const { rebased } = answered(plan, 'A', (c) => { exOf(c, T.BENCH).sets[2].type = 'failure'; }, "Put plan's back");
+    assert.deepEqual(slotKeys(rebased.plan, 'A'), ['A0', 'A1', 'A2', 'A3', 'A4']);
+    assert.deepEqual(rebased.plan.prescription.tracks['tr-79D0BB3A-1'], plan.prescription.tracks['tr-79D0BB3A-1']);
+    assert.deepEqual(rebased.adopted, []);
+  });
+
+  test('Seated Leg Curl swapped in for Romanian Deadlift with a failure set, "Drop it": the swap is not adopted and RDL\'s slot leaves the session, its track retired; agreedCount becomes 3', () => {
+    const plan = failureRuledOutPlan('health');
+    const { rebased } = answered(plan, 'B', (c) => { c.exercises[2] = seatedWithFailure(); }, 'Drop it');
+    assert.equal(statusOf(rebased, 'B').status, 'resolved');
+    assert.deepEqual(slotKeys(rebased.plan, 'B'), ['B0', 'B1', 'B3']);
+    assert.ok(!sessionOf(rebased.plan, 'B').slots.some((s) => s.templateId === T.SEATED_LEG_CURL), 'no slot for the exercise swapped in');
+    assert.equal(rebased.plan.prescription.tracks['tr-2B4B7310-1'].state, 'RETIRED');
+    assert.deepEqual(swapIns(rebased), []);
+    assert.deepEqual(rebased.adopted.map((a) => [a.kind, a.scope.slot, a.reason.code]), [['remove', 'B2', 'SET_TYPES_DROPPED']]);
+    assert.equal(acknowledgedKey(rebased, 'B', T.SEATED_LEG_CURL), null);
+    assert.deepEqual(counts(rebased, 'B'), [3, 3]);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('Face Pull added with a drop set for a lifter under 18, "Drop it": the addition is not adopted, so the plan is unchanged and the next write leaves Face Pull out', () => {
+    const plan = failureRuledOutPlan('minor');
+    const { rebased } = answered(plan, 'B', (c) => { c.exercises.push(faceWithDropSet()); }, 'Drop it');
+    assert.equal(statusOf(rebased, 'B').status, 'resolved');
+    assert.deepEqual(sessionOf(rebased.plan, 'B'), sessionOf(plan, 'B'));
+    assert.deepEqual(rebased.adopted, []);
+    assert.equal(acknowledgedKey(rebased, 'B', T.FACE_PULL), null);
+  });
+
+  test('a failure set on Bench and a warm-up after a working set on Bent Over Row, "Drop it": Bench leaves the session and the Row keeps the plan\'s sets and track', () => {
+    const plan = failureRuledOutPlan('health');
+    const { rebased } = answered(plan, 'A', (c) => {
+      exOf(c, T.BENCH).sets[2].type = 'failure';
+      exOf(c, T.ROW).sets[2].type = 'warmup';
+    }, 'Drop it');
+    assert.deepEqual(slotKeys(rebased.plan, 'A'), ['A1', 'A2', 'A3', 'A4']);
+    const a1 = slotOf(rebased.plan, 'A', 'A1');
+    assert.deepEqual([a1.managed, a1.warmups], [true, slotOf(plan, 'A', 'A1').warmups]);
+    assert.deepEqual(rebased.plan.prescription.tracks['tr-55E6546F-1'], plan.prescription.tracks['tr-55E6546F-1']);
+    assert.deepEqual(rebased.adopted.map((a) => [a.kind, a.scope.slot, a.reason.code]), [['remove', 'A0', 'SET_TYPES_DROPPED']]);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('on the session\'s last managed exercise, "Not now": routine-A is skipped and nothing of it changes', () => {
+    const plan = failureRuledOutPlan('health', (spec) => { spec.sessions[0].slots = spec.sessions[0].slots.slice(0, 1); });
+    const { rebased } = answered(plan, 'A', (c) => { exOf(c, T.BENCH).sets[2].type = 'failure'; }, 'Not now');
+    assert.equal(statusOf(rebased, 'A').status, 'skipped');
+    assert.deepEqual(sessionOf(rebased.plan, 'A'), sessionOf(plan, 'A'));
+  });
+});
+
 describe('re-baseline mode: a routine without a baseline (the reconciliation design 5; DESIGN.md 5.3 baseline)', () => {
   function noBaseline() {
     const C = currentOf(fixtureF(), 'A', LATER, (c) => { for (const s of exOf(c, T.BENCH).sets) s.weightKg = 82.5; });
@@ -1763,6 +1967,16 @@ const EXAMPLES = {
     const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, (c) => { exOf(c, T.BENCH).sets.push(nset('normal', 80, null, [6, 10]), nset('failure', 80, null, [6, 10])); }) });
     return { plan, rebased: rebaseWith(plan, report, ['set-type', "Put plan's back"]) };
   },
+  '"Drop it" on a failure set under a health flag': () => {
+    const plan = failureRuledOutPlan('health');
+    const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, (c) => { exOf(c, T.BENCH).sets[2].type = 'failure'; }) });
+    return { plan, rebased: rebaseWith(plan, report, ['set-type', 'Drop it']) };
+  },
+  '"Drop it" on an exercise swapped in with a failure set under a health flag': () => {
+    const plan = failureRuledOutPlan('health');
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { c.exercises[2] = seatedWithFailure(); }) });
+    return { plan, rebased: rebaseWith(plan, report, ['set-type', 'Drop it']) };
+  },
   '"Keep Hevy\'s version" in re-baseline mode': () => {
     const C = currentOf(fixtureF(), 'A', LATER, (c) => { for (const s of exOf(c, T.BENCH).sets) s.weightKg = 82.5; });
     const plan = fixtureF();
@@ -1788,6 +2002,8 @@ describe('agreedCount follows the managed exercises the rebase leaves (DESIGN.md
     ['"Put plan\'s back" on an exercise swapped in with a failure set', 'B', 4, 4],
     ['"Keep mine unmanaged" on an exercise swapped in with a failure set', 'B', 4, 3],
     ['"Keep mine unmanaged" on Plank added with a warm-up', 'B', 4, 4],
+    ['"Drop it" on a failure set under a health flag', 'A', 5, 4],
+    ['"Drop it" on an exercise swapped in with a failure set under a health flag', 'B', 4, 3],
     ['E7 "Put them back"', 'B', 4, 4],
     ['E2: an app swap and a removed set', 'A', 6, 6],
   ];

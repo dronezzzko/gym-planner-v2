@@ -86,13 +86,15 @@ function send(res, response) {
 /**
  * Starts the local fake of Hevy's API on 127.0.0.1 (section 12.1 of docs/DESIGN.md).
  * @param {{seed?: 'user-kg' | 'user-lbs' | 'user-not-pro' | 'empty', key?: string, clock?: FakeClock, variants?: Variants,
- *   port?: number}} [opts]
+ *   extraTemplates?: object[], port?: number}} [opts] `extraTemplates`: built-in templates listed besides the seed's
+ *   (state.mjs `createFakeState`)
  * @returns {Promise<{url: string, port: number, key: string, control: object, requests: RecordedRequest[],
  *   close(): Promise<void>}>}
  */
 export async function startFakeHevy(opts = {}) {
   const key = opts.key ?? DEFAULT_FAKE_KEY;
-  const state = createFakeState({ seed: opts.seed, key, clock: opts.clock, variants: opts.variants });
+  const state = createFakeState({ seed: opts.seed, key, clock: opts.clock, variants: opts.variants,
+    extraTemplates: opts.extraTemplates });
   const requests = [];
   const faults = [];
   const held = new Set();

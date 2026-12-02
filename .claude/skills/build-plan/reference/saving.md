@@ -71,22 +71,38 @@ Show, compactly and in this order:
    (session order is in the titles, "A - Full Body", "B - ..."); for a replace, which routines are updated in place
    and which are created; and each title in `retire`, which is renamed "RETIRED - <title>" because the API cannot
    delete it: the user deletes it in the Hevy app after the save.
-2. **Each routine's content** from the plan you explained at step 7: exercises in order with sets x reps or range,
-   starting weight (empty: find your working weight), rest, warm-up sets and superset pairs.
+2. **Each routine's content** as you explained it at step 7 (`building.md` section 9): exercises in order with sets x
+   reps or range, starting weight (empty: find your working weight), effort in the note's words, rest, warm-up sets
+   and superset pairs. A lift with `backoff` is its top set and its back-off sets, each with its own reps and load
+   ("1 x 3-5 at 57.5 kg, then 2 x 5-6 at 52.5 kg"; `building.md` section 9 item 2), never `sets` x `reps` at one
+   weight; in a replace's `changes`, `from` and `to` give `backoff` the same way. Never call it exact or "as
+   explained": the summary does not show the notes' text, which only the notes check below shows.
 3. **The notes.** On a replace, `notes` lists each note line that changes (`slot`, `label`, `before`, `after`): show
-   them grouped by routine. On a create, `notes` is empty: describe the routine note once (plan name and version,
-   warm-up, "missed a day", the pain rule, the general-guidance line) and each exercise's note from the plan you
-   explained (DO with its sets, reps, effort and rest; HOW cues; PROGRESS; SWAP with its alternatives; the STOP line
-   on one exercise per routine), and offer the exact text through the dry run below.
+   them grouped by routine. On a create, `notes` is empty: describe the routine note once by its parts (plan name and
+   version, the warm-up, what to do after a missed day, the pain rule, the general-guidance line, and, when the
+   profile's `health.flag` is true, a line to breathe out on the effort and never hold the breath, and a 5-minute easy
+   cool-down), without quoting it as exact, and the exercise notes' lines: DO (sets, reps, effort, rest), HOW (setup and cues), PROGRESS (the next
+   step), SWAP (one or two exercises no harsher on any joint, or none), and the STOP line on one exercise per routine.
+   Name each exercise whose SWAP line names none (its `SWAP_NONE` finding, `building.md` section 11). Never describe a
+   SWAP line from `alternatives`.
 4. **Permanence**: every write marked `permanent` creates something Hevy's API cannot delete; only the user can,
    in the app.
 5. **The free-account check** when the account has no Pro (section 5).
 
-Optional: when the user wants to see the exact requests or note texts, run the dry run
-`node engine/cli.mjs apply --plan <id> --run <run> --token <token>` (no `--confirm`). Say first that Claude Code asks
-permission for every `apply`, this one included, although it sends nothing. It writes the full requests to the
-`writePlan` file it names: give the user that path, and quote the note texts from it (each routine's `notes` and its
-exercises' `notes`) when they ask. A dry run is never a confirmation.
+**The notes check** (Hevy mode, once the preview has a `token`): ask (header `Notes`) "Before you decide, would you
+like to read the exact notes?", `Show me` (Recommended: every note as Hevy will show it, with each lift's set layout;
+nothing is sent or saved) first, then `Not needed`. A timed-out or empty answer counts as `Not needed`. Only on
+`Show me`, first say in one line: to show them you run the save command without its confirm flag, so Claude Code asks
+permission for it like for the save itself, but this run sends nothing and saves nothing, and saving waits for their
+answer to the Save question. Then run `node engine/cli.mjs apply --plan <id> --run <run> --token <token>` (no
+`--confirm`), read the `writePlan` file it names with the Read tool, and show in plain text, never as JSON or a file
+path: one routine's notes in full (its routine note and every exercise note), then each other exercise's DO and SWAP
+lines, and which exercise carries the STOP line in each routine. Never quote a weight from that file (`weight_kg` is
+Hevy's stored kilograms, not what the user sees). Where the notes differ from what you said at step 7 (a set layout,
+a last set to failure, a swap), say so plainly and give the notes' version before the Save question. After `Not needed`, a refused permission or a failed dry run, go on to the confirmation and say that the
+exact notes appear in Hevy and in `plans/<id>/plan.md` after the save. A dry run is never a confirmation. In
+local-only mode there is no notes check: `hevy-entry.md` holds the exact notes once the files are saved, before
+anything is entered into Hevy.
 
 **A failed preview** (exit 1, `VALIDATION_FAILED`): explain `details.findings` in plain words (which check, which
 session or exercise), for example inputs that changed since the build, a translated note over its length
@@ -190,7 +206,8 @@ hold no session of the plan; the user deletes them in the Hevy app (hand-over po
 Never resend a write by another route, never type a token by hand, and never reuse a token from another run.
 
 The local files after a save: `plans/<id>/plan.json` (machine-readable: profile, sessions, prescriptions, Hevy ids,
-progression state, notes, database and rules versions) and `plans/<id>/plan.md` (readable).
+progression state, notes, database and rules versions) and `plans/<id>/plan.md` (the plan in Markdown, every note's
+text included; hand-over point 10 says how to describe it).
 
 ## 9. Saving locally only
 
@@ -235,18 +252,28 @@ short and warm; cover every point:
 1. **Where it is.** In Hevy's Workout tab, under Routines: the folder (the plan name) with one routine per session;
    the letters in the titles give the order. In local-only mode: `plans/<id>/hevy-entry.md`.
 2. **How to run a session.** Start the routine; each exercise's note shows DO (sets, reps, effort, rest), HOW (setup
-   and cues), PROGRESS (when to add weight) and SWAP (alternatives); one exercise per routine carries the STOP line
-   (the pain rule). Log the weight and reps of every set (an empty weight: find your working weight as the DO line
-   says); the rest timer runs by itself. Supersets: do the pair back to back; Hevy's Smart Superset Scrolling jumps to
-   the partner. Full body: if a day is missed, just do the next session; splits: do the sessions in order. Notes are
-   read on the phone: Hevy's watch apps do not show them yet.
-3. **How progression works.** Double progression in plain words: when every set reaches the top of the rep range at
-   the target effort, the weight goes up by the smallest step and the reps start again at the bottom. The first week
-   is calibration.
+   and cues), PROGRESS (when to add weight) and SWAP (one or two exercises no harsher on any joint, or none; when the
+   build had `SWAP_NONE` findings, say how many notes name none); one exercise per routine carries the STOP line (the
+   pain rule). Log the weight and reps of every set (an empty weight: find your working weight as the DO line says);
+   the rest timer runs by itself. Supersets: do the pair back to back, with no rest after the first exercise (its note
+   says "Rest 0 s, go straight to the superset partner", or just "Rest 0 s") and the rest after the second; Hevy's Smart Superset Scrolling jumps to the partner. When one
+   exercise of a pair has more sets, do its extra sets on their own after the last pair, resting as its timer says.
+   Full body: if a day is missed, just do the next session; splits: do the sessions in order. Notes are read on the
+   phone: Hevy's watch apps do not show them yet.
+3. **How progression works**, in the active voice, so the user knows who does what: when an exercise meets its
+   PROGRESS line (for double progression, every set at the top of the rep range at the target effort), the user takes
+   that step at the next session of that exercise: they use the new weight, log it in Hevy as usual, and start again
+   at the bottom of the range. `recalculate-plan` then reads what they logged and sets the next targets; if they would
+   rather wait, it takes the same step from their logged sets at the next update. Where a PROGRESS line says
+   `recalculate-plan` asks first, they wait for it. When `plan-show` gives any exercise a `backoff`, add one line: on
+   those lifts progress follows the top set (its PROGRESS line), the user keeps the back-off sets as the routine shows
+   them, and `recalculate-plan` works them out again from the new top set. The first week is calibration.
 4. **When to run `recalculate-plan`.** Any time; every week or two is ideal. It reads the new workouts and updates
    weights, targets and notes, and changes nothing in Hevy without the user's confirmation.
-5. **Safety.** The pain rule in the words of `docs/skills/safety.md` section 5, and its red flags (section 6). The
-   general-guidance line was said once already; do not repeat disclaimers.
+5. **Safety.** The pain rule in the words of `docs/skills/safety.md` section 5, every sentence of it, so the user
+   knows what to do when a note names no swap or the swap hurts too, and its red flags (section 6). Never name an
+   exercise of your own as the one to use for pain. The general-guidance line was said once already; do not repeat
+   disclaimers.
 6. **RPE tracking.** When `rpe.suggestTracking` is true: suggest turning it on (Profile > Settings > Workouts > RPE
    Tracking), because logged effort gives recalculation better data; RPE is how hard a set felt, 10 meaning no rep
    left. When it is false: thank them for already logging RPE.
@@ -259,7 +286,9 @@ short and warm; cover every point:
    routine note and rewrite exercise notes.
 9. **Sharing.** Sharing a routine or the plan folder, or a public profile, shows its titles and notes to other people;
    nothing personal is in them, and personal details stay in `plans/<id>/` on this computer.
-10. **Local copy.** `plans/<id>/plan.md` is the readable plan; read-back status "unverified" (if any) and what it
+10. **Local copy.** `plans/<id>/plan.md` is the plan's record on this computer, with every note's exact text; some of
+    its sections are technical. To change the plan or undo a change, the user asks for it in `recalculate-plan`:
+    never point them to commands written in that file. Then the read-back status "unverified" (if any) and what it
     means.
 11. **Retired routines** (only when the apply returned `retired`): name each one; it is renamed "RETIRED - <title>",
     holds no session of the plan, and the API cannot delete it, so delete it in the Hevy app.

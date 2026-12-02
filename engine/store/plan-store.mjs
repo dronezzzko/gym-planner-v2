@@ -145,8 +145,8 @@ export function findNameClash(paths, name, folders, self = {}) {
  * version and parent hash), that its content hash is its prescription's, and the no-silent-change invariant against
  * the head with `applyDiff` reproducing it; then installs the phrasebook the version was validated with as the plan's
  * (`phrasebook.json`, removed for a version without one) when `opts` gives it, copies the head byte for byte to
- * `history/v<NNNN>.json`, replaces `plan.json` atomically, rewrites `plan.md` (and `hevy-entry.md` for a local-only
- * plan), deletes the journal and keeps the last 20 run folders. Nothing is written when a check fails. The caller
+ * `history/v<NNNN>.json`, replaces `plan.json` atomically, rewrites `plan.md` (with the head as the version it replaced,
+ * which its changelog is told against) and `hevy-entry.md` for a local-only plan, deletes the journal and keeps the last 20 run folders. Nothing is written when a check fails. The caller
  * holds the plan lock.
  * @param {{plans: string}} paths
  * @param {string} planId
@@ -191,7 +191,7 @@ export function commitPlan(paths, planId, next, opts = {}) {
   if (head) copyHistory(planFile, path.join(dir, HISTORY_DIR, historyName(headVersion)), planFileLabel(planId, HISTORY_DIR, historyName(headVersion)));
   writeJsonAtomic(planFile, next);
   const ctx = isObject(opts?.markdown) ? opts.markdown : {};
-  writeTextAtomic(path.join(dir, PLAN_MARKDOWN_FILE), renderPlanMarkdown(next, ctx));
+  writeTextAtomic(path.join(dir, PLAN_MARKDOWN_FILE), renderPlanMarkdown(next, { ...ctx, parent: head }));
   if (next.hevy?.mode === 'local-only') writeTextAtomic(path.join(dir, MANUAL_ENTRY_FILE), renderManualEntry(next, ctx));
   deleteJournal(paths, planId);
   pruneRuns(path.join(dir, RUNS_DIR), typeof opts?.runId === 'string' ? opts.runId : null);

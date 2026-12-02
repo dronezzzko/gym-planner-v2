@@ -19,8 +19,8 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GRID, answeredInjuryCheck, answeredQuestion, clone, commit, headValidation, makeDatabase, makePlan, makeProfile, makeRules, makeSession, makeSlot, makeTrack,
-  pairFields, pairPlan, pathCovered, recordingGenerator, runRecalc, slotOf, straightPlan, uncoveredPaths,
+  GRID, answeredInjuryCheck, answeredQuestion, at, clone, commit, headValidation, makeDatabase, makeExposure, makePlan, makeProfile, makeRules, makeSession, makeSlot,
+  makeTrack, pairFields, pairPlan, pathCovered, recordingGenerator, runRecalc, slotOf, straightPlan, uncoveredPaths,
 } from './progress-harness.test.mjs';
 
 const RUN_AT = '2026-11-24T09:00:00Z';
@@ -483,6 +483,63 @@ describe('"Put plan\'s back" on a set count, warm-up, rep range or rest adopted 
     });
   }
 
+  // Stage 6 finding P2-03: the changelog names the restoration. The edit's ADOPTED_EDIT item ("your change in the app,
+  // kept") is superseded in place, same id and paths, by OPTION_APPLIED with reason PUT_PLAN_BACK, from the app's value
+  // back to the plan's; the preview's change list reads the same items.
+  for (const name of Object.keys(EDITS)) {
+    test(`${name}: answered "Put plan's back", the changelog reads the edit as put back, not kept (P2-03)`, () => {
+      const head = capPlan();
+      const rebased = adoptedEdit(head, name);
+      const [record] = rebased.adopted;
+      const candidate = runRecalc({ plan: head, rebased, exposures: [], runAt: RUN_AT, generator: recordingGenerator(), answered: [putBack(name)] });
+      assert.deepEqual(candidate.changelog.filter((c) => c.kind === 'ADOPTED_EDIT'), [], 'no item says the app edit was kept');
+      const restored = candidate.changelog.filter((c) => c.reason.code === 'PUT_PLAN_BACK');
+      assert.equal(restored.length, 1);
+      assert.deepEqual(
+        { kind: restored[0].kind, scope: restored[0].scope, paths: restored[0].paths, from: restored[0].from, to: restored[0].to, auto: restored[0].auto, rule: restored[0].rule },
+        { kind: 'OPTION_APPLIED', scope: record.scope, paths: record.paths, from: record.to, to: record.from, auto: false, rule: 'progression.answers.putBack' },
+      );
+      assert.equal(restored[0].reason.params.questionId, putBack(name).question.questionId);
+      assert.equal(restored[0].reason.params.edit, record.reason.code, 'the edit it undid');
+      assert.deepEqual(restored[0].reason.params.codes, ['CAP_TOO_SHORT']);
+      covered(head, candidate);
+    });
+  }
+
+  test('a load edited in the app (pinning the curl) and a set added with it, both put back: one PUT_PLAN_BACK item, the head\'s track and warm-ups (P2-03)', () => {
+    const head = capPlan();
+    const rebasedPlan = clone(head);
+    const curl = trackOf(rebasedPlan, CURL);
+    Object.assign(curl.rx, { load: 1400, sets: 4 });
+    curl.base.sets = 4;
+    const items = ['setAdded:37FCC2BB#0:s3', 'value:37FCC2BB#0:s0'];
+    const adopted = [{
+      kind: 'sets+values', scope: { session: 'A', slot: 'A2', trackId: CURL }, paths: ['/sessions/A/slots/A2', '/sessions/0/slots/2', `/tracks/${CURL}/rx`, `/tracks/${CURL}/base`],
+      from: rxRecord(trackOf(head, CURL), []), to: rxRecord(curl, []), reason: { code: 'APP_EDIT', params: { items: ['value:37FCC2BB#0:s0'], classes: ['E1'] } }, items,
+    }];
+    const candidate = runRecalc({
+      plan: head, rebased: { plan: rebasedPlan, adopted, pinned: [CURL] }, exposures: [], runAt: RUN_AT, generator: recordingGenerator(),
+      answered: [answeredQuestion({ session: 'A', findings: [capFinding], option: 'use-plan', itemKeys: items, options: ['use-plan', 'keep-unmanaged'], slots: ['A2'] })],
+    });
+    assert.deepEqual([trackOf(candidate.plan, CURL).rx.load, trackOf(candidate.plan, CURL).rx.sets], [1200, 3], "the head's load and sets");
+    assert.deepEqual(candidate.changelog.filter((c) => c.kind === 'ADOPTED_EDIT'), []);
+    assert.deepEqual(candidate.changelog.filter((c) => c.reason.code === 'PUT_PLAN_BACK').map((c) => [c.kind, c.from.sets, c.to.sets, c.from.load, c.to.load]), [['OPTION_APPLIED', 4, 3, 1400, 1200]]);
+    covered(head, candidate);
+  });
+
+  test('sets put back and the rest kept: only the set edit reads as put back; the rest stays "your change in the app, kept" (P2-03)', () => {
+    const head = capPlan();
+    const rebased = adoptedEdit(head, 'sets');
+    const rest = adoptedEdit(head, 'rest', rebased.plan);
+    const candidate = runRecalc({
+      plan: head, rebased: { plan: rest.plan, adopted: [...rest.adopted, ...rebased.adopted] }, exposures: [], runAt: RUN_AT, generator: recordingGenerator(),
+      answered: [putBack('sets')],
+    });
+    assert.deepEqual(candidate.changelog.filter((c) => c.kind === 'ADOPTED_EDIT').map((c) => c.reason.code), ['APP_REST']);
+    assert.deepEqual(candidate.changelog.filter((c) => c.reason.code === 'PUT_PLAN_BACK').map((c) => c.reason.params.edit), ['APP_EDIT']);
+    covered(head, candidate);
+  });
+
   test('sets: a question that lists only the added set puts back the set count and leaves the rest the user set on the same exercise', () => {
     const head = capPlan();
     const rebased = adoptedEdit(head, 'sets');
@@ -714,5 +771,266 @@ describe('an exercise swapped in in the app gets the engine\'s targets under pro
     assert.ok(candidate.changelog.some((c) => c.kind === 'CALIBRATED' && c.scope?.trackId === SQUAT_TRACK), 'the stand-in track leaves calibration with a CALIBRATED item');
     covered(head, candidate);
     assert.equal(commit(candidate).validation.passed, true, 'the candidate passes the validator (C2: caution and reserve at knee stress 2)');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Stage 6 findings P2-04 and P2 N2 on this run's answers ([PRO 2.16] step 3; DESIGN.md section 9 "At recalculation";
+// [SYN 2.3.10], [SYN 2.4] step 3). The plans: Bench Press (Barbell) 3 x 8-12 and Squat (Barbell) 4 x 6-10, one track
+// each, shared by sessions A, B and C, at the plan's 120 s, and in A also Bicep Curl (Dumbbell) 3 x 10-15 at 60 s
+// (and, where `cable`, Bicep Curl (Cable) 3 x 10-15 at 60 s). [GEN 2.8] times (work 15 + 3 x mid(reps) a set, setup
+// 120 s for the barbell lifts and 60 s for the curls), as the C5 describe above computes them:
+//   A: 300 + 495 + 636 + 337.5 = 1,768.5 s (+ 337.5 s with the cable curl: 2,106 s); B and C: 300 + 495 + 636 = 1,431 s;
+//   one more squat set: + 39 + 120 = 159 s; one more dumbbell curl set: + 52.5 + 60 = 112.5 s.
+
+const SHARED_SQUAT = 'tr-D04AC939-1';
+const OWN_SQUAT = 'tr-D04AC939-2';
+const capOf = (plan, session) => headValidation(plan, { db: makeDatabase() }).findings.find((f) => f.code === 'CAP_TOO_SHORT' && f.scope.session === session) ?? null;
+const notAppliedOf = (candidate) => candidate.suggestions.filter((s) => s.code === 'ANSWER_NOT_APPLIED');
+const trackIn = (candidate, id) => candidate.plan.prescription.tracks[id];
+const rxOf = (track, warmups = []) => ({ load: track.rx.load, sets: track.rx.sets, repRange: clone(track.rx.repRange), target: track.rx.target, warmups: clone(warmups) });
+
+function sharedPlan({ cap, cable = false, overlays }) {
+  const tracks = [
+    makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], load: 8000, target: 10, slots: ['A0', 'B0', 'C0'], role: 'main', lastExposureAt: LAST }),
+    makeTrack({ templateId: 'D04AC939', entryId: 'squat_barbell', grid: GRID.BAR, range: [6, 10], load: 10000, target: 7, sets: 4, slots: ['A1', 'B1', 'C1'], role: 'main', lastExposureAt: LAST }),
+    makeTrack({
+      templateId: '37FCC2BB', entryId: 'bicep_curl_dumbbell', grid: GRID.DB, range: [10, 15], load: 1200, target: 10, shownTop: 17, effort: [0, 2], repsCap: 30,
+      slots: ['A2'], role: 'accessory', lastExposureAt: LAST,
+    }),
+    ...(cable ? [makeTrack({
+      templateId: 'ADA8623C', entryId: 'bicep_curl_cable', grid: GRID.STACK, range: [10, 15], load: 2000, target: 10, shownTop: 20, effort: [0, 2], repsCap: 30,
+      slots: ['A3'], role: 'accessory', lastExposureAt: LAST,
+    })] : []),
+  ];
+  const sessions = ['A', 'B', 'C'].map((k) => makeSession(k, [
+    makeSlot({ key: `${k}0`, entryId: 'bench_press_barbell', templateId: '79D0BB3A' }),
+    makeSlot({ key: `${k}1`, entryId: 'squat_barbell', templateId: 'D04AC939' }),
+    ...(k === 'A' ? [makeSlot({ key: 'A2', entryId: 'bicep_curl_dumbbell', templateId: '37FCC2BB', restSeconds: 60 })] : []),
+    ...(k === 'A' && cable ? [makeSlot({ key: 'A3', entryId: 'bicep_curl_cable', templateId: 'ADA8623C', restSeconds: 60 })] : []),
+  ]));
+  return makePlan({
+    tracks, sessions, overlays, profile: { sessionCapMin: cap }, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' },
+    runtime: { activeFrom: '2026-11-14T10:00:00Z' }, header: { createdAt: '2026-11-21T09:00:00Z' },
+  });
+}
+
+describe('"Keep my change" on a session past the plan\'s time but within the cap itself records the estimate the question lists (Stage 6 P2-04, DESIGN.md section 9, C5)', () => {
+  // A 33-minute cap leaves 1,980 - max(180, 99) = 1,800 s. A fourth curl set added in A's routine (the curl's own
+  // track) takes A to 1,881 s: past 1,800 s, within 1,980 s. The validator's question offers "Keep my change" first and
+  // lists the finding with the estimate the validator's decisionFor records as its value ([SYN 2.3.10]); the answer
+  // records that value, so the accepted CAP_TOO_SHORT relaxes exactly this session's estimate (decisionCovers) and the
+  // next validation passes instead of asking the same question again.
+  const CURL = 'tr-37FCC2BB-1';
+  const item = 'setAdded:37FCC2BB#0:s3';
+  function curlSetAdded(head) {
+    const plan = clone(head);
+    const curl = plan.prescription.tracks[CURL];
+    curl.rx.sets = 4;
+    curl.base.sets = 4;
+    return {
+      plan,
+      adopted: [{
+        kind: 'sets', scope: { session: 'A', slot: 'A2', trackId: CURL }, paths: ['/sessions/A/slots/A2', '/sessions/0/slots/2', `/tracks/${CURL}/rx`, `/tracks/${CURL}/base`],
+        from: rxOf(head.prescription.tracks[CURL]), to: rxOf(curl), reason: { code: 'APP_EDIT', params: { items: [], classes: [] } }, items: [item],
+      }],
+    };
+  }
+  const keep = (value) => answeredQuestion({
+    session: 'A', findings: [{ code: 'CAP_TOO_SHORT', scope: { session: 'A' }, ...(value === undefined ? {} : { value }) }], option: 'keep-change', itemKeys: [item],
+    options: ['keep-change', 'use-plan'], slots: ['A2'],
+  });
+
+  test('unanswered: A is estimated at 1,881 s, past the 1,800 s the plan allows and within the 33-minute cap, and C5 blocks', () => {
+    const head = sharedPlan({ cap: 33 });
+    assert.equal(capOf(head, 'A'), null, 'the head fits');
+    const candidate = runRecalc({ plan: head, rebased: curlSetAdded(head), exposures: [], runAt: RUN_AT });
+    const finding = capOf(candidate.plan, 'A');
+    assert.deepEqual([finding?.params.estimatedSec, finding?.params.budgetSec, finding?.params.capMin, finding?.accepted], [1881, 1800, 33, false]);
+  });
+
+  test('answered with the estimate: CAP_TOO_SHORT {session: A} recorded with value 1,881, the fourth set stays, and the candidate passes the validator', () => {
+    const head = sharedPlan({ cap: 33 });
+    const candidate = runRecalc({ plan: head, rebased: curlSetAdded(head), exposures: [], runAt: RUN_AT, answered: [keep(1881)] });
+    assert.deepEqual(decisionsOf(candidate, 'CAP_TOO_SHORT'), [{ code: 'CAP_TOO_SHORT', scope: { session: 'A' }, choice: 'keep', value: 1881, at: '2026-11-24' }]);
+    assert.equal(trackIn(candidate, CURL).rx.sets, 4, 'the user\'s set stays');
+    assert.equal(capOf(candidate.plan, 'A')?.accepted, true, 'the decision covers A\'s estimate');
+    covered(head, candidate);
+    assert.equal(commit(candidate).validation.passed, true, 'C5 and every other check pass');
+  });
+
+  test('an estimate below this run\'s (a question priced on a shorter session) relaxes nothing: C5 still blocks, so the longer session is asked about again', () => {
+    const head = sharedPlan({ cap: 33 });
+    const candidate = runRecalc({ plan: head, rebased: curlSetAdded(head), exposures: [], runAt: RUN_AT, answered: [keep(1850)] });
+    assert.deepEqual(decisionsOf(candidate, 'CAP_TOO_SHORT').map((d) => d.value), [1850]);
+    assert.equal(capOf(candidate.plan, 'A')?.accepted, false);
+  });
+});
+
+describe('answers on an edit made on one slot of a track other sessions share, which the rebase moved to a track of its own (Stage 6 P2 N2, [SYN 2.4] step 3 `splitFrom`)', () => {
+  // The user changed Squat's set count in some sessions' routines only. The rebase moves those slots, edited alike, to
+  // OWN_SQUAT, a copy of the head's Squat track with the user's count and no pending proposal, extends to it every
+  // overlay that covers the head's track and moves the slots' open exposures to it; each moved slot's adopted record
+  // names OWN_SQUAT and `splitFrom` SHARED_SQUAT (its paths: the slot, /tracks/OWN_SQUAT, /tracks/SHARED_SQUAT/slots and
+  // the overlays extended). Edited slots that keep the head's track (`stays`, when the user edited every slot of it)
+  // change SHARED_SQUAT itself, with no `splitFrom`.
+  const itemFor = (sets) => (sets > 4 ? `setAdded:D04AC939#0:s${sets - 1}` : `setRemoved:D04AC939#0:s${sets}`);
+  function squatEdit(head, { moved, sets, stays = null, load = null, exposures = [] }) {
+    const plan = clone(head);
+    const p = plan.prescription;
+    const record = (slotKey, trackId, extra) => {
+      const si = p.sessions.findIndex((s) => s.key === slotKey[0]);
+      return {
+        scope: { session: slotKey[0], slot: slotKey, trackId }, from: rxOf(head.prescription.tracks[SHARED_SQUAT]), to: rxOf(p.tracks[trackId]),
+        reason: { code: 'APP_EDIT', params: { items: [], classes: [] } }, ...extra,
+        paths: [`/sessions/${slotKey[0]}/slots/${slotKey}`, `/sessions/${si}/slots/1`, ...extra.paths],
+      };
+    };
+    if (stays !== null) Object.assign(p.tracks[SHARED_SQUAT], { rx: { ...p.tracks[SHARED_SQUAT].rx, sets: stays.sets }, base: { ...p.tracks[SHARED_SQUAT].base, sets: stays.sets } });
+    p.tracks[OWN_SQUAT] = { ...clone(head.prescription.tracks[SHARED_SQUAT]), trackId: OWN_SQUAT, slots: [...moved], pending: null };
+    Object.assign(p.tracks[OWN_SQUAT].rx, { sets, ...(load === null ? {} : { load }) });
+    p.tracks[OWN_SQUAT].base.sets = sets;
+    p.tracks[SHARED_SQUAT].slots = p.tracks[SHARED_SQUAT].slots.filter((k) => !moved.includes(k));
+    for (const k of moved) p.sessions.find((s) => s.key === k[0]).slots[1].trackId = OWN_SQUAT;
+    const overlays = [];
+    for (const [id, o] of Object.entries(p.overlays)) {
+      if (!o.scope?.tracks?.includes(SHARED_SQUAT)) continue;
+      o.scope = { ...o.scope, tracks: [...o.scope.tracks, OWN_SQUAT].sort() };
+      overlays.push(`/overlays/${id}`);
+    }
+    for (const x of exposures) plan.runtime.exposures[`${x.workoutId}@${x.slotKey}`] = clone(x);
+    const adopted = [
+      ...(stays === null ? [] : stays.slots.map((k) => record(k, SHARED_SQUAT, { kind: 'sets', items: [itemFor(stays.sets)], paths: [`/tracks/${SHARED_SQUAT}/rx`, `/tracks/${SHARED_SQUAT}/base`] }))),
+      ...moved.map((k) => record(k, OWN_SQUAT, {
+        kind: load === null ? 'sets' : 'values', items: [load === null ? itemFor(sets) : 'value:D04AC939#0:s0'], splitFrom: SHARED_SQUAT,
+        paths: [`/tracks/${OWN_SQUAT}`, `/tracks/${SHARED_SQUAT}/slots`, ...overlays],
+      })),
+    ];
+    return { plan, adopted, ...(load === null ? {} : { pinned: [OWN_SQUAT] }) };
+  }
+  const question = (session, slot, option, { findings = [{ code: 'CAP_TOO_SHORT', scope: { session } }], item = itemFor(5), options = ['keep-change', 'use-plan'] } = {}) => answeredQuestion({
+    session, findings, option, itemKeys: [item], options, slots: [slot],
+  });
+  const pain = () => ({
+    id: 'ov-0004', kind: 'PAIN_REDUCTION', scope: { tracks: [SHARED_SQUAT] }, effects: { setsBp: 10000, loadBp: 8000, rirAdd: 2 }, expires: null,
+    progress: { sessions: 0 }, appliedIn: 1, appliedAt: '2026-11-17T09:02:00Z', reason: { code: 'PAIN_REPORTED', params: { checkinVersion: 1 } },
+  });
+  // A's workout of this run, five squat sets as the user's routine had them, logged under A1 on its split track.
+  const workout = () => [makeExposure({ id: 'w-201', slot: 'A1', trackId: OWN_SQUAT, at: '2026-11-22T17:00:00Z', sets: at(100, 8, 8, 8, 8, 8) })];
+  const trackOfSlot = (candidate, key) => slotOf(candidate, key).trackId;
+
+  test('the premise: a fifth squat set in A alone takes A to 1,927.5 s, past the plan\'s 1,800 s and within the 33-minute cap; B and C keep the head\'s track', () => {
+    const head = sharedPlan({ cap: 33 });
+    assert.equal(capOf(head, 'A'), null, 'the head fits');
+    const candidate = runRecalc({ plan: head, rebased: squatEdit(head, { moved: ['A1'], sets: 5 }), exposures: [], runAt: RUN_AT });
+    assert.deepEqual([capOf(candidate.plan, 'A')?.params.estimatedSec, capOf(candidate.plan, 'A')?.accepted], [1927.5, false]);
+    assert.deepEqual(['A1', 'B1', 'C1'].map((k) => trackOfSlot(candidate, k)), [OWN_SQUAT, SHARED_SQUAT, SHARED_SQUAT]);
+  });
+
+  test('"Put plan\'s back": A1 goes back onto the head\'s Squat track with its 4 sets, its workout is decided there, the split track is retired and the pain reduction lists only the head\'s track again', () => {
+    const head = sharedPlan({ cap: 33, overlays: { 'ov-0004': pain() } });
+    const rebased = squatEdit(head, { moved: ['A1'], sets: 5, exposures: workout() });
+    assert.deepEqual(rebased.plan.prescription.overlays['ov-0004'].scope.tracks, [SHARED_SQUAT, OWN_SQUAT], 'the premise: the split extended the overlay');
+    const candidate = runRecalc({ plan: head, rebased, exposures: workout(), runAt: RUN_AT, answered: [question('A', 'A1', 'use-plan')] });
+    assert.deepEqual(notAppliedOf(candidate), [], 'the answer is applied');
+    assert.deepEqual(['A1', 'B1', 'C1'].map((k) => trackOfSlot(candidate, k)), [SHARED_SQUAT, SHARED_SQUAT, SHARED_SQUAT]);
+    const shared = trackIn(candidate, SHARED_SQUAT);
+    assert.deepEqual([shared.slots, shared.rx.sets, shared.base.sets], [['A1', 'B1', 'C1'], 4, 4], 'the head\'s track, its slot list as the head had it');
+    assert.deepEqual([trackIn(candidate, OWN_SQUAT).slots, trackIn(candidate, OWN_SQUAT).state], [[], 'RETIRED']);
+    const logged = candidate.plan.runtime.exposures['w-201@A1'];
+    assert.equal(logged.trackId, SHARED_SQUAT, 'A1\'s open exposure follows it back');
+    assert.ok(logged.decisionId?.endsWith(`/${SHARED_SQUAT}`), `the head's track decides it (${logged.decisionId})`);
+    assert.deepEqual(candidate.plan.prescription.overlays['ov-0004'].scope.tracks, [SHARED_SQUAT]);
+    const [record] = rebased.adopted;
+    assert.deepEqual(candidate.changelog.filter((c) => c.kind === 'ADOPTED_EDIT'), [], 'no item says the app edit was kept');
+    assert.deepEqual(candidate.changelog.filter((c) => c.reason.code === 'PUT_PLAN_BACK').map((c) => [c.kind, c.scope, c.paths]), [['OPTION_APPLIED', record.scope, record.paths]]);
+    assert.equal(capOf(candidate.plan, 'A'), null, 'A fits again');
+    covered(head, candidate);
+    assert.equal(commit(candidate).validation.passed, true);
+  });
+
+  test('"Keep my change": A1 keeps its own track with 5 sets and A\'s estimate is recorded; B1 and C1 keep the head\'s 4 sets', () => {
+    const head = sharedPlan({ cap: 33 });
+    const candidate = runRecalc({
+      plan: head, rebased: squatEdit(head, { moved: ['A1'], sets: 5 }), exposures: [], runAt: RUN_AT,
+      answered: [question('A', 'A1', 'keep-change', { findings: [{ code: 'CAP_TOO_SHORT', scope: { session: 'A' }, value: 1927.5 }] })],
+    });
+    assert.deepEqual(['A1', 'B1', 'C1'].map((k) => trackOfSlot(candidate, k)), [OWN_SQUAT, SHARED_SQUAT, SHARED_SQUAT]);
+    assert.deepEqual([trackIn(candidate, OWN_SQUAT).rx.sets, trackIn(candidate, SHARED_SQUAT).rx.sets, trackIn(candidate, SHARED_SQUAT).slots], [5, 4, ['B1', 'C1']]);
+    assert.deepEqual(decisionsOf(candidate, 'CAP_TOO_SHORT').map((d) => [d.scope, d.value]), [[{ session: 'A' }, 1927.5]]);
+    covered(head, candidate);
+    assert.equal(commit(candidate).validation.passed, true);
+  });
+
+  test('"Keep mine unmanaged" (two sets added in A, past the cap itself): A1 is the user\'s on its own track; B1 and C1 keep the head\'s track and 4 sets', () => {
+    // A 39-minute cap leaves 2,340 - 180 = 2,160 s; A with the cable curl takes 2,106 s and with two more squat sets
+    // 2,424 s, past the cap itself, so the question offers "Put plan's back" and "Keep mine unmanaged". Kept unmanaged,
+    // the user's six sets still take their time: the session is restructured (here the cable curl out, 2,086.5 s).
+    const head = sharedPlan({ cap: 39, cable: true });
+    assert.equal(capOf(head, 'A'), null, 'the head fits');
+    const generator = recordingGenerator({
+      restructure: (args) => {
+        const p = clone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+        const a = p.sessions[0];
+        a.slots = a.slots.filter((s) => s.key !== 'A3');
+        a.agreedCount = a.slots.filter((s) => s.managed).length;
+        delete p.tracks['tr-ADA8623C-1'];
+        return { options: [{ id: 'FEWER_EXERCISES', prescription: p, validatorOk: true }], recommended: 'FEWER_EXERCISES' };
+      },
+    });
+    const candidate = runRecalc({
+      plan: head, rebased: squatEdit(head, { moved: ['A1'], sets: 6 }), exposures: [], runAt: RUN_AT, generator,
+      answered: [question('A', 'A1', 'keep-unmanaged', { item: itemFor(6), options: ['use-plan', 'keep-unmanaged'] })],
+    });
+    assert.deepEqual([slotOf(candidate, 'A1').managed, trackOfSlot(candidate, 'A1'), trackIn(candidate, OWN_SQUAT).rx.sets], [false, OWN_SQUAT, 6]);
+    for (const key of ['B1', 'C1']) assert.equal(trackOfSlot(candidate, key), SHARED_SQUAT, key);
+    assert.deepEqual([trackIn(candidate, SHARED_SQUAT).rx.sets, trackIn(candidate, SHARED_SQUAT).slots], [4, ['B1', 'C1']]);
+    covered(head, candidate);
+    assert.equal(commit(candidate).validation.passed, true);
+  });
+
+  test('a fifth set added in A and in B alike, "Put plan\'s back" answered in A only: A1 goes back, B1 keeps the split track and its fifth set', () => {
+    const head = sharedPlan({ cap: 33 });
+    const rebased = squatEdit(head, { moved: ['A1', 'B1'], sets: 5 });
+    const candidate = runRecalc({ plan: head, rebased, exposures: [], runAt: RUN_AT, answered: [question('A', 'A1', 'use-plan')] });
+    assert.deepEqual(notAppliedOf(candidate), []);
+    assert.deepEqual(['A1', 'B1', 'C1'].map((k) => trackOfSlot(candidate, k)), [SHARED_SQUAT, OWN_SQUAT, SHARED_SQUAT]);
+    assert.deepEqual([trackIn(candidate, SHARED_SQUAT).slots, trackIn(candidate, SHARED_SQUAT).rx.sets], [['A1', 'C1'], 4]);
+    assert.deepEqual([trackIn(candidate, OWN_SQUAT).slots, trackIn(candidate, OWN_SQUAT).rx.sets, trackIn(candidate, OWN_SQUAT).state], [['B1'], 5, 'PROGRESSING']);
+    assert.deepEqual(candidate.changelog.filter((c) => c.kind === 'ADOPTED_EDIT').map((c) => c.scope.slot), ['B1'], 'B\'s edit is still the user\'s, kept');
+    covered(head, candidate);
+  });
+
+  test('every slot edited: a set added in A and C keeps the head\'s track at 5 sets, one removed in B moved B1; "Put plan\'s back" in B gives B1 the head\'s 4 sets, never A\'s and C\'s 5', () => {
+    const head = sharedPlan({ cap: 33 });
+    const rebased = squatEdit(head, { moved: ['B1'], sets: 3, stays: { slots: ['A1', 'C1'], sets: 5 } });
+    const candidate = runRecalc({
+      plan: head, rebased, exposures: [], runAt: RUN_AT,
+      answered: [
+        question('B', 'B1', 'use-plan', { findings: [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'quads' } }], item: itemFor(3), options: ['use-plan', 'keep-change'] }),
+        question('A', 'A1', 'keep-change', { findings: [{ code: 'CAP_TOO_SHORT', scope: { session: 'A' }, value: 1927.5 }] }),
+      ],
+    });
+    assert.deepEqual(notAppliedOf(candidate), []);
+    assert.deepEqual(['A1', 'B1', 'C1'].map((k) => trackOfSlot(candidate, k)), [SHARED_SQUAT, OWN_SQUAT, SHARED_SQUAT]);
+    assert.deepEqual([trackIn(candidate, OWN_SQUAT).rx.sets, trackIn(candidate, OWN_SQUAT).base.sets], [4, 4], 'B1 has the head\'s set count');
+    assert.deepEqual([trackIn(candidate, SHARED_SQUAT).rx.sets, trackIn(candidate, SHARED_SQUAT).slots], [5, ['A1', 'C1']], 'A\'s and C\'s edit stays');
+    assert.deepEqual(candidate.changelog.filter((c) => c.reason.code === 'PUT_PLAN_BACK').map((c) => c.scope.slot), ['B1']);
+    covered(head, candidate);
+    assert.equal(commit(candidate).validation.passed, true);
+  });
+
+  test('a load raised in A alone (the split track pinned), "Put plan\'s back": A1 is back on the head\'s track at its 100 kg and the split track is retired', () => {
+    const head = sharedPlan({ cap: 33 });
+    const rebased = squatEdit(head, { moved: ['A1'], sets: 4, load: 10250 });
+    const candidate = runRecalc({
+      plan: head, rebased, exposures: [], runAt: RUN_AT,
+      answered: [question('A', 'A1', 'use-plan', { item: 'value:D04AC939#0:s0', options: ['use-plan', 'keep-unmanaged'] })],
+    });
+    assert.deepEqual(notAppliedOf(candidate), []);
+    assert.deepEqual([trackOfSlot(candidate, 'A1'), trackIn(candidate, SHARED_SQUAT).rx.load, trackIn(candidate, SHARED_SQUAT).slots], [SHARED_SQUAT, 10000, ['A1', 'B1', 'C1']]);
+    assert.equal(trackIn(candidate, OWN_SQUAT).state, 'RETIRED');
+    covered(head, candidate);
+    assert.equal(commit(candidate).validation.passed, true);
   });
 });

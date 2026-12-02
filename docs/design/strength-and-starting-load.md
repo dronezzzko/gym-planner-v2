@@ -255,8 +255,9 @@ no session in `W` has effort evidence; a set was set aside as a possible typo; `
 days, `gapKnots[0][0]` (21), and at most the third knot's, `gapKnots[2][0]` (182). Drop two levels when `gapDays` is
 above `gapKnots[2][0]`. Both thresholds are read from the knots, so tuning the gap curve moves them too (the schema
 requires at least three knots). The floor is `low`. Source caps: variant at most `medium`; related and reported `low`;
-nominal at most `medium`. Confidence never changes the number; it changes the preview and adds the week-one
-instruction (K3).
+nominal at most `medium`. A start held at the heaviest load of its grid (`above_equipment_maximum`, J4) is `low`
+whatever the estimate's level, with that reason added: the equipment, not the estimate, set it. Confidence never
+changes the number; it changes the preview and adds the week-one instruction (K3).
 
 ### 2.9 Step H: sources when the exercise has no usable own history
 
@@ -333,7 +334,13 @@ With `mCal` 0.05 the first set lands about two reps above `start` at `rirT` (exa
   minimum (the empty bar, the lightest dumbbell, the first plate) becomes the minimum only if the minimum is at most
   `raw` in the same unit (flag `rounded_up_to_minimum`: the margin is spent, the estimated capacity is not exceeded);
   otherwise the weight is empty with flag `below_equipment_minimum` and `find_working_weight` (the skill may swap the
-  exercise). Assistance above the grid's maximum: empty, flag `assistance_exceeds_equipment`.
+  exercise). Assistance above the grid's maximum: empty, flag `assistance_exceeds_equipment`. A load, added load or
+  carry whose target lies past the highest load of a bounded grid (a list's last value, a linear grid's `max`) by at
+  least the grid's last step (a list of one load: by any amount) starts at that highest load with flag
+  `above_equipment_maximum`: the grid continued by its last step would hold a heavier load at or below the target, so
+  the equipment's limit, not rounding, sets the start (review finding P4-01: 80 lb rows on dumbbells that stop at
+  50 lb). A target past the highest load by less than that step rounds down as on any grid and has no flag; a linear
+  grid without `max` has no highest load. The flag makes confidence `low` (G) and so `calibrate` (K3).
 - **J5 Routine value.** With `pair_total` logging on a two-implement entry, the routine value is 2 × the per-dumbbell
   value, so the user's own logs stay consistent; the note states the per-dumbbell weight. Otherwise it is the value.
   One-implement entries (single-arm rows, goblet squats) use the per-implement grid directly; unilateral work keeps
@@ -341,8 +348,9 @@ With `mCal` 0.05 the first set lands about two reps above `start` at `rirT` (exa
 - **J6 Storage.** `weight_kg` = the routine value in kg, or the routine value ÷ 2.20462 for lb, unrounded (H-LM-2;
   PLATFORM-FACTS 4.4). Hevy displays `round2(weight_kg × 2.20462)`, which is the exact pound value.
 - **J7 Report** `raw`, `T` and the rounded value in the display unit; `lossPct = (T − S_rounded) / T` on the system
-  scale, flag `large_rounding_loss` above 10 % (the generator may widen the rep range, §6 progression); `nextUp`, the
-  next grid value with its expected reps, for loads and added loads.
+  scale, flag `large_rounding_loss` above 10 % (the generator may widen the rep range, §6 progression) unless the
+  start carries `above_equipment_maximum`, which names that loss's cause; `nextUp`, the next grid value with its
+  expected reps, for loads and added loads (null at the highest load).
 
 ### 2.12 Step K: expected reps, fit and note instruction
 
@@ -351,7 +359,10 @@ With `mCal` 0.05 the first set lands about two reps above `start` at `rirT` (exa
   without it an exact result such as 8 computes as 7.999999999999998 in floating point and floors to 7 (E3's `nextUp`,
   E11a and E16 depend on it). It uses the real effects only (gap discount, related ratio), not the safety margins.
 - **K2** `fit`: `below_range` when `expectedReps < start`; `above_range` when `expectedReps > end + 2`; else
-  `in_range`.
+  `in_range`. With `above_equipment_maximum` (J4), `above_range` means the prescription cannot meet its effort target
+  at the heaviest load the user has: even at the top of the range the sets end more than `rirT + 2` reps from
+  failure, and `expectedReps` is the reps that leave `rirT` there. This module reports it and never changes the
+  exercise or the rep range; a capped start whose `fit` is `in_range` still meets the target.
 - **K3** `noteInstruction`: `{kind: "find_working_weight", reps: floor((start + end) / 2), rir: rirT}` whenever the
   weight is empty; `{kind: "calibrate", upIfRepsAbove: end, downIfRepsBelow: start, rir: rirT, step}` when confidence
   is below high, `fit` is not `in_range`, or the flags include `rounded_up_to_minimum` or `jump_cap`; otherwise null.
@@ -493,6 +504,13 @@ function floorToGrid(x, g) {                                          // step J4
   let k = Math.floor((x - g.min) / g.step + 1e-9);
   if (g.max != null) k = Math.min(k, Math.floor((g.max - g.min) / g.step + 1e-9));
   return Math.round((g.min + k * g.step) * 1e6) / 1e6;
+}
+
+function beyondTop(x, g) {                                            // step J4: above_equipment_maximum (not assistance)
+  const top = g.values ? g.values[g.values.length - 1] : g.max;
+  if (top == null) return false;                                      // a linear grid without max has no top
+  const step = g.values ? (g.values.length > 1 ? top - g.values[g.values.length - 2] : 0) : g.step;
+  return step > 0 ? x >= top + step - 1e-9 : x > top + 1e-9;
 }
 ```
 
@@ -646,7 +664,8 @@ array position) and `orderKnown` is false.
 - `display.field`: `load`, `per_dumbbell`, `added` or `assistance`. Flags: `future_session`, `possible_typo`,
   `no_usable_weights`, `stale_history`, `all_sets_set_aside`, `jump_cap`, `bodyweight_exceeds_target`,
   `assistance_not_needed`, `assistance_exceeds_equipment`, `rounded_up_to_minimum`, `below_equipment_minimum`,
-  `large_rounding_loss`, `unit_differs_from_account`, `unit_differs_from_history`, `logged_below_bar`.
+  `above_equipment_maximum`, `large_rounding_loss`, `unit_differs_from_account`, `unit_differs_from_history`,
+  `logged_below_bar`. `confidenceReasons` adds `above_equipment_maximum` when that flag lowered the confidence (G).
 - Into the Hevy routine set: `weight_kg` = `start.weightKg` (null when empty; H-APP-7 shows "-"), with the
   prescription's `rep_range` and `reps: null`; holds write `duration_seconds`, carries `weight_kg` and
   `distance_meters`. Nothing else comes from this module.
@@ -694,6 +713,7 @@ array position) and `orderKnown` is false.
 | Weighted target at or below body weight | Added load 0, `bodyweight_exceeds_target`; the expected reps at body weight show whether the skill should swap (E5b) |
 | Assistance not needed; more than the machine offers | 0 with `assistance_not_needed`; empty with `assistance_exceeds_equipment` |
 | Target below the empty bar or lightest dumbbell | The minimum if it is at most the pre-margin load, else empty with `below_equipment_minimum` (E11) |
+| Target above the heaviest dumbbell, kettlebell or stack load the user has (logged 80 lb rows, dumbbells up to 50 lb) | At least one last step past it: the heaviest load, `above_equipment_maximum`, confidence `low`, `calibrate`, no `large_rounding_loss`, `nextUp` null; `fit` `above_range` with `expectedReps` shows the effort target cannot be met there, for the generator and the skill to act on (J4, K2) |
 | Coarse steps (light dumbbells, 5-kg stacks) | Round down; `lossPct`, `large_rounding_loss`, `nextUp` with its expected reps; `calibrate` when the fit is off (E17) |
 | Pounds user, or one exercise logged in pounds | Unit vote; rounding in that unit; stored as `lb / 2.20462` (E3) |
 | Equipment unit differs from history or account | The equipment's unit wins (the load must be makeable); flags for the skill to confirm |
@@ -1023,7 +1043,13 @@ exact outputs.
     input record lacks `addedLoadKit` because `buildStrengthInput` had no taxonomy is refused there (`INPUT_INVALID`);
     an assisted machine with only plain pull-up history is `no_history` (E20).
 12. Rounding: linear and list grids, `max` clamp, epsilon cases (70 − 1e-12 rounds to 70, 72.49999 to 70), the
-    minimum rule both ways (E11), the 6.1 table.
+    minimum rule both ways (E11), the 6.1 table; the maximum rule (J4): E3 on 5-50 lb dumbbells starts at 50 lb with
+    `above_equipment_maximum`, `low`, `calibrate`, no `large_rounding_loss`, `expectedReps` 16 and `fit`
+    `above_range`, while on 5-55 lb (57 < 55 + 5) it is E3 unchanged; E16 on a stack whose `max` is 45 kg is flagged
+    and at 50 kg is not; a list of one dumbbell flags any target above it; an added load is flagged on a held
+    dumbbell's list (E5a on 2 and 4 kg dumbbells: +4 kg, `fit` `in_range`) and on the grid `[0]`, but not when body
+    weight alone meets the target (E5b); a carry is flagged the same way (E14 on dumbbells up to 25 kg), and not when
+    the target is less than a step past the top (27.5 kg).
 13. Storage and display: `lb / 2.20462` unrounded; `round2(weight_kg × 2.20462)` equals the grid value; both pound
     factors over 0 to 1,500 lb (6.1).
 14. Unit vote and dumbbell vote (6.2); pair-total routine values (E15); `needs_input` for the convention (E15) and for

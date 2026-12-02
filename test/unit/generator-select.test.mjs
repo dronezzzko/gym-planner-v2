@@ -171,6 +171,52 @@ describe('§5 practicalities decide between candidates equal on components 1 to 
   });
 });
 
+// Stage 6 P3-09: under a knee report a machine chest press, push-ups and a hanging leg raise won their slots on
+// adjustments alone, ahead of tier and the lifter's familiarity, though the knee feels none of them. Component 2b
+// counts adjustments only for an entry that loads a reported region; one that loads none ranks with the most
+// adjustable (minus the four adjustment kinds), and component 12f still breaks the last ties.
+describe('2b counts adjustments only where the reported region is loaded (generator.md 2.5; R-05-057; Stage 6 P3-09)', () => {
+  const KNEE = [{ region: 'knee', severity: 'moderate', tags: [] }];
+  const key = fn('selectionKey');
+  const injuryAdjustability = fn('injuryAdjustability');
+  const knee = [{ region: 'knee', severity: 'moderate' }];
+
+  test('the component: 0 without a report; minus the adjustments where the region is loaded; minus four where it is not', () => {
+    const press = { ...entryOf('incline_db'), adjustments: ['grip', 'range'] };
+    assert.equal(injuryAdjustability(press, []), 0);
+    assert.equal(injuryAdjustability(press, knee), -4, 'the incline press does not load the knee (knee 0)');
+    assert.equal(injuryAdjustability({ ...press, joints: { ...press.joints, knee: 1 } }, knee), -2, 'at knee 1 its two adjustments count');
+    assert.equal(injuryAdjustability(press, [{ region: 'shoulder', severity: 'moderate' }]), -2, 'it loads the shoulder (1): its adjustments count');
+    assert.equal(key(press, { family: 'push', groups: [['push_horizontal']] }, { rules: generate(ONE_DAY).rules, taxonomy: generate(ONE_DAY).taxonomy, injuries: knee, loved: new Set(), disliked: new Set(), fit: false, conservative: false, history: new Map(), usage: new Map(), beginner: false })[2], -4);
+  });
+
+  test('a knee report: a more adjustable press the knee does not feel never outranks the better-rated one on adjustments', () => {
+    // The copy of the machine chest press (tier upper, id sorting first) gets three adjustments; the incline dumbbell
+    // press (tier top) has none. Neither loads the knee, so both rank -4 on 2b and the tier decides, as without a report.
+    const db = dbWithCopy('chest_press_m', 'aa_press_copy', 'TESTPRS1', (e) => { e.adjustments = ['grip', 'range', 'handle']; });
+    for (const injuries of [KNEE, []]) {
+      const push = anchor(generate({ ...ONE_DAY, injuries }, { db }).plan, 'A', 'push');
+      assert.equal(push.entryId, 'incline_db', `injuries ${JSON.stringify(injuries)}`);
+    }
+  });
+
+  test('an exercise that loads the sore region at 1 ranks after one that does not load it, unless it has every adjustment', () => {
+    // A copy of the incline press at knee 1 whose id sorts first: with three adjustments it ranks -3 on 2b against the
+    // -4 of every press the knee does not feel, so it falls behind all of them (none of the three runners-up); with all
+    // four it ties on 2b, and the rest of the key decides: its knee adds 1 to its total joint stress (12a), so it is the
+    // runner-up, beaten there.
+    const three = dbWithCopy('incline_db', 'aa_incline_knee', 'TESTINC1', (e) => { e.joints.knee = 1; e.adjustments = ['grip', 'stance', 'range']; });
+    const withThree = anchor(generate({ ...ONE_DAY, injuries: KNEE }, { db: three }).plan, 'A', 'push');
+    assert.equal(withThree.entryId, 'incline_db');
+    assert.ok(!withThree.alternatives.includes('aa_incline_knee'), JSON.stringify(withThree.alternatives));
+    const noReport = anchor(generate(ONE_DAY, { db: three }).plan, 'A', 'push');
+    assert.deepEqual([noReport.entryId, noReport.alternatives[0]], ['incline_db', 'aa_incline_knee'], 'without a report the copy is the runner-up');
+    const four = dbWithCopy('incline_db', 'aa_incline_knee', 'TESTINC1', (e) => { e.joints.knee = 1; e.adjustments = ['grip', 'stance', 'range', 'handle']; });
+    const withFour = anchor(generate({ ...ONE_DAY, injuries: KNEE }, { db: four }).plan, 'A', 'push');
+    assert.deepEqual([withFour.entryId, withFour.alternatives[0], withFour.because], ['incline_db', 'aa_incline_knee', 'jointStress']);
+  });
+});
+
 describe('noteSwapIds: every option the SWAP line names is no harsher than the entry (DESIGN.md 10.1, 6a "Swap reasons", 8.1 change 122, 16.4 #29 and #30)', () => {
   // Toy entries built in place: `joints` lists only the regions above 0 (an unlisted region is at 0), `swaps` gives
   // [entryId, reasons] pairs. Every candidate passes the pool and none is in the session unless a case says so.

@@ -281,7 +281,8 @@ decideDouble(track, E):
       A = anchor of the last exposure
       to = the easier of scale(A, 0.90, easier) and easier(A)   # at least 10 % and at least one step (2.2)
       if to does not exist: open AT_MINIMUM_LOAD; HOLD
-      else: LOAD_DOWN A -> to, target lo            (BELOW_RANGE_TWICE)
+      else: LOAD_DOWN A -> to, target afterFailedStep(A, to)   (BELOW_RANGE_TWICE)
+            # lo, except after a failed step up from the block's best (below); records the failed step (2.11)
   NB = the non-BELOW exposures of E;  if NB is empty: HOLD (BELOW_ONCE), belowStreak = tb
   # 2. Lighter than prescribed: followed only when it happens twice in a row
   if L is set and every exposure in NB is easier than L by more than tol:
@@ -313,6 +314,17 @@ prescription in force under one run per workout, a single run over the same log 
 P1 to P3); the target never falls within a block; a workout at the old load cannot cancel an increase unless it falls
 below the range at that load (E9, P4 and P5). A `LOAD_UP` into a bodyweight-assisted load of zero also opens
 `PROGRESS_BEYOND` with the unassisted template recommended (E15).
+
+**Target after a failed step** (`afterFailedStep`; Stage 6 findings P1-03 and P9-02). When the load `A` the lifter
+fell below the range at is harder than the block's best (`blockBest.load` easier than `A` by more than `tol`) and the
+drop lands on that best load (`to` within `tol` of `blockBest.load`), the step up from the best did not hold: a step
+up keeps the block's best (2.11), so it is the load the lifter held and how many reps they did there (a jump that
+re-bases its range starts a new block and so has none, 2.12). The target is then
+the best's reps per set, `floor(blockBest.sum / n)`, kept within `[lo, top(to).top]`, not `lo`, which on a light
+dumbbell can sit ten or more reps short of failure, where §6 wants hypertrophy sets 0 to 3 reps from it. Every other
+drop (a dip at a load the block held, or a drop to a load the block has no record at) restarts at `lo`. The same
+`LOAD_DOWN` records the failed step (2.11 `RANGE_NOT_HELD`), which keeps `COARSE_STEP`'s `TAKE_THE_JUMP` blocked until
+the lifter has improved (2.12).
 
 ### 2.8 Linear progression (true beginners, main lifts)
 
@@ -386,6 +398,16 @@ progression. The top set is the heaviest working set (ties: the first by index).
   energy deficit), at least 14 days from `noProgressSince` to the last exposure, and no snooze: `STALL` (`NO_PROGRESS`).
   Also `STALL` (`REPEATED_REDUCTIONS`) when two `LOAD_DOWN` or `LINEAR_RESET` happened within the track's last 6
   exposures.
+- **Failed step** (`RANGE_NOT_HELD`; Stage 6 findings P1-03 and P9-02): a `LOAD_DOWN` for `BELOW_RANGE_TWICE` from a
+  load `A` the block never held (`blockBest` lighter than `A` by more than `tol`, or none) records the mark
+  `{kind: "RANGE_NOT_HELD", load: A, lo, reps, at, workoutId, best}` in `counters.loadDowns`, whose element shape 4.1
+  leaves open, beside the reduction events (it never counts toward `REPEATED_REDUCTIONS`): `lo` the range floor then,
+  `reps` the reps the lifter reached at `A` (the weakest set of the last exposure below the range at that load, brought
+  to the target's `rirMin` with the set's known RIR, at least 0; the last exposure only, so the mark does not depend on
+  how the workouts were split into runs), `at` and `workoutId` that exposure's, and `best` the block's best `{load,
+  sum}` before the step, which the drop is about to clear. A drop from a load the block held is a dip, not a failed
+  step, and records nothing. One mark per track, the latest; an exposure that holds the range (not `BELOW`, not
+  partial) at the marked load or a harder one removes it. `COARSE_STEP` reads it (2.12).
 - **Placeholders**: `placeholderStreak` + 1 per placeholder exposure, 0 on a typed one. Placeholders never count toward
   `noProgress` and never raise the target. At 2: the `TICKED_DEFAULTS` question, once per streak. "Real reps" makes the
   streak's exposures count normally (the preview is recomputed); "ticked" leaves them out and the skill gives the
@@ -400,8 +422,8 @@ progression. The top set is the heaviest working set (ties: the first by index).
 | Proposal | Options (each checked by the validator when it is offered, on its own, on the candidate as 2.16 step 10 builds it, re-fitted when step 10 re-fits, and an accepted one again with the run's other accepted options applied before it on that candidate, 2.16 step 9; a blocked option stays listed with the reason and is never applied) |
 | --- | --- |
 | `STALL` (`NO_PROGRESS`, `REPEATED_REDUCTIONS`, `LINEAR_EXHAUSTED`) | `CHANGE_REP_RANGE`, `SWAP_VARIATION`, `SET_COUNT` +1 or −1, `EASY_WEEK` (track or plan scope), `SWITCH_TO_DOUBLE` (linear only) |
-| `COARSE_STEP` | `SWAP_VARIATION` (a finer load step), `SET_COUNT` +1, `TAKE_THE_JUMP` (load up, target `lo`; the below-range rule then protects) |
-| `PROGRESS_BEYOND` | `SWAP_VARIATION` (harder, or the unassisted template), `SET_COUNT` +1 |
+| `COARSE_STEP` | In this order: `SWAP_VARIATION` (a finer load step: strictly finer by the step both sides move, below); `SET_COUNT` +1; after a failed step to the jump's load (`jumpFailed`, below), `CHANGE_REP_RANGE` at the jump's load: the database's range alternative with a lower floor that the failed step's `reps` already meet (the highest such floor, ties to the first listed, within the cap; never on a track that works around a reported injury, `ctx.reserved`, as for a stall's range change), target its floor; and `TAKE_THE_JUMP`, one grid step up from the load the proposal opened at (`NO_HEAVIER_LOAD` when the grid has none). The first option that passes is recommended. The jump carries `expectedReps`, the reps the shared relation expects at the heavier load from the latest complete exposure at the top of the range at the current load: `floor(D × (e1RM / jump − 1) − rirMin)`, at least 0, with `e1RM = load × (D + reps + rir) / D` from its weakest set and that set's known RIR, else `rirMin` (external loads only: added and assisted loads move with body weight, so they carry none). When `expectedReps` falls below the range's floor, the jump as written (target `lo`) would fall below the range at once and the down rule would take it back (Stage 6 finding P9-02), so it carries a range the lifter can reach there instead: the database's lower-floor alternative that `expectedReps` meets, as above, else `[expectedReps, min(cap, max(lo, expectedReps + 2))]` when `expectedReps` is at least the lower of `loadReps.hypertrophyReps`' floor and `lo` and the range is at least two reps wide; its `repRange` and `target` (the new floor) are in the option, which, accepted, makes that range the track's base range and starts a new block, as a range change does. When no such range exists the jump stays at target `lo` with `expectedReps`, for the skill to state, and the down rule (2.7) protects. `jumpFailed` (a reason param `{load, lo, reps, at, improved}`, from the track's `RANGE_NOT_HELD` mark, 2.11) applies when the jump goes to the marked load or a harder one and the range floor is at least the mark's; `improved` holds when the lifter has since done more than their best before that step: the load the jump now starts from is harder than that best's, or it is that best's load and an exposure there (not `BELOW`, not partial, not a placeholder) has its weakest set × `n` above the best's total, so every set beats the old average and one extra rep is not enough. While a failed step applies and `improved` is false, `TAKE_THE_JUMP` is listed blocked (`JUMP_FAILED`, at target `lo`), so the lifter is offered the lower range at that load, a finer step or a set, never the same jump again until they improve (Stage 6 finding P1-03). The PROGRESS line's next step on a coarse track (4.8 `next`, `nextStep`) is the jump, restarting at the floor of the range it would carry once all sets reach the top of the range |
+| `PROGRESS_BEYOND` | `SWAP_VARIATION` (harder, or the unassisted template; when no `harder` swap passes, `direction: "loaded"`: the entry's first `same_stimulus_other_equipment` swap that can pass the ceiling, one that carries a load, of another load class than a loaded track's, with a load step, so a reps-only or timed track gets a loaded exercise and a dumbbell at the heaviest dumbbell a barbell, cable or machine one the pool allows; Stage 6 findings P3-11 and P4-02), `SET_COUNT` +1 |
 | `AT_MINIMUM_LOAD` | `SWAP_VARIATION` (easier: the first `easier` swap that passes the pool, which V4 keeps from raising any joint's stress and, for an exercise whose sets are hard sets, from being a control drill, `DESIGN.md` 6a), `CHANGE_REP_RANGE` (lower) |
 | `SKIP` | first the question "why?", then `SWAP` (database swaps; an unplanned exercise of the same movement pattern performed in the same workouts ranks first), `MOVE` (the generator finds room in another session within the time cap), `DROP` (only if volume and balance still pass the validator; otherwise `DROP_AND_REDISTRIBUTE`). An accepted `MOVE` or `DROP` sets the affected sessions' `agreedCount` to their new counts in the same changelog item, so the validator's exact-count check (C6) holds by the user's choice (R-09-065, R-11-055) |
 | `PAIN` | `SWAP` (the first candidate that passes the pool under the current profile and is no harsher than the exercise, `DESIGN.md` 6a "Swap reasons": a shared primary muscle and no region above: the entry's `joint_friendlier` swaps first, then its other swaps, the slot's `alternatives` and the generator's pick for the slot, each only when no harsher; with none, which is common for a floor entry, already its muscles' lowest-stress option, `SWAP` is listed blocked with `NO_ELIGIBLE_SWAP` and the user keeps it reduced or drops it; a slot outside the database has no joint profile to compare, so its `SWAP` is always blocked, `NO_ELIGIBLE_SWAP` with cause `not_in_database`), `KEEP_REDUCED`, `DROP`. Recommended: the first option that passes (`validatorOk`), in the order `SWAP`, `DROP`, `KEEP_REDUCED` when the check-in reports sharp, increasing or lingering pain (`quality`), or pain that got `worse` (`status`), on the track's regions (§10's pain rule: stop and swap, and with no swap, stop; the skill also names the red flags), otherwise `KEEP_REDUCED`, `SWAP`, `DROP`; a blocked option is never recommended while another passes, and with none passing the first of the order is. `KEEP_REDUCED` is withheld (listed with `validatorOk: false`, `blockedBy: C2`) when the entry fails the injury pool under the profile updated in this run (2.22) |
@@ -423,6 +445,18 @@ target `lo′`, new block. The `+ 1` is a one-rep buffer, so the median set land
 bottom (E6). A swap or a new track from a restructure takes its starting load from the strength module (its 2.0 names
 `recalculate-plan` as a caller for swapped-in exercises); a volume increase and the method switch keep the load.
 
+**Swap candidates** (`SWAP_VARIATION` of every track proposal, and `SWAP` of `PAIN` and `SKIP`). An accepted swap
+replaces the exercise in every session that holds the track, so a candidate is one that no such session holds already
+(Stage 6 finding p2-intermediate N1: a squat in sessions B and D was swapped to the leg press D already held), and the
+target is checked again whenever the option is priced or accepted (2.16 step 9): one that a session of the track holds
+by then (an app edit, another accepted option) blocks the option, `NO_ELIGIBLE_SWAP` with cause `in_session`, and its
+proposal stays open. `same` and `finer` sort by the load step both sides move: the database step (`smallestStep`, per
+implement) times 2 for a pair of implements and times 2 for a one-sided exercise, so a 2.5 kg step per dumbbell equals
+a 5 kg stack plate, as it does at the lifter's loads (Stage 6 finding p1-beginner N-4); `finer` needs a strictly smaller
+step on that basis. On a strength main lift (a `top_backoff` or `linear` track) a candidate that keeps the method
+(`methodFor` as a swap-in gets it: a `main` entry of a loaded type) comes before the step order, so a stalled top-set
+squat goes to the Smith-machine squat before the leg press and keeps the strength goal's main lift and its top set.
+
 **Ids.** `proposalId = "pr-" + the first 12 hex digits of sha256(canonical({kind, scope, trigger}))`, where canonical
 JSON has sorted keys and no whitespace. The trigger is the first workout of the stall streak (`noProgressSince`), the
 first skipped workout, the pain check-in's version, or for `COARSE_STEP`, `PROGRESS_BEYOND` and `AT_MINIMUM_LOAD` the
@@ -434,8 +468,11 @@ it stays open with the same id, and automatic rules keep running.
 
 **Budgets.** Every `PAIN` proposal is shown. At most 3 other track proposals are shown per run, ordered `PAIN`,
 `REPEATED_REDUCTIONS`, `STALL`, then `COARSE_STEP`, `PROGRESS_BEYOND` and `AT_MINIMUM_LOAD`, then `SKIP`, then track
-id; the rest wait with the same ids. While a plan-level `EASY_WEEK` proposal is open in a run, new `STALL` proposals
-wait.
+id; the rest wait with the same ids. While a reactive plan-level `EASY_WEEK` proposal (poor recovery, a broad drop or
+many stalls, 2.13) is offered in a run, the `STALL` proposals that run opened wait, and the easy week's reason names
+their tracks (`params.held`), so the user hears which stalls it answers (§9). A planned easy week is due by the calendar
+and answers no stall, so it holds none back: the run's new `STALL` is shown beside it (Stage 6 finding P4-06: held behind
+a planned easy week, a stall's change waited until after the easy week, unexplained).
 
 ### 2.13 Plan-level signals and proposals
 
@@ -446,6 +483,8 @@ The window is the 28 days before `runAt`, starting no earlier than the plan's fi
 | --- | --- |
 | `adherence` | plan sessions performed in the window ÷ `floor(daysPerWeek × windowDays / 7)`. A plan session is a workout with a plan `routine_id`, or with at least `signals.planSessionOverlap` (50 %) template overlap (Jaccard) with a session. |
 | `missed` | expected minus performed |
+| `longestBreak` | The window splits at its plan sessions into stretches without one (between two plan sessions, from the window's start to the first, from the last to `runAt`, or the whole window when it holds none). A stretch of L days held `round(L × daysPerWeek / 7) − 1` planned sessions between two plan sessions, `round(L × daysPerWeek / 7 − 1/2)` at the window's start or end (the unseen session beyond the edge counts as half a spacing outside it), and `round(L × daysPerWeek / 7)` for the whole window. The break is the stretch that held the most (ties: the longer, then the earlier) when it held at least a week's planned sessions (`daysPerWeek`), else none: a week's sessions missed in a row is one block of misses (a holiday, an ill week), while a session or two missed here and there is the schedule's own pattern. |
+| `adherenceOutsideBreak`, `missedOutsideBreak` | `adherence` and `missed` with the break's sessions taken out of the expected count: performed ÷ (expected − the break's sessions), and (expected − the break's sessions) − performed, at least 0; equal to `adherence` and `missed` without a break; no adherence when nothing is expected outside the break |
 | `overCap` | among the last 6 plan sessions lasting at most 3 × the cap (longer means a timer left running), at least 3 needed: the share lasting more than the cap × 1.10 |
 | `broadDrop` | Eligible: active tracks with a usable exposure in the last 14 days and at least 3 earlier usable exposures outside overlays. A track regresses when its latest exposure is `BELOW`, or its latest e1RM is below 95 % of the median of its previous 3. `broadDrop` holds when at least 3 tracks are eligible, at least half of them regress, and the regressing tracks' latest exposures come from at least 2 different workouts (one bad day is not a trend). |
 | `stalledShare` | stalled active tracks ÷ active tracks |
@@ -460,7 +499,7 @@ The e1RM of an exposure here is the shared relation on its best evaluated set, w
 | 1 Safety | `REENTRY` | a run with no new exposure (nothing new, or only check-in input, adopted edits or requests) while some active track's gap discount is above 0 (2.15) |
 | 1 Load management | `EASY_WEEK` (reactive) | check-in recovery "poor", or `broadDrop`, or `stalledShare ≥ 0.40`; and no easy week ended in the last 14 days (otherwise `SET_COUNT` −1 on the affected tracks, and the skill asks what else is going on) |
 | 2 Hard constraint | `RESTRUCTURE_SHORTER` (supersets, fewer sets or fewer exercises; the generator builds the options) | `overCap ≥ 0.50` |
-| 3 Adherence | `RESTRUCTURE_FEWER_DAYS` | `adherence < 0.75` and `missed ≥ 2`; suggests `max(1, round(performed × 7 / windowDays))` days a week |
+| 3 Adherence | `RESTRUCTURE_FEWER_DAYS` | `adherenceOutsideBreak < 0.75` and `missedOutsideBreak ≥ 2` (`signals.adherence`): the shortfall must recur outside the window's longest break, since one block of missed sessions says nothing about whether the schedule fits (one missed week in a 21-day window, or two weeks in a row in 28 days, then back, offers nothing); suggests `max(1, round(daysPerWeek × adherenceOutsideBreak))` days a week, the days kept outside the break; the reason's `missed` is the whole window's |
 | 4 Optimality | `RETURN_TO_LEVEL` (the returning lifter's beginner band and conservative reason end) | the profile's `experience.returning` is true; at least `reentry.ceilingMaxDays` (28) days have passed since the profile became returning (the plan's first apply, or the version whose check-in set the flag); `adherence ≥ signals.adherence.threshold` (0.75) in the window; no `broadDrop`, no pain, no active easy week and no track under a re-entry ceiling. Its options are 2.22 step 5's restructure under the profile with `experience.returning` false (`volume.returningBandLevel` and the `returning` reason no longer apply, so the confirmed level's band and positions do), recommended first; decline and defer are offered, since the current plan still passes. Accepting an option is that profile change (2.22 step 1, a `PROFILE_UPDATE` item) together with the option. The evidence covers a reduced first block of two to four weeks, not a lasting reset (`volume.returningBandLevel`'s record), so the band ends when the user agrees, never by itself |
 | 4 Optimality | `VOLUME_UP` | goals include mass; `adherence ≥ 0.90`; no `broadDrop` and at most 10 % of eligible tracks regressing; `progressShare ≥ 0.50`; check-in recovery "good" (a skipped answer is not "good"); no pain; no volume change in the last 21 days. One more weekly set for up to 2 focus muscles, each on that muscle's track with the lowest database fatigue cost (ties: lowest track id), only where weekly sets stay within the band and the session within the time cap, checked again with the run's other accepted options when accepted (2.16 step 9) |
 | 4 Recovery | `EASY_WEEK` (planned) | `plannedEasyDue` and no reactive easy week |
@@ -486,7 +525,8 @@ reason}` (4.3).
 - **Render, never mutate.** For each covered track: sets = `max(1, ceil(sets × setsBp / 10000))`; load =
   `scale(L, loadBp, easier)` when any pain reduction covers the track (never rounded toward a painful load), otherwise
   `scale(L, loadBp, nearest)` (a coarse grid does not lose a whole dumbbell size, E10; for weight loads this is
-  `nearestNotAbove(L × loadBp, L)`); effort `[min(cap, rirMin + rirAdd), min(cap, rirMax + rirAdd)]` with `cap` =
+  `nearestNotAbove(L × loadBp, L)`); effort `[min(cap, rirMin + rirAdd), min(cap, rirMax + rirAdd)]` (a pain
+  reduction's `rirAdd` less the reserve the track owes it, below) with `cap` =
   `effort.rirCap` (4: Hevy's RPE scale starts at 6, "4+", so a target of 5 reps in reserve could not be logged), so an
   easy week on a base of 2-3 renders 4-4 and on 1-2 renders 3-4; target `lo`.
   Exercises, order, rep range and frequency are unchanged (§6 "Recovery"). Several overlays compose by the minimum of
@@ -506,6 +546,15 @@ reason}` (4.3).
   moves `progression.buildBackSteps` (1) step, capped at the ceiling (E11). "Same" keeps it. "Worse" keeps it,
   recommends `SWAP` and has the skill name the red flags (§10). Accepting `SWAP`, `DROP` or `KEEP_REDUCED` (base load
   := reduced load, no ceiling) also ends it.
+- **A new injury and pain in the same region** are one complaint (Stage 6 finding P3-06). The re-fit's injury reserve
+  (2.22 step 4) raises the base effort, which C2 requires, but while a pain reduction covers the track and renders it
+  at or below the re-fit's cut load, the base keeps its load and the cut is owed (a `RESERVE_OWED` mark recording the
+  reps in reserve it is for); the reduction's lower load stands in for that cut. Its effort likewise stands in for the
+  reserve: the reduction's `rirAdd` renders only above the owed reserve (`max(0, rirAdd − owed)`), so the hold shows the
+  pre-report effort plus `rirAdd` (1-2 becomes 3-4, as `pain.reduction` alone gives), not the re-fitted 2-3 plus 2.
+  When the reduction ends with a build-back, the ceiling is the base load less the owed cut (the load the reserve calls
+  for while the injury stays in the profile) and the mark is spent; "keep reduced" spends it too. An injury reported in
+  an earlier run is the plan the lifter trains with, so a later pain report reduces from it and adds its full `rirAdd`.
 - **§9's "temporary state that the next run reverses"** is read as the first run after the temporary state has run its
   course: reversing at the very next run would end an easy week after one session for someone who runs the skill
   daily. A pain reduction is the exception, a recorded deviation (`DESIGN.md` 16.4): it is reversed by the first run
@@ -560,7 +609,19 @@ The `preview` core is pure and takes `runAt` as an input:
    and `injury-check` questions (the sync design's 2.3.10, raised by an earlier preview of the same run), applied to
    `profile'` and the candidate's slots: "Put plan's back" restores the head's value or, for a value the user set in
    an earlier run, gives the plan's (its rest snapped into its class's `rest.ranges` on `rest.grid` as the re-fit
-   snaps it, its pair split by 2.22 step 4's split rule), "Keep my change" records its decisions in `profile'`
+   snaps it, its pair split by 2.22 step 4's split rule). For a slot the sync moved off a track that other sessions'
+   slots share onto a track of its own (the sync design's 2.4 step 3: its adopted record names the new track and
+   `splitFrom`, the head's track; Stage 6 finding P2 N2), the head's value is the head track's: when the answer lists
+   that edit, or the edit pins the new track, and the head's track carries no other edit of this run, the slot goes
+   back onto the head's track as the run has it, with the head slot's warm-up sets, and its open exposures follow it,
+   so this run's decision of that track takes them; the new track keeps any other slot the user edited alike, and
+   left with none is retired, its pin dropped and the overlays the split extended to it narrowed back. When the
+   user edited every slot of the head's track and its id stayed with an edit that is not put back, the slot keeps its
+   own track and gets the head track's set count, ranges or values there, so it never takes another session's edit.
+   "Keep my change" records its decisions in `profile'`, each with the `value` the question lists for a finding that
+   measures an amount (the validator's `decisionFor`: C5's estimate within the cap itself, Stage 6 finding P2-04), so
+   the decision relaxes exactly that finding (`decisionCovers`) and the next preview does not ask it again, while a
+   longer session is asked about anew
    (accepting `SUPERSET_DECLINED` also sets its `supersets` to `if_needed`, except when this run's `profileChanges`
    set `supersets` to `no`: that decline is the user's word on the plan and the answer keeps only their own pair, so
    `supersets` stays `no` in every re-run of the preview, whose answers file carries both; edge case 78), and "Drop
@@ -935,9 +996,19 @@ the progressed loads and no decision can undo it:
    "Put plan's back" on a value the user set in an earlier run, the engine runs this trial with that answer, so the
    question says when the session would then be reshaped to fit (the sync design's 2.3.10).
    Tracks that continue unchanged
-   (same template, method and base range) keep their state, as a rebuild does (2.21); new tracks start at T1 or T2. Each
+   (same template, method and base range) keep their state, as a rebuild does (2.21); new tracks start at T1 or T2. A
+   shared track that the layout splits (one exercise given different set counts in two sessions, so the generator makes
+   a track per count) continues on both sides: the split-off track takes the head track's progression state with the
+   layout's set count and no pending proposal, every overlay covering the head track covers it too (the `RESTRUCTURE`
+   item lists those overlays' paths), and the per-exercise diff reads it as the same exercise continuing ("C: 3 -> 2
+   sets"), not one removed and one added (Stage 6 finding p7-local-only N2). Each
    option lays its slots out afresh, so their rests and pairs are the generator's (`restSource` and `supersetSource`
-   `plan`), listed with the option.
+   `plan`), listed with the option. Each generated option of a restructure (this step's and 2.13's) lists the order
+   changes its layout makes in `effect.reordered`: per active session whose key the layout keeps, the exercises both
+   hold, in the plan's order (`from`, which holds any order the user set in the app and the sync adopted) and the
+   layout's (`to`), when they differ; absent when it keeps every such order. The plan records no provenance of an
+   order, so the list holds the user's and the planner's orders alike; the skill names the changes before acceptance
+   (Stage 6 finding P5-07).
    The result is a `PROFILE_RESTRUCTURE` proposal whose options are the generator's priced options (its 2.12),
    recommended first, and the candidate holds the recommended option. Further options:
    - `KEEP_CURRENT` ("Keep the current plan"), listed only when the current plan, re-fitted, passes the validator under
@@ -1062,7 +1133,7 @@ thresholds are ours to choose and document).
 | `buildBack.steps` (`progression.buildBackSteps`) | 1 per `LOAD_UP` below a ceiling, capped at it | grid steps | evidence-dependent: sourced in the rules file | Shared by re-entry and pain build-back; the smallest step (§9 "add the smallest load step", R-09-052) until evidence supports more |
 | `reentry.discount` | the strength module's `gapDiscount` | fraction | evidence-dependent: sourced in the rules file (owned by the strength design) | §6 "restart below previous loads", §7 "discount for a long gap" |
 | `reentry.ceilingMaxDays` | 28 | days | evidence-dependent: sourced in the rules file | A stale ceiling stops guiding the build-back; the same four weeks of use before `RETURN_TO_LEVEL` is offered (2.13), the outer end of a two-to-four-week re-entry block |
-| `adherence.threshold` (`signals.adherence`) | below 0.75 with at least 2 missed | share, sessions | evidence-dependent: sourced in the rules file | §9 "missed sessions": when to propose fewer days |
+| `adherence.threshold` (`signals.adherence`) | below 0.75 with at least 2 missed, outside the window's longest break (2.13) | share, sessions | evidence-dependent: sourced in the rules file | §9 "missed sessions": when to propose fewer days |
 | `signals.planSessionOverlap` | 0.5 (Jaccard) | share | engineering | A workout started outside the routine still counts as a plan session |
 | `timeCap.tolerance` | over the cap × 1.10 in at least half of the last 6 sessions (at least 3); longer than 3 × the cap ignored | factor, share | engineering | The cap is a hard constraint (§6 "Time budget") |
 | `volumeUp.increment` | +1 weekly set per focus muscle, at most 2 muscles per proposal | sets | evidence-dependent: sourced in the rules file | §9 "within the rule limits" |
@@ -1497,8 +1568,14 @@ dates (2.19 step 2). A run on 2026-11-12 (`runAt` 09:00Z) after a lower-body wor
 → 78.63 → 77.5 kg (computed with `node`).
 
 **E13. Plan-level signals.**
-- Adherence: 4 days a week, 28-day window → expected 16, performed 10 → 0.625 < 0.75 and 6 missed →
-  `RESTRUCTURE_FEWER_DAYS`, suggesting round(10 × 7 / 28) = **3 days**.
+- Adherence: 4 days a week, 28-day window → expected 16, performed 10 → 0.625 < 0.75 and 6 missed; the misses are
+  spread (its longest stretch without a plan session, 5 days, held round(5 × 4 / 7) − 1 = 2 sessions, under a week's 4),
+  so no break and the same outside it → `RESTRUCTURE_FEWER_DAYS`, suggesting round(4 × 10 / 16) = **3 days**.
+- One break: 3 days a week, 21 days from the first apply, the middle week missed (plan sessions 21, 19, 17, 7, 5 and 3
+  days before the run) → 6 of 9 (0.67, 3 missed), but the 10 days from 17 to 7 days before held round(10 × 3 / 7) −
+  1 = 3 sessions, a week's: outside the break 6 of 6 → **no proposal**. With a session also missed in each of the two
+  other weeks (21, 17, 7 and 3 days before) → 4 of 6 outside the break (0.67, 2 missed) → `RESTRUCTURE_FEWER_DAYS`,
+  suggesting round(3 × 4 / 6) = **2 days** (round(4 × 7 / 21) = 1 over the whole window would count the break).
 - Time cap 60 minutes; the last six plan sessions lasted 58, 67, 71, 64, 69 and 200 minutes. 200 > 180 is ignored (timer
   left running); over 66: 67, 71 and 69 → 3 of 5 = 0.6 ≥ 0.5 → `RESTRUCTURE_SHORTER`.
 - Both fire; one plan proposal per run and the time cap ranks higher → **`RESTRUCTURE_SHORTER` offered,
@@ -1618,7 +1695,9 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
   candidate (2,430 s) passes the validator with nothing exiting 70; under a 48-minute cap (2,700 s) two such options
   on two compounds, each offered as passing (2,625 s), are accepted together: the first is applied and the second is
   listed again with `validatorOk: false` and `blockedBy` C5 (2,820 s together).
-- **Plan level:** adherence, `overCap` with the timer filter, `broadDrop` including the "one bad day" case (regressing
+- **Plan level:** adherence, the longest break and the adherence outside it (one missed week, a week's sessions missed
+  across two calendar weeks, a week missed at the window's start, two weeks in a row, two separate weeks, one session
+  missed every week, no plan session in the window), `overCap` with the timer filter, `broadDrop` including the "one bad day" case (regressing
   tracks all in one workout → no proposal), `stalledShare`, `progressShare`, planned easy weeks, priority and the
   one-plan-proposal budget (E13); `RETURN_TO_LEVEL` for a returning profile 28 days after the first apply with
   adherence 0.80 (offered; accepted, the candidate holds the confirmed level's band and the `returning` reason is gone;
@@ -1702,6 +1781,15 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
   applied before 2.22 step 5's trial, so the next preview's candidate holds a `PROFILE_RESTRUCTURE` that passes C5 and
   nothing exits 70 (edge case 79); a "Put plan's back" that restores a head exercise which a new injury of the same
   run excludes is followed by that exercise's safety swap, since the safety swaps run after the answers (2.16 step 3);
+  "Keep my change" on a session past the plan's time but within the cap itself records the estimate the question
+  lists as the decision's `value`, so the candidate passes C5, and an estimate below the session's relaxes nothing
+  (Stage 6 finding P2-04); on a set count changed in some sessions' routines only, which the sync moved to a track of
+  their own (`splitFrom`): "Put plan's back" puts the slot back on the head's track with the head's sets, its open
+  exposure decided there, the new track retired and an overlay the split extended narrowed back, also for a load the
+  user raised (a pinned new track); "Keep my change" and "Keep mine unmanaged" leave the other sessions' slots on the
+  head's track and its sets; for two sessions edited alike and answered in one, the other keeps the new track and its
+  edit; and when every slot was edited and the head's track id stayed with another session's edit, the slot put back
+  gets the head's set count on its own track, never that edit (Stage 6 finding P2 N2);
   an engine swap (a safety swap or a swap request) and a restructure option give their slots the plan's rest;
   an adopted failure set on a beginner plan is likewise asked about (C19), never turned `normal` by the re-fit; an
   exercise swapped in in the app that fails the pool raises a `validator` question, not a `SAFETY_SWAP`; an adopted

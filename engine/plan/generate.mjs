@@ -4,7 +4,7 @@ import { indexTaxonomy, normType, repClassOf } from '../db/load.mjs';
 import { budgetSec, sessionSec, workSec } from './time.mjs';
 import { countWeek, fullBodyCheck } from './volume.mjs';
 import { analysePool, compareKeys, creditedPrimaries, creditedSecondaries, deriveProfileFlags, groupHolds, hardSetsOf, isMedical, plannedMuscleIds, slotTemplateId, stressAt } from './select.mjs';
-import { allows, buildStructure, chooseSplit, finding, prescribeSlot } from './structure.mjs';
+import { allows, buildStructure, chooseSplit, finding, medicalRange, prescribeSlot } from './structure.mjs';
 import { allocate, countCaps, stateHalf } from './allocate.mjs';
 import { competing, heavyPair, layoutSession, rampSets, rampsInOrder, sharedJointStress, snapOn, timeParams, timedOf } from './layout.mjs';
 import { buildOptions } from './options.mjs';
@@ -34,6 +34,10 @@ const FIXED_BEFORE_ALLOCATION = new Set([
   'FOCUS_UNAVAILABLE', 'FOCUS_LIMITED', 'MUSCLE_NOT_SCHEDULED', 'COUNT_TOO_SMALL',
 ]);
 const CARRY_TYPES = new Set(['short_distance_weight', 'weight_duration']);
+// Decisions no time mode can change when their cause is `no_exercise` (the pool holds nothing for them), left out of a
+// mode's score (generator.md 2.9 step 5).
+const NO_EXERCISE_CODES = new Set(['BALANCE_OUT_OF_TOLERANCE', 'NEGLECTED_MISSING']);
+const INJURY_REASONS = new Set(['injury_pattern', 'injury_stress']);
 // generator.md 2.0 and section 3 (`taxonomy.major`, priority order): the fill and tie order of the twelve major
 // muscles, never a coaching weight. The rules file holds no ordered list, and the key order of a rules value is not
 // part of the rules hash, so it may not decide (generator.md 2.0, R-07-077).
@@ -161,7 +165,7 @@ function generateCore(input, db, rules, taxonomy) {
   const structural = [...split.findings, ...base.findings, ...count.findings];
   const judge = (st) => {
     const draft = planOf(G, input, split, base, count, st, structural);
-    const decisions = draft.findings.filter((f) => (f.severity === 'decision' || f.severity === 'block') && !f.accepted && !FIXED_BEFORE_ALLOCATION.has(f.code) && !(f.code === 'BALANCE_OUT_OF_TOLERANCE' && f.params.cause === 'no_exercise')).length;
+    const decisions = draft.findings.filter((f) => (f.severity === 'decision' || f.severity === 'block') && !f.accepted && !FIXED_BEFORE_ALLOCATION.has(f.code) && !(NO_EXERCISE_CODES.has(f.code) && f.params.cause === 'no_exercise')).length;
     let floor = 0;
     let target = 0;
     for (const m of G.checked) {
@@ -421,14 +425,14 @@ function placeRamps(G, session) {
 
 /**
  * Whether a baseline exercise is of the `strengthMain` category (generator.md 2.7), read from what the plan file holds
- * as C16 reads a rest class: a strength main or heavy focus lock, a `top_backoff` track, or `linear` at R =
- * `rx.linear.repsStrength`.
+ * as C16 reads a rest class: a strength main or heavy focus lock (never for a medical profile, whose locked slots are
+ * prescribed as compounds, DESIGN.md 8.12), a `top_backoff` track, or `linear` at R = `rx.linear.repsStrength`.
  * @param {object} G
  * @param {object} x
  * @returns {boolean}
  */
 function strengthMainOf(G, x) {
-  if (x.slot?.lock === 'strengthMain' || x.slot?.lock === 'perfHeavy') return true;
+  if (!G.medical && (x.slot?.lock === 'strengthMain' || x.slot?.lock === 'perfHeavy')) return true;
   if (x.scheme === 'top_backoff') return true;
   const reps = G.R.get('rx.linear').repsStrength;
   return x.scheme === 'linear' && x.repRange?.start === reps && x.repRange?.end === reps;
@@ -751,10 +755,22 @@ function bandsOf(G) {
   G.checked = G.priority.filter((m) => bands.has(m) && bands.get(m).ceiling !== null);
   G.checkedMajors = G.checked;
   G.focusMuscles = G.checked.filter((m) => bands.get(m).cls === 'focus');
-  G.fillOrder = [...G.focusMuscles, ...G.checked.filter((m) => !G.focusMuscles.includes(m))];
+  // A performance focus's assistance muscles (the lift entry's `assistance`, class `assist`) are §6's "targeted
+  // assistance": they fill right after the focus muscles at every level and join them in L1, before any other target
+  // (Stage 6 P2-02: the bench's triceps were left below their floor while trunk work took the upper day's time).
+  G.assistMuscles = G.checked.filter((m) => bands.get(m).cls === 'assist');
+  G.fillOrder = [...G.focusMuscles, ...G.assistMuscles, ...G.checked.filter((m) => !G.focusMuscles.includes(m) && !G.assistMuscles.includes(m))];
   const neglectedIds = new Set(listOf(R.get('volume.neglectedGroups')));
   G.neglectedGroups = listOf(G.ix.taxonomy.neglectedGroups).filter((g) => neglectedIds.has(g.id) && !optedOut.has(g.id));
   G.neglectedMuscles = new Set(G.neglectedGroups.flatMap((g) => listOf(g.muscles)).filter((m) => G.checked.includes(m)));
+  // A muscle the pool excuses (no pool entry lists it as primary) because of the injury handling is a trade-off safety
+  // makes (generator.md 5: "Injury removes every direct option for a muscle"); one excused for any other reason (the
+  // catalog, the equipment, the user's exclusions) leaves a neglected area at zero direct work by circumstance, which
+  // the user decides: opt out, or change what is missing (Stage 6 P4-09). An excuse is the injury's when an entry the
+  // injury handling removed lists the muscle as primary: it passed the type, catalog, exclusion and equipment tests,
+  // so only the injury took it away (the reading `restrictedSides` uses, 2.2).
+  const injuryRemoved = G.pool.removed.filter((r) => INJURY_REASONS.has(r.reason)).map((r) => G.db.entries.get(r.entryId)).filter(Boolean);
+  G.excusedByCircumstance = new Set([...excused].filter((m) => bands.get(m)?.cls === 'excused' && !injuryRemoved.some((e) => creditedPrimaries(e).includes(m))));
 }
 
 function profileFindings(G) {
@@ -785,6 +801,29 @@ function profileFindings(G) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // G8: metrics and findings from the final plan
+
+/**
+ * The database entries that could give an excused muscle direct work if the user let the plan create their custom
+ * template (DESIGN.md 4.11 `buildPool`, building.md section 7): entries the pool removed only because no template of
+ * their custom title exists (`template_unavailable`; resolution `unavailable`, reason `not_found`, database status
+ * `unresolved`) that list one of the muscles as primary and pass every other pool test once consented, which the pool
+ * itself decides. Empty in local-only mode, where nothing is created.
+ * @param {object} G
+ * @param {string[]} muscles
+ * @returns {string[]} entry ids in code-unit order
+ */
+function customCandidates(G, muscles) {
+  const ids = G.pool.removed
+    .filter((r) => r.reason === 'template_unavailable')
+    .map((r) => G.db.entries.get(r.entryId))
+    .filter((e) => e && e.hevy?.status === 'unresolved' && G.resolutionEntries[e.id]?.status === 'unavailable' && G.resolutionEntries[e.id]?.reason === 'not_found')
+    .filter((e) => creditedPrimaries(e).some((m) => muscles.includes(m)))
+    .map((e) => e.id);
+  if (ids.length === 0) return [];
+  const consents = { ...(isObject(G.profile.consents) ? G.profile.consents : {}), customExercises: [...listOf(G.profile.consents?.customExercises), ...ids] };
+  const trial = analysePool({ profile: { ...G.profile, consents }, db: G.db, rules: G.R, taxonomy: G.taxonomy, resolution: G.input.resolution ?? { entries: {} } });
+  return ids.filter((id) => trial.byId.has(id)).sort(cmp);
+}
 
 function setsOfExercise(x) {
   if (Array.isArray(x.sets)) return x.sets.map((s) => ({ type: typeof s?.type === 'string' ? s.type : 'normal' }));
@@ -829,7 +868,7 @@ function metricsOf(G, sessions) {
   }
   const minDirect = G.R.get('volume.neglectedDirectMin');
   const neglectedMissing = G.neglectedGroups
-    .filter((g) => listOf(g.muscles).some((m) => G.checked.includes(m)))
+    .filter((g) => listOf(g.muscles).some((m) => G.checked.includes(m) || G.excusedByCircumstance.has(m)))
     .filter((g) => (report.directByGroup[g.id] ?? 0) < minDirect)
     .map((g) => g.id);
   return {
@@ -853,7 +892,10 @@ function deriveFindings(G, c) {
     const half = 2 * report.muscles[m].scaled;
     const sets = half / 2;
     const cause = evaluate ? undefined : c.causes.get(m) ?? (c.infeasible ? 'time' : 'limits');
-    const withCause = (params) => (cause === undefined ? params : { ...params, cause });
+    // A focus or assistance muscle names its link to the focus, so the decision can say what the shortfall costs the
+    // user's focus (Stage 6 P2-02): `class` focus or assist and, for a performance focus, the lift's entry id.
+    const link = band.cls === 'focus' || band.cls === 'assist' ? { class: band.cls, ...(G.perf ? { focusEntryId: G.perf.entry.id } : {}) } : {};
+    const withCause = (params) => (cause === undefined ? { ...params, ...link } : { ...params, ...link, cause });
     if (half < band.floor) out.push(finding('VOLUME_BELOW_FLOOR', 'decision', { muscle: m }, withCause({ sets, floor: band.floor / 2 })));
     else if (band.target - half >= 2) out.push(finding('VOLUME_BELOW_TARGET', 'tradeoff', { muscle: m }, withCause({ sets, target: band.target / 2 })));
     if (half > band.ceiling) out.push(finding('VOLUME_ABOVE_CEILING', 'decision', { muscle: m }, { sets, ceiling: band.ceiling / 2, cause: 'structure' }));
@@ -872,7 +914,16 @@ function deriveFindings(G, c) {
     }
   }
   for (const gap of c.weekly.coverageGaps) out.push(finding('COVERAGE_GAP', 'decision', { muscle: gap.muscle, pair: [...gap.pair] }, {}));
-  for (const g of c.weekly.neglectedMissing) out.push(finding('NEGLECTED_MISSING', 'decision', { group: g }, { direct: report.directByGroup[g] ?? 0, min: R.get('volume.neglectedDirectMin') }));
+  for (const g of c.weekly.neglectedMissing) {
+    const params = { direct: report.directByGroup[g] ?? 0, min: R.get('volume.neglectedDirectMin') };
+    const group = G.neglectedGroups.find((x) => x.id === g);
+    const excusedHere = listOf(group?.muscles).filter((m) => G.excusedByCircumstance.has(m));
+    if (excusedHere.length > 0 && !listOf(group?.muscles).some((m) => G.checked.includes(m))) {
+      params.cause = 'no_exercise';
+      params.customCandidates = customCandidates(G, excusedHere);
+    }
+    out.push(finding('NEGLECTED_MISSING', 'decision', { group: g }, params));
+  }
   for (const check of ['pushPull', 'kneeHip']) {
     const verdict = c.weekly.balance[check];
     const [a, b] = check === 'pushPull' ? ['push', 'pull'] : ['knee', 'hip'];
@@ -1047,7 +1098,22 @@ function repSchemeOk(G, x, entry, strengthReps) {
   const strength = (r) => r && r.start >= strengthReps[0] && r.end <= strengthReps[1];
   if (x.scheme === 'top_backoff' && !(strength(x.repRange) && (x.backoff === null || x.backoff === undefined || strength(x.backoff.repRange)))) return false;
   if (x.scheme === 'linear' && x.repRange && x.repRange.start === G.R.get('rx.linear').repsStrength && !strength(x.repRange)) return false;
+  if (G.medical && !medicalRepsOk(G, x, entry, limit)) return false;
   return true;
+}
+
+// DESIGN.md 8.12 `medicalPrescription` (Stage 6 P6-01): a medical profile gets no top set, no strength-range linear
+// reps and no working range below the floor that `medicalRange` sets for the entry.
+function medicalRepsOk(G, x, entry, limit) {
+  if (x.scheme === 'top_backoff') return false;
+  const linear = G.R.get('rx.linear');
+  if (x.scheme === 'linear' && x.repRange?.start === linear.repsStrength && linear.repsStrength < G.R.get('rx.doubleCompound').beginner[0]) return false;
+  const floor = G.R.get('rx.doubleCompound').beginner[0];
+  const cap = Number.isInteger(entry?.repsCap) && entry.repsCap >= 1 ? Math.min(entry.repsCap, limit) : limit;
+  return listOf(x.sets).filter((s) => s.type !== 'warmup' && s.repRange).every((s) => {
+    const want = medicalRange([s.repRange.start, s.repRange.end], floor, cap, x.scheme === 'linear');
+    return want[0] === s.repRange.start && want[1] === s.repRange.end;
+  });
 }
 
 // C19 on a baseline exercise; a carry has no effort target (generator.md 2.7), so C19 passes it over.
@@ -1056,11 +1122,11 @@ function effortOk(G, x, entry, rirCap, heavyMin) {
   if (!x.rir) return normType(entry?.hevy?.type, G.ix) === 'duration';
   const { min, max } = x.rir;
   if (!(Number.isInteger(min) && Number.isInteger(max) && min >= 0 && min <= max && max <= rirCap)) return false;
-  const zeroAllowed = entry?.failure?.lowRisk === true && !G.beginner && !G.healthLimited;
+  const zeroAllowed = entry?.failure?.lowRisk === true && !G.beginner && !G.healthLimited && !G.medical;
   if (min === 0 && !zeroAllowed) return false;
   const heavy = x.scheme === 'top_backoff' || x.scheme === 'linear' || entry?.role === 'main';
   if (heavy && min < heavyMin) return false;
-  if (G.healthLimited && min < G.R.get('effort.healthMinRir')) return false;
+  if ((G.healthLimited || G.medical) && min < G.R.get('effort.healthMinRir')) return false;
   if (listOf(x.sets).some((s) => s.type === 'failure') && (!zeroAllowed || heavy)) return false;
   return true;
 }

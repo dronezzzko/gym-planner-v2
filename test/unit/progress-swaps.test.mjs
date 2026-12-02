@@ -583,3 +583,224 @@ describe('an added load is gridded by what the lifter can hold (DESIGN.md 8.1 ch
     assert.equal(track.rx.load, 375);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Stage 6 findings p2-intermediate N1, p1-beginner N-4, p3-advanced P3-11 and p4-pounds P4-02 ([PRO 2.12] options).
+//   N1: an accepted SWAP_VARIATION replaces the exercise in every session that holds its track, so a candidate is
+//   offered only when none of those sessions holds it already, and the target is checked again when it is priced or
+//   accepted (NO_ELIGIBLE_SWAP, cause `in_session`). On a strength main lift (top-set or linear) a same-stimulus
+//   candidate that keeps the method comes first.
+//   N-4: "finer" compares the load step both sides move: a pair of dumbbells steps twice its per-hand step, so a 2.5 kg
+//   dumbbell step is no finer than a 5 kg stack plate.
+//   P3-11, P4-02: PROGRESS_BEYOND without a harder swap offers a same-stimulus exercise whose load can pass the
+//   ceiling (`direction: 'loaded'`): a loaded one for a reps-only track, one of another load class for a loaded track.
+
+const SQUAT = 'tr-D04AC939-1';
+const STALL_DATES = ['2026-11-02', '2026-11-09', '2026-11-16'];
+const STALL_RUN = '2026-11-17T09:00:00Z';
+const STALL_SEEN = '2026-10-29T17:00:00Z';
+const stallOf = (candidate, trackId) => candidate.proposals.find((p) => p.kind === 'STALL' && p.scope?.trackId === trackId);
+// The squat's two same-stimulus swaps: Goblet Squat first, then Leg Press.
+const SQUAT_SWAPS_DB = makeDatabase({
+  squat_barbell: {
+    swaps: [
+      { entryId: 'goblet_squat', reasons: ['same_stimulus_other_equipment', 'joint_friendlier', 'easier'] },
+      { entryId: 'leg_press', reasons: ['same_stimulus_other_equipment', 'joint_friendlier'] },
+    ],
+  },
+});
+
+// Sessions A and B share Bench Press (Barbell), Squat (Barbell) 3 x 6-10 at 100 kg (target 8, block best 8, 7, 6) and
+// Seated Cable Row; with `gobletInB`, B also holds Goblet Squat 3 x 8-12 at 20 kg on its own track. One stalled track of
+// three or four stays under signals.stalledShareForEasyWeek (0.4), so no plan easy week holds the STALL back. `squat`
+// overrides the squat track, `squatSlot` its slots, `profile` the profile.
+function sharedSquatPlan({ db = SQUAT_SWAPS_DB, gobletInB = true, squat = {}, squatSlot = {}, profile = {}, runtime = {} } = {}) {
+  const tracks = [
+    makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], load: 8000, target: 10, slots: ['A0', 'B0'], lastExposureAt: STALL_SEEN }),
+    makeTrack({
+      templateId: 'D04AC939', entryId: 'squat_barbell', grid: GRID.BAR, range: [6, 10], load: 10000, target: 8, slots: ['A1', 'B1'],
+      blockBest: { load: 10000, sum: 21 }, lastExposureAt: STALL_SEEN, ...squat,
+    }),
+    makeTrack({ templateId: '0393F233', entryId: 'cable_row_v', grid: GRID.STACK, range: [8, 12], load: 5000, target: 10, slots: ['A2', 'B2'], role: 'accessory', lastExposureAt: STALL_SEEN }),
+    ...(gobletInB ? [makeTrack({ templateId: T('goblet_squat'), entryId: 'goblet_squat', grid: GRID.DB, range: [8, 12], load: 2000, target: 10, slots: ['B3'], role: 'accessory', lastExposureAt: STALL_SEEN })] : []),
+  ];
+  const sessions = ['A', 'B'].map((k) => makeSession(k, [
+    slot(`${k}0`, 'bench_press_barbell'), slot(`${k}1`, 'squat_barbell', squatSlot), slot(`${k}2`, 'cable_row_v'),
+    ...(gobletInB && k === 'B' ? [slot('B3', 'goblet_squat')] : []),
+  ]));
+  return makePlan({
+    tracks, sessions, db, profile, planState: { lastEasyWeekEnd: '2026-10-20T09:00:00Z' },
+    runtime: { activeFrom: '2026-10-01T10:00:00Z', ...runtime }, header: { createdAt: '2026-11-01T09:00:00Z' },
+  });
+}
+const entriesIn = (candidate, key) => candidate.plan.prescription.sessions.find((x) => x.key === key).slots.map((x) => x.entryId);
+// Three squat sessions in A with no progress on the block best (8, 7, 6 at 100 kg each time): a NO_PROGRESS stall.
+const squatStreak = () => STALL_DATES.map((d, i) => makeExposure({ id: `w-sq${i}`, slot: 'A1', trackId: SQUAT, at: `${d}T17:00:00Z`, sets: at(100, 8, 7, 6) }));
+
+describe('a track-wide swap never brings an exercise a session of the track already holds (Stage 6 finding p2-intermediate N1)', () => {
+  test('the squat in A and B stalls; B holds Goblet Squat, so STALL\'s SWAP_VARIATION is Leg Press, never the goblet squat', () => {
+    const candidate = runRecalc({ plan: sharedSquatPlan(), db: SQUAT_SWAPS_DB, exposures: squatStreak(), runAt: STALL_RUN });
+    const p = stallOf(candidate, SQUAT);
+    assert.ok(p, `a STALL on the squat (proposals: ${candidate.proposals.map((x) => x.kind).join(', ') || 'none'})`);
+    assert.equal(optionOf(p, 'SWAP_VARIATION').effect.entryId, 'leg_press');
+  });
+
+  test('accepted: Leg Press takes the squat\'s place in A and B, and B holds Goblet Squat once', () => {
+    const offer = stallOf(runRecalc({ plan: sharedSquatPlan(), db: SQUAT_SWAPS_DB, exposures: squatStreak(), runAt: STALL_RUN }), SQUAT);
+    const head = sharedSquatPlan();
+    const candidate = runRecalc({
+      plan: head, db: SQUAT_SWAPS_DB, exposures: squatStreak(), runAt: STALL_RUN, decisions: { [offer.proposalId]: { action: 'accept', option: 'SWAP_VARIATION' } },
+    });
+    assert.deepEqual([entriesIn(candidate, 'A').filter((id) => id === 'leg_press').length, entriesIn(candidate, 'B').filter((id) => id === 'leg_press').length], [1, 1]);
+    assert.equal(slotsOfEntry(candidate, 'squat_barbell').length, 0);
+    assert.equal(slotsOfEntry(candidate, 'goblet_squat').length, 1);
+    for (const session of candidate.plan.prescription.sessions) {
+      const ids = session.slots.map((s) => s.entryId);
+      assert.equal(new Set(ids).size, ids.length, `session ${session.key} holds no exercise twice`);
+    }
+    covered(head, candidate);
+  });
+
+  test('without the goblet squat in B the first same-stimulus swap, Goblet Squat, is offered', () => {
+    const p = stallOf(runRecalc({ plan: sharedSquatPlan({ gobletInB: false }), db: SQUAT_SWAPS_DB, exposures: squatStreak(), runAt: STALL_RUN }), SQUAT);
+    assert.equal(optionOf(p, 'SWAP_VARIATION').effect.entryId, 'goblet_squat');
+  });
+
+  test('a stored offer whose target a session of the track now holds is not applied: NO_ELIGIBLE_SWAP, cause in_session', () => {
+    const offer = stallOf(runRecalc({ plan: sharedSquatPlan({ gobletInB: false }), db: SQUAT_SWAPS_DB, exposures: squatStreak(), runAt: STALL_RUN }), SQUAT);
+    assert.equal(optionOf(offer, 'SWAP_VARIATION').effect.entryId, 'goblet_squat');
+    const head = sharedSquatPlan({ squat: { state: 'STALLED', pending: offer.proposalId }, runtime: { proposals: { [offer.proposalId]: offer } } });
+    const candidate = runRecalc({
+      plan: head, db: SQUAT_SWAPS_DB, exposures: [], runAt: '2026-11-18T09:00:00Z', decisions: { [offer.proposalId]: { action: 'accept', option: 'SWAP_VARIATION' } },
+    });
+    assert.equal(slotsOfEntry(candidate, 'goblet_squat').length, 1, 'B keeps its own goblet squat only');
+    assert.deepEqual(slotsOfEntry(candidate, 'squat_barbell').map((s) => s.key).sort(), ['A1', 'B1'], 'the squat stays');
+    const blocked = suggestions(candidate, 'OPTION_BLOCKED').find((x) => x.params.proposalId === offer.proposalId);
+    assert.equal(blocked?.params.blockedBy, 'NO_ELIGIBLE_SWAP');
+    const open = candidate.plan.runtime.proposals[offer.proposalId];
+    assert.equal(open?.status, 'open', 'the proposal stays open');
+    assert.deepEqual([optionOf(open, 'SWAP_VARIATION').validatorOk, optionOf(open, 'SWAP_VARIATION').effect.cause], [false, 'in_session']);
+  });
+});
+
+// A Smith-machine squat built from the toy squat: a main lift of the same pattern on other equipment.
+function smithSquat() {
+  const base = toyEntry('squat_barbell');
+  return {
+    ...base, id: 'smith_squat_toy', name: 'Squat (Smith Machine) (toy)', hevy: { ...base.hevy, templateId: '6E4B3D1A', title: 'Squat (Smith Machine)' },
+    equipment: { class: 'smith', requires: [['smith_machine']], loadClass: null }, swaps: [],
+  };
+}
+const SMITH_DB = makeDatabase({
+  squat_barbell: {
+    swaps: [
+      { entryId: 'goblet_squat', reasons: ['same_stimulus_other_equipment', 'joint_friendlier', 'easier'] },
+      { entryId: 'smith_squat_toy', reasons: ['same_stimulus_other_equipment', 'easier'] },
+    ],
+  },
+}, [smithSquat()]);
+
+describe('a strength main lift\'s swap keeps the main lift (Stage 6 finding p2-intermediate N1)', () => {
+  const topSquat = {
+    method: 'top_backoff', range: [3, 5], target: 4, sets: 4, topSet: { repRange: [3, 5], target: 4 }, backoff: { sets: 3, repRange: [5, 6], load: 9250 },
+    blockBest: { load: 10000, sum: 15 },
+  };
+  const topStreak = () => STALL_DATES.map((d, i) => makeExposure({ id: `w-sq${i}`, slot: 'A1', trackId: SQUAT, at: `${d}T17:00:00Z`, sets: at(100, 4, 4, 4, 3) }));
+
+  test('a top-set squat: the same-stimulus swap is the Smith-machine squat, which keeps the top set, before the goblet squat', () => {
+    const plan = sharedSquatPlan({
+      db: SMITH_DB, gobletInB: false, squat: topSquat, squatSlot: { scheme: 'top_backoff', restSeconds: 180 }, profile: { goals: ['strength'] },
+    });
+    const p = stallOf(runRecalc({ plan, db: SMITH_DB, exposures: topStreak(), runAt: STALL_RUN }), SQUAT);
+    assert.ok(p, 'a STALL on the top-set squat');
+    assert.equal(optionOf(p, 'SWAP_VARIATION').effect.entryId, 'smith_squat_toy');
+  });
+
+  test('a double-progression squat keeps the database order: the goblet squat', () => {
+    const p = stallOf(runRecalc({ plan: sharedSquatPlan({ db: SMITH_DB, gobletInB: false }), db: SMITH_DB, exposures: squatStreak(), runAt: STALL_RUN }), SQUAT);
+    assert.equal(optionOf(p, 'SWAP_VARIATION').effect.entryId, 'goblet_squat');
+  });
+});
+
+// One exercise in sessions A and B beside the bench and the cable row (`track` is its track, slots A1 and B1), for a
+// proposal at the top of its range; `slotSpec` overrides its slots' fields.
+function onePlan({ db, track, entryId, slotSpec = {} }) {
+  const tracks = [
+    makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], load: 8000, target: 10, slots: ['A0', 'B0'], lastExposureAt: STALL_SEEN }),
+    makeTrack({ ...track, slots: ['A1', 'B1'], lastExposureAt: STALL_SEEN }),
+    makeTrack({ templateId: '0393F233', entryId: 'cable_row_v', grid: GRID.STACK, range: [8, 12], load: 5000, target: 10, slots: ['A2', 'B2'], role: 'accessory', lastExposureAt: STALL_SEEN }),
+  ];
+  const sessions = ['A', 'B'].map((k) => makeSession(k, [slot(`${k}0`, 'bench_press_barbell'), slot(`${k}1`, entryId, slotSpec), slot(`${k}2`, 'cable_row_v')]));
+  return makePlan({
+    tracks, sessions, db, planState: { lastEasyWeekEnd: '2026-10-20T09:00:00Z' }, runtime: { activeFrom: '2026-10-01T10:00:00Z' }, header: { createdAt: '2026-11-01T09:00:00Z' },
+  });
+}
+const proposalFor = (candidate, kind, trackId) => candidate.proposals.find((p) => p.kind === kind && p.scope?.trackId === trackId);
+
+describe('"finer" compares the load step both sides move (Stage 6 finding p1-beginner N-4)', () => {
+  // Chest Press (Machine) at 15 kg on the 5 kg stack, every set at 15 (top(15 kg) = ceil((2000 x 41 - 1500 x 31) /
+  // 1500) = 24 > the cap 15: JUMP_TOO_LARGE, a COARSE_STEP). Its same-stimulus swap is Incline Bench Press (Dumbbell),
+  // 2.5 kg per dumbbell: a pair steps 5 kg, as the stack does (15 to 20 kg is +33 %, and so is 7.5 to 10 kg per hand).
+  const PRESS = 'tr-7EB3F7C3-1';
+  const press = { templateId: '7EB3F7C3', entryId: 'chest_press_machine', grid: GRID.STACK, range: [8, 12], shownTop: 15, load: 1500, target: 15, role: 'accessory' };
+  const topped = () => STALL_DATES.slice(1).map((d, i) => makeExposure({ id: `w-cp${i}`, slot: 'A1', trackId: PRESS, at: `${d}T17:00:00Z`, sets: at(15, 15, 15, 15) }));
+  const coarse = (db) => proposalFor(runRecalc({ plan: onePlan({ db, track: press, entryId: 'chest_press_machine' }), db, exposures: topped(), runAt: STALL_RUN }), 'COARSE_STEP', PRESS);
+
+  test('a pair of 2.5 kg dumbbells is no finer than a 5 kg stack plate: SWAP_VARIATION is blocked NO_ELIGIBLE_SWAP', () => {
+    const p = coarse(makeDatabase());
+    assert.ok(p, 'a COARSE_STEP on the chest press');
+    const swap = optionOf(p, 'SWAP_VARIATION');
+    assert.deepEqual([swap.validatorOk, swap.blockedBy, swap.effect.direction], [false, 'NO_ELIGIBLE_SWAP', 'finer']);
+    assert.notEqual(p.recommended, 'SWAP_VARIATION');
+  });
+
+  test('1 kg steps per dumbbell (a pair steps 2 kg) are finer than the 5 kg plate: the incline press is offered', () => {
+    const db = makeDatabase({ incline_press_dumbbell: { smallestStep: { ...toyEntry('incline_press_dumbbell').smallestStep, kg: 1 } } });
+    const swap = optionOf(coarse(db), 'SWAP_VARIATION');
+    assert.deepEqual([swap.effect.entryId, swap.effect.direction], ['incline_press_dumbbell', 'finer']);
+  });
+});
+
+describe('PROGRESS_BEYOND offers a same-stimulus exercise that can pass the ceiling when no harder one exists (Stage 6 findings P3-11, P4-02)', () => {
+  // Push Up (reps only, repsCap 15) at 15 on every set: PROGRESS_BEYOND (NO_HEAVIER_LOAD). It has no harder swap; its
+  // same-stimulus swap Chest Press (Machine) carries a load.
+  const PUSH = `tr-${T('push_up')}-1`;
+  const push = { templateId: T('push_up'), entryId: 'push_up', templateType: 'reps_only', grid: null, range: [8, 15], load: null, target: 15, role: 'accessory' };
+  const pushTop = () => STALL_DATES.slice(1).map((d, i) => makeExposure({ id: `w-pu${i}`, slot: 'A1', trackId: PUSH, at: `${d}T17:00:00Z`, sets: at(null, 15, 15, 15) }));
+  // Incline Bench Press (Dumbbell) at 30 kg, the heaviest dumbbell of the list, every set at 15: no heavier load. Its
+  // swap Chest Press (Machine) is another load class (a stack), with a heaviest load of its own.
+  const INCLINE = 'tr-07B38369-1';
+  const incline = { templateId: '07B38369', entryId: 'incline_press_dumbbell', grid: GRID.DB, range: [8, 12], shownTop: 15, load: 3000, target: 15, role: 'accessory' };
+  const inclineTop = () => STALL_DATES.slice(1).map((d, i) => makeExposure({ id: `w-ip${i}`, slot: 'A1', trackId: INCLINE, at: `${d}T17:00:00Z`, sets: at(30, 15, 15, 15) }));
+
+  test('a reps-only track at its cap: SWAP_VARIATION is the loaded Chest Press (Machine), direction loaded, and passes', () => {
+    const db = makeDatabase();
+    const p = proposalFor(runRecalc({ plan: onePlan({ db, track: push, entryId: 'push_up', slotSpec: { templateType: 'reps_only' } }), db, exposures: pushTop(), runAt: STALL_RUN }), 'PROGRESS_BEYOND', PUSH);
+    assert.ok(p, 'a PROGRESS_BEYOND on the push-up');
+    const swap = optionOf(p, 'SWAP_VARIATION');
+    assert.deepEqual([swap.effect.direction, swap.effect.entryId, swap.validatorOk], ['loaded', 'chest_press_machine', true]);
+    assert.equal(p.recommended, 'SWAP_VARIATION');
+  });
+
+  test('a dumbbell at the heaviest dumbbell: SWAP_VARIATION is the machine press, another load class', () => {
+    const db = makeDatabase();
+    const p = proposalFor(runRecalc({ plan: onePlan({ db, track: incline, entryId: 'incline_press_dumbbell' }), db, exposures: inclineTop(), runAt: STALL_RUN }), 'PROGRESS_BEYOND', INCLINE);
+    assert.ok(p, 'a PROGRESS_BEYOND on the incline press');
+    const swap = optionOf(p, 'SWAP_VARIATION');
+    assert.deepEqual([swap.effect.direction, swap.effect.entryId], ['loaded', 'chest_press_machine']);
+  });
+
+  test('a harder swap still comes first: with Push Up tagging the machine press harder, the direction is harder', () => {
+    const db = makeDatabase({ push_up: { swaps: [{ entryId: 'chest_press_machine', reasons: ['same_stimulus_other_equipment', 'harder'] }] } });
+    const p = proposalFor(runRecalc({ plan: onePlan({ db, track: push, entryId: 'push_up', slotSpec: { templateType: 'reps_only' } }), db, exposures: pushTop(), runAt: STALL_RUN }), 'PROGRESS_BEYOND', PUSH);
+    assert.deepEqual([optionOf(p, 'SWAP_VARIATION').effect.direction, optionOf(p, 'SWAP_VARIATION').effect.entryId], ['harder', 'chest_press_machine']);
+  });
+
+  test('a same-stimulus swap of the same load class cannot pass the ceiling: none is offered (NO_ELIGIBLE_SWAP)', () => {
+    // The incline press's only same-stimulus swap made a dumbbell exercise: it would meet the same heaviest dumbbell.
+    const db = makeDatabase({ chest_press_machine: { equipment: { class: 'dumbbell', requires: [['dumbbells']], loadClass: null } } });
+    const p = proposalFor(runRecalc({ plan: onePlan({ db, track: incline, entryId: 'incline_press_dumbbell' }), db, exposures: inclineTop(), runAt: STALL_RUN }), 'PROGRESS_BEYOND', INCLINE);
+    const swap = optionOf(p, 'SWAP_VARIATION');
+    assert.deepEqual([swap.validatorOk, swap.blockedBy], [false, 'NO_ELIGIBLE_SWAP']);
+  });
+});

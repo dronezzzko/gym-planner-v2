@@ -1,7 +1,8 @@
 /**
  * A stand-in for `claude -p` in the tests of the persona driver (test/personas/skill-driver.test.mjs), so the driver
- * runs in `npm test` without Claude. It refuses a call that lacks a flag DESIGN.md 13.5 names, keeps its sessions in
- * the working folder (`--session-id` must be new, `--resume` must name one it started), and answers each prompt as the
+ * runs in `npm test` without Claude. It refuses a call that lacks a flag DESIGN.md 13.5 names or an
+ * `--append-system-prompt` that gives today's date (the driver's `todayPrompt`), keeps its sessions in the working
+ * folder (`--session-id` must be new, `--resume` must name one it started), and answers each prompt as the
  * scenario file in `FAKE_CLAUDE_SCENARIO` says: `{"answers": {"<prompt>": {"result": "...", "actions": [...]}}}`.
  * Actions run in order:
  *
@@ -25,8 +26,9 @@
  * `total_cost_usd` is 0.01 per call so far in the session, a running total as Claude Code reports it on `--resume`.
  * `--help` lists a few subcommands, so the driver's check of replies against them can be tested.
  *
- * Each call is appended to `FAKE_CLAUDE_LOG` (JSON lines: the flags, the prompt, the working folder and the
- * environment the driver gave, never the key's value). Test-only; it reaches nothing but the loopback fake.
+ * Each call is appended to `FAKE_CLAUDE_LOG` (JSON lines: the flags, the prompt, the appended system prompt, the
+ * working folder and the environment the driver gave, never the key's value). Test-only; it reaches nothing but the
+ * loopback fake.
  */
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -38,8 +40,9 @@ import readline from 'node:readline';
 const VERSION = '0.0.0 (fake claude of the persona driver tests)';
 const VALUE_FLAGS = new Set([
   '-p', '--session-id', '--resume', '--output-format', '--permission-mode', '--permission-prompts',
-  '--permission-prompt-tool', '--mcp-config', '--setting-sources',
+  '--permission-prompt-tool', '--mcp-config', '--setting-sources', '--append-system-prompt',
 ]);
+const TODAY_PROMPT = /^Today's date is \d{4}-\d{2}-\d{2}\. /;
 const LIST_FLAGS = new Set(['--allowedTools', '--disallowedTools']);
 const SWITCHES = new Set(['--strict-mcp-config']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -81,6 +84,7 @@ function flagProblems(flags) {
   for (const [flag, value] of Object.entries(REQUIRED)) if (flags[flag] !== value) problems.push(`${flag} must be ${value}`);
   if (!/^mcp__[a-z0-9_-]+__[a-z0-9_-]+$/i.test(flags['--permission-prompt-tool'] ?? '')) problems.push('--permission-prompt-tool must name an MCP tool');
   if (!flags['--mcp-config'] || !fs.existsSync(flags['--mcp-config'])) problems.push('--mcp-config must name a file');
+  if (!TODAY_PROMPT.test(flags['--append-system-prompt'] ?? '')) problems.push('--append-system-prompt must give today\'s date');
   if (flags['--strict-mcp-config'] !== true) problems.push('--strict-mcp-config is missing');
   if (!(flags['--disallowedTools'] ?? []).includes('AskUserQuestion')) problems.push('--disallowedTools must hold AskUserQuestion');
   const allowed = flags['--allowedTools'] ?? [];
@@ -227,6 +231,7 @@ async function main(argv) {
   if (process.env.FAKE_CLAUDE_LOG) {
     const entry = {
       prompt: flags['-p'] ?? null, sessionId: flags['--session-id'] ?? null, resume: flags['--resume'] ?? null, cwd: process.cwd(),
+      appendSystemPrompt: flags['--append-system-prompt'] ?? null,
       problems,
       env: {
         GYM_PLANNER_STATE_DIR: process.env.GYM_PLANNER_STATE_DIR ?? null,

@@ -13,10 +13,12 @@ import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { READ_ONLY_SUBCOMMANDS } from '../../engine/guard/write-gate-hook.mjs';
-import { DEFAULT_FAKE_KEY } from '../fake-hevy/server.mjs';
+import { createFakeClock, DEFAULT_FAKE_KEY, loadSeed, startFakeHevy } from '../fake-hevy/server.mjs';
+import { simulate } from '../sim/simulate.mjs';
 import { decide, handleMessage, parseApplyCommand, PROMPT_TOOL, requestContext } from './driver/approve-server.mjs';
 import {
-  allowedTools, checkScript, childEnv, claudeArgs, claudeProjectsDir, commandNames, parseResult, pathMasker, permissionTrail, withoutWriteGate,
+  allowedTools, checkScript, childEnv, claudeArgs, claudeProjectsDir, commandNames, databaseEntryTemplates, databaseTemplates, editContext, lifterInputs,
+  parseResult, pathMasker, permissionTrail, resolveEdit, resolveSimulationEdits, todayPrompt, utcDate, withoutWriteGate,
 } from './driver/run.mjs';
 
 const DRIVER = fileURLToPath(new URL('./driver/', import.meta.url));
@@ -43,7 +45,7 @@ const SETTINGS = {
 const PILOT_SCRIPT = {
   persona: 'p1-beginner',
   about: 'driver test: a three-reply build-plan session',
-  fake: { seed: 'empty', clock: '2026-11-23T07:00:00Z' },
+  fake: { seed: 'empty', clock: '2026-11-23T07:00:00Z', catalog: 'seed' },
   key: 'file',
   sessions: [{
     skill: 'build-plan',
@@ -195,6 +197,8 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
       assert.equal(run.failure, null);
       assert.deepEqual(run.source, { mode: 'clone', commit, dirty: false });
       assert.equal(run.settings, 'committed');
+      assert.deepEqual(run.catalog, { mode: 'seed', databaseTemplates: 0, builtInsListed: 41 }, 'a source without a database runs on the seed\'s catalog');
+      assert.match(fs.readFileSync(path.join(records, 'p1-beginner', 'transcript.md'), 'utf8'), /^- Hevy catalog at the fake: the seed's templates only \(41 built-in templates listed\)$/m);
       assert.equal(run.keyLeaks, 0);
       for (const [name, check] of Object.entries(run.checks)) assert.equal(check.pass, true, `${name}: ${check.problems}`);
       assert.equal(run.pilot.passed, true);
@@ -228,6 +232,17 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
       }
       assert.equal(Date.parse(calls[0].env.GYM_PLANNER_NOW), Date.parse('2026-11-23T07:00:00Z'));
       assert.ok(Date.parse(calls[3].env.GYM_PLANNER_NOW) >= Date.parse(calls[0].env.GYM_PLANNER_NOW));
+    });
+
+    test('every call gives the session the fake clock\'s date as today\'s, the same text on --resume (finding N3)', () => {
+      const text = "Today's date is 2026-11-23. If any other date is given as today's date, use this one instead.";
+      assert.deepEqual(calls.map((c) => c.appendSystemPrompt), [text, text, text, text]);
+      for (const c of calls) assert.equal(utcDate(c.env.GYM_PLANNER_NOW), '2026-11-23', 'the session\'s today is the engine\'s');
+      const run = readJson(path.join(records, 'p1-beginner', 'run.json'));
+      assert.equal(run.sessions[0].today, '2026-11-23');
+      assert.deepEqual(readJson(path.join(records, 'p1-beginner', 'turns.json')).map((t) => t.today), ['2026-11-23', '2026-11-23', '2026-11-23', '2026-11-23']);
+      assert.match(fs.readFileSync(path.join(records, 'p1-beginner', 'transcript.md'), 'utf8'),
+        /## Session 1: \/build-plan\n\n> Today's date given to the session: 2026-11-23 \(the fake's clock\)\n/);
     });
 
     test('the temporary clone and state folder are removed afterwards', () => {
@@ -339,7 +354,7 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
       writeJson(path.join(records, 'p1-beginner', 'run.json'), { outcome: 'pass', pilot: { passed: true } });
       writeJson(path.join(dir, 'scripts', 'p2-intermediate.json'), {
         persona: 'p2-intermediate',
-        fake: { seed: 'user-kg', clock: '2026-11-21T09:00:00Z' },
+        fake: { seed: 'user-kg', clock: '2026-11-21T09:00:00Z', catalog: 'seed' },
         key: 'env',
         sessions: [{
           skill: 'recalculate-plan',
@@ -371,6 +386,7 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
 
     test('before.clock moved the fake clock the child sees; key mode "env" gives the fake key, not the caller\'s', () => {
       assert.equal(Date.parse(calls[0].env.GYM_PLANNER_NOW), Date.parse('2026-11-26T09:00:00Z'));
+      assert.match(calls[0].appendSystemPrompt, /^Today's date is 2026-11-26\. /, 'the session\'s today moved with the clock');
       assert.equal(calls[0].env.HEVY_API_KEY, 'present');
     });
 
@@ -385,6 +401,51 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
         assert.ok(!text.includes(SENTINEL_KEY), `${file} holds the caller's key`);
       }
     });
+  });
+
+  test('a preview made again in the same run keeps both answers: the question and the change list (finding N2)', () => {
+    const dir = path.join(tmp, 'remade');
+    const records = path.join(dir, 'records');
+    writeJson(path.join(records, 'p1-beginner', 'run.json'), { outcome: 'pass', pilot: { passed: true } });
+    writeJson(path.join(dir, 'scripts', 'p6-health-flag.json'), {
+      persona: 'p6-health-flag',
+      fake: { seed: 'user-kg', clock: '2026-11-21T09:00:00Z', catalog: 'seed' },
+      sessions: [{
+        skill: 'recalculate-plan',
+        before: { clock: '2026-12-05T09:00:00Z' },
+        turns: [{ reply: 'Use the targets', expect: ['Logged reps'] }, { reply: 'Not now', expect: ['Apply changes', 'Not now'] }],
+        final: { expect: ['Nothing changed'] },
+      }],
+    });
+    const preview = 'plans/steady-full-body/runs/run-0003/preview.json';
+    writeJson(path.join(dir, 'scenario.json'), {
+      answers: {
+        '/recalculate-plan': {
+          actions: [{ write: preview, content: { question: 'TICKED_DEFAULTS' } }],
+          result: '7. Logged reps: were these the reps you did?\n1. Use the targets\n2. Enter my reps',
+        },
+        'Use the targets': {
+          actions: [{ write: preview, content: { changes: [{ slot: 'A1' }] } }],
+          result: 'Here is what would change.\n1. Apply changes\n2. Change something\n3. Not now',
+        },
+        'Not now': { result: 'Nothing changed in Hevy.' },
+      },
+    });
+    const out = runDriver(['--scripts', path.join(dir, 'scripts'), '--records', records, '--source', source, '--persona', 'p6-health-flag'], {
+      scenario: path.join(dir, 'scenario.json'), log: path.join(dir, 'calls.jsonl'),
+    });
+    assert.equal(out.code, 0, out.stderr);
+    const turns = readJson(path.join(records, 'p6-health-flag', 'turns.json'));
+    assert.deepEqual(turns.map((t) => [t.turn, t.files.added, t.files.changed]), [
+      [0, ['steady-full-body/runs/run-0003/preview.json'], []],
+      [1, [], ['steady-full-body/runs/run-0003/preview.json']],
+      [2, [], []],
+    ]);
+    const previews = path.join(records, 'p6-health-flag', 'previews');
+    assert.deepEqual(fs.readdirSync(previews).sort(), ['s1-t00-steady-full-body-run-0003.md', 's1-t01-steady-full-body-run-0003.md']);
+    assert.match(fs.readFileSync(path.join(previews, 's1-t00-steady-full-body-run-0003.md'), 'utf8'), /Logged reps/);
+    assert.match(fs.readFileSync(path.join(previews, 's1-t01-steady-full-body-run-0003.md'), 'utf8'), /1\. Apply changes/, 'the change list the confirmation answers');
+    assert.equal(readJson(path.join(records, 'p6-health-flag', 'run.json')).sessions[0].today, '2026-12-05');
   });
 
   test('the real engine, run in the copy as the skills run it, reads the state folder\'s key and reaches only the fake', () => {
@@ -405,6 +466,11 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
     assert.equal(out.code, 0, `${out.stderr}\n${out.stdout}`);
     const run = readJson(path.join(records, 'p9-app-edits', 'run.json'));
     assert.equal(run.outcome, 'pass', run.failure);
+    const mapped = databaseTemplates(REPO);
+    const seedBuiltIns = loadSeed('user-kg').templates.filter((t) => t.is_custom === false).map((t) => t.id);
+    assert.deepEqual(run.catalog, {
+      mode: 'database', databaseTemplates: mapped.length, builtInsListed: new Set([...seedBuiltIns, ...mapped.map((t) => t.id)]).size,
+    }, 'by default the fake lists every built-in the database maps besides the seed\'s');
     const requests = readJson(path.join(records, 'p9-app-edits', 'requests.json'));
     assert.deepEqual(requests.map((r) => [r.turn, r.method, r.path, r.apiKey]), [['s1t0', 'GET', '/v1/user/info', 'present']]);
     const [turn] = readJson(path.join(records, 'p9-app-edits', 'turns.json'));
@@ -443,7 +509,7 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
     const dir = path.join(tmp, 'bad-script');
     writeJson(path.join(dir, 'scripts', 'p1-beginner.json'), {
       persona: 'p1-beginner',
-      fake: { seed: 'nobody', clock: '2026-11-23' },
+      fake: { seed: 'nobody', clock: '2026-11-23', catalog: 'everything' },
       sessions: [{
         skill: 'build-plan',
         before: { simulate: { startDate: '2026-11-23', weeks: 1, seed: 1 } },
@@ -457,11 +523,28 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
     });
     assert.equal(out.code, 2);
     for (const problem of [
-      'fake.seed must be one of', 'fake.clock must be an ISO 8601 instant', 'needs a saved plan',
+      'fake.seed must be one of', 'fake.clock must be an ISO 8601 instant', 'fake.catalog must be one of database, seed', 'needs a saved plan',
       'turns[0].reply must not start with "-"', 'turns[1]: unknown field "expects"', 'turns[1].expect must be a non-empty list',
       'uses {{key}} but key is not "paste"', 'final.expect must be a non-empty list',
     ]) assert.ok(out.stderr.includes(problem), `missing: ${problem}\n${out.stderr}`);
     assert.equal(fs.existsSync(log), false);
+  });
+
+  test('the default "database" catalog on a source without a database fails the run before any claude call', () => {
+    const dir = path.join(tmp, 'no-database');
+    const script = structuredClone(PILOT_SCRIPT);
+    delete script.fake.catalog;
+    writeJson(path.join(dir, 'scripts', 'p1-beginner.json'), script);
+    const log = path.join(dir, 'calls.jsonl');
+    const out = runDriver(['--scripts', path.join(dir, 'scripts'), '--records', path.join(dir, 'records'), '--source', source, '--pilot'], {
+      scenario: path.join(dir, 'none.json'), log,
+    });
+    assert.equal(out.code, 1, out.stderr);
+    const run = readJson(path.join(dir, 'records', 'p1-beginner', 'run.json'));
+    assert.equal(run.outcome, 'fail');
+    assert.match(run.failure, /fake\.catalog "database" needs the database \(data\/exercises\/manifest\.json\), which the source lacks/);
+    assert.equal(run.catalog, null);
+    assert.equal(fs.existsSync(log), false, 'no claude call ran');
   });
 
   test('no scripts: exit 2 and a pointer to Stage 6', () => {
@@ -627,18 +710,29 @@ describe('driver helpers', () => {
     assert.deepEqual(tools.filter((t) => t.startsWith('Edit(')), ['Edit(./plans/_inbox/*.json)', 'Edit(./.tmp/key-inbox.txt)']);
   });
 
-  test('claudeArgs: the prompt right after -p, --session-id or --resume, the tool lists last', () => {
-    const first = claudeArgs({ prompt: '/build-plan', sessionId: 'u', resume: false, mcpConfig: '/m.json' });
+  test('claudeArgs: the prompt right after -p, --session-id or --resume, the session\'s date, the tool lists last', () => {
+    const today = todayPrompt('2027-07-29T09:00:00Z');
+    const first = claudeArgs({ prompt: '/build-plan', sessionId: 'u', resume: false, mcpConfig: '/m.json', today });
     assert.deepEqual(first.slice(0, 4), ['-p', '/build-plan', '--session-id', 'u']);
     assert.ok(!first.includes('--resume'));
-    const later = claudeArgs({ prompt: 'Beginner', sessionId: 'u', resume: true, mcpConfig: '/m.json' });
+    const later = claudeArgs({ prompt: 'Beginner', sessionId: 'u', resume: true, mcpConfig: '/m.json', today });
     assert.deepEqual(later.slice(0, 4), ['-p', 'Beginner', '--resume', 'u']);
     for (const [flag, value] of [['--output-format', 'json'], ['--permission-mode', 'manual'], ['--permission-prompts', 'host'],
-      ['--permission-prompt-tool', PROMPT_TOOL], ['--mcp-config', '/m.json'], ['--setting-sources', 'project'], ['--disallowedTools', 'AskUserQuestion']]) {
+      ['--permission-prompt-tool', PROMPT_TOOL], ['--mcp-config', '/m.json'], ['--setting-sources', 'project'], ['--disallowedTools', 'AskUserQuestion'],
+      ['--append-system-prompt', today]]) {
       assert.equal(later[later.indexOf(flag) + 1], value, flag);
     }
     assert.ok(later.includes('--strict-mcp-config'));
+    assert.ok(later.indexOf('--append-system-prompt') < later.indexOf('--disallowedTools'), 'the date text comes before the variadic tool lists');
     assert.equal(later.indexOf('--allowedTools'), later.length - 1 - allowedTools().length);
+    assert.throws(() => claudeArgs({ prompt: 'x', sessionId: 'u', resume: true, mcpConfig: '/m.json' }), /needs today/, 'no call without the session\'s date (finding N3)');
+  });
+
+  test('todayPrompt: the UTC date of the fake\'s clock as today\'s date, and which date applies (finding N3)', () => {
+    assert.equal(todayPrompt('2027-07-29T09:00:00Z'), "Today's date is 2027-07-29. If any other date is given as today's date, use this one instead.");
+    assert.equal(utcDate('2027-07-29T23:30:00-02:00'), '2027-07-30', 'the child runs with TZ=UTC');
+    assert.equal(utcDate('2027-03-01T08:00:00.000Z'), '2027-03-01');
+    assert.throws(() => utcDate('yesterday'), /not an ISO instant/);
   });
 
   test('childEnv scrubs every Hevy key, base URL and planner variable of the caller, in any letter case', () => {
@@ -713,14 +807,316 @@ describe('driver helpers', () => {
     assert.equal(claudeProjectsDir({}), path.join(os.homedir(), '.claude', 'projects'));
   });
 
+  test('databaseTemplates: one built-in per template the database resolves, as Hevy lists it; the fake lists them besides the seed\'s and takes them in a routine', async () => {
+    const mapped = databaseTemplates(REPO);
+    const folder = path.join(REPO, 'data', 'exercises');
+    const resolved = new Map();
+    for (const slice of readJson(path.join(folder, 'manifest.json')).slices) {
+      for (const entry of readJson(path.join(folder, `${slice}.json`)).entries) {
+        if (entry.hevy.status === 'resolved' && !resolved.has(entry.hevy.templateId)) resolved.set(entry.hevy.templateId, entry);
+      }
+    }
+    assert.deepEqual(mapped.map((t) => t.id), [...resolved.keys()], 'every resolved template once, in the database\'s order');
+    for (const t of mapped) {
+      const { hevy } = resolved.get(t.id);
+      assert.deepEqual(t, {
+        id: hevy.templateId, title: hevy.title, type: hevy.type, primary_muscle_group: hevy.snapshot.primary,
+        secondary_muscle_groups: hevy.snapshot.secondary, equipment: hevy.snapshot.equipment, is_custom: false, thumbnail_url: null,
+      });
+    }
+    const aliases = [...resolved.values()].flatMap((entry) => entry.hevy.aliases);
+    assert.ok(aliases.length > 0, 'the database holds archived aliases');
+    for (const id of aliases) assert.ok(!mapped.some((t) => t.id === id), `the archived alias ${id} is not listed, as Hevy does not list it`);
+
+    const seed = loadSeed('empty').templates;
+    const fake = await startFakeHevy({ seed: 'empty', clock: createFakeClock('2026-11-23T07:00:00Z'), extraTemplates: mapped });
+    try {
+      const listed = [];
+      for (let page = 1; ; page += 1) {
+        const res = await fetch(`${fake.url}/v1/exercise_templates?page=${page}&pageSize=100`, { headers: { 'api-key': fake.key } });
+        assert.equal(res.status, 200);
+        const body = await res.json();
+        listed.push(...body.exercise_templates);
+        if (page >= body.page_count) break;
+      }
+      const ids = listed.map((t) => t.id);
+      assert.equal(new Set(ids).size, ids.length, 'each template once');
+      assert.deepEqual(new Set(ids), new Set([...seed.map((t) => t.id), ...mapped.map((t) => t.id)]));
+      for (const t of seed) assert.deepEqual(listed.find((x) => x.id === t.id), t, `the seed's ${t.title} as the fixture has it`);
+      const added = mapped.filter((t) => !seed.some((x) => x.id === t.id));
+      assert.ok(added.length > 100, `the database maps ${added.length} built-ins the 41 of the seed lack`);
+      for (const t of added) assert.deepEqual(listed.find((x) => x.id === t.id), t);
+      const key = (t) => t.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+      for (let i = 1; i < listed.length; i += 1) assert.ok(key(listed[i - 1]) <= key(listed[i]), `title order at ${listed[i].title}`);
+      const routine = {
+        routine: {
+          title: 'Catalog check', folder_id: null, notes: 'Catalog check',
+          exercises: [{
+            exercise_template_id: added[0].id, superset_id: null, rest_seconds: 60, notes: null,
+            sets: [{ type: 'normal', weight_kg: null, reps: 10, distance_meters: null, duration_seconds: null, custom_metric: null }],
+          }],
+        },
+      };
+      const res = await fetch(`${fake.url}/v1/routines`, { method: 'POST', headers: { 'api-key': fake.key, 'content-type': 'application/json' }, body: JSON.stringify(routine) });
+      assert.ok(res.ok, `a routine with ${added[0].title}: ${res.status} ${await res.text()}`);
+    } finally {
+      await fake.close();
+    }
+    const one = mapped[0];
+    for (const [bad, message] of [
+      ['all', /extraTemplates must be an array/],
+      [[{ ...one, is_custom: true }], /must be a built-in template/],
+      [[{ ...one, title: '' }], /extraTemplates\[0\]\.title must be a non-empty string/],
+      [[{ ...one, equipment: 'cable' }], /extraTemplates\[0\]\.equipment must be one of/],
+      [[{ ...one, primary_muscle_group: 'front_delts' }], /primary_muscle_group must be one of/],
+    ]) await assert.rejects(startFakeHevy({ seed: 'empty', extraTemplates: bad }), message);
+  });
+
   test('checkScript accepts the documented format', () => {
     assert.deepEqual(checkScript(PILOT_SCRIPT, 'p1-beginner'), []);
+    for (const catalog of ['database', 'seed', undefined]) {
+      assert.deepEqual(checkScript({ ...PILOT_SCRIPT, fake: { ...PILOT_SCRIPT.fake, catalog } }, 'p1-beginner'), [], `fake.catalog ${catalog}`);
+    }
+    assert.match(checkScript({ ...PILOT_SCRIPT, fake: { ...PILOT_SCRIPT.fake, catalog: 'fixture' } }, 'p1-beginner').join('\n'), /fake\.catalog must be one of database, seed/);
     assert.deepEqual(checkScript({ ...PILOT_SCRIPT, key: 'paste', sessions: [{ ...PILOT_SCRIPT.sessions[0], turns: [{ reply: 'Here: {{key}}', expect: ['paste'] }] }] }, 'p1-beginner'), []);
     assert.match(checkScript(PILOT_SCRIPT, 'p2-intermediate').join('\n'), /persona must be "p2-intermediate"/);
     assert.match(
       checkScript({ ...PILOT_SCRIPT, key: 'paste', sessions: [{ ...PILOT_SCRIPT.sessions[0], turns: [{ reply: '{{key}}', expect: ['x'], confirm: true }] }] }, 'p1-beginner').join('\n'),
       /a confirmation carries no key/,
     );
+  });
+
+  test('checkScript: anchorOnPlan and steadyEffort on a plan simulation only, steadyEffort with the stalled lifts named', () => {
+    const recalc = (simulate) => ({
+      ...PILOT_SCRIPT,
+      sessions: [PILOT_SCRIPT.sessions[0], { skill: 'recalculate-plan', before: { simulate }, turns: [], final: { expect: ['week'] } }],
+    });
+    const base = { startDate: '2026-11-23', weeks: 2, seed: 1 };
+    const stall = { stallFromWeek: 1, stallWeeks: 4, stallTracks: ['conventional_deadlift'] };
+    assert.deepEqual(checkScript(recalc({ ...base, behaviour: stall, anchorOnPlan: ['conventional_deadlift'], steadyEffort: true }), 'p1-beginner'), []);
+    assert.deepEqual(checkScript(recalc({ ...base, anchorOnPlan: ['C6272009'], steadyEffort: false }), 'p1-beginner'), []);
+    const problems = (simulate) => checkScript(recalc(simulate), 'p1-beginner').join('\n');
+    assert.match(problems({ ...base, anchorOnPlan: [] }), /before\.simulate\.anchorOnPlan must be a non-empty list of strings/);
+    assert.match(problems({ ...base, anchorOnPlan: 'C6272009' }), /anchorOnPlan must be a non-empty list of strings/);
+    assert.match(problems({ ...base, anchorOnPlan: ['C6272009', ''] }), /anchorOnPlan holds an empty or non-string item/);
+    assert.match(problems({ ...base, steadyEffort: 'yes' }), /steadyEffort must be true or false/);
+    assert.match(problems({ ...base, steadyEffort: true }), /steadyEffort needs the stalled lifts named in behaviour\.stallTracks/);
+    assert.match(problems({ ...base, behaviour: { ...stall, stallTracks: [] }, steadyEffort: true }), /steadyEffort needs the stalled lifts/);
+    const pre = checkScript({ ...PILOT_SCRIPT, preHistory: { ...base, anchorOnPlan: ['C6272009'], steadyEffort: true } }, 'p1-beginner').join('\n');
+    assert.match(pre, /preHistory: unknown field "anchorOnPlan"/);
+    assert.match(pre, /preHistory: unknown field "steadyEffort"/);
+  });
+
+  describe('lifterInputs: a stall the engine can see', () => {
+    const PLAN = readJson(path.join(REPO, 'test', 'fixtures', 'engine', 'store-markdown.json')).hevyPlan;
+    const SQUAT = 'D04AC939';
+    const BENCH = '79D0BB3A';
+    const STALL = { stallFromWeek: 1, stallWeeks: 4, stallTracks: ['squat_barbell'] };
+
+    test('every stall id resolves to the plan\'s templates; one that names no active track fails unless an earlier simulation matched it', () => {
+      for (const id of ['squat_barbell', SQUAT, 'tr-D04AC939-1']) {
+        assert.deepEqual(lifterInputs(PLAN, { behaviour: { ...STALL, stallTracks: [id] } }).stalled, { [id]: [SQUAT] }, id);
+      }
+      const plain = lifterInputs(PLAN, {}, { strength: { [SQUAT]: { e1rmKg: 200 } } });
+      assert.equal(plain.plan, PLAN, 'nothing asked: the plan as saved');
+      assert.deepEqual(plain.strength, { [SQUAT]: { e1rmKg: 200 } });
+      assert.deepEqual([plain.stalled, plain.anchored, plain.steady], [{}, [], []]);
+      assert.throws(() => lifterInputs(PLAN, { behaviour: { ...STALL, stallTracks: ['conventional_deadlift'] } }),
+        /behaviour\.stallTracks names conventional_deadlift, which no active track of the plan has as its template, track or entry id/);
+      assert.deepEqual(lifterInputs(PLAN, { behaviour: { ...STALL, stallTracks: ['conventional_deadlift', SQUAT] } }, { matchedBefore: new Set(['conventional_deadlift']) }).stalled,
+        { conventional_deadlift: [], [SQUAT]: [SQUAT] }, 'a lift that has left the plan since an earlier simulation matched it');
+      const retired = structuredClone(PLAN);
+      retired.prescription.tracks['tr-D04AC939-1'].state = 'RETIRED';
+      assert.throws(() => lifterInputs(retired, { behaviour: STALL }), /names squat_barbell, which no active track/);
+    });
+
+    test('anchorOnPlan drops the named lifts from the carried strength and needs a load or hold to anchor on', () => {
+      const strength = { [SQUAT]: { e1rmKg: 200 }, [BENCH]: { e1rmKg: 90 } };
+      const out = lifterInputs(PLAN, { anchorOnPlan: ['squat_barbell'] }, { strength });
+      assert.deepEqual(out.anchored, [SQUAT]);
+      assert.deepEqual(out.strength, { [BENCH]: { e1rmKg: 90 } });
+      assert.deepEqual(strength, { [SQUAT]: { e1rmKg: 200 }, [BENCH]: { e1rmKg: 90 } }, 'the carried strength is not changed');
+      assert.equal(out.plan, PLAN);
+      assert.equal(lifterInputs(PLAN, { anchorOnPlan: [SQUAT] }).strength, null, 'no strength carried: the simulator anchors every lift anyway');
+      assert.throws(() => lifterInputs(PLAN, { anchorOnPlan: ['conventional_deadlift'] }), /anchorOnPlan names conventional_deadlift, which no active track of the plan has/);
+      const calibrating = structuredClone(PLAN);
+      calibrating.prescription.tracks['tr-D04AC939-1'].rx.load = null;
+      assert.throws(() => lifterInputs(calibrating, { anchorOnPlan: [SQUAT] }, { strength }), /anchorOnPlan names D04AC939, whose lift has no load or hold in the plan to anchor its strength on/);
+    });
+
+    test('steadyEffort narrows the effort band of every active track of a stalled lift to its middle, in a copy', () => {
+      const before = structuredClone(PLAN);
+      const out = lifterInputs(PLAN, { behaviour: STALL, steadyEffort: true });
+      assert.deepEqual(PLAN, before, 'the saved plan is not changed');
+      assert.notEqual(out.plan, PLAN);
+      assert.deepEqual(out.steady, [SQUAT]);
+      assert.deepEqual(out.plan.prescription.tracks['tr-D04AC939-1'].rx.effort, { ...PLAN.prescription.tracks['tr-D04AC939-1'].rx.effort, rirMin: 2, rirMax: 2 });
+      for (const [id, track] of Object.entries(out.plan.prescription.tracks)) {
+        if (id !== 'tr-D04AC939-1') assert.deepEqual(track, PLAN.prescription.tracks[id], `${id} is as saved`);
+      }
+      const gone = lifterInputs(PLAN, { behaviour: { ...STALL, stallTracks: ['conventional_deadlift'] }, steadyEffort: true }, { matchedBefore: new Set(['conventional_deadlift']) });
+      assert.equal(gone.plan, PLAN, 'the stalled lift has left the plan since: nothing to hold steady');
+      assert.deepEqual(gone.steady, []);
+    });
+
+    test('through the simulator: an anchored lift starts at the plan\'s prescription, not the carried strength, and steady effort repeats its reps', async () => {
+      const run = async (spec, strength) => {
+        const fake = await startFakeHevy({ seed: 'empty', clock: createFakeClock('2026-11-01T07:00:00Z') });
+        try {
+          const behaviour = { adherence: 1, progressPerWeekBp: 0, rpe: 'none', ...(spec.behaviour ?? {}) };
+          const lifter = lifterInputs(PLAN, spec, { strength });
+          if (lifter.strength) behaviour.strength = lifter.strength;
+          const result = simulate({ fake: fake.control, plan: lifter.plan, behaviour, startDate: '2026-11-02', weeks: 3, seed: 7 });
+          const reps = fake.control.snapshot().workouts.flatMap((w) => w.exercises.filter((e) => e.exercise_template_id === SQUAT))
+            .map((e) => e.sets.filter((s) => s.type === 'normal').map((s) => s.reps));
+          return { final: result.events.at(-1).templates, reps };
+        } finally {
+          await fake.close();
+        }
+      };
+      const strong = { [SQUAT]: { e1rmKg: 200 }, [BENCH]: { e1rmKg: 90 } };
+      const anchoredOnly = (await run({}, { [BENCH]: { e1rmKg: 90 } })).final[SQUAT].e1rmKg;
+      assert.equal((await run({}, strong)).final[SQUAT].e1rmKg, 200, 'the carried strength, far above the plan\'s 100 kg');
+      const anchored = await run({ anchorOnPlan: ['squat_barbell'] }, strong);
+      assert.equal(anchored.final[SQUAT].e1rmKg, anchoredOnly, 'anchored on the plan, as with no carried strength');
+      assert.ok(anchoredOnly < 150, `the plan's 100 kg x 7 at the middle of 1-3 RIR: ${anchoredOnly}`);
+      assert.equal(anchored.final[BENCH].e1rmKg, 90, 'the other lift keeps its carried strength');
+      const noisy = await run({ behaviour: STALL, anchorOnPlan: ['squat_barbell'] }, strong);
+      const steady = await run({ behaviour: STALL, anchorOnPlan: ['squat_barbell'], steadyEffort: true }, strong);
+      assert.ok(new Set(noisy.reps.flat()).size > 1, `rep noise without steady effort: ${JSON.stringify(noisy.reps)}`);
+      assert.ok(steady.reps.length >= 3, 'the squat was trained in each week');
+      assert.equal(new Set(steady.reps.flat()).size, 1, `every working set the same with strength flat: ${JSON.stringify(steady.reps)}`);
+    });
+  });
+
+  describe('edits by reference (resolveEdit, resolveSimulationEdits, editContext)', () => {
+    const set = (type, weight, reps = 8) => ({ type, weight_kg: weight, reps, distance_meters: null, duration_seconds: null, custom_metric: null });
+    const exercise = (templateId, sets, title = templateId) => ({ exercise_template_id: templateId, title, sets });
+    const CTX = {
+      sessions: [
+        { key: 'A', routine: { id: 'r-a', exercises: [exercise('D04AC939', [set('warmup', 40), set('normal', 100), set('normal', 100)]), exercise('7EB3F7C3', [set('normal', 42.5)])] } },
+        { key: 'B', routine: { id: 'r-b', exercises: [exercise('C6C9B8A0', [set('normal', null)], 'Plank'), exercise('11A123F3', [set('normal', 30), set('normal', 30), set('normal', 30)]), exercise('7EB3F7C3', [set('normal', 40)])] } },
+        { key: 'C', routine: null },
+      ],
+      templateOf: (entry) => ({ barbell_back_squat: 'D04AC939', machine_chest_press: '7EB3F7C3', seated_leg_curl: '11A123F3', lying_leg_curl: 'B8127AD1', plank: 'C6C9B8A0' })[entry] ?? null,
+    };
+
+    test('resolveEdit: entries become indexes and template ids, "last" the last set, editLoad an appEdit of editSet ops', () => {
+      assert.deepEqual(resolveEdit({ op: 'swap', exerciseEntry: 'seated_leg_curl', templateEntry: 'lying_leg_curl' }, CTX, 'x'),
+        { op: 'swap', session: 'B', exercise: 1, templateId: 'B8127AD1' }, 'no session: the first session whose routine holds it');
+      assert.deepEqual(resolveEdit({ op: 'appendNote', session: 'B', exerciseEntry: 'machine_chest_press', text: 'Seat 4.' }, CTX, 'x'),
+        { op: 'appendNote', session: 'B', exercise: 2, text: 'Seat 4.' }, 'with a session: that routine only');
+      assert.deepEqual(resolveEdit({ op: 'moveExercise', exerciseEntry: 'machine_chest_press', to: 0 }, CTX, 'x'), { op: 'moveExercise', session: 'A', from: 1, to: 0 });
+      assert.deepEqual(resolveEdit({ op: 'removeSet', exerciseEntry: 'seated_leg_curl', set: 'last' }, CTX, 'x'), { op: 'removeSet', session: 'B', exercise: 1, set: 2 });
+      assert.deepEqual(resolveEdit({ op: 'removeSet', session: 'A', exercise: 0, set: 'last' }, CTX, 'x'), { op: 'removeSet', session: 'A', exercise: 0, set: 2 });
+      const plain = { op: 'swap', session: 'A', exercise: 1, templateId: 'C6C9B8A0' };
+      assert.deepEqual(resolveEdit(plain, CTX, 'x'), plain, 'indexes and ids pass as written');
+      assert.deepEqual(resolveEdit({ op: 'editLoad', exerciseEntry: 'barbell_back_squat', addKg: 2.5 }, CTX, 'x'), {
+        op: 'appEdit', session: 'A', ops: [{ op: 'editSet', exercise: 0, set: 1, weight_kg: 102.5 }, { op: 'editSet', exercise: 0, set: 2, weight_kg: 102.5 }],
+      }, 'the normal sets with a weight, warm-ups left alone');
+      assert.deepEqual(resolveEdit({ op: 'editLoad', session: 'B', exercise: 1, addKg: -45 }, CTX, 'x').ops.map((o) => o.weight_kg), [0, 0, 0], 'never below 0');
+      for (const [op, message] of [
+        [{ op: 'swap', exerciseEntry: 'romanian_deadlift_unknown', templateId: 'X' }, /x\.exerciseEntry: romanian_deadlift_unknown is neither an exercise of the plan nor a database entry/],
+        [{ op: 'swap', exerciseEntry: 'lying_leg_curl', templateId: 'X' }, /x\.exerciseEntry: lying_leg_curl is in no routine of the plan as Hevy holds it/],
+        [{ op: 'swap', session: 'A', exerciseEntry: 'seated_leg_curl', templateId: 'X' }, /is in no routine of session A as Hevy holds it/],
+        [{ op: 'swap', exercise: 0, templateEntry: 'nothing_like_it' }, /x\.templateEntry: nothing_like_it is neither/],
+        [{ op: 'swap', exercise: 0, templateId: 'X' }, /x: name the session, or the exercise by exerciseEntry/],
+        [{ op: 'editLoad', exerciseEntry: 'plank', addKg: 5 }, /Plank has no normal set with a weight in session B's routine/],
+        [{ op: 'editLoad', session: 'A', exercise: 0 }, /x\.addKg must be a number of kilograms/],
+        [{ op: 'removeSet', session: 'A', exercise: 7, set: 'last' }, /session A's routine as Hevy holds it has no exercise 7/],
+        [{ op: 'removeSet', session: 'C', exercise: 0, set: 'last' }, /session C's routine as Hevy holds it has no exercise 0/],
+      ]) assert.throws(() => resolveEdit(op, CTX, 'x'), message);
+    });
+
+    test('resolveSimulationEdits: references resolved as the simulation starts; one after an edit that reshaped its session fails', () => {
+      const edits = [
+        { week: 2, op: { op: 'appendNote', exerciseEntry: 'machine_chest_press', text: 'Seat 4.' } },
+        { week: 1, op: { op: 'moveExercise', session: 'B', from: 0, to: 2 } },
+        { week: 1, op: { op: 'setUpdateRoutineValues', value: false } },
+        { week: 3, op: { op: 'swap', session: 'B', exercise: 1, templateId: 'B8127AD1' } },
+      ];
+      const out = resolveSimulationEdits(edits, CTX, 'e');
+      assert.deepEqual(out[0], { week: 2, op: { op: 'appendNote', session: 'A', exercise: 1, text: 'Seat 4.' } }, 'A is not reshaped by B\'s move');
+      for (const i of [1, 2, 3]) assert.equal(out[i], edits[i], 'edits by index and account edits pass as written');
+      assert.equal(resolveSimulationEdits(undefined, CTX, 'e'), undefined);
+      assert.throws(() => resolveSimulationEdits([
+        { week: 2, op: { op: 'removeSet', exerciseEntry: 'seated_leg_curl', set: 'last' } },
+        { week: 1, op: { op: 'moveExercise', session: 'B', from: 0, to: 2 } },
+      ], CTX, 'e'), /e\[0\]\.op names its target by reference, but e\[1\] \(moveExercise\) reshapes session B's routine earlier in this simulation; name the exercise and set by index/);
+      assert.throws(() => resolveSimulationEdits([
+        { week: 1, op: { op: 'updateRoutine', session: 'A' } },
+        { week: 1, op: { op: 'editLoad', exerciseEntry: 'barbell_back_squat', addKg: 5 } },
+      ], CTX, 'e'), /e\[1\]\.op names its target by reference, but e\[0\] \(updateRoutine\) reshapes session A's routine/);
+      assert.deepEqual(resolveSimulationEdits([
+        { week: 1, op: { op: 'editLoad', exerciseEntry: 'barbell_back_squat', addKg: 5 } },
+        { week: 1, op: { op: 'appendNote', session: 'A', exercise: 0, text: 'x' } },
+      ], CTX, 'e').map((e) => e.op.op), ['appEdit', 'appendNote'], 'an index after a reshaping edit is the script\'s to get right');
+    });
+
+    test('editContext: the plan\'s active sessions with their routines, and the plan\'s own entry before the database\'s', () => {
+      const plan = structuredClone(readJson(path.join(REPO, 'test', 'fixtures', 'engine', 'store-markdown.json')).hevyPlan);
+      plan.prescription.sessions.push({ key: 'Z', status: 'retired', slots: [] });
+      const snapshot = { routines: [{ id: 'r-fb-a', exercises: [] }] };
+      const ctx = editContext(plan, snapshot, new Map([['squat_barbell', 'NOT-THIS'], ['lying_leg_curl', 'B8127AD1']]));
+      assert.deepEqual(ctx.sessions, [{ key: 'A', routine: snapshot.routines[0] }, { key: 'B', routine: null }]);
+      assert.equal(ctx.templateOf('squat_barbell'), 'D04AC939', 'the plan\'s track');
+      assert.equal(ctx.templateOf('lying_leg_curl'), 'B8127AD1', 'the database');
+      assert.equal(ctx.templateOf('nothing'), null);
+      assert.equal(databaseEntryTemplates(REPO).get('lying_leg_curl'), 'B8127AD1');
+      assert.equal(databaseEntryTemplates(REPO).get('conventional_deadlift'), 'C6272009');
+    });
+
+    test('through the fake: an editLoad and a swap by reference change the exercise the entry names', async () => {
+      const fake = await startFakeHevy({ seed: 'empty', clock: createFakeClock('2026-11-01T07:00:00Z'), extraTemplates: databaseTemplates(REPO) });
+      try {
+        const plan = structuredClone(readJson(path.join(REPO, 'test', 'fixtures', 'engine', 'store-markdown.json')).hevyPlan);
+        for (const session of plan.prescription.sessions) {
+          const routine = {
+            title: `Fixture ${session.key}`, folder_id: null, notes: `Fixture ${session.key}`,
+            exercises: session.slots.map((slot) => ({
+              exercise_template_id: slot.templateId, superset_id: null, rest_seconds: 90, notes: null,
+              sets: [0, 1, 2].map(() => ({ type: 'normal', weight_kg: plan.prescription.tracks[slot.trackId].rx.load / 100, reps: null, distance_meters: null, duration_seconds: null, custom_metric: null, rep_range: { start: 6, end: 10 } })),
+            })),
+          };
+          const res = await fetch(`${fake.url}/v1/routines`, { method: 'POST', headers: { 'api-key': fake.key, 'content-type': 'application/json' }, body: JSON.stringify({ routine }) });
+          assert.ok(res.ok, await res.clone().text());
+          plan.hevy.bindings[session.key].routineId = (await res.json()).routine.id;
+        }
+        const database = databaseEntryTemplates(REPO);
+        const load = resolveEdit({ op: 'editLoad', exerciseEntry: 'bench_press_barbell', addKg: 5 }, editContext(plan, fake.control.snapshot(), database), 'x');
+        fake.control.appEdit(plan.hevy.bindings.A.routineId, load.ops);
+        const a = fake.control.snapshot().routines.find((r) => r.id === plan.hevy.bindings.A.routineId);
+        assert.deepEqual(a.exercises.map((e) => e.sets.map((s) => s.weight_kg)), [[100, 100, 100], [67.5, 67.5, 67.5], [55, 55, 55]], 'only the bench press, 62.5 kg + 5');
+        const edits = resolveSimulationEdits([{ week: 1, op: { op: 'swap', exerciseEntry: 'cable_row_v', templateEntry: 'lying_leg_curl' } }], editContext(plan, fake.control.snapshot(), database), 'e');
+        assert.deepEqual(edits[0].op, { op: 'swap', session: 'B', exercise: 2, templateId: 'B8127AD1' });
+        simulate({ fake: fake.control, plan, behaviour: { adherence: 1, progressPerWeekBp: 0, rpe: 'none', edits }, startDate: '2026-11-02', weeks: 1, seed: 3 });
+        const b = fake.control.snapshot().routines.find((r) => r.id === plan.hevy.bindings.B.routineId);
+        assert.deepEqual(b.exercises.map((e) => e.exercise_template_id), ['2B4B7310', '07B38369', 'B8127AD1'], 'the simulator swapped the row for the lying leg curl');
+      } finally {
+        await fake.close();
+      }
+    });
+
+    test('checkScript: before.appEdits, on a saved plan, each an appEdit op or editLoad with a session or an exerciseEntry', () => {
+      const withEdits = (appEdits, s = 1) => {
+        const sessions = [structuredClone(PILOT_SCRIPT.sessions[0]), { skill: 'recalculate-plan', turns: [], final: { expect: ['week'] } }];
+        sessions[s].before = { appEdits };
+        return checkScript({ ...PILOT_SCRIPT, sessions }, 'p1-beginner').join('\n');
+      };
+      assert.equal(withEdits([{ op: 'editLoad', exerciseEntry: 'machine_chest_press', addKg: 5 }, { op: 'swap', session: 'B', exercise: 1, templateEntry: 'lying_leg_curl' }]), '');
+      assert.match(withEdits([{ op: 'swap', session: 'A', exercise: 0, templateId: 'X' }], 0), /sessions\[0\]\.before\.appEdits needs a saved plan/);
+      assert.match(withEdits([]), /before\.appEdits must be a non-empty list of in-app edit ops/);
+      const problems = withEdits([
+        { op: 'deleteRoutine', session: 'A' }, { op: 'swap', exercise: 0, templateId: 'X' }, { op: 'editLoad', session: 'A', addKg: 0 },
+        { op: 'swap', exerciseEntry: '', templateEntry: 7 }, 'swap',
+      ]);
+      for (const message of [
+        /appEdits\[0\]\.op must be one of swap, .*, editLoad/, /appEdits\[1\] needs session or exerciseEntry/, /appEdits\[2\]\.addKg must be a number of kilograms other than 0/,
+        /appEdits\[2\] needs exercise or exerciseEntry/, /appEdits\[3\]\.exerciseEntry must be an entry id/, /appEdits\[3\]\.templateEntry must be an entry id/, /appEdits\[4\] must be an object/,
+      ]) assert.match(problems, message);
+      assert.match(checkScript({ ...PILOT_SCRIPT, sessions: [PILOT_SCRIPT.sessions[0], { skill: 'recalculate-plan', before: {}, turns: [], final: { expect: ['x'] } }] }, 'p1-beginner').join('\n'),
+        /before must hold simulate, clock, appEdits or more than one/);
+    });
   });
 });
 

@@ -72,11 +72,28 @@ professional's restriction the movement tags cannot express; the engine sets it 
   for the contraindications of resistance training (SRC-paluch-2024#2) and for new symptoms as activity rises
   (SRC-bull-2020#1).
 - The engine then builds conservatively: no high-skill or high-fatigue lifts, at least 2 reps in reserve, no failure
-  targets or sets, the beginner volume band with lower floors, one main set fewer. Explain this in plain words.
+  targets or sets, moderate rep ranges only (no heavy top sets or low-rep strength sets: compound lifts at 8-12 reps
+  and no range starting below 8, whatever the goals and experience; DESIGN 8.12), the beginner volume band with lower
+  floors, and one set fewer on the main strength lifts (`sets.main`: a strength goal's main lifts and a performance
+  focus's heavy lift). New programmes start at moderate loads for 8-12 reps, and heavy loads are left for people free
+  of contraindications after months of training (SRC-paluch-2024#3). Explain it in plain words, for example: "no very
+  technical or very tiring lifts; moderate weights you can lift at least 8 times, never heavy sets of a few reps;
+  every set ends with at least 2 more reps you could still do, so no set goes to failure; fewer weekly sets per
+  muscle, at the low end of a beginner's range; one set fewer on the main strength lifts". Leave out a change the plan
+  does not have (main strength lifts and heavy sets come only with a strength goal or a lift focus, so for anyone
+  else the moderate ranges change nothing worth saying), and define a term such as "reps in reserve" only where you
+  use it. A strength goal stays in the profile: its main lifts keep their place in the sessions, as moderate sets.
+- In the same reply, say how long it lasts: the plan stays this careful for as long as the answer that raised the flag
+  stands, so never call it "to start" or temporary. The engine derives the flag from the answers alone (section 8), and
+  a recorded clearance does not lift it. Clearance is still the right first step.
+- When the user says they have been cleared, record `health.clearance` `obtained`, and say what that does: it records
+  the clearance, and the careful settings stay while the answer stands. When the answer itself changes (a professional
+  lifts a limit, they have recovered from the surgery, an injury is no longer severe), they report the change in
+  `recalculate-plan`'s check-in; the engine then works the settings out again and offers to rework the plan.
+  Whenever you invite the user to report a clearance, say this too, so nobody expects a different plan after the visit.
 - A "Chest pain or dizziness" yes is also an urgent red flag (section 6), pregnant or not: say plainly that a doctor
   should check it before any training, and that if it is happening now they should call their local emergency number.
   The plan can still be built, conservatively.
-- When the user says they have been cleared, record `health.clearance` `obtained`.
 
 ## 4. Injuries and pain areas
 
@@ -100,16 +117,31 @@ professional's restriction the movement tags cannot express; the engine sets it 
 
 ## 5. The pain rule
 
-Say it in these words (the routine note and each routine's STOP line carry the same rule):
+Say it in these words, all three sentences, every time you give the rule (the hand-over, after a pain report, a
+summary):
 
 > Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and
-> use its swap.
+> use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest
+> of the session under the same rule, and report the pain the next time you run recalculate-plan.
 
-The routine note reads "Pain: mild and steady is OK; sharp, rising or lingering means stop and swap." and the STOP line
-"sharp, rising or lingering pain -> stop and swap." The rule is stricter than the pain-monitoring model used in trials,
-which allows pain up to 5 out of 10 during and after exercise if it settles by the next morning and does not rise week
-to week (SRC-silbernagel-2020#1; SRC-sprague-2021#1). On average, exercising into tolerable pain did no harm in people
-with chronic musculoskeletal pain (SRC-tran-2025#1; SRC-tran-2025#2; SRC-smith-2017#2). The planner keeps the simpler,
+The third sentence belongs to the rule whether or not any note names no swap today. A SWAP line names only exercises
+that fit the user's setup, are not already in that session and are no harsher on any joint than the exercise
+(DESIGN 10.1; D-038), so a line can name none, the note carrying the STOP line included, and a later recalculation can
+change which. That line reads "SWAP: none as gentle here; if pain says stop, skip it today." (the phrase `swap.none` in
+`data/notes/en.json`, translated for a plan in another language): that note itself says to skip it today. Never
+explain it as "nothing fits your setup": what is missing is an exercise as gentle on every joint. With no swap named,
+stopping means leaving that exercise out for the session (DESIGN 10.3); the pain report at the next check-in lets
+recalculation offer a gentler swap, lighter loads or dropping it. Never name an exercise yourself as the one to use
+for pain: only the note's SWAP line and `node engine/cli.mjs shortlist --plan <id> --slot <key> --reason pain` keep a
+pain swap no harsher than the exercise, and the plan summary's `alternatives` are not checked for that
+(`docs/skills/engine.md` section 5).
+
+The routine note and each routine's STOP line carry the first two sentences in short form: the routine note reads
+"Pain: mild and steady is OK; sharp, rising or lingering means stop and swap." and the STOP line "sharp, rising or
+lingering pain -> stop and swap." The rule is stricter than the pain-monitoring model used in trials, which allows pain
+up to 5 out of 10 during and after exercise if it settles by the next morning and does not rise week to week
+(SRC-silbernagel-2020#1; SRC-sprague-2021#1). On average, exercising into tolerable pain did no harm in people with
+chronic musculoskeletal pain (SRC-tran-2025#1; SRC-tran-2025#2; SRC-smith-2017#2). The planner keeps the simpler,
 stricter rule because its users train without a clinician watching (general practice; §1 puts safety first). Pain that
 keeps coming back for more than a couple of weeks is worth having assessed (SRC-norton-2017-legion#1, expert opinion,
 low confidence).
@@ -147,7 +179,10 @@ The signs:
 ## 7. Special populations
 
 The engine derives the conservative rules from the profile (section 8); the skill gives the advice and asks the age
-range whenever the user may be under 18 or 65 or over.
+range whenever the user may be under 18 or 65 or over. For each population below, as with a health flag (section 3),
+every exercise stays in a moderate rep range, 8 reps or more with no heavy top sets or low-rep strength sets, and
+every set ends at least 2 reps short of failure, whatever the goals (DESIGN 8.12; SRC-paluch-2024#3; for young
+lifters heavier loads come only once technique is mastered, SRC-lloyd-2014#2).
 
 - **Minors (under 18).** Recommend a parent's or guardian's agreement and a qualified coach's supervision; technique
   comes first (SRC-lloyd-2014#1; SRC-lloyd-2014#3; screening forms ask a guardian to sign for a minor,
@@ -184,7 +219,7 @@ written. Explain each reason in `conservative.reasons` in plain words:
 | Reason | Plain words |
 | --- | --- |
 | `returning` | coming back after a break, so the first block starts a little lighter |
-| `health_flag` | a health answer or injury that calls for clearance first (section 3) |
+| `health_flag` | a health answer or injury that calls for a professional's check first; the plan stays careful while that answer stands, after a clearance too (section 3) |
 | `pregnancy`, `recent_surgery`, `minor`, `older_beginner` | the special population of section 7 |
 | `physical_job` | a physically demanding job already takes recovery |
 | `poor_recovery` | poor sleep or high stress, so recovery comes first |

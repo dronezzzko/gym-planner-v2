@@ -45,6 +45,7 @@ import {
   withNoClock,
   workoutCache,
 } from './reconcile-fixtures.test.mjs';
+import { decisionFor } from '../../engine/plan/validate.mjs';
 
 const reconcile = (...args) => syncFn('reconcile')(...args);
 const rebase = (...args) => syncFn('rebase')(...args);
@@ -421,7 +422,10 @@ describe('an adopted edit whose findings lie beyond its own slots: a track anoth
   const sharedBench = (spec) => { spec.sessions[2].slots[0] = { ...spec.sessions[0].slots[0], key: 'C0' }; };
   const addSet = (c, templateId) => { const e = exOf(c, templateId); e.sets.push(structuredClone(e.sets.at(-1))); };
   const benchSetAdded = (plan) => ({ A: currentOf(plan, 'A', LATER, (c) => addSet(c, T.BENCH)) });
-  const cap = (session) => finding('CAP_TOO_SHORT', 'decision', { session }, { estimatedSec: 2697, budgetSec: 2520, capMin: 45 });
+  // Past the 45-minute cap itself (46 min); `withinCap` is past only the plan's margin (44.95 min against the 42 min a
+  // 45-minute cap leaves), which "Keep my change" may keep (Stage 6 finding P2-04).
+  const cap = (session) => finding('CAP_TOO_SHORT', 'decision', { session }, { estimatedSec: 2760, budgetSec: 2520, capMin: 45 });
+  const withinCap = (session) => finding('CAP_TOO_SHORT', 'decision', { session }, { estimatedSec: 2697, budgetSec: 2520, capMin: 45 });
   const chestHigh = finding('VOLUME_ABOVE_CEILING', 'decision', { muscle: 'chest' }, { sets: 11, ceiling: 10 });
   const hamstringsLow = finding('VOLUME_BELOW_FLOOR', 'decision', { muscle: 'hamstrings' }, { sets: 5, floor: 6 });
 
@@ -433,27 +437,95 @@ describe('an adopted edit whose findings lie beyond its own slots: a track anoth
     return { db, taxonomy: TAXONOMY, rules: R };
   }
 
-  test('a set added in A to a track C shares takes C past its cap: one question in A about the edit, naming session C; "Put plan\'s back" first', () => {
+  /** The same set added to Bench in A and in C: both slots of the shared track edited alike, so they keep one track. */
+  const benchSetAddedInBoth = (plan) => ({ ...benchSetAdded(plan), C: currentOf(plan, 'C', LATER, (c) => addSet(c, T.BENCH)) });
+
+  test('Stage 6 P2 N2: a set added in A to a track C shares moves A0 to a track of its own; C keeps the track, so a finding in C is not the edit\'s and nothing is asked', () => {
     const s = scenario({ edit: sharedBench, changes: benchSetAdded });
-    assert.deepEqual(s.rebased.adopted.map((a) => [a.kind, a.scope]), [['sets', { session: 'A', slot: 'A0', trackId: 'tr-79D0BB3A-1' }]], 'the premise: one adopted set count on the shared track');
-    const q = only(ask(s, [cap('C')]), 'validator');
+    const head = s.plan.prescription.tracks['tr-79D0BB3A-1'];
+    assert.deepEqual(s.rebased.adopted.map((a) => [a.kind, a.scope, a.splitFrom]), [['sets', { session: 'A', slot: 'A0', trackId: 'tr-79D0BB3A-2' }, 'tr-79D0BB3A-1']], 'the premise: the adopted set count is on A0\'s own track');
+    assert.deepEqual(s.rebased.plan.prescription.tracks['tr-79D0BB3A-1'].rx, head.rx, 'C0 keeps the track as it was');
+    assert.equal(s.rebased.plan.prescription.tracks['tr-79D0BB3A-2'].rx.sets, head.rx.sets + 1);
+    assert.deepEqual(ask(s, [cap('C')]), []);
+    const q = only(ask(s, [cap('A')]), 'validator');
     assert.deepEqual([q.session, q.routineId, q.slots], ['A', 'routine-A', ['A0']]);
+    assert.deepEqual(q.findings, [{ code: 'CAP_TOO_SHORT', scope: { session: 'A' } }]);
+    assert.deepEqual(labelsOf(q), [PUT_BACK, UNMANAGED]);
+    assertAskable(q);
+  });
+
+  test('a set added alike in A and in C keeps the shared track: a finding in C past its cap is the edit of both sessions, and A\'s question names session C; "Put plan\'s back" first', () => {
+    const s = scenario({ edit: sharedBench, changes: benchSetAddedInBoth });
+    assert.deepEqual(s.rebased.adopted.map((a) => [a.kind, a.scope]), [
+      ['sets', { session: 'A', slot: 'A0', trackId: 'tr-79D0BB3A-1' }],
+      ['sets', { session: 'C', slot: 'C0', trackId: 'tr-79D0BB3A-1' }],
+    ], 'the premise: one adopted set count in each session, on the one shared track');
+    const questions = ask(s, [cap('C')]).filter((q) => q.kind === 'validator');
+    assert.deepEqual(questions.map((q) => [q.session, q.slots]), [['A', ['A0']], ['C', ['C0']]]);
+    const q = questions[0];
     assert.deepEqual(q.findings, [{ code: 'CAP_TOO_SHORT', scope: { session: 'C' } }]);
     assert.deepEqual(labelsOf(q), [PUT_BACK, UNMANAGED]);
-    assert.match(q.text, /session C/);
+    assert.match(q.text, /session C, which has the same exercise, would take about 46 minutes, past your 45-minute limit/);
     assertAskable(q);
   });
 
   test('the edit\'s findings in A and in C, and a muscle it takes past its ceiling, form one question listing them all, with the id of the edit\'s diff item', () => {
-    const s = scenario({ edit: sharedBench, changes: benchSetAdded });
-    const alone = only(ask(s, [cap('A')]), 'validator');
-    const q = only(ask(s, [cap('A'), cap('C'), chestHigh]), 'validator');
+    const s = scenario({ edit: sharedBench, changes: benchSetAddedInBoth });
+    const alone = only(ask(s, [cap('A')]).filter((q) => q.session === 'A'), 'validator');
+    const q = ask(s, [cap('A'), cap('C'), chestHigh]).find((x) => x.kind === 'validator' && x.session === 'A');
     assert.deepEqual(codesOf(q), ['CAP_TOO_SHORT', 'CAP_TOO_SHORT', 'VOLUME_ABOVE_CEILING']);
     assert.equal(q.id, alone.id, 'one value, one question, whatever it fails');
-    assert.match(q.text, /the session no longer fits its time;.*session C\b/, 'its own session first, then the other session by name');
+    assert.match(q.text, /the session would take about 46 minutes, past your 45-minute limit;.*session C, which has the same exercise, would take about 46 minutes/, 'its own session first, then the other session by name, each with its estimate and the cap');
     assert.match(q.text, /chest/, 'the muscle by name');
     const C = currentOf(s.plan, 'A', LATER, (c) => addSet(c, T.BENCH));
-    assert.equal(q.id, designQuestionId({ kind: 'validator', routineId: 'routine-A', itemKeys: s.rebased.adopted[0].items, current: C }));
+    const own = s.rebased.adopted.find((a) => a.scope.session === 'A');
+    assert.equal(q.id, designQuestionId({ kind: 'validator', routineId: 'routine-A', itemKeys: own.items, current: C }));
+  });
+
+  test('Stage 6 P2-04: the set added in A takes A past the plan\'s margin but not past the 45-minute cap: "Keep my change" first, recording A\'s estimate as the decision\'s value; the text gives the numbers', () => {
+    const s = scenario({ edit: sharedBench, changes: benchSetAdded });
+    const q = only(ask(s, [withinCap('A')]), 'validator');
+    assert.deepEqual([q.session, q.slots, codesOf(q)], ['A', ['A0'], ['CAP_TOO_SHORT']]);
+    assert.deepEqual(labelsOf(q), [KEEP, PUT_BACK]);
+    assert.equal(recommendedLabel(q), KEEP);
+    assert.deepEqual(q.findings, [{ code: 'CAP_TOO_SHORT', scope: { session: 'A' }, value: 2697 }], 'the value the validator\'s decisionFor records');
+    assert.deepEqual(q.findings[0], { code: 'CAP_TOO_SHORT', scope: { session: 'A' }, value: decisionFor(withinCap('A'), { choice: 'keep', at: '2026-11-25' }).value });
+    assert.match(q.text, /the session would take about 45 minutes, within your 45-minute limit but past the 42 minutes the plan allows/);
+    assert.match(optionOf(q, KEEP).description, /Session A keeps its estimate of 45 minutes, within your 45-minute limit/);
+    assertAskable(q);
+  });
+
+  test('Stage 6 P2-04: within the cap in A, past it in C (both sessions edited alike), the edit cannot be kept: "Put plan\'s back" first, then "Keep mine unmanaged", and no value is listed', () => {
+    const s = scenario({ edit: sharedBench, changes: benchSetAddedInBoth });
+    const q = ask(s, [withinCap('A'), cap('C')]).find((x) => x.kind === 'validator' && x.session === 'A');
+    assert.deepEqual(labelsOf(q), [PUT_BACK, UNMANAGED]);
+    assert.deepEqual(q.findings, [{ code: 'CAP_TOO_SHORT', scope: { session: 'A' } }, { code: 'CAP_TOO_SHORT', scope: { session: 'C' } }]);
+    assert.match(q.text, /within your 45-minute limit but past the 42 minutes the plan allows/);
+    assert.match(q.text, /session C, which has the same exercise, would take about 46 minutes, past your 45-minute limit/);
+  });
+
+  test('Stage 6 P2-04: within the cap in C for a set added alike in A and C, the question in A lists C\'s estimate as its value and says so', () => {
+    const s = scenario({ edit: sharedBench, changes: benchSetAddedInBoth });
+    const q = ask(s, [withinCap('C')]).find((x) => x.kind === 'validator' && x.session === 'A');
+    assert.deepEqual(labelsOf(q), [KEEP, PUT_BACK]);
+    assert.deepEqual(q.findings, [{ code: 'CAP_TOO_SHORT', scope: { session: 'C' }, value: 2697 }]);
+    assert.match(q.text, /session C, which has the same exercise, would take about 45 minutes, within your 45-minute limit/);
+    assert.match(optionOf(q, KEEP).description, /Session C keeps its estimate of 45 minutes/);
+  });
+
+  test('Stage 6 P2-04: within the cap of an accepted CAP_OVERRIDE (the finding\'s capMin), past the profile\'s own cap, the edit may be kept', () => {
+    const s = scenario({ edit: sharedBench, changes: benchSetAdded });
+    const overridden = finding('CAP_TOO_SHORT', 'decision', { session: 'A' }, { estimatedSec: 3000, budgetSec: 2880, capMin: 50 });
+    const q = only(ask(s, [overridden]), 'validator');
+    assert.deepEqual(labelsOf(q), [KEEP, PUT_BACK]);
+    assert.deepEqual(q.findings, [{ code: 'CAP_TOO_SHORT', scope: { session: 'A' }, value: 3000 }]);
+  });
+
+  test('Stage 6 P2-04: a within-cap C5 with a code that cannot be kept takes that code\'s class, and with a heavy pair code "Put plan\'s back" stays first', () => {
+    const s = scenario({ edit: sharedBench, changes: benchSetAdded });
+    const withCeiling = only(ask(s, [withinCap('A'), chestHigh]), 'validator');
+    assert.deepEqual(labelsOf(withCeiling), [PUT_BACK, UNMANAGED]);
+    assert.deepEqual(withCeiling.findings.map((f) => Object.keys(f).sort()), [['code', 'scope'], ['code', 'scope']], 'no value without "Keep my change"');
   });
 
   test('a session that holds no slot of the edited track is not the edit\'s: nothing is asked for B, nor for C when C0 has a track of its own', () => {

@@ -748,6 +748,59 @@ describe('step J: units, grids, rounding and storage [STR 2.11, 2.15, 3.1; test 
     assertCalibrate(r, 15, 10, 2, 5, 'kg');
   });
 
+  // Review finding P4-01: a target past the heaviest load the equipment holds by at least its last step starts at that
+  // heaviest load, flagged above_equipment_maximum, at low confidence; the loss is the limit's, not rounding's.
+  const LB_DUMBBELLS = (top) => ({ dumbbell: { unit: 'lb', values: Array.from({ length: top / 5 }, (_, i) => 5 * (i + 1)) } });
+
+  test('above the heaviest dumbbell: E3 on 5-50 lb dumbbells starts at 50 lb, flagged, low, expected 16 above the range', () => {
+    // E3: e1RM 80 lb, raw 60 lb, T 57 lb. 57 >= 50 + 5, so the dumbbells stop the start, not the rounding.
+    const r = only(e3Input({ profile: { equipment: LB_DUMBBELLS(50) } }));
+    assert.deepEqual(pick(r.start.display, ['value', 'unit', 'field', 'routineValue']), { value: 50, unit: 'lb', field: 'per_dumbbell', routineValue: 50 });
+    assert.equal(r.start.weightKg, 50 / LB_PER_KG);
+    near(r.start.targetDisplay, 57, D4, 'targetDisplay (lb)');
+    near(r.start.lossPct, 12.28, D2, 'lossPct: (57 - 50) / 57');
+    assert.ok(flagsOf(r).has('above_equipment_maximum'));
+    assert.ok(!flagsOf(r).has('large_rounding_loss'), 'the loss is the equipment limit, which the other flag names');
+    assert.equal(r.start.expectedReps, 16, '30 x (80 / 50 - 1) - 2 = 16');
+    assert.equal(r.start.fit, 'above_range');
+    assert.equal(r.start.nextUp, null, 'no heavier dumbbell');
+    assert.equal(r.start.confidence, 'low', 'E3 alone is high');
+    assert.ok(r.start.confidenceReasons.includes('above_equipment_maximum'));
+    assertCalibrate(r, 12, 8, 2, 5, 'lb');
+  });
+
+  test('a target past the heaviest dumbbell by less than a step rounds down as on any grid: E3 on 5-55 lb is E3 (55 lb, high)', () => {
+    // 57 < 55 + 5: 55 lb is also what the default grid gives.
+    const r = only(e3Input({ profile: { equipment: LB_DUMBBELLS(55) } }));
+    assert.equal(r.start.display.value, 55);
+    assert.ok(!flagsOf(r).has('above_equipment_maximum'));
+    assert.equal(r.start.expectedReps, 11);
+    assert.equal(r.start.confidence, 'high');
+    assert.equal(r.start.noteInstruction, null);
+  });
+
+  test("above a stack's maximum: E16 at a 45 kg top (T 52.25 >= 50) is flagged and low; at a 50 kg top it is E16", () => {
+    const capped = only(e16Input({ profile: { equipment: { machine: { unit: 'kg', min: 5, step: 5, max: 45 } } } }));
+    assert.equal(capped.start.weightKg, 45);
+    assert.ok(flagsOf(capped).has('above_equipment_maximum'));
+    assert.ok(!flagsOf(capped).has('large_rounding_loss'), 'a loss of 13.88 % that the limit, not rounding, made');
+    assert.equal(capped.start.expectedReps, 19, '30 x (77 / 45 - 1) - 2 = 19.33');
+    assert.equal(capped.start.confidence, 'low');
+    assertCalibrate(capped, 15, 10, 2, 5, 'kg');
+    const top = only(e16Input({ profile: { equipment: { machine: { unit: 'kg', min: 5, step: 5, max: 50 } } } }));
+    assert.equal(top.start.weightKg, 50);
+    assert.ok(!flagsOf(top).has('above_equipment_maximum'), '52.25 < 50 + 5');
+    assert.equal(top.start.confidence, 'high');
+    assert.equal(top.start.noteInstruction, null);
+  });
+
+  test('a single dumbbell: any target above it is above the maximum (no step to continue the list by)', () => {
+    const r = only(e3Input({ profile: { equipment: { dumbbell: { unit: 'lb', values: [50] } } } }));
+    assert.equal(r.start.display.value, 50);
+    assert.ok(flagsOf(r).has('above_equipment_maximum'));
+    assert.equal(r.start.confidence, 'low');
+  });
+
   test('barbell loads logged below the bar weight are flagged logged_below_bar', () => {
     const workouts = ['2026-11-19', '2026-11-15', '2026-11-12'].map((d, i) => workout(`lb-${i}`, d, [['bench', sets('15x10', '15x10', '15x9')]]));
     assert.ok(flagsOf(only(input({ workouts, rows: ['bench'], prescriptions: [rx('A1', 'bench', 8, 12)] }))).has('logged_below_bar'));

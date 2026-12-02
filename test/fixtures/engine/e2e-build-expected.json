@@ -10,9 +10,9 @@
     "L": "Lower"
   },
   "routineNote": {
-    "source": "DESIGN 10.3 template, one sentence per line",
+    "source": "DESIGN 10.3 template, one sentence per line (the warm-up line names the first upper-body and first lower-body lift, review finding P5R-07)",
     "title": "{planName} v{noteVersion}.",
-    "warmup": "Warm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.",
+    "warmup": "Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.",
     "warmupSets": "Warm-up: 5 min easy; ramp sets are in the routine.",
     "missedFullBody": "Missed a day? Just do the next session.",
     "missedSplit": "Missed a day? Do the next session in order.",
@@ -20,7 +20,7 @@
     "disclaimer": "General guidance, not medical advice."
   },
   "exerciseNote": {
-    "source": "DESIGN 10.1 table (templates, effort phrases, extras, PROGRESS forms including the no-step and hold calibration examples, SWAP none line, STOP line); `changeSmallest`, `restSeconds`, `effortOne` and the short forms of the no-step and hold calibration lines are data/notes/en.json's wording (change.smallest, rest.seconds, effort.stopOne, progress.calibrate.short with change.harder.short and change.easier.short, progress.calibrateAny.short), which 10.1 names as the wording's source; `holdStepSec` is STR 4.2's startingLoad.hold.stepSec (data/rules.json)",
+    "source": "DESIGN 10.1 table (templates, effort phrases, extras, the superset member's 0 s rest, PROGRESS forms including the ceiling, assistance, no-step and hold calibration examples, SWAP none line, STOP line); `changeSmallest`, `changeLessSmallest`, `restSeconds`, `effortOne`, the short forms of the load, assistance and ceiling changes, and the short forms of the no-step and hold calibration lines are data/notes/en.json's wording (change.smallest, change.lessSmallest, rest.seconds, effort.stopOne, change.add.short, change.drop.short, change.less.short, change.more.short, change.ceiling.short, change.heaviest.short, change.leastAssistance.short, progress.calibrate.short with change.harder.short and change.easier.short, progress.calibrateAny.short), which 10.1 names as the wording's source; `holdStepSec` is STR 4.2's startingLoad.hold.stepSec (data/rules.json)",
     "do": "DO: {sets} x {reps}{perSide}, {effort}. Rest {rest}.{extra}",
     "doSeconds": "DO: {sets} x {seconds} s{perSide}. Rest {rest}.{extra}",
     "perSide": " per side",
@@ -34,28 +34,43 @@
     "restMinutes": "{min} min",
     "restMinutesSeconds": "{min} min {sec} s",
     "restSeconds": "{sec} s",
+    "restSuperset": "0 s, go straight to the superset partner",
     "how": "HOW: {setup}. {cues}.",
     "progressDouble": "PROGRESS: all sets at {top} -> {change}, restart at {lo}.",
     "progressAtTop": "PROGRESS: all sets at {top} -> {change}.",
     "progressLinear": "PROGRESS: all sets at {reps} -> {change} next time.",
     "progressSeconds": "PROGRESS: all sets at {seconds} s -> add 5 s.",
-    "progressCalibrate": "PROGRESS: week 1 = calibration: set 1 over {hi} -> add {step}; under {lo} -> drop {step}.",
-    "progressCalibrateShort": "PROGRESS: week 1: set 1 over {hi} -> +{step}; under {lo} -> -{step}.",
+    "progressCalibrate": "PROGRESS: week 1 = calibration: set 1 over {hi} -> {up}; under {lo} -> {down}.",
+    "progressCalibrateShort": "PROGRESS: week 1: set 1 over {hi} -> {up}; under {lo} -> {down}.",
     "progressCalibrateNoStep": "PROGRESS: week 1 = calibration: set 1 over {hi} -> ask for a harder variation; under {lo} -> ask for an easier one.",
     "progressCalibrateNoStepShort": "PROGRESS: week 1: set 1 over {hi} -> harder variation; under {lo} -> easier variation.",
     "progressCalibrateHold": "PROGRESS: week 1 = calibration: set 1 easy -> add {step} s; set 1 not finished -> drop {step} s.",
     "progressCalibrateHoldShort": "PROGRESS: week 1: set 1 easy -> +{step} s; not finished -> -{step} s.",
     "holdStepSec": 5,
     "changeAdd": "add {step}",
+    "changeAddShort": "+{step}",
+    "changeDrop": "drop {step}",
+    "changeDropShort": "-{step}",
+    "changeLess": "use {step} less assistance",
+    "changeLessShort": "-{step} assistance",
+    "changeMore": "use {step} more assistance",
+    "changeMoreShort": "+{step} assistance",
     "changeHarder": "ask for a harder variation",
+    "changeCeiling": "stay there; recalculate-plan looks for a next step",
+    "changeCeilingShort": "stay there",
+    "changeHeaviest": "heaviest weight, so stay there; recalculate-plan looks for a next step",
+    "changeHeaviestShort": "heaviest weight, stay there",
+    "changeLeastAssistance": "least assistance, so stay there; recalculate-plan looks for a next step",
+    "changeLeastAssistanceShort": "least assistance, stay there",
     "changeSmallest": "add one weight step",
+    "changeLessSmallest": "use one step less assistance",
     "perDumbbell": " per dumbbell",
     "swap": "SWAP: {names}",
-    "swapNone": "SWAP: none fits your setup; ask when you run recalculate-plan.",
+    "swapNone": "SWAP: none as gentle here; if pain says stop, skip it today.",
     "stop": "STOP: sharp, rising or lingering pain -> stop and swap."
   },
   "designExamples": {
-    "source": "DESIGN 10.1 worked example: 254 characters with line breaks, 310 with the STOP line; the routine note of 10.3 for a plan named 'Full Body 3x' at version 2 is 251 characters",
+    "source": "DESIGN 10.1 worked example: 254 characters with line breaks, 310 with the STOP line; the routine note of 10.3 for a plan named 'Full Body 3x' at version 2 is 270 characters",
     "exerciseNoteLines": [
       "DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.",
       "HOW: Feet planted, shoulder blades pinched. Lower to mid-chest. Press up and slightly back.",
@@ -66,7 +81,7 @@
     "exerciseNoteLengthWithStop": 310,
     "routineNotePlanName": "Full Body 3x",
     "routineNoteVersion": 2,
-    "routineNoteLength": 251,
+    "routineNoteLength": 270,
     "topSetDo": "DO: 1 x 3-5 top set, then 3 x 5-6 lighter, stop 1-2 reps before failure. Rest 3 min.",
     "durationDoRest": "Rest 1 min.",
     "carryDoRest": "Rest 1 min 30 s."
@@ -81,6 +96,12 @@
       { "lo": 10, "hi": 15, "rirMin": 1, "loadC": 2000, "grid": { "kind": "list", "loads": [200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200] }, "cap": 30, "top": 15 },
       { "lo": 8, "hi": 12, "rirMin": 1, "loadC": 600, "grid": { "kind": "list", "loads": [200, 400, 600, 800, 1000] }, "cap": 15, "top": 15 },
       { "lo": 6, "hi": 10, "rirMin": 1, "loadC": 750, "grid": { "kind": "list", "loads": [250, 500, 750, 1000, 1250] }, "cap": 15, "top": 15 }
+    ],
+    "assistedSource": "progression-and-versions.md 2.2 and E15: Pull Up (Assisted) 6-10, RIR 1-2, bodyweight 80 kg known, 5 kg assistance steps; harder is one step less assistance and the relation reads effective loads: at 25 kg of assistance need = ceil((6000 x 37 - 5500 x 31) / 5500) = 10, top 10; at 5 kg need 9, top 10; at 0 kg no assistance is left, top = cap",
+    "assisted": [
+      { "lo": 6, "hi": 10, "rirMin": 1, "loadC": 2500, "bodyweightC": 8000, "grid": { "kind": "linear", "base": 0, "step": 500, "max": null }, "cap": 15, "top": 10 },
+      { "lo": 6, "hi": 10, "rirMin": 1, "loadC": 500, "bodyweightC": 8000, "grid": { "kind": "linear", "base": 0, "step": 500, "max": null }, "cap": 15, "top": 10 },
+      { "lo": 6, "hi": 10, "rirMin": 1, "loadC": 0, "bodyweightC": 8000, "grid": { "kind": "linear", "base": 0, "step": 500, "max": null }, "cap": 15, "top": 15 }
     ]
   },
   "writePlanFill": {

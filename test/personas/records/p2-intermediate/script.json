@@ -1,0 +1,412 @@
+{
+  "persona": "p2-intermediate",
+  "about": "Stage 6 persona run P2 (DESIGN.md 13.3 P2 and 13.5; BRIEF §11 persona 2): an intermediate lifter with a rich Hevy history (the user-kg seed plus 28 simulated weeks of pre-history on the account's own routines, four days a week, RPE on some sets), goals mass and strength, a bench press performance focus, a cranky shoulder (overhead pressing and deep dips aggravate it; the bench press does not; moderate; no professional advice), 4 days a week, 60 minutes, upper/lower, commercial gym. Synthetic. The answers are the persona sheet's (test/fixtures/engine/e2e-personas-p2-intermediate.json, with the shoulder of the Stage 6 sheet): very reliable schedule, the exercise count left to the planner, age 18 to 39, nothing on the health screen, the gym's usual 1.25 kg plates and 2.5 kg dumbbell steps, dumbbells logged per dumbbell, good sleep and recovery, a desk job, warm-up sets written into the routines, supersets only if time is short, the sentinel words Pemberly and Orrinwhistle (local only), the name Upper Lower 4x; when the deep-dips movement tag turns out to cover the bench press too, the sheet's answer that the bench press does not bother the shoulder (record overhead pressing, leave the dips out by name, keep the bench focus); the volume decisions accepted to keep the 60-minute cap; where the sheet gives no answer the recommended option is taken (13.3), so the build's notes check is answered \"Show me\" before \"Save to Hevy\". Then five recalculate-plan sessions: after weeks 1-2 (progress, Hevy's automatic updates, missed sessions from adherence 0.93, a note added to the bench press in A, and the back squat's stall: stallTracks names its template id, D04AC939, its strength is anchored on the plan's prescription when the simulation starts (anchorOnPlan; the 28 weeks of history otherwise leave the lifter far stronger than the cautious start, and the first run showed the squat gaining load through the whole window) and held flat from week 2, each squat set worked at the middle of its effort band (steadyEffort)); after weeks 3-5 (the seated leg curl swapped for the lying leg curl in the app in week 3, in the routine that holds it (exerciseEntry, as the database catalog decides where the generator puts it), the stall going on, so the stall proposal is due, answered with the recommended option); after weeks 6-8 (a set added to the fourth exercise of C, an Update Routine result in D that adds a set to its first exercise (the back squat as built, or whatever the stall proposal put in its place), the stall's last weeks, the recommended option for each proposal, the easy week among them); after week 9, the easy week, all four sessions done (the run returns to the planned loads by itself, and the notes' PROGRESS lines are the normal ones again; the offered refresh of outdated HOW and SWAP lines is taken, the recommended option); and a nothing-new re-run that must change nothing. \"Save to Hevy\" and \"Apply changes\" are the explicit confirmations, each after its preview.",
+  "fake": {
+    "seed": "user-kg",
+    "clock": "2026-11-21T09:00:00Z"
+  },
+  "key": "file",
+  "preHistory": {
+    "startDate": "2026-11-23",
+    "weeks": 28,
+    "seed": 21,
+    "behaviour": {
+      "adherence": 0.9,
+      "trainingDays": [
+        1,
+        2,
+        4,
+        5
+      ],
+      "progressPerWeekBp": 60,
+      "rpe": "some",
+      "typoRate": 0.005
+    }
+  },
+  "sessions": [
+    {
+      "skill": "build-plan",
+      "prompt": "I'd like a new gym plan.",
+      "before": {
+        "clock": "2027-06-07T08:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Intermediate, Mass + Strength, 4 days, Very reliable",
+          "expect": [
+            "Intermediate",
+            "Strength",
+            "4 days",
+            "Very reliable"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "60 minutes, You decide, Upper and lower, A lift: the barbell bench press",
+          "expect": [
+            "You decide",
+            "Upper and lower",
+            "A lift"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Pain: Yes I have some. Pemberly here (that's me): my shoulder gets cranky with overhead pressing and deep dips. Nothing else bothers it, and the bench press doesn't bother it. It's moderate: I avoid loading it heavily, and no doctor or physio has told me to avoid anything. Health: None of these. Health more: None of these. Age: 18 to 39",
+          "expect": [
+            "Yes I have some",
+            "None of these",
+            "18 to 39"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Commercial gym, Same as in Hevy, 1.25 kg plates, 2.5 kg steps, One dumbbell (I log the weight of one dumbbell). Nothing missing and no extras. Shoulder: that's all, only overhead pressing and deep dips bother it.",
+          "expect": [
+            "Commercial gym",
+            "Same as in Hevy",
+            "One dumbbell"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Favourites: Keep my favourites. Exercises: nothing else to add or leave out. Recovery: Good. Work: Mostly sitting or light. Warm-ups: Write warm-up sets. Supersets: Only if time is short. Anything else: Orrinwhistle, my training partner, wants me to have a bigger bench.",
+          "expect": [
+            "Keep my favourites"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Looks right, and keep the name Upper Lower 4x",
+          "expect": [
+            "Looks right",
+            "Upper Lower 4x"
+          ],
+          "step": "profile"
+        },
+        {
+          "reply": "Narrow the record. The bench press doesn't bother my shoulder: only overhead pressing and dips do. Please record the shoulder that way, with overhead pressing avoided and the dips left out by name, and keep the barbell bench press as my focus.",
+          "expect": [
+            "ench",
+            "Keep it as it is",
+            "Narrow the record"
+          ],
+          "step": "decision"
+        },
+        {
+          "reply": "Accept this, for each of them: I want to keep the 60-minute cap",
+          "expect": [
+            "Accept this"
+          ],
+          "step": "decision"
+        },
+        {
+          "reply": "Looks good",
+          "expect": [
+            "Looks good",
+            "Swap an exercise"
+          ],
+          "step": "explain"
+        },
+        {
+          "reply": "Show me",
+          "expect": [
+            "Show me",
+            "Not needed"
+          ],
+          "step": "notes"
+        },
+        {
+          "reply": "Save to Hevy",
+          "expect": [
+            "Change something",
+            "Save locally only"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "recalculate-plan"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "I've logged two weeks of training. Please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2027-06-07",
+          "weeks": 2,
+          "seed": 2,
+          "behaviour": {
+            "adherence": 0.93,
+            "progressPerWeekBp": 80,
+            "rpe": "some",
+            "updateRoutineValues": true,
+            "stallFromWeek": 2,
+            "stallWeeks": 7,
+            "stallTracks": [
+              "D04AC939"
+            ],
+            "edits": [
+              {
+                "week": 2,
+                "op": {
+                  "op": "appendNote",
+                  "session": "A",
+                  "exercise": 0,
+                  "text": "Grip one finger wider."
+                }
+              }
+            ]
+          },
+          "anchorOnPlan": [
+            "D04AC939"
+          ],
+          "steadyEffort": true
+        },
+        "clock": "2027-06-21T07:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "expect": [
+            "Nothing new",
+            "About right",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something",
+            "Not now"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Three more weeks logged. Please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2027-06-21",
+          "weeks": 3,
+          "seed": 3,
+          "behaviour": {
+            "adherence": 0.93,
+            "progressPerWeekBp": 80,
+            "rpe": "some",
+            "updateRoutineValues": true,
+            "stallFromWeek": 1,
+            "stallWeeks": 6,
+            "stallTracks": [
+              "D04AC939"
+            ],
+            "edits": [
+              {
+                "week": 1,
+                "op": {
+                  "op": "swap",
+                  "exerciseEntry": "seated_leg_curl",
+                  "templateEntry": "lying_leg_curl"
+                }
+              }
+            ]
+          },
+          "steadyEffort": true
+        },
+        "clock": "2027-07-12T07:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "expect": [
+            "Nothing new",
+            "About right",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Go with your recommended option for each of them.",
+          "expect": [
+            "ecommended"
+          ],
+          "step": "proposal"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something",
+            "Not now"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Another three weeks are in Hevy. Please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2027-07-12",
+          "weeks": 3,
+          "seed": 4,
+          "behaviour": {
+            "adherence": 0.93,
+            "progressPerWeekBp": 80,
+            "rpe": "some",
+            "updateRoutineValues": true,
+            "stallFromWeek": 1,
+            "stallWeeks": 3,
+            "stallTracks": [
+              "D04AC939"
+            ],
+            "edits": [
+              {
+                "week": 1,
+                "op": {
+                  "op": "addSet",
+                  "session": "C",
+                  "exercise": 3
+                }
+              },
+              {
+                "week": 2,
+                "op": {
+                  "op": "updateRoutine",
+                  "session": "D"
+                }
+              }
+            ]
+          },
+          "steadyEffort": true
+        },
+        "clock": "2027-08-02T07:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "expect": [
+            "Nothing new",
+            "About right",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Put plan's back for both, and your recommended option for each proposal.",
+          "expect": [
+            "Put plan's back"
+          ],
+          "step": "reconcile"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something",
+            "Not now"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "I've done the easy week, all four sessions. Please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2027-08-02",
+          "weeks": 1,
+          "seed": 5,
+          "behaviour": {
+            "adherence": 1,
+            "progressPerWeekBp": 80,
+            "rpe": "some",
+            "updateRoutineValues": true
+          }
+        },
+        "clock": "2027-08-09T07:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "expect": [
+            "Nothing new",
+            "About right",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Refresh notes",
+          "expect": [
+            "easy week",
+            "Refresh notes",
+            "Keep them"
+          ],
+          "step": "notes"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something",
+            "Not now"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Please check my plan again.",
+      "before": {
+        "clock": "2027-08-10T08:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "All good",
+          "expect": [
+            "up to date",
+            "Report something",
+            "All good"
+          ],
+          "step": "checkin"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week"
+        ]
+      }
+    }
+  ]
+}

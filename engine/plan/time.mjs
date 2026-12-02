@@ -28,14 +28,22 @@ const ALTERNATING_PACE_KEY = 'time.alternatingSecPerMetre';
  * base range (`repRange`, else `durationSec`, else `distanceM`) and the others on `backoff.repRange` when a back-off is
  * given; warm-up sets: `warmupSets`. Without `workingSets`, both come from `sets` (warm-ups are the sets typed
  * `warmup`, each other set is timed on its own range, else the base range). Ranges are the slot's base range, never a
- * widened top (DESIGN.md 8.3).
+ * widened top (DESIGN.md 8.3). Ramp sets the routine note describes instead of writing (`describedWarmupSets`) are
+ * timed exactly as written warm-up sets, so the estimate holds the warm-up the lifter is told to do whether or not the
+ * routine writes it (BRIEF §6 "estimate each session's duration from warm-up, sets, rest and transitions").
  * @typedef {object} TimedExercise
  * @property {'low' | 'medium' | 'high'} setup the entry's setup class, a key of `time.transitionSec`
  * @property {boolean} [unilateral]
  * @property {boolean} [alternating] absent means false; a walking lunge, never unilateral, whose sets timed by distance
  *   use `time.alternatingSecPerMetre` instead of `time.carrySecPerMetre` (generator.md 2.8)
  * @property {number} [workingSets]
- * @property {number} [warmupSets]
+ * @property {number} [warmupSets] ramp sets written into the routine (sets typed `warmup`)
+ * @property {number} [describedWarmupSets] absent or null means 0; ramp sets the routine note describes before this
+ *   exercise instead of writing them (`profile.warmupSets` false, DESIGN.md 8.5: the ramp the exercise would get if
+ *   written, generator.md 2.10 step 3). Each is timed at `time.warmupSetSec`, like a written warm-up set, in straight
+ *   sets and in a superset group alike, and adds to `warmupSets`, so a caller describes only ramp sets the routine does
+ *   not write. They are never sets of the exercise: not in `sets`, never a working set, never in the round rest, a set
+ *   count or volume
  * @property {Range | null} [repRange]
  * @property {{repRange: Range} | null} [backoff]
  * @property {Range | null} [durationSec]
@@ -110,7 +118,8 @@ export function workSec(x, R) {
 
 /**
  * An exercise done as straight sets (generator.md 2.8): `transition(setup) + warmupSetSec x warm-up sets + the work
- * of every working set (each on its own range) + (sets - 1) x rest`.
+ * of every working set (each on its own range) + (sets - 1) x rest`, the warm-up sets being the written ones and the
+ * described ones (`describedWarmupSets`).
  * @param {TimedExercise} x
  * @param {import('../rules/load.mjs').Rules} R
  * @returns {number} seconds
@@ -124,9 +133,9 @@ export function singleSec(x, R) {
 
 /**
  * Two exercises done as a superset (generator.md 2.8). The member with fewer sets goes first (ties: argument order),
- * so the last member's timer covers every round: `transition(a) + transition(b) + warmupSetSec x (warm-ups of both) +
- * sets(a) x (work(a) + changeoverSec) + sets(b) x work(b) + (sets(b) - 1) x R`, with the round rest
- * `R = snapRest(max(superset.minRoundRestSec, rest(a) - (work(b) + changeoverSec), rest(b) - (work(a) +
+ * so the last member's timer covers every round: `transition(a) + transition(b) + warmupSetSec x (warm-ups of both,
+ * written and described) + sets(a) x (work(a) + changeoverSec) + sets(b) x work(b) + (sets(b) - 1) x R`, with the
+ * round rest `R = snapRest(max(superset.minRoundRestSec, rest(a) - (work(b) + changeoverSec), rest(b) - (work(a) +
  * changeoverSec)))` from the members' prescribed rests. A laid-out pair, whose first member's rest is 0 and whose
  * other member holds the round rest, is timed on that round rest (snapped), so a plan read back from its slots gives
  * the same estimate as the prescription it was laid out from.
@@ -142,8 +151,9 @@ export function pairSec(a, b, R) {
 }
 
 /**
- * The estimate of a whole session (generator.md 2.8, DESIGN.md 8.3): `time.generalWarmupSec`, plus every exercise
- * without a superset group as straight sets, plus every superset group. A group of two is timed by `pairSec`; a group
+ * The estimate of a whole session (generator.md 2.8, DESIGN.md 8.3): `time.generalWarmupSec` (the easy minutes of the
+ * routine note's warm-up), plus every exercise without a superset group as straight sets, plus every superset group,
+ * each exercise with its ramp sets, written or described. A group of two is timed by `pairSec`; a group
  * of more members by the same model (each member at least its own rest, a changeover after every member but the
  * last); a group of one as straight sets.
  * @param {TimedSession} session
@@ -307,16 +317,19 @@ function roundRest(timed, p) {
   return snapOnGrid(needed, p.grid);
 }
 
+// The working sets of an exercise and its ramp sets: those written (`warmupSets`, else the sets typed `warmup`) and
+// those the routine note describes (`describedWarmupSets`), which the time model counts alike.
 function setPlan(x) {
   const base = measureOf(x, 'The exercise');
   const warmupCount = optionalCount(x.warmupSets, 'warmupSets');
+  const described = optionalCount(x.describedWarmupSets, 'describedWarmupSets') ?? 0;
   if (x.workingSets !== undefined && x.workingSets !== null) {
     const n = optionalCount(x.workingSets, 'workingSets');
     if (n > 0 && base === null) invalid('The exercise has no rep range, duration or distance to time.');
     const later = x.backoff?.repRange != null ? { kind: 'reps', range: rangeOf(x.backoff.repRange, 'The back-off rep range') } : base;
     const working = Array.from({ length: n }, (_, i) => (i === 0 ? base : later));
-    const warmups = warmupCount ?? (Array.isArray(x.sets) ? x.sets.filter(isWarmup).length : 0);
-    return { working, warmups };
+    const written = warmupCount ?? (Array.isArray(x.sets) ? x.sets.filter(isWarmup).length : 0);
+    return { working, warmups: written + described };
   }
   if (Array.isArray(x.sets)) {
     const working = [];
@@ -326,7 +339,7 @@ function setPlan(x) {
       if (measure === null) invalid('A working set has no rep range, duration or distance to time.');
       working.push(measure);
     }
-    return { working, warmups: warmupCount ?? x.sets.filter(isWarmup).length };
+    return { working, warmups: (warmupCount ?? x.sets.filter(isWarmup).length) + described };
   }
   return invalid('An exercise to time needs workingSets or a list of sets.');
 }

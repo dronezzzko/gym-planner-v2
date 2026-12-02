@@ -18,6 +18,7 @@ import { readJson, withLock, writeJsonAtomic } from '../util/fsx.mjs';
 import { inputLabel } from './_context.mjs';
 import { readAccount } from './_hevy.mjs';
 import { LIST_CAPS, capList, warning } from './_output.mjs';
+import { exerciseSets } from './_view.mjs';
 import {
   checkGridAnswers, draftFile, profileHash, readDraftFile, requirePlan, withDerivedKilograms, writeBuildState, writeStagedProfile,
 } from './plan-new.mjs';
@@ -98,7 +99,7 @@ function generate(ctx, x) {
     phrasebook: phrasebook === null ? null : { lang: phrasebook.lang, hash: contentHash(phrasebook) },
   });
   const truncated = {};
-  const data = planSummary({ baseline, draft, loads, profile, db, resolution, phrasebook, requests, truncated });
+  const data = planSummary({ baseline, draft, loads, profile, db, R, resolution, phrasebook, requests, truncated });
   return { data, warnings: catalogWarnings(inputs), truncated };
 }
 
@@ -353,13 +354,20 @@ function phrasebookRefused(file, problems) {
  * the generator found `ok` whose draft the validator still rejects is `needsDecision` while an unaccepted decision
  * blocks it and `error` otherwise, so the skill never presents a draft the preview would refuse as ready.
  * `draftHash` (the `contentHash` of `draft.json`) is what an `edits/1` file names as the draft it edits (5.4).
- * @param {{baseline: object, draft: object, loads: object[], profile: object, db: object, resolution: object,
- *   phrasebook: object | null, requests: object[], truncated: Record<string, number>}} x
+ *
+ * Each exercise's `sets` counts every working set, a top set's back-off sets included (the track's `rx.sets`), and
+ * `reps` and `load` are the first working set's; after a top set, `backoff` `{sets, reps, load}` gives the back-off
+ * sets among them with their own reps and their own, lighter load in the exercise's unit, read from the set rows the
+ * routine payload is built from (`_view.mjs` `exerciseSets`), so the summary never shows a top set's load for its
+ * back-off sets.
+ * @param {{baseline: object, draft: object, loads: object[], profile: object, db: object, R: object,
+ *   resolution: object, phrasebook: object | null, requests: object[], truncated: Record<string, number>}} x
  * @returns {object}
  */
 export function planSummary(x) {
   const { baseline, draft, profile, db, resolution, truncated } = x;
   const tracks = draft.prescription?.tracks ?? {};
+  const routine = { plan: { prescription: draft.prescription ?? {}, profile }, R: x.R ?? null, db };
   const slots = new Map(listOf(draft.prescription?.sessions).flatMap((s) => listOf(s.slots).map((slot) => [slot.key, slot])));
   const results = new Map(listOf(x.loads).map((r) => [r.key, r]));
   const findings = listOf(draft.draft?.findings).map((f) => ({ code: f.code, severity: f.severity, scope: f.scope ?? {}, params: f.params ?? {}, accepted: f.accepted === true }));
@@ -373,7 +381,7 @@ export function planSummary(x) {
       key: s.key,
       title: s.title,
       estMin: minutes(s.estimatedSec),
-      exercises: listOf(s.exercises).map((ex) => exerciseLine(ex, slots.get(ex.key), tracks, db, name)),
+      exercises: listOf(s.exercises).map((ex) => exerciseLine(ex, slots.get(ex.key), tracks, db, name, routine)),
     })),
     weekly: Object.fromEntries(
       Object.entries(baseline.weekly?.muscles ?? {}).map(([m, v]) => [m, { sets: v.sets, floor: v.floor, target: v.target, ceiling: v.ceiling, class: v.class }]),
@@ -403,7 +411,7 @@ function statusOf(generated, validation, findings) {
   return deciding ? 'needsDecision' : 'error';
 }
 
-function exerciseLine(ex, slot, tracks, db, name) {
+function exerciseLine(ex, slot, tracks, db, name, routine) {
   const track = tracks[slot?.trackId] ?? null;
   const entry = db.entries.get(ex.entryId) ?? null;
   const line = {
@@ -415,8 +423,10 @@ function exerciseLine(ex, slot, tracks, db, name) {
     warmups: listOf(ex.sets).filter((s) => s?.type === 'warmup').length,
     load: loadText(track?.rx?.load ?? null, track, entry, ex.templateType),
     effort: ex.scheme === 'carry' ? null : effortText(track?.rx?.effort ?? (isObject(ex.rir) ? { rirMin: ex.rir.min, rirMax: ex.rir.max } : null)),
-    restSec: ex.restSeconds,
   };
+  const backoff = isObject(track) && isObject(slot) ? exerciseSets(routine.plan, slot, routine).backoff : undefined;
+  if (backoff) line.backoff = backoff;
+  line.restSec = ex.restSeconds;
   if (Number.isInteger(ex.supersetGroup)) line.superset = ex.supersetGroup;
   line.because = ex.because;
   line.alternatives = listOf(ex.alternatives).map(name);

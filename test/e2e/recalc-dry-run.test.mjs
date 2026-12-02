@@ -8,8 +8,15 @@
 // value update (H-APP-1; ranged sets exempt, H-APP-2, and in week 2 the failure case that drops the ranges, H-APP-9);
 // c = edits in the app (a line appended to an exercise note, a rest timer changed); d = a routine deleted in the app.
 // Week 1 also misses session C, and week 2 misses session B. In week 3 Hevy drops the ranges again: the stored
-// "Restore ranges" answer applies without a question ([SYN] E4b), and since nothing the plan renders changed, the
-// routine is restored under a `state` version that keeps the routine notes' label ([PRO] 2.17, [SYN] 2.5 step 5).
+// "Restore ranges" answer applies without a question ([SYN] E4b), and since nothing the plan renders changed (the
+// exercise loaded up in week 2 falls one rep short of its range once, which holds it, and the others stay under their
+// targets, [PRO] 2.7), the routine is restored under a `state` version that keeps the routine notes' label ([PRO] 2.17,
+// [SYN] 2.5 step 5).
+//
+// The rest the user lengthens in the app in week 2 stays inside its rest class, but the generator fills a session up
+// to the time the plan allows (the cap less `time.margin`, 8.3), so the longer rest takes B past that time while it
+// stays within the user's own 70-minute cap: C5 asks about it with "Keep my change" first and recommended (Stage 6
+// finding P2-04), the user keeps it, and the rest is adopted.
 //
 // Every expected body comes from recalc-harness.test.mjs's model of the design (no engine output is copied).
 
@@ -176,7 +183,7 @@ test('week 1: apply --confirm sends exactly the full routines with refreshed DO 
   for (const w of applied.writes) assert.equal(w.routineNote, 'not_readable', 'the routine note cannot be read back (H-RT-9)');
 });
 
-test('week 2: progress, an adopted rest, ranges dropped by the automatic update and a deleted routine', async () => {
+test('week 2: progress, an adopted rest kept past the plan\'s time, ranges dropped by the automatic update and a deleted routine', async () => {
   const restSlot = model.slots.get(slots.rest);
   const newRest = restSlot.rest + 30;
   world.at('2026-12-01T12:00:00.000Z');
@@ -213,9 +220,18 @@ test('week 2: progress, an adopted rest, ranges dropped by the automatic update 
   assert.equal(routines.C.state, 'deleted');
   assert.equal(routines.A.observations.rangedUpdated, model.slotsOf('A').length, 'Hevy overwrote every ranged exercise (H-APP-9, [SYN] E4)');
 
-  const preview = await recalcPreview(world, planId, report.runId, {
-    reconcile: { [deleted.id]: optionId(deleted, 'Recreate it'), [cleared.id]: optionId(cleared, 'Restore ranges') },
-  });
+  const reconcile = { [deleted.id]: optionId(deleted, 'Recreate it'), [cleared.id]: optionId(cleared, 'Restore ranges') };
+  const asked = await recalcPreview(world, planId, report.runId, { reconcile });
+  assert.equal(asked.token, undefined, 'no token while a question is open (5.3)');
+  assert.equal(asked.questions.length, 1, `one question, about the longer rest: ${JSON.stringify(asked.questions)}`);
+  const [cap] = asked.questions;
+  assert.deepEqual([cap.kind, cap.session, cap.codes], ['validator', 'B', ['CAP_TOO_SHORT']], 'C5 on the routine the rest was changed in');
+  assert.deepEqual(cap.slots, [slots.rest], 'the question names the exercise whose rest the user changed');
+  assert.match(cap.text, /within your 70-minute limit/, 'the session stays within the user\'s own cap (P2-04)');
+  assert.equal(cap.options[0].label, 'Keep my change', 'within the cap, the user\'s change can be kept, and is offered first');
+  assert.equal(cap.recommended, optionId(cap, 'Keep my change'));
+  reconcile[cap.id] = optionId(cap, 'Keep my change');
+  const preview = await recalcPreview(world, planId, report.runId, { reconcile });
   assert.deepEqual(world.writes(), []);
   assert.equal(preview.kind, 'prescription');
   assert.deepEqual(preview.questions, []);
@@ -265,11 +281,13 @@ test('week 2: progress, an adopted rest, ranges dropped by the automatic update 
 });
 
 test('week 3: the stored range policy restores silently; a state version writes only the drifted routine', async () => {
+  const progressTrack = model.trackOf(slots.progress).trackId;
+  assert.equal(model.trackOf(slots.progress).target, model.trackOf(slots.progress).lo, 'the load-up restarted the progress exercise at lo');
   const a = logSession(world, model, {
     sessionKey: 'A',
     routineId: ids.A,
     start: '2026-12-06T17:00:00.000Z',
-    reps: (track) => track.lo + 1,
+    reps: (track) => (track.trackId === progressTrack ? track.lo - 1 : Math.min(track.lo + 1, track.target - 1)),
     rangedExempt: false,
   });
   world.at('2026-12-07T08:00:00.000Z');

@@ -266,6 +266,21 @@ describe('order (generator.md 2.10 step 1; test list item 13)', () => {
     }
   });
 
+  // Stage 6 P7-03: a session ordered its only knee-dominant lift, a low-skill dumbbell squat, after every upper-body
+  // anchor of moderate skill, because demand was 2 x fatigue + skill. Inside a class the order key now reads fatigue,
+  // then lower-body work (the knee and hip sides), then skill, then creation order.
+  test('inside a class the more fatiguing first, then lower-body work, then skill: a low-skill squat is not ordered behind upper-body anchors', () => {
+    // One full-body day whose anchors are the goblet squat (fatigue medium, skill low), the barbell RDL (fatigue high),
+    // the incline dumbbell press (medium, low) and the pull-up (medium, moderate); the 2 x fatigue + skill demand put the
+    // pull-up (6) ahead of the goblet squat (5).
+    const exclude = ['hack_squat', 'leg_press', 'bss_db', 'squat_bb', 'reverse_lunge_db', 'cs_row_db', 'cable_row', 'db_row', 'lat_pulldown', 'chin_up_assisted'];
+    const plan = generate({ ...INTER, supersets: 'no', mustExclude: exclude }).plan;
+    const ids = sessionOf(plan, 'A').exercises.map((x) => x.entryId);
+    const anchors = sessionOf(plan, 'A').exercises.filter((x) => x.slot.type === 'anchor').map((x) => x.entryId);
+    assert.deepEqual(anchors, ['rdl_bb', 'goblet_squat', 'pull_up', 'incline_db'], ids.join(' '));
+    assert.deepEqual(ids.slice(0, 4), anchors, 'the anchors open the session');
+  });
+
   test('trunk work comes last in straight-set sessions (class 5)', () => {
     const plan = generate({ level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 60, supersets: 'no' }).plan;
     for (const s of plan.sessions) {
@@ -299,6 +314,27 @@ describe('superset layout (generator.md 2.10 step 2; DESIGN.md 8.6; test list it
           assert.ok(workingSetsOf(a) <= workingSetsOf(b), `session ${s.key} group ${g}: the member with fewer sets goes first`);
         }
       }
+    });
+
+    // Stage 6 P5-03, P5-04, P8-02, P8-05: Hevy runs one rest timer per exercise, so the second member's sets beyond its
+    // partner's run on the round rest alone; an engine pair (`keepsRest`) has equal sets, or the member with fewer sets
+    // is the one the order key ranks first and the round rest covers the other's own rest.
+    test(`an engine pair keeps every set's rest and the priority order: an isolation or trunk member never leads a compound, and a longer member's extra sets rest at least its class's low end: ${JSON.stringify(o)}`, () => {
+      const { plan } = generate(o);
+      const kind = (x) => TAXONOMY.pattern(entryOf(x.entryId).movementPattern).kind;
+      let pairs = 0;
+      for (const s of plan.sessions) {
+        for (let i = 0; i + 1 < s.exercises.length; i += 1) {
+          const [a, b] = [s.exercises[i], s.exercises[i + 1]];
+          if (a.supersetGroup === null || a.supersetGroup !== b.supersetGroup) continue;
+          pairs += 1;
+          if (kind(b) === 'compound') assert.equal(kind(a), 'compound', `session ${s.key}: ${a.entryId} leads ${b.entryId}`);
+          if (workingSetsOf(a) !== workingSetsOf(b)) {
+            assert.ok(b.restSeconds >= b.restLow, `session ${s.key}: ${b.entryId}'s extra sets rest ${b.restSeconds} s, below its ${b.restLow} s`);
+          }
+        }
+      }
+      assert.ok(pairs > 0, 'the profile uses supersets');
     });
   }
 });
@@ -529,13 +565,15 @@ describe('a double track\'s base range when the entry\'s default barely overlaps
   };
 
   for (const level of ['beginner', 'intermediate']) {
-    test(`${level}: a default of 5-8 lies below the isolation 10-15, so the base range is 5-8, and with repsCap 8 the Nordic-like curl reads "2 x 5-8" and asks for a harder variation at 8`, () => {
+    // Stage 6 P3-11 (S4-12's phrasebook): at the cap with no heavier step the PROGRESS line says to stay there while
+    // recalculate-plan looks for the next step, instead of "ask for a harder variation".
+    test(`${level}: a default of 5-8 lies below the isolation 10-15, so the base range is 5-8, and with repsCap 8 the Nordic-like curl reads "2 x 5-8" and stays at 8 while recalculation looks for a next step`, () => {
       const { x, track, note, blocks, findings } = run(nordic, level);
       assert.equal(x.scheme, 'double');
       assert.deepEqual(rangeOf(x.repRange), [5, 8]);
       assert.deepEqual([track.base.repRange, track.rx.repRange], [[5, 8], [5, 8]]);
       assert.match(note.DO, /^DO: \d+ x 5-8, /);
-      assert.equal(note.PROGRESS, 'PROGRESS: all sets at 8 -> ask for a harder variation.');
+      assert.equal(note.PROGRESS, 'PROGRESS: all sets at 8 -> stay there; recalculate-plan looks for a next step.');
       assert.deepEqual(blocks, [], 'no REP_SCHEME or PROGRESSION_INVARIANT block on the track');
       assert.equal(findings.some((f) => f.code === 'REP_SCHEME'), false);
     });
@@ -545,7 +583,7 @@ describe('a double track\'s base range when the entry\'s default barely overlaps
     const { x, track, note, blocks } = run(ghr, 'intermediate');
     assert.deepEqual(rangeOf(x.repRange), [6, 10]);
     assert.deepEqual([track.base.repRange, track.rx.repRange], [[6, 10], [6, 12]]);
-    assert.equal(note.PROGRESS, 'PROGRESS: all sets at 12 -> ask for a harder variation.');
+    assert.equal(note.PROGRESS, 'PROGRESS: all sets at 12 -> stay there; recalculate-plan looks for a next step.');
     assert.deepEqual(blocks, []);
   });
 

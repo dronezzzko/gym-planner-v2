@@ -1,6 +1,6 @@
 {
   "persona": "p4-pounds",
-  "about": "DESIGN.md 13.3 P4 (BRIEF §11 persona 4): a pounds user (the user-lbs seed's 10 workouts plus three simulated weeks repeating its push, pull and legs workouts, all in pounds, so the lifter keeps the strength its history shows, R-11-089) training at home with dumbbells (5 to 50 lb in 5 lb steps) and an adjustable bench, 3 days, 30 minutes, mass, intermediate. Synthetic. Weeks: progress, coarse dumbbell steps (widened ranges and a COARSE_STEP proposal), a stall on the seated dumbbell shoulder press (the rows, goblet squat and incline press start at the 50 lb top of the rack, so they reach PROGRESS_BEYOND instead), missed sessions (adherence 0.9), no RPE logged, pounds stored by both factors (alternate), and in-app edits: a swap of C's push-up for the incline dumbbell press (week 3) and a note added to A's first exercise (week 4).",
+  "about": "DESIGN.md 13.3 P4 (BRIEF §11 persona 4): a pounds user (the user-lbs seed's 10 workouts plus three simulated weeks repeating its push, pull and legs workouts, all in pounds, so the lifter keeps the strength its history shows, R-11-089) training at home with a fixed set of dumbbell pairs (5, 10, 15, 20, 25, 30, 40 and 50 lb: no 35 or 45, so the step above 30 is a third of the load; Stage 6 P1-03 lets the raises widen to 30 at 15 lb and up, so the coarse step comes from this rack, where a press or a split squat at 30 lb needs more than its 15-rep cap to earn 40 lb) and an adjustable bench, 3 days, 30 minutes, mass, intermediate. Synthetic. Weeks: progress, coarse dumbbell steps (widened ranges and a COARSE_STEP proposal), a stall on the seated dumbbell shoulder press (the rows, goblet squat and incline press start at the 50 lb top of the rack, so they reach PROGRESS_BEYOND instead), missed sessions (adherence 0.9), no RPE logged, pounds stored by both factors (alternate), and in-app edits: a swap of C's push-up for the incline dumbbell press (week 3) and a note added to A's first exercise (week 4).",
   "fake": {
     "seed": "user-lbs",
     "clock": "2026-11-21T09:00:00Z"
@@ -54,9 +54,16 @@
       "grids": {
         "dumbbell": {
           "unit": "lb",
-          "min": 5,
-          "step": 5,
-          "max": 50
+          "values": [
+            5,
+            10,
+            15,
+            20,
+            25,
+            30,
+            40,
+            50
+          ]
         }
       },
       "dumbbellConvention": "per_dumbbell"

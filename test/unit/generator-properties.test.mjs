@@ -33,6 +33,7 @@ import {
   minutes,
   oracleWeekly,
   paramOf,
+  rangeOf,
   rulesShuffled,
   rulesWith,
   scopeOf,
@@ -328,7 +329,10 @@ describe('conservative volume and lifestyle (DESIGN.md 8.12; test list item 43)'
   test('a strength-only profile with a medical reason gets fewer main sets and fewer weekly sets (floors x 0.75 on the beginner band)', () => {
     const plain = generate(strength).plan;
     const flagged = generate({ ...strength, screen: { advisedToLimit: true } }).plan;
-    assert.ok(mainSets(flagged).length > 0 && mainSets(flagged).every((n) => n === 3));
+    // Stage 6 P6-01 (8.12 medicalPrescription): the flagged main lifts are moderate straight sets, never top sets, so
+    // they are read by entry here; their count is still sets.main less one.
+    const mainLifts = exercisesOf(flagged).filter((x) => ['squat_bb', 'bench_bb', 'ohp_bb', 'deadlift_bb'].includes(x.entryId));
+    assert.ok(mainLifts.length > 0 && mainLifts.every((x) => x.scheme !== 'top_backoff' && workingSetsOf(x) === 3));
     assert.ok(weeklyTotal(flagged) < weeklyTotal(plain), `${weeklyTotal(flagged)} < ${weeklyTotal(plain)}`);
   });
 
@@ -349,6 +353,76 @@ describe('conservative volume and lifestyle (DESIGN.md 8.12; test list item 43)'
     const { plan } = generate({ level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 60, lifestyle: { cardio: 'high_lower_body' } });
     for (const m of ['quads', 'hamstrings', 'glutes', 'calves']) assert.equal(weeklyOf(plan, m).target, weeklyOf(plan, m).floor, m);
     assert.equal(weeklyOf(plan, 'chest').target, 15);
+  });
+});
+
+describe('a medical reason keeps every slot moderate (DESIGN.md 8.12 medicalPrescription; Stage 6 P6-01)', () => {
+  // BRIEF §10: a flagged screen or injury answers mean "keep the plan conservative". Every medical reason (health
+  // flag, pregnancy, recent surgery, minor, older beginner) takes no top set, no 5-rep linear work, ranges from the
+  // low end of rx.doubleCompound.beginner (8) up, and at least effort.healthMinRir (2) in reserve on every set.
+  const FLOOR = RULES.get('rx.doubleCompound').beginner[0];
+  const MIN_RIR = RULES.get('effort.healthMinRir');
+  const trained = { level: 'intermediate', goals: ['strength', 'mass'], days: 3, planType: 'full_body', cap: 90 };
+  const novice = { level: 'beginner', goals: ['strength'], days: 3, planType: 'full_body', cap: 90 };
+  const CASES = [
+    ['health_flag', { screen: { heartCondition: true } }],
+    ['pregnancy', { screen: { pregnancy: true } }],
+    ['recent_surgery', { screen: { recentSurgery: true } }],
+    ['minor', { ageYears: 16 }],
+    ['older_beginner', { ageYears: 70, returning: true }],
+  ];
+  const repRanges = (x) => x.sets.filter((s) => s.type !== 'warmup' && s.repRange).map((s) => rangeOf(s.repRange));
+  function moderate(plan, label) {
+    const xs = exercisesOf(plan);
+    assert.ok(xs.length > 0, `${label}: exercises`);
+    for (const x of xs) {
+      const at = `${label} ${x.key} ${x.entryId}`;
+      assert.notEqual(x.scheme, 'top_backoff', `${at}: no top set`);
+      for (const [lo] of repRanges(x)) assert.ok(lo >= FLOOR, `${at}: a range from ${lo}, below ${FLOOR}`);
+      if (x.rir) assert.ok(rangeOf(x.rir)[0] >= MIN_RIR, `${at}: RIR ${rangeOf(x.rir)}`);
+    }
+  }
+
+  test('control: without a medical reason the trained strength lifter gets top sets and the novice 5-rep linear lifts', () => {
+    assert.ok(exercisesOf(generate(trained).plan).some((x) => x.scheme === 'top_backoff'));
+    assert.ok(exercisesOf(generate(novice).plan).some((x) => x.scheme === 'linear' && rangeOf(x.repRange)[0] === RULES.get('rx.linear').repsStrength));
+  });
+
+  for (const [reason, o] of CASES) {
+    test(`${reason}: an intermediate strength lifter gets moderate straight sets, never a top set`, () => {
+      const { plan, profile } = generate({ ...trained, ...o });
+      assert.ok(profile.conservative.reasons.includes(reason), `the profile derives ${reason}`);
+      moderate(plan, reason);
+      const mains = exercisesOf(plan).filter((x) => DB.entries.get(x.entryId).role === 'main');
+      assert.ok(mains.every((x) => x.scheme === 'double'), `${reason}: main lifts progress by double progression`);
+    });
+
+    test(`${reason}: a heavy performance-focus exposure is prescribed moderately too`, () => {
+      const { plan } = generate({ ...trained, ...o, focus: { kind: 'performance', entryId: 'bench_bb' } });
+      moderate(plan, `${reason} focus`);
+    });
+  }
+
+  test('older beginner and minor beginners: main lifts stay linear at rx.linear.repsOther, never 5s', () => {
+    for (const o of [{ ageYears: 70 }, { ageYears: 15 }]) {
+      const { plan, profile } = generate({ ...novice, ...o });
+      assert.ok(profile.conservative.reasons.some((r) => r === 'older_beginner' || r === 'minor'));
+      moderate(plan, JSON.stringify(o));
+      const linear = exercisesOf(plan).filter((x) => x.scheme === 'linear');
+      assert.ok(linear.length > 0 && linear.every((x) => rangeOf(x.repRange)[0] === RULES.get('rx.linear').repsOther), JSON.stringify(o));
+    }
+  });
+
+  test('medicalRange: a range below the floor moves up within the entry cap; a range at or above it is kept', () => {
+    const medicalRange = fn('medicalRange');
+    assert.deepEqual(medicalRange([8, 12], 8, 15, false), [8, 12]);
+    assert.deepEqual(medicalRange([10, 15], 8, 15, false), [10, 15]);
+    assert.deepEqual(medicalRange([6, 10], 8, 15, false), [8, 12], 'keeps its width');
+    assert.deepEqual(medicalRange([5, 8], 8, 10, false), [8, 10], 'the cap shortens it');
+    assert.deepEqual(medicalRange([5, 8], 8, 9, false), [8, 9], 'at least two counts');
+    assert.deepEqual(medicalRange([3, 6], 8, 8, false), [7, 8], 'a cap at the floor gives its two highest counts');
+    assert.deepEqual(medicalRange([5, 5], 8, 15, true), [8, 8], 'linear stays fixed reps at the floor');
+    assert.deepEqual(medicalRange([5, 5], 8, 6, true), [6, 6], 'or at a cap below it');
   });
 });
 

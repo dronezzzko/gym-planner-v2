@@ -772,8 +772,9 @@ export const isBanded = (plan, m) => {
   return w !== undefined && typeof w.floor === 'number' && !['excluded', 'excused'].includes(w.class) && findingsWith(plan, 'MUSCLE_EXCUSED', { muscle: m }).length === 0;
 };
 /** generator.md 2.1: the band level (beginner when returning or for a medical conservative reason) and whether it differs from the level. */
+export const MEDICAL_REASONS = ['health_flag', 'pregnancy', 'recent_surgery', 'minor', 'older_beginner'];
 export function bandLevelOf(profile) {
-  const medical = ['health_flag', 'pregnancy', 'recent_surgery', 'minor', 'older_beginner'].some((r) => profile.conservative.reasons.includes(r));
+  const medical = MEDICAL_REASONS.some((r) => profile.conservative.reasons.includes(r));
   return profile.experience.returning === true || medical ? 'beginner' : profile.experience.confirmed;
 }
 
@@ -959,6 +960,9 @@ export function checkPlanInvariants(o, out, label = JSON.stringify(o)) {
   const N = typeof profile.exercisesPerSession === 'number' ? profile.exercisesPerSession : null;
   const bandLevel = bandLevelOf(profile);
   const health = profile.health.flag || profile.conservative.reasons.includes('minor');
+  // DESIGN.md 8.12 `medicalPrescription` (Stage 6 P6-01): a medical reason keeps every slot moderate.
+  const medical = MEDICAL_REASONS.some((r) => profile.conservative.reasons.includes(r));
+  const medicalFloor = R.get('rx.doubleCompound').beginner[0];
   const beginner = profile.experience.confirmed === 'beginner';
   const injuries = profile.injuries;
   const restRanges = R.get('rest.ranges');
@@ -1026,6 +1030,18 @@ export function checkPlanInvariants(o, out, label = JSON.stringify(o)) {
       }
       if (x.scheme === 'top_backoff') {
         for (const r of [rangeOf(x.repRange), rangeOf(x.backoff?.repRange)].filter(Boolean)) assert.ok(r[0] >= strengthReps[0] && r[1] <= strengthReps[1], `${at}: strength range ${r}`);
+      }
+      if (medical) {
+        assert.notEqual(x.scheme, 'top_backoff', `${at}: no top set with a medical reason (8.12)`);
+        assert.ok(x.supersetGroup !== null || restClassOf(x, e, R) !== 'heavyStrength', `${at}: no heavy strength rest with a medical reason (8.12)`);
+        if (unit === 'reps') {
+          const cap = Math.min(e.repsCap ?? Infinity, isSmallIsolation(e) ? R.get('loadReps.smallIsolationMaxReps') : R.get('loadReps.maxReps'));
+          const lowest = x.scheme === 'linear' ? Math.min(medicalFloor, cap) : Math.min(medicalFloor, cap - 1);
+          for (const set of x.sets.filter((y) => y.type !== 'warmup')) {
+            assert.ok(rangeOf(set.repRange)[0] >= lowest, `${at}: ${rangeOf(set.repRange)} starts below ${lowest} with a medical reason (8.12)`);
+          }
+        }
+        if (x.rir !== null && x.rir !== undefined) assert.ok(rangeOf(x.rir)[0] >= R.get('effort.healthMinRir'), `${at}: RIR ${rangeOf(x.rir)} below ${R.get('effort.healthMinRir')} with a medical reason (8.12)`);
       }
       if (x.rir !== null && x.rir !== undefined) {
         const [rirMin, rirMax] = rangeOf(x.rir);

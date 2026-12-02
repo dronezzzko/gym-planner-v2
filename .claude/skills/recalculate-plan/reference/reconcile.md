@@ -21,8 +21,8 @@ plan, not a list per item:
 | --- | --- | --- |
 | class `auto` | After a workout Hevy copies the weights and reps just logged into the routine (its "Update Routine Values" setting is on by default). The value matches the latest workout logged from that routine, so it is not an edit. | "Hevy copied your logged numbers into the routine after your workouts, as it does by default. That's normal: I'll set the plan's next targets." |
 | class `display` | A ranged set shows a rep count; the plan keeps the range. | Nothing, unless asked. |
-| class `mirror` | The user chose "Update Routine" at the end of a workout after reordering, adding, removing or swapping exercises or sets. | "You saved the changes from your last session to the routine; I've kept them as your choice." |
-| class `edit` | The user changed the routine in the routine editor (or through another app connected to Hevy). | "You changed X in the app; I've kept that as your choice." The engine checks it and asks if it breaks a plan rule. |
+| class `mirror` | The user chose "Update Routine" at the end of a workout after reordering, adding, removing or swapping exercises or sets. | "You saved the changes from your last session to the routine; they count as your choice, and I'll ask about any that doesn't fit the plan." |
+| class `edit` | The user changed the routine in the routine editor (or through another app connected to Hevy). | "You changed X in the app; that counts as your choice, and I'll ask if it doesn't fit the plan." |
 | class `ambiguous` | A weight or reps change the engine cannot tell apart from a typo or an automatic update. | Asked as a `value` question. |
 | class `stale` | Hevy shows an older layout than the plan's last write. | Asked as a `stale` question. |
 | class `unmanaged` | An exercise the planner does not manage. | "I leave that one exactly as you have it." |
@@ -31,7 +31,15 @@ plan, not a list per item:
 | `repairs` | A workout the plan already used was edited or deleted in Hevy; the engine corrects its decisions. | "You edited your workout from <date>; I've corrected the plan to match." The preview lists the correction. |
 
 Leave out `observations` (internal evidence) and the `info` lines that change nothing for the user. Never list item
-keys, template ids or routine ids; name exercises as Hevy shows them and sessions by their routine title.
+keys, template ids or routine ids; name exercises as Hevy shows them and sessions by their routine title. Say a
+change of the user's was "kept" only when no question of this run is about it (the report's `questions`, and later
+the preview's `validator` questions); when one is, say that it comes up below.
+
+An edit to an exercise the plan also has in another session holds for the session the user edited: from then on
+that exercise progresses on its own there, and the other session keeps the plan's numbers. The same edit made in
+every session that has the exercise keeps them together. "Put plan's back" on such an edit returns that session's
+exercise to the plan's numbers; on an edit made alike in every session, it returns the exercise in all of them, so
+say so before the user answers.
 
 ## 2. Asking the engine's questions
 
@@ -74,11 +82,11 @@ keys, template ids or routine ids; name exercises as Hevy shows them and session
 | `deleted` (Session) | A plan routine was deleted in Hevy. | Section 4. |
 | `baseline` (Baseline) | A routine has no stored copy to compare with. | "Use plan version" writes the plan's version; "Keep Hevy's version" adopts Hevy's as the user's edits; "Not now" skips the routine this run. |
 | `folder` (Folder) | A recreated routine needs the plan folder, which was deleted. | Section 4. |
-| `validator` (Plan check) | An edit the user made in the app, or a value they set in an earlier run, breaks a plan rule. The text names the rule. | Explain the rule in one plain line (for example "a rest outside the range set for this kind of exercise", "two exercises in a superset that compete for the same muscles"). The options follow how strict the rule is: a safety rule offers "Put plan's back" and "Drop it" only ("Not now" in place of "Drop it" for the session's last managed exercise; section 5); another rule that cannot be kept offers "Put plan's back" first and "Keep mine unmanaged"; a precaution (`SUPERSET_HEAVY`) offers "Put plan's back" first and "Keep my change"; a preference offers "Keep my change" first, in the engine's order. When the text says the session would be reshaped to fit its time cap, say so before the user answers. |
+| `validator` (Plan check) | An edit the user made in the app, or a value they set in an earlier run, breaks a plan rule. The text names the rule. | Explain the rule in one plain line (for example "a rest outside the range set for this kind of exercise", "two exercises in a superset that compete for the same muscles"). The options follow how strict the rule is: a safety rule offers "Put plan's back" and "Drop it" only ("Not now" in place of "Drop it" for the session's last managed exercise; section 5); another rule that cannot be kept offers "Put plan's back" first and "Keep mine unmanaged"; a precaution (`SUPERSET_HEAVY`) offers "Put plan's back" first and "Keep my change"; a preference offers "Keep my change" first, in the engine's order. When the text says the session would be reshaped to fit its time cap, say so before the user answers. When the text names a time margin (a session within the user's limit but past the time the plan allows), explain it in one line: the plan ends each session a few minutes before the limit so a slow set or a busy machine does not push it over; say how far over that line the session is, from the text's numbers. Such a session stays within the user's own limit, so "Keep my change" comes first, as the engine recommends, then "Put plan's back": kept, the planner records that estimate, so the question comes back only if the session grows longer. When the text says the session goes past the user's limit itself, the change cannot be kept: "Put plan's back" first, then "Keep mine unmanaged". A longer limit is the user's call and a check-in change ("Changes"), not an option of this question. Section 5 says what "Keep mine unmanaged" means in practice. When the same message also offers a change to that session (for example "Add a set" from a proposal), say how the two combine: accepted options apply one at a time, and one that no longer fits comes back blocked with its reason (D-033). |
 | `injury-check` (Injury) | An exercise the planner does not know (one the user added) is in a session while an injury is reported at a region it was not cleared for. | Name the region in the conversation only. No option is recommended (section 2), whatever the engine's `recommended` says. Order: "Put plan's back" (restores the plan's exercise; offered only when the user swapped it in), then "Drop it" (removes it) or, when it is the session's last managed exercise, "Not now" (skips the routine this run), then "Doesn't bother it" (the user confirms it does not bother that area, and the plan keeps it). Ask it again if unanswered; never assume. |
 | `stale` (Old layout) | Hevy holds an older layout of the routine. | "Re-apply plan" writes the plan's layout; "Keep Hevy's layout" adopts what Hevy has. |
 | `removal` (Removed) | The user removed exercises or sets, usually with "Update Routine" after a session where they were skipped. | List what was removed. "Put them back" restores them; "Keep them out" adopts the removal; "Retire session" appears when nothing managed would be left. |
-| `set-type` (Set types) | A failure set, drop set, or a warm-up after a working set, which the plan cannot hold. | "Put plan's back" first; "Keep mine unmanaged" leaves that exercise as the user has it, no longer progressed by the planner. |
+| `set-type` (Set types) | A failure set, drop set, or a warm-up after a working set, which the plan cannot hold. | "Put plan's back" first; "Keep mine unmanaged" leaves that exercise as the user has it, no longer progressed by the planner (section 5). The text lists the possible kinds; name the one the user added only when they have said which, never guess. When the plan has no sets to failure for health reasons (section 5), give that reason first. |
 | `value` (Values) | Weight or reps changed in a way that may be a typo, a cleared value or an unusually large jump. | Show the exercise and the old and new values in the user's unit when the text gives them. When it gives only the session and a set count, say so plainly: name the routine, say that numbers there changed in a way no workout explains, and suggest a look at that routine in the Hevy app before choosing. "Keep Hevy's numbers" adopts them as the new target; "Use plan numbers" keeps the plan's. Never guess which exercise or values. |
 | `range-cleared` (Rep ranges) | Hevy removed the rep ranges of a routine (asked once per plan). | "Restore ranges" keeps the plan's ranges; "Keep fixed reps" adopts fixed reps. Later runs apply the choice by themselves. |
 | `note-line` (Note line) | The user edited a line of an exercise note that the plan also wants to change. | Show both versions. "Keep mine + new" keeps the user's line and adds the new one; "Use new line" replaces it; "Keep mine only" keeps the user's line alone. |
@@ -107,3 +115,12 @@ keys, template ids or routine ids; name exercises as Hevy shows them and session
   reconcile them yourself, and you never pick an answer for the user.
 - "Keep my change" records the user's choice as an accepted decision, so the exercise keeps progressing with their
   value. For a superset the user formed, its description says whether supersets are switched back on.
+- "Keep mine unmanaged", in practice: the planner stops setting that exercise's weight, reps and note; it stays
+  exactly as the user set it in Hevy and is no longer progressed or adjusted by the plan's rules. Say so in its
+  description, and that the user can hand it back to the plan later by asking to undo that change (SKILL.md step 10).
+- Sets to failure under a health answer: when the profile view (`node engine/cli.mjs plan-show --plan <id> --profile`)
+  shows `health.flag` true, or `conservative.reasons` holding `minor`, the plan leaves out sets taken to failure. On a
+  `set-type` or `validator` question about sets added in the app, say in one line before the options that the plan
+  keeps every set short of failure because of the user's health answers (or age), so a set to failure should go back
+  to the plan's; describe "Keep mine unmanaged" as keeping that set as it is, with the planner no longer keeping that
+  exercise short of failure. The user still decides among the engine's options.

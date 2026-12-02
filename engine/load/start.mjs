@@ -45,6 +45,9 @@ const KIT_ANSWER_CLASS = new Map([['dumbbells', 'dumbbell'], ['kettlebells', 'ke
 const SOURCE_ORDER = { variant: 0, related: 1, reported: 2 };
 // [STR J4] and [STR K1] compare against x ± 1e-9 in the display unit.
 const EPSILON = 1e-9;
+const EPSILON_C = EPSILON * 100;
+// [STR J4]: the target lies past the highest load of a bounded grid (the heaviest dumbbell, the top of a stack).
+const ABOVE_MAXIMUM = 'above_equipment_maximum';
 const RPE_TOP = 10;
 const KG = 'kg';
 const LB = 'lb';
@@ -94,8 +97,11 @@ export function experienceForLoading(x, R) {
  * routineValue}` in the exercise's unit), `target`, `rawDisplay`, `targetDisplay`, `lossPct` (percent), `margins`,
  * `expectedReps`, `fit`, `nextUp`, `experienceUsed`, `experienceNote`, `confidence` (null when there is no estimate),
  * `confidenceReasons`, `flags` (`jump_cap`, `bodyweight_exceeds_target`, `assistance_not_needed`,
- * `assistance_exceeds_equipment`, `rounded_up_to_minimum`, `below_equipment_minimum`, `large_rounding_loss`,
- * `unit_differs_from_account`, `unit_differs_from_history`), `noteInstruction` and `hint`; holds add
+ * `assistance_exceeds_equipment`, `rounded_up_to_minimum`, `below_equipment_minimum`, `above_equipment_maximum`,
+ * `large_rounding_loss`, `unit_differs_from_account`, `unit_differs_from_history`), `noteInstruction` and `hint`.
+ * `above_equipment_maximum`: a load, added load or carry whose target lies past the highest load of a bounded grid by
+ * at least its last step starts at that highest load, with confidence `low` (reason `above_equipment_maximum`) and
+ * without `large_rounding_loss`, since the equipment, not rounding, set it (review finding P4-01); holds add
  * `durationSeconds`, carries `distanceMeters` and `durationSeconds`, capacity `repCapacityWeekOne`.
  * @param {object} input the StartingLoadInput of [STR 4.1] (`buildStrengthInput`); workouts may be in Hevy's shape or
  *   the cache's NWorkout shape; only `orderKnown: true` enables the RIR rules that need set order (a missing flag
@@ -709,8 +715,10 @@ function loadStart(c, info, kind, unitInfo, ctx, R) {
     }
   }
   let C = null;
+  let aboveTop = false;
   if (grid !== null) {
     const x = toUnit(v) * 100;
+    aboveTop = kind.loadKind !== 'assistance' && beyondHighest(grid, x);
     if (kind.loadKind === 'external') {
       C = floorG(grid, x);
       if (C === null) {
@@ -737,7 +745,9 @@ function loadStart(c, info, kind, unitInfo, ctx, R) {
     C = null;
   }
   const margins = marginsOf(tg.mCal, c);
-  const tier = c.tier;
+  const capped = C !== null && aboveTop;
+  if (capped) flags.push(ABOVE_MAXIMUM);
+  const { tier, reasons } = cappedConfidence(c.tier, c.reasons, capped);
   const target = { anchorReps: info.start, rir: info.rirT };
   const rawDisplay = round4(toUnit(tg.raw));
   const targetDisplay = round4(toUnit(tg.T));
@@ -756,7 +766,7 @@ function loadStart(c, info, kind, unitInfo, ctx, R) {
       experienceUsed: ctx.experience.level,
       experienceNote: ctx.experience.note,
       confidence: TIER_NAMES[tier],
-      confidenceReasons: c.reasons,
+      confidenceReasons: reasons,
       flags: uniqueSorted(flags),
       noteInstruction: findInstruction(info),
       hint,
@@ -770,7 +780,8 @@ function loadStart(c, info, kind, unitInfo, ctx, R) {
   };
   const S = systemAt(C);
   const loss = (tg.T - S) / tg.T;
-  if (loss > weekOne.largeRoundingLoss + EPSILON) flags.push('large_rounding_loss');
+  // At the top of the grid the loss comes from the equipment's limit, which ABOVE_MAXIMUM names, not from rounding.
+  if (!capped && loss > weekOne.largeRoundingLoss + EPSILON) flags.push('large_rounding_loss');
   const expectedReps = expectedRepsAt(c.value, S, info.rirT, divisor);
   const fit = fitOf(expectedReps, info, weekOne);
   let nextUp = null;
@@ -794,7 +805,7 @@ function loadStart(c, info, kind, unitInfo, ctx, R) {
     experienceUsed: ctx.experience.level,
     experienceNote: ctx.experience.note,
     confidence: TIER_NAMES[tier],
-    confidenceReasons: c.reasons,
+    confidenceReasons: reasons,
     flags: sorted,
     noteInstruction: calibrate ? calibrateInstruction(info, stepAt(grid, C), unit) : null,
     hint,
@@ -1027,7 +1038,9 @@ function carryResult(base, rx, kind, info, ctx, R) {
   const flags = [...unitInfo.flags];
   const grid = gridOf(kind, unit, ctx, R);
   let C = null;
+  let aboveTop = false;
   if (grid !== null) {
+    aboveTop = beyondHighest(grid, toUnit(T) * 100);
     C = floorG(grid, toUnit(T) * 100);
     if (C === null) {
       const lowest = lowestC(grid);
@@ -1045,8 +1058,11 @@ function carryResult(base, rx, kind, info, ctx, R) {
     hint = { kind: 'previous_gym', value, unit, field, text: `about ${value} ${unit} on your previous machine` };
     C = null;
   }
-  const tier = Math.min(MEDIUM, est.tier);
-  const reasons = tier < est.tier ? [...est.confidenceReasons, 'carry'] : [...est.confidenceReasons];
+  const carryTier = Math.min(MEDIUM, est.tier);
+  const carryReasons = carryTier < est.tier ? [...est.confidenceReasons, 'carry'] : [...est.confidenceReasons];
+  const capped = C !== null && aboveTop;
+  if (capped) flags.push(ABOVE_MAXIMUM);
+  const { tier, reasons } = cappedConfidence(carryTier, carryReasons, capped);
   const routineC = C !== null && kind.row.implements === 2 && ctx.convention === 'pair_total' ? 2 * C : C;
   const set = est.basis.set;
   const strength = {
@@ -1295,6 +1311,35 @@ function unitConverter(unit, R) {
 
 function lowestC(grid) {
   return grid.kind === 'list' ? grid.loads[0] : grid.base;
+}
+
+// [STR J4]: whether a target of `xC` (whole hundredths of the unit) lies past a bounded grid's highest load by at
+// least the grid's last step, so that the highest load, not the target rounded down, is the start: the grid
+// continued by its last step would hold a heavier load at or below the target (a list of one load: any target above
+// it). A target past the highest load by less rounds down to it on any grid, so it is no flag. A linear grid without
+// `max` has no highest load. Review finding P4-01: 80 lb rows on dumbbells that stop at 50 lb.
+function beyondHighest(grid, xC) {
+  let top;
+  let step;
+  if (grid.kind === 'list') {
+    const n = grid.loads.length;
+    top = grid.loads[n - 1];
+    step = n > 1 ? top - grid.loads[n - 2] : 0;
+  } else {
+    if (grid.max === null || grid.max === undefined) return false;
+    top = grid.max;
+    step = grid.step;
+  }
+  return step > 0 ? xC >= top + step - EPSILON_C : xC > top + EPSILON_C;
+}
+
+// A start held at the grid's highest load (ABOVE_MAXIMUM) is set by the equipment's limit, not by the estimate, so
+// the estimate's confidence does not carry over to it: low, with that reason (review finding P4-01). The week-one
+// instruction then calibrates (K3), and progression skips its typo check on a low-confidence track's first exposure,
+// so a heavier load the lifter turns out to have is taken as logged.
+function cappedConfidence(tier, reasons, capped) {
+  if (!capped || tier === LOW) return { tier, reasons: [...reasons] };
+  return { tier: LOW, reasons: [...reasons, ABOVE_MAXIMUM] };
 }
 
 // [STR K3] `step`: the grid step at the rounded value, in the display unit.
