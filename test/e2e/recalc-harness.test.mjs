@@ -125,10 +125,12 @@ async function untilDone(world, args) {
  * Builds and applies the plan as build-plan does (DESIGN.md 11.3). Returns the plan id, the folder id, the routine ids
  * by session, the POST bodies by session (Hevy's routines after the build), plan.json version 1 and the plan summary
  * the build was confirmed on (`summary`, plan-generate's 5.3 output: its `weekly` sets per muscle with their floors).
+ * A scenario that needs another layout gives its own synthetic profile (D-010); the default is `PROFILE_FIXTURE`.
  * @param {Awaited<ReturnType<typeof openWorld>>} world
+ * @param {{profile?: object}} [options]
  */
-export async function buildPlan(world) {
-  const profile = JSON.parse(fs.readFileSync(PROFILE_FIXTURE, 'utf8'));
+export async function buildPlan(world, { profile: given = null } = {}) {
+  const profile = given === null ? JSON.parse(fs.readFileSync(PROFILE_FIXTURE, 'utf8')) : structuredClone(given);
   await world.ok(['doctor']);
   const connected = await world.ok(['connect']);
   assert.equal(connected.mode, 'online');

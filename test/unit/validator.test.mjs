@@ -720,12 +720,20 @@ function withMedicalRanges(fx) {
 
 // Health flag (8.12): any screen answer true; conservative reason health_flag (medical: beginner band, floors x 0.75,
 // the medical prescription's ranges); clearance recommended; C3 needs every RIR lower bound at least 2.
+// Under the health flag the routine note prescribes a cool-down, and C5 counts it once per session at time.cooldownSec
+// (D-081; Stage 6 P6L-01): 5 minutes. So the flagged lifter's cap is the base fixture's plus those minutes, the plain
+// cap and an accepted CAP_OVERRIDE alike, and the C3, C18 and C19 tests built on this fixture keep the room the base
+// plan has; C5's own tests below count the cool-down against the base cap.
+const COOLDOWN_MIN = RULES_FILE.parameters['time.cooldownSec'].value / 60;
+
 function withHealthFlag(fx) {
   fx.profile.health = {
     screen: { heartCondition: true, chestPainOrDizziness: false, advisedToLimit: false, pregnancy: false, recentSurgery: false },
     flag: true, clearance: 'recommended',
   };
   fx.profile.conservative = { value: true, reasons: ['health_flag'] };
+  fx.profile.sessionCapMin += COOLDOWN_MIN;
+  for (const d of fx.profile.acceptedDecisions) if (d.code === 'CAP_OVERRIDE') d.value += COOLDOWN_MIN;
   for (const s of allSlots(fx)) setEffort(fx, s.key, 2, 3);
   return withMedicalRanges(fx);
 }
@@ -1711,6 +1719,41 @@ describe('C5 session time is within the cap (decision CAP_TOO_SHORT: the cap mov
     fx.profile.sessionCapMin = 77;
     accept(fx, ...tooShort('B'), { choice: 'keep', value: 4440 });
     assertOpen(run(fx), [tooShort('A')]);
+  });
+
+  // D-081 (Stage 6 P6L-01): under the health flag every routine note prescribes "Cool-down: 5 min easy.", and C5
+  // counts it once per session at time.cooldownSec, as the generator does. The flagged base plan (medical ranges, RIR
+  // 2-3) takes 4,530 s in A and 4,447.5 s in B before the cool-down; at cap 82 the budget is (82 - 5) x 60 = 4,620 s.
+  test('under the health flag C5 counts the 300 s cool-down: at cap 82 A takes 4,830 s and B 4,747.5 s, both over 4,620 s', () => {
+    const fx = withHealthFlag(baseFixture());
+    fx.profile.sessionCapMin = 82;
+    const r = run(fx);
+    assertOpen(r, [tooShort('A'), tooShort('B')]);
+    assert.deepEqual(pick(findingOf(r, ...tooShort('A')).params, ['estimatedSec', 'budgetSec', 'capMin']), { estimatedSec: 4830, budgetSec: 4620, capMin: 82 });
+    assert.equal(findingOf(r, ...tooShort('B')).params.estimatedSec, 4747.5);
+  });
+
+  test('the flagged plan fits once the cap leaves room for the cool-down: cap 86 gives (86 - 5) x 60 = 4,860 s', () => {
+    const fx = withHealthFlag(baseFixture());
+    fx.profile.sessionCapMin = 86;
+    assertPasses(run(fx));
+    fx.profile.sessionCapMin = 85;
+    assertOpen(run(fx), [tooShort('A')]);
+  });
+
+  test('the cool-down is the rules file\'s: time.cooldownSec 600 puts A at 5,130 s; at 60 A (4,590 s) and B (4,507.5 s) fit', () => {
+    const fx = withHealthFlag(baseFixture());
+    fx.profile.sessionCapMin = 82;
+    fx.rules = { 'time.cooldownSec': 600 };
+    assert.equal(findingOf(run(fx), ...tooShort('A')).params.estimatedSec, 5130);
+    fx.rules = { 'time.cooldownSec': 60 };
+    assertPasses(run(fx));
+  });
+
+  test('a medical reason without the health flag prescribes no cool-down: the minor\'s plan (A 4,530 s) passes at cap 82', () => {
+    const fx = asMinor(baseFixture());
+    assert.equal(fx.profile.sessionCapMin, 82);
+    assertPasses(run(fx));
   });
 
   test('a session whose time cannot be estimated blocks (SESSION_TIME_UNKNOWN): a range running from 12 down to 8', () => {

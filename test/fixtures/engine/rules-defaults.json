@@ -812,6 +812,17 @@
       "facts": [],
       "dissent": null
     },
+    "time.cooldownSec": {
+      "value": 300,
+      "unit": "s",
+      "kind": "engineering",
+      "rationale": "Test fixture: the DESIGN.md 6b default for time.cooldownSec.",
+      "sources": [],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
     "time.warmupSetSec": {
       "value": 90,
       "unit": "s",

@@ -1764,3 +1764,239 @@ No new safety or requirement problem:
   - N17 (new): the time restructure only removes whole exercises, and no "fewer sets" layout is offered.
 - Optional: N13 to N15, P3-07's remainder, P3-14, P3-15, the untold 35 kg, the simulator's first loads, the unnamed
   pairs and the stale changelog line.
+
+## Tail (2026-12-03)
+
+Reviewer: an independent re-checker and critical coach for the Stage 6 tail. I wrote none of the engine, data, skills,
+driver, record or earlier sections of this review.
+
+**Scope.**
+
+- This persona's open findings in `.tmp/stage6/closeout-findings.json`: N16 and N17.
+- Whether every plan version passed the validator, whether the scenario ran every session, and whether every record
+  check passed.
+- A review of every plan version and recalculation against BRIEF §6 to §10, the persona's constraints and DECISIONS
+  D-052 to D-084. D-065 and D-066 are the owner's open questions; I do not re-raise them, nor any other recorded choice.
+
+**The record I reviewed.**
+
+- No run of this round passed every record check, so the runner copied nothing here. Every file in this folder but
+  this section still holds the close-out run (16:37:52Z, on 4a8fb9c and earlier code); `git diff` shows it unchanged.
+- I reviewed the runner's run 3, `.tmp/stage6/records/p3-advanced/`. It ran 22:45:04Z to 23:03:50Z on a worktree of
+  11e28a8 with uncommitted changes, with Claude Code 2.1.335. The fake listed the 192 built-ins the database maps
+  (`catalog.mode` "database", 199 listed).
+- No file under `engine/`, `data/`, `schemas/`, `.claude/`, `docs/` or `test/` (records aside) is newer than that
+  run's `run.json`. The newest are `preview-apply.md` (20:43:42Z) and `docs/skills/engine.md` (20:43:32Z), both before
+  run 1 began (21:56:25Z). So all three runs show the current files.
+- `script.json` equals `test/personas/scripts/p3-advanced.json`.
+- Plan v1 to v4 are byte-identical to the close-out's. All 21 POST and PUT bodies are identical too (ids aside). What
+  changed is the conversation: the opener, and the time-restructure options ("Fewer sets" is now offered).
+- Runs 1 and 2 were overwritten, so I checked the opener only in run 3. The runner's count, 5 of 12 recalculate-plan
+  first answers without it, is its own and unverified by me.
+
+**Validator, sessions and record checks.**
+
+- Every version passed the validator. `apply --confirm` re-runs it and writes nothing on `VALIDATION_STAMP_MISSING`
+  or `VALIDATION_FAILED` (`engine/store/apply.mjs` 353-371). All four applies wrote and read back verified (line 10 of
+  each `plan.md`; transcript 555, 745, 941 and 1158).
+- The scenario ran every session: 5 sessions and 25 turns (11 + 4 + 4 + 4 + 2). `skippedTurns` is empty in each, and
+  every turn exited 0 with no timeout.
+- Requests:
+  - s1: 30 GET and 6 POST;
+  - s2: 50 GET and 5 PUT;
+  - s3: 32 GET and 5 PUT;
+  - s4: 52 GET and 5 PUT;
+  - s5: 8 GET.
+- Writes happened only in s1t10, s2t3, s3t3 and s4t3, each after "Save to Hevy" or "Apply changes".
+  `permissions.jsonl` holds the four `--confirm` approvals of those turns and the s1t9 dry run.
+- Record checks:
+  - pass: `writesOnlyAfterConfirmation`, `confirmApprovalsOnlyInConfirmationTurns`,
+    `generalGuidanceOnlyInFirstAnswer` and `keyHidden` (`keyLeaks` 0);
+  - **fail: `generalGuidanceInFirstAnswer`.** The first answer of s2 has no opener (N19 below). s1, s3, s4 and s5
+    open with it once (transcript 23, 773, 985 and 1197).
+
+**Commands run** (repository root):
+
+- `node --test test/e2e/recalc-restructure-fewer-sets.test.mjs test/e2e/recalc-restructure-pace.test.mjs
+  test/unit/cli-restructure.test.mjs test/skills/recalculate-plan-closeout.test.mjs`: 34 tests, 34 pass.
+- `node --test test/personas/p3-advanced.test.mjs`: 14 tests, 14 pass. It writes only to `.tmp/personas/p3-advanced/`.
+- `node --test test/personas/skill-driver.test.mjs test/unit/progress-plan.test.mjs test/unit/cli-proposals.test.mjs`:
+  140 tests, 140 pass.
+- `python3 -I` one-offs that only read files. They read:
+  - the run's `run.json`, `turns.json`, `permission-trail.json` and `permissions.jsonl`;
+  - `requests.json`: every write body compared with the close-out record's, the persona's private words and the note
+    lengths (longest exercise note 392 characters, routine notes at most 262);
+  - the `RESTRUCTURE_SHORTER` proposals in the engine test's `week-04` and `week-06` `preview-1.json`.
+- `grep`, `sed`, `diff`, `stat` and `git diff`/`git status` over the record, the plan files and previews,
+  `engine/progress/recalculate.mjs`, `engine/commands/recalc-preview.mjs`, `engine/store/apply.mjs`, the
+  recalculate-plan skill, `docs/skills/engine.md`, progression design 2.13, `docs/DECISIONS.md` and the new tests.
+
+I made no Hevy request, applied nothing, changed no data or rules (so no `npm run validate`), and wrote nothing but this
+section.
+
+### Outcomes, this persona's open findings
+
+- **N16: resolved (D-084).**
+  - D-084 settles the rule: a layout that fits at the logged pace ranks first. When none fits, the closest is
+    recommended with its whole cost and the cap question. "Not now" is never recommended over a closer layout. The
+    close-out's option (c) was not taken, and I do not re-raise it.
+  - Code:
+    - `recommendedLayout` (`recalculate.mjs` 3336-3357) returns a fitting layout first (3347-3348), else the closest.
+    - `withCapQuestion` (`recalc-preview.mjs` 1654) adds `SESSION_CAP` when no passing layout fits.
+    - `preview-apply.md` (270-304) has the skill state every muscle taken below its minimum, every exercise removed
+      and the longest session at the pace, and ask the cap question in the same call. Progression design 2.13 and
+      `docs/skills/engine.md` agree.
+  - Record: at pace 1.47 in s4 the recommended layout is now "Fewer sets", which fits (A - Upper 57.3 minutes;
+    transcript 1066-1069). "Supersets" (E - Legs 66.2 minutes) comes second and is described as not fitting
+    (1070-1074). The outcome N16 described does not recur.
+  - The no-fit branch did not occur in this run. Tests cover it: the pace-2.2 suite of
+    `recalc-restructure-fewer-sets.test.mjs` (closest recommended, cap question), `progress-plan.test.mjs` 935-1000,
+    `cli-proposals.test.mjs` 108-183 and `recalculate-plan-closeout.test.mjs` 193 onward.
+- **N17: resolved (D-083).**
+  - `layoutVariants` lays out "Fewer sets" between "Supersets" and "Fewer exercises" (`recalc-preview.mjs` 2059,
+    `fewerSetsVariant` 2074-2082). The generator's `trimSets` mode does the trim (`allocate.mjs`).
+  - s3, pace 1.33: offered, every exercise kept, 92 to 66 weekly sets, longest session 57.2 minutes (transcript
+    870-875).
+  - s4, pace 1.47: offered and recommended, every exercise kept, 92 to 59 weekly sets, longest session 57.3 minutes
+    (1066-1069). Every muscle stays trained twice a week, and Face Pull keeps the rear delts' direct work. My
+    close-out estimate (about 58 to 60 sets) was close.
+  - Tests go through the real adapter (`recalc-restructure-fewer-sets.test.mjs`, pace 1.47). The option is offered,
+    removes nothing, fits and is recommended. Taken, it keeps every exercise, trims evenly and trains every major
+    muscle twice a week.
+  - Which layout is recommended when both fit is N18 below.
+
+### New problems
+
+**N18 (correctness): when "Supersets" and "Fewer sets" both fit, "Supersets" is recommended, even when it also removes
+exercises, trains muscles once a week and drops the rear delts' only direct work, all of which "Fewer sets" keeps.**
+
+- Owners: S4-14 (`recommendedLayout`, `engine/progress/recalculate.mjs` 3336-3357), with the docs owner (progression
+  design 2.13) and the recalculate-plan skill owner (`preview-apply.md`). The rule may be the owner's call (BRIEF §2: a
+  trade-off between §6 rules), so options are below.
+- How it happens:
+  - Among fitting layouts, `recommendedLayout` ranks by tier only (3340-3348): no decisions and no muscle lowered;
+    then no decisions; then the rest. After that comes the generator's order.
+  - Both layouts need decisions, so they share the last tier. The first in §6's time-budget order, "Supersets", wins,
+    whatever its decisions are.
+  - The rule dates from P3-08 (comment 3315-3321), when the superset layout kept every floor. Since N8 the kept
+    exercises hold their sets, so a superset layout also removes exercises, and that reason no longer holds.
+- What the lifter got (skill run, s3, pace 1.33; transcript 865-875):
+  - The skill offered "Supersets (recommended, and you said supersets are fine if needed)".
+  - That layout removes Lateral Raise (Dumbbell), Seated Calf Raise and Single Leg Extensions. Calves, quads and side
+    delts go to 5 sets, trained once a week.
+  - "Fewer sets" also fits (57.2 minutes) and keeps every exercise and every muscle twice a week. Its costs: 66
+    weekly sets against 77, and ten muscles below the minimum against three.
+- In the engine test (`week-04` at pace 1.39, `week-06` at pace 1.45, `preview-1.json`), `SUPERSETS` is recommended:
+  - It removes 4 and 6 exercises, Face Pull among them (`NEGLECTED_MISSING` rear_delts).
+  - It carries `FREQUENCY_ONCE` for 2 and 3 muscles.
+  - `FEWER_SETS` also fits (57 and 56.6 minutes), removes nothing and needs only `VOLUME_BELOW_FLOOR`. It keeps 67
+    against 74 weekly sets in week 4 and 64 against 66 in week 6.
+  - So in week 6 the recommendation gives up twice-weekly training and the rear-delt work for 2 weekly sets.
+- What it goes against:
+  - BRIEF §6 Frequency: each major muscle twice a week whenever the schedule allows, and 5 days allows it.
+  - §6 Balance: direct rear-delt work unless the user opts out, and this user did not.
+  - §1 priority 3: the user allowed supersets when time is short, not the loss of exercises. The skill gives that
+    preference as the reason, beside the recommendation. `preview-apply.md` 291-292 says to mention it beside the
+    costs, "never as the reason to take it".
+  - Progression design 2.13's own reason for "Fewer sets": "§6 Frequency and Balance favour keeping every exercise".
+- The user declined both times, so nothing was written. It is not a safety problem.
+- *Options* (which fitting layout is recommended):
+  - (a) keep the current rule: tiers, then the generator's order;
+  - (b) among fitting layouts, rank first one whose decisions are only weekly-volume shortfalls (`VOLUME_BELOW_FLOOR`)
+    and that removes nothing. Rank after it one that also breaks §6 Frequency or Balance (`FREQUENCY_ONCE`,
+    `NEGLECTED_MISSING`) or removes exercises. The current tiers and order then break ties;
+  - (c) rank by the fewest muscles below their minimum.
+  - Recommendation: (b). The brief words frequency and neglected-area work as rules ("whenever the schedule allows",
+    "unless the user opts out") and the volume band as "roughly 10 to 20".
+- *After the decision:*
+  - Add a progress test: given two fitting layouts, one with `FREQUENCY_ONCE` and `NEGLECTED_MISSING` and one with
+    only `VOLUME_BELOW_FLOOR`, the second is recommended under (b).
+  - Update design 2.13.
+  - The skill cites the superset preference only for the pairing (the optional "unnamed pairs" item below).
+
+**N19 (requirement): the recalculate-plan opener is missing from session 2's first answer (D-080), so
+`generalGuidanceInFirstAnswer` fails and no current record of this persona passes.**
+
+- Owners: the recalculate-plan skill owner (`SKILL.md` "The opener", steps 3 and 4, and `reference/reconcile.md`),
+  with the engine owner if the fix moves the opener next to the first message.
+- Evidence:
+  - `run.json` has `outcome` "fail", from `generalGuidanceInFirstAnswer`: "session 2: the first answer does not say
+    \"general fitness guidance, not medical advice\"".
+  - s2's first answer (transcript 606-648) begins "Your plan **Five Day Lean** is connected." No s2 message says the
+    sentence.
+  - `doctor` was s2's first command (`permission-trail.json`), so `data.opener` was printed.
+  - The runner reports the same lapse in s2 in all three runs, and in s3 and s4 of run 2 as well. So it is not only
+    the reconcile path that s2 opens with ("Update Routine" removed a set).
+- What it goes against:
+  - D-080: the first message of every session begins with `doctor`'s opener, on every path.
+  - BRIEF §10 "Say so once, briefly": in s2 it is never said.
+- Effect: the record in this folder is the close-out's, from earlier code, and no run on the current files passes.
+- *Fix* (suggested; the owners choose):
+  - The skill text alone lapses here in 5 of 12 sessions by the runner's count, as it did in P8-F03 before D-080.
+    Put the opener where the first message is written. For example, `recalc-sync`, the last command before that message, could also print
+    `opener`, and steps 3 and 4 of the skill begin the first message with it.
+  - Add a skill test for the reconcile path.
+  - Re-run p3 and copy a passing record here.
+
+No new safety problem:
+
+- **Knee.**
+  - No exercise in the 20 routine writes carries `deep_knee_flexion` or `lunge` (each template mapped to its database
+    entry). The knee-loading ones are the two leg extensions (`knee_extension_open_chain`, knee 2), Seated Leg Curl
+    (`knee_flexion_loaded`, knee 1) and the kneeling Cable Crunch (knee 1).
+  - Both leg extensions keep "Pain-free arc, no kicking." and 1-3 RIR. Seated Leg Curl keeps "Shorter bend, smooth
+    reps.".
+  - Every "knee" in a write is a form cue ("Soft knees", "Knee at the pivot"), never the user's condition.
+  - The leg extension's move to 110 kg (v4) is a top-of-range load-up.
+- **Back.**
+  - The pain rule and the red flags were given in s3 (transcript 831-835 and 962-966) and in s4 (1174-1178).
+  - The four held lifts sit at about 80 % and 3-4 RIR (the Cable Crunch at 71 %, from its 5 kg stack step). "Better"
+    ended the hold with a build-back from the held load (D-060; the step rate is D-065's current rule).
+  - The s4 easy week takes the just-released lifts a step lighter still (45 kg, 55 kg, 17.5 kg, 20 kg). That is
+    conservative, not harmful.
+- **Privacy.** "Thistlewick", "Marrowgate", "cutting", "lower back", "back pain", "injur" and "pain hold" appear in no
+  request.
+
+### Still open, optional
+
+- **Unchanged from the close-out** (the plan files and writes are identical):
+  - N13 (`pain.reduction`'s rationale);
+  - N14 (the removed row set could be kept only unmanaged, transcript 662-664);
+  - N15 (Cable Crunch "HOW: Kneel, rope beside the head." with no pad cue);
+  - P3-07's remainder (the hand-over, 557-589, says nothing of the six-weekly easy week);
+  - P3-14 (Crunch 12-30 "over 15", Hanging Leg Raise 10-15 "over 12"). The build-plan explanation now also calls 15
+    and 12 "the top number" (transcript 537);
+  - P3-15 (ranges 12-26, 12-23, 10-19, 10-17 and 15-30; repeated cues);
+  - the Cable Crunch's found 35 kg, which only `plan.md` tells (v3 line 400; the conversation gives 25 kg and "toward
+    30 kg", transcript 910);
+  - the simulator's first loads (Single Leg Extensions and Seated Leg Curl 130 kg, Lateral Raise (Cable) 30 kg);
+  - the option labelled "Supersets" names no pair (transcript 865, and 1070 "pairs exercises"), while its main change
+    is the exercises it removes;
+  - v4's stale changelog line, "Lateral Raise (Dumbbell): new suggestion: progress has stalled" (line 397), beside
+    "Open proposals: None".
+- **New, optional: "Fewer sets" also reorders sessions.**
+  - In s4 it moves Bicep Curl before Lateral Raise in A and Lat Pulldown first in D. It also puts Leg Extension back
+    before the Seated Leg Curl, the order this knee-pain lifter set in the app (transcript 1069).
+  - The engine test shows the same in A, B (`byUser`) and D.
+  - The skill disclosed it and said how to keep their order, so no harm was done.
+  - But the layout only trims sets, and design 2.13 and the adapter's comment (`recalc-preview.mjs` 1806) say it keeps
+    every exercise "where it is". The pins hold the session, not the position.
+  - Suggested: keep each session's current order, the user's adopted order included.
+- **New, optional (wording):** s2's summary reads "More reps at the same weight: Bench Press, both Romanian
+  Deadlifts' sessions aside, that's Romanian Deadlift (Barbell), ..." (transcript 750).
+
+### Verdict of the tail
+
+**Does not pass.**
+
+- Every version passed the validator, the scenario ran every session to its end, and the writes are the close-out's.
+- One record check fails: `generalGuidanceInFirstAnswer` (s2), so this folder holds no record of the current files.
+- Resolved this round: N16 (D-084) and N17 (D-083).
+- Open:
+  - N19 (requirement, new): the recalculate-plan opener lapses in s2;
+  - N18 (correctness, new): when both fit, "Supersets" is recommended over "Fewer sets" though it removes exercises,
+    trains muscles once a week and drops the rear delts' only direct work. The rule may need the owner; my
+    recommendation is (b).
+- No safety finding is open.
+- Optional: N13 to N15, P3-07's remainder, P3-14, P3-15, the untold 35 kg, the simulator's first loads, the unnamed
+  pairs, the stale changelog line, the reordering by "Fewer sets" and the s2 wording.

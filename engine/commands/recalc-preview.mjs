@@ -1581,9 +1581,10 @@ export function noteChanges(staged, head, step, entries, held, local) {
 
 /**
  * The preview's `proposals` (DESIGN.md 5.3): each `{id, kind, scope, slots?, name?, reason, options, recommended,
- * held?}`, the slots and name of a track's proposal from `plan`, every load as text in the exercise's unit, and the
- * options as `optionView` gives them, a swap option with the exercise it swaps to (`swapTo`, named as the user sees
- * it in Hevy; Stage 6 finding p2 N6). A swap's method change (`swapTo.method`) compares with the exercise the option
+ * held?, capQuestion?}`, the slots and name of a track's proposal from `plan`, every load as text in the exercise's
+ * unit, the options as `optionView` gives them, a swap option with the exercise it swaps to (`swapTo`, named as the
+ * user sees it in Hevy; Stage 6 finding p2 N6), and a time restructure that no layout fits at the lifter's pace with
+ * the cap question to ask beside it (`withCapQuestion`, D-084). A swap's method change (`swapTo.method`) compares with the exercise the option
  * replaces: a track proposal's track in `plan`; a slot proposal's (a safety swap's `{session, slot}`) in `head`, the
  * plan the user trains now, since the candidate already holds the swap under a new slot key and a redistributed layout
  * can give the key to another exercise (Stage 6 finding P1F-03).
@@ -1622,8 +1623,87 @@ export function proposalsOf(proposals, plan, I, heldTracks, head = plan) {
       options: listOf(p.options).map((o) => optionView(o, show, swapTarget(o, swapped, nameOf))),
       recommended: p.recommended ?? null,
       ...(typeof trackId === 'string' && held.has(trackId) ? { held: true } : {}),
+      ...withCapQuestion(p, plan),
     };
   });
+}
+
+// The interview's time-cap granularity (DESIGN.md 7.3 `MINUTES_ROUNDING`, the generator's cap steps) and the longest cap
+// a profile holds (profile.schema.json `sessionCapMin`).
+const CAP_STEP_MIN = 5;
+const CAP_MAX_MIN = 180;
+
+/**
+ * D-084 (Stage 6 finding p3-advanced/closeout/N16; BRIEF §1 the time cap is a hard constraint and the user's own, §6
+ * "the time cap wins unless the user decides otherwise"): when sessions run long (`RESTRUCTURE_SHORTER`) and no layout
+ * that passes fits the cap at the lifter's logged pace (every such option's `paced.fits` false, or none passes), the
+ * proposal carries the cap question to ask beside the recommended layout: raise the limit, or keep it. `{capQuestion:
+ * {kind: "SESSION_CAP", header, text, capMin, pace, layoutMin, planMin, options: [{id: "RAISE_CAP", label, description,
+ * profileChanges: {sessionCapMin}}, {id: "KEEP_CAP", label, description}], recommended: null}}`: `capMin` the cap the
+ * options were measured against (an accepted `CAP_OVERRIDE`'s, else `sessionCapMin`, as recalculation's `paced`);
+ * `layoutMin` the recommended layout's longest session at the pace (null when no passing layout is recommended) and
+ * `planMin` the plan's as it is (the reason's estimates times its pace), each to a tenth of a minute; `RAISE_CAP` the
+ * limit at which the recommended layout fits at that pace (the plan as it is when none is), rounded up to the
+ * interview's 5-minute step and at most 180, as the check-in's `profileChanges` take it, after which the skill previews
+ * again. A longer session is the user's call, so neither answer is recommended. Empty when a passing layout fits, the
+ * options carry no pace (too few timed workouts) or no longer limit is needed or possible.
+ * @param {object} p the proposal as recalculation gives it
+ * @param {object} plan the plan the preview is read from
+ * @returns {{capQuestion?: object}}
+ */
+function withCapQuestion(p, plan) {
+  if (p?.kind !== 'RESTRUCTURE_SHORTER') return {};
+  const timed = listOf(p.options).filter((o) => isObject(o?.effect?.paced) && isObject(o.effect.paced.minutes));
+  if (timed.length === 0) return {};
+  const passing = timed.filter((o) => o.validatorOk !== false && !Number.isFinite(o.effect?.profile?.sessionCapMin));
+  if (passing.some((o) => o.effect.paced.fits === true)) return {};
+  const cap = capOf(plan?.profile);
+  const pace = Number.isFinite(p.reason?.params?.pace) ? p.reason.params.pace : timed[0].effect.paced.pace;
+  if (!Number.isFinite(cap) || cap >= CAP_MAX_MIN || !Number.isFinite(pace)) return {};
+  const tenth = (m) => Math.round(m * 10) / 10;
+  const longest = (values) => {
+    const list = values.filter(Number.isFinite);
+    return list.length === 0 ? null : Math.max(...list);
+  };
+  const chosen = passing.find((o) => o.id === p.recommended) ?? null;
+  const layoutMin = chosen === null ? null : longest(Object.values(chosen.effect.paced.minutes));
+  const sessions = isObject(p.reason?.params?.sessions) ? Object.values(p.reason.params.sessions) : [];
+  const planAt = longest(sessions.map((s) => (Number.isFinite(s?.estimatedMin) ? s.estimatedMin * pace : null)));
+  const planMin = planAt === null ? null : tenth(planAt);
+  const need = layoutMin ?? planMin;
+  if (need === null) return {};
+  const raiseTo = Math.min(CAP_MAX_MIN, Math.ceil(need / CAP_STEP_MIN) * CAP_STEP_MIN);
+  if (raiseTo <= cap) return {};
+  return {
+    capQuestion: {
+      kind: 'SESSION_CAP',
+      header: 'Time limit',
+      text: `No layout fits your ${cap}-minute limit at the pace your sessions run. Raise the limit, or keep it?`,
+      capMin: cap,
+      pace,
+      layoutMin,
+      planMin,
+      options: [
+        {
+          id: 'RAISE_CAP',
+          label: `Raise to ${raiseTo} minutes`,
+          description: layoutMin === null
+            ? `Your limit becomes ${raiseTo} minutes, and the planner lays the plan out again for it.`
+            : `At your pace the recommended layout's longest session takes about ${Math.round(layoutMin)} minutes; the planner lays the plan out again for ${raiseTo}.`,
+          profileChanges: { sessionCapMin: raiseTo },
+        },
+        { id: 'KEEP_CAP', label: `Keep ${cap} minutes`, description: `The layouts above still run past ${cap} minutes at your pace.` },
+      ],
+      recommended: null,
+    },
+  };
+}
+
+// The cap a session is measured against: an accepted CAP_OVERRIDE's value, else `sessionCapMin` (recalculation's
+// `sessionCap`, which `paced.fits` compares with).
+function capOf(profile) {
+  const override = listOf(profile?.acceptedDecisions).find((d) => d?.code === 'CAP_OVERRIDE' && Number.isFinite(d.value));
+  return override ? override.value : profile?.sessionCapMin;
 }
 
 /** An option's own prescription for its track that the preview shows (Stage 6 finding P9R-03). */
@@ -1723,13 +1803,14 @@ function sessionTitle(plan, head, key) {
  * (`generatePlan` on the given profile with the continuing managed slots pinned, assembled with starting loads by
  * `assembleDraft`, which validates each layout; for `SKIP`, `DROP_AND_REDISTRIBUTE` bans the track's exercise and
  * `MOVE` pins it to each other session in turn; `RESTRUCTURE_FEWER_DAYS` takes `days`; `RESTRUCTURE_SHORTER` lays out
- * "Supersets" (when the profile allows them if needed) and then "Fewer exercises" (one exercise fewer per session as
- * the count), §6's time-budget order, each with the continuing exercises pinned and with the restructure modes
- * recalculation gives (`x.restructure`, `{holdVolume, pace}`: each pinned exercise keeps its current working-set
- * count, and the layout is fitted to the lifter's logged pace; Stage 6 findings p3-advanced/last/N8 and N16), and a
- * layout that leaves every session as it is, or that an earlier option already gives, is not offered). Each laid-out
- * option carries `instructions`, the week-one note instructions of its starting loads by slot key ([STR K3],
- * `draft.loads`), and `effect.removed`, the exercises it takes out of a session (`withRemoved`).
+ * "Supersets" (when the profile allows them if needed), "Fewer sets" (every exercise kept where it is, its working
+ * sets trimmed evenly until each session fits, `fewerSetsVariant`, D-083) and then "Fewer exercises" (one exercise
+ * fewer per session as the count), §6's time-budget order, each with the continuing exercises pinned and with the
+ * restructure modes recalculation gives (`x.restructure`, `{holdVolume, pace}`: each pinned exercise keeps its current
+ * working-set count, and the layout is fitted to the lifter's logged pace; Stage 6 findings p3-advanced/last/N8 and
+ * N16), and a layout that leaves every session as it is, or that an earlier option already gives, is not offered).
+ * Each laid-out option carries `instructions`, the week-one note instructions of its starting loads by slot key
+ * ([STR K3], `draft.loads`), and `effect.removed`, the exercises it takes out of a session (`withRemoved`).
  *
  * With `x.profileEffects` (the caller applies an option's `effect.profile`, dropping an accepted `CAP_OVERRIDE` when
  * it sets `sessionCapMin` (section 9, C5), and records its `effect.decisions` in `acceptedDecisions` when it takes the
@@ -1779,7 +1860,7 @@ function restructure(I, S, x) {
     options.push(withRemoved(I, x.plan, option));
   };
   for (const variant of layoutVariants(x)) {
-    const laid = tryLayout(I, S, variant, x.runAt, decide, modes);
+    const laid = tryLayout(I, S, variant, x.runAt, decide, variant.modes ?? modes);
     offer(laid.option);
     if (!decide || variant.priced !== true) continue;
     const priced = pricedVariant(variant, laid.priced, laid.option.blockedBy === 'INFEASIBLE');
@@ -1943,7 +2024,7 @@ function layoutVariants(x) {
   base.overrides = { ban: [], pin: [], setsDelta: [], forcePair: [], forbidPair: [], ...(isObject(base.overrides) ? base.overrides : {}) };
   const pins = listOf(x.pinned).filter((p) => typeof p?.session === 'string' && typeof p?.entryId === 'string');
   const holdVolume = x.restructure?.holdVolume === true;
-  const withPins = (profile, list, bans = []) => {
+  const withPins = (profile, list, bans = [], hold = holdVolume) => {
     const out = structuredClone(profile);
     const days = Number.isInteger(out.schedule?.days) ? out.schedule.days : 7;
     const keys = new Set(Array.from({ length: days }, (_, i) => String.fromCharCode(65 + i)));
@@ -1951,7 +2032,7 @@ function layoutVariants(x) {
     const kept = [...listOf(out.overrides.pin), ...list].filter((p) => keys.has(p.session) && !seen.has(`${p.session}|${p.entryId}`) && seen.add(`${p.session}|${p.entryId}`));
     out.overrides.pin = kept.map((p) => ({ session: p.session, entryId: p.entryId }));
     out.overrides.ban = [...new Set([...listOf(out.overrides.ban), ...bans])].sort();
-    if (holdVolume) out.overrides.setsDelta = heldSetCounts(x.plan, out.overrides.setsDelta, kept);
+    if (hold) out.overrides.setsDelta = heldSetCounts(x.plan, out.overrides.setsDelta, kept);
     return out;
   };
   if (x.kind === 'SKIP') {
@@ -1975,10 +2056,66 @@ function layoutVariants(x) {
     const fewer = Math.max(1, Math.min(...counts, Number.MAX_SAFE_INTEGER) - 1);
     const out = [];
     if (base.supersets === 'if_needed') out.push({ id: 'SUPERSETS', profile: withPins({ ...base, supersets: 'preferred' }, pins) });
+    if (counts.length > 0) out.push(fewerSetsVariant(x, base, pins, withPins));
     if (Number.isFinite(fewer) && counts.length > 0) out.push({ id: 'FEWER_EXERCISES', profile: withPins({ ...base, exercisesPerSession: fewer }, pins) });
     return out;
   }
   return [{ id: 'GENERATED', profile: withPins(base, pins), priced: true }];
+}
+
+// "Fewer sets" (`FEWER_SETS`, D-083; Stage 6 finding p3-advanced/closeout/N17; BRIEF §6 Time budget names fewer sets
+// among the trade-offs, and §6 Frequency and Balance favour keeping every exercise): every continuing exercise pinned
+// in its session with its current working-set count, whatever the proposal's own modes say, the plan's superset pairs
+// kept as they are (`currentPairs`, forced; none when the profile now declines supersets), and the generator's
+// `trimSets` mode (allocate.mjs `trimsSets`), which trims working sets evenly across each session, never below
+// `sets.min` and never adding one, until the session fits the cap's budget at the lifter's pace (`restructure.pace`, 1
+// when it is unknown), with no exercise dropped and no pair of its own. Like the other layouts it carries `removed`
+// (empty when every exercise stays) and the decisions its shortfalls need, and recalculation adds `paced`.
+function fewerSetsVariant(x, base, pins, withPins) {
+  const profile = withPins(base, pins, [], true);
+  const given = listOf(profile.overrides.forcePair).filter((p) => Array.isArray(p) && p.length === 2);
+  const has = (a, b) => given.some(([p, q]) => (p === a && q === b) || (p === b && q === a));
+  const kept = profile.supersets === 'no' ? [] : currentPairs(x.plan, profile.overrides.pin).filter(([a, b]) => !has(a, b));
+  profile.overrides.forcePair = [...given, ...kept];
+  const modes = { ...(isObject(x.restructure) ? structuredClone(x.restructure) : {}), holdVolume: true, trimSets: true };
+  return { id: 'FEWER_SETS', profile, modes };
+}
+
+// The plan's superset pairs that "Fewer sets" keeps (`overrides.forcePair`, `[entryId, entryId]` in slot order): each
+// pair of managed, pinned exercises of an active session that share a superset group, when every active session holding
+// both exercises pairs them with each other. A forced pair applies in every session holding both, so a pair the plan
+// makes in one session only is not forced: forcing it would pair them in another session as well.
+function currentPairs(plan, pinned) {
+  const pinnedIn = new Set(listOf(pinned).map((p) => `${p.session}|${p.entryId}`));
+  const pairs = new Map();
+  const sessions = [];
+  for (const s of activeSessions(plan)) {
+    const slots = listOf(s.slots).filter((slot) => isObject(slot) && slot.managed !== false && typeof slot.entryId === 'string');
+    const groups = new Map();
+    for (const slot of slots) {
+      if (!Number.isInteger(slot.supersetGroup)) continue;
+      if (!groups.has(slot.supersetGroup)) groups.set(slot.supersetGroup, []);
+      groups.get(slot.supersetGroup).push(slot);
+    }
+    // Each exercise's partners in this session (null for a slot outside a pair of two).
+    const partners = new Map();
+    for (const slot of slots) {
+      const group = Number.isInteger(slot.supersetGroup) ? groups.get(slot.supersetGroup) : [];
+      const partner = group.length === 2 ? group.find((y) => y !== slot).entryId : null;
+      if (!partners.has(slot.entryId)) partners.set(slot.entryId, new Set());
+      partners.get(slot.entryId).add(partner);
+    }
+    sessions.push(partners);
+    for (const group of groups.values()) {
+      if (group.length !== 2 || group[0].entryId === group[1].entryId) continue;
+      if (!group.every((slot) => pinnedIn.has(`${s.key}|${slot.entryId}`))) continue;
+      const pair = [group[0].entryId, group[1].entryId];
+      const id = [...pair].sort().join('|');
+      if (!pairs.has(id)) pairs.set(id, pair);
+    }
+  }
+  const pairedIn = (partners, a, b) => [...partners.get(a)].every((p) => p === b) && [...partners.get(b)].every((p) => p === a);
+  return [...pairs.values()].filter(([a, b]) => sessions.every((partners) => !(partners.has(a) && partners.has(b)) || pairedIn(partners, a, b)));
 }
 
 // `overrides.setsDelta` with each pinned exercise's current working-set count in its session: the count of the track

@@ -18,11 +18,11 @@ Plan type: full body.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Squat (Smith Machine) | 3 x 8-10 | 9 | 50 kg | 2-3 RIR | 2 min 30 s | - |
-| 2 | Bench Press (Barbell) | 3 x 8-10 | 9 | 50 kg | 2-3 RIR | 2 min 30 s | - |
-| 3 | Bent Over Row (Barbell) | 3 x 8-11 | 9 | 47.5 kg | 2-3 RIR | 2 min 30 s | - |
+| 1 | Squat (Smith Machine) | 3 x 8-10 | 9 | 50 kg | 2-3 RIR | 2 min | - |
+| 2 | Bench Press (Barbell) | 3 x 8-10 | 9 | 50 kg | 2-3 RIR | 2 min | - |
+| 3 | Bent Over Row (Barbell) | 3 x 8-11 | 9 | 47.5 kg | 2-3 RIR | 2 min | - |
 | 4 | Back Extension (Hyperextension) | 2 x 10-15 | 11 | bodyweight | 2-3 RIR | 2 min 30 s | - |
-| 5 | Rear Delt Reverse Fly (Machine) | 3 x 12-23 | 23 | 20 kg | 2-3 RIR | 1 min 15 s | - |
+| 5 | Rear Delt Reverse Fly (Machine) | 3 x 12-23 | 23 | 20 kg | 2-3 RIR | 1 min | - |
 | 6 | Plank | 3 x 35 s | - | bodyweight | 2-3 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
@@ -30,7 +30,7 @@ Exercise notes, as written to Hevy:
 **Squat (Smith Machine)**
 
 ```text
-DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.
+DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min. Breathe out as you lift; never hold your breath.
 HOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.
 PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
 SWAP: Leg Press (Machine) / Goblet Squat
@@ -41,7 +41,7 @@ Breathe out on the way up.
 **Bench Press (Barbell)**
 
 ```text
-DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.
+DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min.
 HOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.
 PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
 SWAP: Bench Press (Dumbbell) / Chest Press (Machine)
@@ -50,7 +50,7 @@ SWAP: Bench Press (Dumbbell) / Chest Press (Machine)
 **Bent Over Row (Barbell)**
 
 ```text
-DO: 3 x 8-11 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.
+DO: 3 x 8-11 (aim for 9), stop 2-3 reps before failure. Rest 2 min. Breathe out as you lift; never hold your breath.
 HOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.
 PROGRESS: all sets at 11 -> add 2.5 kg, restart at 8.
 SWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row
@@ -68,7 +68,7 @@ SWAP: Cable Pull Through / Glute Bridge
 **Rear Delt Reverse Fly (Machine)**
 
 ```text
-DO: 3 x 12-23 (aim for 23), stop 2-3 reps before failure. Rest 1 min 15 s.
+DO: 3 x 12-23 (aim for 23), stop 2-3 reps before failure. Rest 1 min.
 HOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.
 PROGRESS: all sets at 23 -> add 5 kg, restart at 12.
 SWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)
@@ -100,10 +100,10 @@ General guidance, not medical advice.
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Squat (Smith Machine) | 3 x 8-10 | 9 | 50 kg | 2-3 RIR | 2 min 30 s | - |
-| 2 | Overhead Press (Barbell) | 3 x 8-12 | 10 | 27.5 kg | 2-3 RIR | 2 min 30 s | - |
+| 2 | Overhead Press (Barbell) | 3 x 8-12 | 10 | 27.5 kg | 2-3 RIR | 2 min | - |
 | 3 | Back Extension (Weighted Hyperextension) | 2 x 8-12 | 9 | 0 kg added | 2-3 RIR | 2 min 30 s | - |
-| 4 | Lat Pulldown (Cable) | 3 x 8-13 | 10 | 45 kg | 2-3 RIR | 2 min 30 s | - |
-| 5 | Standing Calf Raise (Machine) | 3 x 12-20 | 14 | 50 kg | 2-3 RIR | 1 min 15 s | - |
+| 4 | Lat Pulldown (Cable) | 3 x 8-13 | 10 | 45 kg | 2-3 RIR | 2 min | - |
+| 5 | Standing Calf Raise (Machine) | 3 x 12-20 | 14 | 50 kg | 2-3 RIR | 1 min | - |
 | 6 | Crunch | 2 x 12-30 | 13 | bodyweight | 2-3 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
@@ -121,7 +121,7 @@ STOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.
 **Overhead Press (Barbell)**
 
 ```text
-DO: 3 x 8-12 (aim for 10), stop 2-3 reps before failure. Rest 2 min 30 s.
+DO: 3 x 8-12 (aim for 10), stop 2-3 reps before failure. Rest 2 min.
 HOW: Bar at upper chest, glutes tight. Bar close to the face. Head through at the top. Ribs down, no lean back.
 PROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.
 SWAP: Overhead Press (Dumbbell) / Seated Shoulder Press (Machine)
@@ -139,7 +139,7 @@ SWAP: Cable Pull Through / Glute Bridge
 **Lat Pulldown (Cable)**
 
 ```text
-DO: 3 x 8-13 (aim for 10), stop 2-3 reps before failure. Rest 2 min 30 s.
+DO: 3 x 8-13 (aim for 10), stop 2-3 reps before failure. Rest 2 min.
 HOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.
 PROGRESS: all sets at 13 -> add 5 kg, restart at 8.
 SWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown
@@ -148,7 +148,7 @@ SWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown
 **Standing Calf Raise (Machine)**
 
 ```text
-DO: 3 x 12-20 (aim for 14), stop 2-3 reps before failure. Rest 1 min 15 s.
+DO: 3 x 12-20 (aim for 14), stop 2-3 reps before failure. Rest 1 min.
 HOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.
 PROGRESS: all sets at 20 -> add 5 kg, restart at 12.
 SWAP: Standing Calf Raise / Calf Press (Machine)
@@ -302,9 +302,9 @@ Push and pull: pass. Knee and hip: pass.
 
 ## Estimated minutes per session
 
-- A - Full Body: about 55 min
-- B - Full Body: about 54 min
-- C - Full Body: about 51 min
+- A - Full Body: about 57 min
+- B - Full Body: about 57 min
+- C - Full Body: about 56 min
 
 ## Trade-offs and accepted decisions
 

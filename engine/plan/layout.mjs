@@ -25,6 +25,7 @@ const SHORT_CAP_RAMP_SETS = 1;
 const UPPER = new Set(['push', 'pull']);
 const LOWER = new Set(['knee', 'hip']);
 const CARRY_PACE_KEY = 'time.carrySecPerMetre';
+const COOLDOWN_KEY = 'time.cooldownSec';
 const STABLE_CLASSES = new Set(['machine', 'smith', 'cable']);
 
 /**
@@ -54,6 +55,8 @@ export function timeParams(R) {
     changeoverSec: R.get('time.changeoverSec'),
     minRoundRestSec: R.get('superset.minRoundRestSec'),
     grid,
+    // Read only for a session whose routine note prescribes a cool-down (`routineCooldown`, D-081).
+    cooldownSec: () => R.get(COOLDOWN_KEY),
     carryPace: () => {
       let pace;
       try {
@@ -180,11 +183,12 @@ export function pairTime(a, b, P) {
 }
 
 /**
- * The estimate of a session with its pairs (generator.md 2.8, DESIGN.md 8.3): the general warm-up, every unpaired
+ * The estimate of a session with its pairs (generator.md 2.8, DESIGN.md 8.3): the general warm-up, the cool-down when
+ * the routine note prescribes one (`routineCooldown` of `G.profile`, at `time.cooldownSec`; D-081), every unpaired
  * slot as straight sets, every pair as a superset, and the ramp sets the routine note describes when the routine writes
  * none (`describedRampSets` on the session's Hevy order, `layoutOrder`, which is the order the validator and every
  * later caller read the plan in; D-062), each at `time.warmupSetSec`. Written ramp sets are in the slots' own times.
- * @param {object} G the generator context (`P`, `R`, `ix`, `warmupSets`)
+ * @param {object} G the generator context (`P`, `R`, `ix`, `warmupSets`, `profile`)
  * @param {object} session
  * @param {[object, object][]} pairs
  * @returns {number}
@@ -192,7 +196,7 @@ export function pairTime(a, b, P) {
 export function sessionTime(G, session, pairs) {
   const P = G.P;
   const paired = new Set(pairs.flat());
-  let sec = P.generalWarmupSec;
+  let sec = P.generalWarmupSec + (routineCooldown(G.profile) ? P.cooldownSec() : 0);
   for (const slot of session.slots) if (!paired.has(slot)) sec += singleTime(slot, P);
   for (const [a, b] of pairs) sec += pairTime(a, b, P).sec;
   const described = describedRampSets(G, layoutOrder(G, session, pairs).map((slot) => slot.entry));
@@ -456,6 +460,20 @@ export function describedRampCount(R, capMin) {
 }
 
 /**
+ * Whether the routine note prescribes a cool-down (DESIGN.md 8.3, 10.3; D-069, D-081; Stage 6 P6L-01): under the
+ * profile's health flag (`profile.health.flag` true, 8.12) the note says to cool down for `time.cooldownSec` in minutes
+ * (`notes/render.mjs` `renderRoutineNote`, `routine.cooldown`), and every session estimate counts that time once
+ * (`time.mjs` `TimedSession.cooldown`): the generator's fill and layout, `evaluatePlan`, the validator's C5,
+ * recalculation's re-fit and time gate, and the plan file's minutes. All of them, and the note, read it from this one
+ * predicate on the current profile, so the note and the estimates cannot drift apart.
+ * @param {object | null | undefined} profile profile/1
+ * @returns {boolean}
+ */
+export function routineCooldown(profile) {
+  return isPlainObject(profile) && isPlainObject(profile.health) && profile.health.flag === true;
+}
+
+/**
  * The ramp sets the routine note describes instead of writing them (`profile.warmupSets` not true; DESIGN.md 8.5,
  * D-062 as amended by D-074), one count per exercise of a session in the order given: as many as the note tells the
  * lifter (`describedRampCount`: `warmup.ramp.default`'s length, 2, or 1 at a session cap of 30 minutes or less; the
@@ -624,7 +642,8 @@ function layoutSequence(G, session, pairs) {
  * pair that is the earlier member, `keepsRest`; only a pair the user forces can lead with a later-ranked one), superset
  * groups 0, 1, ... in order of appearance, the first member at rest 0 and the last at the round rest, keys `<session
  * key><position>`, ramp sets before working sets. The estimate is `time.mjs`'s `sessionSec` of the laid-out session,
- * the ramp sets the routine note describes included (`describedRampSets` on this order, D-062).
+ * the ramp sets the routine note describes included (`describedRampSets` on this order, D-062), and so is the
+ * cool-down it prescribes (`routineCooldown`, D-081).
  * @param {object} G
  * @param {object} session
  * @param {[object, object][]} pairs
@@ -642,7 +661,7 @@ export function layoutSession(G, session, pairs, P) {
   });
   const estimate = sessionTime(G, session, pairs);
   const described = describedRampSets(G, sequence.map((item) => item.slot.entry));
-  const timed = sessionSec({ key: session.key, exercises: exercises.map((x, i) => timedOf(x, sequence[i].slot, described[i], G)) }, G.R);
+  const timed = sessionSec({ key: session.key, cooldown: routineCooldown(G.profile), exercises: exercises.map((x, i) => timedOf(x, sequence[i].slot, described[i], G)) }, G.R);
   if (timed !== estimate) {
     fail('GENERATOR_SELF_CHECK', `Session ${session.key}: the shared time model gives ${timed} s where the fill estimated ${estimate} s.`, { session: session.key, timed, estimate });
   }
@@ -737,4 +756,8 @@ export function timedOf(x, entryOrSlot, described = 0, ctx = null) {
 function byCodeUnits(a, b) {
   if (a < b) return -1;
   return a > b ? 1 : 0;
+}
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }

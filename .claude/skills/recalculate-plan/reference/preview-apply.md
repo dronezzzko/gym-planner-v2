@@ -148,13 +148,13 @@ weight steps", not "a finer-stepped variation").
 | --- | --- | --- |
 | `STALL` | No progress for several sessions over a couple of weeks or more (`NO_PROGRESS`), the weight lowered more than once recently, a sign of fatigue (`REPEATED_REDUCTIONS`), or simple session-to-session weight jumps have run their course (`LINEAR_EXHAUSTED`). | One change: `CHANGE_REP_RANGE` (another range at the weight the option gives, which can be the current one: its `load`, `repRange` and `target`, above), `SWAP_VARIATION` (a similar exercise, often with finer weight steps), `SET_COUNT` (one set more or fewer), `EASY_WEEK` (a lighter week for this exercise alone, see below), `SWITCH_TO_DOUBLE` (double progression: add reps within a range, then weight). See below. |
 | `COARSE_STEP` | Every set is already at the top of the range, and the next weight step is a big jump for this exercise (light dumbbell work, for example). | `SWAP_VARIATION` (a similar exercise with smaller weight steps), `SET_COUNT` (+1), `CHANGE_REP_RANGE` (only after an earlier step up did not hold: the next weight up with a lower range), `TAKE_THE_JUMP` (the next weight up from the next session, with the range and restart reps the option gives). See below. |
-| `PROGRESS_BEYOND` | The user has outgrown the heaviest load available, the assistance has reached zero, or an exercise without a weight has reached its most reps or seconds. | `SWAP_VARIATION` (a harder version, the unassisted exercise, or, when no harder one exists, a similar exercise that can go heavier: one that takes added weight, or the same movement on other equipment the user has), `SET_COUNT` (+1). Frame it as good news. See below. |
+| `PROGRESS_BEYOND` | The user has outgrown the heaviest load available, the assistance has reached zero, or an exercise without a weight has reached its most reps or seconds. | `SWAP_VARIATION` (a harder version, the unassisted exercise, or, when no harder one exists, a similar exercise that can go heavier: one that takes added weight, or the same movement on other equipment the user has), `SWITCH_TO_DOUBLE` (only for an exercise with fixed reps: the same weight with a rep range to climb, by its own `load`, `repRange` and `target`), `SET_COUNT` (+1). Say it plainly, never as good news. See below. |
 | `AT_MINIMUM_LOAD` | The lightest load available is still too heavy for the rep range. | `SWAP_VARIATION` (an easier version), `CHANGE_REP_RANGE` (a lower range). |
 | `SKIP` | The exercise was left out of its routine several times in a row. | First ask why, warmly, in plain chat ("no judgement: what's getting in the way?"). Then `SWAP`, `MOVE` (to another session, within its time limit), `DROP` or `DROP_AND_REDISTRIBUTE` (its sets go to other exercises). Lead with the engine's recommendation unless the reason clearly points to another passing option (busy equipment or dislike: `SWAP`; no time: `MOVE` or `DROP`), and say why. If the reason is pain, handle it as a pain report (reference/checkin.md) and defer the `SKIP`. |
 | `PAIN` | Pain reported where this exercise loads. | `SWAP` (only a swap no harsher on that area), `KEEP_REDUCED` (lighter loads, more reps in reserve), `DROP`, in the engine's order: for sharp, increasing, lingering or worse pain it recommends stopping (swap, else drop), and you state the pain rule. A `SWAP` blocked with `NO_ELIGIBLE_SWAP` means the planner has no gentler exercise to put there: none fits that area and the equipment (this is already the gentlest option), or the one that would is already in that session. |
 | `REENTRY` | A break since the last session. | Restart about N % lighter and build back step by step; accept recommended. |
 | `EASY_WEEK` | Recovery reported poor, performance dropping across exercises, many stalls (reactive), or one is simply due after a stretch of hard training weeks (planned). | A lighter week (fewer sets, slightly lighter loads, more reps in reserve) for one week's sessions, the whole plan (a `STALL`'s own `EASY_WEEK` covers one exercise, below); the run after it returns to the planned loads by itself. Frame it as part of good training. An active easy week can end early with the `END_EASY_WEEK` request. See below. |
-| `RESTRUCTURE_SHORTER` | Recent sessions ran over the time limit. | The engine's layouts (such as supersets or fewer exercises), each with what it takes out and whether it fits at the user's own pace: "let's fit the plan to the time you really have". See below. |
+| `RESTRUCTURE_SHORTER` | Recent sessions ran over the time limit. | The engine's layouts in its order, "Supersets" (`SUPERSETS`), "Fewer sets" (`FEWER_SETS`) and "Fewer exercises" (`FEWER_EXERCISES`), each with what it costs and whether it fits at the user's own pace, and, when none fits, the time limit question (`capQuestion`): "let's fit the plan to the time you really have". See below. |
 | `RESTRUCTURE_FEWER_DAYS` | Sessions missed again and again over recent weeks; one block of missed sessions (a holiday, an ill week) never raises it on its own. | A plan for the suggested days a week: "a plan you can keep up beats a perfect one you can't". See below. |
 | `RETURN_TO_LEVEL` | A returning lifter's lighter first block is done and training is going well. | Move back to the normal volume for their level, or stay; the user decides. See below. |
 | `VOLUME_UP` | Mass goal, training and recovery going well. | A little more weekly volume for focus muscles, within the plan's limits, as the proposal's options give it. |
@@ -205,8 +205,9 @@ weight steps", not "a finer-stepped variation").
   taken the same way, restarting at the bottom of the range its set rows show (this skill cannot ask), and when this
   run's `notes` change that line, the user types the new one in (section 7). Only a ceiling line ("looks for a next
   step") waits, for a swap the user asks for at a check-in.
-- `PROGRESS_BEYOND`: say what holds the exercise from the reason's `code` and `params`, as good news, and never call a
-  limit a weight limit unless the reason says so:
+- `PROGRESS_BEYOND`: say plainly what holds the exercise, from the reason's `code` and `params`, and never call a
+  limit a weight limit unless the reason says so. Every set at the top is a result you may praise (SKILL.md rule 10);
+  the limit itself is a trade-off, never good news, a win or "maxed out":
   - `NO_HEAVIER_LOAD` with a `load` above zero: it has reached the heaviest weight available for it (`load`, as given,
     such as "50 lb per dumbbell");
   - `NO_HEAVIER_LOAD` with no `load` or a `load` of zero (such as "0 kg added"): it has reached the most reps this
@@ -217,13 +218,22 @@ weight steps", not "a finer-stepped variation").
   Once per run, list every exercise held at such a limit (this preview's `PROGRESS_BEYOND` proposals and the open ones
   in `node engine/cli.mjs plan-show --plan <id>`'s `proposals`), each with what holds it, the same list wherever you
   mention it. A swap option that passes is the way forward: name the exercise its `swapTo` gives (a harder version,
-  the unassisted exercise, or a similar exercise that can take more weight). Say what would open more options only
+  the unassisted exercise, or a similar exercise that can take more weight); a passing `SWITCH_TO_DOUBLE` keeps the
+  exercise and its weight and lets the reps climb a range (Options above). Say what would open more options only
   for an exercise with no passing swap, once per run, and only what its options show: heavier weights (a check-in
   equipment change) only for an exercise held by its weight (the first case above); a longer session (a check-in time
   change) only when its `SET_COUNT` is blocked by the session's time (`TIME_CAP` or `C5`, worded as Options above
   says). Never offer heavier weights for an exercise held by its reps, seconds or assistance. Do not repeat that
   explanation in later messages of the run, the summary included (section 8). When no option passes, say the exercise
   stays where its note says ("stay there"): at that limit, with the reps (or seconds) at the top, for now.
+
+  **The ceiling hold** (D-082): an exercise held by the heaviest weight (the first case above) whose options all fail
+  holds there. State the trade-off plainly, once per run, with that list: it has no next step within their equipment,
+  so it keeps training at that weight (the reason's `load`, as given) with every set at the top (`top`, when the
+  reason gives it; else its reps in `plan-show`), without progressing; heavier weights unlock it (a check-in
+  equipment change: heavier dumbbells, for example, or a gym). Never call it good news, never promise that the
+  planner finds another way, and offer no slower tempo, paused reps or reps past the top: the planner has no rule
+  for them.
 - `EASY_WEEK`: give its reason from its code and params (`PLANNED`, due after a stretch of hard weeks;
   `POOR_RECOVERY`; `BROAD_DROP`; `MANY_STALLS`), naming the exercises when the params or the open proposals name them;
   never add a cause of your own. A reactive easy week's `held` lists the tracks of exercises that stalled this run
@@ -258,19 +268,40 @@ weight steps", not "a finer-stepped variation").
   breaks one of the plan's rules). Add no option of your own for it (D-063). Without `byUser`, say only that the order
   changes, never whose order it was.
 - `RESTRUCTURE_SHORTER`: first what the data shows, from the reason's params: each session's logged minutes beside
-  the planner's estimate (`sessions`, `docs/skills/engine.md` section 5). Then each option: its cost from its
-  `decisions`, `volume` and `removed`, and its minutes only when the option gives them (never estimate). An option's
-  `minutes` are the planner's estimates; its `paced` gives the same sessions at the pace the user's sessions really
-  run: `pace` (the reason's), `minutes` (each session at that pace, by session key) and `fits` (true when every session
-  then stays within their time limit). Say per option whether it fits, with its longest session in `paced.minutes`
-  against the limit ("at your pace its longest session would take about 65 minutes, past your 60"). When every option
-  that carries `paced` has `fits` false, say so plainly before any recommendation: none of these layouts fits their
-  limit at the pace their sessions run, so the planner's pick (`recommended`) does not fix the overrun either (give
-  its cost and its longest session at their pace like the others'); the other ways are a longer time limit (below) or
-  "Not now" (the plan stays as it is). Without `paced` (too few timed
-  sessions to know their pace), say that the minutes are the planner's estimates, not their time. When an option
-  matches a preference the user stated (supersets when time is short, for example), say so. A longer time limit is
-  the user's call: mention that they can report it (the check-in's "Changes").
+  the planner's estimate (`sessions`, `docs/skills/engine.md` section 5). Then each option in the engine's order, by
+  its label: "Supersets" (`SUPERSETS`) pairs exercises; "Fewer sets" (`FEWER_SETS`) keeps every exercise in its
+  session (its `removed` is empty) and trims working sets evenly across each session, never below the planner's
+  minimum for an exercise and never adding one; "Fewer exercises" (`FEWER_EXERCISES`) takes exercises out. Give each
+  option's cost from its `decisions`, `volume` and `removed` (for "Fewer sets", the sets it takes: `volume.setsBefore`
+  and `setsAfter`, and the muscles in `lowered`), and its minutes only when the option gives them (never estimate). An
+  option's `minutes` are the planner's estimates; its `paced` gives the same sessions at the pace the user's sessions
+  really run: `pace` (the reason's), `minutes` (each session at that pace, by session key) and `fits` (true when every
+  session then stays within their time limit). Say per option whether it fits, with its longest session in
+  `paced.minutes` against the limit ("at your pace its longest session would take about 65 minutes, past your 60").
+  The planner recommends a layout that fits when one does. When every option that carries `paced` has `fits` false,
+  say so plainly before any recommendation: none of these layouts fits their limit at the pace their sessions run. The
+  planner's pick (`recommended`) is then the layout that comes closest to the limit at their pace, whatever it costs
+  (D-084: the time limit comes before the weekly minimums). Before the user chooses, state its whole cost: every
+  muscle its `decisions` take below the weekly minimum, with its weekly sets before and after where `volume.weekly`
+  gives them, every exercise in its `removed` by routine title, and its longest session at their pace against the
+  limit. Keep it first, marked Recommended, as the engine gives it; "Not now" (the plan stays as it is, further past
+  the limit) comes after the passing layouts as room allows, never first and never marked recommended over a layout
+  that comes closer.
+  Without `paced` (too few timed sessions to know their pace), say that the minutes are the planner's estimates, not
+  their time. When an option matches a preference the user stated (supersets when time is short, for example), say
+  so beside its costs, never as the reason to take it.
+- A `RESTRUCTURE_SHORTER` with `capQuestion` (no layout fits at their pace; `docs/skills/engine.md` section 5): ask
+  it in the same AskUserQuestion call as the layouts, as its own question with its `header`, its `text` and its two
+  options' `label` and `description` as given. Every number in it is its own (`capMin` the limit, `pace` their pace,
+  `layoutMin` the recommended layout's longest session at that pace, `planMin` the plan's as it is, the raise in
+  `RAISE_CAP`'s `profileChanges.sessionCapMin`): never work one out. Neither answer is recommended (`recommended` is
+  null: a longer session is the user's call), so "Keep" (`KEEP_CAP`) goes first, since a question that times out can
+  be submitted with its first option; a timed-out, empty or away-submitted answer keeps the limit. With no passing
+  layout (`layoutMin` null) ask it alone. "Raise" (`RAISE_CAP`): write its `profileChanges` into the answers'
+  `profileChanges`, record no decision for the proposal (its layouts were measured against the old limit), preview
+  again and present what that preview offers for the new limit. "Keep": record the layout answer as usual. Without
+  `capQuestion`, a longer time limit is still the user's call: mention that they can report it (the check-in's
+  "Changes").
 - `RESTRUCTURE_FEWER_DAYS`: give the whole trade-off from the option's label and `decisions` (the muscles trained only
   once a week, the muscles below their usual minimum). When the user said in this run that the days are unchanged
   ("Nothing changed" in the check-in) or that the missed sessions were a one-off or are behind them ("back to training

@@ -873,6 +873,29 @@ describe('RESTRUCTURE_SHORTER at the lifter\'s logged pace, holding the volume (
     assert.deepEqual(call.args.restructure, { holdVolume: true, pace: 1.6 });
   });
 
+  // D-081 (Stage 6 finding P6L-01): under the health flag the routine note prescribes a 5-minute cool-down, and the
+  // estimate the logged pace is measured against counts it, as every other estimate does (the layouts' minutes
+  // included): 1,995 + 300 = 2,295 s, 38.25 minutes, so the pace is 53.2 / 38.25 = 1.39, not 1.6. The flagged head
+  // keeps 2 to 3 reps in reserve (DESIGN.md 8.12) and has a 43-minute cap (budget 2,400 s), so it is a valid plan;
+  // every session still runs past 43 x 1.10 minutes.
+  test('under the health flag the estimate holds the cool-down, and the pace is measured against it (D-081)', () => {
+    const SCREEN = { heartCondition: true, chestPainOrDizziness: false, advisedToLimit: false, pregnancy: false, recentSurgery: false };
+    const flagged = planWith({
+      sessions: SESSIONS.map((s) => ({ ...s, slots: s.slots.map((x) => ({ ...x, track: { effort: [2, 3] } })) })),
+      workouts: SIX, durations: [52, 53.2, 53.2, 50, 55, 60], activeFrom: daysBefore(20),
+      profile: {
+        schedule: { days: 2, reliable: true }, sessionCapMin: 43,
+        health: { screen: SCREEN, flag: true, clearance: 'recommended' }, conservative: { value: true, reasons: ['health_flag'] },
+      },
+    });
+    const generator = layouts({ SUPERSETS: { A: 30, B: 30 }, FEWER_EXERCISES: { A: 22, B: 23 } });
+    const p = shorter(recalc(flagged, { generator }));
+    assert.ok(p, 'RESTRUCTURE_SHORTER is offered');
+    assert.deepEqual(p.reason.params, { share: 1, pace: 1.39, sessions: { A: { loggedMin: 53.2, estimatedMin: 38.3 }, B: { loggedMin: 53.2, estimatedMin: 38.3 } } });
+    const call = generator.calls.find((c) => c.member === 'restructure' && c.args.kind === 'RESTRUCTURE_SHORTER');
+    assert.deepEqual(call.args.restructure, { holdVolume: true, pace: 1.39 });
+  });
+
   test('the layout that fits the cap at the logged pace is recommended over one that keeps the sets but does not (35.2 and 36.8 against 48 minutes)', () => {
     const p = shorter(recalc(built(), { generator: layouts({ SUPERSETS: { A: 30, B: 30 }, FEWER_EXERCISES: { A: 22, B: 23 } }) }));
     const effect = (id) => p.options.find((o) => o.id === id).effect;
@@ -888,12 +911,39 @@ describe('RESTRUCTURE_SHORTER at the lifter\'s logged pace, holding the volume (
     assert.equal(p.recommended, 'SUPERSETS', 'its longest session, 38.4 minutes at the pace, comes closest to the 37');
   });
 
-  // Stage 6 finding p3-advanced/last/N16: sessions ran long at 1.4 to 1.5 times the estimate, no layout fitted, and the
-  // closest one, fewer exercises, was recommended although it took arms below their floor and dropped both hinges,
-  // over the supersets the user had allowed when time is short, which keep every set. When nothing fits, the floor
-  // rules still come first: the closest of the layouts that need no trade-off and lower no muscle.
-  test('when no layout fits at the pace, a floor-breaking layout is never recommended over one that keeps every floor, however close it comes (N16)', () => {
-    const floorBreaking = recordingGenerator({
+  // D-084 (Stage 6 finding p3-advanced/closeout/N16; BRIEF §1: the time cap, a hard constraint, ranks above volume
+  // minimums): when no layout fits at the pace, the one that comes closest to the cap is recommended, whatever it costs;
+  // its costs (the muscle it takes below its floor, the exercise it removes) are in its effect for the skill to state,
+  // with the cap question beside it. This replaces the last round's rule (the floor tiers first, then the closest within
+  // them), which recommended the supersets here although they left every session 11 minutes past the cap.
+  const floorBreaking = () => recordingGenerator({
+    restructure: (args) => {
+      const same = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+      const fewer = structuredClone(same);
+      for (const s of fewer.sessions) s.slots = s.slots.filter((x) => x.entryId !== 'cable_row_v');
+      delete fewer.tracks['tr-0393F233-1'];
+      return {
+        options: [
+          { id: 'FEWER_EXERCISES', prescription: fewer, validatorOk: true, effect: { minutes: { A: 24, B: 24 }, decisions: [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'lats' } }] } },
+          { id: 'SUPERSETS', prescription: same, validatorOk: true, effect: { minutes: { A: 30, B: 30 } } },
+        ],
+        recommended: 'SUPERSETS',
+      };
+    },
+  });
+
+  test('when no layout fits at the pace, the closest is recommended though it takes a muscle below its floor (D-084, N16)', () => {
+    const p = shorter(recalc(built(), { generator: floorBreaking() }));
+    const effect = (id) => p.options.find((o) => o.id === id).effect;
+    assert.deepEqual(effect('FEWER_EXERCISES').paced, { pace: 1.6, minutes: { A: 38.4, B: 38.4 }, fits: false }, 'the premise: it comes closest, and does not fit');
+    assert.deepEqual(effect('SUPERSETS').paced, { pace: 1.6, minutes: { A: 48, B: 48 }, fits: false });
+    assert.ok(effect('FEWER_EXERCISES').volume.lowered.length > 0, 'the premise: it lowers a muscle\'s sets');
+    assert.equal(p.recommended, 'FEWER_EXERCISES');
+    assert.deepEqual(effect('FEWER_EXERCISES').decisions, [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'lats' } }], 'the muscle it takes below its floor goes with it');
+  });
+
+  test('when no layout fits and two come equally close, the one that needs no trade-off is recommended (D-084 tie-break)', () => {
+    const tie = recordingGenerator({
       restructure: (args) => {
         const same = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
         const fewer = structuredClone(same);
@@ -901,25 +951,43 @@ describe('RESTRUCTURE_SHORTER at the lifter\'s logged pace, holding the volume (
         delete fewer.tracks['tr-0393F233-1'];
         return {
           options: [
-            { id: 'FEWER_EXERCISES', prescription: fewer, validatorOk: true, effect: { minutes: { A: 24, B: 24 }, decisions: [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'lats' } }] } },
-            { id: 'SUPERSETS', prescription: same, validatorOk: true, effect: { minutes: { A: 30, B: 30 } } },
+            { id: 'FEWER_EXERCISES', prescription: fewer, validatorOk: true, effect: { minutes: { A: 25, B: 24 }, decisions: [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'lats' } }] } },
+            { id: 'SUPERSETS', prescription: same, validatorOk: true, effect: { minutes: { A: 24, B: 25 } } },
           ],
           recommended: 'FEWER_EXERCISES',
         };
       },
     });
-    const p = shorter(recalc(built(), { generator: floorBreaking }));
-    const effect = (id) => p.options.find((o) => o.id === id).effect;
-    assert.deepEqual(effect('FEWER_EXERCISES').paced, { pace: 1.6, minutes: { A: 38.4, B: 38.4 }, fits: false }, 'the premise: it comes closest, and does not fit');
-    assert.deepEqual(effect('SUPERSETS').paced, { pace: 1.6, minutes: { A: 48, B: 48 }, fits: false });
-    assert.ok(effect('FEWER_EXERCISES').volume.lowered.length > 0, 'the premise: it lowers a muscle\'s sets');
+    const p = shorter(recalc(built(), { generator: tie }));
+    assert.deepEqual(p.options.map((o) => [o.id, Math.max(...Object.values(o.effect.paced.minutes)), o.effect.paced.fits]), [['FEWER_EXERCISES', 40, false], ['SUPERSETS', 40, false]]);
     assert.equal(p.recommended, 'SUPERSETS');
   });
 
-  test('when no layout fits, one that lowers a muscle\'s sets is not recommended over one that lowers none, though it comes closer (N16)', () => {
+  test('a layout that fits still ranks first, though it takes a muscle below its floor, over one that needs no trade-off but does not fit (D-084)', () => {
+    const fitsFirst = recordingGenerator({
+      restructure: (args) => {
+        const same = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+        const fewer = structuredClone(same);
+        for (const s of fewer.sessions) s.slots = s.slots.filter((x) => x.entryId !== 'cable_row_v');
+        delete fewer.tracks['tr-0393F233-1'];
+        return {
+          options: [
+            { id: 'SUPERSETS', prescription: same, validatorOk: true, effect: { minutes: { A: 30, B: 30 } } },
+            { id: 'FEWER_EXERCISES', prescription: fewer, validatorOk: true, effect: { minutes: { A: 23, B: 23 }, decisions: [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'lats' } }] } },
+          ],
+          recommended: 'SUPERSETS',
+        };
+      },
+    });
+    const p = shorter(recalc(built(), { generator: fitsFirst }));
+    assert.deepEqual(p.options.map((o) => [o.id, o.effect.paced.fits]), [['SUPERSETS', false], ['FEWER_EXERCISES', true]]);
+    assert.equal(p.recommended, 'FEWER_EXERCISES');
+  });
+
+  test('when no layout fits, one that lowers a muscle\'s sets is recommended over one that lowers none when it comes closer (D-084, N16)', () => {
     const p = shorter(recalc(built(), { generator: layouts({ SUPERSETS: { A: 30, B: 30 }, FEWER_EXERCISES: { A: 24, B: 24 } }) }));
     assert.deepEqual(p.options.map((o) => [o.id, o.effect.paced.fits]), [['SUPERSETS', false], ['FEWER_EXERCISES', false]]);
-    assert.equal(p.recommended, 'SUPERSETS');
+    assert.equal(p.recommended, 'FEWER_EXERCISES', '38.4 minutes at the pace comes closer to the 37 than 48');
   });
 
   test('when no layout fits and every one lowers a muscle, the closest is recommended (N16)', () => {

@@ -1445,3 +1445,72 @@ describe('failures: INPUT_INVALID for input that cannot be timed; RULES_INVALID 
     for (const [label, call] of calls) assert.throws(call, ALTERNATING_PACE_MISSING, label);
   });
 });
+
+// D-081 (Stage 6 P6L-01): under the health flag every routine note says "Cool-down: 5 min easy.", and every session
+// estimate counts it once, at time.cooldownSec, like the general warm-up; a session without one counts none. Expected
+// seconds by hand from generator.md 6.6 (straight 2,110.5, mode 1 1,580.5) plus 300.
+describe('the cool-down the routine note prescribes (TimedSession.cooldown, D-081) counts once in the session', () => {
+  const straight66 = () => session('A', [BENCH(), CS_ROW(), LATERAL_RAISE(), CURL()]);
+  const paired66 = () => session('A', [BENCH({ group: 0 }), CS_ROW({ group: 0 }), LATERAL_RAISE({ group: 1 }), CURL({ group: 1 })]);
+  const flagged = (s) => ({ ...s, cooldown: true });
+  const COOLDOWN_KEY = 'time.cooldownSec';
+
+  test('the rules fixture and the shipped rules file hold 300 s, an engineering key in seconds; the shipped one is sourced', () => {
+    assert.equal(R.get(COOLDOWN_KEY), 300);
+    const shipped = JSON.parse(readFileSync(path.join(HERE, '..', '..', 'data', 'rules.json'), 'utf8')).parameters[COOLDOWN_KEY];
+    assert.equal(shipped.value, 300);
+    for (const record of [shipped, R.meta(COOLDOWN_KEY)]) {
+      assert.equal(record.unit, 's');
+      assert.equal(record.kind, 'engineering');
+      assert.equal(record.confidence, null);
+    }
+    assert.deepEqual(shipped.sources, ['SRC-izquierdo-2025#3'], 'the statement that advises a warm-up and a cool-down');
+  });
+
+  test('a flagged session adds 300 s to the estimate; the same session without the flag adds none', () => {
+    assert.equal(sessionSec(flagged(straight66()), R), 2410.5);
+    assert.equal(sessionSec(straight66(), R), 2110.5);
+    assert.equal(sessionSec({ ...straight66(), cooldown: false }, R), 2110.5);
+    assert.equal(sessionSec({ ...straight66(), cooldown: null }, R), 2110.5);
+    assert.equal(sessionSec(flagged(paired66()), R), 1880.5);
+    assert.equal(sessionSec(paired66(), R), 1580.5);
+  });
+
+  test('it is counted once per session, whatever the session holds: an empty one is the warm-up and the cool-down', () => {
+    assert.equal(sessionSec(flagged(session('A', [])), R), 600);
+    assert.equal(sessionSec(flagged(session('A', [BENCH()])), R) - sessionSec(session('A', [BENCH()]), R), 300);
+    assert.equal(sessionSec(flagged(gen69A(4, 3, 3)), R) - sessionSec(gen69A(4, 3, 3), R), 300);
+  });
+
+  test('the cool-down comes from the rules file and adds exactly its value (600 s, 60 s)', () => {
+    assert.equal(sessionSec(flagged(straight66()), makeRules({ [COOLDOWN_KEY]: 600 })), 2710.5);
+    assert.equal(sessionSec(flagged(straight66()), makeRules({ [COOLDOWN_KEY]: 60 })), 2170.5);
+    assert.equal(sessionSec(straight66(), makeRules({ [COOLDOWN_KEY]: 600 })), 2110.5, 'unread without the flag');
+  });
+
+  test('P6L-01: a session that fits a 60-minute cap\'s 57-minute budget without the cool-down can pass it with the cool-down', () => {
+    // 300 + leg press 4 x 8-12 (720) + bench 4 (690) + row 4 (690) + seated leg curl 3 x 10-15 (427.5) + cable row 2 (330).
+    const budget = budgetSec(60, R);
+    const s = session('A', [LEG_PRESS(4), BENCH_DB(4), CS_ROW_DB(4), LEG_CURL_SEATED(3), CABLE_ROW(2)]);
+    assert.equal(budget, 3420);
+    assert.equal(sessionSec(s, R), 3157.5, 'fits the budget without the cool-down');
+    assert.equal(sessionSec(flagged(s), R), 3457.5, 'the cool-down the note prescribes takes it past the budget');
+  });
+
+  test('INPUT_INVALID for a cooldown that is not true, false or null', () => {
+    for (const value of ['yes', 1, 0, {}, [], 'true']) {
+      assert.throws(() => sessionSec({ ...straight66(), cooldown: value }, R), INPUT_INVALID, JSON.stringify(value));
+    }
+  });
+
+  test('RULES_INVALID naming time.cooldownSec for a flagged session when the rules hold none or a malformed value; other sessions unaffected', () => {
+    const none = makeRules({}, { omit: [COOLDOWN_KEY] });
+    assert.throws(() => sessionSec(flagged(straight66()), none), rulesInvalidAt(COOLDOWN_KEY, /time\.cooldownSec/));
+    assert.equal(sessionSec(straight66(), none), 2110.5);
+    for (const value of [300.25, -300, Number.NaN, '300', null]) {
+      const rules = makeRules({ [COOLDOWN_KEY]: value });
+      assert.throws(() => sessionSec(flagged(straight66()), rules), rulesInvalidAt(COOLDOWN_KEY), String(value));
+      assert.equal(sessionSec(straight66(), rules), 2110.5, String(value));
+    }
+  });
+});

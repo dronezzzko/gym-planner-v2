@@ -135,8 +135,8 @@
           {
             "exercise_template_id": "DDCC3821",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10, stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-10, stop 2-3 reps before failure. Rest 2 min. Breathe out as you lift; never hold your breath.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.",
             "sets": [
               {
                 "type": "normal",
@@ -179,8 +179,8 @@
           {
             "exercise_template_id": "79D0BB3A",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10, stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Bench Press (Dumbbell) / Chest Press (Machine)",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-10, stop 2-3 reps before failure. Rest 2 min.\nHOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Bench Press (Dumbbell) / Chest Press (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -223,8 +223,8 @@
           {
             "exercise_template_id": "55E6546F",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-11, stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-11, stop 2-3 reps before failure. Rest 2 min. Breathe out as you lift; never hold your breath.\nHOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row",
             "sets": [
               {
                 "type": "normal",
@@ -299,8 +299,8 @@
           {
             "exercise_template_id": "D8281C62",
             "superset_id": null,
-            "rest_seconds": 75,
-            "notes": "DO: 3 x 12-20, stop 2-3 reps before failure. Rest 1 min 15 s. Start light: find a weight for about 16 reps with 3 left.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 12-20, stop 2-3 reps before failure. Rest 1 min. Start light: find a weight for about 16 reps with 3 left.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -442,8 +442,8 @@
           {
             "exercise_template_id": "7B8D84E8",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-12, stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Bar at upper chest, glutes tight. Bar close to the face. Head through at the top. Ribs down, no lean back.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Overhead Press (Dumbbell) / Seated Shoulder Press (Machine)",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-12, stop 2-3 reps before failure. Rest 2 min.\nHOW: Bar at upper chest, glutes tight. Bar close to the face. Head through at the top. Ribs down, no lean back.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Overhead Press (Dumbbell) / Seated Shoulder Press (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -518,8 +518,8 @@
           {
             "exercise_template_id": "6A6C31A5",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-13, stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-13, stop 2-3 reps before failure. Rest 2 min.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
             "sets": [
               {
                 "type": "normal",
@@ -562,8 +562,8 @@
           {
             "exercise_template_id": "E05C2C38",
             "superset_id": null,
-            "rest_seconds": 75,
-            "notes": "DO: 3 x 12-20, stop 2-3 reps before failure. Rest 1 min 15 s.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: week 1 = calibration: set 1 over 20 -> add 5 kg; under 12 -> drop 5 kg.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 12-20, stop 2-3 reps before failure. Rest 1 min.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: week 1 = calibration: set 1 over 20 -> add 5 kg; under 12 -> drop 5 kg.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -1068,8 +1068,8 @@
           {
             "exercise_template_id": "DDCC3821",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min. Breathe out as you lift; never hold your breath.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.",
             "sets": [
               {
                 "type": "normal",
@@ -1112,8 +1112,8 @@
           {
             "exercise_template_id": "79D0BB3A",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Bench Press (Dumbbell) / Chest Press (Machine)",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min.\nHOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Bench Press (Dumbbell) / Chest Press (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -1156,8 +1156,8 @@
           {
             "exercise_template_id": "55E6546F",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-11, stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.\nPROGRESS: all sets at 11 -> add 2.5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-11, stop 2-3 reps before failure. Rest 2 min. Breathe out as you lift; never hold your breath.\nHOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.\nPROGRESS: all sets at 11 -> add 2.5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row",
             "sets": [
               {
                 "type": "normal",
@@ -1232,8 +1232,8 @@
           {
             "exercise_template_id": "D8281C62",
             "superset_id": null,
-            "rest_seconds": 75,
-            "notes": "DO: 3 x 12-23 (aim for 23), stop 2-3 reps before failure. Rest 1 min 15 s.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 23 -> add 5 kg, restart at 12.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 12-23 (aim for 23), stop 2-3 reps before failure. Rest 1 min.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 23 -> add 5 kg, restart at 12.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -1382,8 +1382,8 @@
           {
             "exercise_template_id": "7B8D84E8",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-12 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Bar at upper chest, glutes tight. Bar close to the face. Head through at the top. Ribs down, no lean back.\nPROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.\nSWAP: Overhead Press (Dumbbell) / Seated Shoulder Press (Machine)",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-12 (aim for 9), stop 2-3 reps before failure. Rest 2 min.\nHOW: Bar at upper chest, glutes tight. Bar close to the face. Head through at the top. Ribs down, no lean back.\nPROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.\nSWAP: Overhead Press (Dumbbell) / Seated Shoulder Press (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -1458,8 +1458,8 @@
           {
             "exercise_template_id": "6A6C31A5",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-13 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-13 (aim for 9), stop 2-3 reps before failure. Rest 2 min.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
             "sets": [
               {
                 "type": "normal",
@@ -1502,8 +1502,8 @@
           {
             "exercise_template_id": "E05C2C38",
             "superset_id": null,
-            "rest_seconds": 75,
-            "notes": "DO: 3 x 12-20 (aim for 13), stop 2-3 reps before failure. Rest 1 min 15 s.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 12-20 (aim for 13), stop 2-3 reps before failure. Rest 1 min.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -2026,8 +2026,8 @@
           {
             "exercise_template_id": "DDCC3821",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.\nBreathe out on the way up.",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min. Breathe out as you lift; never hold your breath.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.\nBreathe out on the way up.",
             "sets": [
               {
                 "type": "normal",
@@ -2070,8 +2070,8 @@
           {
             "exercise_template_id": "79D0BB3A",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Bench Press (Dumbbell) / Chest Press (Machine)",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min.\nHOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Bench Press (Dumbbell) / Chest Press (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -2114,8 +2114,8 @@
           {
             "exercise_template_id": "55E6546F",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-11 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.\nPROGRESS: all sets at 11 -> add 2.5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-11 (aim for 9), stop 2-3 reps before failure. Rest 2 min. Breathe out as you lift; never hold your breath.\nHOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.\nPROGRESS: all sets at 11 -> add 2.5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row",
             "sets": [
               {
                 "type": "normal",
@@ -2190,8 +2190,8 @@
           {
             "exercise_template_id": "D8281C62",
             "superset_id": null,
-            "rest_seconds": 75,
-            "notes": "DO: 3 x 12-23 (aim for 23), stop 2-3 reps before failure. Rest 1 min 15 s.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 23 -> add 5 kg, restart at 12.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 12-23 (aim for 23), stop 2-3 reps before failure. Rest 1 min.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 23 -> add 5 kg, restart at 12.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -2340,8 +2340,8 @@
           {
             "exercise_template_id": "7B8D84E8",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-12 (aim for 10), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Bar at upper chest, glutes tight. Bar close to the face. Head through at the top. Ribs down, no lean back.\nPROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.\nSWAP: Overhead Press (Dumbbell) / Seated Shoulder Press (Machine)",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-12 (aim for 10), stop 2-3 reps before failure. Rest 2 min.\nHOW: Bar at upper chest, glutes tight. Bar close to the face. Head through at the top. Ribs down, no lean back.\nPROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.\nSWAP: Overhead Press (Dumbbell) / Seated Shoulder Press (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -2416,8 +2416,8 @@
           {
             "exercise_template_id": "6A6C31A5",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 3 x 8-13 (aim for 10), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "rest_seconds": 120,
+            "notes": "DO: 3 x 8-13 (aim for 10), stop 2-3 reps before failure. Rest 2 min.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
             "sets": [
               {
                 "type": "normal",
@@ -2460,8 +2460,8 @@
           {
             "exercise_template_id": "E05C2C38",
             "superset_id": null,
-            "rest_seconds": 75,
-            "notes": "DO: 3 x 12-20 (aim for 14), stop 2-3 reps before failure. Rest 1 min 15 s.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 12-20 (aim for 14), stop 2-3 reps before failure. Rest 1 min.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -2865,7 +2865,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2026-11-25T18:10:38Z",
+      "since": "2026-11-25T18:08:08Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -2877,7 +2877,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2026-11-25T18:10:38Z",
+      "since": "2026-11-25T18:08:08Z",
       "page": "1",
       "pageSize": "10"
     },

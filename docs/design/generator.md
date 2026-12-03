@@ -471,7 +471,9 @@ pair(a, b) = transition(a) + transition(b) + 90 × (warmupSets(a) + warmupSets(b
              + sets(a) × (work(a) + 15) + sets(b) × work(b) + (sets(b) − 1) × R
              a is the member with fewer sets (ties: order key), so the last member's timer covers every round
 R          = snapRest(max(60, rest(a) − (work(b) + 15), rest(b) − (work(a) + 15)))
-session    = 300 (general warm-up, described in the routine note) + Σ single + Σ pair
+session    = 300 (general warm-up, described in the routine note)
+             + (health flag ? 300 : 0) (time.cooldownSec: the cool-down the routine note prescribes, D-081)
+             + Σ single + Σ pair
 fits       ⇔ session ≤ budget
 ```
 
@@ -482,7 +484,13 @@ entry on a `double` track, whose shown range is `[lo, cap]` from week one and ne
 heavier, [PRO 2.2]): its sets are timed at the middle of that shown range, the reps its DO and PROGRESS lines tell the
 lifter to do (Stage 6 P8-F01; `layout.mjs` `timedRepRange`, which every estimate calls). The ramp sets the routine
 note describes are timed like written ones (`DESIGN.md` 8.5): 2 per region, or 1 at a cap of 30 minutes or less
-(D-074). A carry by distance is timed as a
+(D-074). Under the profile's health flag the routine note also prescribes "Cool-down: 5 min easy." (`DESIGN.md` 10.3,
+D-069), and the session counts it once at `time.cooldownSec` (300 s, a whole number of minutes, which the note states),
+so a flagged plan's sessions fill to the budget less those 5 minutes and the lifter who does the cool-down still ends
+within the cap less its margin (D-081, Stage 6 P6L-01). The fill (`layout.mjs` `sessionTime`), the layout's self-check,
+`evaluatePlan`, the validator's C5, recalculation's re-fit and time gate and the plan file's minutes read it from one
+predicate, `layout.mjs` `routineCooldown(profile)`, passed to `time.mjs` `sessionSec` as the session's `cooldown`.
+A carry by distance is timed as a
 duration set of `mid(metres) × time.carrySecPerMetre` seconds (default 1 s per metre, a walking pace under load; an
 engineering constant to calibrate from logged session times like the others), so a 3 × 40 m farmer's walk works 40 +
 15 = 55 s per set. An `alternating` entry (`DESIGN.md` 6a: a walking lunge, which covers its distance in strides that
@@ -795,6 +803,7 @@ block. "Evidence-dependent" means: evidence-dependent, sourced in the rules file
 | `familiarity.windowWeeks` | 12 | weeks | Engineering | Recent use signals adherence |
 | `count.auto.max` | beginner 6, intermediate 8, advanced 9 (raised to the smallest count) | exercises | Engineering | "Beginners get fewer exercises" (R-06-063) |
 | `time.generalWarmupSec` | 300 | s | Engineering | Described in the routine note (§6) |
+| `time.cooldownSec` | 300 (whole minutes) | s | Engineering | The cool-down the routine note prescribes under the health flag, counted once per session (2.8, D-081) |
 | `time.warmupSetSec` | 90 | s | Engineering | 30 s work and 60 s rest per ramp set |
 | `time.transitionSec` | low 60, medium 90, high 120 | s | Engineering | Database setup class |
 | `time.setOverheadSec`, `secPerRep`, `unilateralSwitchSec`, `changeoverSec` | 15, 3, 10, 15 | s | Engineering (calibrate later) | 45 s for an 8-12 set, matching Hevy's own estimator |

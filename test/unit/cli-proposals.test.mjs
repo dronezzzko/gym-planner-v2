@@ -100,6 +100,90 @@ describe('proposal options carry their own numbers (P9R-03, P5-05)', () => {
   });
 });
 
+// D-084 (Stage 6 finding p3-advanced/closeout/N16; BRIEF §1 the time cap is a hard constraint and the user's call):
+// when no layout that passes fits the cap at the lifter's pace, the preview gives the recommendation recalculation made
+// (the closest layout) with its costs, and carries the cap question to ask beside it: raise the limit to what the
+// recommended layout needs at that pace (in the interview's 5-minute steps, at most 180), or keep it. Neither answer is
+// recommended. A layout that fits needs no such question.
+describe('a time restructure that no layout fits carries the cap question (D-084, N16)', () => {
+  const sessions = { A: { loggedMin: 81, estimatedMin: 54.9 }, B: { loggedMin: 83, estimatedMin: 56.3 } };
+  const layout = (id, minutes, fits, extra = {}) => ({
+    id, validatorOk: true, ...extra,
+    effect: { generated: true, minutes: Object.fromEntries(Object.entries(minutes).map(([k, m]) => [k, Math.round(m / 1.48)])), paced: { pace: 1.48, minutes, fits }, removed: [], ...(extra.effect ?? {}) },
+  });
+  const shorter = (options, recommended, profile = {}) => {
+    const { head } = plan();
+    Object.assign(head.profile, { sessionCapMin: 60 }, profile);
+    const [view] = proposalsOf([{
+      proposalId: 'pr-000000000004', kind: 'RESTRUCTURE_SHORTER', scope: {},
+      reason: { code: 'OVER_TIME_CAP', params: { share: 1, pace: 1.48, sessions } }, options, recommended,
+    }], head, I, []);
+    return view;
+  };
+  const decisions = [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'calves' }, value: 5 }];
+  const removed = [{ session: 'B', entryId: 'face_pull', name: 'Face Pull' }];
+
+  test('none fits: the closest recommended layout keeps its costs, and the question raises the limit to what it needs', () => {
+    const view = shorter([
+      layout('SUPERSETS', { A: 54.8, B: 66.2 }, false, { effect: { decisions, removed } }),
+      layout('FEWER_SETS', { A: 57.5, B: 62.2 }, false),
+      { ...layout('FEWER_EXERCISES', { A: 50, B: 52 }, true), validatorOk: false, blockedBy: 'CAP_TOO_SHORT' },
+    ], 'FEWER_SETS');
+    assert.equal(view.recommended, 'FEWER_SETS', 'the preview gives recalculation\'s recommendation');
+    const supersets = view.options.find((o) => o.id === 'SUPERSETS');
+    assert.deepEqual(supersets.decisions, [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'calves' }, value: 5 }], 'an option states every muscle it takes below its minimum');
+    assert.deepEqual(supersets.removed, removed, 'and every exercise it removes');
+    const q = view.capQuestion;
+    assert.ok(q, 'a blocked layout that would fit does not answer the overrun, so the question is asked');
+    assert.equal(q.kind, 'SESSION_CAP');
+    assert.equal(q.capMin, 60);
+    assert.equal(q.pace, 1.48);
+    assert.equal(q.layoutMin, 62.2, 'the recommended layout\'s longest session at the pace');
+    assert.equal(q.planMin, 83.3, 'the plan as it is: its longest estimate times the pace, to a tenth');
+    assert.deepEqual(q.options.map((o) => o.id), ['RAISE_CAP', 'KEEP_CAP']);
+    assert.deepEqual(q.options[0].profileChanges, { sessionCapMin: 65 }, 'up to the 5-minute step at which the recommended layout fits');
+    assert.match(q.options[0].label, /65/);
+    assert.equal(q.options[1].profileChanges, undefined, 'keeping the limit changes nothing');
+    assert.match(q.options[1].label, /60/);
+    assert.equal(q.recommended, null, 'a longer session is the user\'s call');
+    for (const key of ['header', 'text']) assert.equal(typeof q[key], 'string');
+  });
+
+  test('a passing layout that fits at the pace needs no cap question', () => {
+    const view = shorter([layout('SUPERSETS', { A: 62, B: 66 }, false), layout('FEWER_SETS', { A: 55.3, B: 58.9 }, true)], 'FEWER_SETS');
+    assert.equal(Object.hasOwn(view, 'capQuestion'), false);
+  });
+
+  test('without the lifter\'s pace (too few timed workouts) there is no cap question', () => {
+    const view = shorter([{ id: 'SUPERSETS', validatorOk: true, effect: { generated: true, minutes: { A: 52, B: 55 }, removed: [] } }], 'SUPERSETS');
+    assert.equal(Object.hasOwn(view, 'capQuestion'), false);
+  });
+
+  test('the cap measured is an accepted CAP_OVERRIDE\'s; with no layout passing, the raise is what the plan as it is needs', () => {
+    const override = { acceptedDecisions: [{ code: 'CAP_OVERRIDE', scope: {}, value: 70 }] };
+    const view = shorter([{ ...layout('SUPERSETS', { A: 71, B: 74.4 }, false), validatorOk: false, blockedBy: 'VALIDATION' }], 'SUPERSETS', override);
+    const q = view.capQuestion;
+    assert.equal(q.capMin, 70);
+    assert.equal(q.layoutMin, null, 'no passing layout is recommended');
+    assert.deepEqual(q.options[0].profileChanges, { sessionCapMin: 85 }, 'the plan as it is needs 83.3 minutes at the pace');
+  });
+
+  test('the raise stops at the longest cap a profile holds, and a cap already there has nothing to raise', () => {
+    const long = { A: 150, B: 183.4 };
+    assert.deepEqual(shorter([layout('FEWER_SETS', long, false)], 'FEWER_SETS', { sessionCapMin: 170 }).capQuestion.options[0].profileChanges, { sessionCapMin: 180 });
+    assert.equal(Object.hasOwn(shorter([layout('FEWER_SETS', long, false)], 'FEWER_SETS', { sessionCapMin: 180 }), 'capQuestion'), false);
+  });
+
+  test('only a time restructure carries it', () => {
+    const { head } = plan();
+    const [view] = proposalsOf([{
+      proposalId: 'pr-000000000005', kind: 'RETURN_TO_LEVEL', scope: {}, reason: { code: 'RETURNING_BLOCK_DONE', params: {} },
+      options: [layout('GENERATED', { A: 99 }, false)], recommended: 'GENERATED',
+    }], head, I, []);
+    assert.equal(Object.hasOwn(view, 'capQuestion'), false);
+  });
+});
+
 // The exact Hevy title of a database entry the toy catalog resolves (DESIGN.md 10.1: the title the user sees in Hevy).
 function hevyTitle(entryId) {
   const entry = DB.entries.get(entryId);

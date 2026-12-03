@@ -83,7 +83,7 @@ section 5's advice, since that key passed through a conversation.
 | `catalog-sync [--force]` | the user's exercise catalog | `refreshed`, `templates`, `builtIn`, `custom`, `available`, `unavailable[]` (`entryId`, `reason`), `titleDrift` |
 | `history-sync [--full]` | workouts and body weights | `workouts`, `new`, `amended`, `deleted`, `fullPull`, `complete`, `continue`, `waitSec`, `lastWorkoutDate` (absent with no workout) |
 | `history-summary [--as-of D]` | the interview's pre-fill (aggregates only) | `asOf`, `workouts` (`total`, `last84Days`, `lastDate`, `daysSinceLast`), `experience` (`returning`, `trainingWeeks`, `apparent`), `schedule` (`sessionsPerWeek`, `consistency`, `typicalMinutes`), `equipment` (`locationGuess`, `gymSessions`, `of`, `items`), `units` (`account`, `perEntry`), `dumbbellConvention`, `rpe` (`share`, `suggestTracking`), `favourites`, `bodyweight`; without workouts every estimate is null |
-| `taxonomy-terms --kind tags\|muscles\|patterns\|items\|focus` | map the user's words to ids | `terms[]` (`id`, `label`, `group`); focus terms also `words`, `muscles`, `preferEmphasis` |
+| `taxonomy-terms --kind tags\|muscles\|patterns\|items\|focus` | map the user's words to ids | `terms[]` (`id`, `label`, `group`); item terms also `status`: `always` or `household` (assumed at every location), `standard` (assumed in a commercial gym, where one the user lacks goes in `equipment.exclude`) or `varies` (in a commercial gym only when the user confirms it, in `equipment.confirmed`); at home and with limited equipment only the items the user lists (`equipment.items`) join the `always` and `household` ones; never call a `standard` item an extra; focus terms also `words`, `muscles`, `preferEmphasis` |
 | `exercise-search --q <slug> [--pattern P] [--muscle M] [--class C] [--templates]` | find database entries, or with `--templates` the user's own templates | `hits[]` (`entryId`, `name`, `pattern`, `class`, `skill`, `available`; or `templateId`, `title`, `type`, `isCustom`, `inDatabase`); `--templates` without a synced catalog: no hits and warning `CATALOG_MISSING` |
 
 **Building a plan**
@@ -198,8 +198,8 @@ Every new preview, and so every new token, needs the user's new explicit confirm
   `to`, `reason`; in a recalculation or rollback also `kind` and, under an easy week or a pain hold, `base`),
   `notes[]` (`slot`, `label`, `before`, `after`), `proposals[]` (`id`, `kind`, `scope`, `slots`, `name`, `reason`,
   `options[]` with `id`, `label`, `validatorOk`, `blockedBy`, `swapTo` and the option's own values below;
-  `recommended`; `held`), `questions[]`, `writes[]` (`op`, `kind`, `title`, `permanent`; `session` in a
-  recalculation), `retire`, `validation`, `pendingApply`, `command`.
+  `recommended`; `held`; `capQuestion`, below), `questions[]`, `writes[]` (`op`, `kind`, `title`, `permanent`;
+  `session` in a recalculation), `retire`, `validation`, `pendingApply`, `command`.
   - In a recalculation or rollback each `changes[]` row is one exercise, before and after: rows are paired by
     exercise, never by position, so a restructure that reorders a session never mixes two exercises' numbers. `slot`
     is the exercise's key after the change (before it, for a removed one), so two rows can share a key when one
@@ -257,12 +257,27 @@ Every new preview, and so every new token, needs the user's new explicit confirm
     estimated". The options' `minutes` are the planner's estimates too, not the time at the user's pace: never present
     them as the time the user will take. With a known `pace`, each option also carries `paced` (`pace`; `minutes`, each
     session's estimate times that pace, by session key; `fits`, true when every session is then within the time
-    limit): say per option whether it fits at the user's pace, with its longest session there against the limit. When
-    no option has `fits` true, say so before any recommendation: the recommended layout does not fit either, and a
-    longer time limit (the user's call) or "Not now" are the other ways. Without `pace` the options carry no `paced`.
-    The layouts come in the engine's order (supersets, when the profile allows them if needed, then fewer exercises),
-    none adding working sets to the exercises it keeps; a layout that would leave the sessions as they are, or
-    repeat an earlier option, is not offered, so a proposal can have a single layout, and with none it is not raised.
+    limit): say per option whether it fits at the user's pace, with its longest session there against the limit.
+    Without `pace` the options carry no `paced`. The layouts come in the engine's order: `SUPERSETS` ("Supersets",
+    when the profile allows them if needed), `FEWER_SETS` ("Fewer sets": every exercise stays in its session, so its
+    `removed` is empty, and the working sets are trimmed evenly across each session, never below the planner's
+    minimum for an exercise, until the session fits at the pace) and `FEWER_EXERCISES` ("Fewer exercises"), none
+    adding working sets to the exercises it keeps; a layout that would leave the sessions as they are, or repeat an
+    earlier option, is not offered, so a proposal can have a single layout, and with none it is not raised. Its
+    `recommended` is a layout that fits at the pace when one does. When no option has `fits` true, say so before any
+    recommendation: `recommended` is then the passing layout whose longest session comes closest to the limit at that
+    pace, whatever it costs (D-084), so state every muscle its `decisions` take below the weekly minimum and every
+    exercise in its `removed` before the user chooses; "Not now" (the plan as it is, further past the limit) is never
+    recommended over it. The proposal then carries `capQuestion`, the time limit question to ask beside it: `kind`
+    (`SESSION_CAP`), `header`, `text`, `capMin` (the limit the layouts were measured against), `pace`, `layoutMin`
+    (the recommended layout's longest session at the pace; null when no layout passes), `planMin` (the plan's as it
+    is, at the pace), `options` (`RAISE_CAP`, with `label`, `description` and `profileChanges` `{sessionCapMin}`: the
+    limit at which the recommended layout fits at the pace, or the plan as it is when no layout passes, rounded up;
+    `KEEP_CAP`, with `label` and `description`) and `recommended` null: a longer session is the user's call, so
+    neither answer is recommended. Quote its text and numbers as given. "Raise" goes into the answers'
+    `profileChanges` as given, with no decision for the proposal, and the next preview lays the plan out for the new
+    limit. Without `capQuestion` (a layout fits, the pace is unknown, or the limit cannot go higher), a longer time
+    limit is the user's call to report at the check-in.
   - An `EASY_WEEK` option covers what its proposal covers: its effect's `scope`, which the preview does not print, is
     `track` in an exercise's proposal and `plan` in the plan-level one. In a `STALL` (its `scope` holds `trackId`;
     `slots` and `name` give the exercise) it is a lighter week for that exercise alone: for one week of training its
@@ -287,7 +302,11 @@ Every new preview, and so every new token, needs the user's new explicit confirm
     recommend passes: for example a stall of an exercise the user loves, or of a strength goal's main lift, whose only
     passing option swaps it away. The planner's advice is then to wait: recommend "Not now" (`defer`, where that kind
     of proposal offers it), offer the passing options without marking any of them recommended, and name the blocked
-    one in a line with its reason.
+    one in a line with its reason. It also names a blocked option when no option passes at all, such as a
+    `PROGRESS_BEYOND` at the heaviest weight (`NO_HEAVIER_LOAD` with a `load` above 0) with no swap and no set left:
+    nothing is suggested (`plan.md` names no suggestion for it either), and the exercise holds there (D-082). Say
+    plainly that it has no next step within the user's equipment, so it stays at that `load` with every set at the
+    top, and that heavier weights unlock it (a check-in equipment change); never call it good news.
   - The document's `warnings` hold, among others, `NOTE_AT_CAP` (a routine held back this run),
     `NOTE_REFRESH_SKIPPED`, `FOLDER_NAME_KEPT` and `ROUTINE_CHANGED_SINCE_SYNC` with `session` (the user changed that
     routine in Hevy after the sync, so this run does not write it and the next run reads the change). There is no

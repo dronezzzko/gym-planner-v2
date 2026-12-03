@@ -51,11 +51,12 @@ const POUNDS_PER_KG_KEY = 'startingLoad.lbPerKg';
 const WORKING_LOAD_PERCENT = 100;
 const HUNDREDTHS_PER_UNIT = 100;
 const HUNDREDTHS_TOLERANCE = 1e-6;
+const SEC_PER_MINUTE = 60;
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const CLAIM_ID = /^(.+)#([1-9][0-9]*)$/;
 
 /**
- * Exactly the 151 rules keys of DESIGN.md 6b, in its order.
+ * Exactly the 152 rules keys of DESIGN.md 6b, in its order.
  * @type {readonly string[]}
  */
 export const RULE_KEYS = Object.freeze([
@@ -118,6 +119,7 @@ export const RULE_KEYS = Object.freeze([
   'warmup.ramp',
   'warmup.minLoad',
   'time.generalWarmupSec',
+  'time.cooldownSec',
   'time.warmupSetSec',
   'time.transitionSec',
   'time.setOverheadSec',
@@ -214,7 +216,8 @@ export const RULE_KEYS = Object.freeze([
 
 const RULE_KEY_INDEX = new Map(RULE_KEYS.map((key, index) => [key, index]));
 
-// The per-key value specs: what schemas/rules.schema.json cannot express ([lo, hi] order, grid and ramp shapes).
+// The per-key value specs: what schemas/rules.schema.json cannot express ([lo, hi] order, grid and ramp shapes, a
+// cool-down in whole minutes).
 const VALUE_SPECS = {
   'volume.bands': [ordered(['beginner'], ['intermediate'], ['advanced'])],
   'split.table': [sessionsFitDays],
@@ -236,6 +239,7 @@ const VALUE_SPECS = {
   'rest.grid': [restGridIsWellFormed],
   'rest.ranges': [ordered(['compound'], ['heavyStrength'], ['isolation'])],
   'warmup.ramp': [rampsRise],
+  'time.cooldownSec': [wholeMinutes],
   'startingLoad.gapKnots': [knotsAscend],
   'startingLoad.defaultGrids': [loadGridsAreWellFormed],
 };
@@ -678,6 +682,14 @@ function rampsRise(value, report) {
       }
       previous = percent;
     });
+  }
+}
+
+// time.cooldownSec (D-081): the routine note states the cool-down in whole minutes (`routine.cooldown`), so the
+// seconds every session estimate counts must be exactly what the note tells the lifter.
+function wholeMinutes(value, report) {
+  if (typeof value === 'number' && Number.isFinite(value) && value % SEC_PER_MINUTE !== 0) {
+    report([], 'WHOLE_MINUTES', `is ${value} s, not a whole number of minutes; the routine note states it in minutes, so it is a multiple of ${SEC_PER_MINUTE} s.`);
   }
 }
 

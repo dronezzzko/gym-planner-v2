@@ -619,13 +619,14 @@ export function oracleDescribedRamps(session, warmupSets, R = RULES, db = DB, ca
 /**
  * generator.md 2.8 applied to a session as the plan prints it (pairs: first member a, last member b, R its rest), with
  * the ramp sets the routine note describes timed like written ones (`oracleDescribedRamps`; `warmupSets` the profile's,
- * which the caller must give, and `capMin` the plan's cap, which decides their number, D-074).
+ * which the caller must give, and `capMin` the plan's cap, which decides their number, D-074), and, when `cooldown` is
+ * true (the profile's health flag, under which the routine note prescribes one; D-081), `time.cooldownSec` once.
  */
-export function oracleSessionSec(session, R = RULES, db = DB, { warmupSets, capMin = null } = {}) {
+export function oracleSessionSec(session, R = RULES, db = DB, { warmupSets, capMin = null, cooldown = false } = {}) {
   const changeover = R.get('time.changeoverSec');
   const warmSet = R.get('time.warmupSetSec');
   const info = (x) => timedInfo(x, R, db);
-  let total = R.get('time.generalWarmupSec');
+  let total = R.get('time.generalWarmupSec') + (cooldown ? R.get('time.cooldownSec') : 0);
   for (const n of oracleDescribedRamps(session, warmupSets, R, db, capMin)) total += warmSet * n;
   const xs = session.exercises;
   for (let i = 0; i < xs.length; i += 1) {
@@ -1027,7 +1028,8 @@ export function checkPlanInvariants(o, out, label = JSON.stringify(o)) {
     const shortHere = findingsWith(plan, 'CAP_TOO_SHORT', { session: s.key }).length > 0;
     if (shortHere) assert.ok(s.estimatedSec > plan.budget.budgetSec, `${where}: CAP_TOO_SHORT although ${s.estimatedSec} is within ${plan.budget.budgetSec}`);
     else assert.ok(s.estimatedSec <= plan.budget.budgetSec, `${where}: ${s.estimatedSec} within ${plan.budget.budgetSec}`);
-    assert.equal(s.estimatedSec, oracleSessionSec(s, R, db, { warmupSets: profile.warmupSets === true, capMin: plan.budget.capMin }), `${where}: the 2.8 time model`);
+    // D-081: under the health flag the estimate holds the cool-down the routine note prescribes, and still fits above.
+    assert.equal(s.estimatedSec, oracleSessionSec(s, R, db, { warmupSets: profile.warmupSets === true, capMin: plan.budget.capMin, cooldown: profile.health.flag === true }), `${where}: the 2.8 time model`);
     if (N !== null) {
       const want = Math.max(N, plan.exerciseCount.smallestCount);
       if (s.exercises.length !== want) {

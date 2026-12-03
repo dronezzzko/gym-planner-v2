@@ -6,6 +6,7 @@ const SEC_PER_MINUTE = 60;
 const FLOAT_NOISE_DIGITS = 1e9;
 const CARRY_PACE_KEY = 'time.carrySecPerMetre';
 const ALTERNATING_PACE_KEY = 'time.alternatingSecPerMetre';
+const COOLDOWN_KEY = 'time.cooldownSec';
 
 /**
  * A rep, duration or distance range: `{start, end}` (the baseline plan, Hevy's `rep_range`) or `[lo, hi]` (a track's
@@ -60,6 +61,10 @@ const ALTERNATING_PACE_KEY = 'time.alternatingSecPerMetre';
  * @typedef {object} TimedSession
  * @property {string} [key]
  * @property {TimedExercise[]} exercises in session order
+ * @property {boolean | null} [cooldown] absent, null or false: the routine note prescribes no cool-down; true: it does
+ *   (`routine.cooldown`, under the profile's health flag; D-081), and the session counts it once at `time.cooldownSec`,
+ *   like the general warm-up, so the estimate holds the cool-down the lifter is told to do. `layout.mjs`
+ *   `routineCooldown` gives every caller the reading the routine note takes
  */
 
 /**
@@ -153,21 +158,22 @@ export function pairSec(a, b, R) {
 
 /**
  * The estimate of a whole session (generator.md 2.8, DESIGN.md 8.3): `time.generalWarmupSec` (the easy minutes of the
- * routine note's warm-up), plus every exercise without a superset group as straight sets, plus every superset group,
- * each exercise with its ramp sets, written or described. A group of two is timed by `pairSec`; a group
- * of more members by the same model (each member at least its own rest, a changeover after every member but the
- * last); a group of one as straight sets.
+ * routine note's warm-up), plus `time.cooldownSec` when the routine note prescribes a cool-down (`session.cooldown`,
+ * D-081), plus every exercise without a superset group as straight sets, plus every superset group, each exercise with
+ * its ramp sets, written or described. A group of two is timed by `pairSec`; a group of more members by the same model
+ * (each member at least its own rest, a changeover after every member but the last); a group of one as straight sets.
  * @param {TimedSession} session
  * @param {import('../rules/load.mjs').Rules} R
  * @returns {number} seconds
- * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID as `singleSec` and `pairSec`, and when the session
- *   has no exercise list; RULES_INVALID as `singleSec`
+ * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID as `singleSec` and `pairSec`, when the session has
+ *   no exercise list, and when its `cooldown` is given but not a boolean; RULES_INVALID as `singleSec`, and for a
+ *   session with a cool-down when `time.cooldownSec` is missing or not a number 0 or more in steps of 0.5
  */
 export function sessionSec(session, R) {
   requireObject(session, 'A session to time');
   if (!Array.isArray(session.exercises)) invalid('A session to time needs its list of exercises.');
   const p = timeParams(R);
-  let sec = p.generalWarmupSec;
+  let sec = p.generalWarmupSec + cooldownOf(session, p);
   const groups = new Map();
   for (const x of session.exercises) {
     const group = x?.supersetGroup ?? null;
@@ -214,22 +220,32 @@ function timeParams(R) {
     // Each read only when a carry by distance at that pace is timed, so rules without it time every other exercise.
     carrySecPerMetre: () => paceOf(R, CARRY_PACE_KEY, 'A carry prescribed by distance'),
     alternatingSecPerMetre: () => paceOf(R, ALTERNATING_PACE_KEY, 'An alternating carry prescribed by distance'),
+    // Read only for a session whose routine note prescribes a cool-down (D-081).
+    cooldownSec: () => halfSteps(ruleOf(R, COOLDOWN_KEY, 'The cool-down the routine note prescribes', 'the seconds every session estimate counts for it'), COOLDOWN_KEY),
   };
 }
 
 function paceOf(R, key, what) {
-  let pace;
+  return halfSteps(ruleOf(R, key, what, 'the seconds per metre that time it'), key, key, 'seconds per metre');
+}
+
+function ruleOf(R, key, what, role) {
   try {
-    pace = R.get(key);
+    return R.get(key);
   } catch (error) {
     if (error instanceof EngineError) throw error;
-    fail(
-      'RULES_INVALID',
-      `${what} cannot be timed: the rules define no ${key}, the seconds per metre that time it (DESIGN.md 6b and 8.3).`,
-      { key },
-    );
+    return fail('RULES_INVALID', `${what} cannot be timed: the rules define no ${key}, ${role} (DESIGN.md 6b and 8.3).`, { key });
   }
-  return halfSteps(pace, key, key, 'seconds per metre');
+}
+
+// D-081: a session counts the cool-down its routine note prescribes (`session.cooldown` true), once, at
+// `time.cooldownSec`; absent, null or false counts none.
+function cooldownOf(session, p) {
+  const { cooldown = null } = session;
+  if (cooldown !== null && typeof cooldown !== 'boolean') {
+    invalid(`A session's cooldown must be true or false (whether its routine note prescribes a cool-down), not ${describe(cooldown)}.`);
+  }
+  return cooldown === true ? p.cooldownSec() : 0;
 }
 
 function halfSteps(value, key, path = key, unit = 'seconds') {

@@ -77,6 +77,7 @@
         "warmup.ramp",
         "warmup.minLoad",
         "time.generalWarmupSec",
+        "time.cooldownSec",
         "time.warmupSetSec",
         "time.transitionSec",
         "time.setOverheadSec",
@@ -1489,6 +1490,17 @@
               "description": "Value of time.generalWarmupSec; shape fixed by DESIGN.md 6b.",
               "type": "number",
               "minimum": 0
+            }
+          }
+        },
+        "time.cooldownSec": {
+          "description": "Unit: s. Kind letter G: engineering. Note: the easy cool-down the routine note prescribes under the profile's health flag (routine.cooldown states it in minutes), counted once in every session estimate of such a plan (DESIGN.md 8.3, generator 2.8, D-081).",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of time.cooldownSec; shape fixed by DESIGN.md 6b. A whole number of minutes in seconds, at least 60 (the multiple of 60 is checked in code, engine/rules/load.mjs), so the routine note states exactly the time every estimate counts.",
+              "type": "integer",
+              "minimum": 60
             }
           }
         },

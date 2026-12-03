@@ -8,6 +8,7 @@
 // - Holding the volume pins each continuing exercise's current working-set count (`overrides.setsDelta`).
 // - "Fewer exercises" is built from the continuing exercises, and every layout names the exercises it removes.
 // - A layout that changes nothing, or that another option already gives, is not offered.
+// - "Fewer sets" (D-083, p3 N17) keeps every exercise and pair where it is and trims sets evenly, never below sets.min.
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
@@ -93,8 +94,8 @@ describe('RESTRUCTURE_SHORTER through the real generator adapter (p3 N8, N16)', 
   test('"Fewer exercises" keeps the continuing exercises in their sessions and names the ones it removes', () => {
     const plan = withSupersets('preferred');
     const { options } = shorter(plan, PACE);
-    assert.deepEqual(options.map((o) => o.id), ['FEWER_EXERCISES'], 'supersets already preferred: the shorter layout is fewer exercises');
-    const [fewer] = options;
+    assert.deepEqual(options.map((o) => o.id), ['FEWER_SETS', 'FEWER_EXERCISES'], 'supersets already preferred: the shorter layouts are fewer sets, then fewer exercises (D-083)');
+    const fewer = options.find((o) => o.id === 'FEWER_EXERCISES');
     assert.equal(fewer.validatorOk, true, JSON.stringify(fewer.blockedBy));
     const gone = removedFrom(plan, fewer.prescription);
     assert.ok(gone.length > 0, 'it removes exercises');
@@ -118,6 +119,93 @@ describe('RESTRUCTURE_SHORTER through the real generator adapter (p3 N8, N16)', 
       const { options } = shorter(withSupersets(value), PACE);
       const layouts = options.map((o) => JSON.stringify(Object.entries(exercises(o.prescription)).map(([k, m]) => [k, [...m]])));
       assert.equal(new Set(layouts).size, layouts.length, `supersets ${value}: ${JSON.stringify(options.map((o) => o.id))}`);
+    }
+  });
+});
+
+/** Per session key, the plan's superset pairs: each pair's two database exercises, sorted, as `a|b`. */
+function pairsOf(prescription) {
+  const out = {};
+  for (const s of prescription.sessions.filter((x) => x.status !== 'retired')) {
+    const groups = new Map();
+    for (const slot of s.slots) {
+      if (!Number.isInteger(slot.supersetGroup) || typeof slot.entryId !== 'string') continue;
+      groups.set(slot.supersetGroup, [...(groups.get(slot.supersetGroup) ?? []), slot.entryId]);
+    }
+    out[s.key] = [...groups.values()].map((ids) => [...ids].sort().join('|')).sort();
+  }
+  return out;
+}
+
+// D-083 (Stage 6 finding p3-advanced/closeout/N17; BRIEF §6 Time budget "supersets, fewer sets, fewer exercises", §6
+// Frequency and Balance): sessions that run long are also offered "Fewer sets", a layout that keeps every exercise where
+// it is and trims working sets evenly across each session until it fits at the lifter's pace, never below sets.min
+// and never adding one; it carries `removed` (empty) like the other layouts. Before D-083 only supersets and fewer
+// exercises were laid out, so every kept exercise held its full sets while whole exercises left.
+describe('"Fewer sets" through the real generator adapter (D-083, p3 N17)', () => {
+  const setsMin = RULES.get('sets.min');
+
+  test('it is offered in §6\'s order, between supersets and fewer exercises, and passes the validator', () => {
+    for (const value of ['if_needed', 'preferred']) {
+      const ids = shorter(withSupersets(value), PACE).options.map((o) => o.id);
+      assert.ok(ids.includes('FEWER_SETS'), `supersets ${value}: ${JSON.stringify(ids)}`);
+      const order = ['SUPERSETS', 'FEWER_SETS', 'FEWER_EXERCISES'].filter((id) => ids.includes(id));
+      assert.deepEqual(ids.filter((id) => order.includes(id)), order, `supersets ${value}: §6's time-budget order`);
+      const fewer = shorter(withSupersets(value), PACE).options.find((o) => o.id === 'FEWER_SETS');
+      assert.equal(fewer.validatorOk, true, `supersets ${value}: ${fewer.blockedBy}`);
+    }
+  });
+
+  test('it keeps every exercise in its session, gives none a set, takes none below sets.min, and names nothing removed', () => {
+    for (const value of ['if_needed', 'preferred']) {
+      const plan = withSupersets(value);
+      const fewer = shorter(plan, PACE).options.find((o) => o.id === 'FEWER_SETS');
+      assert.deepEqual(fewer.effect.removed, [], `supersets ${value}: a layout that keeps every exercise names none as removed`);
+      assert.deepEqual(removedFrom(plan, fewer.prescription), [], `supersets ${value}: every exercise stays in its session`);
+      const before = exercises(plan.prescription);
+      const after = exercises(fewer.prescription);
+      let trimmed = 0;
+      for (const [key, kept] of Object.entries(before)) {
+        assert.deepEqual([...after[key].keys()].sort(), [...kept.keys()].sort(), `${value} ${key}: the same exercises, none added`);
+        for (const [entryId, sets] of kept) {
+          const now = after[key].get(entryId);
+          assert.ok(now <= sets, `${value} ${key} ${entryId}: no set added (${sets} -> ${now})`);
+          assert.ok(now >= Math.min(sets, setsMin), `${value} ${key} ${entryId}: never below sets.min ${setsMin} (${sets} -> ${now})`);
+          if (now < sets) trimmed += 1;
+        }
+      }
+      assert.ok(trimmed > 0, `supersets ${value}: sessions that run long at pace ${PACE} lose sets`);
+    }
+  });
+
+  test('the cut is even: an exercise that lost a set holds at most one set fewer than any other in its session', () => {
+    const plan = withSupersets('if_needed');
+    const fewer = shorter(plan, PACE).options.find((o) => o.id === 'FEWER_SETS');
+    const before = exercises(plan.prescription);
+    for (const [key, kept] of Object.entries(exercises(fewer.prescription))) {
+      const most = Math.max(...kept.values());
+      for (const [entryId, sets] of kept) {
+        if (sets < before[key].get(entryId)) assert.ok(sets >= most - 1, `${key} ${entryId}: trimmed to ${sets} while another holds ${most}`);
+      }
+    }
+  });
+
+  test('it keeps the plan\'s superset pairs and makes none of its own', () => {
+    for (const value of ['if_needed', 'preferred']) {
+      const plan = withSupersets(value);
+      const fewer = shorter(plan, PACE).options.find((o) => o.id === 'FEWER_SETS');
+      assert.deepEqual(pairsOf(fewer.prescription), pairsOf(plan.prescription), `supersets ${value}`);
+    }
+  });
+
+  test('each session fits the cap at the pace, or every exercise in it is at sets.min (the closest it comes)', () => {
+    const plan = withSupersets('if_needed');
+    const cap = plan.profile.sessionCapMin;
+    const fewer = shorter(plan, PACE).options.find((o) => o.id === 'FEWER_SETS');
+    const before = exercises(plan.prescription);
+    for (const [key, kept] of Object.entries(exercises(fewer.prescription))) {
+      const floor = [...kept].every(([entryId, sets]) => sets === Math.min(before[key].get(entryId), setsMin));
+      assert.ok(floor || fewer.effect.minutes[key] * PACE <= cap, `${key}: ${fewer.effect.minutes[key]} min x ${PACE} within ${cap}, or nothing left to trim`);
     }
   });
 });

@@ -3145,6 +3145,19 @@
       "facts": [],
       "dissent": null
     },
+    "time.cooldownSec": {
+      "value": 300,
+      "unit": "s",
+      "kind": "engineering",
+      "rationale": "Five minutes of easy cool-down, the routine note's own number under the health flag (D-069), counted once per session in every estimate (D-081) and stated by the note in whole minutes; the older-adult safety advice to warm up and cool down gives no length (Izquierdo 2025).",
+      "sources": [
+        "SRC-izquierdo-2025#3"
+      ],
+      "confidence": null,
+      "brief": "§6 Time budget",
+      "facts": [],
+      "dissent": null
+    },
     "time.generalWarmupSec": {
       "value": 300,
       "unit": "s",

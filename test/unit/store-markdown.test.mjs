@@ -256,6 +256,45 @@ describe('renderPlanMarkdown: the estimated minutes count the ramp sets the rout
   });
 });
 
+// D-081 (Stage 6 P6L-01): under the health flag every routine note prescribes "Cool-down: 5 min easy.", and every
+// session estimate counts it once at time.cooldownSec, so plan.md's minutes are 5 more a session than the same plan's
+// without the flag (300 s adds exactly 5 to a rounded minute count).
+describe('renderPlanMarkdown: the estimated minutes count the cool-down the routine note prescribes under the health flag (D-081)', () => {
+  const minutesOf = (plan, ctx = ctxFor(plan)) => {
+    const lines = store('renderPlanMarkdown')(clone(plan), ctx).split('\n');
+    const at = lines.indexOf('## Estimated minutes per session');
+    assert.ok(at >= 0, 'plan.md has the estimated minutes');
+    const out = {};
+    for (const line of lines.slice(at + 1)) {
+      if (line.startsWith('## ')) break;
+      const m = /^- (.+): about (\d+) min$/.exec(line);
+      if (m) out[m[1]] = Number(m[2]);
+    }
+    return out;
+  };
+  const flagged = () => {
+    const plan = clone(MD.hevyPlan);
+    plan.profile.health = { ...plan.profile.health, screen: { ...plan.profile.health.screen, heartCondition: true }, flag: true, clearance: 'recommended' };
+    return plan;
+  };
+
+  test('each session is 5 minutes longer with the flag; without it no cool-down is counted', () => {
+    assert.equal(MD.hevyPlan.profile.health.flag, false, 'test setup: the fixture has no health flag');
+    const plain = minutesOf(MD.hevyPlan);
+    const withFlag = minutesOf(flagged());
+    assert.deepEqual(Object.keys(withFlag), ['A - Full Body', 'B - Full Body']);
+    for (const title of Object.keys(plain)) assert.equal(withFlag[title] - plain[title], R.get('time.cooldownSec') / 60, title);
+  });
+
+  test('the minutes follow the rules file: time.cooldownSec 600 adds 10 minutes a session', () => {
+    const plain = minutesOf(MD.hevyPlan);
+    const plan = flagged();
+    const rules = makeRules({ 'time.cooldownSec': { ...R.meta('time.cooldownSec'), value: 600 } });
+    const longer = minutesOf(plan, { ...ctxFor(plan), rules, R: rules });
+    for (const title of Object.keys(plain)) assert.equal(longer[title] - plain[title], 10, title);
+  });
+});
+
 // Every session estimate times the same thing (Stage 6 finding P8-F01, D-074): a `reps_only` entry's `double` track on
 // the range its DO line shows from week one ([lo, cap], `layout.mjs` `timedRepRange`), never on its base range; and
 // the ramp sets the routine note describes at the plan's cap (1 per region at 30 minutes or less, else 2), less those a

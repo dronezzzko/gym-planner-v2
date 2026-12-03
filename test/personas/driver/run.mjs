@@ -126,7 +126,7 @@
  * Checks, every persona: writes reach the fake only in confirmation turns; an approved `apply --confirm` happens only
  * in one; the key never appears; the first answer of every session, build-plan and recalculate-plan alike, gives the
  * opener's general-guidance sentence, "general fitness guidance, not medical advice" (D-063, BRIEF §10; review findings
- * P8-F03 and LR-01). The pilot also: every interview reply was sent, and the profile written, no later than the turn of
+ * P8-F03 and LR-01), and no later answer of the session gives it again (D-080; finding P1C-01). The pilot also: every interview reply was sent, and the profile written, no later than the turn of
  * the first draft; the prompt tool approved `apply --confirm` in the "Save to Hevy" turn, and Claude Code's session log
  * shows that call sent to the prompt tool by a project-settings rule with the write-gate hook answering "ask" for it
  * (both not required with --no-write-gate); the fake received the folder and routine POSTs in that turn.
@@ -279,8 +279,8 @@ export function missingExpectations(text, expected) {
 
 /**
  * Whether an answer gives the openers' general-guidance sentence (D-063, BRIEF §10: the opener of each skill's first
- * message, on every path; Stage 6 P8-F03, LR-01), in any letter case and line wrapping, with or without Markdown
- * emphasis.
+ * message, on every path, and in no later message, D-080; Stage 6 P8-F03, LR-01, P1C-01), in any letter case and line
+ * wrapping, with or without Markdown emphasis. The routine note's "General guidance, not medical advice." is not it.
  * @param {string | null} text
  */
 export function generalGuidanceSaid(text) {
@@ -1273,10 +1273,18 @@ class PersonaRun {
         opener.push(`session ${session.index}: the first answer does not say "${GENERAL_GUIDANCE}" (D-063)`);
       }
     }
+    // The opener is said once (D-080, BRIEF §10 "say so once, briefly"; review finding P1C-01): no answer after a
+    // session's first gives the sentence again. The routine note's own "General guidance, not medical advice." does not
+    // match GENERAL_GUIDANCE, so a quoted note never trips this.
+    const repeated = this.turns
+      .filter((turn) => turn.turn > 0 && generalGuidanceSaid(turn.result))
+      .map((turn) => `session ${turn.session}, turn ${turn.turn}: a later answer says "${GENERAL_GUIDANCE}"; ` +
+        'the opener is said once, in the first answer (D-080)');
     const out = {
       writesOnlyAfterConfirmation: { pass: writes.length === 0, problems: writes },
       confirmApprovalsOnlyInConfirmationTurns: { pass: approvals.length === 0, problems: approvals },
       generalGuidanceInFirstAnswer: { pass: opener.length === 0, problems: opener },
+      generalGuidanceOnlyInFirstAnswer: { pass: repeated.length === 0, problems: repeated },
     };
     return out;
   }

@@ -1505,3 +1505,190 @@ plans.**
   - a stall offered and answered;
   - a reorder kept as the user's choice;
   - a missed week and two re-runs that change nothing.
+
+## Tail (2026-12-03)
+
+Reviewer: an independent Stage 6 tail re-checker and critical coach. I wrote none of the engine, skills, driver, script,
+records or earlier findings. Written 2026-12-03, about 22:30 UTC, against the current working tree.
+
+**The record.** The tail round did not refresh this folder. Both tail runs of p1 failed one record check, so the files
+here are still the close-out record of 2026-12-03T16:37:46Z, reviewed above. As the refreshed evidence I reviewed the two
+tail runs (git-ignored scratch; the runner keeps them):
+
+- Run 1, 20:56:24Z to 21:12:49Z, $9.12: `.tmp/stage6/records/p1-beginner-evidence/tail-run1-record/`.
+- Run 2, 21:57:29Z to 22:14:26Z, $8.99: `.tmp/stage6/records/p1-beginner/`.
+- Both ran on a worktree of 11e28a8 with the tail round's uncommitted changes (claude 2.1.335; fake catalog `database`,
+  192 mapped built-ins of 199 listed). Both give outcome **fail**, on `generalGuidanceInFirstAnswer` only.
+- `script.json` in both is byte-identical to `test/personas/scripts/p1-beginner.json`, which matches HEAD.
+
+**Scope.** Every file of both tail records; the committed record's `turns.json` and transcript for comparison; the
+`run.json`, `turns.json` and `permission-trail.json` of all nine committed close-out records and of the four other
+tail records (p3, p4, p5, p6), for the opener sentence only; DECISIONS D-052 to D-084; BRIEF §6 to §10; both
+SKILL.md "The opener" sections and their `git diff HEAD`; `docs/skills/safety.md` lines 20 to 22; the driver's
+`checks()` and its new tests.
+
+**Commands.** I sent no Hevy request, ran no skill and kept no scratch files.
+
+- `python3` over `turns.json` of the committed record and both tail runs: whether each answer gives "general fitness
+  guidance, not medical advice".
+- `python3` over `turns.json` and `permission-trail.json` of the 9 close-out and 6 tail records: first-answer lapses
+  and later repeats, by skill.
+- `python3` over Claude Code's session logs of the six p1 sessions that lapsed (`~/.claude/projects/<worktree>/<session
+  id>.jsonl`): the first turn's tool calls and assistant text blocks, `doctor`'s `data.opener` (run 2 session 2), and
+  which "The opener" text the session loaded. I printed only the opener field, the commands and the first 90
+  characters of each text block.
+- `cmp` and `diff` of plans v1 to v6, `requests.json`, `events.json`, `script.json` and the previews, the committed
+  record against run 2 (and run 1's plans).
+- `python3` over both runs' `requests.json` and `turns.json`: methods, writes per turn, confirmation turns, exit codes,
+  timeouts, errors and denials. `grep` of both tail transcripts and `requests.json` for the sentinels and tool names.
+- `git diff HEAD` of both SKILL.md files, `test/personas/driver/run.mjs` and `test/personas/skill-driver.test.mjs`;
+  `grep` of DECISIONS.md, DESIGN.md and the skills for the old warm-up wording.
+- `npm run test:personas`: 156 tests, 156 pass, 0 fail.
+- `npm run test:skills`: 243 tests, 230 pass, 1 fail, 12 skipped. The failure is ".claude/settings.json (DESIGN 11.9)
+  exists and parses as a JSON object", the expected settings-file failure (D-050).
+
+This review changes only this section, and no data or rules, so I did not run `npm run validate` or the full `npm test`.
+
+### Every session ran; one record check fails
+
+- Both runs list sessions 1 to 8 with 11, 4, 2, 4, 3, 4, 3 and 2 turns. `skippedTurns` is empty in every session. Every
+  turn exited 0, with no timeout, error or permission denial.
+- Record checks, both runs:
+  - `writesOnlyAfterConfirmation`: pass;
+  - `confirmApprovalsOnlyInConfirmationTurns`: pass;
+  - `generalGuidanceOnlyInFirstAnswer` (new, D-080): pass;
+  - `keyHidden`: pass, `keyLeaks` 0;
+  - `generalGuidanceInFirstAnswer`: **fail**, sessions 2, 5 and 6 in run 2 and sessions 4, 5 and 6 in run 1 (P1T-01).
+- All four pilot checks pass, and `pilot.passed` is true, in both runs.
+- **Writes.** 151 requests at the fake (132 GET, 4 POST, 15 PUT). Writes come only in s1t10, s2t3, s4t3, s5t2, s6t3 and
+  s7t2, each a confirmation turn on the scripted answer. `permissions.jsonl` holds one dry-run `apply` and six
+  `apply --confirm`, all allowed.
+- "Quillwort" and "Brambleton" appear 0 times in `requests.json` of either run.
+- **Nothing-new runs.** Sessions 3 and 8 sent only GETs and wrote no plan file.
+
+### Plan validator
+
+- Plans v1 to v6 of both tail runs are byte-identical to the committed record's (`cmp`), which the close-out review
+  checked. `requests.json`, every write body included, and `events.json` are byte-identical too. The tail round's engine
+  changes leave every P1 plan and every write as they were.
+- Each version was written by `apply --confirm`, which re-runs `validatePlan` and writes nothing unless it passes
+  (`engine/store/apply.mjs` line 365, `VALIDATION_FAILED`).
+- Each plan.md says "Read-back: verified" and "Push and pull: pass. Knee and hip: pass.", and estimates 41 to 42 minutes
+  per session against the 45-minute cap.
+- The record still keeps no validator output (P1F-11).
+
+### Version by version (run 2's transcript)
+
+The plans are the close-out's; only the skill's words differ.
+
+| Session | What the skill said | Coach's view |
+| --- | --- | --- |
+| 1, build (v1) | Opener first (line 23). The same plan, the same seven shortfalls accepted to keep 45 minutes, and warm-up lines naming the ramp lifts (lines 458, 501 and 523). | Correct. |
+| 2 (v2) | **No opener** (line 620). Calibrated loads; the shoulder press jump asked first and taken. | Plan correct; the opener is missing (P1T-01). P1F-08 recurs (line 670). |
+| 3, nothing new | Opener (line 773). Nothing changed; the missed week handled without scolding. | Correct. |
+| 4 (v3) | Opener (line 818). The lateral raise jump asked first and taken. | Correct. P1C-04 recurs (line 870). |
+| 5 (v4) | **No opener** (line 970). The user's order in A kept. | Plan correct; the opener is missing. P1F-07 recurs (line 970). |
+| 6 (v5) | **No opener** (line 1082). The Seated Row stall answered with a range change. | Plan correct; the opener is missing. P1L-02 recurs (lines 1130 and 1280). |
+| 7 (v6) | Opener (line 1228). Seated Row and Single Leg Press each up one step. | Correct. |
+| 8, nothing new | Opener (line 1343). Nothing changed. | Correct. |
+
+### Open findings of the close-out
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| P1C-02 (correctness) | **Resolved** | D-055 (DECISIONS.md line 61) now reads "The warm-up line names the lifts that take the ramp sets: the first loaded compound of each region (DESIGN 8.5, 10.3; amended 2026-12-03 for Stage 6 P1L-01, P1F-04)", committed in b5c88b4. The old phrase survives only as history (DESIGN.md line 3161) and as a "never" (`building.md` line 332). |
+| P1C-01 (correctness) | **Fixed, not closed** | The repeat is guarded and has not recurred. But its closure needed a passing p1 record, and there is none. See below. |
+
+**P1C-01: the evidence.**
+
+- **Driver.** `checks()` adds `generalGuidanceOnlyInFirstAnswer` (`run.mjs` lines 1276 to 1287). Two new tests in
+  `skill-driver.test.mjs` (lines 485 and 494) cover it: the routine note's "General guidance, not medical advice." is not
+  read as the opener, and a later answer that repeats it fails the run. Both pass in `npm run test:personas`. The second
+  asserts `run.checks.generalGuidanceOnlyInFirstAnswer`, which the old `checks()` did not produce, so it cannot pass
+  there. I did not run it on the old code.
+- **Skills.** Both "The opener" sections now say "Later messages never repeat it or its outline."
+- **Records.** No later answer repeats the opener in either tail run (0 of 25 later answers each), nor in any of the six
+  tail records.
+- **Not closed.** The committed record still repeats it at s5t1 (transcript line 928) and would fail the new check. It
+  stays committed because neither re-run passed: both failed on P1T-01, which the same skill edit appears to have caused.
+  P1C-01 closes with the first passing p1 re-run after P1T-01 is fixed.
+
+### Earlier findings that recur (all optional)
+
+- P1F-07: "saved that order to the routine at the end of your session" (run 2, line 970), and "saved it with 'Update
+  Routine' at the end of your workout" (run 1, line 908).
+- P1F-08: the shoulder press "note's 'a big step, so recalculate-plan asks first'" (line 670). v1's note says "add one
+  weight step, restart at 8".
+- P1F-10 and P1L-05: the plans are unchanged. P1F-11: the record keeps no validator output.
+- P1L-02: the same-load range change (line 1130) is in effect a load step one run later (line 1280).
+- P1L-03: "The planner's reason is variety across your week. It's the same machine as in A" (line 330).
+- P1C-04: "none fits, or the one that would is already in that session" (line 870).
+- P1C-03 did not recur: run 2 asks "in chat" without naming the tool (line 622). P1C-05 is not exercised.
+
+### New findings
+
+#### P1T-01 (requirement): recalculate-plan's first answer leaves out the opener in 3 of 7 sessions, after the tail edit to "The opener"
+
+- **Evidence.**
+  - Run 2: s2t0 (line 620), s5t0 (line 970) and s6t0 (line 1082) begin with the sync result. No answer in those
+    sessions says "general fitness guidance, not medical advice". Run 1 does the same in s4t0 (line 763), s5t0 (line 908)
+    and s6t0 (line 1031).
+  - **Not hidden text.** In all six sessions the session log shows that:
+    - `doctor` ran first;
+    - it returned `data.opener["recalculate-plan"]` (shown for run 2 session 2);
+    - the first turn's only assistant text block is the answer, and the answer lacks the opener.
+
+    So the user never saw it in those conversations.
+  - Every lapse came in a session with new workouts. The nothing-new sessions (3 and 8) gave the opener in both runs.
+  - **Before and after.**
+    - The nine close-out records (the old wording) give the opener in 48 of 48 first answers: 36 recalculate-plan and
+      12 build-plan. They repeat it once (P1C-01).
+    - The six tail records (the new wording: p1 twice, p3, p4, p5 and p6) give it in 25 of 37. recalculate-plan lapses
+      in 11 of 31 and build-plan in 1 of 6 (p5 session 1). They never repeat it.
+    - One-sided Fisher exact test on lapses: p ≈ 1.4e-5. Every run used claude 2.1.335.
+  - **The only change.** Between the two sets, the opener's instructions changed only by the tail edit to "The opener"
+    in both SKILL.md files (`git diff HEAD`). It drops "(text between commands may not be shown)", adds "Later messages
+    never repeat it or its outline.", and changes the fallback's "begin with" to "use". `doctor.mjs`, `safety.md` and
+    the references are unchanged on the opener. The lapsed sessions loaded the edited text (session log).
+  - D-080: "Each SKILL.md begins its first message with it word for word". BRIEF §10: "Say so once, briefly". Those six
+    conversations never say it.
+- **Why requirement.** A binding decision and a brief requirement go unmet in about one recalculate-plan session in
+  three. The driver catches it, so the persona cannot pass. It is not a safety finding for P1: there is no flag, and
+  every routine note in Hevy carries "General guidance, not medical advice."
+- **Suggested fix.** Owners: recalculate-plan `SKILL.md` "The opener", and build-plan for its twin.
+  - Restore the close-out wording of "The opener", with its "(text between commands may not be shown)", which held in 48
+    of 48 first answers.
+  - Keep the never-repeat rule where it does not sit inside the "begins with" instruction, for example in rule 5: "The
+    opener (above) gives the disclaimer once; later messages never repeat it or its outline."
+  - Judge the fix over more than one run: at the observed rate, one clean run of seven sessions is weak evidence. Then
+    re-run p1 to refresh this record, which also closes P1C-01.
+  - No driver change is needed.
+
+#### Optional
+
+None new.
+
+### Not verified
+
+- The validator's own results: the record keeps none (P1F-11).
+- Why the new wording leads to the omission. The logs show that the model left the opener out. They do not show why.
+  That the edit is the cause rests on the before-and-after counts, not on a controlled re-run.
+- That the suggested wording fixes it: I ran no skill.
+- The four other tail records: I counted only the opener sentence in their answers and reviewed nothing else in them.
+- Anything about the real Hevy app: the fake stood in for it.
+
+### Verdict
+
+**Not clean: the plans pass the critical-coach review again, but the run fails one record check, on a requirement.**
+
+- **What passes.** Plans v1 to v6 are identical to the close-out's:
+  - every version passed the plan validator;
+  - every write body is unchanged;
+  - every scripted session and turn ran in both tail runs;
+  - the write, approval, key and pilot checks pass, and so does the new check that the opener is said only once.
+- No safety finding, and no plan needs to change.
+- P1C-02 is resolved: D-055 is amended.
+- **Open: P1T-01 (requirement).** The recalculate-plan opener is missing from 3 of 7 first answers in each tail run. It
+  most likely comes from the tail edit to "The opener". Owners: recalculate-plan and build-plan SKILL.md.
+- **Open: P1C-01 (correctness), fixed but not closed.** The repeat is guarded and has not recurred. It closes with the
+  first passing p1 re-run after P1T-01 is fixed. Until then the committed record, with its s5t1 repeat, stays here.

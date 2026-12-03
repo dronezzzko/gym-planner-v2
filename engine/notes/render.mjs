@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { aboveG, belowG, ceilG } from '../load/grid.mjs';
-import { describedWarmup } from '../plan/layout.mjs';
+import { describedWarmup, routineCooldown } from '../plan/layout.mjs';
 import { contextMarkers, findPersonal, phraseKey } from './phrasebook.mjs';
 
 /**
@@ -262,9 +262,11 @@ export function breathingRule(profile) {
  * missed-day rule, the pain rule and the disclaimer, one sentence per line, then the session's `userRoutineLines`,
  * which are not counted. Under the breathing rule (`breathingRule` of `ctx.profile`) the note also says to breathe
  * out on each lift and never hold the breath (after the warm-up), and under the profile's health flag
- * (`ctx.profile.health.flag`, 8.12) to cool down (after the pain rule): a heart condition, chest pain or dizziness with
- * exertion, or medical advice to limit exercise are among the flag's causes, and breath-holding under effort is what
- * the health exclusions guard against (`health.exclude`; SRC-izquierdo-2025#3; review findings P6-03, P6F-01). Both
+ * (`ctx.profile.health.flag`, 8.12; `layout.mjs` `routineCooldown`) to cool down for `time.cooldownSec` in whole
+ * minutes (after the pain rule), the time every session estimate counts for it (D-081, Stage 6 P6L-01): a heart
+ * condition, chest pain or dizziness with exertion, or medical advice to limit exercise are among the flag's causes,
+ * and breath-holding under effort is what the health exclusions guard against (`health.exclude`;
+ * SRC-izquierdo-2025#3; review findings P6-03, P6F-01). Both
  * lines are general wording that names no condition (D-012), and every caller passes the current profile. The first line reads `Plan` for the name when the name contains a
  * personal marker of the current profile (10.7, D-012) or something the current character rules reject (a character of
  * `notes.forbiddenChars`, a marker of `notes.markupMarkers`, a line break), as the folder title keeps a name that
@@ -282,9 +284,9 @@ export function breathingRule(profile) {
  * @param {Markers} [ctx.markers] the current profile's markers (`personalMarkers`, built with the database); the name
  *   check cannot run without them, so the call is refused without them or `ctx.profile` and `ctx.taxonomy` (4.18)
  * @param {object} [ctx.profile] the current profile: `breathingRule` adds the breathing line and its `health.flag`
- *   the cool-down line, its session cap (`layout.mjs` `planCapMin`: an accepted plan-wide `CAP_OVERRIDE`, else
- *   `sessionCapMin`) sets the described ramp sets per region (D-074), and with `ctx.taxonomy` the markers are built
- *   from it when `ctx.markers` is absent
+ *   the cool-down line (`routineCooldown`), its session cap (`layout.mjs` `planCapMin`: an accepted plan-wide
+ *   `CAP_OVERRIDE`, else `sessionCapMin`) sets the described ramp sets per region (D-074), and with `ctx.taxonomy` the
+ *   markers are built from it when `ctx.markers` is absent
  * @param {object} [ctx.taxonomy] the taxonomy (or `ctx.ix`, indexed), which tells the warm-up line's compounds and
  *   regions; needed without written ramp sets
  * @param {object} [ctx.ix]
@@ -297,7 +299,7 @@ export function breathingRule(profile) {
  *   generated lines only; `overBudget` compares them with `notes.routineBudgetChars`
  * @throws {TypeError} without a session, rules, plan name, a whole note version of 1 or more, or the current
  *   profile's markers (or its profile and taxonomy); without written ramp sets, also without the database or the
- *   taxonomy
+ *   taxonomy; under the health flag, when `time.cooldownSec` is not a whole number of minutes, 1 or more
  * @throws {RangeError} when the rules give a number of described ramp sets no phrase states (only 1 and 2 have one)
  * @throws {import('../util/errors.mjs').EngineError} as `layout.mjs` `describedWarmup` (RULES_INVALID without
  *   `warmup.ramp.default`)
@@ -317,14 +319,16 @@ export function renderRoutineNote(session, ctx) {
   const warmup = ctx.warmupSets === true ? P.template('routine.warmupSets') : describedWarmupLine(session, ctx, P);
   const writable = !LINE_BREAK.test(planName) && breaks(planName, rules).length === 0;
   const personal = findPersonal(planName, markers, { name: true }).length > 0;
-  const healthFlag = isObject(ctx.profile) && isObject(ctx.profile.health) && ctx.profile.health.flag === true;
+  // D-081: the cool-down line states time.cooldownSec, the time every session estimate counts for it, in minutes.
+  const cooldownMinutes = () => positiveInteger(ctx.R.get('time.cooldownSec') / SECONDS_PER_MINUTE, 'time.cooldownSec in minutes');
+  const cooldown = routineCooldown(ctx.profile) ? [fill(P.template('routine.cooldown'), { minutes: cooldownMinutes() })] : [];
   const lines = [
     fill(P.template('routine.title'), { name: writable && !personal ? planName : P.template('routine.plan'), version: ctx.noteVersion }),
     warmup,
     ...(breathingRule(ctx.profile) ? [P.template('routine.breathing')] : []),
     P.template(ctx.fullBodyPlan === true ? 'routine.missedFullBody' : 'routine.missedSplit'),
     P.template('routine.pain'),
-    ...(healthFlag ? [P.template('routine.cooldown')] : []),
+    ...cooldown,
     P.template('routine.disclaimer'),
   ].map(oneLine);
   const generated = lines.join('\n');

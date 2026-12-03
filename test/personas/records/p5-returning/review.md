@@ -1400,3 +1400,158 @@ To close:
 - S4-16 and S5-01: fix P5C-01 as above.
 - Re-run P5 and check that session 1 names no standard item as an extra. Also check that any later swap-in uses only
   equipment the profile holds as the user stated it.
+
+## Tail (2026-12-03)
+
+Reviewer: an independent re-checker and critical coach that wrote none of the engine, skills, driver, records or the
+sections above. Written 2026-12-04, after the tail runs of 2026-12-03.
+
+**Basis.**
+
+- **No refreshed record.** The tail runner made 3 of its 6 allowed runs and none passed, so it copied nothing here:
+  `run.json`, the transcript, the plans and the previews in this folder are still the close-out's (16:37Z, `4a8fb9c`).
+  I reviewed the two complete tail runs instead, both from a worktree of `11e28a8` with this round's uncommitted
+  changes, Claude Code 2.1.335, the database catalog (192 mapped built-ins):
+  - run 3, `.tmp/stage6/records/p5-returning/` (22:16:24 to 22:34:50 UTC), as the main record;
+  - run 2, `.tmp/stage6/records/p5-returning-run2/` (21:56:25 to 22:15:45 UTC), as a cross-check.
+  Run 1 was cut off after session 5 and left no record. No engine, skill, data, schema, `docs/skills`, driver or
+  fake-Hevy file changed after run 3 started (`find` with `-newermt '2026-12-03 22:16:00 UTC'` over those folders
+  lists nothing), and `script.json` is byte-identical to `test/personas/scripts/p5-returning.json`.
+- **What I read.** Both `run.json` files, the whole run 3 transcript and run 2's turns that differ, plans v1 to v6 of
+  both runs (diffed against each other and against this folder's), the nine previews (diffed against this folder's),
+  `turns.json`, `requests.json` with its bodies, `permissions.jsonl`, the Claude Code session logs of the first turn of
+  every P5 tail session, the P5C-01 code and tests, and `git diff` of both `SKILL.md` files. All of it is synthetic.
+- **What I ran.**
+
+  | Command | Result |
+  | --- | --- |
+  | `node --test test/unit/cli-taxonomy-terms.test.mjs test/skills/build-plan-equipment.test.mjs test/skills/opener.test.mjs test/unit/cli-doctor.test.mjs test/personas/p5-returning.test.mjs test/personas/skill-driver.test.mjs` | 131 pass, 0 fail |
+  | `node -e` summaries of run 3's `requests.json`, `turns.json` and `permissions.jsonl` (run 2 gives the same counts) | 135 requests: 122 GET, 3 POST (session 1, turn 10), 10 PUT (two in turn 3 of each of sessions 2 to 6); session 7 sent GETs only. 7 approvals: the dry-run `apply` in session 1, turn 9, and six `apply --confirm`, each in its confirmation turn. 31 turns, 0 errors, 0 denials. `apiKey` is "present" in every request. "Hollowbrook", "Quenby" and "busy winter" appear 0 times in the requests. Longest exercise note sent: 395 characters; routine note: 285. Titles: "Comeback 2x", "A - Full Body", "B - Full Body". |
+  | `diff` of plans v1 to v6 | run 2 and run 3 are identical. Against this folder's close-out plans, one line differs, in v4 to v6: the time-blocked Hanging Leg Raise no longer reads "suggested: swap to a similar exercise" (P5F-08). |
+  | `node -e` over `run.json` of the six tail records in `.tmp/stage6/records/` and the eight close-out records in `test/personas/records/` (p1 to p5, p7 to p9) | the opener was missing from the first answer in 16 of 36 tail sessions (build-plan 1 of 6, recalculate-plan 15 of 30: p1 3 of 8, p3 3 of 5, p4 3 of 5, p5 3 of 7 and 4 of 7, p6 0 of 4), against 0 of 44 in the close-out records |
+  | `node -e` over the Claude Code session logs of the seven P5 tail sessions that failed the check | in each, `doctor` ran first and its output carried `data.opener`; the turn had exactly one assistant text block (the answer), and the sentence appears nowhere in the turn |
+  | `git diff -- .claude/skills/build-plan/SKILL.md .claude/skills/recalculate-plan/SKILL.md` | "The opener" lost "(text between commands may not be shown)" and gained "Later messages never repeat it or its outline." The other files read in a first turn (`docs/skills/safety.md`, `reference/checkin.md`, `reference/reconcile.md`) are unchanged since the close-out |
+
+  I did not run `npm test`: this section is my only change, and no test reads it.
+
+**Validator, sessions and record checks.**
+
+- Every version passed the plan validator: v1 to v6 each record "Read-back: verified", "Push and pull: pass. Knee and
+  hip: pass." and weekly sets "the validator checked ... before saving", and `apply` checks the plan again before any
+  write (`engine/store/apply.mjs` line 367, `VALIDATION_FAILED`). Estimates are 56 to 58 minutes against the
+  60-minute cap.
+- The scenario ran every session in both runs: sessions 1 to 7 with 11, 3, 4, 4, 3, 4 and 2 turns (31 in all), giving
+  v1 to v6. Only session 2, turn 2 (logged reps) and session 5, turn 2 (proposal) were skipped, both optional under
+  D-076 and not asked by the skill. The nothing-new re-run sent only GETs and changed nothing.
+- **Not every record check passed.** Writes only after confirmation, approvals only in confirmation turns, the opener
+  never repeated (`generalGuidanceOnlyInFirstAnswer`) and the key hidden (0 leaks) pass in both runs.
+  `generalGuidanceInFirstAnswer` fails in both: run 3, sessions 2, 3, 4 and 7; run 2, sessions 1, 3 and 5 (P5T-01).
+
+### The close-out's finding
+
+| Id | Status |
+| --- | --- |
+| P5C-01, correctness | **Resolved.** |
+
+- The engine part: `taxonomy-terms --kind items` now gives each item its `status` (`taxonomy-terms.mjs`,
+  `withStatus`). `cli-taxonomy-terms.test.mjs` ties the status to what `inventoryOf` assumes, including that "nothing
+  missing and no extras" at a commercial gym keeps every `standard` item and adds no `varies` item.
+  `build-plan-equipment.test.mjs` holds the interview and `docs/skills/engine.md` text. Both pass.
+- The skill part: `interview.md` batch (d) asks in three parts. It names the `standard` items a lifter might not
+  expect as the usual kit ("Is any of that missing?"), and gives only `varies` items as examples of extras. Its
+  recording rules map each answer to `exclude` or `confirmed` as the user meant it.
+- In the record: run 3, session 1, turn 3 (transcript lines 164 and 165) says "I'll assume the usual kit, including a
+  Smith machine, a seated leg curl machine, ... **Is any of that missing?**". It names as extras only "a hack squat
+  machine, a hip thrust machine, a belt squat machine, a T-bar row machine, a trap bar or a landmine attachment". The
+  items the history had already confirmed (lying leg curl, standing calf raise, assisted pull-up) are left out of the
+  missing list, as `interview.md` says. The confirmed summary (lines 232 and 233) names the Smith machine among the
+  assumed kit, then "Nothing missing, no extras". Run 2 does the same (lines 152, 153, 220 and 221).
+- The later swap-ins now match the profile as the user stated it. Session 6's Squat (Smith Machine) and session 4's
+  Back Extension (Weighted Hyperextension) use only `standard` items the user said were not missing.
+
+### Version by version
+
+The plans are byte-identical between the two runs, and identical to the close-out's apart from the P5F-08 line. The
+close-out's version-by-version review therefore holds unchanged, and I found nothing new in the plans. Only the
+skill's wording varies between runs. I checked it session by session against BRIEF §6 to §10:
+
+| Session | Version | Coach's view of the skill's handling (run 3) |
+| --- | --- | --- |
+| 1, build | v1 | The equipment question is now right (P5C-01). The six-muscle shortfall decision, the starting weights with basis and confidence, the full notes and the hand-over are complete. |
+| 2 | v2 | The app's bench-first order is kept and named as the user's. The calibrations are explained. No opener (P5T-01). |
+| 3 | v3 | RETURN_TO_LEVEL is disclosed in full: per-muscle changes, the 12 muscles still below the normal floor, and the order change in A with how to keep the user's order. The 40-item cap is noted (P5C-02). No opener. |
+| 4 | v4 | The back extension swap is offered with its target named. The Hanging Leg Raise limit is stated plainly, not as good news (D-082, `preview-apply.md`). The two missed weeks are not mentioned (P5F-09). No opener. |
+| 5 | v5 | Correct. |
+| 6 | v6 | The Leg Press stall is real and the swap follows the rules, and it now fits the recorded equipment. |
+| 7 | none | Nothing new: GETs only, no change. No opener. |
+
+### Earlier optional findings
+
+- **P5F-08: resolved.** `plan.md` v4 to v6 no longer prints "suggested" for the time-blocked Hanging Leg Raise
+  (line 279).
+- **Unchanged and still optional:**
+  - P5F-07: the A and B weighted back extensions are two steps apart.
+  - P5F-09: session 4 does not mention the missed weeks.
+  - P5F-10 residuals: RIR on the plank, run 3 line 860.
+  - P5-10, P5-12 and CR-02.
+  - RC-03: "3 days: Recommended", run 3 line 42.
+  - P5L-04: session 6 says "The next preview shows its starting weight" (line 1238), then gives a find-a-weight week
+    (line 1265).
+  - P5C-02: the 40-item cap, run 3 line 870.
+- D-065 and D-066 stay the owner's.
+
+### New findings
+
+| Id | Severity | Owner |
+| --- | --- | --- |
+| P5T-01 | requirement | S5-01 and S5-02 (the "The opener" section of `build-plan/SKILL.md` and `recalculate-plan/SKILL.md`, edited this round for P1C-01) |
+
+**P5T-01 (requirement): since this round's opener edit, the first answer of about one session in two lacks the
+opener, so those users never hear that this is general fitness guidance, not medical advice.**
+
+- Evidence:
+  - Run 3 fails `generalGuidanceInFirstAnswer` in sessions 2, 3, 4 and 7, and run 2 in sessions 1, 3 and 5. Examples
+    of first answers:
+    - run 3, session 2 opens "**What's new:** I read 4 new workouts" (line 625);
+    - run 3, session 7 opens "Nothing new since your last run" (line 1345);
+    - run 2, session 1 (build-plan) opens "Your Hevy history shows 28 workouts" (line 23), with neither D-063's
+      outline nor the sentence.
+  - Claude Code's session logs show that `doctor` printed `data.opener` in each of these seven turns, and that the
+    answer was the turn's only text. The sentence was never said in those sessions: they carry no disclaimer at all.
+    That breaks BRIEF §10 ("Say so once, briefly"), D-063 and D-080.
+  - The same happens in the other personas re-run from this source: 16 of 36 tail sessions lacked the opener (p1,
+    p3, p4 and p5 each failed; p6 passed 4 of 4). The close-out records, made before the edit, had 0 of 44 missing.
+    At about 56 % per session, a 7-session P5 run passes about 2 % of the time, so a lucky pass would hide the
+    regression.
+- Probable cause: the edit to "The opener" in both `SKILL.md` files for P1C-01 is the only change to text read in a
+  first turn since the close-out. It dropped "(text between commands may not be shown)" and added "Later messages
+  never repeat it or its outline." The other files read in a first turn are unchanged, and so are the engine's
+  outputs. P1C-01's own aim holds: no tail session repeats the opener. The cause is inferred from this before and
+  after comparison. The logs cannot prove it, because the model's reasoning is redacted.
+- Consequence: no passing P5 record exists for the current code. This folder still shows `4a8fb9c`, from before
+  this round's P5C-01 fix.
+- Fix:
+  - S5-01 and S5-02: restore the close-out wording of "The opener" in both `SKILL.md` files, including "(text between
+    commands may not be shown)". It is the wording under which 44 of 44 sessions said the opener. Leave "say it once"
+    where it already is: rule 5, "The opener (above) gives the disclaimer once", and `docs/skills/safety.md`, "One
+    sentence, once". Another wording is acceptable only if it is shown to work.
+  - Add a `test/skills` check that the clause stays.
+  - Re-run P1, P3, P4 and P5 until each passes both opener checks, and confirm P6 still passes.
+
+### Verdict
+
+**Does not pass the tail review: one new requirement finding, P5T-01.**
+
+- The close-out's only open finding, P5C-01, is resolved in code, in tests that pass, and in both tail runs. P5F-08
+  is also resolved.
+- Every version passed the validator, and the scenario ran every session. Every write followed an explicit
+  confirmation in its own turn, the key stayed hidden, and the nothing-new re-run changed nothing.
+- One record check fails in both runs: the opener is missing from 3 or 4 of the 7 first answers (P5T-01). No safety
+  finding and no new correctness finding is open.
+
+To close:
+
+- S5-01 and S5-02: fix P5T-01 as above.
+- Re-run P5 to a passing record, and copy it here.
+- Then check again that session 1 names no `standard` item as an extra, and that every first answer begins with the
+  opener.

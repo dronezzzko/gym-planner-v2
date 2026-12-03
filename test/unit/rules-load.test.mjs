@@ -81,6 +81,7 @@ order.classes G
 warmup.ramp E
 warmup.minLoad G
 time.generalWarmupSec G
+time.cooldownSec G
 time.warmupSetSec G
 time.transitionSec G
 time.setOverheadSec G
@@ -405,11 +406,11 @@ function expectNoProblems(raw, registry = syntheticRegistry()) {
 const param = (raw, key) => raw.parameters[key];
 
 describe('RULE_KEYS', () => {
-  test('is exactly the 151 keys of DESIGN.md 6b, in its order', () => {
-    assert.equal(KEYS_6B.length, 151);
+  test('is exactly the 152 keys of DESIGN.md 6b, in its order', () => {
+    assert.equal(KEYS_6B.length, 152);
     assert.ok(Array.isArray(RULE_KEYS));
-    assert.equal(RULE_KEYS.length, 151);
-    assert.equal(new Set(RULE_KEYS).size, 151);
+    assert.equal(RULE_KEYS.length, 152);
+    assert.equal(new Set(RULE_KEYS).size, 152);
     for (const key of RULE_KEYS) assert.equal(typeof key, 'string');
     assert.deepEqual([...RULE_KEYS], KEYS_6B);
   });
@@ -423,7 +424,7 @@ describe('RULE_KEYS', () => {
 });
 
 describe('the 6b defaults fixture', () => {
-  test('holds exactly the 6b keys, each a full record of its kind letter: 80 E, 56 G, 8 B, 7 P', () => {
+  test('holds exactly the 6b keys, each a full record of its kind letter: 80 E, 57 G, 8 B, 7 P', () => {
     assert.deepEqual(Object.keys(FIXTURE.parameters).sort(), [...KEYS_6B].sort());
     const counts = { E: 0, G: 0, B: 0, P: 0 };
     for (const [key, letter] of SECTION_6B) {
@@ -433,7 +434,7 @@ describe('the 6b defaults fixture', () => {
       assert.equal(SCHEMA.properties.parameters.properties[key].$ref, `#/$defs/record${letter}`, key);
       counts[letter] += 1;
     }
-    assert.deepEqual(counts, { E: 80, G: 56, B: 8, P: 7 });
+    assert.deepEqual(counts, { E: 80, G: 57, B: 8, P: 7 });
   });
 
   test('the keys 6b added or changed carry its units', () => {
@@ -442,6 +443,7 @@ describe('the 6b defaults fixture', () => {
       'superset.beginnerCompoundPairs': 'rule',
       'time.carrySecPerMetre': 's/m',
       'time.alternatingSecPerMetre': 's/m',
+      'time.cooldownSec': 's',
       'startingLoad.unitSlipRatio': 'ratio',
       'progression.topSet': 'exposures, steps',
       'volume.sessionDirectCap': 'direct sets / muscle / session',
@@ -522,6 +524,7 @@ describe('loadRules on the 6b defaults', () => {
       'time.changeoverSec': 15,
       'time.carrySecPerMetre': 1,
       'time.alternatingSecPerMetre': 3,
+      'time.cooldownSec': 300,
       'balance.waiver': true,
       'health.exclude': { skill: 'high', fatigue: 'high', failureTargets: false },
       'progression.loadDownBp': 9000,
@@ -771,6 +774,7 @@ const INVALID = [
   ['the superset class exclusion is missing', 'superset.excludedMainClasses', (r) => delete r.parameters['superset.excludedMainClasses'], [MISSING]],
   ['the carry pace is missing', 'time.carrySecPerMetre', (r) => delete r.parameters['time.carrySecPerMetre'], [MISSING]],
   ['the alternating pace is missing', 'time.alternatingSecPerMetre', (r) => delete r.parameters['time.alternatingSecPerMetre'], [MISSING]],
+  ['the cool-down time is missing', 'time.cooldownSec', (r) => delete r.parameters['time.cooldownSec'], [MISSING]],
   ['the unit-slip ratio is missing', 'startingLoad.unitSlipRatio', (r) => delete r.parameters['startingLoad.unitSlipRatio'], [MISSING]],
   ['an unknown key', 'volume.extraBand', (r) => {
     r.parameters['volume.extraBand'] = structuredClone(param(r, 'volume.bands'));
@@ -951,6 +955,35 @@ const INVALID = [
   }, ['confidence']],
   ['an alternating pace marked evidence', 'time.alternatingSecPerMetre', (r) => {
     Object.assign(param(r, 'time.alternatingSecPerMetre'), { kind: 'evidence', sources: [VERIFIED], confidence: 'moderate' });
+  }],
+  // time.cooldownSec (6b, D-081: the cool-down the routine note prescribes, a whole number of minutes in seconds, at
+  // least 1 minute, since the note states it in minutes), an engineering key.
+  ['a cool-down of 90 s, not a whole number of minutes', 'time.cooldownSec', (r) => {
+    param(r, 'time.cooldownSec').value = 90;
+  }, [/whole number of minutes/, /\b90\b/]],
+  ['a cool-down of 330 s, not a whole number of minutes', 'time.cooldownSec', (r) => {
+    param(r, 'time.cooldownSec').value = 330;
+  }, [/whole number of minutes/]],
+  ['a cool-down of 0 s', 'time.cooldownSec', (r) => {
+    param(r, 'time.cooldownSec').value = 0;
+  }, [/60/]],
+  ['a cool-down below a minute', 'time.cooldownSec', (r) => {
+    param(r, 'time.cooldownSec').value = 30;
+  }, [/60/]],
+  ['a cool-down in half seconds', 'time.cooldownSec', (r) => {
+    param(r, 'time.cooldownSec').value = 300.5;
+  }],
+  ['a cool-down written as a string', 'time.cooldownSec', (r) => {
+    param(r, 'time.cooldownSec').value = '300';
+  }],
+  ['a cool-down written in minutes as an object', 'time.cooldownSec', (r) => {
+    param(r, 'time.cooldownSec').value = { minutes: 5 };
+  }],
+  ['a cool-down with a confidence', 'time.cooldownSec', (r) => {
+    param(r, 'time.cooldownSec').confidence = 'low';
+  }, ['confidence']],
+  ['a cool-down marked evidence', 'time.cooldownSec', (r) => {
+    Object.assign(param(r, 'time.cooldownSec'), { kind: 'evidence', sources: [VERIFIED], confidence: 'moderate' });
   }],
   // startingLoad.unitSlipRatio (6b: a ratio above 1, like startingLoad.typoRatio), an engineering key.
   ['a unit-slip ratio of 1', 'startingLoad.unitSlipRatio', (r) => {
@@ -1529,6 +1562,12 @@ describe('loadRules: valid edge values load', () => {
     ['an alternating pace of 2.5 s per metre, beside the carry pace unchanged', (r) => {
       param(r, 'time.alternatingSecPerMetre').value = 2.5;
     }, (rules) => assert.deepEqual([rules.get('time.alternatingSecPerMetre'), rules.get('time.carrySecPerMetre')], [2.5, 1])],
+    ['a cool-down of one minute, the shortest whole number of minutes', (r) => {
+      param(r, 'time.cooldownSec').value = 60;
+    }, (rules) => assert.equal(rules.get('time.cooldownSec'), 60)],
+    ['a cool-down of 10 minutes', (r) => {
+      param(r, 'time.cooldownSec').value = 600;
+    }, (rules) => assert.equal(rules.get('time.cooldownSec'), 600)],
     ['exactly three gap knots', (r) => {
       param(r, 'startingLoad.gapKnots').value = [[21, 0], [56, 0.1], [182, 0.2]];
     }, (rules) => assert.deepEqual(rules.get('startingLoad.gapKnots'), [[21, 0], [56, 0.1], [182, 0.2]])],

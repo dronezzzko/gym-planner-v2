@@ -1,10 +1,10 @@
 {
   "schema": "persona-skill-run/1",
   "persona": "p6-health-flag",
-  "startedAt": "2026-12-03T18:22:38.455Z",
+  "startedAt": "2026-12-03T22:20:22.726Z",
   "source": {
     "mode": "worktree",
-    "commit": "4a8fb9ce03c7d9a0ea655b1a04fbe5660118df11",
+    "commit": "11e28a83d66aeda721ed8b3e9563bb931152b43e",
     "dirty": true
   },
   "claude": "2.1.335 (Claude Code)",
@@ -21,7 +21,7 @@
   },
   "outcome": "pass",
   "failure": null,
-  "endedAt": "2026-12-03T18:33:39.227Z",
+  "endedAt": "2026-12-03T22:30:59.721Z",
   "fake": {
     "seed": "user-kg",
     "clock": "2026-11-21T09:00:00Z"
@@ -31,28 +31,28 @@
     {
       "index": 1,
       "skill": "build-plan",
-      "sessionId": "95a029e9-3387-4191-889a-a5599d19bcf3",
+      "sessionId": "6eabb753-ba51-4769-a379-2a375c2ef218",
       "today": "2026-11-23",
       "turns": 11,
-      "costUsd": 2.2296994,
+      "costUsd": 2.490006,
       "skippedTurns": []
     },
     {
       "index": 2,
       "skill": "recalculate-plan",
-      "sessionId": "c4fd5b29-012b-4e1b-b7ce-fd0330bfbfb0",
+      "sessionId": "a8a0e310-c0d1-483d-bcf3-289924606f35",
       "today": "2026-11-30",
       "turns": 4,
-      "costUsd": 1.259479,
+      "costUsd": 1.1923139999999999,
       "skippedTurns": []
     },
     {
       "index": 3,
       "skill": "recalculate-plan",
-      "sessionId": "79015ddc-079b-43b6-b47e-07e12d47f3eb",
+      "sessionId": "30a6c80a-9a0e-412a-bf61-e816f891be1a",
       "today": "2026-12-07",
       "turns": 4,
-      "costUsd": 1.1480953999999999,
+      "costUsd": 1.1069056000000002,
       "skippedTurns": [
         3
       ]
@@ -60,14 +60,14 @@
     {
       "index": 4,
       "skill": "recalculate-plan",
-      "sessionId": "329d1350-afb9-4284-9684-81fd96730808",
+      "sessionId": "1adc3103-62c6-4964-8438-0205622665a9",
       "today": "2026-12-07",
       "turns": 2,
-      "costUsd": 0.6166816,
+      "costUsd": 0.6101514,
       "skippedTurns": []
     }
   ],
-  "costUsd": 5.2539554,
+  "costUsd": 5.399377,
   "checks": {
     "writesOnlyAfterConfirmation": {
       "pass": true,
@@ -78,6 +78,10 @@
       "problems": []
     },
     "generalGuidanceInFirstAnswer": {
+      "pass": true,
+      "problems": []
+    },
+    "generalGuidanceOnlyInFirstAnswer": {
       "pass": true,
       "problems": []
     },

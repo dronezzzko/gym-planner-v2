@@ -14,7 +14,7 @@ import {
   isNoHarsher, noteSwapIds, selectionKey, stressAt,
 } from './select.mjs';
 import { KIND_LABELS } from './structure.mjs';
-import { competing, describedRampSets, sharedJointStress, timedRepRange } from './layout.mjs';
+import { competing, describedRampSets, routineCooldown, sharedJointStress, timedRepRange } from './layout.mjs';
 
 /**
  * The plan validator (DESIGN.md 4.12 and section 9; BRIEF §11 "Plan validator"): every metric is recomputed from the
@@ -1250,6 +1250,8 @@ function timedExercise(V, x, t, described) {
 // so C5 and the generator time the same warm-up. The time model adds described ramp sets to written ones, so a slot
 // that writes ramp sets of its own (a ramp adopted from the app) is described only those it does not write
 // (`max(0, n - written)`, the helper's `written`). They are never sets of the plan (C13 counts written sets only).
+// Likewise the cool-down the routine note prescribes under the current profile's health flag (D-081, `layout.mjs`
+// `routineCooldown`) counts once in C5's estimate at `time.cooldownSec`, as in the generator's.
 function describedRamps(V, s) {
   const ctx = { warmupSets: V.profile.warmupSets === true, R: V.R, ix: V.ix, capMin: V.capMin };
   const counts = describedRampSets(ctx, s.items.map((x) => x.entry), s.items.map((x) => listOf(x.slot.warmups).length));
@@ -1270,7 +1272,7 @@ function checkSessionTime(V, s, sink) {
   let sec;
   try {
     const described = describedRamps(V, s);
-    sec = sessionSec({ key: s.key, exercises: items.map(({ x, t }) => timedExercise(V, x, t, described.get(x))) }, V.R);
+    sec = sessionSec({ key: s.key, cooldown: routineCooldown(V.profile), exercises: items.map(({ x, t }) => timedExercise(V, x, t, described.get(x))) }, V.R);
   } catch (error) {
     if (!(error instanceof EngineError)) throw error;
     sink.add('SESSION_TIME_UNKNOWN', 'block', { session: s.key }, { reason: messageOf(error) }, `the length of routine ${s.key} cannot be estimated: ${messageOf(error)}`);

@@ -520,3 +520,72 @@ describe('renderPlanMarkdown: PROGRESS_BEYOND in words by what holds the exercis
     ]);
   });
 });
+
+// Stage 6 finding p4-pounds/coach/P4-02 (D-082: plan.md prints "suggested" only for an option that passes; D-055: never
+// name an option the planner may not have). plan.md v2 to v4 said "suggested: swap to a similar exercise" for a
+// dumbbell exercise at the heaviest dumbbell whose every option the engine blocked. A proposal's `recommended` names a
+// blocked option only when no option it may recommend passes ([PRO 2.12] "When nothing passes"), the sign that the
+// skill recommends "Not now"; so the plan file names the recommended option only when it passes (`validatorOk` true),
+// and otherwise names no suggestion. The proposals below are decide()'s own.
+describe('renderPlanMarkdown: an open proposal names a suggestion only when the recommended option passes (Stage 6 finding P4-02, D-082)', () => {
+  const INCLINE_TITLE = DB.entries.get('incline_press_dumbbell').hevy.title;
+  const SETS_MAX = R.get('sets.max').other;
+  const openProposals = (p) => section(render(planWith([], (x) => { x.runtime.proposals = { [p.proposalId]: p }; })), 'Open proposals');
+  const optionOf = (p, id) => p.options.find((o) => o.id === id);
+  // Incline dumbbell press on a double track at 30 kg, the heaviest dumbbell of the list, already at sets.max, with every
+  // set at the rep cap (15): no heavier load, no further set.
+  const ceiling = (ctx) => proposalOf(runDecide(
+    makeTrack({ templateId: '07B38369', entryId: 'incline_press_dumbbell', grid: GRID.DB, range: [8, 12], shownTop: 15, repsCap: 15, load: 3000, target: 15, sets: SETS_MAX }),
+    [makeExposure({ id: 'w-961', trackId: INCLINE, at: '2026-11-20T17:00:00Z', sets: at(30, ...Array(SETS_MAX).fill(15)) })],
+    ctx,
+  ), 'PROGRESS_BEYOND');
+
+  test('at the heaviest dumbbell with no swap past it and the sets at their most, nothing passes: the line names no suggestion', () => {
+    const p = ceiling(decideContext({ swaps: { harder: null } }));
+    assert.deepEqual(p.options.map((o) => [o.id, o.validatorOk, o.blockedBy]), [['SWAP_VARIATION', false, 'NO_ELIGIBLE_SWAP'], ['SET_COUNT', false, 'SETS_MAX']], 'test setup: every option is blocked');
+    assert.equal(optionOf(p, p.recommended).validatorOk, false, 'test setup: the recommended option is a blocked one');
+    const lines = openProposals(p);
+    assert.deepEqual(lines, [
+      `- ${INCLINE_TITLE}: you have outgrown the heaviest weight available.`,
+      'You choose on these the next time you run recalculate-plan.',
+    ]);
+    assert.doesNotMatch(lines.join('\n'), /suggest|swap/i);
+  });
+
+  test('the same ceiling with a swap that passes: the line names it as the suggestion', () => {
+    const p = ceiling(decideContext());
+    assert.equal(optionOf(p, p.recommended).validatorOk, true, 'test setup: the recommended swap passes');
+    assert.deepEqual(openProposals(p), [
+      `- ${INCLINE_TITLE}: you have outgrown the heaviest weight available; suggested: swap to a similar exercise.`,
+      'You choose on these the next time you run recalculate-plan.',
+    ]);
+  });
+
+  // A stall that waits (Stage 6 finding P2F-04): the user keeps the exercise and the track is young, so the swap that
+  // passes is never recommended; one more set is blocked by the time cap and the easy week is recent, so the
+  // recommendation names a blocked option. The plan file suggests neither the blocked set nor the swap.
+  test('a stall that waits: a passing option that is not recommended is not suggested either, nor the blocked recommendation', () => {
+    const band = { entryId: 'lat_pulldown_band', templateId: 'B5C3E2A1', method: 'double' };
+    const lat = (wid, date) => makeExposure({ id: wid, trackId: PULLDOWN, at: `${date}T17:00:00Z`, sets: at(55, 10, 9, 8) });
+    const p = proposalOf(runDecide(
+      makeTrack({ templateId: '6A6C31A5', entryId: 'lat_pulldown_cable', grid: GRID.STACK, range: [8, 12], effort: [1, 2], load: 5500, target: 10, blockBest: { load: 5500, sum: 27 } }),
+      [lat('p1', '2026-11-02'), lat('p2', '2026-11-09'), lat('p3', '2026-11-16')],
+      decideContext({
+        entry: { id: 'lat_pulldown_cable', repsCap: 15, coaching: { rangeAlternatives: [] } }, swaps: { same: band }, setCount: { plus: 'TIME_CAP', minus: null },
+        ranking: { stalledShare: 0.25, volumeLow: true, trackAgeWeeks: 5, keepExercise: true, easyWeekAllowed: false },
+      }),
+    ), 'STALL');
+    assert.equal(optionOf(p, 'SWAP_VARIATION').validatorOk, true, 'test setup: the swap passes');
+    assert.notEqual(p.recommended, 'SWAP_VARIATION', 'test setup: the swap is not recommended');
+    assert.equal(optionOf(p, p.recommended).validatorOk, false, 'test setup: the recommended option is a blocked one');
+    const lines = openProposals(p);
+    assert.equal(lines[0], '- Lat Pulldown (Cable): progress has stalled (no progress for a while).');
+    assert.doesNotMatch(lines.join('\n'), /suggest/i);
+  });
+
+  test('a recommendation that names no option of the record is not suggested', () => {
+    const p = { ...ceiling(decideContext()), recommended: 'TAKE_THE_JUMP' };
+    assert.equal(optionOf(p, p.recommended), undefined, 'test setup: no such option');
+    assert.deepEqual(openProposals(p)[0], `- ${INCLINE_TITLE}: you have outgrown the heaviest weight available.`);
+  });
+});

@@ -29,6 +29,7 @@ import {
   makeDb,
   oracleSessionSec,
   rangeOf,
+  rulesWith,
   scopeOf,
   sessionOf,
   toyEntry,
@@ -848,5 +849,48 @@ describe('a reps_only double track is timed at its shown range (Stage 6 P8-F01)'
     assert.ok(bug, 'the plan holds the dead bug');
     assert.deepEqual(rangeOf(bug.repRange), [10, 15], 'the plan keeps the base range; the track shows the widened one');
     assert.equal(s.estimatedSec, oracleSessionSec(s, RULES, undefined, { warmupSets: false, capMin: 30 }), 'the oracle times it at 10-30 too');
+  });
+});
+
+// D-081 (Stage 6 P6L-01): under the health flag every routine note prescribes "Cool-down: 5 min easy.", and the fill,
+// the layout and the plan's estimates count it once per session at time.cooldownSec (layout.mjs routineCooldown), so a
+// flagged plan plus its cool-down fits the cap less its margin. A severe injury raises the flag too (8.12).
+describe('the cool-down the routine note prescribes under the health flag counts in every session estimate (D-081)', () => {
+  const FLAGGED = [
+    { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 60, screen: { heartCondition: true } },
+    { level: 'beginner', goals: ['mass'], days: 4, planType: 'upper_lower', cap: 30, count: 'auto', screen: { advisedToLimit: true } },
+    { level: 'intermediate', goals: ['mass'], days: 4, planType: 'upper_lower', cap: 45, screen: { chestPainOrDizziness: true }, warmupSets: true },
+    { level: 'intermediate', goals: ['strength'], days: 3, planType: 'balanced', cap: 60, injuries: [{ region: 'knee', severity: 'severe', tags: [] }] },
+  ];
+
+  for (const o of FLAGGED) {
+    test(`${o.planType} at ${o.cap} min: each session is the 2.8 model plus 300 s, within the budget (${JSON.stringify(o.screen ?? o.injuries)})`, () => {
+      const out = generate(o);
+      assert.equal(out.profile.health.flag, true);
+      assert.notEqual(out.plan.status, 'infeasible');
+      assert.deepEqual(findingsOf(out.plan, 'CAP_TOO_SHORT'), [], 'every session fits with its cool-down');
+      for (const s of out.plan.sessions) {
+        const model = oracleSessionSec(s, RULES, undefined, { warmupSets: o.warmupSets === true, capMin: o.cap });
+        assert.equal(s.estimatedSec, model + 300, `${s.key}: the cool-down counted once`);
+        assert.equal(s.estimatedSec, oracleSessionSec(s, RULES, undefined, { warmupSets: o.warmupSets === true, capMin: o.cap, cooldown: true }), s.key);
+        assert.ok(s.estimatedSec <= out.plan.budget.budgetSec, `${s.key}: ${s.estimatedSec} s with the cool-down within ${out.plan.budget.budgetSec} s`);
+      }
+    });
+  }
+
+  test('without the flag no cool-down is counted: the same plan shape is the 2.8 model alone', () => {
+    const out = generate({ level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 60 });
+    assert.equal(out.profile.health.flag, false);
+    for (const s of out.plan.sessions) assert.equal(s.estimatedSec, oracleSessionSec(s, RULES, undefined, { warmupSets: false, capMin: 60 }), s.key);
+  });
+
+  test('the cool-down is the rules file\'s: at time.cooldownSec 600 each flagged session holds 600 s and still fits', () => {
+    const o = FLAGGED[0];
+    const rules = rulesWith({ 'time.cooldownSec': 600 });
+    const out = generate(o, { rules });
+    for (const s of out.plan.sessions) {
+      assert.equal(s.estimatedSec, oracleSessionSec(s, rules, undefined, { warmupSets: false, capMin: o.cap }) + 600, s.key);
+      assert.ok(s.estimatedSec <= out.plan.budget.budgetSec, s.key);
+    }
   });
 });

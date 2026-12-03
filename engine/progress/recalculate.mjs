@@ -3,7 +3,7 @@ import { gapDiscount, isOlderAdult } from '../load/estimate.mjs';
 import { gridFor, kgToC, toC } from '../load/grid.mjs';
 import { buildStrengthInput, loadClassOfHevyEquipment, readSideType } from '../load/history.mjs';
 import { startingLoads } from '../load/start.mjs';
-import { competing, describedRampSets, heavyPair, sharedJointStress, timedRepRange } from '../plan/layout.mjs';
+import { competing, describedRampSets, heavyPair, routineCooldown, sharedJointStress, timedRepRange } from '../plan/layout.mjs';
 import { buildPool, deriveProfileFlags, injuryModification, isMedical, isNoHarsher } from '../plan/select.mjs';
 import { carryTrackEffort, doubleBase, medicalRange, slotMethod } from '../plan/structure.mjs';
 import { budgetSec, loggedMinutes, sessionSec, snapRest } from '../plan/time.mjs';
@@ -3325,12 +3325,14 @@ function generatorProposal(run, x) {
 // only when every session fits the cap at that pace, before the rules above; when none fits, every option says it does
 // not fit (`paced.fits` false), so the skill never presents one as the answer to sessions that run long.
 //
-// Stage 6 finding p3-advanced/last/N16 (§1: no layout then meets the hard constraint, so nothing outweighs the
-// lifter's volume; §6 Time budget): when none fits, the rules above still come first, so a layout that needs a
-// trade-off (a muscle below its floor) is never recommended over one that needs none, nor one that lowers a muscle's
-// sets over one that lowers none; within the first of those groups that holds a passing layout, the one whose longest
-// session comes closest at that pace is recommended (ties in the generator's order). A layout that breaks a floor and
-// still runs long is the costliest answer that answers nothing.
+// D-084 (Stage 6 finding p3-advanced/closeout/N16; BRIEF §1: the time cap, a hard constraint, ranks above volume
+// minimums): when none fits, the passing layout whose longest session comes closest to the cap at that pace is
+// recommended, whatever it costs, since it is the one that comes nearest to the hard constraint; the rules above only
+// break a tie (a layout that needs no trade-off and lowers no muscle, then one that needs no trade-off, then the rest),
+// and then the generator's order. Its costs are in its effect (`decisions`, the muscles it takes below their weekly
+// minimum; `volume`; `removed`, the exercises it takes out), and every option's `paced.fits` false tells the skill to
+// state them and ask the cap question beside it (raise the cap, or keep it); the plan as it is, which runs past the
+// cap, is never the recommendation over a layout that comes closer.
 function recommendedLayout(options, given) {
   // A longer session cap is the user's call (§1: the cap is a hard constraint), so a layout that raises it is offered
   // but never recommended over one that keeps it.
@@ -3345,8 +3347,8 @@ function recommendedLayout(options, given) {
     const fitting = passing.filter((o) => o.effect?.paced?.fits === true);
     if (fitting.length > 0) return ranked(fitting)[0].id;
     const longest = (o) => (isObject(o.effect?.paced?.minutes) ? Math.max(...Object.values(o.effect.paced.minutes)) : Infinity);
-    const best = tiers(passing).find((tier) => tier.length > 0) ?? [];
-    const closest = best.reduce((a, b) => (longest(b) < longest(a) ? b : a), best[0]);
+    const order = ranked(passing);
+    const closest = order.reduce((a, b) => (longest(b) < longest(a) ? b : a), order[0]);
     if (closest) return closest.id;
   }
   const free = passing.filter((o) => arrayOf(o.effect?.decisions).length === 0);
@@ -5399,7 +5401,11 @@ function timeOverBudget(run, track, add) {
 // track on the range its DO line shows (`timedRepRange`; Stage 6 finding p8-name-clash/final/P8-F01: its top is the cap
 // from week one, so the base range under-timed the crunches the note tells to take to 30), as the generator and the
 // validator's C5 time it; `plan` is the run's candidate unless given (the head the lifter trained on, for the logged
-// pace). Null when it cannot be timed.
+// pace). D-081 (Stage 6 finding P6L-01): the cool-down the routine note prescribes under the health flag counts once,
+// at `time.cooldownSec`, read from the timed plan's own profile through the predicate the note and every other
+// estimate share (`layout.mjs` `routineCooldown`), so the time gate `setCountBlock`, the local C5 of `localChecks`
+// (and with it the re-fit's trial and `capToFit`) and the logged pace hold the minutes the lifter is told to spend;
+// the head is timed under the head's profile, the note the lifter trained on. Null when it cannot be timed.
 function timedSec(run, session, change = null, plan = run.plan) {
   const exercises = [];
   const described = describedRamps(run, session);
@@ -5423,8 +5429,9 @@ function timedSec(run, session, change = null, plan = run.plan) {
       supersetGroup: slot.supersetGroup,
     });
   });
+  const profile = isObject(plan.profile) ? plan.profile : run.plan.profile;
   try {
-    return sessionSec({ key: session.key, exercises }, run.R);
+    return sessionSec({ key: session.key, cooldown: routineCooldown(profile), exercises }, run.R);
   } catch (error) {
     if (error?.code === 'INPUT_INVALID' || error?.code === 'RULES_INVALID') return null;
     throw error;

@@ -84,7 +84,8 @@ function zeroedBy(G, sessions, slot) {
  * structure, scored by `[infeasible, decisions, half-sets below floors, half-sets below targets]`; the first mode with
  * no decision and no floor shortfall wins at once, else the lowest score (ties to the earlier mode). The chosen plan
  * is relaxed: pairs the cap does not need are unpaired (smallest saving first), then default rests restored (largest
- * restoration first) while each session still fits.
+ * restoration first) while each session still fits. The "Fewer sets" restructure (`trimsSets`) pairs only the forced
+ * pairs and runs the plan's own rest mode first (`trimModes`), and the first mode that fits wins.
  * @param {object} G
  * @param {object} structure
  * @param {object} count `countCaps` result
@@ -92,7 +93,8 @@ function zeroedBy(G, sessions, slot) {
  * @returns {object} the chosen mode's state: sessions with slots and pairs, mode, findings, causes, score
  */
 export function allocate(G, structure, count, judge) {
-  const modes = G.supersets === 'no' ? [0, 2] : G.supersets === 'preferred' ? [1, 2] : [0, 1, 2];
+  const trim = trimsSets(G);
+  const modes = trim ? trimModes(G, structure, count) : G.supersets === 'no' ? [0, 2] : G.supersets === 'preferred' ? [1, 2] : [0, 1, 2];
   let best = null;
   for (const mode of modes) {
     const st = runMode(G, structure, count, mode);
@@ -100,7 +102,7 @@ export function allocate(G, structure, count, judge) {
     const j = judge(st);
     st.score = [st.ok ? 0 : 1, j.decisions, j.floor, j.target];
     if (best === null || compareKeys(st.score, best.score) < 0) best = st;
-    if (st.score[0] === 0 && st.score[1] === 0 && st.score[2] === 0) {
+    if (st.score[0] === 0 && (trim || (st.score[1] === 0 && st.score[2] === 0))) {
       best = st;
       break;
     }
@@ -109,14 +111,58 @@ export function allocate(G, structure, count, judge) {
   return best;
 }
 
+// The "Fewer sets" restructure (D-083; Stage 6 finding p3-advanced/closeout/N17; generator input `restructure.trimSets`,
+// which the caller gives with `holdVolume` and the plan's set counts pinned): sets are its one time lever. Every
+// exercise of the structure stays in its session (fit-the-minimum trims working sets evenly and drops nothing,
+// `trimToFit`), and the layout pairs no exercise of its own: only the pairs the caller forces (`overrides.forcePair`,
+// the plan's current pairs) are kept. `generate.mjs` carries the input's `restructure` as given (`G.input`); only
+// `true` turns the mode on.
+function trimsSets(G) {
+  return G.input?.restructure?.trimSets === true;
+}
+
+// The rest modes "Fewer sets" runs, in order: the plan's own first, the one in which the structure at its pinned set
+// counts fits the cap's budget at the estimate (default rests, else the low end of every rest range; default rests
+// when neither does), so a plan the build laid out at default rests keeps them and only its sets change, and one the
+// build needed low rests for is not given longer rests that more cuts would pay for (at a pace of 1 it then lays out
+// as it is, and is not offered); then low rests, only when trimming to `sets.min` cannot fit the cap's budget. The
+// first mode that fits wins, so a shortfall the trimmed sets leave is the user's trade-off to weigh, never a reason to
+// shorten rests behind the option's name.
+function trimModes(G, structure, count) {
+  const fitsAsIs = (mode) => {
+    const st = startMode(G, structure, count, mode);
+    return st.sessions.every((s) => estimate(G, st, s) <= G.budgetSec);
+  };
+  return fitsAsIs(0) || !fitsAsIs(2) ? [0, 2] : [2];
+}
+
 // A restructure that holds the volume (`G.holdVolume`, generator input `restructure.holdVolume`; Stage 6 p3 N8) adds no
 // set and no exercise beyond the structure: no focus room, no water-filling, no top-up. The time a superset or a
 // dropped exercise frees stays as margin, so a layout offered because sessions run long shortens them instead of
 // refilling the time; only fit-the-minimum still drops what the cap needs.
 function runMode(G, structure, count, mode) {
+  const st = startMode(G, structure, count, mode);
+  // "Fewer sets" never adds a set either, so it holds the volume whether or not the caller says so.
+  const hold = G.holdVolume || trimsSets(G);
+  if (!hold) focusRoom(G, st);
+  st.ok = fitMinimum(G, st);
+  if (st.ok && !hold) {
+    fill(G, st, true);
+    if (st.exact) {
+      topUp(G, st);
+      fill(G, st, false);
+    }
+  }
+  overCount(st, count);
+  return st;
+}
+
+// A time mode's fresh copy of the structure: its rests (the low end of every range in mode 2) and warm-ups; engine-made
+// pairs in modes 1 and 2 when the profile allows them, never under "Fewer sets".
+function startMode(G, structure, count, mode) {
   const st = cloneState(structure);
   st.mode = mode;
-  st.supersets = mode >= 1 && G.supersets !== 'no';
+  st.supersets = mode >= 1 && G.supersets !== 'no' && !trimsSets(G);
   st.lowRest = mode === 2;
   st.caps = count.caps;
   st.exact = count.exact;
@@ -126,16 +172,6 @@ function runMode(G, structure, count, mode) {
     for (const slot of s.slots) slot.rest = st.lowRest ? slot.rx.restLow : slot.rx.restDefault;
     assignWarmups(G, s);
   }
-  if (!G.holdVolume) focusRoom(G, st);
-  st.ok = fitMinimum(G, st);
-  if (st.ok && !G.holdVolume) {
-    fill(G, st, true);
-    if (st.exact) {
-      topUp(G, st);
-      fill(G, st, false);
-    }
-  }
-  overCount(st, count);
   return st;
 }
 
@@ -340,7 +376,8 @@ function focusRoom(G, st) {
 // continuing exercise was pinned and none could go, while a fresh build fits). The anchors, pinned or locked, and the
 // must-includes stay. A session that cannot fit even so is restored to its structure (its drops and main-set cuts
 // undone) and reports `CAP_TOO_SHORT` for that session alone, so a hopeless session's drops never thin the other
-// sessions or the cap options.
+// sessions or the cap options. The "Fewer sets" restructure (`trimsSets`, D-083) only trims sets (`trimToFit`): it
+// drops no exercise and cuts no main lift first.
 function fitMinimum(G, st) {
   let ok = true;
   for (const session of st.sessions) {
@@ -351,6 +388,11 @@ function fitMinimum(G, st) {
     let feasible = true;
     while (!fits(G, st, session)) {
       const before = estimate(G, st, session);
+      if (trimsSets(G)) {
+        if (trimToFit(G, st, session, before)) continue;
+        feasible = false;
+        break;
+      }
       const mains = session.slots.filter((x) => x.fixed && x.rx.mainSets !== null && x.sets > G.setsMin);
       if (mains.length > 0) {
         const saving = (x) => {
@@ -416,6 +458,27 @@ function fitMinimum(G, st) {
     }
   }
   return ok;
+}
+
+// One step of the "Fewer sets" fit (`trimsSets`, D-083): one working set off the session's exercise that holds the most
+// sets above `sets.min` (then the larger time saving, then the later created), so the cut is spread evenly over the
+// session and the exercises the structure placed first keep their sets longest; an exercise at or below `sets.min` keeps
+// what it has, and none is ever dropped or given a set. False when no exercise of the session can lose a set: the session then keeps its
+// trimmed sets with `PACE_NOT_MET` while it fits the cap's own budget, else it is `CAP_TOO_SHORT` as fit-the-minimum
+// reports it.
+function trimToFit(G, st, session, before) {
+  const open = session.slots.filter((x) => x.sets > G.setsMin);
+  if (open.length === 0) return false;
+  const saving = (x) => {
+    x.sets -= 1;
+    const t = estimate(G, st, session);
+    x.sets += 1;
+    return before - t;
+  };
+  const ranked = open.map((x) => ({ x, key: [-x.sets, -saving(x), -x.uid] }));
+  ranked.sort((a, b) => compareKeys(a.key, b.key));
+  ranked[0].x.sets -= 1;
+  return true;
 }
 
 // Water-filling (generator.md 2.9 step 3). L0 first brings the focus muscles and a performance focus's assistance

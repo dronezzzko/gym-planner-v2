@@ -19,9 +19,9 @@ import { simulate } from '../sim/simulate.mjs';
 import { decide, handleMessage, parseApplyCommand, PROMPT_TOOL, requestContext } from './driver/approve-server.mjs';
 import { checkExerciseNote, overlaysOn, renderTrack, routineNote, warmupLine } from './driver/design.mjs';
 import {
-  allowedTools, checkScript, childEnv, claudeArgs, claudeProjectsDir, commandNames, databaseEntryTemplates, databaseTemplates, editContext, lifterInputs,
-  parseResult, pathMasker, permissionTrail, pilotRecordPassed, resolveEdit, resolveSimulationEdits, todayPrompt, utcDate,
-  withoutWriteGate,
+  allowedTools, checkScript, childEnv, claudeArgs, claudeProjectsDir, commandNames, databaseEntryTemplates, databaseTemplates, editContext,
+  generalGuidanceSaid, lifterInputs, parseResult, pathMasker, permissionTrail, pilotRecordPassed, resolveEdit, resolveSimulationEdits, todayPrompt,
+  utcDate, withoutWriteGate,
 } from './driver/run.mjs';
 
 const DRIVER = fileURLToPath(new URL('./driver/', import.meta.url));
@@ -49,6 +49,9 @@ const OPENER = 'Here is how this works: I ask you some questions, build your pla
 // recalculate-plan's opener, as `doctor` prints it: every recalculate-plan session's first answer gives its
 // general-guidance sentence too (finding LR-01).
 const RECALC_OPENER = OPENERS['recalculate-plan'];
+// The routine note's own disclaimer (data/notes/en.json), which answers may quote and the opener check must not read as
+// the opener (D-080, finding P1C-01).
+const ROUTINE_DISCLAIMER = JSON.parse(fs.readFileSync(path.join(REPO, 'data', 'notes', 'en.json'), 'utf8')).phrases['routine.disclaimer'];
 
 const PILOT_SCRIPT = {
   persona: 'p1-beginner',
@@ -477,6 +480,68 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
       problems: ['session 3: the first answer does not say "general fitness guidance, not medical advice" (D-063)'],
     }, 'every session of either skill is checked; only the recalculate-plan session without the sentence fails');
     assert.match(run.failure, /generalGuidanceInFirstAnswer: session 3/);
+  });
+
+  test('generalGuidanceSaid: the openers\' sentence in any case, wrapping or emphasis, never the routine note\'s own disclaimer (D-080)', () => {
+    assert.equal(generalGuidanceSaid(OPENER), true);
+    assert.equal(generalGuidanceSaid(RECALC_OPENER), true);
+    assert.equal(generalGuidanceSaid('This is **General Fitness\nguidance**, _not medical advice_.'), true);
+    assert.equal(generalGuidanceSaid(ROUTINE_DISCLAIMER), false, `the routine note's "${ROUTINE_DISCLAIMER}" is not the opener's sentence`);
+    assert.equal(generalGuidanceSaid(`> Full Body 3x\n> **${ROUTINE_DISCLAIMER}** Pain: mild and steady is OK.`), false);
+    assert.equal(generalGuidanceSaid(null), false);
+  });
+
+  test('a session whose later answer repeats the general-guidance opener fails the run; a quoted routine note does not (D-080, finding P1C-01)', () => {
+    const dir = path.join(tmp, 'opener-repeated');
+    const records = path.join(dir, 'records');
+    writeJson(path.join(records, 'p1-beginner', 'run.json'), { outcome: 'pass', pilot: { passed: true } });
+    writeJson(path.join(dir, 'scripts', 'p5-returning.json'), {
+      persona: 'p5-returning',
+      fake: { seed: 'user-kg', clock: '2026-11-21T09:00:00Z', catalog: 'seed' },
+      sessions: [
+        {
+          skill: 'build-plan', prompt: 'first plan',
+          turns: [{ reply: 'Looks right', expect: ['Looks right'] }],
+          final: { expect: ['Save to Hevy'] },
+        },
+        {
+          skill: 'recalculate-plan', prompt: 'week one', before: { clock: '2026-11-28T09:00:00Z' },
+          turns: [{ reply: 'No pain', expect: ['No pain'] }, { reply: 'Keep it', expect: ['Keep it'] }],
+          final: { expect: ['Apply changes'] },
+        },
+      ],
+    });
+    writeJson(path.join(dir, 'scenario.json'), {
+      answers: {
+        '/build-plan first plan': { result: `${OPENER}\nYour profile: beginner, 3 days.\n1. Looks right\n2. Change something` },
+        // The preview quotes the routine note, whose own disclaimer is not the opener's sentence.
+        'Looks right': {
+          result: `Preview: the folder Full Body 3x and 3 routines. Each routine note reads:\n\n> Full Body 3x\n> ${ROUTINE_DISCLAIMER} ` +
+            'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.\n\n1. Save to Hevy\n2. Change something',
+        },
+        '/recalculate-plan week one': { result: `${RECALC_OPENER}\nHow did the week go?\n1. No pain\n2. Some pain` },
+        // The lapse of P1C-01 (p1-beginner s5t1): the check-in reply begins with the whole opener again, here wrapped
+        // over a line and emphasised.
+        'No pain': {
+          result: `${RECALC_OPENER.replace('general fitness guidance', '**general fitness\nguidance**')}\n` +
+            'Thanks. One proposal: an easy week.\n1. Keep it\n2. Take the easy week',
+        },
+        'Keep it': { result: 'Preview: Squat 62.5 kg (was 60 kg).\n1. Apply changes\n2. Change something\n3. Not now' },
+      },
+    });
+    const out = runDriver(['--scripts', path.join(dir, 'scripts'), '--records', records, '--source', source, '--persona', 'p5-returning'], {
+      scenario: path.join(dir, 'scenario.json'), log: path.join(dir, 'calls.jsonl'),
+    });
+    assert.equal(out.code, 1, out.stderr);
+    const run = readJson(path.join(records, 'p5-returning', 'run.json'));
+    assert.equal(run.outcome, 'fail');
+    assert.deepEqual(run.sessions.map((s) => [s.skill, s.turns]), [['build-plan', 2], ['recalculate-plan', 3]], 'every scripted turn ran');
+    assert.deepEqual(run.checks.generalGuidanceInFirstAnswer, { pass: true, problems: [] }, 'both first answers give the opener');
+    assert.deepEqual(run.checks.generalGuidanceOnlyInFirstAnswer, {
+      pass: false,
+      problems: ['session 2, turn 1: a later answer says "general fitness guidance, not medical advice"; the opener is said once, in the first answer (D-080)'],
+    }, 'only the repeated opener fails; the quoted routine note (session 1, turn 1) and the other later answers pass');
+    assert.match(run.failure, /^generalGuidanceOnlyInFirstAnswer: session 2, turn 1: /);
   });
 
   describe('the pilot gate reads the pilot checks of DESIGN.md 13.5, not the record\'s outcome (D-079, finding P4L-04)', () => {

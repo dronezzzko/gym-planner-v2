@@ -3338,10 +3338,38 @@ describe('renderRoutineNote under a health flag (DESIGN.md 10.3, 8.12; SRC-izqui
 
   test('the two lines are general wording that names no condition (D-012) and read in the plan\'s language where the phrasebook translates them', () => {
     for (const line of [BREATHING, COOLDOWN]) assert.doesNotMatch(line, /heart|chest|dizz|pregnan|surgery|blood|pressure|condition/i);
-    const phrasebook = localized(EN(), 'de', { 'routine.breathing': 'Beim Heben ausatmen; nie die Luft anhalten.', 'routine.cooldown': 'Ausklang: 5 min locker.' });
+    const phrasebook = localized(EN(), 'de', { 'routine.breathing': 'Beim Heben ausatmen; nie die Luft anhalten.', 'routine.cooldown': 'Ausklang: {minutes} min locker.' });
     const result = renderRoutineNote(session(), { ...FULL_BODY, phrasebook, profile: { ...NEUTRAL_PROFILE, health: health(true) } });
     assert.equal(result.lines[2], 'Beim Heben ausatmen; nie die Luft anhalten.');
     assert.equal(result.lines[5], 'Ausklang: 5 min locker.');
+  });
+
+  // D-081 (Stage 6 P6L-01): the cool-down line states time.cooldownSec in minutes, the time every session estimate
+  // counts for it, so the note and the estimate cannot drift apart. Expected lines by hand from data/notes/en.json.
+  test('the cool-down line states the rule\'s minutes: time.cooldownSec 600 -> "Cool-down: 10 min easy.", 60 -> "1 min"', () => {
+    const flagged = { ...FULL_BODY, profile: { ...NEUTRAL_PROFILE, health: health(true) } };
+    assert.equal(EN().phrases['routine.cooldown'], 'Cool-down: {minutes} min easy.');
+    assert.equal(renderRoutineNote(session(), { ...flagged, R: makeRules({ 'time.cooldownSec': 600 }) }).lines[5], 'Cool-down: 10 min easy.');
+    assert.equal(renderRoutineNote(session(), { ...flagged, R: makeRules({ 'time.cooldownSec': 60 }) }).lines[5], 'Cool-down: 1 min easy.');
+    const ten = renderRoutineNote(session(), { ...flagged, R: makeRules({ 'time.cooldownSec': 600 }) });
+    assert.equal(ten.length, 318, 'one character more than the 5-minute note (317)');
+  });
+
+  test('a translation keeps the rule\'s minutes; one that drops the placeholder falls back to the English line', () => {
+    const flagged = { ...FULL_BODY, profile: { ...NEUTRAL_PROFILE, health: health(true) }, R: makeRules({ 'time.cooldownSec': 600 }) };
+    const kept = localized(EN(), 'de', { 'routine.cooldown': 'Ausklang: {minutes} min locker.' });
+    assert.equal(renderRoutineNote(session(), { ...flagged, phrasebook: kept }).lines[5], 'Ausklang: 10 min locker.');
+    const fixed = localized(EN(), 'de', { 'routine.cooldown': 'Ausklang: 5 min locker.' });
+    assert.equal(renderRoutineNote(session(), { ...flagged, phrasebook: fixed }).lines[5], 'Cool-down: 10 min easy.');
+  });
+
+  test('a cool-down time that is not a whole number of minutes, 1 or more, is refused under the flag and unread without it', () => {
+    const flagged = { ...FULL_BODY, profile: { ...NEUTRAL_PROFILE, health: health(true) } };
+    for (const sec of [90, 30, 0, 300.5]) {
+      assert.throws(() => renderRoutineNote(session(), { ...flagged, R: makeRules({ 'time.cooldownSec': sec }) }), TypeError, String(sec));
+    }
+    const plain = renderRoutineNote(session(), { ...FULL_BODY, profile: NEUTRAL_PROFILE, R: makeRules({ 'time.cooldownSec': 90 }) });
+    assert.equal(plain.lines.length, 5);
   });
 });
 

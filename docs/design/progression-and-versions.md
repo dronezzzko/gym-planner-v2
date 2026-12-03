@@ -54,7 +54,12 @@ until the evidence registry supplies cited values.
    C5 when the validator cannot run) count the ramp sets the routine note describes instead of writing
    (`profile.warmupSets` false: 2 before the first upper-body and the first lower-body compound, at `time.warmupSetSec`
    each, less those a slot writes itself), from the shared helper `describedRampSets` (`DESIGN.md` 8.3, 8.5, D-062;
-   Stage 6 finding P8-03), as the generator and the validator's C5 count them.
+   Stage 6 finding P8-03), as the generator and the validator's C5 count them. They also count, once per session at
+   `time.cooldownSec`, the cool-down the routine note prescribes under the health flag (`layout.mjs`
+   `routineCooldown`, the predicate the note and every estimate share; D-081, Stage 6 finding P6L-01), read from the
+   timed plan's own profile: the candidate's for the time gate, the local C5 of the re-fit's trial and the
+   `KEEP_AS_IS` cap (`capToFit`), and the head's for the estimate the logged pace is measured against (2.13), since
+   the head's note is the one the lifter trained on.
 5. **Effort.** Logged RPE and failure sets are read the strength module's way. Without them, rep drop-off and a "too
    hard" check-in can hold a load increase but never cause one.
 6. **Methods follow experience and goal** (§6 "Experience"). Beginners use linear loading on main lifts; after two
@@ -514,6 +519,19 @@ now" and the plan file names no suggestion (as for a stall that waits, above). A
 at the heaviest dumbbell with no swap past the ceiling and the set count blocked is such a proposal (a linear track
 there has `SWITCH_TO_DOUBLE`).
 
+**The ceiling hold** (D-082, Stage 6 finding p4-pounds/coach/P4-02; BRIEF §1, §6 Equipment). At the heaviest load of
+the user's equipment a double track at its rep cap (`NO_HEAVIER_LOAD` with a `load` above 0, `top` the rep cap, 2.2)
+holds there: the load stays, the target is the top (2.7), and its `PROGRESS_BEYOND` offers only what can pass the
+ceiling (a harder or loaded swap the pool allows, one more set); a linear track there is offered `SWITCH_TO_DOUBLE`
+before one more set. When no option passes, the hold is the answer and its trade-off is stated plainly from the
+proposal itself (its reason's `load` and `top`, every option blocked): the lift has no next step within the
+equipment, so it stays at that weight and those reps, and heavier weights (a check-in equipment change: heavier
+dumbbells, or a gym) are what unlock it. It is never described as good news, and the plan file prints "suggested"
+only for a recommended option that passes. No slower tempo, paused reps or rep extension past the cap is offered
+instead: no rule grounds them (`time.secPerRep`'s record: ordinary tempos need not be slowed for growth; Schoenfeld
+2015 shows similar growth across rep durations, which does not make tempo a progression); a sourced tempo or pause
+progression is listed as a next improvement.
+
 **An option blocked by time** (Stage 6 finding P5F-04; §6 Time budget: the cap wins unless the user decides otherwise;
 D-066, the owner's open question, so the planner's margin is never spent on an option). An option blocked by a
 session's time, the validator's C5 when the option is priced or recalculation's own time gate (`TIME_CAP`, decide's
@@ -614,7 +632,7 @@ The e1RM of an exposure here is the shared relation on its best evaluated set, w
 | 1 Safety | `PAIN` (per track, 2.12) | the check-in reports pain |
 | 1 Safety | `REENTRY` | a run with no new exposure (nothing new, or only check-in input, adopted edits or requests) while some active track's gap discount is above 0 (2.15) |
 | 1 Load management | `EASY_WEEK` (reactive) | check-in recovery "poor", or `broadDrop`, or `stalledShare ≥ 0.40`; no plan easy week in force; and no plan easy week ended in the last 14 days (otherwise `SET_COUNT` −1 on the affected tracks, and the skill asks what else is going on). A stall's easy week on one exercise (track scope) is that exercise's lighter week: it neither holds this back while it runs nor blocks it after it ends (Stage 6 finding P5F-05) |
-| 2 Hard constraint | `RESTRUCTURE_SHORTER` (supersets, fewer sets or fewer exercises; the generator builds the options at the lifter's logged pace, holding the volume, below) | `overCap ≥ 0.50` |
+| 2 Hard constraint | `RESTRUCTURE_SHORTER` (supersets, fewer sets or fewer exercises; the generator builds the options at the lifter's logged pace, supersets and fewer exercises holding the sets of the exercises they keep, below; when none fits, the closest is recommended, D-084) | `overCap ≥ 0.50` |
 | 3 Adherence | `RESTRUCTURE_FEWER_DAYS` | `adherenceOutsideBreak < 0.75` and `missedOutsideBreak ≥ 2` (`signals.adherence`): the shortfall must recur outside the window's longest break, since one block of missed sessions says nothing about whether the schedule fits (one missed week in a 21-day window, or two weeks in a row in 28 days, then back, offers nothing); suggests `max(1, round(daysPerWeek × adherenceOutsideBreak))` days a week, the days kept outside the break; the reason's `missed` is the whole window's |
 | 4 Optimality | `RETURN_TO_LEVEL` (the returning lifter's beginner band and conservative reason end) | the profile's `experience.returning` is true; at least `reentry.ceilingMaxDays` (28) days have passed since the profile became returning (the plan's first apply, or the version whose check-in set the flag); `adherence ≥ signals.adherence.threshold` (0.75) in the window; no `broadDrop`, no pain, no plan easy week in force (a track-scope one does not count, Stage 6 finding P5F-05) and no track under a re-entry ceiling. Its options are 2.22 step 5's restructure under the profile with `experience.returning` false (`volume.returningBandLevel` and the `returning` reason no longer apply, so the confirmed level's band and positions do), recommended first; decline and defer are offered, since the current plan still passes. Accepting an option is that profile change (2.22 step 1, a `PROFILE_UPDATE` item) together with the option. The evidence covers a reduced first block of two to four weeks, not a lasting reset (`volume.returningBandLevel`'s record), so the band ends when the user agrees, never by itself |
 | 4 Optimality | `VOLUME_UP` | goals include mass; `adherence ≥ 0.90`; no `broadDrop` and at most 10 % of eligible tracks regressing; `progressShare ≥ 0.50`; check-in recovery "good" (a skipped answer is not "good"); no pain; no volume change in the last 21 days. One more weekly set for up to 2 focus muscles, each on that muscle's track with the lowest database fatigue cost (ties: lowest track id), only where weekly sets stay within the band and the session within the time cap, checked again with the run's other accepted options when accepted (2.16 step 9) |
@@ -627,28 +645,37 @@ the overlay it adds does not cover them (2.14). When it would spare every active
 reactive one is then answered as a fatigue signal within the gap is (`VOLUME_DOWN`, `FATIGUE_AFTER_RECENT_EASY_WEEK`),
 and the planned one is not offered (Stage 6 finding p2-intermediate N1).
 
-**Restructuring to the logged pace** (Stage 6 finding p3-advanced/final/N8; §9 "propose restructuring to fit real
-life"; §6 Lean "hold volume at a recoverable level"; `DESIGN.md` section 9: recalculation compares the estimate with
-logged durations and reports both). Sessions that run long are not answered by a layout that is short only by the
-estimate. The lifter's pace is the median, over the workouts `overCap` counts (the last 6 plan sessions with a duration,
-none past 3 × the cap), of each one's logged minutes over the estimate of the session it was done as (its routine's
-binding), on the head the lifter trained on; at least 1, to a hundredth. `RESTRUCTURE_SHORTER`'s reason carries
-`{share, pace, sessions}`, `sessions` giving per session the median logged minutes and the estimate (`loggedMin`,
-`estimatedMin`, to a tenth), so the skill shows them side by side. The generator is asked for its layouts with
-`restructure: {holdVolume: true, pace}` (`DESIGN.md` 4.15 GeneratorApi, the generator design's 4.1): a shorter layout
-keeps the current sets and leaves the time it frees as margin instead of refilling it, and fits each session within the
-cap's budget divided by the pace. Each option carries its sessions at that pace, `effect.paced {pace, minutes, fits}`
-(its `effect.minutes` times the pace, to a tenth; `fits` when every session is within the cap), and the recommended
-layout is one that fits, before the rules of `recommendedLayout` (no accepted trade-off, no muscle lowered); when none
-fits, every option says it does not fit (`fits` false), so a layout is never presented as the answer to sessions that
-run long when it does not fit the lifter's real pace, and the rules of `recommendedLayout` come first: of the passing
-layouts that need no trade-off and lower no muscle, else those that need no trade-off, else the rest, the first group
-that holds one gives the layout whose longest session comes closest at that pace (ties in the generator's order). No
-layout then meets the hard constraint, so nothing outweighs the lifter's volume: a layout that takes a muscle below its
-floor, or lowers a muscle's sets, is never recommended over one that does not, however close it comes (Stage 6 finding
-p3-advanced/last/N16: "fewer exercises", which halved the arms below their floor, dropped both hinges and still ran
-long, was recommended over the supersets the user had allowed when time is short). Without enough timed workouts
-(fewer than 3) the pace is unknown: the generator gets pace 1 and the options carry no `paced`.
+**Restructuring to the logged pace** (Stage 6 finding p3-advanced/final/N8; §9 "propose restructuring to fit real life";
+§6 Lean "hold volume at a recoverable level"; `DESIGN.md` section 9: recalculation compares the estimate with logged
+durations and reports both). Sessions that run long are not answered by a layout that is short only by the estimate. The
+lifter's pace is the median, over the workouts `overCap` counts (the last 6 plan sessions with a duration, none past 3 ×
+the cap), of each one's logged minutes over the estimate of the session it was done as (its routine's binding), on the
+head the lifter trained on, timed under the head's profile (its cool-down included under the health flag, D-081); at
+least 1, to a hundredth. `RESTRUCTURE_SHORTER`'s reason carries `{share, pace, sessions}`, `sessions` giving per session
+the median logged minutes and the estimate (`loggedMin`, `estimatedMin`, to a tenth), so the skill shows them side by
+side. The generator is asked for its layouts with `restructure: {holdVolume: true, pace}` (`DESIGN.md` 4.15
+GeneratorApi, the generator design's 4.1), in §6's time-budget order: "Supersets" (`SUPERSETS`, when the profile allows
+them if needed), "Fewer sets" and "Fewer exercises" (`FEWER_EXERCISES`). Supersets and fewer exercises keep the current
+sets of every exercise they keep and leave the time they free as margin instead of refilling it, each session fitted
+within the cap's budget divided by the pace. Fewer sets (`FEWER_SETS`, D-083, Stage 6 finding p3-advanced/closeout/N17:
+§6 Time budget names fewer sets, and §6 Frequency and Balance favour keeping every exercise) keeps every current
+exercise where it is and trims working sets evenly across each session, never below `sets.min` and never adding any,
+until the session fits at the pace; it carries `removed` (empty), `decisions` and `paced` like the other layouts (the
+generator adapter, `engine/commands/recalc-preview.mjs`, lays it out). Each option carries its sessions at that pace,
+`effect.paced {pace, minutes, fits}` (its `effect.minutes` times the pace, to a tenth; `fits` when every session is
+within the cap). A layout that fits ranks first: of the fitting ones, `recommendedLayout`'s rules choose (no accepted
+trade-off and no muscle lowered, then no trade-off, then the rest, each in the generator's order). When none fits, every
+option says so (`fits` false), so a layout is never presented as the answer to sessions that run long when it does not
+fit the lifter's real pace, and the recommended layout is the passing one whose longest session comes closest to the cap
+at that pace, whatever it costs (D-084, Stage 6 finding p3-advanced/closeout/N16: BRIEF §1 ranks the time cap, a hard
+constraint, above volume minimums; the last round's rule, the floor tiers first and the closest within them, recommended
+supersets that left every session further past the cap than fewer exercises did). `recommendedLayout`'s rules then only
+break a tie, before the generator's order. Its costs are in the option (`decisions`, every muscle it takes below its
+weekly minimum; `volume`; `removed`, every exercise it takes out), which the skill states, with the cap question beside
+it (raise the cap, or keep it); the plan as it is, which runs past the cap, is never recommended over a layout that
+comes closer ("Not now" stays the user's choice). A layout that raises the cap is offered but never recommended (the
+user's call). Without enough timed workouts (fewer than 3) the pace is unknown: the generator gets pace 1 and the
+options carry no `paced`.
 
 `PAIN`, `REENTRY`, `SAFETY_SWAP` and `PROFILE_RESTRUCTURE` proposals are always shown (the last two list the
 alternatives to an option the candidate already holds, 2.22). Of the other plan proposals, at most one is shown per run,
@@ -2034,6 +2061,13 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
   generator for `{holdVolume: true, pace}`, recommends the layout that fits the cap at that pace, and the closest when
   none does (N8); an option blocked by C5 or `TIME_CAP` carries `overBudget` with `withinCap` (P5F-04); recalculation's
   time gate times a reps-only crunch on 10-30 (P8-F01).
+- **Stage 6 close-out (this section's owner):** under the health flag the time gate counts the routine note's
+  cool-down (one more press set at 2,931 s against a 2,880 s budget is blocked `TIME_CAP`, and passes at 2,631 s
+  without the flag), a rules release that lengthens the cool-down makes the re-fitted flagged plan breach the local C5
+  with `KEEP_AS_IS` at the cap every session fits (60), and the logged pace is measured against the estimate with the
+  cool-down (38.3 minutes, pace 1.39) (P6L-01, D-081); when no layout fits at the pace, the closest is recommended
+  though it takes a muscle below its floor or lowers its sets, a tie goes to the layout without a trade-off, and a
+  layout that fits still ranks first (N16, D-084).
 - **Carries (2.23):** distance then load on `short_distance_weight`, duration then load on `weight_duration`, the cap,
   two fails, overlays.
 - **Versions:** the no-silent-change check (E17), `applyDiff` reproduces the candidate, hash chain failures name the

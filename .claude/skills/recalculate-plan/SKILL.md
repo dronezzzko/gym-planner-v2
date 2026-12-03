@@ -15,7 +15,8 @@ the results in plain words.
 
 Your first message begins with `doctor`'s `data.opener["recalculate-plan"]`, word for word or faithfully translated, on
 every path; only a red flag's words (rule 5) go before it. It heads the message that ends your first turn (text between
-commands may not be shown). If `doctor` gives none, begin with "This is general fitness guidance, not medical advice."
+commands may not be shown). Never repeat it later. If absent, use "This is general fitness guidance, not medical
+advice."
 
 ## Standing rules (they hold on every turn, also after compaction)
 

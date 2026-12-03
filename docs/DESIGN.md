@@ -577,7 +577,7 @@ progression decisions (4.15), which read only this object.
 | Export | Signature |
 | --- | --- |
 | `loadRules` | `(paths, opts?: {file?: string}) => Rules` — `version` = `rulesVersion`, `hash` = `contentHash(file)` |
-| `RULE_KEYS` | `readonly string[]` — exactly the 151 keys of section 6b |
+| `RULE_KEYS` | `readonly string[]` — exactly the 152 keys of section 6b |
 | `checkRuleSources` | `(raw: object, registry: object) => Problem[]` — against the registry version the file names (`registryVersion`; a registry of another version is reported first, `REGISTRY_VERSION`, and the ids are still checked against it): every cited id, in `sources` and in a dissent's `sources`, is a registry source or claim id (`SOURCE_UNKNOWN`); an `evidence` parameter cites at least one verified claim (`EVIDENCE_UNVERIFIED`, R-03-002, 6b) and no claim that is unverified or refuted (`SOURCE_NOT_VERIFIED`), while a whole-source id may stand beside its verified claims but never alone; every dissent cites at least one id (`DISSENT_UNSOURCED`); other kinds may cite claims of any status, so a heuristic may cite a verified claim for an effect's direction (used by `db-validate` V10) |
 
 `Rules` holds exactly `{version, hash, get, meta}` (shared types); `get` and `meta` throw `RangeError` for a key
@@ -655,7 +655,7 @@ the budget and margin; actual minutes from logged workouts for recalculation's t
 | `snapRest` | `(sec: number, R) => number` — grid 0, 5 to 120 by 5, 135 to 300 by 15; nearest, ties to the lower, at most 300 |
 | `workSec`, `singleSec` | `(x: TimedExercise, R) => number` — a carry by distance works `mid(metres) × time.carrySecPerMetre` seconds, or `mid(metres) × time.alternatingSecPerMetre` when `x.alternating`, timed as a duration set (8.3) |
 | `pairSec` | `(a: TimedExercise, b: TimedExercise, R) => {sec: number, roundRestSec: number}` — `work(x)` in the round-rest formula is the member's first working set (the top set of a `top_backoff` exercise); a pair already laid out ([GEN 2.10]: rest 0 on the first member and the round rest on the other, so exactly one member has a non-zero rest) is timed on that rest, snapped, so a plan read back from its slots gives the estimate of the prescription it was laid out from, and C5 agrees with the generator |
-| `sessionSec` | `(session: TimedSession, R) => number` — includes `time.generalWarmupSec` and warm-up sets; reps are the middle of each slot's base range (8.3), never a widened top. A superset group of three or more members (an adopted app edit; C17 needs only two) is timed by the same model: members sorted by fewest sets, a changeover after every member but the last, and `R = snapRest(max(superset.minRoundRestSec, rest_i − (the other members' work + (k − 1) × time.changeoverSec)))` over its members, which is the pair formula at k = 2; a group of one is timed as straight sets |
+| `sessionSec` | `(session: TimedSession, R) => number` — includes `time.generalWarmupSec`, `time.cooldownSec` once when `session.cooldown` is true (the routine note prescribes a cool-down, D-081) and warm-up sets; reps are the middle of each slot's base range (8.3), never a widened top. A superset group of three or more members (an adopted app edit; C17 needs only two) is timed by the same model: members sorted by fewest sets, a changeover after every member but the last, and `R = snapRest(max(superset.minRoundRestSec, rest_i − (the other members' work + (k − 1) × time.changeoverSec)))` over its members, which is the pair formula at k = 2; a group of one is timed as straight sets |
 | `loggedMinutes` | `(w: NWorkout) => number?` — `end − start` in minutes; null when either time is missing or does not parse, or the end lies before the start (instants compared with `parseInstant`, never as text) |
 
 `TimedExercise` = the baseline-plan exercise of [GEN 4.2] plus the entry's `setup` (a key of `time.transitionSec`),
@@ -664,7 +664,9 @@ the budget and margin; actual minutes from logged workouts for recalculation's t
 number, always the slot's base range (8.3). `alternating` (absent means false) changes only sets timed by distance.
 With `workingSets`, the first working set is timed on `repRange` (else `durationSec`, else `distanceM`) and the others
 on `backoff.repRange` when given; without it, each set of `sets` is timed on its own range, warm-ups being the sets
-typed `warmup`. `TimedSession` = `{key?, exercises: TimedExercise[]}` in session order. C5 builds them from slot, track
+typed `warmup`. `TimedSession` = `{key?, exercises: TimedExercise[], cooldown?: boolean}` in session order;
+`cooldown` (absent or null: false) is true when the routine note prescribes a cool-down (`layout.mjs`
+`routineCooldown(profile)`: the health flag, D-081), and anything else is `INPUT_INVALID`. C5 builds them from slot, track
 and entry: `setup`, `unilateral` and `alternating` from the entry, `workingSets` and the base range from the track
 (seconds or metres for duration and carry tracks), `warmupSets` the slot's warm-up count, `restSeconds` and
 `supersetGroup` as the slot stores them.
@@ -1336,7 +1338,7 @@ changes).
   by key, each side with its own exercise's name and values; Stage 6 findings p7 N1, P5-08, p3 N2), notes: [{slot,
   label, before?, after}], proposals: [{id, kind, scope, slots?, name?, reason, options: [{id, label, validatorOk,
   blockedBy?, swapTo?, load?, repRange?, target?, expectedReps?, sets?, profile?, decisions?, volume?, minutes?,
-  reordered?, paced?, removed?}], recommended, held?}] (a track proposal names its exercise's `slots` and `name`; a swap option
+  reordered?, paced?, removed?}], recommended, held?, capQuestion?}] (a track proposal names its exercise's `slots` and `name`; a swap option
   (`SWAP_VARIATION`, `SWAP`, a safety swap's `SWAP_2` and on) names the exercise it swaps to, `swapTo: {entryId, name,
   method?}`, `name` its exact Hevy title and `method: {from, to}` the progression methods when the option's effect
   gives the swapped-in exercise's (`effect.method`, the method recalculation's swap-in gives it) and it differs from
@@ -1369,10 +1371,26 @@ changes).
   every session is then within the cap, so the skill says when no option fits; progression design 2.13; Stage 6
   finding p3-advanced/last/N8); `RESTRUCTURE_SHORTER`'s layouts are laid out with the reason's restructure modes
   (`{holdVolume: true, pace}`, 4.15: each continuing exercise pinned with its current working-set count as
-  `overrides.setsDelta`, so a layout adds no set), supersets first ("Supersets", when the profile allows them if needed)
-  and then "Fewer exercises" (the continuing exercises pinned, one exercise fewer per session as the count), as §6's
-  time budget orders them; a layout that gives the plan its current sessions, or the same sessions another option
-  already gives, is not offered; Stage 6 findings P9R-03, P5-05), questions: [...], writes:
+  `overrides.setsDelta`, so a layout adds no set), supersets first ("Supersets", when the profile allows them if needed),
+  then "Fewer sets" (`FEWER_SETS`, D-083, Stage 6 finding p3-advanced/closeout/N17: every continuing exercise kept in
+  its session with its current working sets and the plan's superset pairs, those sets trimmed evenly across each
+  session, never below `sets.min` and never adding one, until the session fits the cap at the pace, by the generator's
+  `restructure.trimSets` mode, which drops no exercise and pairs none of its own; its `removed` is empty) and then
+  "Fewer exercises" (the continuing exercises pinned, one exercise fewer per session as the count), as §6's time budget
+  orders them; a layout that gives the plan its current sessions, or the same sessions another option already gives,
+  is not offered; Stage 6 findings P9R-03, P5-05; a `RESTRUCTURE_SHORTER` proposal that no passing layout fits at the
+  lifter's pace (every passing option's `paced.fits` false, or none passes) carries `capQuestion` (D-084, Stage 6
+  finding p3-advanced/closeout/N16), the cap question the skill asks beside the recommended layout, the one closest to
+  the cap whose costs its `decisions`, `volume` and `removed` give: `{kind: "SESSION_CAP", header, text, capMin, pace,
+  layoutMin, planMin, options: [{id: "RAISE_CAP", label, description, profileChanges: {sessionCapMin}}, {id:
+  "KEEP_CAP", label, description}], recommended: null}`, `capMin` the cap the options were measured against (an
+  accepted `CAP_OVERRIDE`'s, else `sessionCapMin`), `layoutMin` the recommended layout's longest session at the pace
+  (null when no passing layout is recommended) and `planMin` the plan's as it is (the reason's estimates times its
+  pace), each to a tenth of a minute, and `RAISE_CAP`'s `sessionCapMin` the limit at which the recommended layout fits
+  at that pace (the plan as it is when none passes), rounded up to the interview's 5-minute step and at most 180, which
+  the skill writes into the answers' `profileChanges` before previewing again; neither answer is recommended, a longer
+  session being the user's call (§1); absent when a passing layout fits, the pace is unknown, or no longer limit is
+  needed or possible), questions: [...], writes:
   [{op, kind, title, permanent: boolean}], retire: [titles], warnings: [{code, ...}] (among them
   `NOTE_REFRESH_SKIPPED` `{code, session, slot, labels}`: a note whose refresh the hard cap skips, with the labels whose
   new lines were not written, 10.2; and `NOTE_AT_CAP` `{code, session, slot, labels}`: a routine held back, which
@@ -1641,10 +1659,10 @@ listed with their values and reasons in section 7.3, so no threshold exists only
 
 **Keys and defaults.** Kind letters: **E** evidence-dependent: sourced in the rules file (the rules author sets `evidence`
 or, failing a verified source, `heuristic`); **G** engineering; **P** platform; **B** brief. Values in basis points
-(bp) are integers out of 10,000. 151 keys: 80 E, 56 G, 8 B, 7 P. Every coaching rule is E or B, so it carries sources
+(bp) are integers out of 10,000. 152 keys: 80 E, 57 G, 8 B, 7 P. Every coaching rule is E or B, so it carries sources
 and a confidence (R-03-010); the G keys are build choices (the time model's constants, generator internals, sync and
 budget values), each with a rationale and its brief clause or PLATFORM-FACTS ids instead of sources (D-019, which
-settled 16.1 question 12 for those 56 engineering keys).
+settled 16.1 question 12 for those 57 engineering keys).
 
 | Key | Default value | Unit | Kind |
 | --- | --- | --- | --- |
@@ -1707,6 +1725,7 @@ settled 16.1 question 12 for those 56 engineering keys).
 | `warmup.ramp` | `{"default": [[8, 50], [5, 70]], "strengthMain": [[8, 50], [5, 70], [3, 85]]}` | [reps, % of working load] | E |
 | `warmup.minLoad` | `"grid_minimum"` | rule | G |
 | `time.generalWarmupSec` | `300` | s | G |
+| `time.cooldownSec` | `300` (a whole number of minutes, at least 60 s, checked by the loader: the easy cool-down the routine note prescribes under the health flag, which `routine.cooldown` states in minutes and every session estimate of such a plan counts once, 8.3, D-081; sourced to the older-adult advice to warm up and cool down, which gives no length) | s | G |
 | `time.warmupSetSec` | `90` | s | G |
 | `time.transitionSec` | `{"low": 60, "medium": 90, "high": 120}` | s | G |
 | `time.setOverheadSec`, `time.secPerRep`, `time.unilateralSwitchSec`, `time.changeoverSec` | `15`, `3`, `10`, `15` | s | G |
@@ -2402,7 +2421,8 @@ duration: `mid(seconds) × sides + 15`; a carry by distance works `mid(metres) �
 (6a: a walking lunge, never unilateral, so `sides` is 1) and `time.carrySecPerMetre` (1 s/m) for every other carry by
 distance), transitions 60, 90 or 120 s by setup class, 90 s per warm-up set (a ramp set the routine writes, or one the
 routine note describes when it writes none, 8.5 and D-062), rest between sets, supersets as pairs
-with a round rest that counts the partner's work, plus 300 s of general warm-up per session. `mid(reps)` is the middle of
+with a round rest that counts the partner's work, plus 300 s of general warm-up per session and, under the health flag,
+the 300 s cool-down the routine note prescribes (`time.cooldownSec`, D-081). `mid(reps)` is the middle of
 the slot's **base** range (the track's `base.repRange`), never the widened top that progression shows for light loads
 [PRO 2.2]: the generator fits time before loads exist, and the validator's C5 must agree with it, so widening never
 pushes a session over the cap; logged durations catch a lifter whose sets do run longer (`overCap`, [PRO 2.13]). One
@@ -2419,7 +2439,12 @@ p3 N8, [GEN 4.1]). Recalculation compares the estimate with logged durations
 session estimate counts the warm-up the lifter is told to do: the generator's fill and layout, `evaluatePlan`, the
 validator's C5, recalculation's re-fit and time gate, and the plan file's minutes all take the ramp sets the routine note
 describes from one helper, `layout.mjs` `describedRampSets` (8.5), and pass them to `time.mjs` as
-`describedWarmupSets` (8.1 change 137).
+`describedWarmupSets` (8.1 change 137). They count the cool-down the lifter is told to do the same way (D-081, Stage 6
+P6L-01): under the profile's health flag (8.12) the routine note says "Cool-down: N min easy." (`routine.cooldown`,
+10.3, N being `time.cooldownSec` in minutes), and every one of those estimates adds `time.cooldownSec` once per session,
+reading whether the note prescribes it from one predicate, `layout.mjs` `routineCooldown(profile)`, passed to `time.mjs`
+as the session's `cooldown`. The note and the estimates read the same key and the same predicate, so they cannot drift
+apart, and a flagged plan plus its cool-down fits `budgetSec(cap)`.
 
 ### 8.4 Rounding in kilograms and pounds with equipment steps
 
@@ -3183,7 +3208,8 @@ or dropping it ([PRO 2.12]; 8.1 change 122).
   "Leave it out": the pain rule is safety text, §1).
 - **Health lines.** Under the breathing rule (`breathingRule`: the profile's health flag or a medical conservative
   reason, 8.12 and D-052) the note adds "Breathe out as you lift; never hold your breath." after the warm-up line, and
-  under the health flag "Cool-down: 5 min easy." after the pain line; both name no condition (D-012). The breathing
+  under the health flag "Cool-down: 5 min easy." after the pain line (`time.cooldownSec` in minutes, the time every
+  session estimate counts for it, 8.3 and D-081); both name no condition (D-012). The breathing
   rule is never only here: the STOP line repeats it and a braced lift's DO line states it (10.1; Stage 6 P6-03,
   P6F-01).
 - If the owner adopts the "Warm Up" carrier (PLATFORM-FACTS section 2, owner decision; section 16), the warm-up,

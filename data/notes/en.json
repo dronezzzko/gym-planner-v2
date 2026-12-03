@@ -96,7 +96,7 @@
     "routine.missedSplit": "Missed a day? Do the next session in order.",
     "routine.breathing": "Breathe out as you lift; never hold your breath.",
     "routine.pain": "Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.",
-    "routine.cooldown": "Cool-down: 5 min easy.",
+    "routine.cooldown": "Cool-down: {minutes} min easy.",
     "routine.disclaimer": "General guidance, not medical advice.",
     "routine.retired": "Retired by recalculate-plan. Delete this routine in the Hevy app."
   },

@@ -14,9 +14,9 @@ judgement calls it leaves to you, and explain the result in plain words.
 
 Your first message begins with `doctor`'s `data.opener["build-plan"]`, word for word or faithfully translated, on every
 path, interview batch (a) included; only a red flag's words (rule 5) go before it. It heads the message that ends your
-first turn (text between commands may not be shown). If `doctor` gives none: "Here is how this works: I ask you some
-questions, build your plan and explain it, then show you a preview of what will be saved. Nothing reaches Hevy until you
-say so. This is general fitness guidance, not medical advice."
+first turn (text between commands may not be shown). Never repeat it later. If it is absent: "Here is how this works: I
+ask you some questions, build your plan and explain it, then show you a preview of what will be saved. Nothing reaches
+Hevy until you say so. This is general fitness guidance, not medical advice."
 
 ## Standing rules (they hold on every turn, also after compaction)
 

@@ -1,6 +1,6 @@
 import { indexTaxonomy } from '../db/load.mjs';
 import { aboveG, ceilG, displayLoad, kgToC } from '../load/grid.mjs';
-import { describedRampSets, timedRepRange } from '../plan/layout.mjs';
+import { describedRampSets, routineCooldown, timedRepRange } from '../plan/layout.mjs';
 import { volumeBands } from '../plan/validate.mjs';
 import { countWeek } from '../plan/volume.mjs';
 import { sessionSec } from '../plan/time.mjs';
@@ -323,7 +323,8 @@ function metricsSection(plan, sessions, c) {
     }
     try {
       const ramps = { warmupSets: plan?.profile?.warmupSets === true, R: c.R, ix: indexTaxonomy(c.taxonomy), profile: plan?.profile ?? null };
-      const minutes = sessions.map((s) => `${oneLine(s.title)}: about ${Math.round(sessionSec({ key: s.key, exercises: timedExercises(plan, s, c, ramps) }, c.R) / SECONDS_PER_MINUTE)} min`);
+      const cooldown = routineCooldown(plan?.profile);
+      const minutes = sessions.map((s) => `${oneLine(s.title)}: about ${Math.round(sessionSec({ key: s.key, cooldown, exercises: timedExercises(plan, s, c, ramps) }, c.R) / SECONDS_PER_MINUTE)} min`);
       out.push('## Estimated minutes per session', '', ...minutes.map((m) => `- ${m}`), '');
     } catch (error) {
       if (error?.name !== 'EngineError' && !(error instanceof TypeError)) throw error;
@@ -422,12 +423,17 @@ const DECISION_WORDS = Object.freeze({
   SUPERSET_HEAVY: 'done as a superset that the safety rules advise against',
 });
 
+// The open proposals, each with its recommended option as the suggestion only when that option passes (`validatorOk`
+// true, the option found by id as recalculation finds it): a recommendation that names a blocked option is the sign
+// that nothing may be recommended ([PRO 2.12] "When nothing passes"; the skill says "Not now"), so the line names no
+// suggestion then (D-082, D-055; Stage 6 finding p4-pounds/coach/P4-02).
 function proposalsSection(plan, c) {
   const open = Object.values(plan?.runtime?.proposals ?? {}).filter((p) => isObject(p) && p.status === 'open');
   const out = ['## Open proposals', ''];
   if (open.length === 0) out.push('None.');
   for (const p of open.sort((a, b) => compare(String(a.proposalId), String(b.proposalId)))) {
-    const suggested = typeof p.recommended === 'string' && p.recommended !== '' ? `; suggested: ${optionWords(p.recommended)}` : '';
+    const recommended = typeof p.recommended === 'string' && p.recommended !== '' ? listOf(p.options).find((o) => isObject(o) && o.id === p.recommended) : undefined;
+    const suggested = recommended?.validatorOk === true ? `; suggested: ${optionWords(recommended.id)}` : '';
     out.push(`- ${scopeSubject(plan, p.scope, c)}: ${proposalWords(p.kind, p.reason?.code, p)}${suggested}.`);
   }
   if (open.length > 0) out.push('', 'You choose on these the next time you run recalculate-plan.');
@@ -1815,7 +1821,8 @@ function volumeExercise(plan, slot, c) {
 // minutes or less, an accepted CAP_OVERRIDE counting as the cap; `ramps.profile`), less those the slot writes itself
 // (`max(0, n - written)`, as C5 counts them). Sets are timed on the base range, except on a `reps_only` entry's `double`
 // track, timed on the range its DO line shows from week one (`layout.mjs` `timedRepRange`; Stage 6 P8-F01), as every
-// session estimate times them.
+// session estimate times them. The minutes also hold the cool-down the routine note prescribes under the profile's
+// health flag (`layout.mjs` `routineCooldown`, at `time.cooldownSec`; D-081, Stage 6 P6L-01), passed beside these.
 function timedExercises(plan, session, c, ramps) {
   const slots = listOf(session.slots);
   const entries = slots.map((slot) => entryOf(c.db, slot.entryId));

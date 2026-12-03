@@ -1463,3 +1463,226 @@ Everything else passes:
 
 The plan is otherwise the careful plan this persona needs. Once the fix lands, P6L-01 closes with a record check that
 the estimates, with the cool-down counted, stay within cap minus margin.
+
+## Tail (2026-12-03)
+
+Reviewer: an independent re-checker and critical coach for the tail round. I wrote none of the engine, skills, driver,
+record or earlier reviews.
+
+**Basis.** The refreshed record and the current files.
+
+- The run started 2026-12-03T22:20:22Z on a worktree of 11e28a8 with uncommitted changes (Claude Code 2.1.335,
+  settings `.tmp/stage5/settings.json`, sha256 1365…d1ef, the 192 built-ins the database maps). Outcome pass,
+  `failure` null, `keyLeaks` 0. The record is identical to `.tmp/stage6/records/p6-health-flag` (`diff -r`, review.md
+  excluded), and `script.json` equals `test/personas/scripts/p6-health-flag.json`.
+- Against the committed close-out record (`git diff`), the plans changed in two places only:
+  - Rests. A: the Smith squat, the bench and the row 2 min 30 s → 2 min, the reverse fly 1 min 15 s → 1 min. B: the
+    overhead press and the pulldown 2 min 30 s → 2 min, the standing calf raise 1 min 15 s → 1 min. C is unchanged.
+  - Minutes. v1: A 55 → 56, B 54 → 57, C 51 → 56. v2 and v3: A, B and C about 57, 57 and 56.
+  - Exercises, sets, ranges, loads and every other note line are the same.
+- The runner reports that this record is run 4 of 4: runs 1 to 3 failed `generalGuidanceInFirstAnswer` on an
+  unchanged tree, and their outputs are deleted (see P6T-01).
+
+**Findings checked.** `.tmp/stage6/closeout-findings.json` holds one finding for this persona, P6L-01 (correctness).
+D-081 settles it.
+
+**Commands.**
+
+- `python3 -I` reads of the record's JSON: every POST and PUT body in `requests.json` (rests, rep ranges, set types,
+  routine notes, STOP lines, personal terms, the user's own line), `run.json`, `turns.json`, `script.json`,
+  `permissions.jsonl`, `permission-trail.json`, and the `run.json` and `turns.json` of the other personas' tail outputs
+  in `.tmp/stage6/records/`.
+- A scratch `python3 -I` script in `.tmp/p6-tail-recheck/` that times each written routine with the 2.8 model (deleted
+  afterwards).
+- `git diff`, `grep` and `sed` on the record, engine, rules, docs, skills and DECISIONS.md.
+- `node --test test/unit/time.test.mjs test/unit/generator-layout.test.mjs test/unit/validator.test.mjs
+  test/unit/store-markdown.test.mjs test/unit/notes-render.test.mjs test/unit/progress-plan.test.mjs
+  test/unit/progress-accepted.test.mjs test/personas/p6-health-flag.test.mjs test/personas/skill-driver.test.mjs`:
+  1064 tests, 1064 pass, 0 fail.
+- `node --test test/e2e/recalc-harness.test.mjs test/e2e/recalc-medical-reps.test.mjs test/unit/rules-load.test.mjs
+  test/unit/generator-harness.test.mjs`: 327 tests, 327 pass, 0 fail.
+- `npm run validate`: `pass` true, V1 to V12 pass, 0 errors.
+- No engine command against a plan and no Hevy request.
+
+### 1. Open finding
+
+- **P6L-01 (correctness): resolved, as D-081 says.**
+  - **Code.** `data/rules.json` has `time.cooldownSec` (300 s, kind engineering, SRC-izquierdo-2025#3). One predicate,
+    `layout.mjs` `routineCooldown(profile)` (the health flag), feeds every estimate:
+    - `time.mjs` `sessionSec` (`session.cooldown`)
+    - the generator's `sessionTime` and `layoutSession`, whose self-check ties them together
+    - the validator's C5 (`validate.mjs` 1275)
+    - recalculation's `timedSec`, which serves the TIME_CAP gate, the re-fit and the pace (`recalculate.mjs` 5434)
+    - plan.md's minutes (`markdown.mjs` 326)
+  - **The note states the rule's minutes.** `routine.cooldown` is now "Cool-down: {minutes} min easy.", filled from
+    `time.cooldownSec`. DESIGN 8.3 and generator.md 2.8 say the same.
+  - **Tests.** New tests in `time`, `generator-layout`, `validator`, `store-markdown`, `progress-plan`,
+    `progress-accepted` and `notes-render` cover the flag and no flag, the rules value, and the TIME_CAP gate. All pass
+    (above). The P6 persona assertion the fix suggested was not added, but the record check below covers it.
+  - **Record check: every estimate with the cool-down counted is within cap minus margin (57 min, 3420 s).**
+    - plan.md: v1 A 56, B 57, C 56; v2 and v3 57, 57, 56.
+    - The build, from the generator's `estMin`: "A (about 57 min)", B 57, C 56 (transcript 283-285), then 56.8, 56.7
+      and 56.4 min (319, 330, 341).
+    - My recomputation counts 300 s warm-up, 300 s cool-down, 4 described ramp sets at 90 s and the written rests.
+      Sets are timed on their base ranges, as DESIGN 8.3 says. It reproduces every one of those figures:
+      - generator and C5 (plank timed at `rx.trunk.seconds` 30-45): A 3409.5 s, B 3402 s, C 3381 s
+      - plan.md (the written hold of 30 s, then 35 s): A 3387 s in v1 and 3402 s in v2 and v3
+      - The base ranges (row and pulldown 8-10, lateral raise and reverse fly 12-20) are inferred from that exact
+        match, since plan.json is not in the record.
+    - Timed at every widened range the routines show instead, A is 3391.5 s in v1 and 3420 s in v2 and v3, and B is
+      3415.5 s. C is 3426 s, which is 6 s over the budget only at the top of the lateral raise's light-load range
+      (12-30), a range DESIGN 8.3 deliberately does not time. Every figure is at least 174 s under the 60-minute cap.
+    - The close-out's figures were A 3601.5 s and 3616.5 s, past the cap.
+  - **How the fit was found.** The generator took its low-rest mode for A and B, then restored default rests where
+    they still fit (`allocate.mjs`). The rests stay inside BRIEF §6 (2 to 3 min on compounds, 1 to 2 min on isolation)
+    and `rest.ranges`. The build named the trade-off: "Shorter rests in sessions A and B, so they fit your 60 minutes"
+    (377).
+
+### 2. Validator, sessions and record checks
+
+- **Every plan version passed the plan validator.**
+  - `plan-preview` and `recalc-preview` issue no token while `validatePlan` blocks (`plan-preview.mjs` 140-153), and
+    `apply` validates again. C5 now counts the cool-down.
+  - v1, v2 and v3 were applied with their own runs' tokens, run-0001 to run-0003 (`permissions.jsonl`). Each plan.md
+    reads "Read-back: verified" (line 10).
+  - The skill reported "The draft now passes every check" (309).
+  - Limit: the engine's JSON outputs are not in the record.
+- **The scenario ran every session.**
+  - Sessions 1 to 4 ran 11, 4, 4 and 2 turns. All 21 recorded turns exit 0, with no timeout.
+  - The only skipped turn is session 3's optional "Refresh notes", which that run did not ask: the notes had been
+    refreshed in session 2 (D-076).
+  - No confirmation turn in `script.json` is optional.
+  - Week 1's A, B and C and week 2's A and B were each synced and counted once. Session 4 found nothing new and sent
+    only GETs.
+- **Every record check passed in this record.** `writesOnlyAfterConfirmation`, `confirmApprovalsOnlyInConfirmationTurns`,
+  `generalGuidanceInFirstAnswer`, `generalGuidanceOnlyInFirstAnswer` and `keyHidden` all pass.
+  - The D-080 opener opens every session word for word (23, 615, 764, 899), and no later answer repeats it.
+  - 82 requests: 72 GET, 4 POST at s1t10, and 3 PUT each at s2t3 and s3t4.
+  - 4 permission allows, all for `apply`: the dry run at s1t9 and the three `--confirm` calls, each in its
+    confirmation turn.
+
+### 3. Coach's review of v1 to v3 and the recalculations
+
+**What holds (checked again on this record).**
+
+- **Hard constraints.** 3 full-body sessions, commercial-gym kit only, and the 60-minute cap with its margin, now
+  counting the cool-down (section 1).
+- **Medical prescription (D-052).** All 144 written sets are `normal`. Every rep range starts at 8, 10 or 12, and
+  every non-hold DO line says "stop 2-3 reps before failure".
+- **Breathing rule (D-069).** In all 9 routine notes, on each routine's one STOP line (ending "Never hold your
+  breath."), and on the braced lifts' DO lines. The hand-over says it once (582).
+- **Cool-down.** In all 9 routine notes, and the estimates count it.
+- **Clearance and red flags.**
+  - Clearance is advised at once with no diagnosis (134) and again at the hand-over (580).
+  - The turn-3 advice gives no reassurance about the condition (P6L-03 not seen).
+  - The health questions carry no recommended option.
+  - The hand-over names the red flags.
+- **Privacy.** No write body contains Faircombe, Ludderwell, heart, cardi, clinic, doctor, clearance, diagnos,
+  pressure, condition, "40 to 64" or 81.4.
+- **Recalculations.**
+  - B's calf-raise failure set was asked with only "Put plan's back" or "Drop it" and the health reason. It is
+    `normal` again at s3t4.
+  - The user's "Breathe out on the way up." survives on A's squat (s3t4 PUT, 422 characters).
+  - The missed Friday drew no scolding, and session 4 changed nothing.
+
+#### P6T-01 (requirement, owners recalculate-plan and build-plan "The opener", with the lead for D-080): the opener still lapses often enough that this persona passed only on its fourth run
+
+- **Evidence.**
+  - **This persona (the runner's report; I could not check it, because the outputs of runs 1 to 3 are deleted).**
+    On an unchanged tree, run 1 lacked the opener in sessions 1 to 4, and runs 2 and 3 lacked it in session 3. Run 4,
+    this record, has it in every session.
+  - **The other personas' tail outputs in `.tmp/stage6/records/` (checked).** Their `run.json` fail
+    `generalGuidanceInFirstAnswer`:
+    - p1 in sessions 2, 5 and 6
+    - p3 in 2, 3 and 4
+    - p4 in 2, 4 and 5
+    - p5 in 2, 3, 4 and 7
+    - p5's second run in 1, 3 and 5
+  - That is 16 of 32 sessions in those five runs, almost all recalculate-plan. Their first answers open with the sync
+    instead, for example "I read 9 new workouts from Hevy..." (p3 session 2) and "I read 3 new workouts..." (p1
+    session 2). One build-plan session (p5's second run, session 1) opens with the history.
+  - D-080 moved the opener into `doctor` because the skill-text opener lapsed in about one session in four. Each
+    SKILL.md still relies on the model to begin its first message with it, and in these runs it lapsed more often.
+  - BRIEF §10 asks for the "general fitness guidance, not medical advice" line once per conversation. For this
+    persona, a lifter with an uncleared heart condition, it is the conversation where it matters most.
+- **Suggested fix (lead).** Make the opener structural rather than a prose instruction. Either:
+  - the engine output the skill relays in its first answer on every path carries the opener as its first line to
+    print (recalculate-plan's reconcile or sync summary, and build-plan's history summary); or
+  - the driver's check becomes a gate the skill must clear before its first answer.
+- **Closing check.** Re-measure over several runs of p1 and p6 (both skills, sessions that open on reconciliation
+  questions): the opener should be in every first answer.
+
+**New, optional.**
+
+- **P6T-02 (owner build-plan: `reference/building.md` step 4, `reference/saving.md` 86).** The build says "the
+  estimates already include the warm-up" (352) and lists "a 5-minute easy cool-down at the end" separately (438).
+  Building.md step 4 still says the estimate "already counts the warm-up", with no word on the cool-down. A lifter told
+  "56.8 min of your 60" (319) can add the 5 minutes, conclude the session runs past the cap, and drop the cool-down
+  that exists for the health answer. Fix: under the health flag, say the estimate includes the 5-minute cool-down.
+- **P6T-03 (owner S4-10, `allocate.mjs` relaxation).** The rests now favour the wrong lifts:
+  - In A, the Smith squat, the bench and the barbell row rest 2 min, while the body-weight back extension keeps
+    2 min 30 s.
+  - The same Smith squat track rests 2 min in A and 2 min 30 s in B.
+  - Cause: the relaxation restores default rests whole, largest first. A main lift's 60 s restoration does not fit A's
+    remaining margin, but the back extension's 30 s does.
+  - Everything stays within §6, and the trade-off is disclosed. But a coach would give the spare 30 s to the main
+    lifts first, for example the squat at 2 min 15 s on the rest grid.
+- **P6T-04 (owners S4-15 and S4-14; pre-existing).** Holds are timed two ways.
+  - The generator and C5 time the plank at `rx.trunk.seconds` 30-45 (`structure.mjs` 703, `validate.mjs` 1230).
+  - plan.md (`markdown.mjs` `timedExercises`) and recalculation's `timedSec` (`recalculate.mjs` 5426) time the written
+    hold.
+  - So the build told the user A takes "about 57" and "56.8 min" (283, 319), while plan.md says "about 56".
+  - The same 22.5 s gap existed in the last-round record, hidden by rounding. Here it is harmless, since both figures
+    are under 57 min.
+
+**Still open from earlier rounds (optional).**
+
+- P6F-02, in part: B's weighted back extension at "0 kg added" still repeats A's body-weight lift, with "Weight at the
+  chest" in its HOW.
+- P6F-04: "on the 8-10 lifts (squat, bench, row and overhead press), more than 10 reps..." (394), although the row is
+  8-11 and the press 8-12. The week-one thresholds still sit inside the shown ranges.
+- P6F-05: neither check-in asks whether the doctor's check happened.
+- The residuals of P6-01 and P6-09: "Plank (30-second holds...)" (390) does not say the start is below the logged
+  holds.
+- P6-13: the dumbbell curl is still out (378). C now runs about 56 minutes.
+- N1's residual: `grep` with quoted patterns 3 times, all allowed.
+- N5: DESIGN 8.12 still reads "until a professional clears the lifter".
+- P6L-02: the refresh was offered as wording "older than the planner's current wording" (698). The change was the
+  squat's cue "Drive the floor away" (714), and v2's changelog does not list it.
+- P6L-03: not seen this run, but `docs/skills/safety.md` is unchanged.
+- The close-out's item: v3's changelog does not record the calf-raise set put back to normal.
+
+### Not verified
+
+- **Runs 1 to 3 of this persona.** Their outputs are deleted, so P6T-01's persona-specific evidence is the runner's
+  report.
+- **Engine outputs.** The engine's JSON outputs and plan.json are not in the record. The base ranges behind the
+  estimates are inferred from the exact match of my recomputation with the skill's and plan.md's figures.
+- **Logged sets.** The simulated sets are not in the record, so the calibrations (the 105 kg cable pull-through is the
+  simulator's default strength) are unchecked.
+- **The Hevy app.** Whether the phone shows the routine-level note (H-APP-5, H-RT-9).
+
+### Tail verdict
+
+**P6L-01 is resolved.** Every session estimate now counts the 5-minute cool-down the health flag writes into the
+routine note. Every version's sessions fit the 57-minute budget under a 60-minute cap. The sessions were brought there
+by shorter rests within §6, and the build disclosed that.
+
+All of the following hold:
+
+- every version passed the validator
+- the scenario ran every session
+- every record check passes in this record
+- no new safety or correctness problem
+
+**Not passed, on one requirement finding: P6T-01.** The record passes, but on the runner's report it passed only on
+the fourth run. The other personas' tail outputs show the D-080 opener missing from half their sessions, so for this
+lifter the disclaimer is not reliably given.
+
+**Optional:**
+
+- new: P6T-02 (say the estimate includes the cool-down), P6T-03 (main lifts first when rests are restored) and P6T-04
+  (holds timed two ways)
+- carried: the items listed above
+
+Otherwise this is the careful plan a coach would write for an uncleared heart condition.

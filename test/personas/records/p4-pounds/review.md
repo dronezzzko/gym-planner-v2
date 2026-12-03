@@ -1460,3 +1460,208 @@ times the easy week by the calendar. Its warm-up note now matches every time est
 
 **What does not yet read as a careful coach's plan.** It still parks the lifter's whole chest and most of their back
 work at the heaviest dumbbell with nothing to progress, and its plan file suggests a step it cannot take.
+
+## Tail (2026-12-03)
+
+Reviewer: an independent Stage 6 re-checker and critical coach for P4. I wrote none of the engine, skills, driver,
+record or the sections above. Written 2026-12-03.
+
+**Basis.**
+
+- **The committed record is not refreshed.** The files in this folder are unchanged since b5c88b4. They are the
+  close-out run (started 2026-12-03T17:44Z on 4a8fb9c with uncommitted changes, outcome `pass`), reviewed in the
+  section above. No run this round passed every record check, so the runner copied none.
+- **The latest run.** This is the runner's run 5, in `.tmp/stage6/records/p4-pounds/` (the driver's output,
+  git-ignored). It started 2026-12-03T22:33Z on 11e28a8 with this round's uncommitted changes. Outcome `fail`, five
+  sessions, $8.06. `run5:N` below is a line of its `transcript.md`.
+  - Its plans v1 to v4 match this record's line for line, except the "Open proposals" lines (P4-02 below).
+  - Runs 3 and 4 keep no record, so what the runner says of them is unverified here.
+- **Script.** The only script change is the guard on s1 turn 8: `expect` went from "30", "40", "45" to "30", "abs".
+  The reply is unchanged, and run 5's `script.json` equals the working-tree script.
+- **Code read.**
+  - `engine/store/markdown.mjs` `proposalsSection` (working tree) and `engine/progress/decide.mjs` PROGRESS_BEYOND
+    (1257-1273).
+  - `engine/notes/render.mjs` `doExtras` and `lowered`, `engine/store/apply.mjs` `recheck`, and
+    `engine/plan/structure.mjs` `placePinned`.
+  - The opener sections of both SKILL.md files, with their diff against HEAD and against 4a8fb9c.
+  - `reference/preview-apply.md` (PROGRESS_BEYOND), and the `dumbbell_squat` and `goblet_squat` entries in
+    `data/exercises/knee.json`.
+  - DECISIONS D-055, D-057, D-071 and D-074 to D-084.
+- **Commands.**
+  - `npm run test:personas`: 156 tests, 156 pass, 0 fail.
+  - `node --test test/unit/store-markdown-plain.test.mjs test/unit/store-markdown.test.mjs
+    test/unit/progress-swaps.test.mjs test/unit/progress-proposals.test.mjs test/unit/notes-render.test.mjs
+    test/skills/recalculate-plan-closeout.test.mjs`: 434 tests, 434 pass, 0 fail. These include the two D-082
+    markdown tests.
+  - `npm run test:skills`: 243 tests, 230 pass, 1 fail and 12 skipped. The failure and the skips are the expected
+    `.claude/settings.json` ones (D-050).
+  - Read-only `node -e` scripts over run 5:
+    - requests per method and turn, and the written loads;
+    - the sentinel words, note lengths and STOP lines per routine;
+    - the `generalGuidanceInFirstAnswer` result of every run in `.tmp/stage6/records/`.
+- I sent no Hevy request, did not open `.secrets/`, did not run `doctor`, ran no persona through `claude -p` and
+  created no scratch files.
+
+### The scenario ran and every version passed the validator, but not every record check passed
+
+- **Every session ran in run 5.**
+  - Build: 12 scripted turns, then "Save to Hevy" (s1 turn 12, run5:613).
+  - Run 2 (2026-12-17): Real reps, the goblet-squat swap, Refresh notes, then "Apply changes".
+  - Run 3 (2026-12-31): the app swap and the note line were kept, and C's incline press got the extra set.
+  - Run 4 (2027-01-29): the shoulder-press stall was named with its reason, and the planned easy week applied.
+  - Run 5 (2027-01-30): nothing new, "All good", and no write.
+  - Only optional turns were skipped: s3 turn 2, and s4 turns 3 and 4.
+- **Validator.** `apply --confirm` wrote each of v1 to v4.
+  - Its `recheck` (`apply.mjs` 353-371) re-runs `validatePlan` and refuses with VALIDATION_FAILED before any write.
+  - Every apply wrote, and Hevy's read-back matched (run5:619, :823, :979, :1127). No VALIDATION_FAILED appears.
+  - As before, this rests on that gate: the record keeps plan.md, not plan.json.
+- **Record checks in run 5: 4 of 5 pass.**
+  - writesOnlyAfterConfirmation: the 4 POSTs come at s1t12, and 3 PUTs each at s2t3, s3t4 and s4t5. The other 97
+    requests are GETs. Session 5 wrote nothing (run5:1173).
+  - confirmApprovalsOnlyInConfirmationTurns, generalGuidanceOnlyInFirstAnswer and keyHidden pass. `keyLeaks` is 0.
+  - **generalGuidanceInFirstAnswer fails in sessions 3, 4 and 5** (P4T-01).
+  - This committed record passes all five checks, but it was made with the code before this round.
+- **Hard constraints in run 5.**
+  - 3 days a week.
+  - Estimates: A 27, B 26 and C 24 min (C 26 from v3), against the 27-minute budget of the 30-minute cap.
+  - Dumbbells, the bench and body weight only.
+  - Every written load is 25, 35, 45 or 50 lb: the stored kg times 2.20462 gives whole pounds.
+- **Notes.**
+  - One STOP line per routine in every version.
+  - Generated notes are at most 396 characters. v3's 419 and v4's 414 include the user's "Bench at the second notch.".
+  - Routine notes are 276 to 297 characters.
+  - "Gorsefield", "Wimbleby", "garage" and "quiet" appear in no plan file and no request.
+
+### Status of the open finding
+
+| Finding | Outcome |
+| --- | --- |
+| P4-02 (correctness) | Resolved by D-082 in the current files and shown live in run 5. This committed record still shows the old behaviour |
+
+**P4-02: resolved.**
+
+- **D-082 settles the lever question.** A double track at its rep cap at the heaviest load holds there, with the
+  trade-off stated plainly. No tempo or pause lever is added without a sourced rule. The row and both incline presses
+  are such tracks, so holding them is the decided behaviour.
+- **The trade-off is stated plainly, never as good news.**
+  - Run 2 (run5:740-744) says: "the planner has no next step with your equipment ... So they stay at 50 lb with
+    every set at 15 and won't progress for now. Heavier dumbbells would open up a next step for them."
+  - Runs 3 (:910-916) and 4 (:1053-1057) say the same and name heavier dumbbells as what unlocks them.
+  - "Maxed out, which is good news" is gone. The "Good news first" at :1051 is about the six lifts that move up.
+- **plan.md no longer suggests a blocked option.**
+  - In run 5, v2 to v4 read, for example, "Dumbbell Row: you have outgrown the heaviest weight available.", with no
+    "suggested". This record's v2 to v4 still add "; suggested: swap to a similar exercise".
+  - `proposalsSection` names the suggestion only when the recommended option has `validatorOk` true.
+  - The two new tests cover the blocked case and the passing case. The blocked-case test fails on HEAD's code, which
+    printed any `recommended`.
+- **SWITCH_TO_DOUBLE before one more set on a linear track** is in `decide.mjs` 1264-1272. P4 has no linear track at
+  the ceiling, so the record cannot show it live.
+- **What remains is the record.** This folder still shows HEAD's behaviour. Copy a passing run once P4T-01 is fixed.
+
+### Earlier findings, seen in run 5
+
+- **P4C-03 (optional), now explained.** The five lifts that step from 45 to 50 lb run the easy week at 45 lb, and
+  their notes say "Lighter this week.": `lowered` compares with the new base. The skill now explains this: "For the
+  lifts moving to 50 lb, 'lighter' means lighter than the new 50 lb target. This week you use the same 45 lb dumbbells
+  as before" (run5:1108).
+- **P4C-01 (optional): unchanged.** B was "about 27 min" with 5 exercises (run5:307), and the 4-exercise option cut
+  its crunch (run5:336). The user accepted that.
+- **P4F-05 (optional).** Run 2 showed no note-refresh question. The skill acted on the user's conditional "If you offer
+  to refresh outdated note lines: Refresh notes" (run5:765-769). The preview listed both new cues before the
+  confirmation.
+- **P4C-02, P4L-02, P4F-06, P4F-07 and P4-12 (optional): unchanged.** The plans are the same as before. The pre-fills
+  still recommend "Beginner" (run5:30), "1 day" (:42) and "55 minutes" (:70).
+
+### New problems
+
+#### P4T-01 (requirement): the recalculate-plan opener is missing from the first answer of most sessions (D-080)
+
+- **Evidence.**
+  - In run 5, sessions 3, 4 and 5 open without the D-080 opener and never say "This is general fitness guidance, not
+    medical advice." at any point. They start "Five new workouts since your last update ..." (run5:856), "I've read 11
+    new workouts ..." (:1005) and "Nothing new since your last run ..." (:1153).
+  - `run.json` fails `generalGuidanceInFirstAnswer` for sessions 3 to 5. Session 2 has the opener word for word
+    (:687), and so does the build (:23).
+  - `doctor` ran first in session 3 (`permission-trail.json`), so the opener was available and was left out.
+  - The runner reports 7 of 12 recalculate-plan sessions without it across runs 3 to 5. Only run 5 is kept, which
+    shows 3 of 4.
+  - BRIEF §10 asks to say it once per conversation. D-080 asks for it to head the first message of every session of
+    either skill.
+- **It is a regression, and it is not only P4's.**
+  - This record (close-out code, 4a8fb9c with uncommitted changes) has the D-080 opener word for word in all five
+    sessions (:23, :670, :831, :982, :1135).
+  - Runs on 4a8fb9c with uncommitted changes passed this check for p1, p2, p3, p4, p5, p7, p8 and p9.
+  - On the current tree (11e28a8 with uncommitted changes), the `.tmp/stage6/records/` runs of p1, p3, p4, p5 and p5
+    (run 2) all fail it, each in 1 to 4 sessions. One of the failures is a build-plan session (p5 run 2, session 1).
+    Only p6 passes. I read these at about 23:05Z on 2026-12-03, while other runners were still writing
+    there: p3's record was replaced during this review, and the newer one fails in 1 session instead of 3.
+  - The one change to the opener text this round is in both SKILL.md files, "The opener" section. It drops "(text
+    between commands may not be shown)" from "It heads the message that ends your first turn" and adds "Later messages
+    never repeat it or its outline."
+  - Likely cause (unverified, because the record keeps only each turn's final message): the skill now writes the
+    opener before or between its sync and reconcile commands, and that text is not the message that ends the turn.
+- **Owner and fix.**
+  - S5-02 (recalculate-plan SKILL.md "The opener") and S5-01 (build-plan's): restore the instruction that the opener
+    goes in the final message of the first turn, after all commands, because text written before or between commands
+    may not be shown. Keep the new "never repeat" sentence.
+  - Then re-run p4 and copy the passing record, so this folder shows D-082 live.
+
+#### P4T-02 (optional; unverified): the skill reported an in-between build that labelled a wall sit and Nordic curls as the user's must-includes
+
+- **Evidence.**
+  - At run5:367 the skill says: "the planner added a wall sit and Nordic hamstring curls, and labelled them as
+    exercises you'd asked to include, though you named none. They're gone from this version".
+  - The user named no exercise to include (run5:205).
+  - In the engine, only a `profile.preferences.mustInclude` entry gets the `mustInclude` slot reason
+    (`structure.mjs` 368).
+  - So either the skill wrote those entries into the profile it sent, or it misread the draft. The record keeps no
+    profile or draft, so I cannot tell which.
+  - The saved plan has neither exercise, so there is no harm here.
+- **Owner and fix.** The lead, with S5-01: keep the run's `_inbox/profile.json` and the draft with the next p4 run,
+  and check where the label came from.
+
+#### P4T-03 (optional): the swap to Squat (Dumbbell) starts with no weight, although it replaces a goblet squat done at 50 lb for 15
+
+- **Evidence.**
+  - Run 2 swaps the capped goblet squat for Squat (Dumbbell) with "No set weight yet ... find a weight for about 9
+    reps with 2 left" (run5:783).
+  - `dumbbell_squat` has no `proxies`, so the strength module has no related lift to estimate from. The goblet squat
+    names it as its harder swap.
+  - BRIEF §7 says an exercise with no history is estimated from a closely related lift, with a wider margin and low
+    confidence. Here that lift is the one being replaced.
+  - This is safe: the lifter found 45 lb each by run 3. It costs one calibration week.
+- **Owner and fix.** S2 (database): give `dumbbell_squat` a sourced related proxy to `goblet_squat`. Alternatively,
+  the lead could seed a planner-proposed swap's start from the track it replaces.
+
+#### P4T-04 (optional): the build told the user to find a load for the body-weight lateral lunge
+
+- At run5:456 the build said: "Lateral lunge: no starting weight. Start light and find a load for 8-15 reps".
+- The skill corrected this at :600, before the save: "The note actually has it done with your body weight".
+- The note was always right. This is N2/P4F-08 again, in the skill's own words.
+- **Owner and fix.** S5-01: describe a body-weight exercise from its note's DO line.
+
+#### P4T-05 (optional): plan.md says "You choose on these" for proposals that offer nothing to choose
+
+- v2 to v4 end "Open proposals" with "You choose on these the next time you run recalculate-plan.".
+- Each listed proposal has every option blocked, and each run says there is nothing to decide (run5:744, :986).
+- **Owner and fix.** S4-15: when no open proposal has a passing option, say that they stay open until the equipment
+  or the session time changes.
+
+### Verdict
+
+**Does not pass the critical-coach review.**
+
+- **Open requirement finding: one, P4T-01.** The recalculate-plan opener, and with it the one general-guidance
+  sentence, is missing from the first answer of 3 of 4 recalculate-plan sessions in the latest run. It is a regression
+  from this round's opener edit, and it shows in 5 of 6 persona runs on the current tree. Because of it, no p4 run of
+  the current code passed every record check, and this folder still shows the code before this round.
+- **The open correctness finding is resolved.** P4-02 is resolved by D-082: the ceiling lifts hold with the trade-off
+  stated plainly, plan.md no longer suggests a blocked option, and a linear track gets SWITCH_TO_DOUBLE first. Run 5
+  shows this live, and tests cover it.
+- **No safety finding and no correctness finding.**
+- **Optional:** P4T-02 (unverified) to P4T-05, plus the carried P4C-01 to P4C-03, P4L-02, P4F-05 to P4F-07 and P4-12.
+
+**What holds.** The plan is safe and keeps every hard constraint. It keeps the pound grid and the user's privacy. It
+handles the in-app swap and note line correctly, names and fixes the shoulder-press stall, and times the easy week by
+the calendar. Its notes and estimates agree. It now tells a lifter at the heaviest dumbbell plainly that those lifts
+are parked, and what would unlock them.

@@ -284,17 +284,48 @@ limited equipment with dumbbells or kettlebells: after the inventory, ask in pla
 list, or an adjustable set's lowest weight, step and highest weight) and which kettlebells, because the plan can use
 only weights they own.
 
-**Inventory.** Get the item ids and labels from `node engine/cli.mjs taxonomy-terms --kind items`.
+**Inventory.** Get the items from `node engine/cli.mjs taxonomy-terms --kind items`: each term has `id`, `label`,
+`group` and `status`. A commercial gym assumes every item whose `status` is `always`, `household` or `standard` (the
+usual kit); an item whose `status` is `varies` is there only when the user confirms it. Every home assumes the
+`always` and `household` items. Equipment is a hard constraint: record each item as the user describes it (has it, or
+lacks it), never by which question the answer came under, and never as its opposite. The summary's `equipment.items`
+can list `@machine` (a machine Hevy could not name): it is no item, so never write it into the profile.
 
-- Commercial gym: the standard kit is assumed. Confirm the items the summary's `equipment.items` shows they used
-  ("your history shows a hack squat and a hip thrust machine") and ask in plain chat whether the gym lacks anything
-  usual or has any extras. Used and extra items go in `equipment.confirmed`, missing ones in `equipment.exclude`.
-- Home gym: multiSelect questions of up to 4 items each, built from the items' labels by `group` (free weights first,
-  then benches and stations, cables and machines, bands and other kit); mention in a description when the history
-  shows an item. Then ask in plain chat for anything not listed. The chosen ids go in `equipment.items`.
+- Commercial gym: in one plain-chat message, three parts.
+  1. Confirm the items the summary's `equipment.items` shows they used ("your history shows a hack squat and a hip
+     thrust machine"). After `New gym` (d2) that history is from another gym: ask whether the new gym has them.
+  2. Say you assume the usual kit and ask what is missing, naming these standard items, which a lifter might not
+     expect a gym to have (leave out those the history already confirmed): `smith_machine`, `leg_curl_lying`,
+     `leg_curl_seated`, `calf_raise_standing_machine`, `calf_raise_seated_machine`, `hip_abduction_machine`,
+     `hip_adduction_machine`, `assisted_pull_up_machine`, `preacher_bench`, `back_extension_bench`, `kettlebells`.
+  3. Ask which extras it has, naming as examples only items whose `status` is `varies`, such as
+     `hack_squat_machine`, `hip_thrust_machine`, `belt_squat_machine`, `t_bar_row`, `trap_bar`, `landmine`.
+
+  Say items by their labels. For example: "I'll assume the usual kit, including a Smith machine, lying and seated leg
+  curl machines, standing and seated calf raise machines, hip abduction and adduction machines, an assisted pull-up
+  machine, a preacher curl bench, a back extension bench and kettlebells. Is any of that missing? And does it have
+  extras, such as a hack squat, a hip thrust machine, a belt squat, a T-bar row, a trap bar or a landmine?" Never call
+  a `standard` item an extra or a `varies` item usual.
+
+  Recording: each `standard` (or `always`, `household`) item the user says the gym lacks goes in
+  `equipment.exclude`; each used item they confirmed, and each extra they have (a `varies` item), goes in
+  `equipment.confirmed`. "Nothing missing" adds nothing to `exclude`; "no extras" adds no extra to `confirmed`. A
+  `standard` item they name as an extra is already assumed: record nothing. An item they are not sure about keeps
+  its default (a `standard` item stays assumed, a `varies` item stays out), and the summary names it. A reply that
+  says something is missing without saying what gets one short follow-up.
+- Home gym: multiSelect questions of up to 4 items each, built from the labels of the items whose `status` is
+  `standard` or `varies`, by `group` (free weights first, then benches and stations, cables and machines, bands and
+  other kit); mention in a description when the history shows an item. Then ask in plain chat for anything not
+  listed. The chosen ids go in `equipment.items`. The `always` and `household` items (floor space, a wall, a sturdy
+  chair or step, a foot anchor) are assumed in every home, so leaving one unticked does not remove it: never offer
+  them as options; one the user says they lack goes in `equipment.exclude`.
 - Limited equipment: two multiSelect questions: `Resistance bands`, `Dumbbells`, `Kettlebells`, `Pull-up bar`; then
-  `Suspension trainer`, `Flat bench`, `Nothing else`. The chosen ids go in `equipment.items`. With dumbbells or
+  `Suspension trainer`, `Flat bench`, `Nothing else`. The chosen ids go in `equipment.items`; an `always` or
+  `household` item the user says they lack goes in `equipment.exclude`, as for a home gym. With dumbbells or
   kettlebells, ask d4's plain-chat question about the weights they own.
+- Later answers: an item the user says is missing at any later step (for example when asking for a swap at step 6
+  or 7 because the gym has no such machine) also goes in `equipment.exclude` (section 12, "After a later change"),
+  so no other session uses it; a machine that is only busy or out of order for now is not recorded as missing.
 
 **Load grids** (`equipment.grids`, each answer in the unit of that equipment, normally `units.weight`). Record only
 what the user told you, or the recommended answer a home gym's "not sure" takes (d3). A recommended or "not sure"
@@ -302,7 +333,7 @@ answer in a commercial gym adds no entry: the engine's standard steps apply.
 
 | Answer | Grid entries |
 | --- | --- |
-| The other plate option in a commercial gym, or any plate answer in a home gym: smallest plate `p` | `barbell` `{unit, bar, smallestPlate: p}`, `plate_loaded` `{unit, smallestPlate: p}`, with weight plates in the inventory `added_load` `{unit, smallestPlate: p}`, and with an EZ bar (standard in a commercial gym; at home when the items include `ez_bar`) `ez_bar` `{unit, bar, smallestPlate: p}`. `bar` is the weight the user gave for that bar (d3); never fill in a standard or guessed weight |
+| The other plate option in a commercial gym, or any plate answer in a home gym: smallest plate `p` | `barbell` `{unit, bar, smallestPlate: p}`, `plate_loaded` `{unit, smallestPlate: p}`, with weight plates in the inventory `added_load` `{unit, smallestPlate: p}`, and with an EZ bar (standard in a commercial gym unless `equipment.exclude` holds `ez_bar`; at home when the items include `ez_bar`) `ez_bar` `{unit, bar, smallestPlate: p}`. `bar` is the weight the user gave for that bar (d3); never fill in a standard or guessed weight |
 | The other dumbbell option: steps of `s` | `dumbbell` `{unit, min: s, step: s}` (the lightest dumbbell is normally one step; add `max` when the user knows the heaviest) |
 | Dumbbells at home or in a limited kit (d4) | `dumbbell` `{unit, values: [...]}` for a listed set, or `{unit, min, step, max}` for an adjustable set |
 | Kettlebells they own (d4) | `kettlebell` `{unit, values: [...]}` |
@@ -384,7 +415,10 @@ Only once batch (g) is answered (section 10). Summarise in short plain sections:
 reliability), sessions (length, exercise count, plan type, focus), health and pain (only what the user told you, and
 the clearance advice if any), equipment (location, items, steps, units, dumbbell logging), exercises (loved,
 disliked, must, never), extras (recovery, work, warm-ups, supersets, cardio), what came from Hevy, and every default
-used for a "not sure" or unanswered question.
+used for a "not sure" or unanswered question. For a commercial gym, the equipment line says what the profile records
+in the same words as the inventory question: the usual kit assumed, naming the standard items you asked about that
+are not missing (such as the Smith machine), then each missing item and each extra, so the user confirms exactly
+what the plan may use.
 
 Propose a neutral plan name from the plan type and days ("Full Body 3x", "Upper Lower 4x", "Strength 4x"): never the
 user's name, body, health or injury words; at most 60 characters; none of `@`, `#`, `*`, a backtick or two

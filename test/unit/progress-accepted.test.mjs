@@ -29,7 +29,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GRID, R, TAXONOMY, api, at, commit, ledgerEntry, makeExposure, makePlan, makeProfile, makeRules, makeSession, makeSlot, makeTrack, pathCovered,
+  GRID, R, TAXONOMY, api, at, commit, ledgerEntry, makeExposure, makePlan, makeProfile, makeRules, makeSession, makeSlot, makeTrack, offeringGenerator, pathCovered,
   runRecalc, sameInstant, uncoveredPaths,
 } from './progress-harness.test.mjs';
 
@@ -45,7 +45,7 @@ const TUNED = makeRules({ 'rest.ranges': { compound: [150, 210], heavyStrength: 
 // The described ramp sets' 360 s as whole minutes of cap (see the header; D-062).
 const DESCRIBED_RAMP_MIN = 6;
 
-function capPlan({ cap, crunch = false, profile = {} }) {
+function capPlan({ cap, crunch = false, profile = {}, effort = null }) {
   const keys = ['A', 'B', 'C'];
   const spec = [
     { entryId: 'chest_press_machine', templateId: '7EB3F7C3', grid: GRID.STACK, load: 5000, range: [8, 12], sets: 3, rest: 120, top: 12, effort: [1, 2], blockBest: { load: 5000, sum: 27 } },
@@ -57,7 +57,7 @@ function capPlan({ cap, crunch = false, profile = {} }) {
   ];
   const tracks = spec.map((x, i) => makeTrack({
     templateId: x.templateId, entryId: x.entryId, templateType: x.templateType ?? 'weight_reps', grid: x.grid, load: x.load, range: x.range,
-    sets: x.sets, target: x.range[0] + 2, shownTop: x.top, effort: x.effort, repsCap: x.repsCap ?? 15, blockBest: x.blockBest ?? null,
+    sets: x.sets, target: x.range[0] + 2, shownTop: x.top, effort: effort ?? x.effort, repsCap: x.repsCap ?? 15, blockBest: x.blockBest ?? null,
     slots: keys.map((k) => `${k}${i}`), role: 'accessory', lastExposureAt: '2026-10-29T17:00:00Z',
   }));
   const sessions = keys.map((k) => makeSession(k, spec.map((x, i) => makeSlot({
@@ -142,6 +142,56 @@ describe('recalculation\'s time gate counts the described ramp sets (Stage 6 P8-
     const head = capPlan({ cap: 45, crunch: true });
     const o = setCount(stallOf(runRecalc({ plan: head, exposures: stallExposures([PRESS]), runAt: RUN_AT, resolution: false }), PRESS));
     assert.deepEqual([o.validatorOk, o.blockedBy, o.effect.overBudget?.estimatedSec, o.effect.overBudget?.budgetSec], [false, 'TIME_CAP', 2901, 2880]);
+  });
+});
+
+// D-081 (Stage 6 finding P6L-01): under the health flag the routine note prescribes a cool-down ("Cool-down: 5 min
+// easy.", time.cooldownSec 300 s), and recalculation's own time gate counts it once per session, as the generator and
+// the validator's C5 do. capPlan({cap: 45}) is a 51-minute cap, budget 3,060 - 180 = 2,880 s: one more press set gives
+// 2,271 + 360 = 2,631 s without the flag and passes; with it, 2,631 + 300 = 2,931 s, past the budget, so SET_COUNT +1
+// is blocked TIME_CAP with the estimate that holds the cool-down. The flagged profile is a medical one (DESIGN.md 8.12):
+// every track keeps 2 to 3 reps in reserve (both runs, so the flag is the only difference), and its ranges here already
+// start at 8 or higher, so the times are the same.
+describe('recalculation\'s time gate counts the cool-down the routine note prescribes under the health flag (Stage 6 P6L-01, D-081)', () => {
+  const SCREEN = { heartCondition: true, chestPainOrDizziness: false, advisedToLimit: false, pregnancy: false, recentSurgery: false };
+  const FLAGGED = { health: { screen: SCREEN, flag: true, clearance: 'recommended' }, conservative: { value: true, reasons: ['health_flag'] } };
+  const offered = (profile) => {
+    const head = capPlan({ cap: 45, profile, effort: [2, 3] });
+    return setCount(stallOf(runRecalc({ plan: head, exposures: stallExposures([PRESS]), runAt: RUN_AT, resolution: false }), PRESS));
+  };
+
+  test('without the flag: one more press set (2,631 s) fits the 2,880 s budget', () => {
+    assert.equal(offered({}).validatorOk, true);
+  });
+
+  test('with the flag: the same set and the cool-down (2,931 s) are past it, blocked TIME_CAP with that estimate', () => {
+    const o = offered(FLAGGED);
+    assert.deepEqual([o.validatorOk, o.blockedBy], [false, 'TIME_CAP']);
+    assert.deepEqual(o.effect.overBudget, { session: 'A', estimatedSec: 2931, budgetSec: 2880, capMin: 51, withinCap: true });
+  });
+
+  // The re-fit's trial (2.16 step 10, [PRO 2.22] step 5 (b)) checks the re-fitted plan with recalculation's own C5 when
+  // the validator cannot run, and counts the cool-down there too. A rules release that lengthens the cool-down to 15
+  // minutes (time.cooldownSec 900) gives each flagged session 2,106 + 360 + 900 = 3,366 s against the 2,880 s budget: a
+  // C5 breach the changed rules alone cause, so a PROFILE_RESTRUCTURE offers KEEP_AS_IS, whose CAP_OVERRIDE is the
+  // smallest whole-minute cap every session fits, 60 (budget 3,420 s; 59 gives 3,360 s). Without the flag the same
+  // release changes no estimate and no restructure is needed.
+  const released = (profile) => runRecalc({
+    plan: capPlan({ cap: 45, profile, effort: [2, 3] }), exposures: [], runAt: RUN_AT, resolution: false,
+    rules: makeRules({ 'time.cooldownSec': 900 }), requests: [{ kind: 'APPLY_RULES' }], generator: offeringGenerator(),
+  });
+
+  test('a longer cool-down in a rules release: the re-fitted flagged plan breaches C5 by its own estimate, and KEEP_AS_IS keeps it at a 60-minute cap', () => {
+    const p = released(FLAGGED).proposals.find((x) => x.kind === 'PROFILE_RESTRUCTURE');
+    assert.ok(p, 'a PROFILE_RESTRUCTURE proposal');
+    assert.deepEqual(p.reason.params.failing.map((f) => [f.code, f.scope.session]), [['C5', 'A'], ['C5', 'B'], ['C5', 'C']]);
+    const keep = p.options.find((o) => o.id === 'KEEP_AS_IS');
+    assert.ok(keep, `KEEP_AS_IS is offered (options: ${p.options.map((o) => o.id).join(', ')})`);
+    assert.deepEqual(keep.effect.decisions, [{ code: 'CAP_OVERRIDE', scope: {}, value: 60 }]);
+  });
+
+  test('the same release without the flag needs no restructure', () => {
+    assert.deepEqual(released({}).proposals.filter((x) => x.kind === 'PROFILE_RESTRUCTURE'), []);
   });
 });
 
