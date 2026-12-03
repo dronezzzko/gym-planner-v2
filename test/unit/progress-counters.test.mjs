@@ -16,8 +16,8 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GRID, assertDecision, at, decideContext, makeExposure, makeRules, makeTrack, proposalOf, questionOf, runChain,
-  runDecide, sameInstant,
+  GRID, assertDecision, at, carried, decideContext, makeExposure, makeRules, makeTrack, proposalOf, questionOf, runChain,
+  runDecide, sameInstant, timed,
 } from './progress-harness.test.mjs';
 
 const LAT_ID = 'tr-6A6C31A5-1';
@@ -336,5 +336,178 @@ describe('a stall on a track that works around an injury offers no lower, heavie
     const p = stallWith([[6, 10]], true);
     assert.equal(rangeOf(p), null);
     assert.notEqual(p.recommended, 'CHANGE_REP_RANGE');
+  });
+});
+
+// Stage 6 finding P2F-01 ([PRO 2.11]): the stall span runs to the last exposure the streak counted, and a run that
+// counted none (its exposures evidence only, as an easy week's are) opens no stall. E6's pulldown: three non-improving
+// exposures over 10 days (11-02, 11-06, 11-12) are no stall yet; the next run brings only two easy-week workouts
+// (11-16, 11-19), evidence only. Measured to them the span was 17 days and the stall opened on the easy week alone.
+describe('the stall span counts only the streak\'s own exposures (Stage 6 finding P2F-01)', () => {
+  const first = () => [lat('p1', '2026-11-02', [10, 9, 8]), lat('p2', '2026-11-06', [10, 9, 8]), lat('p3', '2026-11-12', [10, 9, 8])];
+  const easy = () => [lat('e1', '2026-11-16', [10, 9, 8]), lat('e2', '2026-11-19', [10, 9, 8])];
+  const evidence = decideContext({ evidenceOnly: ['e1', 'e2'] });
+
+  test('three non-improving exposures over 10 days, then a run of evidence-only workouts: no STALL, the streak unchanged', () => {
+    const [r1, r2] = runChain(pulldown(), [first(), easy()], (i) => (i === 1 ? evidence : decideContext()));
+    assertDecision(r1, { kind: 'HOLD', counters: { noProgress: 3, noProgressSince: 'p1' }, state: 'PROGRESSING', proposals: [] });
+    assertDecision(r2, { kind: 'HOLD', reason: 'NO_USABLE_EXPOSURE', counters: { noProgress: 3, noProgressSince: 'p1' }, state: 'PROGRESSING', proposals: [] });
+    sameInstant(r2.stateAfter.lastExposureAt, '2026-11-19T17:00:00Z', 'the evidence-only workouts still date the track\'s last exposure');
+  });
+
+  test('the next counted exposure (11-23) opens the stall, its span measured to that exposure: 21 days, 4 exposures', () => {
+    const [, , r3] = runChain(pulldown(), [first(), easy(), [lat('p4', '2026-11-23', [10, 9, 8])]], (i) => (i === 1 ? evidence : decideContext()));
+    assertDecision(r3, { kind: 'HOLD', counters: { noProgress: 4, noProgressSince: 'p1' }, state: 'STALLED' });
+    const p = proposalOf(r3, 'STALL');
+    assert.equal(p.reason.code, 'NO_PROGRESS');
+    assert.deepEqual([p.reason.params.exposures, p.reason.params.spanDays], [4, 21]);
+  });
+
+  test('a partial exposure is not counted either: a run whose only workout is partial opens no stall', () => {
+    const partial = makeExposure({ id: 'q1', trackId: LAT_ID, at: '2026-11-19T17:00:00Z', sets: at(55, 10, 9) });
+    const [, r2] = runChain(pulldown(), [first(), [partial]]);
+    assertDecision(r2, { counters: { noProgress: 3, noProgressSince: 'p1' }, state: 'PROGRESSING', proposals: [] });
+  });
+});
+
+// Stage 6 finding P5F-01 ([PRO 2.11]): a longer hold (DURATION_UP) or carry (DISTANCE_UP) is progress, as a heavier
+// load is: the no-progress streak ends and the block best stays. A plank held for exactly its 35 s three times over 14
+// days never beats the block best's 105 s, yet the latest exposure raises the time to 40 s; the stall opened in that
+// same run before.
+describe('a longer hold or carry ends the no-progress streak (Stage 6 finding P5F-01)', () => {
+  const PLANK = 'tr-C6C9B8A0-1';
+  const plank = (spec = {}) => makeTrack({
+    templateId: 'C6C9B8A0', entryId: 'plank', templateType: 'duration', method: 'duration', grid: null, range: null,
+    effort: [1, 2], load: null, target: null, durationSec: 35, state: 'PROGRESSING', confidence: null, role: 'accessory',
+    blockBest: { load: null, sum: 105 }, ...spec,
+  });
+  const ctx = decideContext({ durationCapSec: 90, entry: { id: 'plank', durationCapSec: 90, distanceCapM: null } });
+  const held = (id, date) => makeExposure({ id, trackId: PLANK, at: `${date}T17:00:00Z`, sets: [timed(35), timed(35), timed(35)] });
+  const three = () => [held('h1', '2026-11-02'), held('h2', '2026-11-09'), held('h3', '2026-11-16')];
+
+  test('three holds at the prescribed 35 s over 14 days: DURATION_UP to 40 s, noProgress 0, no STALL, the block best kept', () => {
+    const result = runDecide(plank(), three(), ctx);
+    assertDecision(result, {
+      kind: 'DURATION_UP', state: 'PROGRESSING', proposals: [], counters: { noProgress: 0, noProgressSince: null }, blockBest: { load: null, sum: 105 },
+    });
+    assert.equal(result.stateAfter.rx.durationSec, 40);
+  });
+
+  test('a stalled plank whose sets reach the time withdraws its STALL ([PRO 2.3] T10: progress answers it)', () => {
+    const stalled = plank({ state: 'STALLED', pending: 'pr-0123456789ab', counters: { noProgress: 3, noProgressSince: 'h1' } });
+    const result = runDecide(stalled, [held('h4', '2026-11-23')], ctx);
+    assertDecision(result, { kind: 'DURATION_UP', state: 'PROGRESSING', counters: { noProgress: 0, noProgressSince: null } });
+    assert.equal(result.stateAfter.pending, null);
+    assert.deepEqual(result.withdrawn, ['pr-0123456789ab']);
+  });
+
+  test('a hold short of its time is no progress: three such exposures over 14 days stall', () => {
+    const short = (id, date) => makeExposure({ id, trackId: PLANK, at: `${date}T17:00:00Z`, sets: [timed(35), timed(30), timed(35)] });
+    const result = runDecide(plank(), [short('s1', '2026-11-02'), short('s2', '2026-11-09'), short('s3', '2026-11-16')], ctx);
+    assertDecision(result, { kind: 'HOLD', reason: 'REPEAT', state: 'STALLED', counters: { noProgress: 3, noProgressSince: 's1' } });
+    assert.equal(proposalOf(result, 'STALL').reason.code, 'NO_PROGRESS');
+  });
+
+  test('a carry\'s DISTANCE_UP likewise: 40 m done three times over 14 days goes to 45 m with no STALL', () => {
+    const WALK = 'tr-AAAA0002-1';
+    const walk = makeTrack({
+      templateId: 'AAAA0002', trackId: WALK, entryId: 'farmers_walk_dumbbell', templateType: 'short_distance_weight', method: 'carry',
+      grid: GRID.DB25, range: null, effort: [1, 2], load: 2500, target: null, distanceM: 40, role: 'accessory', blockBest: { load: 2500, sum: 120 },
+    });
+    const carry = (id, date) => makeExposure({ id, trackId: WALK, at: `${date}T17:00:00Z`, sets: [carried(25, 40), carried(25, 40), carried(25, 40)] });
+    const result = runDecide(walk, [carry('c1', '2026-11-02'), carry('c2', '2026-11-09'), carry('c3', '2026-11-16')],
+      decideContext({ distanceCapM: 60, entry: { id: 'farmers_walk_dumbbell', durationCapSec: null, distanceCapM: 60 } }));
+    assertDecision(result, { kind: 'DISTANCE_UP', state: 'PROGRESSING', proposals: [], counters: { noProgress: 0, noProgressSince: null } });
+    assert.equal(result.stateAfter.rx.distanceM, 45);
+  });
+});
+
+// Stage 6 finding p3-advanced/final/N7 (D-071, [PRO 2.12] "A range option's own range"): a stall's range alternative
+// that keeps the load and moves the shown range by less than the coarse step widened it changes nothing the lifter does.
+// Lateral Raise (Dumbbell) at 7.5 kg on the 2.5 kg list, base 12-20 at RIR 0-2: top(7.5) = ceil((10 x 42 - 7.5 x 30) /
+// 7.5) = 26, so the shown range 12-26 is 6 reps wider than the base. Three exposures of 13, 13, 12 (the block best 39).
+// The alternative 10-15 re-anchors to floor(750 x 43 / 41) = 786 -> 7.5 kg, shown 10-24: the same weight, a shift of 2
+// reps (less than 6), a target below what the lifter does. 15-25 re-anchors to floor(750 x 43 / 46) = 701 -> 5 kg, shown
+// 15-30 (top(5) passes the cap 30): a real change.
+describe('a stall\'s range change that changes nothing is not offered (Stage 6 finding p3-advanced/final/N7)', () => {
+  const RAISE = 'tr-422B08F1-1';
+  const raise = () => makeTrack({
+    templateId: '422B08F1', entryId: 'lateral_raise_dumbbell', grid: GRID.DB25, range: [12, 20], effort: [0, 2], load: 750, target: 13,
+    repsCap: 30, shownTop: 26, blockBest: { load: 750, sum: 39 }, role: 'accessory',
+  });
+  const ex = (id, d) => makeExposure({ id, trackId: RAISE, at: `2026-11-${d}T17:00:00Z`, sets: at(7.5, 13, 13, 12) });
+  const stallWith = (alternatives) => proposalOf(runDecide(raise(), [ex('r1', '02'), ex('r2', '09'), ex('r3', '16')], decideContext({
+    repClass: 'smallIsolation', entry: { id: 'lateral_raise_dumbbell', repsCap: 30, coaching: { rangeAlternatives: alternatives } },
+  })), 'STALL');
+  const rangeOption = (p) => p.options.find((o) => o.id === 'CHANGE_REP_RANGE') ?? null;
+
+  test('only 10-15 (7.5 kg, 10-24): no CHANGE_REP_RANGE, and the recommendation is another option', () => {
+    const p = stallWith([[10, 15]]);
+    assert.ok(p, 'a STALL');
+    assert.equal(rangeOption(p), null);
+    assert.notEqual(p.recommended, 'CHANGE_REP_RANGE');
+  });
+
+  test('10-15 then 15-25: the range option is 15-25 at 5 kg, shown 15-30, the next alternative that changes something', () => {
+    assert.deepEqual(rangeOption(stallWith([[10, 15], [15, 25]])).effect, { repRange: [15, 30], baseRange: [15, 25], load: 500, target: 15 });
+  });
+});
+
+// Stage 6 finding P2F-02 ([PRO 2.12] "Re-anchoring on a range change"): the re-anchored load comes from what the lifter
+// did, never from the new range's floor assumed at the current load. P2's Smith-machine squat: a top set of 3-5 at
+// 67.5 kg (target 5 after a 4-rep top set), effort 1-2, back-off 3 x 5-6, the database's alternative 8-12. Assuming 8
+// reps at 67.5 kg re-anchored to floor(6750 x (30 + 8 + 1) / (30 + 8 + 1 + 1)) = 6581 -> 65 kg, where the lifter's 4-rep
+// top set predicts about 6 reps to failure; from that top set (4 reps, no RPE: rir = rirMin 1) it is floor(6750 x (30 +
+// 4 + 1) / 40) = 5906 -> 57.5 kg on the bar.
+describe('a range change re-anchors from what the lifter did, never from an assumed floor (Stage 6 finding P2F-02)', () => {
+  const SQUAT = 'tr-D04AC939-1';
+  const entry = { id: 'squat_smith_machine', coaching: { rangeAlternatives: [[8, 12]] }, repsCap: 15 };
+  const squat = (spec = {}) => makeTrack({
+    templateId: 'D04AC939', entryId: 'squat_smith_machine', method: 'top_backoff', grid: GRID.BAR, range: [3, 5], effort: [1, 2],
+    sets: 4, load: 6750, target: 5, topSet: { repRange: [3, 5], target: 5 }, backoff: { sets: 3, repRange: [5, 6], load: 6250 },
+    blockBest: { load: 6750, sum: 5 }, counters: { noProgress: 2, noProgressSince: 'q1', loadDowns: [{ kind: 'NO_PROGRESS_SINCE', workoutId: 'q1', at: '2026-07-14T17:00:00Z' }] },
+    ...spec,
+  });
+  const done = (id, date, top) => makeExposure({ id, trackId: SQUAT, at: `${date}T17:00:00Z`, sets: [...at(67.5, top), ...at(62.5, 6, 6, 5)] });
+  const ctx = (extra = {}) => decideContext({ goals: ['strength'], entry, ...extra });
+  const rangeOption = (result) => proposalOf(result, 'STALL')?.options.find((o) => o.id === 'CHANGE_REP_RANGE') ?? null;
+
+  test('a run whose only exposures are evidence only (an easy week\'s): no stall, so no range option at 65 kg', () => {
+    const easy = [makeExposure({ id: 'e1', trackId: SQUAT, at: '2026-08-04T17:00:00Z', sets: [...at(60, 5), ...at(55, 6)] })];
+    const result = runDecide(squat(), easy, ctx({ evidenceOnly: ['e1'] }));
+    assertDecision(result, { load: 6750, state: 'PROGRESSING', proposals: [] });
+  });
+
+  test('the stall opened by a 4-rep top set re-anchors 8-12 from that top set alone: 57.5 kg, not 65 kg', () => {
+    const result = runDecide(squat(), [done('q3', '2026-07-28', 4)], ctx());
+    assert.deepEqual(rangeOption(result)?.effect, { repRange: [8, 12], baseRange: [8, 12], load: 5750, target: 8 });
+  });
+
+  // A double track whose run ends with a ticked (placeholder) session: the placeholder's reps are the range's floor by
+  // construction, so the re-anchoring reads the latest counted exposure. Bench 60 kg, 8-12, target 11, effort 1-2, block
+  // best 33; three sessions of 11, 10, 10 (none improves) then one ticked at 8, 8, 8. To 12-15: from 11, 10, 10 (median 10)
+  // floor(6000 x (30 + 10 + 1) / (30 + 12 + 1 + 1)) = 5590 -> 55 kg; from the ticked 8s it was floor(6000 x 39 / 44) =
+  // 5318 -> 52.5 kg.
+  test('a ticked session after the counted ones: the range change re-anchors from the counted exposure (55 kg), not the ticked floor (52.5 kg)', () => {
+    const BENCH = 'tr-79D0BB3A-1';
+    const bench = makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], effort: [1, 2], load: 6000, target: 11, blockBest: { load: 6000, sum: 33 } });
+    const b = (id, date, reps, placeholder = false) => makeExposure({ id, trackId: BENCH, at: `${date}T17:00:00Z`, sets: at(60, ...reps), placeholder });
+    const result = runDecide(bench, [b('b1', '2026-11-02', [11, 10, 10]), b('b2', '2026-11-09', [11, 10, 10]), b('b3', '2026-11-16', [11, 10, 10]), b('b4', '2026-11-18', [8, 8, 8], true)],
+      decideContext({ entry: { id: 'bench_press_barbell', coaching: { rangeAlternatives: [[12, 15]] }, repsCap: 15 } }));
+    assert.equal(proposalOf(result, 'STALL')?.reason.code, 'NO_PROGRESS');
+    assert.deepEqual(rangeOption(result)?.effect, { repRange: [12, 15], baseRange: [12, 15], load: 5500, target: 12 });
+  });
+
+  test('AT_MINIMUM_LOAD\'s lower range stays at the lightest load, where the lifter fell below the range', () => {
+    const LAT = 'tr-422B08F1-1';
+    const raise = makeTrack({ templateId: '422B08F1', entryId: 'lateral_raise_dumbbell', grid: GRID.DB, range: [12, 20], effort: [1, 2], load: 200, target: 12, repsCap: 30, shownTop: 30 });
+    const r = (id, date, reps) => makeExposure({ id, trackId: LAT, at: `${date}T17:00:00Z`, sets: at(2, ...reps) });
+    const result = runDecide(raise, [r('m1', '2026-11-03', [9, 9, 8]), r('m2', '2026-11-06', [9, 8, 8])],
+      decideContext({ repClass: 'smallIsolation', entry: { id: 'lateral_raise_dumbbell', coaching: { rangeAlternatives: [[8, 12]] }, repsCap: 30 } }));
+    const p = proposalOf(result, 'AT_MINIMUM_LOAD');
+    const lower = p.options.find((o) => o.id === 'CHANGE_REP_RANGE');
+    assert.equal(lower?.effect.load, 200);
+    assert.equal(lower?.effect.target, 8);
+    assert.deepEqual(lower?.effect.baseRange, [8, 12]);
   });
 });

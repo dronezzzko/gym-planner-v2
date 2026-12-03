@@ -367,6 +367,23 @@ describe('the real next step ([PRO 4.8] next): a normal step, a coarse step and 
     assert.deepEqual(jump.effect, { load: 750, target: 6, repRange: [6, 15], baseRange: [6, 12], expectedReps: 6 });
   });
 
+  // Stage 6 finding p7-local-only/final/FR-02: a local-only plan never opens COARSE_STEP (recalculate-plan reads no
+  // logged sets there), so the lifter takes the jump alone with the set rows they have, 12-25: the restart is that
+  // range's floor, 12, with the down rule (under 12 twice -> step back) as its protection, never the 6 of a range only
+  // an accepted TAKE_THE_JUMP would write. A connected plan keeps the reachable range's 6.
+  test('a local-only plan restarts the coarse jump at the shown range\'s floor: 5 kg x 25 -> 7.5 kg, restart at 12, not 6 (FR-02)', () => {
+    const raise = makeTrack({ templateId: '422B08F1', grid: GRID.DB25, range: [12, 20], effort: [2, 2], repsCap: 25, load: 500, target: 25, shownTop: 25 });
+    const local = (localOnly) => api('renderTrack')(deepFreeze(clone(raise)), [], R, { localOnly });
+    assert.deepEqual(local(true).next, { allSetsAt: 25, load: 750, restartAt: 12, coarse: 'JUMP_TOO_LARGE' });
+    assert.deepEqual(local(false).next, { allSetsAt: 25, load: 750, restartAt: 6, coarse: 'JUMP_TOO_LARGE' });
+    assert.deepEqual(api('nextStep')(deepFreeze(clone(raise)), R, { localOnly: true }), { allSetsAt: 25, load: 750, restartAt: 12, coarse: 'JUMP_TOO_LARGE' });
+    const line = renderExerciseNote(makeSlot({ key: 'A0', templateId: raise.templateId }), {
+      entry: null, rx: local(true), unit: 'kg', swaps: [], instruction: null, cautionIds: [], stressByRegion: {},
+      safetyLine: false, carried: {}, phrasebook: EN, R, localOnly: true,
+    }).lines.PROGRESS;
+    assert.equal(line, 'PROGRESS: all sets at 25 -> add 2.5 kg, restart at 12; a big step: under 12 twice -> step back.');
+  });
+
   test('no heavier load: at the heaviest dumbbell (30 kg) there is no next step', () => {
     assert.equal(render(HEAVIEST, []).next, null);
   });

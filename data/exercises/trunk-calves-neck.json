@@ -6011,6 +6011,7 @@
       "durationCapSec": null,
       "distanceCapM": null,
       "adjustments": [
+        "grip",
         "stance",
         "range"
       ],
@@ -6073,6 +6074,28 @@
             {
               "expert": "Jeff Nippard",
               "claim": "SRC-nippard-2023-minimalist#7"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "wider_grip_bar_on_back",
+          "region": "shoulder",
+          "complaint": "Shoulder pain holding the bar on the back for calf raises",
+          "modify": "Take a wider grip on the Smith bar, let the elbows point down rather than straight back, and keep the bar on the upper back; the seated or leg-press calf raise removes the position if it still hurts.",
+          "avoid": "A narrow grip that forces the shoulders into a painful end range.",
+          "why": "When a position causes discomfort, changing the technique or switching to an exercise with the same aim keeps the training going, and Norton advises choosing the bar position and set-up that suit the individual.",
+          "noteText": "Wider grip on the bar.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2017-legion#4"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#4"
             }
           ],
           "basis": "named_expert",

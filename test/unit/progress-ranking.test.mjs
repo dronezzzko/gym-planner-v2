@@ -23,7 +23,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GRID, GRID_ANSWERS, TAXONOMY, api, at, clone, ledgerEntry, makeDatabase, makeExposure, makePlan, makeSession, makeSlot, makeTrack, rpeAt,
+  GRID, GRID_ANSWERS, TAXONOMY, api, at, clone, commit, ledgerEntry, makeDatabase, makeExposure, makePlan, makeSession, makeSlot, makeTrack, rpeAt,
   runRecalc, toyEntry,
 } from './progress-harness.test.mjs';
 
@@ -36,7 +36,7 @@ const RUN_AT = '2026-11-17T09:00:00Z';
 
 function latPlan(spec = {}) {
   const withRow = spec.withRow ?? true;
-  const last = '2026-10-29T17:00:00Z';
+  const last = spec.last ?? '2026-10-29T17:00:00Z';
   const tracks = [
     makeTrack({
       templateId: '6A6C31A5', entryId: 'lat_pulldown_cable', grid: GRID.STACK, range: [8, 12], effort: [1, 2], load: 5500, target: 10,
@@ -65,9 +65,9 @@ function latPlan(spec = {}) {
   return makePlan({
     // The last easy week ended 28 days before the run, so no planned one is due (easyWeek.plannedEveryWeeks 6); a due one
     // is offered beside any other plan proposal (P3-07) and, unlike a reactive one, holds no STALL back (P4-06).
-    tracks, sessions, db: DB, profile: { equipment }, planState: { lastEasyWeekEnd: spec.lastEasyWeekEnd ?? '2026-10-20T09:00:00Z' },
+    tracks, sessions, db: spec.db ?? DB, profile: { equipment, ...(spec.profile ?? {}) }, planState: { lastEasyWeekEnd: spec.lastEasyWeekEnd ?? '2026-10-20T09:00:00Z' },
     runtime: { activeFrom: spec.activeFrom ?? '2026-10-01T10:00:00Z', ...(spec.runtime ?? {}) },
-    header: { createdAt: '2026-11-01T09:00:00Z' },
+    header: { createdAt: '2026-11-01T09:00:00Z' }, ...(spec.overlays ? { overlays: spec.overlays } : {}),
   });
 }
 
@@ -283,5 +283,147 @@ describe('a plan easy week for many stalls names the stalled tracks (Stage 6 P4-
     assert.ok(easy, candidate.proposals.map((p) => p.kind).join(', '));
     assert.equal(easy.reason.code, 'MANY_STALLS');
     assert.deepEqual(easy.reason.params.stalled, [LAT, ROW]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Easy weeks and stalls through recalculate() (Stage 6 final round).
+//   P2F-03 ([PRO 2.13] easyWeek.minGapDays 14): a stall within 14 days of the plan's easy week, or of the last easy week
+//   on its own track (an EASY_WEEK_ENDED mark), or while one is in force, lists its EASY_WEEK blocked (RECENT_EASY_WEEK);
+//   a stored option so blocked passes again once the 14 days are over.
+//   P5F-02 ([PRO 2.14]): accepting a stall's EASY_WEEK starts the track's new block, and the run that ends the easy week
+//   opens no STALL from the count that began before it.
+//   P5F-05 ([PRO 2.13], 2.14): only the plan's easy week (plan scope) sets lastEasyWeekEnd and counts as the plan's easy
+//   week in force: a track-scope one neither restarts the planned easy-week count nor holds back a reactive plan easy week.
+//   P2F-04 (§1, §6 Goals): a stall on an exercise the user loves, 5 weeks old, with the ranked options blocked or absent,
+//   recommends the easy week, never the swap away from it.
+
+const EASY_DAYS = (from) => ['A0', 'B0', 'C0'].map((slot, i) => makeExposure({
+  id: `e${i + 1}`, slot, trackId: LAT, at: new Date(Date.parse(from) + i * 2 * 86400000).toISOString(), sets: at(50, 8, 8),
+}));
+const optionOf = (p, id) => p.options.find((o) => o.id === id);
+const trackEasyWeek = (spec = {}) => ({
+  id: 'ov-0001', kind: 'EASY_WEEK', scope: { tracks: [LAT] }, effects: { setsBp: 5000, loadBp: 9000, rirAdd: 2 }, expires: { sessions: 3, days: 7 },
+  progress: { sessions: 0 }, appliedIn: 7, appliedAt: '2026-11-15T09:00:00Z', reason: { code: 'STALL_EASY_WEEK', params: {} }, ...spec,
+});
+
+describe('a stall\'s easy week waits out easyWeek.minGapDays (Stage 6 finding P2F-03)', () => {
+  test('the plan\'s easy week ended 5 days before: the STALL lists EASY_WEEK blocked, RECENT_EASY_WEEK', () => {
+    const { p } = stall({ lastEasyWeekEnd: '2026-11-12T09:00:00Z' });
+    assert.deepEqual([optionOf(p, 'EASY_WEEK').validatorOk, optionOf(p, 'EASY_WEEK').blockedBy], [false, 'RECENT_EASY_WEEK']);
+    assert.notEqual(p.recommended, 'EASY_WEEK');
+  });
+
+  test('28 days after the plan\'s easy week: EASY_WEEK passes', () => {
+    assert.equal(optionOf(stall({}).p, 'EASY_WEEK').validatorOk, true);
+  });
+
+  test('the track\'s own easy week ended 6 days before (its EASY_WEEK_ENDED mark): blocked; 20 days before: passes', () => {
+    const marked = (at) => ({ lat: { counters: { loadDowns: [{ kind: 'EASY_WEEK_ENDED', at }] } } });
+    assert.equal(optionOf(stall(marked('2026-11-11T09:00:00Z')).p, 'EASY_WEEK').blockedBy, 'RECENT_EASY_WEEK');
+    assert.equal(optionOf(stall(marked('2026-10-28T09:00:00Z')).p, 'EASY_WEEK').validatorOk, true);
+  });
+
+  // A stall stored open with its EASY_WEEK passing, while the plan's easy week (applied 2 days before) is in force.
+  const stored = (easyWeek) => {
+    const scope = { trackId: LAT };
+    const trigger = { since: 'p1' };
+    return {
+      proposalId: api('proposalId')('STALL', scope, trigger), kind: 'STALL', scope, trigger, status: 'open', openedIn: 6,
+      reason: { code: 'NO_PROGRESS', params: { exposures: 3, spanDays: 14 } },
+      options: [{ id: 'SET_COUNT', effect: { sets: 4, direction: 1 }, validatorOk: true }, { id: 'EASY_WEEK', effect: { scope: 'track' }, ...easyWeek }],
+      recommended: 'SET_COUNT',
+    };
+  };
+  const benchDay = [makeExposure({ id: 'w-b1', slot: 'A2', trackId: 'tr-79D0BB3A-1', at: '2026-11-16T17:00:00Z', sets: at(80, 10, 10, 10) })];
+
+  test('accepting a stored stall\'s EASY_WEEK while the plan\'s easy week is in force applies nothing: OPTION_BLOCKED, RECENT_EASY_WEEK', () => {
+    const p = stored({ validatorOk: true });
+    const plan = latPlan({
+      lat: { state: 'STALLED', pending: p.proposalId }, runtime: { proposals: { [p.proposalId]: p } },
+      overlays: { 'ov-0001': trackEasyWeek({ scope: 'plan', reason: { code: 'POOR_RECOVERY', params: {} } }) },
+    });
+    const candidate = runRecalc({ plan, db: DB, runAt: RUN_AT, exposures: [], taxonomy: TAXONOMY, decisions: { [p.proposalId]: { action: 'accept', option: 'EASY_WEEK' } } });
+    const blocked = candidate.suggestions.find((x) => x.code === 'OPTION_BLOCKED' && x.params.proposalId === p.proposalId);
+    assert.equal(blocked?.params.blockedBy, 'RECENT_EASY_WEEK');
+    assert.deepEqual(Object.keys(candidate.plan.prescription.overlays), ['ov-0001'], 'no second easy week');
+    assert.equal(candidate.plan.runtime.proposals[p.proposalId]?.status, 'open');
+  });
+
+  test('a stored EASY_WEEK blocked as recent passes again once the 14 days are over', () => {
+    const p = stored({ validatorOk: false, blockedBy: 'RECENT_EASY_WEEK' });
+    const plan = latPlan({ lat: { state: 'STALLED', pending: p.proposalId }, runtime: { proposals: { [p.proposalId]: p } } });
+    const candidate = runRecalc({ plan, db: DB, runAt: RUN_AT, exposures: benchDay, taxonomy: TAXONOMY });
+    const shown = candidate.proposals.find((x) => x.proposalId === p.proposalId);
+    assert.ok(shown, 'the stored stall is listed');
+    assert.equal(optionOf(shown, 'EASY_WEEK').validatorOk, true);
+    assert.equal(optionOf(shown, 'EASY_WEEK').blockedBy, undefined);
+  });
+});
+
+describe('a stall\'s easy week answers the stall: the run that ends it opens none (Stage 6 findings P5F-02, P5F-05)', () => {
+  // The other tracks were last trained on 11-10, so the run of 11-25 is no re-entry (no gap discount within 21 days),
+  // which would end the easy week and start every block itself; the easy week ends by its three sessions.
+  const plan = latPlan({ last: '2026-11-10T17:00:00Z', lat: { lastExposureAt: '2026-10-29T17:00:00Z' } });
+  const accepted = runRecalc({ plan, db: DB, runAt: RUN_AT, exposures: latStreak(), taxonomy: TAXONOMY, decisions: { 'pr-cf7d4ebce70d': { action: 'accept', option: 'EASY_WEEK' } } });
+  const ended = runRecalc({ plan: commit(accepted, { db: DB }), db: DB, runAt: '2026-11-25T09:00:00Z', exposures: EASY_DAYS('2026-11-18T17:00:00Z'), taxonomy: TAXONOMY });
+
+  test('accepted: a track-scope easy week on the pulldown, and the track\'s new block (no streak left)', () => {
+    const overlays = Object.values(accepted.plan.prescription.overlays);
+    assert.deepEqual(overlays.map((o) => [o.kind, o.scope]), [['EASY_WEEK', { tracks: [LAT] }]]);
+    const track = accepted.plan.prescription.tracks[LAT];
+    assert.deepEqual([track.state, track.pending, track.counters.noProgress, track.counters.noProgressSince, track.blockBest], ['PROGRESSING', null, 0, null, null]);
+  });
+
+  test('the run that ends it (three easy-week sessions) reverses it and opens no STALL on the pulldown', () => {
+    const reversed = ended.changelog.find((c) => c.kind === 'OVERLAY_REVERSED');
+    assert.deepEqual(reversed?.reason, { code: 'EASY_WEEK_EXPIRED', params: { by: 'sessions' } }, 'the easy week ends by its sessions');
+    assert.ok(!ended.changelog.some((c) => c.kind === 'REENTRY'), 'no re-entry');
+    assert.deepEqual(Object.keys(ended.plan.prescription.overlays), []);
+    assert.equal(stallOf(ended), undefined, `no STALL (proposals: ${ended.proposals.map((x) => x.kind).join(', ') || 'none'})`);
+    assert.equal(ended.plan.prescription.tracks[LAT].state, 'PROGRESSING');
+  });
+
+  test('P5F-05: the track-scope easy week leaves lastEasyWeekEnd alone and marks its end on the track', () => {
+    assert.equal(ended.plan.prescription.planState.lastEasyWeekEnd, '2026-10-20T09:00:00Z');
+    const mark = ended.plan.prescription.tracks[LAT].counters.loadDowns.find((e) => e.kind === 'EASY_WEEK_ENDED');
+    assert.ok(mark && Number.isFinite(Date.parse(mark.at)), 'an EASY_WEEK_ENDED mark with its instant');
+    assert.ok(Date.parse(mark.at) >= Date.parse('2026-11-25T09:00:00Z'));
+  });
+
+  test('P5F-05: a track-scope easy week in force holds back no reactive plan easy week (recovery "poor")', () => {
+    const plan = latPlan({ overlays: { 'ov-0001': trackEasyWeek() } });
+    const candidate = runRecalc({ plan, db: DB, runAt: RUN_AT, exposures: [], taxonomy: TAXONOMY, checkin: { recovery: 'poor' } });
+    const easy = candidate.proposals.filter((p) => p.kind === 'EASY_WEEK');
+    assert.deepEqual(easy.map((p) => p.reason.code), ['POOR_RECOVERY']);
+    assert.equal(candidate.plan.prescription.planState.state, 'ACTIVE', 'the plan is not in its easy week');
+  });
+});
+
+describe('a stall never recommends swapping away an exercise the user loves before 12 weeks (Stage 6 finding P2F-04)', () => {
+  // The toy pulldown has no range alternative, and at 5 sets (sets.max) one more set is blocked (SETS_MAX); its passing
+  // options are the band pulldown and the easy week. Lats are above the band's midpoint, so the last row applies. Each
+  // exposure is 55 x 10, 9, 8, 8, 8 (43, the block best).
+  const NO_RANGES = makeDatabase();
+  const loved = (ids) => ({ loved: ids, disliked: [], mustInclude: [], mustExclude: [], notes: '' });
+  const run = (preferences) => {
+    const candidate = runRecalc({
+      plan: latPlan({ db: NO_RANGES, lat: { sets: 5, blockBest: { load: 5500, sum: 43 } }, profile: { preferences } }), db: NO_RANGES, runAt: RUN_AT,
+      exposures: latStreak(() => at(55, 10, 9, 8, 8, 8)), taxonomy: TAXONOMY,
+    });
+    const p = stallOf(candidate);
+    assert.ok(p, `a STALL (proposals: ${candidate.proposals.map((x) => x.kind).join(', ') || 'none'})`);
+    assert.deepEqual([optionOf(p, 'SET_COUNT').blockedBy, optionOf(p, 'CHANGE_REP_RANGE')], ['SETS_MAX', undefined]);
+    return p;
+  };
+
+  test('not a favourite: the passing swap is recommended (the first passing option)', () => {
+    assert.equal(run(loved([])).recommended, 'SWAP_VARIATION');
+  });
+
+  test('a favourite, 5 weeks old: the easy week is recommended; the swap stays listed and passing', () => {
+    const p = run(loved(['lat_pulldown_cable']));
+    assert.equal(p.recommended, 'EASY_WEEK');
+    assert.equal(optionOf(p, 'SWAP_VARIATION').validatorOk, true);
   });
 });

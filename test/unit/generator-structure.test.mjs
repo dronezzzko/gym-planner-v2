@@ -8,7 +8,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { accepted, entryOf, findingsOf, fn, generate, rangeOf, scopeOf, seededShuffle, sessionOf, weeklyOf, workingSetsOf } from './generator-harness.test.mjs';
+import { KEY_NAMES } from '../../engine/plan/select.mjs';
+import { FIXTURE_ENTRIES, RULES, accepted, entryOf, findingsOf, fn, generate, makeDb, rangeOf, scopeOf, seededShuffle, sessionOf, toyEntry, weeklyOf, workingSetsOf } from './generator-harness.test.mjs';
 
 const BEGINNER_FB = (days, extra = {}) => ({ level: 'beginner', goals: ['mass'], days, planType: 'full_body', cap: 90, ...extra });
 
@@ -340,5 +341,85 @@ describe('solveRotation (generator.md 2.4 step 7, 6.5)', () => {
       }
       assert.equal(Math.max(...Object.values(after)), K, `seed ${seed}: the assignment reaches K`);
     }
+  });
+});
+
+// Stage 6 FR-01 (generator.md 2.5 key component 3b, `trainsMajorRank`): a full-body anchor ranks an entry whose credited
+// primary muscles include a banded muscle before one whose primaries are all outside the plan's bands, after safety and
+// dislike, before variety and the beginner fit. A toy superman (hinge, erectors only, bodyweight, skill low, stability
+// high) beats the dumbbell RDL on the beginner fit (key 7), so before the rule it took the hip anchor of A and C (variety
+// gives B the RDL, then a beginner's two variants alternate) and hamstrings were trained once a week.
+describe('a hip-dominant anchor trains hamstrings or glutes as a primary muscle (Stage 6 FR-01)', () => {
+  const superman = toyEntry('rdl_db', { id: 'toy_superman', templateId: 'F00000C3', title: 'Toy Superman', type: 'reps_only' }, (e) => {
+    e.muscles = { primary: ['erectors'], secondary: ['glutes'], emphasis: [] };
+    e.equipment = { class: 'bodyweight', requires: [['floor']], loadClass: null };
+    Object.assign(e, { skill: 'low', stability: 'high', fatigue: 'low', setup: 'low', role: 'accessory', liftFamily: null, repsCap: 20 });
+    e.tiers.hypertrophy.tier = 'lower';
+    e.joints = { lower_back: 1 };
+  });
+  const db = makeDb([...FIXTURE_ENTRIES, superman]);
+  const home = { location: 'home_gym', items: ['dumbbells', 'flat_bench'] };
+  const profile = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45, supersets: 'if_needed', equipment: home };
+
+  test('a beginner with dumbbells and a bench, full body 3 x 45 min: every session\'s hip anchor trains hamstrings or glutes, and hamstrings are trained at least twice', () => {
+    const { plan } = generate(profile, { db });
+    assert.ok(!plan.removed.some((r) => r.entryId === 'toy_superman'), 'the superman is in the pool');
+    for (const s of plan.sessions) {
+      const hip = s.exercises.find((x) => x.slot?.anchor === 'hip');
+      assert.ok(hip, `${s.key} has a hip anchor`);
+      const primary = (hip.entryId === 'toy_superman' ? superman : entryOf(hip.entryId)).muscles.primary;
+      assert.ok(primary.some((m) => ['hamstrings', 'glutes'].includes(m)), `${s.key}: ${hip.entryId} trains hamstrings or glutes as a primary muscle`);
+    }
+    assert.ok(weeklyOf(plan, 'hamstrings').trainedIn.length >= 2, `hamstrings trained in ${weeklyOf(plan, 'hamstrings').trainedIn}`);
+  });
+
+  test('the key component: anchors only, 0 for a banded primary muscle, 1 otherwise; muscle slots and callers without bands rank 0', () => {
+    const rank = fn('trainsMajorRank');
+    const banded = new Set(['hamstrings', 'glutes', 'quads']);
+    assert.equal(rank(superman, { anchor: true }, { banded }), 1);
+    assert.equal(rank(entryOf('rdl_db'), { anchor: true }, { banded }), 0);
+    assert.equal(rank(superman, { anchor: false }, { banded }), 0, 'a muscle slot');
+    assert.equal(rank(superman, { anchor: true }, {}), 0, 'no bands given');
+    const at = KEY_NAMES.indexOf('trainsMajor');
+    assert.equal(at, KEY_NAMES.indexOf('disliked') + 1, 'after disliked');
+    assert.equal(KEY_NAMES[at + 1], 'variety', 'before variety');
+    const ctx = { rules: RULES, injuries: [], loved: new Set(), disliked: new Set(), fit: true, conservative: false, history: new Map(), usage: new Map(), beginner: true, banded };
+    const slot = { family: 'hip', groups: [['hinge'], ['bridge']], lock: null, anchor: true };
+    assert.equal(fn('selectionKey')(superman, slot, ctx)[at], 1);
+    assert.equal(fn('selectionKey')(entryOf('rdl_db'), slot, ctx)[at], 0);
+    assert.equal(fn('selectionKey')(superman, slot, ctx).length, KEY_NAMES.length, 'a name for every component');
+  });
+
+  test('the rule ranks, it does not filter: with no other hinge the superman still fills the hip anchor (the slot\'s first group, 2.4 step 1)', () => {
+    const onlySuperman = makeDb([...FIXTURE_ENTRIES.filter((e) => !['rdl_db', 'rdl_bb', 'deadlift_bb'].includes(e.id)), superman]);
+    const { plan } = generate({ ...profile, days: 1, planType: 'full_body' }, { db: onlySuperman });
+    const hip = plan.sessions[0].exercises.find((x) => x.slot?.anchor === 'hip');
+    assert.ok(!plan.removed.some((r) => r.entryId === 'toy_superman'), 'the superman is in the pool');
+    assert.equal(hip?.entryId, 'toy_superman');
+  });
+});
+
+// Stage 6 P4-05 (structure.mjs `placeLoved`): a loved pool entry for a banded muscle no exercise trains directly takes a
+// rotation slot for that muscle where a session has room under its count (never raising the smallest count), and the
+// time estimate decides whether it stays (allocate.mjs: dropped after the fill's own exercises, before §6's slots).
+describe('a loved exercise steers a rotating slot (Stage 6 P4-05)', () => {
+  const base = { level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 45, supersets: 'if_needed' };
+
+  test('intermediate, full body 3 x 45 min: without a favourite the arms get no curl; with the dumbbell curl loved it takes a rotating slot for biceps', () => {
+    const without = generate(base).plan;
+    assert.equal(without.sessions.flatMap((s) => s.exercises).some((x) => x.entryId === 'curl_db'), false, 'no curl without the favourite');
+    const loved = generate({ ...base, loved: ['curl_db'] }).plan;
+    const curls = loved.sessions.flatMap((s) => s.exercises.filter((x) => x.entryId === 'curl_db').map((x) => ({ s: s.key, x })));
+    assert.equal(curls.length, 1, 'one loved curl');
+    assert.deepEqual([curls[0].x.slot.type, curls[0].x.slot.muscle], ['rotation', 'biceps']);
+    assert.equal(loved.exerciseCount.smallestCount, without.exerciseCount.smallestCount, 'the loved slot never raises the smallest count');
+    assert.ok(weeklyOf(loved, 'biceps').direct > 0, 'biceps get direct work');
+    assert.equal(findingsOf(loved, 'LOVED_NOT_USED').length, 0);
+  });
+
+  test('no room under an agreed count: the favourite takes no slot and is reported LOVED_NOT_USED', () => {
+    const plan = generate({ ...base, count: 4, loved: ['curl_db'], acceptedDecisions: [] }).plan;
+    assert.equal(plan.sessions.flatMap((s) => s.exercises).some((x) => x.entryId === 'curl_db' && x.slot.type === 'rotation'), false);
+    assert.deepEqual(findingsOf(plan, 'LOVED_NOT_USED').map((f) => scopeOf(f).entryId), ['curl_db']);
   });
 });

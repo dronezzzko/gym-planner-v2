@@ -20,8 +20,8 @@ Plan type: balanced.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Bulgarian Split Squat (Dumbbell) | 2 x 8-10 | week 1: see note | empty | 1-2 RIR | off | pair 1 |
 | 2 | Dumbbell Row | 2 x 8-15 | week 1: see note | 50 lb | 1-2 RIR | 1 min | pair 1 |
-| 3 | Romanian Deadlift (Dumbbell) | 2 x 8-10 | week 1: see note | empty | 1-2 RIR | off | pair 2 |
-| 4 | Incline Bench Press (Dumbbell) | 2 x 8-15 | week 1: see note | 50 lb each | 1-2 RIR | 1 min 35 s | pair 2 |
+| 3 | Romanian Deadlift (Dumbbell) | 2 x 8-10 | week 1: see note | empty | 1-2 RIR | 2 min 30 s | - |
+| 4 | Incline Bench Press (Dumbbell) | 2 x 8-15 | week 1: see note | 50 lb each | 1-2 RIR | 2 min 30 s | - |
 
 Exercise notes, as written to Hevy:
 
@@ -47,16 +47,16 @@ SWAP: Chest Supported Incline Row (Dumbbell)
 **Romanian Deadlift (Dumbbell)**
 
 ```text
-DO: 2 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.
+DO: 2 x 8-10, stop 1-2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 9 reps with 2 left.
 HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.
 PROGRESS: all sets at 10 -> add one weight step, restart at 8.
-SWAP: none as gentle here; if pain says stop, skip it today.
+SWAP: Single Leg Glute Bridge
 ```
 
 **Incline Bench Press (Dumbbell)**
 
 ```text
-DO: 2 x 8-15, stop 1-2 reps before failure. Rest 1 min 35 s.
+DO: 2 x 8-15, stop 1-2 reps before failure. Rest 2 min 30 s.
 HOW: Bench at 30-45 degrees, blades back. Lower toward the upper chest. Slow, controlled stretch. Press up and together.
 PROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 8 -> drop 5 lb per dumbbell.
 SWAP: Floor Press (Dumbbell) / Bench Press (Dumbbell)
@@ -76,30 +76,21 @@ General guidance, not medical advice.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Goblet Squat | 2 x 8-15 | week 1: see note | 50 lb | 1-2 RIR | off | pair 1 |
-| 2 | Chest Supported Incline Row (Dumbbell) | 2 x 8-10 | week 1: see note | empty | 1-2 RIR | 1 min 35 s | pair 1 |
-| 3 | Shoulder Press (Dumbbell) | 2 x 8-14 | week 1: see note | 35 lb each | 1-2 RIR | off | pair 2 |
-| 4 | Single Leg Romanian Deadlift (Dumbbell) | 2 x 8-10 | week 1: see note | empty | 1-2 RIR | 1 min 35 s | pair 2 |
+| 1 | Goblet Squat | 2 x 8-15 | week 1: see note | 50 lb | 1-2 RIR | 2 min 30 s | - |
+| 2 | Shoulder Press (Dumbbell) | 2 x 8-14 | week 1: see note | 35 lb each | 1-2 RIR | off | pair 1 |
+| 3 | Single Leg Romanian Deadlift (Dumbbell) | 2 x 8-10 | week 1: see note | empty | 1-2 RIR | 1 min 35 s | pair 1 |
+| 4 | Chest Supported Incline Row (Dumbbell) | 2 x 8-10 | week 1: see note | empty | 1-2 RIR | 2 min 30 s | - |
 
 Exercise notes, as written to Hevy:
 
 **Goblet Squat**
 
 ```text
-DO: 2 x 8-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner.
+DO: 2 x 8-15, stop 1-2 reps before failure. Rest 2 min 30 s.
 HOW: Dumbbell at the chest, toes out. Sit between the heels. Chest up, weight close. Drive through whole foot.
 PROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 8 -> drop 5 lb.
 SWAP: Squat (Bodyweight) / Split Squat (Dumbbell)
 STOP: sharp, rising or lingering pain -> stop and swap.
-```
-
-**Chest Supported Incline Row (Dumbbell)**
-
-```text
-DO: 2 x 8-10, stop 1-2 reps before failure. Rest 1 min 35 s. Start light: find a weight for about 9 reps with 2 left.
-HOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.
-PROGRESS: all sets at 10 -> add one weight step, restart at 8.
-SWAP: none as gentle here; if pain says stop, skip it today.
 ```
 
 **Shoulder Press (Dumbbell)**
@@ -120,6 +111,15 @@ PROGRESS: all sets at 10 -> add one weight step, restart at 8.
 SWAP: Glute Bridge / Single Leg Hip Thrust (Dumbbell)
 ```
 
+**Chest Supported Incline Row (Dumbbell)**
+
+```text
+DO: 2 x 8-10, stop 1-2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 9 reps with 2 left.
+HOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.
+PROGRESS: all sets at 10 -> add one weight step, restart at 8.
+SWAP: none as gentle here; if pain says stop, skip it today.
+```
+
 Routine note:
 
 ```text
@@ -134,21 +134,30 @@ General guidance, not medical advice.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Bench Press (Dumbbell) | 2 x 8-15 | week 1: see note | 50 lb each | 1-2 RIR | 2 min 30 s | - |
-| 2 | Lateral Lunge | 2 x 8-15 | week 1: see note | bodyweight | 1-2 RIR | off | pair 1 |
-| 3 | Dumbbell Row | 2 x 8-15 | week 1: see note | 50 lb | 1-2 RIR | 1 min | pair 1 |
-| 4 | Superman | 2 x 10-15 | week 1: see note | bodyweight | 1-2 RIR | 2 min 30 s | - |
+| 1 | Romanian Deadlift (Dumbbell) | 2 x 8-10 | week 1: see note | empty | 1-2 RIR | off | pair 1 |
+| 2 | Bench Press (Dumbbell) | 2 x 8-15 | week 1: see note | 50 lb each | 1-2 RIR | 1 min 35 s | pair 1 |
+| 3 | Lateral Lunge | 2 x 8-15 | week 1: see note | bodyweight | 1-2 RIR | off | pair 2 |
+| 4 | Dumbbell Row | 2 x 8-15 | week 1: see note | 50 lb | 1-2 RIR | 1 min | pair 2 |
 
 Exercise notes, as written to Hevy:
+
+**Romanian Deadlift (Dumbbell)**
+
+```text
+DO: 2 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.
+HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close.
+PROGRESS: all sets at 10 -> add one weight step, restart at 8.
+SWAP: Single Leg Glute Bridge / Glute Bridge
+STOP: sharp, rising or lingering pain -> stop and swap.
+```
 
 **Bench Press (Dumbbell)**
 
 ```text
-DO: 2 x 8-15, stop 1-2 reps before failure. Rest 2 min 30 s.
+DO: 2 x 8-15, stop 1-2 reps before failure. Rest 1 min 35 s.
 HOW: Feet planted, shoulder blades back. Elbows slightly tucked. Slow, controlled stretch. Press up and together.
 PROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 8 -> drop 5 lb per dumbbell.
 SWAP: Floor Press (Dumbbell) / Incline Push Ups
-STOP: sharp, rising or lingering pain -> stop and swap.
 ```
 
 **Lateral Lunge**
@@ -169,15 +178,6 @@ PROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 8 -> d
 SWAP: Chest Supported Incline Row (Dumbbell)
 ```
 
-**Superman**
-
-```text
-DO: 2 x 10-15, stop 1-2 reps before failure. Rest 2 min 30 s.
-HOW: Face down, arms forward, gaze down. Lift arms, chest and legs. Only a few centimetres. Hold, then lower slowly.
-PROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.
-SWAP: none as gentle here; if pain says stop, skip it today.
-```
-
 Routine note:
 
 ```text
@@ -195,12 +195,11 @@ General guidance, not medical advice.
 - Romanian Deadlift (Dumbbell): rated top for hypertrophy (general evidence-based practice), middle for strength (general evidence-based practice)
 - Incline Bench Press (Dumbbell): rated upper for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Goblet Squat: rated middle for hypertrophy (named expert: Layne Norton), lower for strength (general evidence-based practice)
-- Chest Supported Incline Row (Dumbbell): rated upper for hypertrophy (general evidence-based practice), middle for strength (general evidence-based practice)
 - Shoulder Press (Dumbbell): rated middle for hypertrophy (general evidence-based practice), middle for strength (general evidence-based practice)
 - Single Leg Romanian Deadlift (Dumbbell): rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
+- Chest Supported Incline Row (Dumbbell): rated upper for hypertrophy (general evidence-based practice), middle for strength (general evidence-based practice)
 - Bench Press (Dumbbell): rated upper for hypertrophy (named expert: Jeff Nippard), middle for strength (general evidence-based practice)
 - Lateral Lunge: rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
-- Superman: rated lower for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 
 ## Weekly sets per muscle
 
@@ -217,11 +216,11 @@ Fractional sets a week (a direct set counts 1, an indirect one its share) agains
 | Biceps (elbow flexors) | 3 | 0 | 10 | 20 |
 | Triceps | 3 | 0 | 10 | 20 |
 | Abs (abdominal wall) | 0 | 0 | - | - |
-| Spinal erectors | 3 | 2 | - | - |
-| Glutes | 10 | 8 | 10 | 20 |
-| Hip adductors | 5 | 2 | - | - |
+| Spinal erectors | 2 | 0 | - | - |
+| Glutes | 11 | 10 | 10 | 20 |
+| Hip adductors | 6 | 2 | - | - |
 | Quadriceps | 6 | 6 | 10 | 20 |
-| Hamstrings | 4 | 4 | 10 | 20 |
+| Hamstrings | 6 | 6 | 10 | 20 |
 | Calves | 0 | 0 | - | - |
 
 ## Balance
@@ -232,7 +231,7 @@ Push and pull: pass. Knee and hip: pass.
 
 - A - Full Body: about 27 min
 - B - Full Body: about 26 min
-- C - Full Body: about 27 min
+- C - Full Body: about 24 min
 
 ## Trade-offs and accepted decisions
 

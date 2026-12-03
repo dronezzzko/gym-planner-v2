@@ -31,13 +31,15 @@ const ID_DIGITS = 4;
  * (DESIGN.md 4.18 RenderedRx): `next` [PRO 4.8] from the base, `grid`, `base` for a carry (with `ctx.entry`), and
  * `lighter` and the covering `overlays` ids under an overlay. Never changes its inputs. `ctx.medical` (decide's
  * DecideContext field, DESIGN.md 8.12 `medicalPrescription`) keeps a coarse jump's restart in `next` at the medical
- * floor or higher, as the COARSE_STEP proposal's jump is.
+ * floor or higher, as the COARSE_STEP proposal's jump is; `ctx.localOnly` (a local-only plan, `hevy.mode`
+ * "local-only") restarts it at the shown range's floor, the step the lifter takes alone (`nextStep`; Stage 6 finding
+ * p7-local-only/final/FR-02).
  * @param {object} track
  * @param {Overlay[] | Record<string, Overlay>} overlays the plan's overlays (any order; those that do not cover the
  *   track are ignored)
  * @param {Rules} R
  * @param {{entry?: object | null, bodyweightC?: number | null, baseDistanceM?: number, baseDurationSec?: number,
- *   medical?: {floor: number, double: [number, number] | null} | null}} [ctx]
+ *   medical?: {floor: number, double: [number, number] | null} | null, localOnly?: boolean}} [ctx]
  * @returns {object} RenderedRx
  */
 export function renderTrack(track, overlays, R, ctx = {}) {
@@ -54,7 +56,7 @@ export function renderTrack(track, overlays, R, ctx = {}) {
     backoff: rx.backoff ? { ...rx.backoff, repRange: [...rx.backoff.repRange] } : null,
     durationSec: Number.isInteger(rx.durationSec) ? rx.durationSec : null,
     distanceM: Number.isInteger(rx.distanceM) ? rx.distanceM : null,
-    next: nextStep(track, R, { bodyweightC: options.bodyweightC ?? null, entry: options.entry ?? null, medical: options.medical ?? null }),
+    next: nextStep(track, R, { bodyweightC: options.bodyweightC ?? null, entry: options.entry ?? null, medical: options.medical ?? null, localOnly: options.localOnly === true }),
     grid: track.grid ? structuredClone(track.grid) : null,
     lighter: false,
     overlays: [],

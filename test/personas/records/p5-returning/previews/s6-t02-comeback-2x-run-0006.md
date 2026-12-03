@@ -1,37 +1,32 @@
-## Your update
+Done. The Leg Press swap is in, and the new preview is below. One correction to what I said earlier: Squat (Smith Machine) has **no starting weight** yet. In your first session you find it yourself (see the note), and the next update sets the weight from what you log.
 
-**One correction first.** Earlier I said the easy week would make all your sessions lighter. In this preview it applies to **Leg Press only**. Every other exercise moves up as normal. If you'd rather not have it, choose "Change something" below and I'll switch the Leg Press to "Not now" or "No thanks".
+The Hanging Leg Raise suggestion stays open. Nothing fits session A's time at the moment, so it stays at 15 reps a set for now.
 
 **A - Full Body**
-- **Leg Press (Machine), easy week:**
-  - This week: 92.5 kg × 2 sets of 8–10, starting at 8 reps and stopping 3–4 reps before failure. Until now it was 102.5 kg × 3 sets, aiming for 10, stopping 1–2 reps before failure.
-  - Afterwards: back to 102.5 kg × 3 sets of 8–10, aiming for 10. The lighter week is meant to get it moving again.
-- **Bench Press (Barbell):** 47.5 → 50 kg, 3 × 6–10, starting again at 6 reps. All your sets reached 10.
-- **Bent Over Row (Barbell):** 45 → 47.5 kg, starting again at 6 reps. All sets reached 10.
-- **Back Extension (Weighted Hyperextension):** 1.25 → 2.5 kg added, 3 × 8–10, starting at 8. All sets reached 10.
-- **Lateral Raise (Dumbbell):** still 5 kg per dumbbell, now aiming for 23 reps instead of 19. The new aim is one more than your weakest set at this weight. It shows in the exercise note; the set rows keep the 12–30 range.
-- **Standing Calf Raise (Machine):** 45 → 50 kg, 4 × 12–20, starting again at 12. All sets reached 20.
-- **Unchanged:** Hanging Leg Raise, which stays at 15 reps, as above.
+- **Leg Press (Machine) → Squat (Smith Machine):** your choice, to get past the plateau (it was 102.5 kg × 3 × 8–10). Now 3 × 6–10, stopping 1–2 reps before failure, in the same superset slot the Leg Press had. First session: start light and find a weight you could lift about 8 times with 2 reps to spare. New note lines: *HOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes.* and *SWAP: Squat (Barbell) / Leg Press (Machine)*, plus the usual pain STOP line. If your gym has no Smith machine, choose "Change something" below.
+- **Bench Press (Barbell):** 47.5 kg → **50 kg**, 3 × 6–10, restart at 6 reps. All sets reached 10.
+- **Bent Over Row (Barbell):** 45 kg → **47.5 kg**, 2 × 6–10, restart at 6. All sets reached 10.
+- **Back Extension (Weighted Hyperextension):** 1.25 kg added → **2.5 kg added**, 3 × 8–10, start at 8. All sets reached 10.
+- **Standing Calf Raise (Machine):** 45 kg → **50 kg**, 4 × 12–20, restart at 12. All sets reached 20.
+- **Lateral Raise (Dumbbell):** 5 kg per dumbbell, aim for 19 → **22** reps (range 12–30). Your reps went up, and the new target is one more than your weakest set.
+- **Bicep Curl (Dumbbell):** 7.5 kg per dumbbell, aim for 17 → **20** reps (range 10–24). Same reason.
+- Unchanged: Hanging Leg Raise.
 
-**B - Full Body** (every exercise moves up)
-- **Bench Press (Barbell):** 50 → 52.5 kg, 2 × 6–10, starting at 6. All sets reached 10.
-- **Overhead Press (Barbell):** 27.5 → 30 kg, starting again at 6 reps (you were aiming for 9). All sets reached 10.
-- **Single Leg Press (Machine):** 120 → 125 kg, 2 × 8–10, starting at 8. All sets reached 10.
-- **Back Extension (Weighted Hyperextension):** 3.75 → 5 kg added, starting at 8. All sets reached 10.
-- **Calf Press (Machine):** 65 → 67.5 kg, 2 × 12–20, starting again at 12. All sets reached 20.
-- **Lat Pulldown (Cable):** still 40 kg, now aiming for 12 reps instead of 9.
-- **Rear Delt Reverse Fly (Machine):** still 25 kg, now aiming for 21 reps instead of 18, the top of its 12–21 range.
-- **Plank:** 40 → 45 seconds per set, 3 sets. You held 40 s on every set.
+**B - Full Body**
+- **Bench Press (Barbell):** 50 kg → **52.5 kg**, 2 × 6–10, start at 6. All sets reached 10.
+- **Single Leg Press (Machine):** 120 kg → **125 kg**, 2 × 8–10, start at 8.
+- **Back Extension (Weighted Hyperextension):** 3.75 kg added → **5 kg added**, 3 × 8–10, start at 8.
+- **Overhead Press (Barbell):** 27.5 kg → **30 kg**, 2 × 6–10, restart at 6. All sets reached 10.
+- **Calf Press (Machine):** 65 kg → **67.5 kg**, 2 × 12–20, restart at 12.
+- **Lat Pulldown (Cable):** 40 kg, aim for 9 → **12** reps (range 8–13). More reps at this weight: one more than your weakest set.
+- **Plank:** 4 × 45 s → **50 s**. Every set reached 45 s.
+- **Chest Supported Reverse Fly (Dumbbell):** working weight found from what you logged: **10 kg per dumbbell**, aim for 15. Range 12–20 → 12–23, because the next step (2.5 kg per dumbbell) is a big jump at this weight, so you get more room before it.
 
-**Notes:** the instructions in each exercise's note are updated to match. The Leg Press note says "Lighter this week" and to hold steady, with no step up yet.
+**Notes:** the DO and PROGRESS lines are updated to match. Where a weight went up, the "aim for" disappears, because you restart at the bottom of the range. Where only the target changed, Hevy's set rows keep the range and the note shows the new aim.
 
-**Not decided this time:** the next step for Hanging Leg Raise. Nothing fits within 60 minutes yet, so I'll ask again next update.
-
-**What gets written:** updates to your two existing routines, A - Full Body and B - Full Body, plus your local plan. No new routines or folders are created, so nothing permanent.
+**What gets written:** updates to your two routines in Hevy, *A - Full Body* and *B - Full Body*, plus the local plan. No new routines or folders, so nothing permanent. Your earlier instruction covered the proposals; this question needs your own answer:
 
 **Apply these changes?**
-- a. Change something: go back and adjust, for example the Leg Press easy week.
-- b. Apply changes: update A - Full Body and B - Full Body in Hevy and save the local plan.
-- c. Not now: nothing is sent or saved. Your workouts stay unprocessed for the next run.
-
-Please reply a, b or c.
+- a) **Change something**: tell me what to adjust, and I'll preview again.
+- b) **Apply changes**: update both routines in Hevy and save the plan locally.
+- c) **Not now**: nothing is sent or saved, and the next run starts from these same workouts.

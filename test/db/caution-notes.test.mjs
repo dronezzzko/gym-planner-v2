@@ -24,12 +24,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { REPOSITORY_ROOT, loadDatabase, loadTaxonomy } from '../../engine/db/load.mjs';
+import { REPOSITORY_ROOT, indexTaxonomy, loadDatabase, loadTaxonomy } from '../../engine/db/load.mjs';
 import { renderExerciseNote } from '../../engine/notes/render.mjs';
+import { injuryModification } from '../../engine/plan/select.mjs';
 import { loadRules } from '../../engine/rules/load.mjs';
 
 const ROOT = { root: REPOSITORY_ROOT };
-const DB = loadDatabase(ROOT, loadTaxonomy(ROOT));
+const TAXONOMY = loadTaxonomy(ROOT);
+const DB = loadDatabase(ROOT, TAXONOMY);
 const RULES = loadRules(ROOT);
 const PHRASEBOOK = JSON.parse(fs.readFileSync(path.join(REPOSITORY_ROOT, 'data', 'notes', 'en.json'), 'utf8'));
 const ACTIVE = [...DB.entries.values()].filter((e) => e.status === 'active');
@@ -431,4 +433,62 @@ test('P8-F04: every compaction level of the notes whose low-risk failure rests o
   }
   assert.equal(renderWith(DB.entries.get('single_leg_dumbbell_calf_raise'), []).lines.HOW,
     'HOW: Dumbbell in one hand, other on a wall. Rise high onto the big toe. Heel below the step. Dumbbell stays still.');
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Stage 6 finding p2-intermediate P2F-05: entries that hold the bar across the upper back share that position's
+// cautions. The position loads the shoulders through the grip and the neck where the bar sits, so every bar_on_back
+// entry rates both regions at stress 1 or more and carries a caution for each, and C2 (injuryModification: the first
+// caution of a reported region at stress 1 when the entry has one) puts it on the HOW line. The back squat told a
+// lifter with a sore shoulder "Wider grip on the bar.", but the Smith-machine squat, the box squat, the good morning and
+// the Smith-machine calf raise had no shoulder caution (and the good morning no neck caution), so the stall swap from
+// the back squat to the Smith-machine squat silently dropped the cue the build had promised.
+// ---------------------------------------------------------------------------------------------------------------
+
+const IX = indexTaxonomy(TAXONOMY);
+const BAR_ON_BACK = ACTIVE.filter((e) => e.tags.includes('bar_on_back'));
+const BAR_POSITION_REGIONS = ['shoulder', 'neck'];
+const reported = (region) => [{ region, severity: 'mild' }];
+
+test('every bar-on-back entry rates the shoulder and the neck and carries a caution for each (P2F-05)', () => {
+  assert.ok(BAR_ON_BACK.length >= 5, `bar-on-back entries: ${BAR_ON_BACK.map((e) => e.id).join(', ')}`);
+  const missing = [];
+  for (const entry of BAR_ON_BACK) {
+    for (const region of BAR_POSITION_REGIONS) {
+      if (!(entry.joints[region] >= 1)) missing.push(`${entry.id} rates the ${region} ${entry.joints[region]}`);
+      if (!entry.cautions.some((c) => c.region === region)) missing.push(`${entry.id} has no ${region} caution`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+
+test("every bar-on-back entry's shoulder caution is the back squat's sourced grip cue, and grip is one of its adjustments (P2F-05)", () => {
+  const squat = DB.entries.get('barbell_back_squat').cautions.find((c) => c.region === 'shoulder');
+  assert.equal(squat.noteText, 'Wider grip on the bar.');
+  for (const entry of BAR_ON_BACK) {
+    const first = entry.cautions.find((c) => c.region === 'shoulder');
+    assert.equal(first.id, squat.id, `${entry.id}: the shoulder caution C2 applies`);
+    assert.equal(first.noteText, squat.noteText, entry.id);
+    assert.deepEqual(first.sources, squat.sources, entry.id);
+    assert.deepEqual(first.attributions, squat.attributions, entry.id);
+    assert.equal(first.noteReplaces, undefined, `${entry.id}: no note part sets a grip`);
+    assert.ok(entry.adjustments.includes('grip'), `${entry.id}: the caution's remedy is a grip adjustment`);
+  }
+});
+
+test('a lifter who reports a shoulder or a neck keeps the bar-position cue on every bar-on-back exercise, the Smith-machine squat a stalled back squat swaps to included (P2F-05)', () => {
+  for (const entry of BAR_ON_BACK) {
+    for (const region of BAR_POSITION_REGIONS) {
+      const { modifications } = injuryModification(entry, reported(region), RULES, IX);
+      const caution = entry.cautions.find((c) => c.region === region);
+      assert.deepEqual(modifications, [caution.id], `${entry.id}: the ${region} caution is applied at stress ${entry.joints[region]}`);
+      const how = renderWith(entry, modifications).lines.HOW;
+      assert.ok(how.startsWith(`HOW: ${sentence(caution.noteText)}`), `${entry.id}: ${how}`);
+    }
+  }
+  const smith = DB.entries.get('smith_machine_squat');
+  assert.equal(
+    renderWith(smith, injuryModification(smith, reported('shoulder'), RULES, IX).modifications).lines.HOW,
+    'HOW: Wider grip on the bar. Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.',
+  );
 });

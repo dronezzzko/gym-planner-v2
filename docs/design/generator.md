@@ -316,7 +316,11 @@ week). An entry is eligible in a session when all its primary muscles are allowe
    structure. Sizes are tiny (a dozen muscles at most, plus any promoted by a focus, and 7 sessions), so the search is
    instant.
 8. **Rotation slots** are created in solution order (muscle by muscle, sessions ascending) with target muscle `m`, and
-   filled by the selection key (2.5).
+   filled by the selection key (2.5). Then, once `kStruct` is read, each loved pool entry (id order) that the structure
+   does not hold and whose credited primaries include a banded muscle no exercise trains directly takes a rotation slot
+   for that muscle (reason `loved`), in the session with room that holds the fewest exercises, when the selection key
+   picks it there; room is fewer exercises than the agreed count, else than `max(countAutoMax, kStruct)`, so a loved
+   slot never raises the smallest count or an agreed count (Stage 6 P4-05, `DESIGN.md` 8.1 change 143).
 
 ### 2.5 Selection
 
@@ -338,6 +342,7 @@ pin or the user's swap.
 | 2 | injury stress | Σ over reported injuries of `severityFactor` (mild 1, moderate 2, severe 3) × `max(0, stress at the region − 1)` |
 | 2b | adjustability (only with a reported injury) | − the number of the entry's `adjustments` (grip, stance, range, handle; BRIEF §5 "can be adjusted to stay pain-free", R-05-057) |
 | 3 | disliked | 1 if disliked |
+| 3b | trains a major muscle (anchors only) | 0 when the entry's credited primary muscles include a banded muscle (the checked majors and any a muscle focus promotes), else 1; 0 in a muscle slot, whose target is a primary by construction (Stage 6 FR-01: a superman, erectors only, filled the hip anchor of two of three full-body sessions and left hamstrings once a week; `DESIGN.md` 8.1 change 142) |
 | 4 | variety | how many other sessions already use this entry in the same slot family (anchor name, or target muscle); beginners: once two distinct entries are in use for the family, reuse ranks 0 and new entries 1 |
 | 5 | loved | 0 if loved |
 | 6 | pattern preference | index of the group holding the entry's pattern in the slot's accepted list or the muscle's preference list |
@@ -353,7 +358,11 @@ pin or the user's swap.
 | 12f | adjustability | − the number of `adjustments` (R-05-057) |
 | 13 | id | code-unit order |
 
-Safety (1, 2, 2b) precedes preference (3 to 5), which precedes coaching quality (6 to 12f), as §1 orders them. The §5
+Safety (1, 2, 2b) precedes preference (3 to 5), which precedes coaching quality (6 to 12f), as §1 orders them; 3b
+ranks among the preferences because an anchor's purpose is its pattern's big muscles, which variety and the beginner
+fit must not trade away (FR-01). A start held at the heaviest load of a bounded grid without a range to take (input
+`reach`, 4.1; D-075 step 2) gives way, after the key, to its first swap listed `harder` that shares a primary muscle and
+is a candidate of the slot (`because` `reach`); never in a locked slot. The §5
 practicalities (12a to 12f) sit after the established coaching components and before the id, so they decide between
 candidates that are otherwise equal (the fixture's hack squat and leg press still tie on them and on 6.4's id). Setup
 (12) stays ahead of them by decision (`DESIGN.md` 8.1 change 129): where joint stress, skill and stability decide
@@ -438,6 +447,9 @@ only up to that limit.
   typed `failure` except on failure-low-risk entries under the same conditions (validator C19).
 - Rest values are snapped to Hevy's picker grid: 0, 5 to 120 s in 5 s steps, 135 to 300 s in 15 s steps, nearest value
   with ties to the lower, at most 300 (H-APP-8, PLATFORM-FACTS 4.4).
+- D-075 step 1 (Stage 6 P4-01): a `double` track whose entry is held at the heaviest load of a bounded grid with a
+  reach range (input `reach`, 4.1) takes that range as its base range, within the rep class's limit; a track of another
+  method keeps its range and the slot falls to 2.5's harder variation, else to `START_HELD_AT_MAXIMUM` (2.11).
 - Sets: strength main lifts and `perfHeavy` start fixed at `sets.main` (beginner 3, others 4; less
   `mainSetsDelta` when conservative, 2.1); `perfVolume` starts at 3; everything else at `sets.min` (2). Maximum per
   exercise: beginners 4, others 5.
@@ -465,7 +477,12 @@ fits       ⇔ session ≤ budget
 
 `mid(reps)` is the middle of the slot's base range `[lo, hi]` (the generator's prescription; the track's
 `base.repRange` later), never the widened top that progression shows for light loads, so neither the generator nor the
-validator's C5 ever sees a session grow because a range widened (`DESIGN.md` 8.3). A carry by distance is timed as a
+validator's C5 ever sees a session grow because a range widened (`DESIGN.md` 8.3). The one exception is a `reps_only`
+entry on a `double` track, whose shown range is `[lo, cap]` from week one and never narrows (no load ever makes it
+heavier, [PRO 2.2]): its sets are timed at the middle of that shown range, the reps its DO and PROGRESS lines tell the
+lifter to do (Stage 6 P8-F01; `layout.mjs` `timedRepRange`, which every estimate calls). The ramp sets the routine
+note describes are timed like written ones (`DESIGN.md` 8.5): 2 per region, or 1 at a cap of 30 minutes or less
+(D-074). A carry by distance is timed as a
 duration set of `mid(metres) × time.carrySecPerMetre` seconds (default 1 s per metre, a walking pace under load; an
 engineering constant to calibrate from logged session times like the others), so a 3 × 40 m farmer's walk works 40 +
 15 = 55 s per set. An `alternating` entry (`DESIGN.md` 6a: a walking lunge, which covers its distance in strides that
@@ -508,8 +525,8 @@ For each mode, on a fresh copy of the structure:
    grow in L1 (the volume-first draft found a bench focus stuck at 12 chest sets).
 2. **Fit the minimum.** While a session at its initial sets does not fit: take one set off its costliest fixed main
    lift above 2 (`MAIN_SETS_REDUCED`, tradeoff: §6's "fewer sets"); else drop one rotation or flex exercise, choosing
-   by (reason: volume and count 0, focus 1, frequency 2, coverage 3, neglected 4; then the largest time saving; then the
-   latest created), never one whose removal would leave a major muscle at zero (`COUNT_REDUCED`, decision: "fewer
+   by (reason: volume and count 0, loved 0.5 (a loved rotation slot, 2.4 step 8, Stage 6 P4-05), focus 1, frequency 2,
+   coverage 3, neglected 4; then a loved exercise last; then the largest time saving; then the latest created), never one whose removal would leave a major muscle at zero (`COUNT_REDUCED`, decision: "fewer
    exercises"); else `CAP_TOO_SHORT` (decision; the plan is infeasible at this cap). A session it cannot make fit is
    restored to its structure (its drops and main-set cuts undone) and reports `CAP_TOO_SHORT {session}` for that
    session alone, so a hopeless session's drops never thin the other sessions or the cap options.
@@ -543,6 +560,16 @@ For each mode, on a fresh copy of the structure:
    none can grow. A check is **steerable** when its deficient side is in neither `restrictedSides` nor `emptySides`
    (2.2). Otherwise LB leaves it and the balance guard ignores it, so the healthy side is never cut to match (T9's
    waiver; §6 "keep training everything that is unaffected"); 2.11 reports it.
+   **Floors before surpluses** (after L2; Stage 6 P8-F02, `DESIGN.md` 8.1 change 144): a muscle still below its floor
+   with the cause `time` takes sets from other exercises of a session where one of its own exercises could take a set
+   (the session holding the least of it first): one set at a time, from an exercise that does not train it, is no fixed
+   main lift and keeps `sets.min`, whose banded muscles all stay at or above their floors, whose loss leaves every
+   checked muscle trained in the sessions it was (`volume.trainedMin`) and fails no balance check that passed; the
+   exercise whose banded muscles stand furthest above their targets first, then the larger time saving, then the
+   later created; until one of the muscle's exercises there takes a set under every L0 Grow guard. The moves stand only
+   when they bring the muscle to its floor (sets are taken to settle a floor decision, never to narrow one); a muscle
+   that gave a set and ends below its target takes the cause `time`. So a floor stays short "for time" only when no
+   such move fits: the round-robin no longer leaves abs at 15 sets beside arms below their floor in the same session.
 4. **Agreed count top-up.** For an agreed count, after the first fill each session below `N` receives exercises for the
    muscles with a positive deficit to target first, then muscles not yet trained directly in that session, then the
    largest relative deficit, at initial sets and only if the exercise passes the admission test; if none does,
@@ -558,7 +585,10 @@ For each mode, on a fresh copy of the structure:
 
 **Relax** (on the chosen plan): unpair supersets, smallest saving first, while the session still fits; then restore
 default rests in order of (default − current rest) × (sets − 1), largest first, ties by creation order, each kept
-only while the session still fits. No superset or short rest survives that the cap does not need. These readings of 2.4
+only while the session still fits. No superset or short rest survives that the cap does not need, except in a
+restructure that holds the volume (input `restructure.holdVolume`, 4.1): it keeps every pair and runs no focus room,
+fill or top-up, so the time freed stays as margin (Stage 6 p3 N8). A restructure at the lifter's logged pace (input
+`restructure.pace`) fits every session within `budgetSec(cap) / pace` in every step above. These readings of 2.4
 step 6 and of this section reproduce 6.10, 6.11 and 6.16 (`DESIGN.md` 16.4 #24).
 
 ### 2.10 G7: order and layout
@@ -572,11 +602,15 @@ step 6 and of this section reproduce 6.10, 6.11 and 6.16 (`DESIGN.md` 16.4 #24).
    first; `supersetGroup` is numbered 0, 1, … per session in order of appearance; the first member gets
    `restSeconds: 0` and the last the round rest `R`; members are adjacent; exercises outside pairs get `null` and their
    own rest.
-3. **Warm-up sets** (only when wanted): before the first compound of each region (upper: push or pull side; lower: knee
-   or hip side) in order, for `weight_reps` and `bodyweight_weighted` entries: 2 ramp sets of 8 and 5 reps at 50 % and
-   70 %, or 3 (8, 5, 3 at 50, 70, 85 %) before a strength main or `perfHeavy` lift; typed `warmup`, `{n, n}` ranges, the
-   load module fills the weights. They count in time and in the 150-set limit, never in volume (H-LM-3, §6). Warm-up
-   assignment uses the order key, which does not depend on sets, so it is fixed before the fill.
+3. **Warm-up sets** (only when wanted): before the first loaded compound of each region (upper: push or pull side;
+   lower: knee or hip side) in order, a `weight_reps` or `bodyweight_weighted` entry, an unloaded compound before it
+   taking none and leaving the region open (BRIEF §6 "before the first heavy lift for each body region"; Stage 6
+   P1F-04): 2 ramp sets of 8 and 5 reps at 50 % and 70 %, or 3 (8, 5, 3 at 50, 70, 85 %) before a strength main or
+   `perfHeavy` lift; typed `warmup`, `{n, n}` ranges, the load module fills the weights. They count in time and in the
+   150-set limit, never in volume (H-LM-3, §6). Warm-up assignment uses the order key, which does not depend on sets,
+   so it is fixed before the fill. When the routine note describes them instead (`DESIGN.md` 8.5, D-062 as amended by
+   D-074), the estimate counts the note's number at the same places, on the Hevy order: 2 per region, or 1 at a cap of
+   30 minutes or less (`layout.mjs` `describedRampSets`, `describedRampCount`).
 4. **Keys.** Exercise keys are the session key plus the position from 0 (`A0`, `A1`, …) at the build, the `trackKey`
    form that `reconciliation-and-sync.md` stores and the `key` that `strength-and-starting-load.md` returns results
    by. A key is fixed when its slot is created and never renumbered: a reorder keeps every key, and a slot added or
@@ -606,6 +640,8 @@ warm-ups.
 | `SUPERSETS_USED`, `REST_SHORTENED`, `MAIN_SETS_REDUCED`, `MUSCLE_EXCUSED`, `FOCUS_LIMITED` | tradeoff | the plan uses them |
 | `CARDIO_LIMITED` | tradeoff | high lower-body cardio capped a muscle's goal-anchor position, so its target is lower than the goal alone would set (2.1 step 3) |
 | `INJURY_MODIFIED`, `DISLIKED_USED`, `LOVED_NOT_USED`, `DAYS_CAPPED`, `AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`, `FREQUENCY_SCHEDULE_ONCE` | info | shown, nothing to decide |
+| `START_HELD_AT_MAXIMUM` | tradeoff | an exercise whose start is held at the heaviest load of a bounded grid (input `reach`, D-075) keeps a prescription the reach does not meet (no reach range, a method other than `double`): scope `{session, slot}`, params `{entryId, repsCap, repRange}` (Stage 6 P4-01) |
+| `PACE_NOT_MET` | tradeoff | a restructure fitting the logged pace (input `restructure.pace`) cannot bring a session within `budgetSec(cap) / pace` and keeps the cap's budget with its drops: scope `{session}` (Stage 6 p3 N8) |
 
 Every finding carries a scope with exactly the keys it names (`{muscle}` for volume and frequency codes and
 `CARDIO_LIMITED`, `{group}` for
@@ -811,6 +847,19 @@ Hevy objects keep their snake_case names; engine objects use camelCase. Values b
   `{"code": "COUNT_TOO_SMALL", "choice": "keep"}`, `{"code": "CAP_OVERRIDE", "value": 60}`.
 - Injuries, health answers and other personal details stay in this local file only (§10, D-012).
 - `history` is the history module's compact summary, never raw workouts (§2); load estimates are the strength module's.
+- `restructure` (optional; Stage 6 p3 N8, `DESIGN.md` 8.1 change 148): the modes a recalculation's layout asks for
+  when sessions run long. `{"holdVolume": true}` adds no set and no exercise beyond the structure and the pinned set
+  counts (`overrides.setsDelta`, which the caller fills with the plan's current sets) and keeps every superset the time
+  mode made, so the time a superset or a dropped exercise frees stays as margin; `{"pace": 1.4}` (at least 1, the
+  lifter's logged minutes over the estimate) fits every session within `budgetSec(cap) / pace`, and a session whose
+  minimum still does not keeps the cap's budget with `PACE_NOT_MET` (trade-off, `{session}`, `{estimatedSec,
+  paceBudgetSec, pace}`). Absent at a build. A malformed mode is INPUT_INVALID.
+- `reach` (optional; D-075, Stage 6 P4-01, `DESIGN.md` 8.1 change 147): `[{"entryId": "dumbbell_row", "repsCap": 15,
+  "repRange": [11, 15]}]`, the starts held at the heaviest load of a bounded grid whose fit is above the range
+  (`start.reach`, `repRange` null when no range within the cap meets the effort target there). `generate.mjs` `reachOf`
+  gathers them from a run's starting loads; the caller (`plan-generate`, recalculation's layouts) generates again while
+  a run's loads add an entry the hints lack. 2.7 and 2.5 read them: a `double` track takes the range as its base range;
+  without one a harder variation takes the slot; else `START_HELD_AT_MAXIMUM` (2.11) discloses the trade-off.
 
 **Database fields the generator reads.** From the taxonomy design (its 2.4 and 4.2): `id`, `status`,
 `muscles.primary[]`, `muscles.secondary[]`, `movementPattern` (kind, side and slot come from the pattern),

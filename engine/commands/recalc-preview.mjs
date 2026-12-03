@@ -1212,7 +1212,7 @@ export function previewResult(x) {
     kind: staging.preview.kind,
     changes: changesOf(staged, head, I),
     notes: noteChanges(staged, head, step, entries, x.held, I.local === true),
-    proposals: proposalsOf(x.candidate?.proposals ?? [], staged, I, x.heldTracks ?? []),
+    proposals: proposalsOf(x.candidate?.proposals ?? [], staged, I, x.heldTracks ?? [], head),
     questions: x.questions,
     writes: entries.map((e) => ({ op: e.op, kind: e.kind, title: e.title ?? sessionTitle(staged, head, e.session), permanent: e.op === 'POST', ...(typeof e.session === 'string' ? { session: e.session } : {}) })),
     retire: entries.filter((e) => e.kind === 'retire').map((e) => e.title ?? sessionTitle(head, head, e.session)),
@@ -1578,14 +1578,18 @@ export function noteChanges(staged, head, step, entries, held, local) {
  * The preview's `proposals` (DESIGN.md 5.3): each `{id, kind, scope, slots?, name?, reason, options, recommended,
  * held?}`, the slots and name of a track's proposal from `plan`, every load as text in the exercise's unit, and the
  * options as `optionView` gives them, a swap option with the exercise it swaps to (`swapTo`, named as the user sees
- * it in Hevy; Stage 6 finding p2 N6).
+ * it in Hevy; Stage 6 finding p2 N6). A swap's method change (`swapTo.method`) compares with the exercise the option
+ * replaces: a track proposal's track in `plan`; a slot proposal's (a safety swap's `{session, slot}`) in `head`, the
+ * plan the user trains now, since the candidate already holds the swap under a new slot key and a redistributed layout
+ * can give the key to another exercise (Stage 6 finding P1F-03).
  * @param {object[]} proposals the candidate's proposals
  * @param {object} plan the plan the preview is read from
  * @param {object} I the preview's inputs (`db`, `resolution`)
  * @param {string[]} heldTracks the tracks of routines `NOTE_AT_CAP` holds back
+ * @param {object} [head] the head the run started from; `plan` when the preview is read from the head itself
  * @returns {object[]}
  */
-export function proposalsOf(proposals, plan, I, heldTracks) {
+export function proposalsOf(proposals, plan, I, heldTracks, head = plan) {
   const held = new Set(heldTracks);
   const nameOf = (entryId) => entryTitle(I, I.db.entries.get(entryId)) ?? entryId;
   return listOf(proposals).map((p) => {
@@ -1603,7 +1607,7 @@ export function proposalsOf(proposals, plan, I, heldTracks) {
     }
     const track = typeof trackId === 'string' ? (plan.prescription?.tracks?.[trackId] ?? null) : null;
     const show = trackLoadShower(track, I.db, plan);
-    const swapped = track ?? slotTrack(plan, p.scope);
+    const swapped = track ?? slotTrack(head, p.scope, p.trigger?.entryId);
     return {
       id: p.proposalId,
       kind: p.kind,

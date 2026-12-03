@@ -368,10 +368,10 @@ Push and pull: pass. Knee and hip: pass.
 ## Estimated minutes per session
 
 - A - Upper: about 56 min
-- B - Lower: about 55 min
+- B - Lower: about 56 min
 - C - Push: about 55 min
 - D - Pull: about 55 min
-- E - Legs: about 54 min
+- E - Legs: about 57 min
 
 ## Trade-offs and accepted decisions
 

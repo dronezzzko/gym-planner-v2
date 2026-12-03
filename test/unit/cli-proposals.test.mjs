@@ -14,6 +14,10 @@ import { planSummary } from '../../engine/commands/plan-generate.mjs';
 import { run as planShow } from '../../engine/commands/plan-show.mjs';
 import { proposalsOf } from '../../engine/commands/recalc-preview.mjs';
 import { decisionCovers, decisionFor } from '../../engine/plan/validate.mjs';
+import { contentHashOf, prescriptionOf } from '../../engine/store/versions.mjs';
+import {
+  GRID, R as PROGRESS_RULES, at, makeDatabase, makeExposure, makePlan, makeSession, makeSlot, makeTrack, runRecalc, toyEntry,
+} from './progress-harness.test.mjs';
 import { DB, PLAN_ID, RESOLUTION, RULES, buildVersion } from './store-fake-harness.test.mjs';
 import { tempState } from './store-harness.test.mjs';
 
@@ -181,6 +185,152 @@ describe('a swap option names the exercise it swaps to before the user chooses (
       assert.deepEqual(shown.options, want, `${shown.id}: the options as the preview lists them, without their prescription`);
     }
     assert.equal(data.proposals[0].options[0].swapTo.name, hevyTitle(p.variation));
+  });
+});
+
+// Stage 6 finding p1-beginner P1F-03: the method of a swap on proposals recalculation computes, not on hand-built effects
+// that already carry one. A beginner's Chest Press (Machine) is a double track (3 x 8-12) that stalls on its 5 kg stack
+// plate (COARSE_STEP); its finer same-stimulus swap, the dumbbell incline press with 1 kg steps per dumbbell, is here a
+// main lift, which a beginner progresses linearly (BRIEF §6, decide.mjs `methodFor`). The option names that change
+// before the user chooses, and it is the method the accepted swap gives. Under shoulder pain the beginner's linear bench
+// press swaps to the accessory incline press, a rep range again. On the progression harness's toy database (D-010).
+describe('a computed swap names the progression method the exercise swapped in gets (P1F-03)', () => {
+  const T = (id) => toyEntry(id).hevy.templateId;
+  const BENCH = `tr-${T('bench_press_barbell')}-1`;
+  const PRESS = `tr-${T('chest_press_machine')}-1`;
+  const SEEN = '2026-10-29T17:00:00Z';
+  const RUN_AT = '2026-11-17T09:00:00Z';
+  const BEGINNER = { experience: { stated: 'beginner', confirmed: 'beginner', returning: false } };
+  const incline = toyEntry('incline_press_dumbbell');
+  // The incline press as a main lift with 1 kg steps per dumbbell (a pair steps 2 kg, finer than the 5 kg plate).
+  const MAIN_INCLINE_DB = makeDatabase({ incline_press_dumbbell: { role: 'main', smallestStep: { ...incline.smallestStep, kg: 1 } } });
+  const slot = (key, entryId, spec = {}) => makeSlot({ key, entryId, templateId: T(entryId), ...spec });
+  const press = { templateId: T('chest_press_machine'), entryId: 'chest_press_machine', grid: GRID.STACK, range: [8, 12], shownTop: 15, load: 1500, target: 15, role: 'accessory' };
+
+  // A beginner's sessions A and B: Bench Press (Barbell) linear 3 x 8 in A0 and B0, Chest Press (Machine) 3 x 8-12 in
+  // A1 and B1, Cable Row 3 x 8-12 in A2 and B2.
+  function beginnerPlan(db) {
+    const tracks = [
+      makeTrack({ templateId: T('bench_press_barbell'), entryId: 'bench_press_barbell', method: 'linear', grid: GRID.BAR, range: [8, 8], load: 4000, target: 8, slots: ['A0', 'B0'], lastExposureAt: SEEN }),
+      makeTrack({ ...press, slots: ['A1', 'B1'], lastExposureAt: SEEN }),
+      makeTrack({ templateId: T('cable_row_v'), entryId: 'cable_row_v', grid: GRID.STACK, range: [8, 12], load: 5000, target: 10, slots: ['A2', 'B2'], role: 'accessory', lastExposureAt: SEEN }),
+    ];
+    const sessions = ['A', 'B'].map((k) => makeSession(k, [slot(`${k}0`, 'bench_press_barbell', { scheme: 'linear' }), slot(`${k}1`, 'chest_press_machine'), slot(`${k}2`, 'cable_row_v')]));
+    return makePlan({
+      tracks, sessions, db, profile: BEGINNER, planState: { lastEasyWeekEnd: '2026-10-20T09:00:00Z' },
+      runtime: { activeFrom: '2026-10-01T10:00:00Z' }, header: { createdAt: '2026-11-01T09:00:00Z' },
+    });
+  }
+  // The chest press at 15 kg, every set at 15 reps twice: the next plate needs more reps than the cap (COARSE_STEP).
+  const topped = () => ['2026-11-09', '2026-11-16'].map((d, i) => makeExposure({ id: `w-cp${i}`, slot: 'A1', trackId: PRESS, at: `${d}T17:00:00Z`, sets: at(15, 15, 15, 15) }));
+  const coarse = (db) => {
+    const candidate = runRecalc({ plan: beginnerPlan(db), db, exposures: topped(), runAt: RUN_AT });
+    const p = candidate.proposals.find((q) => q.kind === 'COARSE_STEP' && q.scope?.trackId === PRESS);
+    assert.ok(p, `a COARSE_STEP on the chest press (proposals: ${candidate.proposals.map((q) => q.kind).join(', ') || 'none'})`);
+    return { candidate, p };
+  };
+  const viewOf = (candidate, p, db) => proposalsOf([p], candidate.plan, { R: PROGRESS_RULES, db }, [])[0];
+  const swapOf = (view, id) => view.options.find((o) => o.id === id);
+  const titleOf = (db, entryId) => db.entries.get(entryId).hevy.title;
+
+  test('a double track whose finer swap is a beginner\'s main lift: swapTo names the change to linear before the choice', () => {
+    const { candidate, p } = coarse(MAIN_INCLINE_DB);
+    const swap = swapOf(viewOf(candidate, p, MAIN_INCLINE_DB), 'SWAP_VARIATION');
+    assert.equal(swap.validatorOk, true, 'the finer swap passes');
+    assert.deepEqual(swap.swapTo, {
+      entryId: 'incline_press_dumbbell', name: titleOf(MAIN_INCLINE_DB, 'incline_press_dumbbell'), method: { from: 'double', to: 'linear' },
+    });
+  });
+
+  test('the method named is the one the accepted swap gives the exercise', () => {
+    const { candidate: offered, p } = coarse(MAIN_INCLINE_DB);
+    const accepted = runRecalc({
+      plan: beginnerPlan(MAIN_INCLINE_DB), db: MAIN_INCLINE_DB, exposures: topped(), runAt: RUN_AT,
+      decisions: { [p.proposalId]: { action: 'accept', option: 'SWAP_VARIATION' } },
+    });
+    const slots = accepted.plan.prescription.sessions.filter((s) => s.status === 'active').flatMap((s) => s.slots.filter((x) => x.entryId === 'incline_press_dumbbell'));
+    assert.equal(slots.length, 2, 'the incline press takes the chest press\'s place in A and B');
+    const method = accepted.plan.prescription.tracks[slots[0].trackId].method;
+    assert.equal(method, 'linear', 'a beginner\'s main lift progresses linearly');
+    assert.deepEqual(swapOf(viewOf(offered, p, MAIN_INCLINE_DB), 'SWAP_VARIATION').swapTo.method, { from: 'double', to: method });
+  });
+
+  test('a finer swap that keeps the method names none: the accessory incline press stays a rep range', () => {
+    const db = makeDatabase({ incline_press_dumbbell: { smallestStep: { ...incline.smallestStep, kg: 1 } } });
+    const { candidate, p } = coarse(db);
+    assert.deepEqual(swapOf(viewOf(candidate, p, db), 'SWAP_VARIATION').swapTo, { entryId: 'incline_press_dumbbell', name: titleOf(db, 'incline_press_dumbbell') });
+  });
+
+  test('a PAIN swap from the beginner\'s linear bench press to the accessory incline press names the change to a rep range', () => {
+    const db = makeDatabase();
+    const candidate = runRecalc({
+      plan: beginnerPlan(db), db, exposures: [], runAt: RUN_AT,
+      checkin: { pain: [{ region: 'shoulder', status: 'new', quality: 'sharp', exercises: [] }] },
+    });
+    const p = candidate.proposals.find((q) => q.kind === 'PAIN' && q.scope?.trackId === BENCH);
+    assert.ok(p, `a PAIN on the bench press (proposals: ${candidate.proposals.map((q) => q.kind).join(', ') || 'none'})`);
+    assert.deepEqual(swapOf(viewOf(candidate, p, db), 'SWAP').swapTo, {
+      entryId: 'incline_press_dumbbell', name: titleOf(db, 'incline_press_dumbbell'), method: { from: 'linear', to: 'double' },
+    });
+  });
+
+  // A safety swap is applied in the candidate it is listed with: the candidate holds the swap already, under a new slot
+  // key, so the exercise it replaces, and the method compared, is the head's at the proposal's slot. The bench press's
+  // shoulder stress is raised to 3, above a moderate shoulder injury's limit, so it fails the pool; its SAFETY_SWAP in A0
+  // and B0 swaps in the accessory incline press (shoulder 1), a rep range.
+  const SAFETY_DB = makeDatabase({ bench_press_barbell: { joints: { ...toyEntry('bench_press_barbell').joints, shoulder: 3 } } });
+  const SHOULDER = { region: 'shoulder', severity: 'moderate', aggravatingTags: [], restrictionTags: [], adviceUnmapped: false, description: 'synthetic test injury', professionalAdvice: null };
+  const safetySwaps = () => {
+    const head = beginnerPlan(SAFETY_DB);
+    const candidate = runRecalc({ plan: head, db: SAFETY_DB, exposures: [], runAt: RUN_AT, profileChanges: { injuries: [SHOULDER] } });
+    const swaps = candidate.proposals.filter((q) => q.kind === 'SAFETY_SWAP').sort((a, b) => a.scope.session.localeCompare(b.scope.session));
+    assert.deepEqual(swaps.map((q) => q.scope), [{ session: 'A', slot: 'A0' }, { session: 'B', slot: 'B0' }]);
+    for (const p of swaps) assert.equal(p.options.find((o) => o.id === p.recommended).effect.entryId, 'incline_press_dumbbell', 'the candidate holds the incline press');
+    return { head, candidate, swaps };
+  };
+  const safetyView = (x, p, head) => proposalsOf([p], x.candidate.plan, { R: PROGRESS_RULES, db: SAFETY_DB }, [], head)[0];
+  const INCLINE_TO = (method) => ({ entryId: 'incline_press_dumbbell', name: titleOf(SAFETY_DB, 'incline_press_dumbbell'), ...(method ? { method } : {}) });
+  // The swapped-in track's method as the candidate holds it, on the option's effect as recalculation carries it.
+  const carried = (x, p) => {
+    const slot = x.candidate.plan.prescription.sessions.find((s) => s.key === p.scope.session).slots.find((s) => s.entryId === 'incline_press_dumbbell');
+    const method = x.candidate.plan.prescription.tracks[slot.trackId].method;
+    assert.equal(method, 'double', 'the accessory incline press is a rep range');
+    return { ...p, options: p.options.map((o) => (o.id === p.recommended ? { ...o, effect: { ...o.effect, method } } : o)) };
+  };
+
+  test('a SAFETY_SWAP compares the swapped-in method with the replaced exercise, the head\'s at its slot, not the swap the candidate holds', () => {
+    const x = safetySwaps();
+    for (const p of x.swaps) {
+      assert.equal(x.candidate.plan.prescription.sessions.find((s) => s.key === p.scope.session).slots.some((s) => s.key === p.scope.slot), false, `the candidate no longer holds ${p.scope.slot}`);
+      assert.deepEqual(swapOf(safetyView(x, carried(x, p), x.head), p.recommended).swapTo, INCLINE_TO({ from: 'linear', to: 'double' }), `${p.scope.slot}: the linear bench press becomes a rep range`);
+    }
+  });
+
+  test('a SAFETY_SWAP whose slot in the head holds another exercise than the one it replaces names no method change', () => {
+    const x = safetySwaps();
+    const [p] = x.swaps;
+    const moved = { ...carried(x, p), trigger: { ...p.trigger, entryId: 'squat_barbell' } };
+    assert.deepEqual(swapOf(safetyView(x, moved, x.head), p.recommended).swapTo, INCLINE_TO(null), 'the head\'s A0 holds the bench press, not the squat');
+  });
+
+  test('a SAFETY_SWAP as recalculation lists it names the change from the replaced bench press\'s linear progression', () => {
+    const x = safetySwaps();
+    for (const p of x.swaps) {
+      assert.deepEqual(swapOf(safetyView(x, p, x.head), p.recommended).swapTo, INCLINE_TO({ from: 'linear', to: 'double' }), `${p.scope.slot}: the linear bench press becomes a rep range`);
+    }
+  });
+
+  test('plan-show\'s open proposal names the same method change', async (t) => {
+    const { candidate, p } = coarse(MAIN_INCLINE_DB);
+    const head = structuredClone(candidate.plan);
+    head.runtime.proposals = { [p.proposalId]: { ...structuredClone(p), status: 'open' } };
+    head.header.contentHash = contentHashOf(prescriptionOf(head));
+    const ts = tempState(t, 'cli-proposals-computed-swap');
+    ts.writeHead(head);
+    const { data } = await planShow({ plan: head.planId }, { paths: ts.paths, database: () => MAIN_INCLINE_DB, rules: () => PROGRESS_RULES });
+    const shown = data.proposals.find((q) => q.id === p.proposalId);
+    assert.deepEqual(swapOf(shown, 'SWAP_VARIATION').swapTo, swapOf(viewOf(candidate, p, MAIN_INCLINE_DB), 'SWAP_VARIATION').swapTo);
+    assert.deepEqual(swapOf(shown, 'SWAP_VARIATION').swapTo.method, { from: 'double', to: 'linear' });
   });
 });
 

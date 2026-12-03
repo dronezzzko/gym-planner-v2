@@ -2,6 +2,7 @@ import { fail } from '../util/errors.mjs';
 import { repClassOf } from '../db/load.mjs';
 import { methodFor } from '../progress/decide.mjs';
 import { TIER, becauseOf, compareKeys, creditedPrimaries, creditedSecondaries, groupHolds, hardSetsOf, rankCandidates, isObject, listOf, byCodeUnits } from './select.mjs';
+import { timedRepRange } from './layout.mjs';
 
 /**
  * The split G2, the structure G3 and the slot prescription G5 of the plan generator (docs/design/generator.md 2.3,
@@ -243,7 +244,45 @@ export function buildStructure(G, pool, split, alternation) {
   const counts = sessions.map((s) => s.slots.length);
   const kStruct = counts.length > 0 ? Math.max(...counts) : 0;
   const total = counts.reduce((t, c) => t + c, 0);
+  placeLoved(G, pool, sessions, kStruct, usage, state);
   return { sessions, findings, counts, kStruct, key: [kStruct, total], alternation: { ...alternation }, exposures, uid: state.uid, usage };
+}
+
+/**
+ * Rotation slots for loved exercises (Stage 6 P4-05; BRIEF §1 rank 3, §7 question 10): a loved pool entry that the
+ * structure does not hold and whose credited primary muscles include a banded muscle no exercise of the plan trains
+ * directly takes a rotation slot for that muscle (reason `loved`), in the session with room that holds the fewest
+ * exercises (then the earliest), when the selection key picks it for the slot (a safer candidate there means no slot:
+ * safety outranks the preference). Room means fewer exercises than the agreed count, else than the larger of
+ * `generator.countAutoMax` and the smallest count, so a loved slot never raises the smallest count (it is placed after
+ * `kStruct` is read) or an agreed count. Loved entries go in id order, each muscle by priority; the slot is dropped at
+ * the cap after the fill's own exercises and before every slot §6's rules ask for (allocate.mjs `DROP_RANK`), and the
+ * time estimate decides whether it stays. So a loved curl competes for a rotating slot where the arms get no direct
+ * work, which the coverage, frequency and neglected-area demands never give it.
+ * @param {object} G
+ * @param {object} pool
+ * @param {object[]} sessions
+ * @param {number} kStruct the smallest count, without loved slots
+ * @param {Map} usage
+ * @param {{uid: number}} state
+ */
+function placeLoved(G, pool, sessions, kStruct, usage, state) {
+  if (!(G.loved instanceof Set) || G.loved.size === 0) return;
+  const limit = Number.isInteger(G.agreedCount) ? G.agreedCount : Math.max(G.R.get('generator.countAutoMax')[G.bandLevel], kStruct);
+  for (const id of [...G.loved].sort(byCodeUnits)) {
+    const entry = pool.byId.get(id);
+    if (entry === undefined || !hardSetsOf(entry) || sessions.some((s) => inSession(s, id))) continue;
+    const muscles = G.checked.filter((m) => creditedPrimaries(entry).includes(m) && !sessions.some((s) => s.slots.some((x) => creditedPrimaries(x.entry).includes(m))));
+    for (const m of muscles) {
+      const room = sessions
+        .filter((s) => s.slots.length < limit && muscleCandidates(G, pool, s, m).some((e) => e.id === id))
+        .sort((a, b) => a.slots.length - b.slots.length || a.index - b.index);
+      const choice = room.length > 0 ? chooseMuscle(G, pool, room[0], m, usage) : null;
+      if (choice === null || choice.entry.id !== id) continue;
+      addSlot(G, room[0], choice, { type: 'rotation', muscle: m, reason: 'loved' }, usage, state);
+      break;
+    }
+  }
 }
 
 /**
@@ -334,7 +373,7 @@ function placePinned(G, entry, anchorSpecs, sessions, only, state) {
 function fillAnchor(G, pool, spec, usage, split, findings) {
   const session = spec.session;
   const family = spec.anchor;
-  const slotSpec = { family, groups: spec.groups, lock: spec.lock, strengthTier: spec.lock !== null && LOCK_FIXED.has(spec.lock.kind), sessionIndex: session.index };
+  const slotSpec = { family, groups: spec.groups, lock: spec.lock, strengthTier: spec.lock !== null && LOCK_FIXED.has(spec.lock.kind), sessionIndex: session.index, anchor: true };
   const keyCtx = G.keyContext(usage);
   // generator.md 2.5: a control drill (`hardSets: false`) enters a plan only as a must-include, a pin or a swap.
   const all = pool.pool.filter((e) => hardSetsOf(e) && allows(session, e) && !inSession(session, e.id) && spec.groups.some((g) => groupHolds(g, e.movementPattern, G.ix)));
@@ -358,6 +397,13 @@ function fillAnchor(G, pool, spec, usage, split, findings) {
     const runner = ranked.find((r) => r.entry.id !== chosen.id);
     // A runner-up ranked above the choice comes from a later group: the choice won by the slot's group order alone.
     because = ranked[0].entry.id !== chosen.id ? 'pattern' : becauseOf(inGroup[0].key, runner ? runner.key : null);
+    if (spec.lock === null) {
+      const harder = harderFor(G, chosen, all);
+      if (harder !== null) {
+        chosen = harder;
+        because = 'reach';
+      }
+    }
   }
   const alternatives = ranked.filter((r) => r.entry.id !== chosen.id).slice(0, 3).map((r) => r.entry.id);
   const rx = prescribeSlot(G, chosen, { lock: spec.lock });
@@ -449,6 +495,12 @@ export function chooseMuscle(G, pool, session, m, usage, accept = null) {
   if (candidates.length === 0) return null;
   const slotSpec = { family: m, groups: G.preferenceFor(m), lock: null, strengthTier: false, sessionIndex: session.index };
   const ranked = rankCandidates(candidates, slotSpec, G.keyContext(usage));
+  // D-075 step 2: a top candidate held at the heaviest load without a range to take gives way to its harder variation.
+  const harder = harderFor(G, ranked[0].entry, candidates);
+  if (harder !== null) {
+    const at = ranked.findIndex((r) => r.entry.id === harder.id);
+    ranked.unshift(...ranked.splice(at, 1));
+  }
   const pickIndex = accept === null ? 0 : ranked.findIndex((r) => accept(r.entry));
   if (pickIndex < 0) return null;
   const chosen = ranked[pickIndex];
@@ -456,9 +508,38 @@ export function chooseMuscle(G, pool, session, m, usage, accept = null) {
   return {
     entry: chosen.entry,
     alternatives: rest.slice(0, 3).map((r) => r.entry.id),
-    because: becauseOf(chosen.key, rest.length > 0 ? rest[0].key : null),
+    because: harder !== null && chosen.entry.id === harder.id ? 'reach' : becauseOf(chosen.key, rest.length > 0 ? rest[0].key : null),
     ranked,
   };
+}
+
+/**
+ * D-075 step 2 (Stage 6 P4-01): the harder variation that takes the place of an entry whose start is held at the
+ * heaviest load of a bounded grid when its method cannot take the reach range (no range within the cap meets the
+ * effort target there, or the track is not `double`): the entry's first swap, in the database's order, listed with the
+ * reason `harder`, that shares a credited primary muscle with it (the same stimulus), is among the slot's candidates
+ * (in the pool, eligible in the session, not already in it, within the slot's patterns) and is not itself held without
+ * a range. Null when the entry is not held, takes the range, or has no such swap: the exercise then stays, with the
+ * trade-off disclosed (`START_HELD_AT_MAXIMUM`).
+ * @param {object} G
+ * @param {object} entry
+ * @param {object[]} candidates the slot's candidates (an unlocked slot: the method is the entry's own, `prescribeSlot`)
+ * @returns {object | null}
+ */
+export function harderFor(G, entry, candidates) {
+  const hint = G.reach?.get(entry.id);
+  if (hint === undefined) return null;
+  if (hint.repRange !== null && prescribeSlot(G, entry, { lock: null }).scheme === 'double') return null;
+  const own = new Set(creditedPrimaries(entry));
+  for (const w of listOf(entry.swaps)) {
+    if (!isObject(w) || !listOf(w.reasons).includes('harder')) continue;
+    const e = candidates.find((c) => c.id === w.entryId);
+    if (e === undefined || !creditedPrimaries(e).some((m) => own.has(m))) continue;
+    const held = G.reach.get(e.id);
+    if (held !== undefined && held.repRange === null) continue;
+    return e;
+  }
+  return null;
 }
 
 /**
@@ -635,6 +716,11 @@ export function prescribeSlot(G, entry, spec) {
   }
   const cap = R.get('loadReps.maxReps');
   const limit = repClass === 'smallIsolation' ? R.get('loadReps.smallIsolationMaxReps') : cap;
+  // D-075 step 1 (Stage 6 P4-01): a start held at the heaviest load of a bounded grid whose fit is above the range
+  // reports the highest range within the entry's rep cap that the heaviest load meets (`G.reach`); a `double` track takes
+  // it as its base range, so the lifter's sets reach the effort target at the load the equipment allows.
+  const reach = scheme === 'double' && repRange !== null ? G.reach?.get(entry.id)?.repRange ?? null : null;
+  if (reach !== null) repRange = [reach[0], reach[1]];
   if (repRange !== null) repRange = [Math.min(repRange[0], limit), Math.min(repRange[1], limit)];
   if (medical && repRange !== null) {
     const entryCap = Number.isInteger(entry.repsCap) && entry.repsCap >= 1 ? Math.min(entry.repsCap, limit) : limit;
@@ -650,7 +736,10 @@ export function prescribeSlot(G, entry, spec) {
   const restLow = G.snap(rest[1]);
   const fixed = strengthLock || lockKind === 'perfHeavy';
   const initialSets = fixed ? G.setsMain : lockKind === 'perfVolume' ? G.R.get('sets.perfVolumeStart') : G.setsMin;
-  return { scheme, category, repClass, kind, repRange, durationSec, distanceM, backoff, rir, restDefault, restLow, fixed, initialSets, mainSets: fixed ? G.setsMain : null };
+  // The range the time model times the sets on (generator.md 2.8, `layout.mjs` `timedRepRange`): a `reps_only` entry's
+  // `double` track at the range its DO line shows from week one (Stage 6 P8-F01), every other slot at its base range.
+  const timedRange = timedRepRange(entry, scheme, repRange, G);
+  return { scheme, category, repClass, kind, repRange, timedRange, durationSec, distanceM, backoff, rir, restDefault, restLow, fixed, initialSets, mainSets: fixed ? G.setsMain : null };
 }
 
 /**

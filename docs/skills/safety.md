@@ -125,13 +125,14 @@ summary):
 > of the session under the same rule, and report the pain the next time you run recalculate-plan.
 
 The third sentence belongs to the rule whether or not any note names no swap today. A SWAP line names only exercises
-that fit the user's setup, are not already in that session and are no harsher on any joint than the exercise
-(DESIGN 10.1; D-038), so a line can name none, the note carrying the STOP line included, and a later recalculation can
-change which. That line reads "SWAP: none as gentle here; if pain says stop, skip it today." (the phrase `swap.none` in
-`data/notes/en.json`, translated for a plan in another language): that note itself says to skip it today. Never
-explain it as "nothing fits your setup": what is missing is an exercise as gentle on every joint. With no swap named,
-stopping means leaving that exercise out for the session (DESIGN 10.3); the pain report at the next check-in lets
-recalculation offer a gentler swap, lighter loads or dropping it. Never name an exercise yourself as the one to use
+that fit the user's setup, are not already in that session and are no harsher on any joint than the exercise, and
+never one the database lists only as a harder variation of it (DESIGN 10.1; D-038, D-071), so a line can name none,
+the note carrying the STOP line included, and a later recalculation can change which. That line reads "SWAP: none as
+gentle here; if pain says stop, skip it today." (the phrase `swap.none` in `data/notes/en.json`, translated for a
+plan in another language): that note itself says to skip it today. Never explain it as "nothing fits your setup":
+what is missing is an exercise as gentle on every joint. With no swap named, stopping means leaving that exercise out
+for the session (DESIGN 10.3); the pain report at the next check-in lets recalculation offer a gentler swap, lighter
+loads or dropping it. Never name an exercise yourself as the one to use
 for pain: only the note's SWAP line and `node engine/cli.mjs shortlist --plan <id> --slot <key> --reason pain` keep a
 pain swap no harsher than the exercise, and the plan summary's `alternatives` are not checked for that
 (`docs/skills/engine.md` section 5).

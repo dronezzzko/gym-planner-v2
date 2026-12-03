@@ -203,6 +203,11 @@
           "description": "Where the step comes from, for example two of the smallest plates.",
           "type": "string",
           "minLength": 1
+        },
+        "stacks": {
+          "description": "Only on an entry prescribed per stack on several weight stacks loaded alike, such as a cable lateral raise, reverse fly or crossover fly with the same weight on both stacks: the number of stacks. kg and lb stay the step on one stack, and the load both sides move is that step times stacks, which a swap's finer-step comparison counts (progression design, Stage 6 finding p1-beginner N-7). implements stays 1, since the strength design reads 2 as a pair of dumbbells. Absent for one stack. Consistency with the load class and implements is checked in code (V3).",
+          "type": "integer",
+          "minimum": 2
         }
       }
     },

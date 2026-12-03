@@ -1,6 +1,6 @@
 {
   "persona": "p4-pounds",
-  "about": "Stage 6 persona P4 (DESIGN.md 13.3 P4 and 13.5; BRIEF §11 persona 4): a pounds user (the user-lbs seed: a Pro account in lbs with ten workouts, plus two simulated weeks repeating its push, pull and legs workouts in pounds) training in a home gym with adjustable dumbbells (5 to 50 lb in 5 lb steps) and an adjustable flat/incline bench only, 3 days, 30 minutes; the fake lists the database's built-in catalog. Synthetic. The answers are the persona sheet's (test/fixtures/engine/e2e-personas-p4-pounds.json): intermediate, mass, a very reliable 3-day schedule, the exercise count left to the planner, balanced plan type, no special focus, no pain or injury, nothing on the health screen, aged 40 to 64, the same place as in Hevy, dumbbells logged per dumbbell, good sleep and recovery, a desk job, warm-ups described in the note, supersets only if time is short, the sentinel notes (Gorsefield, Wimbleby) that must stay local, the name Home Dumbbell 3x, and the build's time and volume decisions accepted to keep the 30-minute cap (when the engine finds no layout within 30 minutes, the persona keeps the cap and its 3 days and allows supersets and fewer exercises, as its own answers do: supersets only if time is short, the count left to the planner; it then takes the option that keeps the cap, here without direct abs and calf work); its dumbbells stop at 50 lb, so it has no heavier ones; where the sheet gives no answer the recommended option is taken (13.3), and where a question has no stable recommendation the cautious option: the persona cannot yet do 5 Nordic curls in a row and swaps that slot, when the plan holds one, to the single-leg Romanian deadlift (the skill's recommendation on that question varies between runs), finds nothing in the plan too big or too loud for the garage, and accepts every other open build decision (\"Accept this\", or \"Accept all\" where the skill groups them) and every other recalculation question or proposal with its recommended option. Sessions: build-plan with the notes check (\"Show me\") and \"Save to Hevy\" as the explicit confirmation; then three recalculate-plan runs after 2, 2 and 4 simulated weeks (8 weeks: progress, missed sessions at adherence 0.9, no RPE, pounds stored by both factors, Hevy's automatic value updates, a stall on the seated dumbbell shoulder press from week 2, its strength anchored on the plan's prescription when the first simulation starts (anchorOnPlan) and each of its sets worked at the middle of its effort band (steadyEffort), so the stall reaches the engine, an in-app swap of C's dumbbell bench press for the incline dumbbell press in week 3 and a note line added to A's first exercise in week 4), each question and proposal answered by its recommended option's label (Real reps, Swap variation, Easy week) and each run confirmed with \"Apply changes\"; and a nothing-new re-run a day later that must change nothing.",
+  "about": "Stage 6 persona P4 (DESIGN.md 13.3 P4 and 13.5; BRIEF §11 persona 4): a pounds user (the user-lbs seed: a Pro account in lbs with ten workouts, plus two simulated weeks repeating its push, pull and legs workouts in pounds) training in a home gym with adjustable dumbbells (5 to 50 lb in 5 lb steps) and an adjustable flat/incline bench only, 3 days, 30 minutes; the fake lists the database's built-in catalog. Synthetic. The answers are the persona sheet's (test/fixtures/engine/e2e-personas-p4-pounds.json): intermediate, mass, a very reliable 3-day schedule, the exercise count left to the planner, balanced plan type, no special focus, no pain or injury, nothing on the health screen, aged 40 to 64, the same place as in Hevy, dumbbells logged per dumbbell, good sleep and recovery, a desk job, warm-ups described in the note, supersets only if time is short, the sentinel notes (Gorsefield, Wimbleby) that must stay local, the name Home Dumbbell 3x, and the build's time and volume decisions accepted to keep the 30-minute cap (when the engine finds no layout within 30 minutes, the persona keeps the cap and its 3 days and allows supersets and fewer exercises, as its own answers do: supersets only if time is short, the count left to the planner; it then takes the option that keeps the cap, here without direct abs and calf work; that second fit question, which only some runs ask, and the open-decision question, which runs ask at different turns, are answered by optional turns; its answer to the time question also says it has no dumbbells over 50 lb); its dumbbells stop at 50 lb, so it has no heavier ones; where the sheet gives no answer the recommended option is taken (13.3), and where a question has no stable recommendation the cautious option: the persona cannot yet do 5 Nordic curls in a row and swaps that slot, when the plan holds one, to the single-leg Romanian deadlift (the skill's recommendation on that question varies between runs), finds nothing in the plan too big or too loud for the garage, and accepts every other open build decision (\"Accept this\", or \"Accept all\" where the skill groups them) and every other recalculation question or proposal with its recommended option. Sessions: build-plan with the notes check (\"Show me\") and \"Save to Hevy\" as the explicit confirmation; then three recalculate-plan runs after 2, 2 and 4 simulated weeks (8 weeks: progress, missed sessions at adherence 0.9, no RPE, pounds stored by both factors, Hevy's automatic value updates, a stall on the seated dumbbell shoulder press from week 2, its strength anchored on the plan's prescription when the first simulation starts (anchorOnPlan) and each of its sets worked at the middle of its effort band (steadyEffort), so the stall reaches the engine, an in-app swap of C's dumbbell bench press for the incline dumbbell press in week 3 and a note line added to A's first exercise in week 4), each question and proposal answered by its recommended option's label (Real reps, Swap variation, Easy week), and in runs 3 and 4 a question a run may or may not ask before its confirmation (the notes refresh, \"Refresh notes\"; a logged-reps question or another proposal, its recommended option) answered by an optional turn that is skipped when the run does not ask it (review finding P4F-01; the confirmation is never optional), and each run confirmed with \"Apply changes\"; and a nothing-new re-run a day later that must change nothing.",
   "fake": {
     "seed": "user-lbs",
     "clock": "2026-11-19T08:00:00Z"
@@ -85,10 +85,10 @@
           "step": "profile"
         },
         {
-          "reply": "Keep my 30 minutes: I can only train 3 days. Supersets are fine since time is short, and fewer exercises per session are fine too.",
+          "reply": "Keep my 30 minutes: I can only train 3 days. Supersets are fine since time is short, and fewer exercises per session are fine too. Heavier dumbbells: no, 50 lb is the heaviest I have.",
           "expect": [
             "30",
-            "35 min"
+            "45"
           ],
           "step": "decision"
         },
@@ -98,6 +98,7 @@
             "30",
             "abs"
           ],
+          "optional": true,
           "step": "decision"
         },
         {
@@ -105,6 +106,7 @@
           "expect": [
             "Accept"
           ],
+          "optional": true,
           "step": "decision"
         },
         {
@@ -253,6 +255,23 @@
           "step": "checkin"
         },
         {
+          "reply": "Refresh notes",
+          "expect": [
+            "Refresh notes",
+            "Keep them"
+          ],
+          "optional": true,
+          "step": "notes"
+        },
+        {
+          "reply": "Logged reps: Real reps. Any other question or suggestion: its recommended option.",
+          "expect": [
+            "Recommended"
+          ],
+          "optional": true,
+          "step": "proposal"
+        },
+        {
           "reply": "Apply changes",
           "expect": [
             "Change something",
@@ -307,6 +326,23 @@
           "expect": [
             "Recommended"
           ],
+          "step": "proposal"
+        },
+        {
+          "reply": "Refresh notes",
+          "expect": [
+            "Refresh notes",
+            "Keep them"
+          ],
+          "optional": true,
+          "step": "notes"
+        },
+        {
+          "reply": "Any other question or suggestion: its recommended option.",
+          "expect": [
+            "Recommended"
+          ],
+          "optional": true,
           "step": "proposal"
         },
         {

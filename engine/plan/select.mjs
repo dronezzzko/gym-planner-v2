@@ -19,6 +19,7 @@ const SIDES = ['push', 'pull', 'knee', 'hip'];
 const INJURY_REASONS = new Set(['injury_pattern', 'injury_stress']);
 const SAME_STIMULUS = 'same_stimulus_other_equipment';
 const JOINT_FRIENDLIER = 'joint_friendlier';
+const HARDER = 'harder';
 const AVAILABLE = new Set(['available', 'available_unverified']);
 
 /**
@@ -41,6 +42,7 @@ export const KEY_NAMES = Object.freeze([
   'injury',
   'adjustable',
   'disliked',
+  'trainsMajor',
   'variety',
   'loved',
   'pattern',
@@ -289,18 +291,20 @@ export function injuryModification(entry, injuries, R, ix) {
 /**
  * The selection key of generator.md 2.5 for one candidate in one slot, compared element by element (numbers as
  * numbers, the id by code units): lock, injury stress, adjustability where a reported injury needs it
- * (`injuryAdjustability`), disliked, variety, loved, pattern preference, beginner or cautious fit (skill, stability),
- * familiarity when conservative, tier, familiarity, setup, total joint stress, fatigue, skill, stability, load-step
- * coarseness, adjustability, id. Safety precedes preference, which precedes coaching quality, as BRIEF §1 orders them.
+ * (`injuryAdjustability`), disliked, trains a major muscle (anchors only, `trainsMajorRank`), variety, loved, pattern
+ * preference, beginner or cautious fit (skill, stability), familiarity when conservative, tier, familiarity, setup,
+ * total joint stress, fatigue, skill, stability, load-step coarseness, adjustability, id. Safety precedes preference,
+ * which precedes coaching quality, as BRIEF §1 orders them.
  * @param {object} entry
  * @param {{family: string, groups: (string | string[])[], lock?: {kind: string, entryId: string, family: string |
- *   null} | null, strengthTier?: boolean, sessionIndex?: number}} slot `groups` are the accepted pattern groups (an
- *   anchor) or the muscle's preference list (`isolation` stands for every isolation pattern); `family` is the anchor
- *   name or the target muscle (variety); `strengthTier` ranks by the strength tier
+ *   null} | null, strengthTier?: boolean, sessionIndex?: number, anchor?: boolean}} slot `groups` are the accepted
+ *   pattern groups (an anchor) or the muscle's preference list (`isolation` stands for every isolation pattern);
+ *   `family` is the anchor name or the target muscle (variety); `strengthTier` ranks by the strength tier; `anchor`
+ *   marks a full-body anchor slot (`trainsMajorRank`)
  * @param {{rules: Rules, taxonomy: object, injuries: {region: string, severity: string}[], loved: Set<string>,
  *   disliked: Set<string>, fit: boolean, conservative: boolean, history: Map<string, number>, usage: Map<string,
- *   Map<string, Set<number>>>, beginner: boolean}} ctx `fit`: the beginner or cautious fit components apply;
- *   `usage`: per family, the sessions each entry is used in
+ *   Map<string, Set<number>>>, beginner: boolean, banded?: Set<string>}} ctx `fit`: the beginner or cautious fit
+ *   components apply; `usage`: per family, the sessions each entry is used in; `banded`: the plan's banded muscles
  * @returns {(number | string)[]}
  */
 export function selectionKey(entry, slot, ctx) {
@@ -321,6 +325,7 @@ export function selectionKey(entry, slot, ctx) {
     injury,
     injuryAdjustability(entry, ctx.injuries),
     ctx.disliked?.has(entry.id) ? 1 : 0,
+    trainsMajorRank(entry, slot, ctx),
     varietyRank(entry, slot, ctx),
     ctx.loved?.has(entry.id) ? 0 : 1,
     preferenceIndex(entry.movementPattern, slot.groups, ix),
@@ -513,10 +518,12 @@ export function isNoHarsher(target, entry) {
  * no harsher than the entry (`isNoHarsher`, read on the candidate's database entry), since the STOP line's "stop and
  * swap" cannot tell a lifter in pain which option to take: first the entry's first such swap with reason
  * `same_stimulus_other_equipment`, else its first such swap; then its first such `joint_friendlier` swap other than
- * the first, else its first other such swap; the slot's alternatives that are no harsher fill the places left. A line
- * may name one option or none. Available means passing the pool and not already in the session (the slot's own entry
- * included). A slot outside the database (entry null) has no joint profile to compare, so its alternatives are
- * taken as they come (8.11).
+ * the first, else its first other such swap; the slot's alternatives that are no harsher fill the places left. An
+ * exercise the entry lists only as `harder` (every reason of its swap record is `harder`) is never named, neither from
+ * the swaps nor from the alternatives (D-071; Stage 6 P7-04: the Negative Pull Up's line offered a lifter stopping for
+ * pain the full pull-up). A line may name one option or none. Available means passing the pool and not already in the
+ * session (the slot's own entry included). A slot outside the database (entry null) has no joint profile to compare,
+ * so its alternatives are taken as they come (8.11).
  * @param {object | null} entry the slot's database entry (null names only alternatives)
  * @param {{selfId: string | null, alternatives: string[], sessionEntryIds: Iterable<string>, inPool: (id: string)
  *   => boolean, db?: {entries: Map<string, object>}}} x `db` is required for a database entry
@@ -533,7 +540,8 @@ export function noteSwapIds(entry, x) {
     if (!(entries instanceof Map)) {
       throw new TypeError(`noteSwapIds needs the database (x.db) to test each candidate of ${entry.id} for being no harsher (DESIGN.md 10.1).`);
     }
-    eligible = (id) => usable(id) && isNoHarsher(entries.get(id), entry);
+    const harderOnly = new Set(listOf(entry.swaps).filter((w) => isObject(w) && listOf(w.reasons).length > 0 && listOf(w.reasons).every((r) => r === HARDER)).map((w) => w.entryId));
+    eligible = (id) => usable(id) && !harderOnly.has(id) && isNoHarsher(entries.get(id), entry);
     const swaps = listOf(entry.swaps).filter((w) => isObject(w) && eligible(w.entryId));
     const first = swaps.find((w) => listOf(w.reasons).includes(SAME_STIMULUS)) ?? swaps[0];
     if (first) chosen.push(first.entryId);
@@ -602,6 +610,27 @@ function lockRank(entry, lock) {
   }
   if (entry.id === lock.entryId) return 0;
   return sameFamily ? 1 : 2;
+}
+
+/**
+ * Key component 3b of generator.md 2.5 (Stage 6 FR-01): in an anchor slot, 0 for an entry whose credited primary
+ * muscles include a muscle the plan bands (`ctx.banded`, the checked major muscles and any a muscle focus promotes),
+ * 1 for one whose primary muscles are all outside them (a superman or a back extension, whose only primary muscle is the
+ * erectors, in the hip-dominant slot; an overhead press, front delts only, ties with every other press of its group).
+ * An anchor is the session's lift for its pattern's big muscles (BRIEF §6 full body: "a hip-dominant lower-body
+ * lift"), so a hinge that trains the hamstrings and glutes fills it before one that trains neither as a primary, ahead
+ * of variety and the beginner fit that otherwise put a bodyweight superman in two of three full-body sessions and left
+ * hamstrings at a third of their floor, trained once a week. It follows safety (lock, injury stress, adjustability) and
+ * the user's dislike; muscle slots rank 0 (their target is a primary muscle by construction); without `banded` it ranks
+ * 0, so a caller that does not give the plan's bands keeps the earlier key.
+ * @param {object} entry
+ * @param {{anchor?: boolean}} slot
+ * @param {{banded?: Set<string>}} ctx
+ * @returns {0 | 1}
+ */
+export function trainsMajorRank(entry, slot, ctx) {
+  if (slot.anchor !== true || !(ctx.banded instanceof Set)) return 0;
+  return creditedPrimaries(entry).some((m) => ctx.banded.has(m)) ? 0 : 1;
 }
 
 function varietyRank(entry, slot, ctx) {

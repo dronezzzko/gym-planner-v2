@@ -1,45 +1,42 @@
-Your preview is ready and nothing has been sent yet. You had a strong two weeks: most exercises hit the top of their rep range, and the planner found a starting weight for every exercise that didn't have one yet.
+Your check-in is in, and the plan has been recalculated. Nothing has been sent to Hevy yet. Over these two weeks you earned heavier weights on both bench press days, the Romanian deadlift, lat pulldown, face pulls, curls and dumbbell lateral raises. You also did more reps on squats and pushdowns. Where a change says "found", the plan had no weight for that exercise yet, and it now uses the weight you actually lifted.
 
-A few terms used below:
-- **Top set:** one heavier set at the start of the exercise.
-- **Back-off sets:** the lighter sets after it.
-- **Aim for:** your rep target. Hevy's set rows show only the rep range; the target appears on the exercise note's DO line.
-- **Weight set from your logs:** a working weight the planner worked out from what you lifted. This replaces the old "start light, find a weight" instruction.
+Terms used below: the *top set* is one heavier set, and *back-off sets* are the lighter sets after it. An "aim for" number appears on the exercise's note in Hevy, while the set rows keep showing the range.
 
 **A - Upper**
-- **Bench Press (Barbell):** top set 70 → 72.5 kg (3–5 reps, aim for 3) and back-off sets 62.5 → 65 kg (3 × 5). The top set was adjusted from how hard your logged sets felt. Your own note line is kept as you wrote it.
-- **Seated Cable Row - Bar Grip:** weight set from your logs at 55 kg, aim for 9. Range 8–10 → 8–12, because the next step on this machine (5 kg) is a big jump at 55 kg, so you get more room before it.
-- **Reverse Crunch:** aim for 11 (was 10), range 10–20. Your reps went up, and the new target is one more than your weakest set.
-- **Chest Press (Machine):** weight set from your logs at 55 kg, start at 8. Range 8–10 → 8–12, for the same reason as the row.
-- **Lateral Raise (Dumbbell):** 7.5 → 10 kg per dumbbell, start at 12. All your sets reached the top. Range 12–26 → 12–23, because at the heavier weight the next step is a smaller jump, so the top of the range comes down.
-- **Bicep Curl (Cable):** weight set from your logs at 25 kg, aim for 13. Range 10–15 → 10–18, because the next step (5 kg) is big at this weight.
+- **Bench Press (Barbell):** top set goes from 70 to 72.5 kg, and back-off sets from 62.5 to 65 kg. This is based on how hard your logged sets felt. The line you added to its note stays as you wrote it.
+- **Seated Cable Row - Bar Grip:** found 55 kg. The range goes from 8-10 to 8-12, aiming for 9. The next step up is 5 kg, which is big at this weight, so you get more room before it.
+- **Chest Press (Machine):** found 55 kg, with the range going from 8-10 to 8-12, aiming for 9. The reason is the same as for the row.
+- **Bicep Curl (Dumbbell):** goes from 10 to 12.5 kg per dumbbell, and the range from 10-20 to 10-18, starting again at 10 reps. All your sets reached the top of the range. At a heavier weight the next step is a smaller jump, so the top of the range comes down.
+- **Lateral Raise (Dumbbell):** goes from 7.5 to 10 kg per dumbbell, and the range from 12-26 to 12-23, starting again at 12. The reason is the same as for the curls.
+- **Reverse Crunch:** aim for 11 reps instead of 10. Your reps went up, so the new aim is one more than your weakest set.
 
 **B - Lower**
-- **Squat (Barbell):** the top set stays at 87.5 kg and aims for 4 reps (was 3), since your reps went up at this weight. Back-off sets go from 77.5 → 80 kg (3 × 5–6).
-- **Deadlift (Barbell):** weights set from your logs and how hard the sets felt: top set 90 kg (3–5 reps), back-off sets 82.5 kg (3 × 5).
-- **Single Leg Standing Calf Raise (Dumbbell):** weight set from your logs at 17.5 kg, aim for 18 per side (range 12–20).
-- **Crunch:** aim for 13 (was 12), range 12–30. Its note now says that once all sets reach 30, you stay there and the next update looks for a harder step.
+- **Squat (Barbell):** the top set stays at 87.5 kg, aiming for 4 reps instead of 3. Back-off sets go from 77.5 to 80 kg. Your top-set reps went up at this weight. The same change applies in D - Lower.
+- **Deadlift (Barbell):** top set 90 kg and back-off sets 82.5 kg, both set from the weight and effort you logged.
+- **Single Leg Standing Calf Raise (Dumbbell):** found 17.5 kg, aiming for 18 reps.
+- **Crunch:** aim for 13 reps instead of 12. Once every set reaches 30 reps, you stay there and the planner looks for a harder next step.
 
 **C - Upper**
-- **Bench Press (Barbell):** 62.5 → 65 kg, 5 × 6–10, start at 6. All sets reached the top.
-- **Lat Pulldown (Cable):** 50 → 55 kg, 5 × 8–12, start at 8. All sets reached the top.
-- **Face Pull:** 20 → 25 kg, start at 12. All sets reached the top. Range 12–23 → 12–21, because the top comes down at the heavier weight.
-- **Lateral Raise (Cable):** weight set from your logs at 25 kg, aim for 13. Range 12–20 → 12–21, a little more room before the next 5 kg step.
-- **Triceps Rope Pushdown:** stays at 25 kg, aim for 17 (was 10), range 10–18. The new target is one more than your weakest set at this weight.
-- **Bicep Curl (Dumbbell):** 10 → 12.5 kg per dumbbell, start at 10. All sets reached the top. Range 10–20 → 10–18, because the top comes down at the heavier weight.
+- **Bench Press (Barbell):** goes from 62.5 to 65 kg for 6-10 reps, starting again at 6. All your sets reached 10.
+- **Lat Pulldown (Cable):** goes from 50 to 55 kg for 8-12 reps, starting again at 8. All your sets reached 12.
+- **Face Pull:** goes from 20 to 25 kg, and the range from 12-23 to 12-21, starting again at 12. All your sets reached the top of the range, and it comes down at the heavier weight.
+- **Triceps Rope Pushdown:** stays at 25 kg, aiming for 17 reps instead of 10. That's one more than your weakest set at this weight.
+- **Lateral Raise (Cable):** found 25 kg. The range goes from 12-20 to 12-21, aiming for 14.
 
 **D - Lower**
-- **Squat (Barbell):** the same change as in B - Lower, because the two sessions share it.
-- **Romanian Deadlift (Barbell):** 80 → 82.5 kg, 5 × 6–10, start at 6. All sets reached the top.
-- **Leg Press (Machine):** 145 → 147.5 kg, 3 × 8–10, start at 8. All sets reached the top.
-- **Calf Press (Machine):** weight set from your logs at 67.5 kg, 5 × 12–20, start at 12.
-- **Seated Leg Curl (Machine):** weight set from your logs at 105 kg, aim for 11 (range 10–15).
+- **Squat (Barbell):** same change as in B - Lower.
+- **Romanian Deadlift (Barbell):** goes from 80 to 82.5 kg for 6-10 reps, starting again at 6. All your sets reached 10.
+- **Seated Leg Curl (Machine):** found 105 kg, aiming for 12 reps.
+- **Calf Press (Machine):** found 67.5 kg, aiming for 13 reps.
+- **Crunch (Weighted):** no added weight for now, aiming for 11 reps. Once all your sets reach 15, add 1.25 kg.
 
-**Notes:** the DO and PROGRESS lines were updated to match these numbers. Sets, effort and rest times are unchanged.
+**Notes:** where you had a "Start light: find a weight…" line, it is removed because those weights are now set. The DO and PROGRESS lines are updated to match the numbers above, and PROGRESS now names the exact step, such as "add 5 kg".
 
-**What gets written:** updates to your 4 existing routines in Hevy (A - Upper, B - Lower, C - Upper, D - Lower) and a new local plan version. Nothing new is created in Hevy.
+**What gets written:** the four routines A - Upper, B - Lower, C - Upper and D - Lower are updated where they already are in Hevy, and the local plan is saved. No new routines or folders are created.
 
-**Apply these changes?** Reply with a letter or the label:
-- a) **Change something:** tell me what, and I'll preview again.
-- b) **Apply changes:** update the 4 routines in Hevy and save the plan locally.
-- c) **Not now:** nothing is sent or saved, and the next run starts from these same workouts.
+**1. Apply these changes?**
+- a. **Change something**: tell me what to adjust, and I'll run a new preview.
+- b. **Apply changes**: update the four routines in Hevy and save the local plan.
+- c. **Not now**: nothing is sent or saved. The next update starts from these same workouts.
+
+Please reply with the option name.

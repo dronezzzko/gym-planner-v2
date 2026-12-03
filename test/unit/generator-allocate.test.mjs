@@ -27,6 +27,8 @@ import {
   MAJORS,
   RULES,
   accepted,
+  canonical,
+  expectInputInvalid,
   deepValues,
   entryOf,
   exercisesOf,
@@ -452,10 +454,12 @@ describe('fit the minimum and CAP_TOO_SHORT (generator.md 2.9 step 2, 6.16)', ()
     assert.ok(deepValues(plan, 'minimumCapMin').includes(41), JSON.stringify(deepValues(plan, 'minimumCapMin')));
   });
 
-  test('at 41 min the plan is feasible: needsDecision at 37.9 / 38.0 / 37.9 min (6.16\'s 31.9 / 32.0 / 31.9 at 35, plus 6)', () => {
+  // Stage 6 P8-F01: B's dead bug (reps_only, shown 10-30) is timed at the middle of 10-30, so B lays out differently
+  // from 6.16 (37.8 where 6.16 plus the ramp sets gave 38.0).
+  test('at 41 min the plan is feasible: needsDecision at 37.9 / 37.8 / 37.9 min (6.16\'s 31.9 / 32.0 / 31.9 at 35, plus 6; B as P8-F01 times its dead bug)', () => {
     const { plan } = generate({ ...tight, cap: 41 });
     assert.equal(plan.status, 'needsDecision');
-    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [37.9, 38.0, 37.9]);
+    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [37.9, 37.8, 37.9]);
   });
 
   test('a drop never leaves a major muscle at zero (COUNT_REDUCED instead of a zeroed muscle)', () => {
@@ -501,40 +505,44 @@ describe('fit the minimum drops a pinned exercise outside the anchors before CAP
     ]);
   });
 
-  test('at 42 minutes C drops its pinned cable lateral raise (the largest saving) as a COUNT_REDUCED decision naming it, where it was CAP_TOO_SHORT; A and B keep every pin and every session fits', () => {
-    const { plan } = generate({ ...base, cap: 42, overrides: { pin } });
+  // Stage 6 P8-F01 times B's pinned dead bug at the middle of its shown 10-30, so the scenario that ran at 42 minutes
+  // runs at 43 (at 42, B also drops its calf raise), and its cap +5 option is 48.
+  test('at 43 minutes C drops its pinned cable lateral raise (the largest saving) as a COUNT_REDUCED decision naming it, where it was CAP_TOO_SHORT; A and B keep every pin and every session fits', () => {
+    const { plan } = generate({ ...base, cap: 43, overrides: { pin } });
     assert.notEqual(plan.status, 'infeasible');
     assert.equal(findingsOf(plan, 'CAP_TOO_SHORT').length, 0);
     for (const s of plan.sessions) assert.ok(s.estimatedSec <= plan.budget.budgetSec, `${s.key}: ${s.estimatedSec} within ${plan.budget.budgetSec}`);
     assert.deepEqual(reduced(plan), [['C', 'decision', ['lat_raise_cable']]]);
     assert.deepEqual(['A', 'B', 'C'].map((k) => ids(plan, k)), [pinned('A'), pinned('B'), without(pinned('C'), 'lat_raise_cable')]);
     for (const k of ['A', 'B', 'C']) assert.deepEqual(anchors(plan, k), anchors(full, k), `${k}: every anchor stays`);
-    assert.ok((plan.options ?? []).some((o) => o.change?.sessionCapMin === 47), 'the cap options are priced');
+    assert.ok((plan.options ?? []).some((o) => o.change?.sessionCapMin === 48), 'the cap options are priced');
   });
 
-  test('at 47 minutes (the cap +5 option) every pin stays and nothing is dropped', () => {
-    const { plan } = generate({ ...base, cap: 47, overrides: { pin } });
+  test('at 48 minutes (the cap +5 option) every pin stays and nothing is dropped', () => {
+    const { plan } = generate({ ...base, cap: 48, overrides: { pin } });
     assert.deepEqual(reduced(plan), []);
     assert.deepEqual(['A', 'B', 'C'].map((k) => ids(plan, k)), ['A', 'B', 'C'].map(pinned));
   });
 
   test('a loved pin goes last: with the cable lateral raise loved, C drops the dumbbell calf raise (calves stay trained in B)', () => {
-    const { plan } = generate({ ...base, cap: 42, overrides: { pin }, loved: ['lat_raise_cable'] });
+    const { plan } = generate({ ...base, cap: 43, overrides: { pin }, loved: ['lat_raise_cable'] });
     assert.deepEqual(reduced(plan), [['C', 'decision', ['calf_db']]]);
     assert.deepEqual(ids(plan, 'C'), without(pinned('C'), 'calf_db'));
     assert.ok(weeklyOf(plan, 'calves').sets > 0);
   });
 
   test('a must-include is never dropped: with the cable lateral raise a must-include (placed in A), A drops its two pins and keeps it, and C drops its own pinned copy as without it', () => {
-    const { plan } = generate({ ...base, cap: 42, overrides: { pin }, mustInclude: ['lat_raise_cable'] });
+    const { plan } = generate({ ...base, cap: 43, overrides: { pin }, mustInclude: ['lat_raise_cable'] });
     assert.deepEqual(reduced(plan), [['A', 'decision', ['cable_crunch', 'face_pull']], ['C', 'decision', ['lat_raise_cable']]]);
     assert.deepEqual(ids(plan, 'A'), [...without(pinned('A'), 'cable_crunch', 'face_pull'), 'lat_raise_cable'].sort());
     assert.deepEqual(ids(plan, 'C'), without(pinned('C'), 'lat_raise_cable'));
     assert.equal(findingsOf(plan, 'MUST_INCLUDE_NO_SLOT').length, 0);
   });
 
-  test('a session that holds its anchors and a must-include past the cap stays CAP_TOO_SHORT with it, restored to its structure (38 minutes, no pins)', () => {
-    const { plan } = generate({ ...base, cap: 38, mustInclude: ['lat_raise_cable'] });
+  // At 39 minutes (38 before Stage 6 P8-F01 timed the dead bug at its shown range; at 38 C, which then holds the dead
+  // bug, is short too).
+  test('a session that holds its anchors and a must-include past the cap stays CAP_TOO_SHORT with it, restored to its structure (39 minutes, no pins)', () => {
+    const { plan } = generate({ ...base, cap: 39, mustInclude: ['lat_raise_cable'] });
     assert.deepEqual(findingsOf(plan, 'CAP_TOO_SHORT').map((f) => scopeOf(f).session), ['A']);
     assert.ok(ids(plan, 'A').includes('lat_raise_cable'));
     assert.equal(findingsWith(plan, 'COUNT_REDUCED', { session: 'A' }).length, 0);
@@ -662,10 +670,11 @@ describe('an exercise grows for a muscle it trains indirectly past its own muscl
 // Stage 6 P4-05: a stated preference (an exercise the user loves, BRIEF §1 rank 3, §7 question 10) outranks the time a
 // drop saves and the relative deficit among slots of the same standing.
 describe('a loved exercise wins a rotating or free slot among slots of the same standing (generator.md 2.9 steps 2 and 4; Stage 6 P4-05)', () => {
-  test('fit the minimum drops the slot nobody chose: at 42 minutes C keeps the loved cable lateral raise and drops its calf raise (calves stay trained in B)', () => {
+  test('fit the minimum drops the slot nobody chose: at 43 minutes C keeps the loved cable lateral raise and drops its calf raise (calves stay trained in B)', () => {
     // Persona 1, supersets declined: C holds two coverage rotation slots, the dumbbell calf raise and the cable lateral
-    // raise, and must drop one. By time saved it drops the lateral raise; loved, the lateral raise stays.
-    const base = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 42, supersets: 'no' };
+    // raise, and must drop one. By time saved it drops the lateral raise; loved, the lateral raise stays. At 43 minutes
+    // (42 before Stage 6 P8-F01 timed B's dead bug at its shown 10-30; at 42 B now drops a slot too).
+    const base = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 43, supersets: 'no' };
     const rotation = (plan) => sessionOf(plan, 'C').exercises.filter((x) => x.slot.type === 'rotation').map((x) => x.entryId);
     const plain = generate(base).plan;
     assert.deepEqual(rotation(plain), ['calf_db']);
@@ -746,6 +755,92 @@ describe('a performance focus\'s assistance muscles fill right after the focus m
       const cls = weeklyOf(plan, scopeOf(f).muscle).class;
       if (cls === 'focus' || cls === 'assist') assert.deepEqual([f.params.class, f.params.focusEntryId], [cls, 'bench_bb'], scopeOf(f).muscle);
       else assert.deepEqual([f.params.class, f.params.focusEntryId], [undefined, undefined], scopeOf(f).muscle);
+    }
+  });
+});
+
+// Stage 6 P8-F02 (generator.md 2.9 step 3, allocate.mjs `reclaim`): before a floor shortfall is labelled time, the
+// sets that muscles above their floors hold in the same session are moved to it, never below a floor, and only when
+// the moves bring the muscle to its floor. Intermediate, upper/lower 4 days, 55 minutes: the water-filling left rear
+// delts at 9.5 of a floor of 10 "for time" in upper day A, where the cable crunch held 5 sets of abs (14 of a floor of
+// 10); the crunch now gives two sets and the rear fly takes a third.
+describe('floors before surpluses: sets move to a muscle below its floor from muscles above theirs in its session (Stage 6 P8-F02)', () => {
+  const UL = { level: 'intermediate', goals: ['mass'], days: 4, planType: 'upper_lower', cap: 55, supersets: 'if_needed' };
+
+  test('rear delts reach their floor in A with the crunch\'s sets; abs, which gave them, stay at or above their floor; the time stays within the budget', () => {
+    const plan = generate(UL).plan;
+    assert.equal(findingsWith(plan, 'VOLUME_BELOW_FLOOR', { muscle: 'rear_delts' }).length, 0, 'no rear-delt floor decision');
+    assert.ok(weeklyOf(plan, 'rear_delts').sets >= weeklyOf(plan, 'rear_delts').floor);
+    assert.ok(weeklyOf(plan, 'abs').sets >= weeklyOf(plan, 'abs').floor, 'abs keep their floor');
+    const a = sessionOf(plan, 'A');
+    assert.deepEqual(['rear_fly_db', 'cable_crunch'].map((id) => workingSetsOf(a.exercises.find((x) => x.entryId === id))), [3, 3]);
+    for (const s of plan.sessions) assert.ok(s.estimatedSec <= plan.budget.budgetSec, s.key);
+  });
+
+  test('a muscle the moves cannot bring to its floor keeps its sets and the cause time: nothing is taken to narrow a shortfall', () => {
+    const plan = generate(UL).plan;
+    for (const m of ['side_delts', 'triceps', 'biceps']) {
+      const f = findingsWith(plan, 'VOLUME_BELOW_FLOOR', { muscle: m });
+      assert.equal(f.length, 1, m);
+      assert.equal(paramOf(f[0], 'cause'), 'time', m);
+    }
+    // Every muscle that is not below its floor stays at or above it: a move never takes a set below a floor.
+    for (const m of MAJORS) {
+      const w = weeklyOf(plan, m);
+      if (findingsWith(plan, 'VOLUME_BELOW_FLOOR', { muscle: m }).length === 0 && typeof w.floor === 'number') assert.ok(w.sets >= w.floor, m);
+    }
+  });
+});
+
+// Stage 6 p3 N8 (generate.mjs `restructureMode`, allocate.mjs `runMode`, `fits`, `relax`): the generator modes a
+// recalculation asks for when sessions run long. `holdVolume` adds no set and no exercise beyond the structure and the
+// pinned set counts and keeps every superset, so the time it frees is margin; `pace` fits every session within the
+// cap's budget divided by the lifter's logged pace.
+describe('restructure modes: hold the volume, fit the logged pace (Stage 6 p3 N8)', () => {
+  const UL = { level: 'intermediate', goals: ['mass'], days: 4, planType: 'upper_lower', cap: 55, supersets: 'preferred' };
+  const total = (plan) => plan.sessions.reduce((t, s) => t + s.exercises.reduce((u, x) => u + workingSetsOf(x), 0), 0);
+
+  test('holdVolume: every exercise keeps its initial sets (sets.min 2), nothing is opened, the pairs stay, and every session is shorter', () => {
+    const free = generate(UL).plan;
+    const held = generate(UL, { input: { restructure: { holdVolume: true } } }).plan;
+    for (const x of exercisesOf(held)) assert.equal(workingSetsOf(x), 2, x.key);
+    assert.ok(exercisesOf(held).every((x) => ['anchor', 'rotation', 'pinned'].includes(x.slot.type)), 'no volume, count or focus slot is opened');
+    assert.ok(total(held) < total(free));
+    held.sessions.forEach((s, i) => assert.ok(s.estimatedSec < free.sessions[i].estimatedSec, s.key));
+    assert.ok(held.sessions.every((s) => s.exercises.some((x) => x.supersetGroup !== null)), 'the relax pass keeps every pair the mode made');
+  });
+
+  test('holdVolume keeps the set counts the caller pins (overrides.setsDelta), the plan\'s current sets', () => {
+    const held = generate({ ...UL, overrides: { setsDelta: [{ session: 'A', entryId: 'incline_db', sets: 5 }, { session: 'B', entryId: 'bss_db', sets: 4 }] } }, { input: { restructure: { holdVolume: true } } }).plan;
+    assert.equal(workingSetsOf(sessionOf(held, 'A').exercises.find((x) => x.entryId === 'incline_db')), 5);
+    assert.equal(workingSetsOf(sessionOf(held, 'B').exercises.find((x) => x.entryId === 'bss_db')), 4);
+  });
+
+  test('pace 1.4: every session fits the budget divided by 1.4, or says PACE_NOT_MET while it fits the cap\'s own budget', () => {
+    const plan = generate(UL, { input: { restructure: { pace: 1.4 } } }).plan;
+    for (const s of plan.sessions) {
+      const notMet = findingsWith(plan, 'PACE_NOT_MET', { session: s.key }).length > 0;
+      assert.ok(notMet || s.estimatedSec <= plan.budget.budgetSec / 1.4, `${s.key}: ${s.estimatedSec} within ${plan.budget.budgetSec / 1.4}`);
+      assert.ok(s.estimatedSec <= plan.budget.budgetSec, s.key);
+    }
+    assert.ok(plan.sessions.every((s, i) => s.estimatedSec < generate(UL).plan.sessions[i].estimatedSec));
+  });
+
+  test('a pace no fewer exercises can meet: the session keeps the cap\'s budget with its drops and says PACE_NOT_MET; at pace 1 nothing changes', () => {
+    const plan = generate({ ...UL, cap: 35 }, { input: { restructure: { pace: 3 } } }).plan;
+    const notMet = findingsOf(plan, 'PACE_NOT_MET');
+    assert.ok(notMet.length > 0);
+    for (const f of notMet) {
+      assert.equal(f.severity, 'tradeoff');
+      assert.equal(paramOf(f, 'pace'), 3);
+    }
+    assert.notEqual(plan.status, 'infeasible');
+    assert.equal(canonical(generate(UL, { input: { restructure: { pace: 1 } } }).plan.sessions), canonical(generate(UL).plan.sessions));
+  });
+
+  test('a malformed mode is INPUT_INVALID', () => {
+    for (const restructure of [{ pace: 0.9 }, { pace: Number.NaN }, { holdVolume: 'yes' }, 'hold']) {
+      expectInputInvalid(() => generate(UL, { input: { restructure } }), JSON.stringify(restructure));
     }
   });
 });

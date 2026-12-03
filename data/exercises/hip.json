@@ -782,6 +782,7 @@
       "durationCapSec": null,
       "distanceCapM": null,
       "adjustments": [
+        "grip",
         "stance",
         "range"
       ],
@@ -886,6 +887,50 @@
             {
               "expert": "Layne Norton",
               "claim": "SRC-norton-2017-legion#3"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "wider_grip_bar_on_back",
+          "region": "shoulder",
+          "complaint": "Shoulder pain holding the bar on the back for good mornings",
+          "modify": "Take a wider grip, let the elbows point down rather than straight back, and keep the bar on the upper back; a Romanian deadlift or cable pull-through removes the position if it still hurts.",
+          "avoid": "A narrow grip that forces the shoulders into a painful end range.",
+          "why": "When a position causes discomfort, changing the technique or switching to an exercise with the same aim keeps the training going, and Norton advises choosing the bar position and set-up that suit the individual.",
+          "noteText": "Wider grip on the bar.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2017-legion#4"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#4"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "bar_on_muscle_not_neck",
+          "region": "neck",
+          "complaint": "Neck discomfort under the bar on good mornings",
+          "modify": "Set the bar on the upper-back muscle below the neck, squeeze the shoulder blades together to make a shelf, and keep the head in line with the back as you hinge.",
+          "avoid": "Resting the bar on the neck bones or cranking the head up under load.",
+          "why": "A bar on the neck bones presses where no muscle spreads the load, so moving it to the upper-back shelf is the technique change to try first, and Norton advises a bar position that suits the individual.",
+          "noteText": "Bar on the upper-back muscle.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2017-legion#4"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#4"
             }
           ],
           "basis": "named_expert",

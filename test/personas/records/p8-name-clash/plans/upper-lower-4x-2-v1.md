@@ -21,10 +21,10 @@ Plan type: upper lower.
 | 1 | Bench Press (Dumbbell) | 5 x 8-10 | week 1: see note | empty | 1-2 RIR | off | pair 1 |
 | 2 | Chest Supported Incline Row (Dumbbell) | 5 x 8-10 | week 1: see note | empty | 1-2 RIR | 1 min 5 s | pair 1 |
 | 3 | Lateral Raise (Dumbbell) | 5 x 12-20 | week 1: see note | empty | 0-2 RIR | off | pair 2 |
-| 4 | Reverse Crunch | 5 x 10-20 | week 1: see note | bodyweight | 1-2 RIR | 1 min | pair 2 |
+| 4 | Bicep Curl (Cable) | 5 x 10-15 | week 1: see note | empty | 0-2 RIR | 1 min | pair 2 |
 | 5 | Chest Supported Reverse Fly (Dumbbell) | 3 x 12-20 | week 1: see note | empty | 0-2 RIR | off | pair 3 |
-| 6 | Bicep Curl (Cable) | 4 x 10-15 | week 1: see note | empty | 0-2 RIR | 1 min | pair 3 |
-| 7 | Overhead Triceps Extension (Cable) | 2 x 10-15 | week 1: see note | empty | 0-2 RIR | 1 min 30 s | - |
+| 6 | Overhead Triceps Extension (Cable) | 4 x 10-15 | week 1: see note | empty | 0-2 RIR | 1 min | pair 3 |
+| 7 | Reverse Crunch | 2 x 10-20 | week 1: see note | bodyweight | 1-2 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
 
@@ -56,13 +56,13 @@ PROGRESS: all sets at 20 -> add one weight step, restart at 12.
 SWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)
 ```
 
-**Reverse Crunch**
+**Bicep Curl (Cable)**
 
 ```text
-DO: 5 x 10-20, stop 1-2 reps before failure. Rest 1 min.
-HOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.
-PROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.
-SWAP: none as gentle here; if pain says stop, skip it today.
+DO: 5 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.
+HOW: Low pulley, step back, palms up. Elbows at your sides. Lower to straight arms.
+PROGRESS: all sets at 15 -> add one weight step, restart at 10.
+SWAP: Bicep Curl (Dumbbell) / Hammer Curl (Dumbbell)
 ```
 
 **Chest Supported Reverse Fly (Dumbbell)**
@@ -74,22 +74,22 @@ PROGRESS: all sets at 20 -> add one weight step, restart at 12.
 SWAP: Rear Delt Reverse Fly (Machine) / Rear Delt Reverse Fly (Cable)
 ```
 
-**Bicep Curl (Cable)**
-
-```text
-DO: 4 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.
-HOW: Low pulley, step back, palms up. Elbows at your sides. Lower to straight arms.
-PROGRESS: all sets at 15 -> add one weight step, restart at 10.
-SWAP: Bicep Curl (Dumbbell) / Hammer Curl (Dumbbell)
-```
-
 **Overhead Triceps Extension (Cable)**
 
 ```text
-DO: 2 x 10-15, last set to failure. Rest 1 min 30 s. Start light: find a weight for about 12 reps with 2 left.
+DO: 4 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.
 HOW: Face away, rope behind your head. Elbows forward and still. Deep stretch behind head. Ribs down, no arching.
 PROGRESS: all sets at 15 -> add one weight step, restart at 10.
 SWAP: Triceps Rope Pushdown
+```
+
+**Reverse Crunch**
+
+```text
+DO: 2 x 10-20, stop 1-2 reps before failure. Rest 1 min.
+HOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.
+PROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.
+SWAP: none as gentle here; if pain says stop, skip it today.
 ```
 
 Routine note:
@@ -107,10 +107,10 @@ General guidance, not medical advice.
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Bulgarian Split Squat (Dumbbell) | 5 x 8-10 | week 1: see note | empty | 1-2 RIR | off | pair 1 |
-| 2 | Crunch | 5 x 12-30 | week 1: see note | bodyweight | 1-2 RIR | 1 min 20 s | pair 1 |
+| 2 | Crunch | 5 x 12-30 | week 1: see note | bodyweight | 1-2 RIR | 1 min | pair 1 |
 | 3 | Romanian Deadlift (Dumbbell) | 5 x 8-10 | week 1: see note | empty | 1-2 RIR | off | pair 2 |
 | 4 | Single Leg Standing Calf Raise (Dumbbell) | 5 x 12-20 | week 1: see note | empty | 0-2 RIR | 1 min | pair 2 |
-| 5 | Seated Leg Curl (Machine) | 4 x 10-15 | week 1: see note | empty | 0-2 RIR | 1 min | - |
+| 5 | Seated Leg Curl (Machine) | 3 x 10-15 | week 1: see note | empty | 0-2 RIR | 1 min 30 s | - |
 
 Exercise notes, as written to Hevy:
 
@@ -127,7 +127,7 @@ STOP: sharp, rising or lingering pain -> stop and swap.
 **Crunch**
 
 ```text
-DO: 5 x 12-30, stop 1-2 reps before failure. Rest 1 min 20 s.
+DO: 5 x 12-30, stop 1-2 reps before failure. Rest 1 min.
 HOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.
 PROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.
 SWAP: Reverse Crunch
@@ -146,7 +146,7 @@ SWAP: Back Extension (Hyperextension) / Cable Pull Through
 
 ```text
 DO: 5 x 12-20 per side, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.
-HOW: Dumbbell in hand, foot on a step. Rise high onto the big toe. Heel below the step. Dumbbell stays still.
+HOW: Dumbbell in one hand, other on a wall. Rise high onto the big toe. Heel below the step. Dumbbell stays still.
 PROGRESS: all sets at 20 -> add one weight step, restart at 12.
 SWAP: Single Leg Standing Calf Raise / Standing Calf Raise
 ```
@@ -154,7 +154,7 @@ SWAP: Single Leg Standing Calf Raise / Standing Calf Raise
 **Seated Leg Curl (Machine)**
 
 ```text
-DO: 4 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.
+DO: 3 x 10-15, last set to failure. Rest 1 min 30 s. Start light: find a weight for about 12 reps with 2 left.
 HOW: Knees at the pivot, pad at heels. Curl the heels under. Pause near full bend. Lower slowly.
 PROGRESS: all sets at 15 -> add one weight step, restart at 10.
 SWAP: none as gentle here; if pain says stop, skip it today.
@@ -274,7 +274,7 @@ STOP: sharp, rising or lingering pain -> stop and swap.
 
 ```text
 DO: 5 x 8-10 per side, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.
-HOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.
+HOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.
 PROGRESS: all sets at 10 -> add one weight step, restart at 8.
 SWAP: Reverse Lunge / Single Leg Extensions
 ```
@@ -321,10 +321,10 @@ General guidance, not medical advice.
 - Bench Press (Dumbbell): rated upper for hypertrophy (named expert: Jeff Nippard), middle for strength (general evidence-based practice)
 - Chest Supported Incline Row (Dumbbell): rated upper for hypertrophy (general evidence-based practice), middle for strength (general evidence-based practice)
 - Lateral Raise (Dumbbell): rated top for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
-- Reverse Crunch: rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
-- Chest Supported Reverse Fly (Dumbbell): rated middle for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
 - Bicep Curl (Cable): rated upper for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
+- Chest Supported Reverse Fly (Dumbbell): rated middle for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
 - Overhead Triceps Extension (Cable): rated top for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
+- Reverse Crunch: rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Bulgarian Split Squat (Dumbbell): rated upper for hypertrophy (general evidence-based practice), middle for strength (general evidence-based practice)
 - Crunch: rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Romanian Deadlift (Dumbbell): rated top for hypertrophy (general evidence-based practice), middle for strength (general evidence-based practice)
@@ -354,15 +354,15 @@ Fractional sets a week (a direct set counts 1, an indirect one its share) agains
 | Rear delts | 10.5 | 8 | 10 | 20 |
 | Lats | 10 | 10 | 10 | 20 |
 | Upper back | 11.5 | 5 | 10 | 20 |
-| Biceps (elbow flexors) | 9 | 4 | 10 | 20 |
-| Triceps | 8.5 | 5 | 10 | 20 |
-| Forearms and grip | 2 | 0 | - | - |
-| Abs (abdominal wall) | 15 | 15 | 10 | 20 |
+| Biceps (elbow flexors) | 10 | 5 | 10 | 20 |
+| Triceps | 10.5 | 7 | 10 | 20 |
+| Forearms and grip | 2.5 | 0 | - | - |
+| Abs (abdominal wall) | 12 | 12 | 10 | 20 |
 | Spinal erectors | 5 | 0 | - | - |
 | Glutes | 17.5 | 15 | 10 | 20 |
 | Hip adductors | 10 | 0 | - | - |
 | Quadriceps | 14 | 14 | 10 | 20 |
-| Hamstrings | 14 | 14 | 10 | 20 |
+| Hamstrings | 13 | 13 | 10 | 20 |
 | Calves | 10 | 10 | 10 | 20 |
 
 ## Balance
@@ -371,15 +371,14 @@ Push and pull: pass. Knee and hip: pass.
 
 ## Estimated minutes per session
 
-- A - Upper: about 57 min
-- B - Lower: about 57 min
+- A - Upper: about 56 min
+- B - Lower: about 56 min
 - C - Upper: about 57 min
 - D - Lower: about 57 min
 
 ## Trade-offs and accepted decisions
 
-- Biceps (elbow flexors): fewer sets a week than the usual minimum for your profile; you accepted this on 2026-11-25.
-- Triceps: fewer sets a week than the usual minimum for your profile; you accepted this on 2026-11-25.
+None: the plan meets every check without a trade-off you had to accept.
 
 ## Open proposals
 

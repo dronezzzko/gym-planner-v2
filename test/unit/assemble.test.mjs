@@ -421,7 +421,9 @@ function noHarsher(t, e) {
 function expectedSwap(out, session, x) {
   const inSession = new Set(session.exercises.map((y) => y.entryId));
   const own = entryOf(x.entryId, out.db);
-  const poolSafe = (id) => !inSession.has(id) && poolReasons(entryOf(id, out.db), out.profile, out.resolution).length === 0;
+  // D-071 (Stage 6 P7-04): an exercise the entry lists only as harder is never named, from its swaps or the alternatives.
+  const harderOnly = new Set(own.swaps.filter((w) => w.reasons.length > 0 && w.reasons.every((r) => r === 'harder')).map((w) => w.entryId));
+  const poolSafe = (id) => !inSession.has(id) && !harderOnly.has(id) && poolReasons(entryOf(id, out.db), out.profile, out.resolution).length === 0;
   const available = (id) => poolSafe(id) && noHarsher(entryOf(id, out.db), own);
   const harsher = own.swaps.filter((w) => poolSafe(w.entryId) && !available(w.entryId)).length;
   const swaps = own.swaps.filter((w) => available(w.entryId));
@@ -890,12 +892,13 @@ describe('the DraftPlan (DESIGN.md 4.11 assembleDraft, 8.16)', () => {
 
   test('the week-one instructions decide the verdict: at a 220-character budget the dumbbell shoulder press\'s calibration note does not fit, so the draft fails C14 unstamped, as validatePlan finds on {prescription, draft: {loads}} and not on the bare prescription (S4-10 review R05, RR03)', () => {
     // Persona 1 with its three floors accepted, every loaded exercise at high confidence without an instruction, except
-    // the seated dumbbell shoulder press (B2, its own track; 3 sets leading its pair with the calf raise, so rest 0 s):
+    // the seated dumbbell shoulder press (B3 since Stage 6 P8-F01 timed B's dead bug at its shown 10-30 and B pairs it with
+    // the dumbbell RDL; its own track; 3 sets leading its pair with the calf raise, so rest 0 s):
     // 15 kg at medium confidence with [STR K3]'s calibrate
     // instruction (its base range 8-12, RIR target 3, the dumbbell list's 2.5 kg step at 15 kg); top(15) = 15. Its SWAP
     // line names no option (10.1, 8.1 change 122: its one swap, the lateral raise, trains another muscle, and its
     // alternatives are the harsher barbell press and two chest presses), so it reads the 60-character swap.none
-    // line. B2 at level 3 (10.2; no caution and two cues, so level 2's short forms): lines of 39, 39, 89 and 60
+    // line. B3 at level 3 (10.2; no caution and two cues, so level 2's short forms): lines of 39, 39, 89 and 60
     // characters and 3 line breaks, 230 > 220, NOTE_OVER_BUDGET. Without the instruction (a bare prescription, 4.12)
     // PROGRESS is the double line "PROGRESS: all sets at 15 -> add 2.5 kg per dumbbell, restart at 8." (66): at level 3
     // 39 + 39 + 66 + 60 + 3 = 207, within 220. Every other note fits 220.
@@ -905,10 +908,10 @@ describe('the DraftPlan (DESIGN.md 4.11 assembleDraft, 8.16)', () => {
     const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 3, step: 2.5, unit: 'kg' };
     const draft = assemble(out, { ...P1_LOADS_KG, ohp_db: { value: 15, unit: 'kg', confidence: 'medium', instruction } });
     const presses = slotsOf(draft).filter((x) => x.entryId === 'ohp_db');
-    assert.deepEqual(presses.map((x) => `${x.session} ${x.key}`), ['B B2']);
-    assert.deepEqual(draft.draft.loads.find((l) => l.slot === 'B2').instruction, instruction, 'draft.loads carries the instruction');
+    assert.deepEqual(presses.map((x) => `${x.session} ${x.key}`), ['B B3']);
+    assert.deepEqual(draft.draft.loads.find((l) => l.slot === 'B3').instruction, instruction, 'draft.loads carries the instruction');
 
-    const b2 = noteOf(draft, 'B', 'B2');
+    const b2 = noteOf(draft, 'B', 'B3');
     assert.equal(b2.text, [
       'DO: 3 x 8-15, 2-3 reps short. Rest 0 s.',
       'HOW: Synthetic setup. Cue one. Cue two.',
@@ -923,7 +926,7 @@ describe('the DraftPlan (DESIGN.md 4.11 assembleDraft, 8.16)', () => {
 
     const key = (f) => `${f.code}|${canonical(scopeOf(f))}`;
     const blocks = draft.draft.findings.filter((f) => f.severity === 'block').map(key).sort();
-    assert.deepEqual(blocks, [key({ code: 'NOTE_OVER_BUDGET', scope: { session: 'B', slot: 'B2' } })]);
+    assert.deepEqual(blocks, [key({ code: 'NOTE_OVER_BUDGET', scope: { session: 'B', slot: 'B3' } })]);
     assert.equal(draft.draft.validation.passed, false);
     assert.equal(draft.draft.validation.blocking.length, 1);
     assert.equal(draft.validation, null, 'no stamp without a pass');

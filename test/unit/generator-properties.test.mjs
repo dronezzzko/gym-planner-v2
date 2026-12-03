@@ -197,9 +197,11 @@ describe('the full-body rule (generator.md 2.4; DESIGN.md 8.8; test list items 2
 });
 
 describe('generator.md 6.10: balance steering and the waiver (test list item 12)', () => {
-  test('bodyweight only, intermediate, full body, 3 days, 45 min: sides 14, 0, 0, 14; knee and pull waived as decisions; both checks out of tolerance', () => {
+  // Stage 6 P8-F01: the push-up and the glute bridge are reps_only, so their sets are timed at the middle of their shown
+  // ranges ([lo, 15]), and one set fewer of each fits the 45 minutes than at their base ranges (14 and 14 before).
+  test('bodyweight only, intermediate, full body, 3 days, 45 min: sides 13, 0, 0, 13; knee and pull waived as decisions; both checks out of tolerance', () => {
     const { plan } = generate({ level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 45, equipment: { location: 'home_gym', items: [] } });
-    assert.deepEqual(plan.weekly.sides, { push: 14, pull: 0, knee: 0, hip: 14 });
+    assert.deepEqual(plan.weekly.sides, { push: 13, pull: 0, knee: 0, hip: 13 });
     for (const key of ['A', 'B', 'C']) {
       for (const anchor of ['knee', 'pull']) {
         const f = findingsWith(plan, 'PATTERN_WAIVED', { session: key, anchor });
@@ -483,7 +485,8 @@ describe('options are priced by one re-run each with the changed input (generato
     ['persona 1', P1],
     ['persona 1, agreed count 3', { ...P1, count: 3 }],
     ['persona 1, supersets declined', { ...P1, supersets: 'no' }],
-    ['persona 2', P2],
+    // Persona 2 is ok at 75 minutes since Stage 6 P8-F02 (no options); at 72 it needs a decision.
+    ['persona 2 at 72 minutes', { ...P2, cap: 72 }],
   ];
 
   for (const [name, o] of cases) {

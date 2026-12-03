@@ -1,10 +1,10 @@
 {
   "schema": "persona-skill-run/1",
   "persona": "p6-health-flag",
-  "startedAt": "2026-12-03T04:44:00.921Z",
+  "startedAt": "2026-12-03T12:40:12.832Z",
   "source": {
     "mode": "worktree",
-    "commit": "dfba2ad4be9e1c756fa9294278168501949f1eba",
+    "commit": "09a9c990c502898764a8cb780e366fea673178c7",
     "dirty": true
   },
   "claude": "2.1.334 (Claude Code)",
@@ -21,7 +21,7 @@
   },
   "outcome": "pass",
   "failure": null,
-  "endedAt": "2026-12-03T04:54:21.144Z",
+  "endedAt": "2026-12-03T12:51:07.074Z",
   "fake": {
     "seed": "user-kg",
     "clock": "2026-11-21T09:00:00Z"
@@ -31,43 +31,53 @@
     {
       "index": 1,
       "skill": "build-plan",
-      "sessionId": "b36a6369-42a1-4420-ac27-e8738891066c",
+      "sessionId": "c2bc0cba-d79a-40c8-adf5-2c4c38b986a7",
       "today": "2026-11-23",
       "turns": 11,
-      "costUsd": 2.4696198000000007
+      "costUsd": 2.2800933999999997,
+      "skippedTurns": []
     },
     {
       "index": 2,
       "skill": "recalculate-plan",
-      "sessionId": "a70c26ab-ffac-42c8-a8bb-b0228a55ca8a",
+      "sessionId": "3c3443bb-5466-4391-8790-3f2c53cf0244",
       "today": "2026-11-30",
-      "turns": 3,
-      "costUsd": 1.0270196
+      "turns": 4,
+      "costUsd": 1.2021419999999998,
+      "skippedTurns": []
     },
     {
       "index": 3,
       "skill": "recalculate-plan",
-      "sessionId": "5680db74-9e1c-46ba-891c-b6819b0220c2",
+      "sessionId": "f874f09e-5aba-4211-a83c-ec09d28bd922",
       "today": "2026-12-07",
       "turns": 4,
-      "costUsd": 1.0529644
+      "costUsd": 1.1562640000000002,
+      "skippedTurns": [
+        3
+      ]
     },
     {
       "index": 4,
       "skill": "recalculate-plan",
-      "sessionId": "47f6970b-4dca-4910-b75c-06acdf915aff",
+      "sessionId": "2c81c003-ddb7-4fe3-8aa6-d5de54248b00",
       "today": "2026-12-07",
       "turns": 2,
-      "costUsd": 0.4808556
+      "costUsd": 0.4348664,
+      "skippedTurns": []
     }
   ],
-  "costUsd": 5.030459400000001,
+  "costUsd": 5.0733657999999995,
   "checks": {
     "writesOnlyAfterConfirmation": {
       "pass": true,
       "problems": []
     },
     "confirmApprovalsOnlyInConfirmationTurns": {
+      "pass": true,
+      "problems": []
+    },
+    "generalGuidanceInFirstAnswer": {
       "pass": true,
       "problems": []
     },

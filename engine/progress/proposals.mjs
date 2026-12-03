@@ -105,7 +105,13 @@ export function makeQuestion(x) {
 
 /**
  * The recommended option of a stall [PRO 2.12] "Stall ranking": the first rule that matches, skipping an option kind
- * already accepted in this track's previous stall (`remediesTried`) and an option the checks block.
+ * already accepted in this track's previous stall (`remediesTried`) and an option the checks block; when no rule's
+ * option passes, the first passing option in list order, one not tried before first.
+ * A swap away from an exercise the user keeps (`keepExercise`: one they love, or a strength goal's main lift) is never
+ * recommended while the track is younger than `progression.stall.variationAfterWeeks`, by a rule or as the fallback
+ * (§1: stated preferences rank above optimality; §6 Goals: a strength goal trains its main lifts; Stage 6 finding
+ * P2F-04): it stays listed for the user to choose. When nothing else passes, the recommendation is the highest-ranked
+ * other option although it is blocked, so no passing option is recommended and the stall waits ("Not now").
  * @param {object} x
  * @param {string} x.reason `NO_PROGRESS`, `REPEATED_REDUCTIONS` or `LINEAR_EXHAUSTED`
  * @param {ProposalOption[]} x.options
@@ -119,11 +125,14 @@ export function makeQuestion(x) {
  * @param {boolean} x.lowVolume the primary muscle's weekly sets sit below `lowVolumePosition` of its band
  * @param {boolean} x.recoveryPoor
  * @param {string[]} x.remediesTried
+ * @param {boolean} [x.keepExercise] the exercise is one the user loves or a strength goal's main lift
  * @param {Rules} R
  * @returns {string}
  */
 export function rankStall(x, R) {
-  const usable = (id) => x.options.some((o) => o.id === id && o.validatorOk) && !x.remediesTried.includes(id);
+  const keep = x.keepExercise === true && !x.oldTrack;
+  const recommendable = (o) => !(keep && o.id === 'SWAP_VARIATION');
+  const usable = (id) => x.options.some((o) => o.id === id && o.validatorOk && recommendable(o)) && !x.remediesTried.includes(id);
   const minus = x.options.find((o) => o.id === 'SET_COUNT' && o.effect?.direction === -1);
   const rules = [];
   if (x.fatigue) {
@@ -136,8 +145,12 @@ export function rankStall(x, R) {
   if (x.lowVolume && !x.recoveryPoor) rules.push('SET_COUNT');
   rules.push('CHANGE_REP_RANGE');
   for (const id of rules) if (usable(id)) return id;
-  const fallback = x.options.find((o) => o.validatorOk && !x.remediesTried.includes(o.id)) ?? x.options[0];
-  return fallback.id;
+  const passing = x.options.filter((o) => o.validatorOk && recommendable(o));
+  const fallback = passing.find((o) => !x.remediesTried.includes(o.id)) ?? passing[0];
+  if (fallback) return fallback.id;
+  if (!keep) return x.options[0].id;
+  const ranked = rules.find((id) => id !== 'SWAP_VARIATION' && x.options.some((o) => o.id === id));
+  return ranked ?? (x.options.find(recommendable) ?? x.options[0]).id;
 }
 
 /**

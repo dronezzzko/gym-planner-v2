@@ -136,7 +136,7 @@
             "exercise_template_id": "DDCC3821",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10, stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 3 x 8-10, stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.",
             "sets": [
               {
                 "type": "normal",
@@ -224,7 +224,7 @@
             "exercise_template_id": "55E6546F",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 3 x 8-11, stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row",
+            "notes": "DO: 3 x 8-11, stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row",
             "sets": [
               {
                 "type": "normal",
@@ -399,7 +399,7 @@
             "exercise_template_id": "DDCC3821",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10, stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 3 x 8-10, stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.",
             "sets": [
               {
                 "type": "normal",
@@ -662,7 +662,7 @@
             "exercise_template_id": "79D0BB3A",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10, stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Bench Press (Dumbbell) / Chest Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 3 x 8-10, stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.\nPROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.\nSWAP: Bench Press (Dumbbell) / Chest Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.",
             "sets": [
               {
                 "type": "normal",
@@ -735,10 +735,10 @@
             ]
           },
           {
-            "exercise_template_id": "218DA87C",
+            "exercise_template_id": "8C331CD8",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 2 x 10-15, stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Face down, arms forward, gaze down. Lift arms, chest and legs. Only a few centimetres. Hold, then lower slowly.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Back Extension (Hyperextension)",
+            "notes": "DO: 2 x 8-12, stop 2-3 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 10 reps with 3 left.\nHOW: Low pulley, rope between the legs. Push the hips back. Arms long, back flat. Squeeze glutes to stand.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Glute Bridge",
             "sets": [
               {
                 "type": "normal",
@@ -748,8 +748,8 @@
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 10,
-                  "end": 15
+                  "start": 8,
+                  "end": 12
                 }
               },
               {
@@ -760,8 +760,8 @@
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 10,
-                  "end": 15
+                  "start": 8,
+                  "end": 12
                 }
               }
             ]
@@ -1034,6 +1034,27 @@
   },
   {
     "turn": "s2t2",
+    "method": "GET",
+    "path": "/v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t2",
+    "method": "GET",
+    "path": "/v1/routines/45cd8286-5253-4502-aa5a-b802cc2993df",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
     "method": "PUT",
     "path": "/v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af",
     "at": "2026-11-30T09:00:00.000Z",
@@ -1048,7 +1069,7 @@
             "exercise_template_id": "DDCC3821",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.",
             "sets": [
               {
                 "type": "normal",
@@ -1136,7 +1157,7 @@
             "exercise_template_id": "55E6546F",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 3 x 8-11, stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.\nPROGRESS: all sets at 11 -> add 2.5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row",
+            "notes": "DO: 3 x 8-11, stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.\nPROGRESS: all sets at 11 -> add 2.5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row",
             "sets": [
               {
                 "type": "normal",
@@ -1289,21 +1310,21 @@
     }
   },
   {
-    "turn": "s2t2",
+    "turn": "s2t3",
     "method": "GET",
     "path": "/v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af",
     "at": "2026-11-30T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s2t2",
+    "turn": "s2t3",
     "method": "GET",
     "path": "/v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31",
     "at": "2026-11-30T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s2t2",
+    "turn": "s2t3",
     "method": "PUT",
     "path": "/v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31",
     "at": "2026-11-30T09:00:00.000Z",
@@ -1318,7 +1339,7 @@
             "exercise_template_id": "DDCC3821",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.",
             "sets": [
               {
                 "type": "normal",
@@ -1559,21 +1580,21 @@
     }
   },
   {
-    "turn": "s2t2",
+    "turn": "s2t3",
     "method": "GET",
     "path": "/v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31",
     "at": "2026-11-30T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s2t2",
+    "turn": "s2t3",
     "method": "GET",
     "path": "/v1/routines/45cd8286-5253-4502-aa5a-b802cc2993df",
     "at": "2026-11-30T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s2t2",
+    "turn": "s2t3",
     "method": "PUT",
     "path": "/v1/routines/45cd8286-5253-4502-aa5a-b802cc2993df",
     "at": "2026-11-30T09:00:00.000Z",
@@ -1588,7 +1609,7 @@
             "exercise_template_id": "79D0BB3A",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Bench Press (Dumbbell) / Chest Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Bench Press (Dumbbell) / Chest Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.",
             "sets": [
               {
                 "type": "normal",
@@ -1661,33 +1682,33 @@
             ]
           },
           {
-            "exercise_template_id": "218DA87C",
+            "exercise_template_id": "8C331CD8",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 2 x 10-15 (aim for 11), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Face down, arms forward, gaze down. Lift arms, chest and legs. Only a few centimetres. Hold, then lower slowly.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Back Extension (Hyperextension)",
+            "notes": "DO: 2 x 8-12 (aim for 10), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Low pulley, rope between the legs. Push the hips back. Arms long, back flat. Squeeze glutes to stand.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Glute Bridge",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": null,
+                "weight_kg": 105,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 10,
-                  "end": 15
+                  "start": 8,
+                  "end": 12
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": null,
+                "weight_kg": 105,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 10,
-                  "end": 15
+                  "start": 8,
+                  "end": 12
                 }
               }
             ]
@@ -1817,7 +1838,7 @@
     }
   },
   {
-    "turn": "s2t2",
+    "turn": "s2t3",
     "method": "GET",
     "path": "/v1/routines/45cd8286-5253-4502-aa5a-b802cc2993df",
     "at": "2026-11-30T09:00:00.000Z",
@@ -1853,7 +1874,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2026-11-20T18:09:38Z",
+      "since": "2026-11-20T18:10:02Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -1865,7 +1886,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2026-11-20T18:09:38Z",
+      "since": "2026-11-20T18:10:02Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -1984,14 +2005,14 @@
     "apiKey": "present"
   },
   {
-    "turn": "s3t3",
+    "turn": "s3t4",
     "method": "GET",
     "path": "/v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af",
     "at": "2026-12-07T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s3t3",
+    "turn": "s3t4",
     "method": "PUT",
     "path": "/v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af",
     "at": "2026-12-07T09:00:00.000Z",
@@ -2006,7 +2027,7 @@
             "exercise_template_id": "DDCC3821",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap.\nBreathe out on the way up.",
+            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.\nBreathe out on the way up.",
             "sets": [
               {
                 "type": "normal",
@@ -2094,7 +2115,7 @@
             "exercise_template_id": "55E6546F",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 3 x 8-11 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.\nPROGRESS: all sets at 11 -> add 2.5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row",
+            "notes": "DO: 3 x 8-11 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.\nPROGRESS: all sets at 11 -> add 2.5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row",
             "sets": [
               {
                 "type": "normal",
@@ -2247,21 +2268,21 @@
     }
   },
   {
-    "turn": "s3t3",
+    "turn": "s3t4",
     "method": "GET",
     "path": "/v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af",
     "at": "2026-12-07T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s3t3",
+    "turn": "s3t4",
     "method": "GET",
     "path": "/v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31",
     "at": "2026-12-07T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s3t3",
+    "turn": "s3t4",
     "method": "PUT",
     "path": "/v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31",
     "at": "2026-12-07T09:00:00.000Z",
@@ -2276,7 +2297,7 @@
             "exercise_template_id": "DDCC3821",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.\nHOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.",
             "sets": [
               {
                 "type": "normal",
@@ -2517,21 +2538,21 @@
     }
   },
   {
-    "turn": "s3t3",
+    "turn": "s3t4",
     "method": "GET",
     "path": "/v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31",
     "at": "2026-12-07T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s3t3",
+    "turn": "s3t4",
     "method": "GET",
     "path": "/v1/routines/45cd8286-5253-4502-aa5a-b802cc2993df",
     "at": "2026-12-07T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s3t3",
+    "turn": "s3t4",
     "method": "PUT",
     "path": "/v1/routines/45cd8286-5253-4502-aa5a-b802cc2993df",
     "at": "2026-12-07T09:00:00.000Z",
@@ -2546,7 +2567,7 @@
             "exercise_template_id": "79D0BB3A",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Bench Press (Dumbbell) / Chest Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Bench Press (Dumbbell) / Chest Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.",
             "sets": [
               {
                 "type": "normal",
@@ -2619,33 +2640,33 @@
             ]
           },
           {
-            "exercise_template_id": "218DA87C",
+            "exercise_template_id": "8C331CD8",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 2 x 10-15 (aim for 11), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Face down, arms forward, gaze down. Lift arms, chest and legs. Only a few centimetres. Hold, then lower slowly.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Back Extension (Hyperextension)",
+            "notes": "DO: 2 x 8-12 (aim for 10), stop 2-3 reps before failure. Rest 2 min 30 s.\nHOW: Low pulley, rope between the legs. Push the hips back. Arms long, back flat. Squeeze glutes to stand.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Glute Bridge",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": null,
+                "weight_kg": 105,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 10,
-                  "end": 15
+                  "start": 8,
+                  "end": 12
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": null,
+                "weight_kg": 105,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 10,
-                  "end": 15
+                  "start": 8,
+                  "end": 12
                 }
               }
             ]
@@ -2775,7 +2796,7 @@
     }
   },
   {
-    "turn": "s3t3",
+    "turn": "s3t4",
     "method": "GET",
     "path": "/v1/routines/45cd8286-5253-4502-aa5a-b802cc2993df",
     "at": "2026-12-07T09:00:00.000Z",

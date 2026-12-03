@@ -283,6 +283,21 @@ For each `NEW` or `AMENDED` workout `W` that is not pre-plan:
 6. **Second pass** (after phase 3): for this run's `NEW` and `AMENDED` workouts, exercises left `unplanned` or
    `substituted` are matched again against tracks this run created from adopted swaps and additions. A kept swap
    therefore receives its own sets as the new track's first exposure (E7).
+   - **Its own sets, even where another session plans the exercise** (Stage 6 finding P4F-03: the incline press the
+     user swapped into C and saved fed A's incline press by exercise, and C's kept swap started with no exposure, at a
+     week-one calibration). In a workout done as a session `S` (step 2), an exercise that step 4 gave a slot by
+     exercise is one the user swapped in or added in `S`, since `S` did not plan it at that place. When this run keeps
+     a swap or addition of that template in `S`, the exposure moves to `S`'s new slot while it is open (key, track and
+     the ledger's `exposureKeys` change; `possiblePlaceholder` becomes false, as for every second-pass exposure), so
+     the kept swap's track counts those sets, the other slot's does not, and the workout keeps one exposure per
+     template. An exposure a decision has consumed stays with it (I1: exposures never move between decisions).
+   - An exercise no exposure covers goes to the new slot of its template in the session the workout was done as
+     first, then to the first such slot in routine order.
+   - The same holds for the routine's earlier workouts since the baseline (`Kall`) whose sets are still open, as when
+     an earlier run skipped the routine and the track that took them.
+   - An `AMENDED` workout is re-matched against its stored version, which lacks the new slot: the slot that received
+     the template takes it again (2.3.9) and the version's by-exercise exposure of that template is dropped, so the
+     sets never return to the other slot.
 
 #### 2.3.4 Exercise identity and alignment
 
@@ -537,7 +552,13 @@ for (const id of [...touched].sort()) {
   rep target (lower is easier), then the set count (fewer is easier).
 - Each run makes at most one decision per track, and it consumes every open exposure of that track. A track pinned by
   an adopted value edit gets a decision with `source: "user-edit"`, whose outcome is the user's values, consuming its
-  open exposures. A change the user declines in the preview gets `source: "user-declined"`.
+  open exposures; the rep target is the one the rebase gave the track, so at an adopted heavier load whose reps the
+  user left to the plan it is the range's floor, never the target aimed for at the old load (2.4 step 3, Stage 6
+  finding FR-02). A change the user declines in the preview gets `source: "user-declined"`.
+- An exposure the second pass moves to a kept swap's or addition's new slot (2.3.3 step 6) is open when it moves and
+  is consumed once, by that slot's track. When its workout is later amended, the re-match against the stored version
+  gives the template to that slot again and drops the version's by-exercise exposure of it, so the decision that
+  consumed it is re-decided on the amended sets and no other track receives them.
 
 #### 2.3.10 Questions
 
@@ -608,6 +629,16 @@ For each routine whose questions are all answered:
    - Type, count and range come from the layout source, with adopted range edits applied.
    - Adopted values (V5, or "Keep Hevy's numbers") become that set's target, and the track is pinned for this run;
      the progression design maps a per-set target onto its track state.
+   - **A heavier load restarts the reps** (Stage 6 finding FR-02: Chest Press (Machine) kept at the user's 40 kg went
+     on aiming for 13, the target set at 35 kg, which the shared load relation puts out of reach at 40 kg). When the
+     track's adopted load is harder than the load it had (heavier; less assistance for `bodyweight_assisted`) and no
+     adopted value sets its working sets' reps, the rep target, and a top set's with it, restarts at the range's floor
+     (the base range's, else the shown range's, kept inside the shown range), as the progression restarts it when the
+     lifter logs a heavier load (`REBASED`, progression design 2.7) and as BRIEF §9 asks ("reset the rep target toward
+     the bottom of the range"). An easier load, fixed reps the user adopted with the load, a back-off load alone, and a
+     track that had no load keep their targets. Every adopted item of the track's group shows the restarted target in
+     `to` and names the restart as `reason.params.targetRestart` `{from, to}`, so the preview and the changelog can
+     tell it as the planner's step rather than the user's edit.
    - Every other value is the plan's current target, so automatic, display and "plan" values are discarded.
    - **An edit applies to the slots it was made on** (Stage 6 finding P2 N2; `DESIGN.md` 6c: slots share a track only
      while they prescribe the exercise the same way, and a slot holds no set count of its own). Once every routine is
@@ -628,6 +659,37 @@ For each routine whose questions are all answered:
      new track (`scope.trackId`), its paths cover the new track, the old track's slot list and every overlay extended,
      and it records `splitFrom`, the track its slot left, so "Put plan's back" can return the slot to the head's track
      (`DESIGN.md` 4.13 `Rebased`).
+   - **An edit made under an overlay is an edit of the overlay's rendering** (Stage 6 finding p2-intermediate week 7:
+     under the plan easy week, Hevy held D's Squat at 2 working sets, half the base's 4; "Update Routine" took it to 3,
+     and the slot's own track got 3 sets as its base instead of 5). While an overlay of the head covers a track, the
+     routine `B` holds the overlay's rendering of it (progression design 2.14: half the sets and 90 % of the load
+     under an easy week, 80 % of the load under a pain reduction), so the user's change is read against `B` and
+     applied to the track as the run found it, never taken as the base itself. It applies with the slot rule above:
+     the slots are grouped by the counts this gives them.
+     - *Set count*, when the covering overlays scale set counts (their smallest `setsBp` below 10000): the base's
+       count plus the routine's working sets less the working sets `B` holds (`found + routine − written`, at least
+       1), on `rx.sets` and `base.sets`. A set added to an easy week's 2 of 4 gives 5, which the easy week renders at
+       the 3 the user set; a set removed gives 3, never 1. Slots of one group count the user's change once, against
+       the track as the run found it.
+     - *Working and back-off loads*, when the covering overlays scale loads (their smallest `loadBp` below 10000) and
+       `B`'s weight on the set is not the track's own load (an overlay not yet written leaves them equal, and the
+       weight is then taken as written): the track's load moves by the user's change (`found + chosen − written`,
+       in C), put on the grid in the easier direction, so a weight raised one step under an easy week raises the base
+       one step and never lowers it to the easy week's weight. Safety first (BRIEF §1; `DESIGN.md` 16.4 #27, never a
+       heavier set than one the user chose): an external load (`weight_reps`, `weight_duration`,
+       `short_distance_weight`) then steps easier on its grid until the overlay renders it (`scaleLoad` with the
+       overlays' smallest `loadBp`, rounded `easier` under a pain reduction and `nearest` otherwise, as `renderTrack`
+       does) no heavier than the user set it, so 80 kg lowered to 60 kg under a pain reduction of a 100 kg squat gives
+       77.5 kg, which the reduction writes as 60 kg. A body-weight load's rendering needs the body weight, which the
+       rebase does not have, so an easier one (more assistance, less added weight) is the user's value itself, which
+       the overlay renders easier still, and only a harder one moves the base by the user's change, which the overlay
+       scales down. A back-off load is never rendered from the stored one (the overlay derives it from the rendered
+       top set), so it moves by the user's change. The merge across slots (the easiest load) and the FR-02 restart
+       then read the mapped loads, so a base raised this way restarts the rep target at the floor.
+     - *Ramp sets*: a ramp weight the user set, or a ramp set the user added, is a share of the working weight the
+       routine shows beside it (the user's adopted working weight in that slot, else `B`'s), not of the base load.
+     - *Rep ranges, fixed reps, seconds and metres* are never scaled by an overlay (it renders the target at the
+       range's floor, which Hevy does not hold), so they are taken as the user wrote them.
 4. **Other fields.** Rest, superset partners, title and folder come from `C`. A slot whose rest this takes from `C` as
    the user's (an adopted `rest` item, or an exercise swapped in or added) gets `restSource: "user"` (`DESIGN.md` 6c),
    covered by the version's `ADOPTED_EDIT` item, so later runs keep it: the progression design's re-fit never changes
@@ -1596,8 +1658,9 @@ Fixture-based tests against the local fake API (no network; BUILD-RULES 1):
     `reconcile-questions.test.mjs`):
     - P9 R-01: Hevy's copy clears a set's range and the user then types a weight: the reps stay automatic, the range
       follows the policy (`auto-range`, `auto` on restore, `edit` on adopt) sourced to the copy, the weight alone is
-      residual; "Restore ranges" with "Keep Hevy's numbers" gives the user's weight at the track's own range and rep
-      target; a range cleared while the user also typed the reps stays an R2 edit.
+      residual; "Restore ranges" with "Keep Hevy's numbers" gives the user's heavier weight at the track's own range,
+      its rep target restarted at the range's floor (FR-02); a range cleared while the user also typed the reps stays
+      an R2 edit.
     - P2 N2: on a track two sessions share, a set added in one session only moves that slot to a track of its own
       (the head's state, the extra set, no pending proposal, its open exposure, every overlay of the track extended,
       the adopted item naming the new track and `splitFrom`), while the other slot keeps the head's track unchanged; a
@@ -1608,6 +1671,27 @@ Fixture-based tests against the local fake API (no network; BUILD-RULES 1):
       first, the finding listed with the estimate the validator's `decisionFor` records as its `value`, the text and
       the option naming the estimate, the time the plan allows and the cap; past the cap itself, or with a code that
       cannot be kept, "Put plan's back" first and no value.
+    - FR-02: 35 kg on 8-14 aiming for 13, a workout of 13, 13 and 14 reps, and the user's 40 kg kept with "Keep
+      Hevy's numbers" (or set in the editor with no workout, V5) gives 40 kg aiming for 8, the adopted item showing
+      13 -> 8 with `targetRestart`; "Use plan numbers" keeps 35 kg aiming for 13; a lighter weight keeps 13; fixed
+      reps typed with the heavier weight are the user's target; less assistance on an assisted exercise restarts it
+      and more keeps it; a raised top set restarts the top set's target, a back-off load alone does not; on a shared
+      track raised in one session only, the slot's own track restarts and the other session's keeps its target.
+    - P4F-03: Incline Bench Press (Dumbbell) swapped into C in place of Bench Press and saved, while A plans it as
+      A2: the first pass credits A2 by exercise, and the rebase that keeps the swap moves the open exposure to C's new
+      slot (A2 keeps none of the workout's sets); the same for an addition in C; with C left out by an unanswered
+      question the sets stay A2's; with A and C both left out in the first run, the later run that keeps the swap
+      moves the still-open exposure; an amended workout's exposure stays with the kept swap's decision and A2 gets no
+      second exposure; a swap kept in B and the same exercise added in A in one run give the B workout's sets to B's
+      slot, not A's.
+    - p2-intermediate week 7 (edits under an overlay, 2.4 step 3): a 4-set Squat shared by B and C under an easy
+      week, written at 2 sets of 90 kg: a set added in C gives C's slot its own track at 5 sets (rendered 3) while B
+      keeps 4; a set removed gives 3; the same set added in both keeps one track at 5; a pain reduction, which keeps
+      every set, or an easy week on another track leaves the routine's count; a range is taken as written; a weight
+      raised one step (90 -> 92.5 kg) gives 102.5 kg with the target restarted, one lowered (87.5 kg) 97.5 kg, and
+      80 -> 60 kg under a pain reduction 77.5 kg, each rendered no heavier than the user set it; an assisted pull-up
+      under a pain reduction moves its base by a harder change and takes an easier one as set; a ramp weight is a
+      share of the working weight shown; a back-off weight raised one step raises the base back-off one step.
 
 ## 8. Alternatives considered
 

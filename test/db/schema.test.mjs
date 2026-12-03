@@ -796,6 +796,12 @@ describe('V1: manifest, entry schema, slices and stray files', () => {
     ['a caution replacing a part twice', 'squat_barbell', (e) => { e.cautions[1].noteReplaces = ['cue2', 'cue2']; }],
     ['an empty noteReplaces', 'squat_barbell', (e) => { e.cautions[1].noteReplaces = []; }],
     ['a noteReplaces that is not a list', 'squat_barbell', (e) => { e.cautions[1].noteReplaces = 'cue2'; }],
+    // Stage 6 finding p1-beginner N-7 / P1F-05: smallestStep.stacks counts the weight stacks of a per-stack entry, two
+    // or more; one stack is the default and is left out.
+    ['smallestStep.stacks of 1', 'chest_press_machine', (e) => { e.smallestStep.stacks = 1; }],
+    ['smallestStep.stacks that is not a whole number', 'chest_press_machine', (e) => { e.smallestStep.stacks = 2.5; }],
+    ['smallestStep.stacks given as text', 'chest_press_machine', (e) => { e.smallestStep.stacks = '2'; }],
+    ['an unknown smallestStep property', 'chest_press_machine', (e) => { e.smallestStep.plates = 2; }],
   ];
   for (const [name, id, change] of entryCases) {
     test(`fails on ${name}, naming the entry`, async () => {
@@ -810,6 +816,11 @@ describe('V1: manifest, entry schema, slices and stray files', () => {
       e('squat_barbell').cautions[1].noteReplaces = ['setup', 'cue2'];
       e('squat_barbell').cautions[2].noteReplaces = ['cue3'];
     });
+    expectNoError(await run({ written: writeDb({ entries }), checks: ['V1'] }), ['V1']);
+  });
+
+  test('accepts smallestStep.stacks 2 on an entry prescribed per stack (Stage 6 finding p1-beginner P1F-05)', async () => {
+    const entries = baseWith((list, e) => { e('chest_press_machine').smallestStep.stacks = 2; });
     expectNoError(await run({ written: writeDb({ entries }), checks: ['V1'] }), ['V1']);
   });
 

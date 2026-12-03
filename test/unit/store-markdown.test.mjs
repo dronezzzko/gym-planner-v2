@@ -254,6 +254,240 @@ describe('renderPlanMarkdown: the estimated minutes count the ramp sets the rout
   });
 });
 
+// Every session estimate times the same thing (Stage 6 finding P8-F01, D-074): a `reps_only` entry's `double` track on
+// the range its DO line shows from week one ([lo, cap], `layout.mjs` `timedRepRange`), never on its base range; and
+// the ramp sets the routine note describes at the plan's cap (1 per region at 30 minutes or less, else 2), less those a
+// slot writes itself. The fixture's cap is 60 minutes, with warm-up sets off: 2 regions a session, 2 ramp sets each.
+describe('renderPlanMarkdown: the estimated minutes time what every session estimate times (P8-F01, D-074)', () => {
+  const RAMP = R.get('warmup.ramp').default.map(([reps, loadPct]) => ({ reps, loadPct }));
+  const CRUNCH = 'tr-crunch-1';
+  const minutesOf = (plan) => {
+    const lines = store('renderPlanMarkdown')(clone(plan), ctxFor(plan)).split('\n');
+    const at = lines.indexOf('## Estimated minutes per session');
+    assert.ok(at >= 0, 'plan.md has the estimated minutes');
+    const out = {};
+    for (const line of lines.slice(at + 1)) {
+      if (line.startsWith('## ')) break;
+      const m = /^- (.+): about (\d+) min$/.exec(line);
+      if (m) out[m[1]] = Number(m[2]);
+    }
+    return out;
+  };
+  // Session A with a body-weight crunch on a double track: its base range [12, top] and its shown range [12, cap].
+  const withCrunch = (top) => {
+    const plan = clone(MD.hevyPlan);
+    const entry = DB.entries.get('crunch');
+    const row = plan.prescription.tracks['tr-0393F233-1'];
+    plan.prescription.tracks[CRUNCH] = {
+      ...clone(row), trackId: CRUNCH, slots: ['A3'], entryId: 'crunch', templateId: entry.hevy.templateId, templateType: 'reps_only', method: 'double',
+      rx: { load: null, sets: 3, repRange: [12, 30], target: 14, effort: { rirMin: 0, rirMax: 2 }, topSet: null, backoff: null },
+      base: { sets: 3, repRange: [12, top], effort: { rirMin: 0, rirMax: 2 } }, grid: null,
+    };
+    plan.prescription.sessions[0].slots.push({ ...clone(plan.prescription.sessions[0].slots[2]), key: 'A3', entryId: 'crunch', templateId: entry.hevy.templateId, templateType: 'reps_only', trackId: CRUNCH, restSeconds: 60, warmups: [], cautionIds: [] });
+    return plan;
+  };
+
+  test('a reps_only double track is timed on the range its DO line shows, whatever the top of its base range', () => {
+    assert.equal(DB.entries.get('crunch').hevy.type, 'reps_only', 'test setup: the crunch has no load');
+    const narrow = minutesOf(withCrunch(15));
+    const wide = minutesOf(withCrunch(30));
+    assert.equal(narrow['A - Full Body'], wide['A - Full Body'], 'the base range 12-15 is not what the lifter is told to do');
+    assert.ok(narrow['A - Full Body'] > minutesOf(MD.hevyPlan)['A - Full Body'], 'the crunch adds to the session');
+  });
+
+  test('a loaded double track stays timed on its base range (DESIGN.md 8.3)', () => {
+    const wider = clone(MD.hevyPlan);
+    wider.prescription.tracks['tr-6A6C31A5-1'].base.repRange = [8, 30];
+    assert.ok(minutesOf(wider)['A - Full Body'] > minutesOf(MD.hevyPlan)['A - Full Body'], 'the lat pulldown is timed on its base range');
+  });
+
+  test('at a cap of 30 minutes or less each session counts 1 described ramp set per region, as the routine note states (D-074)', () => {
+    const short = clone(MD.hevyPlan);
+    short.profile.sessionCapMin = 30;
+    const saved = (2 * R.get('time.warmupSetSec')) / 60;
+    assert.ok(Number.isInteger(saved), 'test setup: one ramp set fewer in each of 2 regions is whole minutes');
+    const full = minutesOf(MD.hevyPlan);
+    const at30 = minutesOf(short);
+    for (const title of Object.keys(full)) assert.equal(full[title] - at30[title], saved, title);
+  });
+
+  test('an accepted longer cap (CAP_OVERRIDE) is the plan\'s cap for the described ramp sets (D-074, planCapMin)', () => {
+    const raised = clone(MD.hevyPlan);
+    raised.profile.sessionCapMin = 30;
+    raised.profile.acceptedDecisions = [{ code: 'CAP_OVERRIDE', scope: {}, value: 45, choice: 'accept', at: '2026-12-01T10:00:00Z' }];
+    assert.deepEqual(minutesOf(raised), minutesOf(MD.hevyPlan));
+  });
+
+  test('a slot that writes its own ramp sets with warm-up sets off is described only max(0, n - written) more (D-074)', () => {
+    const written = clone(MD.hevyPlan);
+    assert.equal(written.profile.warmupSets, false, 'test setup: the fixture describes its ramp sets');
+    written.prescription.sessions[0].slots[0].warmups = clone(RAMP);
+    assert.deepEqual(minutesOf(written), minutesOf(MD.hevyPlan), 'the squat\'s written ramp sets stand in for the 2 the note describes before it');
+  });
+});
+
+// Review findings p3-advanced N9 and N12: under an overlay ([PRO 2.14]: an easy week, a pain hold) the session table
+// renders the temporary prescription, and plan.md must not contradict itself: "lighter" only where the rendered load
+// is lighter than the base's, "this week" only for an easy week (a pain hold ends on the lifter's report: "for now"),
+// and the weekly sets against the band the validator checked are the base plan's, with the easy week's beside them.
+describe('renderPlanMarkdown under an easy week or a pain hold (review findings p3-advanced N9 and N12)', () => {
+  const render = (plan) => store('renderPlanMarkdown')(clone(plan), ctxFor(plan));
+  const INCLINE = 'tr-07B38369-1';
+  const ROW = 'tr-0393F233-1';
+  const overlay = (kind, scope) => ({
+    kind,
+    scope,
+    effects: clone(kind === 'EASY_WEEK' ? R.get('easyWeek.effects') : R.get('pain.reduction')),
+    expires: kind === 'EASY_WEEK' ? { sessions: 2, days: 7 } : null,
+    progress: { sessions: 0 },
+    appliedIn: 3,
+    appliedAt: '2026-11-20T10:00:00Z',
+    reason: kind === 'EASY_WEEK' ? { code: 'EASY_WEEK_EASY_WEEK', params: {} } : { code: 'PAIN_REPORTED', params: { region: 'shoulder' } },
+  });
+  // The incline press on a coarse dumbbell grid, where 90 % of 7.5 kg rounds back to 7.5 kg.
+  const coarse = (plan) => {
+    plan.prescription.tracks[INCLINE].grid = { kind: 'list', unit: 'kg', loads: [500, 750, 1000] };
+    plan.prescription.tracks[INCLINE].rx.load = 750;
+    return plan;
+  };
+  const section = (text, heading) => {
+    const lines = text.split('\n');
+    const at = lines.indexOf(`## ${heading}`);
+    assert.ok(at >= 0, `plan.md has the section ${heading}`);
+    const end = lines.findIndex((line, i) => i > at && line.startsWith('## '));
+    return lines.slice(at + 1, end < 0 ? lines.length : end).filter((line) => line.trim() !== '');
+  };
+  const weeklyTable = (text) => {
+    const table = section(text, 'Weekly sets per muscle').filter((line) => line.startsWith('|'));
+    const cells = (line) => line.split('|').slice(1, -1).map((c) => c.trim());
+    const head = cells(table[0]);
+    return { head, rows: table.slice(2).map((line) => Object.fromEntries(cells(line).map((c, i) => [head[i], c]))) };
+  };
+
+  test('the load cell says "lighter this week" only where the easy week lowered the load, "same weight, easier this week" where the grid rounded back', () => {
+    const plan = coarse(clone(MD.hevyPlan));
+    plan.prescription.overlays = { 'ov-0001': overlay('EASY_WEEK', 'plan') };
+    const text = render(plan);
+    assert.equal(tableCell(text, titleOf('incline_press_dumbbell'), 'Load'), '7.5 kg each (same weight, easier this week)');
+    assert.equal(tableCell(text, titleOf('cable_row_v'), 'Load'), '45 kg (lighter this week)', '90 % of 50 kg is 45 kg');
+    assert.doesNotMatch(text, /for now/, 'an easy week lasts a week');
+  });
+
+  test('a body-weight exercise under an easy week is "easier this week", never "lighter"', () => {
+    const plan = clone(MD.hevyPlan);
+    const entry = DB.entries.get('crunch');
+    plan.prescription.tracks['tr-crunch-1'] = {
+      ...clone(plan.prescription.tracks[ROW]), trackId: 'tr-crunch-1', slots: ['B3'], entryId: 'crunch', templateId: entry.hevy.templateId, templateType: 'reps_only',
+      rx: { load: null, sets: 3, repRange: [12, 30], target: 14, effort: { rirMin: 0, rirMax: 2 }, topSet: null, backoff: null },
+      base: { sets: 3, repRange: [12, 20], effort: { rirMin: 0, rirMax: 2 } }, grid: null,
+    };
+    plan.prescription.sessions[1].slots.push({ ...clone(plan.prescription.sessions[1].slots[2]), key: 'B3', entryId: 'crunch', templateId: entry.hevy.templateId, templateType: 'reps_only', trackId: 'tr-crunch-1', restSeconds: 60 });
+    plan.prescription.overlays = { 'ov-0001': overlay('EASY_WEEK', 'plan') };
+    assert.equal(tableCell(render(plan), entry.hevy.title, 'Load'), 'bodyweight (easier this week)');
+  });
+
+  test('a pain hold says "for now", lighter or not, and leaves the exercises it does not cover unmarked', () => {
+    const plan = coarse(clone(MD.hevyPlan));
+    plan.prescription.overlays = { 'ov-0001': overlay('PAIN_REDUCTION', { tracks: [INCLINE, ROW] }) };
+    const text = render(plan);
+    assert.equal(tableCell(text, titleOf('cable_row_v'), 'Load'), '40 kg (lighter for now)', '80 % of 50 kg is 40 kg');
+    assert.equal(tableCell(text, titleOf('incline_press_dumbbell'), 'Load'), '5 kg each (lighter for now)', 'a pain reduction rounds to the easier load');
+    assert.equal(tableCell(text, titleOf('squat_barbell'), 'Load'), '100 kg', 'the squat is not covered');
+    assert.doesNotMatch(text, /this week/);
+    plan.prescription.tracks[INCLINE].rx.load = 500;
+    assert.equal(tableCell(render(plan), titleOf('incline_press_dumbbell'), 'Load'), '5 kg each (same weight, easier for now)', 'no lighter dumbbell than the lightest');
+  });
+
+  test('without an overlay no load cell carries a mark', () => {
+    assert.doesNotMatch(render(MD.hevyPlan), /\((lighter|easier|same weight)/);
+  });
+
+  test('under an easy week the weekly sets are the base plan\'s, which the validator checked, with the easy week\'s in a labelled column beside them', () => {
+    const plan = clone(MD.hevyPlan);
+    plan.prescription.overlays = { 'ov-0001': overlay('EASY_WEEK', 'plan') };
+    const text = render(plan);
+    const base = weeklyTable(render(MD.hevyPlan));
+    const easy = weeklyTable(text);
+    assert.deepEqual(base.head, ['Muscle', 'Sets a week', 'Direct sets', 'Floor', 'Ceiling']);
+    assert.deepEqual(easy.head, ['Muscle', 'Sets a week', 'Direct sets', 'This easy week', 'Floor', 'Ceiling']);
+    assert.deepEqual(easy.rows.map(({ 'This easy week': _now, ...row }) => row), base.rows, 'every base column is the plan without the easy week');
+    assert.ok(easy.rows.some((row) => Number(row['This easy week']) < Number(row['Sets a week'])), 'the easy week has fewer sets');
+    assert.ok(easy.rows.every((row) => Number(row['This easy week']) <= Number(row['Sets a week'])));
+    assert.ok(text.includes('An easy week is under way.'), 'the column is explained');
+    assert.equal(section(text, 'Balance').join('\n'), section(render(MD.hevyPlan), 'Balance').join('\n'), 'the balance is the base plan\'s');
+  });
+
+  test('a pain hold that keeps the sets adds no column', () => {
+    assert.equal(R.get('pain.reduction').setsBp, 10_000, 'test setup: a pain reduction keeps the sets');
+    const plan = clone(MD.hevyPlan);
+    plan.prescription.overlays = { 'ov-0001': overlay('PAIN_REDUCTION', { tracks: [ROW] }) };
+    assert.deepEqual(weeklyTable(render(plan)), weeklyTable(render(MD.hevyPlan)));
+  });
+});
+
+// Review finding p4-pounds P4F-04: at a ceiling hold (every set at the top of the range at a load with no next step)
+// the engine holds the track with the target it had, often the range's bottom; the notes tell the lifter to stay at the
+// top, so plan.md's target column gives that top and why, from the proposal the engine stored for the hold.
+describe('renderPlanMarkdown: the target column at a ceiling (review finding p4-pounds P4F-04)', () => {
+  const render = (plan) => store('renderPlanMarkdown')(clone(plan), ctxFor(plan));
+  const INCLINE = 'tr-07B38369-1';
+  const HEAVIEST = 3000;
+  const proposal = (kind, code, trigger, params, status = 'open') => ({
+    proposalId: `pr-${kind === 'COARSE_STEP' ? 'c' : 'b'}0000000000${status === 'open' ? 'a' : 'b'}`,
+    kind, scope: { trackId: INCLINE }, trigger, status, openedIn: 2, reason: { code, params },
+    options: [{ id: 'SWAP_VARIATION', effect: { direction: 'harder' }, validatorOk: true }], recommended: 'SWAP_VARIATION',
+  });
+  const atTop = (proposals, load = HEAVIEST) => {
+    const plan = clone(MD.hevyPlan);
+    const track = plan.prescription.tracks[INCLINE];
+    track.rx = { ...track.rx, load, repRange: [8, 15], target: 8 };
+    track.state = 'STALLED';
+    plan.runtime.proposals = Object.fromEntries(proposals.map((p) => [p.proposalId, p]));
+    return plan;
+  };
+  const cellOf = (plan) => tableCell(render(plan), titleOf('incline_press_dumbbell'), 'Target reps');
+
+  test('held at the heaviest weight with every set at the top: the top and "heaviest weight", open or declined', () => {
+    assert.equal(MD.hevyPlan.prescription.tracks[INCLINE].grid.loads.at(-1), HEAVIEST, 'test setup: 30 kg is the heaviest dumbbell');
+    const beyond = (status) => proposal('PROGRESS_BEYOND', 'NO_HEAVIER_LOAD', { load: HEAVIEST }, { load: HEAVIEST, top: 15 }, status);
+    assert.equal(cellOf(atTop([beyond('open')])), '15 (heaviest weight)');
+    assert.equal(cellOf(atTop([beyond('declined')])), '15 (heaviest weight)');
+  });
+
+  test('a jump too large to take: the top and why', () => {
+    const coarse = proposal('COARSE_STEP', 'JUMP_TOO_LARGE', { load: 2800 }, { load: 2800, top: 15 });
+    assert.equal(cellOf(atTop([coarse], 2800)), '15 (next weight is a big jump)');
+  });
+
+  test('a hold the track has left (another load, another range top) and a stall are not a ceiling', () => {
+    assert.equal(cellOf(atTop([proposal('PROGRESS_BEYOND', 'NO_HEAVIER_LOAD', { load: HEAVIEST }, { load: HEAVIEST, top: 15 })], 2800)), '8');
+    assert.equal(cellOf(atTop([proposal('PROGRESS_BEYOND', 'NO_HEAVIER_LOAD', { load: HEAVIEST }, { load: HEAVIEST, top: 12 })])), '8');
+    assert.equal(cellOf(atTop([proposal('STALL', 'NO_PROGRESS', { since: 'w-1' }, { exposures: 4 })])), '8');
+    assert.equal(cellOf(atTop([])), '8');
+  });
+
+  test('under an easy week the rendered target stands (the range\'s bottom)', () => {
+    const plan = atTop([proposal('PROGRESS_BEYOND', 'NO_HEAVIER_LOAD', { load: HEAVIEST }, { load: HEAVIEST, top: 15 })]);
+    plan.prescription.overlays = { 'ov-0001': { kind: 'EASY_WEEK', scope: 'plan', effects: clone(R.get('easyWeek.effects')), expires: { sessions: 2, days: 7 }, progress: { sessions: 0 }, appliedIn: 3, appliedAt: '2026-11-20T10:00:00Z', reason: { code: 'EASY_WEEK_EASY_WEEK', params: {} } } };
+    assert.equal(cellOf(plan), '8');
+  });
+
+  test('a body-weight exercise at its rep cap: the cap and "most reps"', () => {
+    const plan = clone(MD.hevyPlan);
+    const entry = DB.entries.get('crunch');
+    const id = 'tr-crunch-1';
+    plan.prescription.tracks[id] = {
+      ...clone(plan.prescription.tracks[INCLINE]), trackId: id, slots: ['B3'], entryId: 'crunch', templateId: entry.hevy.templateId, templateType: 'reps_only',
+      rx: { load: null, sets: 3, repRange: [12, 30], target: 14, effort: { rirMin: 0, rirMax: 2 }, topSet: null, backoff: null },
+      base: { sets: 3, repRange: [12, 20], effort: { rirMin: 0, rirMax: 2 } }, grid: null, state: 'STALLED',
+    };
+    plan.prescription.sessions[1].slots.push({ ...clone(plan.prescription.sessions[1].slots[2]), key: 'B3', entryId: 'crunch', templateId: entry.hevy.templateId, templateType: 'reps_only', trackId: id, restSeconds: 60 });
+    const p = { ...proposal('PROGRESS_BEYOND', 'NO_HEAVIER_LOAD', { load: null }, { load: null, top: 30 }), scope: { trackId: id } };
+    plan.runtime.proposals = { [p.proposalId]: p };
+    assert.equal(tableCell(render(plan), entry.hevy.title, 'Target reps'), '30 (most reps)');
+  });
+});
+
 describe('renderManualEntry, the local-only entry guide (DESIGN.md 6c, 11.8)', () => {
   const render = (plan) => store('renderManualEntry')(clone(plan), ctxFor(plan));
 

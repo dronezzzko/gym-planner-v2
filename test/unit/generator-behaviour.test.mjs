@@ -9,9 +9,12 @@ import {
   canonical,
   entryOf,
   exercisesOf,
+  expectInputInvalid,
   findingsOf,
+  fn,
   generate,
   rangeOf,
+  scopeOf,
   sessionOf,
   weeklyOf,
   workingSetsOf,
@@ -158,5 +161,86 @@ describe('lean and blended goals (DESIGN.md 8.12; test list item 30; R-06-073 to
   test('a blend puts the heavy compounds first in every session', () => {
     const plan = generate(blend).plan;
     for (const s of plan.sessions) assert.equal(s.exercises[0].scheme, 'top_backoff', `session ${s.key}`);
+  });
+});
+
+// D-075 (Stage 6 P4-01): a start held at the heaviest load of a bounded grid whose fit is above its range reports
+// start.reach {repsCap, repRange}; run again with those hints (`reach` in the generator input, `reachOf` gathering them
+// from the starting loads), the generator prefers, in order: the reach range as the base range of a double track, a
+// harder same-stimulus variation the pool and the session allow (a swap listed with the reason harder that shares a
+// primary muscle), then keeping the exercise with the trade-off disclosed (START_HELD_AT_MAXIMUM, a trade-off).
+describe('a start held at the heaviest load: the reach range, a harder variation, then the trade-off disclosed (D-075, P4-01)', () => {
+  const I3 = { level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 60 };
+  const withReach = (o, reach) => generate(o, { input: { reach } }).plan;
+  const slotsOf = (plan, entryId) => plan.sessions.flatMap((s) => s.exercises.filter((x) => x.entryId === entryId).map((x) => ({ session: s.key, x })));
+
+  test('step 1: a double track takes the reach range as its base range, and nothing is disclosed', () => {
+    const before = slotsOf(generate(I3).plan, 'incline_db');
+    assert.ok(before.length > 0 && before.every(({ x }) => canonical(rangeOf(x.repRange)) === canonical([6, 10])), 'the incline press at 6-10 without the hint');
+    const plan = withReach(I3, [{ entryId: 'incline_db', repsCap: 15, repRange: [11, 15] }]);
+    const after = slotsOf(plan, 'incline_db');
+    assert.ok(after.length > 0);
+    for (const { x } of after) {
+      assert.equal(x.scheme, 'double');
+      assert.deepEqual(rangeOf(x.repRange), [11, 15]);
+    }
+    assert.equal(findingsOf(plan, 'START_HELD_AT_MAXIMUM').length, 0);
+  });
+
+  test('step 2: without a range to take, the dumbbell RDL gives way to its harder same-stimulus swap, the barbell RDL (because reach)', () => {
+    const before = generate(I3).plan;
+    const b = sessionOf(before, 'B').exercises.find((x) => x.slot?.anchor === 'hip');
+    assert.equal(b.entryId, 'rdl_db');
+    const plan = withReach(I3, [{ entryId: 'rdl_db', repsCap: 15, repRange: null }]);
+    const hip = sessionOf(plan, 'B').exercises.find((x) => x.slot?.anchor === 'hip');
+    assert.deepEqual([hip.entryId, hip.because], ['rdl_bb', 'reach']);
+    assert.equal(slotsOf(plan, 'rdl_db').length, 0, 'no session keeps the held dumbbell RDL');
+    assert.equal(findingsOf(plan, 'START_HELD_AT_MAXIMUM').length, 0);
+  });
+
+  test('step 3: with no harder variation in the pool (dumbbells and a bench at home) the exercise stays, and START_HELD_AT_MAXIMUM discloses it', () => {
+    const home = { ...I3, equipment: { location: 'home_gym', items: ['dumbbells', 'flat_bench'] } };
+    const held = slotsOf(generate(home).plan, 'rdl_db');
+    assert.ok(held.length > 0, 'the home plan holds the dumbbell RDL');
+    const plan = withReach(home, [{ entryId: 'rdl_db', repsCap: 15, repRange: null }]);
+    const kept = slotsOf(plan, 'rdl_db');
+    assert.ok(kept.length > 0);
+    const found = findingsOf(plan, 'START_HELD_AT_MAXIMUM');
+    assert.deepEqual(found.map((f) => [scopeOf(f).session, scopeOf(f).slot]).sort(), kept.map(({ session, x }) => [session, x.key]).sort());
+    for (const f of found) {
+      assert.equal(f.severity, 'tradeoff');
+      assert.deepEqual([f.params.entryId, f.params.repsCap, f.params.repRange], ['rdl_db', 15, null]);
+    }
+    assert.notEqual(plan.status, 'infeasible');
+  });
+
+  test('a linear track cannot take a range: the beginner\'s barbell RDL (no harder swap) stays with the trade-off disclosed', () => {
+    const P1 = { level: 'beginner', goals: ['mass'], days: 3, reliable: true, cap: 51, planType: 'full_body', count: 'auto', supersets: 'if_needed' };
+    const plan = withReach(P1, [{ entryId: 'rdl_bb', repsCap: 15, repRange: [9, 12] }]);
+    const kept = slotsOf(plan, 'rdl_bb');
+    assert.ok(kept.length > 0 && kept.every(({ x }) => x.scheme === 'linear' && canonical(rangeOf(x.repRange)) === canonical([8, 8])));
+    assert.equal(findingsOf(plan, 'START_HELD_AT_MAXIMUM').length, kept.length);
+  });
+
+  test('reachOf gathers the hints from the starting loads by slot key, once per entry, after the hints given', () => {
+    const baseline = generate(I3).plan;
+    const a = sessionOf(baseline, 'A').exercises;
+    const loads = [
+      { key: a[0].key, start: { reach: { repsCap: 15, repRange: [11, 15] } } },
+      { key: a[1].key, start: { reach: null } },
+      { key: a[3].key, start: { reach: { repsCap: 12, repRange: null } } },
+    ];
+    const first = fn('reachOf')(baseline, loads);
+    assert.deepEqual(first.reach, [{ entryId: a[0].entryId, repsCap: 15, repRange: [11, 15] }, { entryId: a[3].entryId, repsCap: 12, repRange: null }]);
+    assert.deepEqual(first.added, [a[0].entryId, a[3].entryId]);
+    const again = fn('reachOf')(baseline, loads, first.reach);
+    assert.deepEqual(again.added, [], 'nothing new: the caller stops');
+    assert.deepEqual(again.reach, first.reach);
+  });
+
+  test('a malformed hint is INPUT_INVALID', () => {
+    for (const reach of [{}, [{ entryId: 'no_such_entry', repRange: null }], [{ entryId: 'incline_db', repRange: [12, 10] }], [{ entryId: 'incline_db', repRange: [0, 10] }]]) {
+      expectInputInvalid(() => withReach(I3, reach), JSON.stringify(reach));
+    }
   });
 });

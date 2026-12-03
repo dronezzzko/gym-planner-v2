@@ -101,9 +101,10 @@ describe('reps_only: Push Up, compound, range [8, cap 15]', () => {
     assertDecision(result, { kind: 'REPS_UP', load: null, target: 11, repRange: [8, 15] });
   });
 
-  test('15, 15, 15 reaches the cap: PROGRESS_BEYOND (harder variation, weighted variant or one more set), no load', () => {
+  // Stage 6 finding P4F-04 changes this test: the target moves to the cap every set reached (14 -> 15; it was HOLD).
+  test('15, 15, 15 reaches the cap: PROGRESS_BEYOND (harder variation, weighted variant or one more set), no load, target 15', () => {
     const result = runDecide(pushUp(14), [ex('w-922', 10, [15, 15, 15])]);
-    assertDecision(result, { kind: 'HOLD', load: null, repRange: [8, 15], state: 'STALLED' });
+    assertDecision(result, { kind: 'REPS_UP', reason: 'ALL_SETS_AT_TOP', load: null, target: 15, repRange: [8, 15], state: 'STALLED' });
     assert.equal(proposalOf(result, 'PROGRESS_BEYOND').scope.trackId, ID);
   });
 

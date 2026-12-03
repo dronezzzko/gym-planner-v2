@@ -851,3 +851,190 @@ is let down by four things:
 - a time model that counts crunches at less than half the reps the note allows (13.5 of up to 30);
 - one note that drops the support its own failure rating depends on;
 - one session that skipped the general-guidance opener.
+
+## Last round (2026-12-03)
+
+Re-checker and critical coach: an independent Stage 6 agent that wrote none of the engine, skills, driver, record or
+earlier findings. Written 2026-12-03 against the refreshed record and the current working tree. The record is the
+runner's run 2: started 2026-12-03T12:34:35Z on 09a9c99 with uncommitted changes, fake catalog `database` (192 mapped
+built-ins), 4 build-plan sessions, $8.53. Its outcome is **fail** on `generalGuidanceInFirstAnswer`; the other three
+run checks pass and `keyLeaks` is 0. P8 simulates no weeks (`events.json` is `[]`), so there is no recalculation to
+judge.
+
+**Scope.** The whole record: the four plan files, the four previews, the transcript (2,467 lines), `requests.json`
+(72 requests, every POST and PUT body), `turns.json`, `permissions.jsonl`, `permission-trail.json`, `run.json` and
+`script.json`. The findings are P8-F01 and P8-F02 (`.tmp/stage6/final-correctness.json`) and P8-F03 and P8-F04
+(`.tmp/stage6/final-findings.json`); none of P1F-01, P1F-02, P4F-01, P6F-01 or FR-01 belongs to P8. I judged against
+BRIEF §6, §7, §8 and §10, D-038, D-051, D-062, D-063, D-070, D-073, D-074 and D-076, generator.md 2.9, and the
+database entries of every exercise and SWAP target.
+
+**Commands.**
+
+- `grep` and `sed` over the record. `node -e` read-only summaries of `requests.json` (per write: template, superset
+  id, rest, set count, rep range, note lengths, HOW lines), `permissions.jsonl`, `permission-trail.json`,
+  `turns.json`, every persona record's `run.json`, and the two findings files.
+- Four read-only scratch scripts in `.tmp/p8-lastround/`, since deleted:
+  - `rest-check.mjs` gives each paired exercise's effective rest from the rules' time constants: the partner's set,
+    the changeover and the round rest.
+  - `time-check.mjs` times each of the 16 routine writes with the engine's own functions (`time.mjs` `sessionSec`
+    and `budgetSec`, `layout.mjs` `describedRampSets`) on the real rules and database. It times them three ways: at the
+    written ranges, at the two bodyweight crunches' old base ranges, and at the top of their shown ranges.
+  - `swap-check.mjs` checks every SWAP option against D-038: it must share a primary muscle and load no joint region
+    above the exercise's.
+  - `volume-check.mjs` computes weekly fractional sets and per-session presence from the write bodies.
+- `node --test test/personas/p8-name-clash.test.mjs test/personas/skill-driver.test.mjs`: 60 tests, 60 pass, 0 fail.
+
+I ran no engine subcommand, sent no request to any Hevy, and changed no file but this section.
+
+### Final-round findings
+
+| Finding | Outcome |
+| --- | --- |
+| P8-F01 (correctness) | Resolved |
+| P8-F02 (correctness) | Resolved |
+| P8-F03 (requirement) | **Open**: the lapse recurred, in session 2 |
+| P8-F04 (safety) | Resolved |
+
+- **P8-F01 (crunches timed at reps the notes do not ask for). Resolved.**
+  - `layout.mjs` `timedRepRange` times a `reps_only` `double` track at the range its DO line shows. Every estimate
+    uses it: `timedOf` (the fill, layout and `evaluatePlan`), `validate.mjs` `timedExercise` (C5), `recalculate.mjs`
+    and `markdown.mjs`. It is covered by tests in `validator.test.mjs` (line 1910) and `generator-layout.test.mjs`
+    (line 790).
+  - The engine's time model, run on the write bodies at the shown ranges (Crunch 12-30, Reverse Crunch 10-20),
+    reproduces every estimate the record states:
+
+    | Plan | A | B | C | D | Budget |
+    | --- | --- | --- | --- | --- | --- |
+    | 60-minute plans | 56.36 | 56.29 | 56.58 | 56.71 | 57 |
+    | v2 | 46.73 | 45.70 | 46.76 | 46.96 | 47 |
+
+    Session 4 quotes 56.4, 56.3, 56.6 and 56.7 (line 2154 on).
+  - At the old base ranges A and B would have been 56.01 and 54.42 (v2: 45.86 and 44.95), so the record was timed on
+    the shown ranges.
+  - Even with every crunch set at the top of its range, every session stays under its cap: the 60-minute B is 58.54
+    and v2's A is 47.98.
+- **P8-F02 (arms short of their floor while abs had a surplus). Resolved.**
+  - `allocate.mjs` adds the "floors before surpluses" step (generator.md 2.9 step 3), tested in
+    `generator-allocate.test.mjs` from line 767.
+  - In the three 60-minute plans every banded muscle is between 10 and 17.5. Biceps are 10 (5 direct), triceps 10.5,
+    side delts 10 and abs 12 (A 2, B 5, D 5). My recount from the write bodies matches the plan tables.
+  - No volume decision was asked: the optional turn was skipped at s1t7, s3t8 and s4t8.
+  - v2's four shortfalls (biceps 5, triceps 5.5, side delts 6, quads 9) are caused by time. Every exercise that could
+    give up a set trains a muscle at its floor: chest, lats, abs, hamstrings and calves are at 10, and rear delts at
+    10.5 would drop to 9.5. So the skill's wording "Taking sets from muscles that are above their own minimum wouldn't
+    close the gap either" (line 867) is true.
+- **P8-F03 (the general-guidance sentence missing). Open (requirement).**
+  - Session 2's first answer (line 602) opens with "No workouts are logged in your Hevy account yet, so I'll ask
+    everything directly." It has neither the opener's outline nor its sentence.
+  - Its health-question message (line 677) does not give the sentence either, although `interview.md` section 5 says
+    to add it when no earlier message did. Session 2 had read `interview.md` and `safety.md` before that turn
+    (permission trail).
+  - In session 2 the sentence appears only inside the quoted routine note at the notes check (line 1069).
+  - Sessions 1, 3 and 4 open correctly (lines 23, 1229 and 1887).
+  - The driver half of the fix works: `generalGuidanceInFirstAnswer` failed the run. The skill-text half did not
+    prevent the lapse. The previous run lapsed in session 3, this one in session 2, so it is about one session in four.
+    `p5-returning`'s `run.json` of the same round failed the same check (session 1); I read only that file of P5.
+  - Fix, owner the build-plan skill (with the `doctor` owner for part a). Make the opener not depend on the model
+    recalling a section:
+    - (a) `doctor`, the first command on every path, returns the opener text (for example `data.opener`), and
+      SKILL.md says to begin the first message with it verbatim;
+    - (b) the literal opener lines become the first lines of the batch (a) message in `interview.md` section 3, the
+      message session 2 otherwise composed by the book;
+    - then the persona runner re-runs P8 and P5.
+- **P8-F04 (calf raise to failure without its support). Resolved.**
+  - All four B routines (s1t10, s2t11, s3t11, s4t11) carry "HOW: Dumbbell in one hand, other on a wall." on the
+    single-leg dumbbell calf raise.
+  - The other supported failure work carries its support too: the single-leg press has "stops set" and the calf press
+    "safeties set".
+  - V8 `NOTE_FAILURE_SUPPORT` (`engine/db/validate.mjs` line 1130) is tested in `test/db/notes-budget.test.mjs`.
+
+The optional items of the final round:
+
+- P8-F05 is still open. All four explanations give the bodyweight crunches a weight target ("13 reps", lines 278,
+  965, 1525 and 2169) and leave out "per side". Each corrects this only at the notes check or the preview.
+- P8-F06 is still open: "A close call between equally good options" (lines 266, 1566 and 2157).
+- P8-F07 is still open: no hand-over mentions planned easy weeks.
+- P8-F08 is partly addressed:
+  - Session 4 now questions "Strength Base 4x" on a Mass plan (line 2226) and names both older folders (line 2460).
+  - Its version option still reads "(3) or similar" (line 2128).
+  - It did not say that the new plan equals "Upper Lower 4x (2)".
+- P8-F09 is resolved: v2's changelog states each order change once.
+- P8-F10 is still open: in v2 biceps still get no direct set, and now quads are also short (9).
+
+### The validator and the sessions
+
+- **Every plan version passed the validator.** The record keeps no engine output, so this rests on three things:
+  - `apply` re-runs the validator and writes nothing unless it passes (`engine/store/apply.mjs` `recheck`:
+    `VALIDATION_STAMP_MISSING`, `VALIDATION_FAILED`);
+  - all four applies wrote, and each read-back matched;
+  - the skill reported "passed every check" (lines 252, 1492 and 2143) and, after the acceptance in session 2, "The
+    plan now passes all of the planner's checks" (line 888).
+- **The scenario ran every session.**
+  - All 4 build-plan sessions reached their final answers. Every turn exited 0 with no timeout (`turns.json`), and
+    each final answer names recalculate-plan.
+  - The optional decision turn was skipped where no decision was asked (s1t7, s3t8, s4t8) and sent at s2t8, where the
+    50-minute replace asked one (D-076).
+- **Writes** happened only in the four confirmation turns:
+  - s1t10: folder 1000001 and 4 POSTs;
+  - s2t11: 4 PUTs to the routine ids session 1 created, `folder_id` 1000001, and no POST;
+  - s3t11: "Upper Lower 4x (2)" (1000002) and 4 POSTs;
+  - s4t11: "Strength Base 4x" (1000003) and 4 POSTs.
+- Each dry-run `apply` came in its notes turn. Each `--confirm` came only in its confirmation turn, after "Save to
+  Hevy" (`permissions.jsonl`, 8 entries).
+- Nothing forbidden was read: no `plan.json`, nothing in `.secrets/`. The only plan-folder reads are the four
+  `runs/*/writeplan.json` files.
+- "Cobblemere" and "Yarrowby" appear 0 times in `requests.json`.
+
+### Coach's review of this run
+
+| Plan and version | Coach's view |
+| --- | --- |
+| Upper Lower 4x v1 (60 min), Upper Lower 4x (2) v1, Strength Base 4x v1: identical apart from names and dates | A sound 4-day intermediate hypertrophy week. Every banded muscle is at or above its floor and trained in two sessions. Push and pull, and knee and hip, both pass the balance check (plan file). Compounds 6-10 or 8-10 reps at 1-2 RIR; failure only on isolation and supported machine or cable work. Paired compounds rest 122 to 196 s once the partner's set and the changeover are counted (bench and row 122, split squat 153, single-leg press 138, dumbbell RDL 196; engine constants), straight-set compounds 2 to 2.5 min; only isolation and trunk work has sets left over on a 60 s round rest. Estimates hold the described warm-up and the crunches' shown ranges. |
+| Upper Lower 4x v2 (replace, 50 min) | The replace mechanics are right. The PUTs match the preview's routine changes, `history/v0001.json` was kept, and the changelog is in plain words. The four floor shortfalls are caused by time and were accepted after priced options. |
+
+All 21 distinct SWAP lines pass D-038. Two name none, the Reverse Crunch and the Seated Leg Curl, and their line reads
+"none as gentle here". Every STOP line is on a note that names a swap. The longest exercise note is 394 characters,
+and the routine notes are 276 to 280. Every hand-over gives the pain rule, with its no-swap fallback, and the red
+flags.
+
+**New problems.** I found no new safety, requirement or correctness problem. Five are optional:
+
+- **O-1 (optional; S4-10 layout).** The 60-minute B pairs the Crunch with the Bulgarian split squat, so 5 crunch sets
+  come before the dumbbell RDL. A coach would put the trunk work after the hinge, for example with the leg curl or
+  last.
+- **O-2 (optional; build-plan `saving.md` replace preview).** Session 2's "Changed note lines" (lines 1011 to 1037)
+  has two problems:
+  - It lists the dumbbell RDL and single-leg calf raise notes, which did not change between v1 and v2.
+  - It does not mention the routine note's first line ("v1." to "v2.").
+- **O-3 (optional; build-plan section 9 option wording).** Session 2's decision (lines 869 to 876) has two problems:
+  - It offers "cap 65 min" next to "cap 60 min", although both bring all four muscles to their minimum and 65 only
+    runs longer.
+  - Its labels show the raw option names ("cap 60 min").
+- **O-4 (optional; build-plan section 9 item 2).** Session 4 offers "Incline Bench Press (Dumbbell) or Chest Press
+  (Machine) for the Kettlebell Shoulder Press slot" (line 2227). It does not say that either choice would leave the
+  plan with no overhead press.
+- **O-5 (optional; S4-15).** v2's "Trade-offs and accepted decisions" gives no amounts ("fewer sets a week than the
+  usual minimum"), although D-070 records them. The table above it has the numbers.
+
+### Not verified
+
+- The validator's own output: the record keeps none. "Passed" rests on `apply`'s re-check, the writes and the skill's
+  statements.
+- My timings use the engine's time functions on the write bodies, not a generator run. They match every estimate the
+  record states.
+- That the P8-F03 fix proposed above removes the lapse: only repeated runs can show it.
+- P5's transcript: I read only its `run.json`.
+- The real Hevy behaviour of the replace PUTs: the fake accepted them.
+
+### Verdict
+
+**Does not pass the critical-coach review.** One requirement is open:
+
+- **P8-F03:** session 2 never gave the general-guidance sentence, and the run fails its own check.
+
+No safety or correctness finding is open. P8-F01, P8-F02 and P8-F04 are resolved in both the record and the code.
+The new problems are optional only (O-1 to O-5).
+
+What P8 tests passes again. Replace updated the routines in place, version made a new folder and rename made a new
+plan. Each needed its own "Save to Hevy", and nothing extra was created. The 60-minute plan now reads as a careful
+coach's 4-day hypertrophy week.

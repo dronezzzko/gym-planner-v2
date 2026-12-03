@@ -104,7 +104,8 @@ export function experienceForLoading(x, R) {
  * `reach`. `above_equipment_maximum`: a load, added load or carry whose target lies past the highest load of a bounded
  * grid by at least its last step starts at that highest load, with confidence `low` (reason `above_equipment_maximum`)
  * and without `large_rounding_loss`, since the equipment, not rounding, set it (review finding P4-01). `reach` is null
- * except on a load or added load held there whose `fit` is `above_range`: `{repsCap, repRange}`, the highest rep
+ * except on a load or added load held at the highest load of a bounded grid (`nextUp` null, with or without
+ * `above_equipment_maximum`; D-075) whose `fit` is `above_range`: `{repsCap, repRange}`, the highest rep
  * range of the prescription's width within the entry's rep cap whose own start is that heaviest load `in_range`
  * (`repRange` null when none is), which this module reports and never applies (D-061); holds add
  * `durationSeconds`, carries `distanceMeters` and `durationSeconds`, capacity `repCapacityWeekOne`.
@@ -692,18 +693,21 @@ function loadResult(base, rx, kind, info, ctx, R) {
     return loadStart(c, rangeInfo, kind, unitInfo, ctx, R);
   };
   const start = loadStart(chosen, info, kind, unitInfo, ctx, R);
-  return { ...base, status: 'ok', strength, start: { ...start, reach: reachOf(start, rx, repsCapOf(kind.row, R), startFor, R) } };
+  return { ...base, status: 'ok', strength, start: { ...start, reach: reachOf(start, rx, kind, repsCapOf(kind.row, R), startFor, R) } };
 }
 
-// Review finding P4-01: a start held at the heaviest load (ABOVE_MAXIMUM) whose fit is `above_range` cannot meet the
-// prescription's effort target there. `reach` reports the rep range that can, for the generator and the skill to
-// choose (D-061: this module never changes the exercise or the rep range): the highest range of the prescription's
-// width whose top lies past its end and within the entry's rep cap and whose start, steps I to K run again for that
-// range (the same sources, margins and effort target), is still that heaviest load with `fit` `in_range`; so a
-// prescription given that range gets exactly that start. `repRange` is null when no range within the cap does: the
-// lift needs a harder variation or another prescription. Null for every other start.
-function reachOf(start, rx, repsCap, startFor, R) {
-  if (start.weightKg === null || start.fit !== 'above_range' || !start.flags.includes(ABOVE_MAXIMUM)) return null;
+// Review finding P4-01 and D-075: a load or added load held at the heaviest load of a bounded grid (no heavier load,
+// so `nextUp` is null: a target past it by at least its last step, ABOVE_MAXIMUM, or by less, which rounds down
+// there) whose fit is `above_range` cannot meet the prescription's effort target there, and calibration has no
+// heavier load to move to. `reach` reports the rep range that can, for the generator and the skill to choose (D-061:
+// this module never changes the exercise or the rep range): the highest range of the prescription's width whose top
+// lies past its end and within the entry's rep cap and whose start, steps I to K run again for that range (the same
+// sources, margins and effort target), is still that heaviest load with `fit` `in_range`; so a prescription given
+// that range gets exactly that start. `repRange` is null when no range within the cap does: the lift needs a harder
+// variation or another prescription. Null for every other start, an assisted one included (D-075 names a heaviest
+// load; no assistance left is none).
+function reachOf(start, rx, kind, repsCap, startFor, R) {
+  if (kind.loadKind === 'assistance' || start.weightKg === null || start.nextUp !== null || start.fit !== 'above_range') return null;
   const width = rx.range.end - rx.range.start;
   for (let hi = repsCap; hi > rx.range.end; hi -= 1) {
     const alternative = startFor(targetInfo({ ...rx, range: { start: hi - width, end: hi } }, R));

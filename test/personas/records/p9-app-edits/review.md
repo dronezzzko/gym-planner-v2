@@ -1055,3 +1055,260 @@ On what P9 exists to test, the run passes:
 Every version passed the validator, and the plan is a sound, safe beginner plan inside its cap. Two things remain:
 fix FR-02 so that a load the user raises restarts the reps at that load, and commit the record's plan versions
 (FR-01).
+
+## Last round (2026-12-03)
+
+Reviewer: the Stage 6 last-round re-checker and critical coach. I built none of the engine, skills, driver, script
+or record, and I wrote none of the sections above. Written 2026-12-03.
+
+**Scope.** I read the whole refreshed record:
+
+- `run.json`: run 3, started 2026-12-03T13:00:14Z, a worktree of 09a9c99 with uncommitted changes, database catalog,
+  outcome pass, 6 sessions, keyLeaks 0
+- `script.json` (and its diff against the committed script), `transcript.md`, the five plan versions and the eight
+  preview files
+- `requests.json` (121 requests, every POST and PUT body), `events.json`, `permissions.jsonl` and `turns.json`
+
+The runner's report reached me cut off, so every statement below comes from the record and the files, not from it.
+
+I judged every version and recalculation against BRIEF §6 (with the full-body rule), §7, §8, §9 and §10, the
+persona's constraints (3 days, a 45-minute cap, a commercial gym with 1.25 kg plates and 2.5 kg dumbbell steps, no
+pain, a clear health screen) and DECISIONS D-052 to D-076. D-065 and D-066 are not exercised here (no pain hold, no
+time question). I did not re-raise D-073's rejected stress budget.
+
+**Other files read.** DECISIONS D-030, D-034, D-055, D-059, D-063, D-070 to D-076;
+`docs/design/reconciliation-and-sync.md` 2.4 step 3 (the FR-02 restart), the `validator` row (line 603) and test
+list 25; `docs/design/progression-and-versions.md` T17 and the `COARSE_STEP` row; `.claude/skills/recalculate-plan/SKILL.md` (rule 5, step 7) and `reference/reconcile.md`
+lines 22-24 and 88; `docs/skills/safety.md` section 1; `engine/sync/reconcile.mjs` (`applyValues`, `restartTarget`);
+`engine/store/apply.mjs` 357-371; `engine/commands/recalc-preview.mjs` (`notesOutdated`); `engine/plan/select.mjs`
+(`KEY_NAMES`, `varietyRank`); `test/personas/driver/run.mjs` (`checks`); `.gitignore`.
+
+**Commands and results.**
+
+- `jq`, `diff` and `grep` over the record: write bodies per turn, requests per turn, plan-version diffs, note lengths,
+  routine notes, the user's note line, the sentinel and path search, and the disclaimer per session. One `node -e`
+  printed the shape of `.tmp/stage6/final-correctness.json`.
+- `git check-ignore -v test/personas/records/p9-app-edits/plans/full-body-3x-v5.md`: no match, exit 1.
+  `git check-ignore -v plans/full-body-3x/plan.json`: `.gitignore:11:/plans/`. `git ls-files test/personas/records |
+  grep -c /plans/`: 38; all five p9 versions are tracked since b8e7364.
+- `git show HEAD:engine/sync/reconcile.mjs | grep -c restartTarget`: 0, so the FR-02 fix is in the uncommitted tree.
+- `node --test test/unit/reconcile-rebase.test.mjs test/unit/progress-inputs.test.mjs test/unit/sync-cache.test.mjs
+  test/unit/reconcile-questions.test.mjs`: 344 tests, 344 pass (the FR-02 suites included).
+- `node --test test/personas/p9-app-edits.test.mjs` (CLI harness, local fake): 3 tests, 3 pass.
+- `node --test test/e2e/recalc-volume-blame.test.mjs test/e2e/recalc-harness.test.mjs test/e2e/recalc-dry-run.test.mjs
+  test/e2e/recalc-changed-during-run.test.mjs` (local fake): 10 tests, 10 pass.
+- No engine command, no Hevy request, nothing written but this section. `.secrets/` was not opened.
+
+**The runner's script change.** A's two edits now move Single Leg Press by reference behind the Back Extension and
+Reverse Crunch pair and swap Reverse Crunch (index 1) for Plank, instead of moving index 1 to 0 and swapping index 3.
+The old indexes, on this round's build, would have split the pair and swapped out A's only push. The order the lifter
+ends with is the one the persona describes, and no answer changed. The cost is coverage: an app reorder that splits a
+superset is no longer exercised here.
+
+### The two open findings
+
+| Finding | Status |
+| --- | --- |
+| FR-01 (requirement) | **Resolved.** `.gitignore` line 11 is `/plans/`: the root folder stays ignored and the records' `plans/` folders do not. The 38 record plan files are tracked (p9's five since b8e7364), so this round's versions show as modified, not untracked. `test/unit/sync-cache.test.mjs` passes. Committing this round's refresh is the lead's. |
+| FR-02 (correctness) | **Resolved, and shown in the run.** s5t1 (transcript 1050): "35 kg × 8–14 (aim for 13) → **40 kg × 8–13, start at 8 reps**". v5: `3 x 8-13`, target 8 (line 24), the DO line at the floor (61), the changelog "weight 35 kg -> 40 kg, target reps 13 -> 8" (317). The s5t2 PUT holds `40 x [8-13]` on all three sets. C's Chest Press keeps 35 kg × 8-14, aim 14 (D-059). The restart is `restartTarget` in `engine/sync/reconcile.mjs`, documented in the sync design 2.4 step 3 and T17. The R-01 test's assertion was amended under FR-02, and the new FR-02 suites pass. Remainders are optional (LR-02). |
+
+None of the earlier safety or requirement findings named in this round (P1F-01, P1F-02, P4F-01, P6F-01, P8-F03,
+P8-F04) belongs to this persona.
+
+### Every version passed the validator, and every session ran
+
+- **Sessions.** All 6 sessions and 28 turns ran (11, 4, 4, 4, 3 and 2). Every turn ended `success` with exit 0, no
+  timeout, no denial and no skipped turn.
+- **Writes.** There were 16, each in a scripted confirmation turn:
+  - s1t10: 4 POSTs
+  - s2t3, s3t3 and s5t2: 3 PUTs each
+  - s4t3: 2 PUTs and 1 POST (C into folder 1000001)
+- **Approvals.** `permissions.jsonl` holds one dry run (s1t9) and five `apply --confirm` approvals, each in its
+  confirmation turn. Session 6 sent 12 GETs and nothing else.
+- **Validator.** Each of the five applies was a first apply. `applyRun` checks the validation stamp and runs
+  `validatePlan` before any write, failing with `VALIDATION_FAILED` when it does not pass (`engine/store/apply.mjs`
+  357-371). All five wrote, read back verified, and committed: `plan.json` was added or changed, and
+  `history/v0001` to `v0004` were added. The skill also said so at s1t7 ("passes all of the planner's checks"), s2t2
+  ("All checks passed") and s5t1 ("No warnings"). This is the apply gate's evidence; the record holds no validator
+  output.
+
+### What holds (coach's review of this run)
+
+**The build is new this round, and sound.**
+
+- Three machine-led full-body sessions of six exercises, with 13, 14 and 13 sets. Each is estimated at 41 to 42
+  minutes against the 45-minute cap. The logged sessions took 31.6 to 36.8 minutes.
+- **Full-body rule.** Every session has a knee-dominant lift (Single Leg Press in A and C, Leg Press in B), a
+  hip-dominant lift (Back Extension in A and C, the weighted one in B), a push (Chest Press in A and C, Shoulder Press
+  in B) and a pull (Seated Row in A and C, Lat Pulldown in B). Calves (B, C), trunk (A, B) and shoulders (A, B, C) rotate, so no two
+  consecutive sessions miss one.
+- **Balance.** Push 7 against pull 6 (8 with the rear-delt fly); knee 6 against hip 6.
+- **Volume.** I recomputed the table from the sets. Seven muscles are below their floor (biceps 3, triceps 3.5,
+  side and rear delts 4, chest, abs and calves 5), each accepted by the user to keep the cap. Every version keeps the
+  same table: Plank credits abs as Reverse Crunch did, and the removed set went back.
+- **Effort, rest and reps.** 2 RIR throughout; 2 to 2.5 minutes on compounds and 60 to 70 s on isolation. Supersets
+  are used only to fit the cap. Ranges stay inside §6 (5 to 15, and up to 30 on crunches and lateral raises).
+- **§7.** With no history and no known lifts, every load started at "find your working weight".
+- **§8.** The longest exercise note is 398 characters and every routine note is 270. There is one STOP line per
+  routine, and it moved to A's new first exercise (D-034). No id or command appears, and "Fennimore" and "Larkspur"
+  appear only in the user's own message.
+
+**Reconcile, the persona's purpose.**
+
+- **Automatic updates discarded.** In weeks 2 and 3 Hevy copied only the planks' holds, and the writes put the plan's
+  holds back. In week 4 Hevy rewrote every ranged set. s5t0 called the copies normal and asked the range question
+  once. The s5t2 PUTs carry 38 ranged sets and 2 plank holds.
+- **Deliberate edits kept with no question.** These are A's reorder (Back Extension first in every later write), the
+  Plank swap (kept in the pair) and C's note line. "Seat at notch 5, feet high." is in the s3t3 PUT, the s4t3 POST
+  and the s5t2 PUT and in v3 to v5 (line 203), while that note's DO line went from aim 11 to 12 to 13.
+- **Ambiguous edits asked.**
+  - The removed set (s3t0). Then one plan check on the removed set alone: hamstrings 5 of 6 (746). It was answered
+    "Put plan's back", giving v3's "sets 1 -> 2".
+  - The unexplained values on A's Chest Press, and the cleared ranges (s5t0).
+- **Deleted routine.** It was offered back as permanent (845). It was POSTed only after "Apply changes", with v4's
+  numbers and the user's line.
+- **The free C workout counted as C** (840). v4 progresses C's own tracks and takes the lateral-raise jump from it.
+- **The kept 40 kg raised no time question** (D-075).
+- **Jumps.** Both jumps gave the option's own numbers before the answer (586, 894), and both landed in range: the
+  shoulder press aimed 5 → 7 → 8, the lateral raise 9 → 11. Ranges on coarse steps are sized so that the top
+  reaches the next load's floor by the planner's relation.
+- **Nothing new (s6).** Only GETs, and the right date ("18 December").
+
+### Version by version
+
+| Version | What changed | Coach's view |
+| --- | --- | --- |
+| v1, build (2026-11-23) | Three six-exercise machine sessions, every load to be found, seven shortfalls accepted for the cap | Safe, simple beginner plan inside the cap. Validator passed. |
+| v2 (2026-11-30) | Loads calibrated; coarse steps widened; Shoulder Press 15 → 20 kg at 5-15 (jump taken) | Correct. Validator passed. |
+| v3 (2026-12-07) | Reorder, Plank swap and note line kept; removed set put back after the plan check; targets up | Edit handling right. Plank still restarts below the logged hold (FR-04). Validator passed. |
+| v4 (2026-12-14) | C re-created; the free workout feeds C; Lateral Raise 5 → 7.5 kg at 9-23 | Correct. The changelog still omits the re-creation (FR-03). Validator passed. |
+| v5 (2026-12-21) | Hevy's copies discarded, ranges restored; the user's 40 kg kept with the target restarted at 8 | Correct: FR-02 fixed. Validator passed. |
+| Run 6 (2026-12-21) | Nothing new | Correct: 12 GETs, nothing written. |
+
+### Earlier findings: status
+
+| Finding | Status in this record and the files |
+| --- | --- |
+| P9-01, P9-02, P9-03, P9R-03, P9-04, P9-05, P9-09, P9R-05 | Resolved, and shown again in this run. |
+| R-01, R-02, C-01 | Resolved, and shown in the run. C-02 shown in part: s3t0 says no "superset". R-03 not exercised. |
+| C-04 (optional, docs) | Open: `docs/DESIGN.md` line 772 still gives `validatorQuestions` as `x: {price?}`. |
+| FR-03 (optional) | Open. v5 line 321: "rep range 8-14 -> 8-13. Why: evidence only."; v3 line 320: "safety cautions in its note updated, no extra reps in reserve" for a Plank with no caution; v4 has no item for the re-created C. |
+| FR-04 (optional) | Open. v3 line 320: Plank 45 s logged → 30 s, then 35 s, and s3t2 calls 35 s "based on what you logged". v5 line 43: the hold DO line has no effort cue. |
+| FR-05 (optional) | Open. s3t0 (692, 700): "at the end of the workout you saved your changes to the routine", "saving the routine afterwards removed that set", for edits made in the editor before the workout. |
+| FR-06 (optional) | Open, with less harm: s5t0 (997) names the exercise and "3 sets" but not 35 → 40 kg. The preview shows the numbers before the confirmation. |
+| FR-07 (optional) | Open. A still opens with the bodyweight Back Extension, and the warm-up line is unchanged. |
+| FR-08 (optional) | Partly resolved. The extra-set reason now reads "past the time the planner allows for it" (900). Still open: the swap-in is unnamed at s3t0 (692); s4t2 and s4t3 do not say the user's note line goes into the new C; the RPE tip appears in every recalculation summary (668, 819, 972, 1097, 1142). |
+
+### New findings (last round)
+
+#### LR-01 (requirement, owners recalculate-plan (`SKILL.md` rule 5) and the persona driver): session 2 never said "general fitness guidance, not medical advice"
+
+- **Evidence.**
+  - Session 2 is its own conversation (its own `sessionId` in `run.json`). It runs from transcript line 528 to 675,
+    and `grep -n "medical advice"` finds nothing in it: the hits are lines 23, 408, 687, 838, 993 and 1118.
+  - Sessions 3 to 6 said it (687, 838, 993, 1118).
+  - recalculate-plan's `SKILL.md` rule 5 says "Say once per conversation, briefly". `docs/skills/safety.md` section 1
+    says "once, briefly, early in the conversation". BRIEF §10: "Say so once, briefly".
+  - The run's `generalGuidanceInFirstAnswer` check reads only build-plan sessions (`test/personas/driver/run.mjs`,
+    `checks()`), so the lapse passed.
+  - This is the recalculate-plan twin of P8-F03 and P7-UX-02/03, which were graded requirement.
+- **Mitigation.** The user heard it at the build, and every routine note and plan.md carry "General guidance, not
+  medical advice."
+- **Suggested fix.**
+  - recalculate-plan: give the sentence a fixed place in the first reply, for example its last line, as D-063 does
+    for build-plan. Then a run that only syncs and asks still says it.
+  - Driver: extend the check to every recalculate-plan session's first reply, or at least to the session.
+
+#### LR-02 (optional, owners S4-15 (`engine/store/markdown.mjs`) and recalculate-plan, with S4-13): FR-02's remainders
+
+- **The restart is told as the user's edit.**
+  - v5's changelog (line 317) reads "weight 35 kg -> 40 kg, target reps 13 -> 8. Why: your change in the app, kept".
+  - s5t1 says "start at 8 reps. This is your change, kept."
+  - The sync design (2.4 step 3) adds `reason.params.targetRestart` precisely "so the preview and the changelog can
+    tell it as the planner's step rather than the user's edit". `grep -rn targetRestart` finds it only in
+    `engine/sync/reconcile.mjs`, not in `markdown.mjs`, the commands or the skills.
+- **The floor may sit above reach.**
+  - The restart is at the floor whatever the reps at the old load were.
+  - By the planner's relation (Epley, divisor 30, 2 in reserve), 40 kg allows 6, 7 or 8 reps for a weakest set of 12,
+    13 or 14 at 35 kg. In week 3, A's weakest set at 35 kg was at most 12 (the aim stayed 13).
+  - So "start at 8" can be one or two reps closer to failure than the note's "stop 2 reps before failure". Two
+    sessions under 8 would return the load to 35 kg.
+  - This is the same protection the lead accepted for a jump the lifter takes alone (p7 FR-02), on a machine, so it is
+    not a correctness finding. Not verified: the record holds no logged sets.
+- **Suggested fix.**
+  - Render `targetRestart` as its own changelog item and preview phrase, for example "target 13 -> 8: a heavier weight
+    you set restarts the reps".
+  - Optionally use `expectedReps`, with the reachable-range rebase, when it falls below the floor.
+
+#### LR-03 (optional, owners S4-12 (`notesOutdated` in `engine/commands/recalc-preview.mjs`) and recalculate-plan): a needless notes-refresh question with a wrong reason
+
+- **Evidence.**
+  - s2t1 (592) asked to refresh one note "written in an older version of the planner's wording".
+  - That note was B's Leg Press, written by this planner a week earlier and compacted to fit the 400-character budget.
+    v1 has "DO: 2 x 8-12, 2 reps short. Rest 0 s. Find a weight for 10 reps, 2 left." and a HOW without "Press
+    through whole foot."
+  - `notesOutdated` counts "a carried HOW or SWAP that would read differently rendered from the current inputs", so a
+    compaction counts as outdated.
+- **Harm.** None: the refresh only restored the cue.
+- **Suggested fix.**
+  - Compare a carried line with the uncompacted render, or restore a cue the compaction dropped once there is room,
+    with no question.
+  - Word any remaining question by its real cause.
+
+#### LR-04 (optional, owners the generator (`engine/plan/select.mjs`) and build-plan's explanation): "variety" given as the reason for repeating an exercise
+
+- **Evidence.**
+  - s1t7 (307): C's Chest Press is "Main chest press again. The planner gives 'variety' as its reason ... even though
+    it's the same machine as in A."
+  - The reason is the selection key's `variety` component (`KEY_NAMES`). For a beginner past
+    `beginner.variantsPerSlot`, `varietyRank` prefers an entry already used, the opposite of variety. A and C share
+    four of six exercises.
+  - P1's record has the same wording, from the same build.
+- **Harm.** None to the plan: few variants suit a beginner (§6 Experience). The user is told a reason that
+  contradicts what they see.
+- **Suggested fix.** Name the beginner branch differently, for example "the same exercise again: beginners keep few
+  variants".
+
+#### LR-05 (optional, owners S4-13 and the validator design; the lead may route it to the owner): a deliberate removal one set below a floor cannot be kept while managed
+
+- **Evidence.**
+  - The user answered "Keep them out" (740). The plan check then offered only "Put plan's back" or "Keep mine
+    unmanaged" (746-749). By the design's class 2 (`reconciliation-and-sync.md` line 603), a volume shortfall is not
+    among the keepable codes.
+  - At the build, the same user accepted seven muscles below their floor, biceps 3 of 6 among them.
+- **Harm.** None: the script took the recommended "Put plan's back". A user who wants the set gone loses that
+  exercise's progression for one missing set.
+- **Suggested fix.** Let "Keep my change" accept the shortfall with its amount (D-070), as the build does, or record
+  why a volume shortfall cannot be kept.
+
+### Not verified
+
+- **Logged sets.** The workout bodies and the GET responses are not in the record. So LR-02's reachability uses the
+  relation across 12 to 14 reps at 35 kg, and B's weighted back extension aim staying at 8 in v3 (a one-set week) is
+  not explained by the record.
+- **The FR-02 tests against the old code.** Not run. HEAD's `reconcile.mjs` has no `restartTarget`, and the previous
+  record's v5 kept the aim at 13.
+- **The validator.** Each version's pass is shown through the apply gate, not by the validator's own output.
+- **Paths not exercised.** Pain, injury, the health screen, easy weeks, a swap put back (R-03), and an app reorder that
+  splits a superset.
+
+### Verdict
+
+**Does not pass yet, on one new requirement finding: LR-01** (a recalculate-plan conversation without the
+general-guidance sentence).
+
+- FR-01 (requirement) and FR-02 (correctness) are resolved; FR-02 is shown in the run and covered by passing tests.
+- There is no safety or correctness finding.
+- Optional: LR-02 to LR-05, FR-03 to FR-07, FR-08's remainder and C-04.
+
+On what P9 exists to test, the run passes:
+
+- Hevy's automatic updates were discarded.
+- The reorder, the swap, the user's note line and the user's raised weight were kept without a needless question.
+- The removed set, the unexplained values and the cleared ranges were each asked about once.
+- The deleted routine came back only after "Apply changes".
+- The free workout counted as C.
+- The nothing-new run sent only GETs.
+
+Every version passed the validator. The plan is a safe, simple beginner plan inside its cap, and a weight the user
+raises now restarts the reps at that weight.

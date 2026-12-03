@@ -445,6 +445,7 @@ function runV3(s, sink) {
       checkEntryEquipment(entry, s, error);
       checkEntryHevy(entry, s, error, templateUsers, customTitles);
       checkEntryTypeFields(entry, error);
+      checkSmallestStepStacks(entry, s, error);
       checkEntryJoints(entry, s, error);
       checkEntryProxies(entry, s, sink, error);
       checkEntryRangesWithinCap(entry, error);
@@ -583,6 +584,36 @@ function checkEntryTypeFields(entry, error) {
   }
   if ((type === 'short_distance_weight') !== (entry.distanceCapM !== null)) {
     error('TYPE_FIELDS', type === 'short_distance_weight' ? 'the type short_distance_weight needs a distanceCapM.' : `distanceCapM must be null for the type ${type}.`);
+  }
+}
+
+/**
+ * `smallestStep.stacks` (exercise.schema.json; Stage 6 finding p1-beginner N-7): an entry prescribed per stack on
+ * several weight stacks loaded alike moves its load on every stack at once, so a swap's finer-step comparison counts
+ * the step once per stack. It belongs to a weight-stack entry (load class machine) with a step, prescribed for one
+ * implement and both sides together: `implements` 2 already counts a pair of dumbbells, and a one-sided exercise
+ * already counts each side, so either with `stacks` would count the same load twice.
+ */
+function checkSmallestStepStacks(entry, s, error) {
+  const step = entry.smallestStep;
+  if (!isObject(step) || !Object.hasOwn(step, 'stacks')) return;
+  const stacks = step.stacks;
+  if (!Number.isInteger(stacks) || stacks < 2) {
+    error('SMALLEST_STEP_STACKS', `smallestStep.stacks ${String(stacks)} must be a whole number of at least 2; leave it out for one stack.`);
+    return;
+  }
+  const loadClass = loadClassFor(entry, s.ix);
+  if (loadClass !== 'machine') {
+    error('SMALLEST_STEP_STACKS', `smallestStep.stacks is ${stacks}, but the load class ${String(loadClass)} has no weight stacks; only a machine-class entry prescribed per stack declares them.`);
+  }
+  if (!UNITS.every((unit) => typeof step[unit] === 'number')) {
+    error('SMALLEST_STEP_STACKS', `smallestStep.stacks is ${stacks}, but the entry has no load step to count on each stack.`);
+  }
+  if (entry.implements !== 1) {
+    error('SMALLEST_STEP_STACKS', `smallestStep.stacks is ${stacks} with implements ${String(entry.implements)}; a per-stack load is prescribed for one implement, and implements 2 would count the stacks twice.`);
+  }
+  if (entry.unilateral === true) {
+    error('SMALLEST_STEP_STACKS', `smallestStep.stacks is ${stacks} on a one-sided exercise, whose step already counts each side.`);
   }
 }
 

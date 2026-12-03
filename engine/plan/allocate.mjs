@@ -14,7 +14,10 @@ import { compareKeys, creditedPrimaries, creditedSecondaries, hardSetsOf, listOf
 
 const DROPPABLE = new Set(['rotation', 'focus', 'volume', 'count']);
 const STRUCTURAL_TYPES = new Set(['anchor', 'rotation']);
-const DROP_RANK = { volume: 0, count: 0, focus: 1, frequency: 2, coverage: 3, neglected: 4 };
+// generator.md 2.9 step 2's drop order by slot reason. A `loved` rotation slot (structure.mjs `placeLoved`, Stage 6
+// P4-05) is a stated preference: it goes after the volume and count slots the fill opened, before the slots BRIEF §6's
+// rules ask for (focus room, frequency, full-body coverage, neglected areas).
+const DROP_RANK = { volume: 0, count: 0, loved: 0.5, focus: 1, frequency: 2, coverage: 3, neglected: 4 };
 const CAUSE_ORDER = ['time', 'balance', 'ceiling', 'session_cap', 'sets'];
 const SIDES = ['push', 'pull', 'knee', 'hip'];
 const CHECKS = { pushPull: ['push', 'pull', 'pushOverPull', 'pullOverPush'], kneeHip: ['knee', 'hip', 'kneeOverHip', 'hipOverKnee'] };
@@ -106,6 +109,10 @@ export function allocate(G, structure, count, judge) {
   return best;
 }
 
+// A restructure that holds the volume (`G.holdVolume`, generator input `restructure.holdVolume`; Stage 6 p3 N8) adds no
+// set and no exercise beyond the structure: no focus room, no water-filling, no top-up. The time a superset or a
+// dropped exercise frees stays as margin, so a layout offered because sessions run long shortens them instead of
+// refilling the time; only fit-the-minimum still drops what the cap needs.
 function runMode(G, structure, count, mode) {
   const st = cloneState(structure);
   st.mode = mode;
@@ -119,9 +126,9 @@ function runMode(G, structure, count, mode) {
     for (const slot of s.slots) slot.rest = st.lowRest ? slot.rx.restLow : slot.rx.restDefault;
     assignWarmups(G, s);
   }
-  focusRoom(G, st);
+  if (!G.holdVolume) focusRoom(G, st);
   st.ok = fitMinimum(G, st);
-  if (st.ok) {
+  if (st.ok && !G.holdVolume) {
     fill(G, st, true);
     if (st.exact) {
       topUp(G, st);
@@ -158,8 +165,11 @@ function estimate(G, st, session) {
   return sessionTime(G, session, pairsFor(G, session, st.supersets, G.P));
 }
 
+// A session fits when its estimate is within the fit budget: the budget of the cap (generator.md 2.1 step 5), divided
+// by the lifter's logged pace in a restructure that fits it (`G.fitSec`, generator input `restructure.pace`, at least 1;
+// Stage 6 p3 N8), so the layout fits the cap at the pace the lifter really trains at.
 function fits(G, st, session) {
-  return estimate(G, st, session) <= G.budgetSec;
+  return estimate(G, st, session) <= G.fitSec;
 }
 
 function weeklyHalf(st, m) {
@@ -253,7 +263,7 @@ function refusal(G, st, slot, balanceGuard, holdFatigue = true) {
   slot.sets += 1;
   const t = estimate(G, st, session);
   slot.sets -= 1;
-  if (t > G.budgetSec) return 'time';
+  if (t > G.fitSec) return 'time';
   if (balanceGuard && balanceWorse(G, st, entry)) return 'balance';
   return null;
 }
@@ -276,7 +286,7 @@ function admission(G, st, session, entry, kind, balanceGuard = false) {
   const t = estimate(G, st, session);
   session.slots.pop();
   assignWarmups(G, session);
-  return t > G.budgetSec ? 'time' : null;
+  return t > G.fitSec ? 'time' : null;
 }
 
 function addAdmitted(G, st, session, m, kind, reasons, balanceGuard = false) {
@@ -385,6 +395,12 @@ function fitMinimum(G, st) {
       feasible = false;
       break;
     }
+    // At a logged pace (`G.fitSec` below the budget) a session that cannot reach the pace's budget but fits the cap's
+    // keeps what it dropped, the closest it comes to the lifter's pace, and says so (`PACE_NOT_MET`, a trade-off).
+    if (!feasible && G.fitSec < G.budgetSec && estimate(G, st, session) <= G.budgetSec) {
+      st.findings.push(finding('PACE_NOT_MET', 'tradeoff', { session: session.key }, { estimatedSec: estimate(G, st, session), paceBudgetSec: G.fitSec, pace: G.pace }));
+      feasible = true;
+    }
     if (!feasible) {
       session.slots = saved.map(({ slot, sets }) => {
         slot.sets = sets;
@@ -414,6 +430,129 @@ function fill(G, st, open) {
   balanceRepair(G, st);
   water(G, st, 'L1', open, focused);
   water(G, st, 'L2', open);
+  reclaim(G, st);
+}
+
+// Floors before surpluses (generator.md 2.9 step 3, Stage 6 P8-F02): a muscle the fill left below its floor for time
+// takes the time of sets that muscles above their floors hold in the same session. While such a muscle is short, in
+// each session where one of its exercises could take a set (sessions holding the least of it first), the sets of other
+// exercises there are taken one at a time, the exercise whose banded muscles stand furthest above their targets first
+// (then the larger time saving, then the later created), each only while every banded muscle it trains stays at or above
+// its floor, no muscle loses a session it was trained in (`volume.trainedMin`), no balance check that passed starts to
+// fail, it keeps `sets.min` and is no fixed main lift, until one of the short muscle's exercises there takes a set
+// under every Grow guard of L0 (sets, ceiling, session cap, time). A move that does not end in that set is undone, and
+// so are all of a muscle's moves when they do not bring it to its floor: sets are taken from other muscles only to
+// settle a floor decision, never to narrow one. The muscle keeps the cause `time` only when no such moves fit; the
+// water-filling's round-robin otherwise lets a muscle reach its floor early in one session with sets that later fills
+// elsewhere make surplus (abs at 15 sets, three exercises at 5, while the arms of upper day A stayed below theirs "for
+// time").
+function reclaim(G, st) {
+  for (const m of G.fillOrder) {
+    const floor = G.bands.get(m).floor;
+    if (!(weeklyHalf(st, m) < floor && st.causes.get(m) === 'time')) continue;
+    const sets = new Map(st.sessions.flatMap((s) => s.slots.map((x) => [x, x.sets])));
+    const causes = new Map(st.causes);
+    while (weeklyHalf(st, m) < floor) {
+      if (!moveFor(G, st, m)) break;
+    }
+    if (weeklyHalf(st, m) < floor) {
+      for (const [x, n] of sets) x.sets = n;
+      st.causes = causes;
+    }
+  }
+}
+
+function moveFor(G, st, m) {
+  const sessions = st.sessions
+    .filter((s) => s.slots.some((x) => weightOf(x.entry, m) > 0))
+    .sort((a, b) => sessionHalf(a, m) - sessionHalf(b, m) || a.index - b.index);
+  for (const session of sessions) {
+    const before = guardState(G, st);
+    const taken = [];
+    for (;;) {
+      const gained = growIn(G, st, session, m);
+      if (gained !== null) {
+        if (!balanceKept(G, st, before)) {
+          gained.sets -= 1;
+          break;
+        }
+        // A muscle that gave a set and ends below its target is short of it for time: the session's time went to a
+        // floor.
+        for (const x of taken) {
+          for (const p of bandedOf(G, x.entry)) if (weeklyHalf(st, p) < G.bands.get(p).target && !st.causes.has(p)) st.causes.set(p, 'time');
+        }
+        return true;
+      }
+      const donor = nextDonor(G, st, session, m, before);
+      if (donor === null) break;
+      donor.sets -= 1;
+      taken.push(donor);
+    }
+    for (const x of taken) x.sets += 1;
+  }
+  return false;
+}
+
+// One set for m on its best exercise in the session that every L0 Grow guard admits (directly first, then the fewest
+// sets, then the order key's position), or null.
+function growIn(G, st, session, m) {
+  const position = positions(G, session);
+  const candidates = session.slots
+    .filter((x) => weightOf(x.entry, m) > 0)
+    .sort((a, b) => weightOf(b.entry, m) - weightOf(a.entry, m) || a.sets - b.sets || position.get(a) - position.get(b));
+  for (const x of candidates) {
+    if (refusal(G, st, x, false) === null) {
+      x.sets += 1;
+      return x;
+    }
+  }
+  return null;
+}
+
+// The next set to take for m's floor in the session: from an exercise that does not train m, is no fixed main lift and
+// is above `sets.min`, whose banded muscles all stay at or above their floors without the set and whose loss leaves every
+// muscle trained in the sessions it was and no passing balance check failing; the exercise whose banded muscles stand
+// furthest above their targets first (the smallest such surplus among its muscles), then the larger time saving, then
+// the later created. Null when none may give a set.
+function nextDonor(G, st, session, m, before) {
+  const options = [];
+  const now = estimate(G, st, session);
+  for (const x of session.slots) {
+    if (x.fixed || x.sets <= G.setsMin || weightOf(x.entry, m) > 0) continue;
+    const banded = bandedOf(G, x.entry);
+    if (banded.some((p) => weeklyHalf(st, p) - weightOf(x.entry, p) < G.bands.get(p).floor)) continue;
+    x.sets -= 1;
+    const kept = trainedKept(G, st, before) && balanceKept(G, st, before);
+    const saving = now - estimate(G, st, session);
+    x.sets += 1;
+    if (!kept) continue;
+    const surplus = banded.length === 0 ? Infinity : Math.min(...banded.map((p) => weeklyHalf(st, p) - G.bands.get(p).target));
+    options.push({ x, key: [-surplus, -saving, -x.uid] });
+  }
+  options.sort((a, b) => compareKeys(a.key, b.key));
+  return options[0]?.x ?? null;
+}
+
+// What a move must keep: per checked muscle the sessions it is trained in (`volume.trainedMin`, the frequency and
+// coverage rules) and the T9 checks that pass.
+function guardState(G, st) {
+  const theta = 2 * G.R.get('volume.trainedMin');
+  const trained = new Map(G.checked.map((p) => [p, st.sessions.filter((s) => sessionHalf(s, p) >= theta).map((s) => s.index)]));
+  const sideSets = sides(G, st);
+  const passing = Object.keys(CHECKS).filter((check) => !balanceState(G, sideSets, check).fails);
+  return { theta, trained, passing };
+}
+
+function trainedKept(G, st, before) {
+  for (const [p, list] of before.trained) {
+    for (const i of list) if (sessionHalf(st.sessions[i], p) < before.theta) return false;
+  }
+  return true;
+}
+
+function balanceKept(G, st, before) {
+  const sideSets = sides(G, st);
+  return before.passing.every((check) => !balanceState(G, sideSets, check).fails);
 }
 
 function water(G, st, level, open, only = null) {
@@ -571,18 +710,21 @@ function topUp(G, st) {
   }
 }
 
+// The relax pass (generator.md 2.9): unpair what the cap does not need, then restore default rests, each kept only while
+// the session still fits. A restructure that holds the volume (`G.holdVolume`) keeps its pairs: the time they free is
+// the margin it was asked for (Stage 6 p3 N8).
 function relax(G, st) {
   st.sessions.forEach((session, i) => {
     const pairs = st.pairs[i];
     const time = () => sessionTime(G, session, pairs);
-    if (time() > G.budgetSec) return;
+    if (time() > G.fitSec) return;
     const forced = (p) => G.forcedPairs.some(([a, b]) => (p[0].entry.id === a && p[1].entry.id === b) || (p[0].entry.id === b && p[1].entry.id === a));
     const saving = (p) => singleTime(p[0], G.P) + singleTime(p[1], G.P) - pairTime(p[0], p[1], G.P).sec;
-    const order = pairs.filter((p) => !forced(p)).map((p) => ({ p, s: saving(p) })).sort((a, b) => a.s - b.s);
+    const order = G.holdVolume ? [] : pairs.filter((p) => !forced(p)).map((p) => ({ p, s: saving(p) })).sort((a, b) => a.s - b.s);
     for (const { p } of order) {
       const at = pairs.indexOf(p);
       pairs.splice(at, 1);
-      if (time() > G.budgetSec) {
+      if (time() > G.fitSec) {
         pairs.splice(at, 0, p);
         break;
       }
@@ -594,7 +736,7 @@ function relax(G, st) {
     for (const { x } of shortened) {
       const before = x.rest;
       x.rest = x.rx.restDefault;
-      if (time() > G.budgetSec) x.rest = before;
+      if (time() > G.fitSec) x.rest = before;
     }
   });
 }

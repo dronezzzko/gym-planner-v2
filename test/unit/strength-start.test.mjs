@@ -809,7 +809,8 @@ describe('step J: units, grids, rounding and storage [STR 2.11, 2.15, 3.1; test 
 
 // Review finding P4-01: a start held at the heaviest load whose fit is above_range reports `reach`, the highest range of
 // the prescription's width within the entry's rep cap whose own start is still that load in range, or a null range
-// when none is; the module never applies it (D-061). Hand calculations: T(lo) = e1RM x 30 / (30 + lo + 2) x 0.95.
+// when none is; the module never applies it (D-061). Held means no heavier load exists, flagged above_equipment_maximum
+// or not (D-075). Hand calculations: T(lo) = e1RM x 30 / (30 + lo + 2) x 0.95 (x 0.9 for a beginner).
 describe('reach: the rep range a start held at the heaviest load meets its effort target in [STR K2; P4-01]', () => {
   const LB_DUMBBELLS = (top) => ({ dumbbell: { unit: 'lb', values: Array.from({ length: top / 5 }, (_, i) => 5 * (i + 1)) } });
   const STACK_45 = { machine: { unit: 'kg', min: 5, step: 5, max: 45 } };
@@ -830,6 +831,33 @@ describe('reach: the rep range a start held at the heaviest load meets its effor
     assert.equal(again.start.fit, 'in_range');
     assert.ok(!flagsOf(again).has('above_equipment_maximum'), '53.02 < 50 + 5');
     assert.equal(again.start.reach, null, 'nothing left to reach');
+  });
+
+  test('held at the heaviest load without the flag (D-075): E3 for a beginner on 5-50 lb starts at 50 lb above 8-12 and reaches 11-15', () => {
+    // A beginner's calibration margin is 10 %: T = 80 x 30 / 40 x 0.9 = 54 lb < 50 + 5, so 50 lb rounds down as on any
+    // grid, without above_equipment_maximum, yet no heavier dumbbell exists and 30 x (80 / 50 - 1) - 2 = 16 > 12 + 2.
+    // 11-15: T = 80 x 30 / 43 x 0.9 = 50.23 lb, so 50 lb, where 16 <= 15 + 2.
+    const r = only(e3Input({ profile: { ...BEGINNER, equipment: LB_DUMBBELLS(50) } }));
+    assert.equal(r.start.display.value, 50);
+    near(r.start.targetDisplay, 54, D4, 'targetDisplay (lb)');
+    assert.ok(!flagsOf(r).has('above_equipment_maximum'), '54 < 50 + 5');
+    assert.equal(r.start.nextUp, null, 'no heavier dumbbell');
+    assert.equal(r.start.expectedReps, 16);
+    assert.equal(r.start.fit, 'above_range');
+    assert.deepEqual(r.start.reach, { repsCap: 15, repRange: [11, 15] });
+    const again = only(e3Input({ profile: { ...BEGINNER, equipment: LB_DUMBBELLS(50) }, prescriptions: [rx('P1', 'dbBench', 11, 15)] }));
+    assert.equal(again.start.weightKg, r.start.weightKg, 'the same heaviest dumbbell');
+    assert.equal(again.start.fit, 'in_range');
+    assert.equal(again.start.reach, null);
+  });
+
+  test('below the heaviest load nothing holds the start: E3 for a beginner on 5-55 lb starts at 50 lb above its range, 55 lb next, no reach', () => {
+    // T = 54 lb rounds down to 50 lb; 55 lb lies above it, where 30 x (80 / 55 - 1) - 2 = 11.64, so calibration reaches it.
+    const r = only(e3Input({ profile: { ...BEGINNER, equipment: LB_DUMBBELLS(55) } }));
+    assert.equal(r.start.display.value, 50);
+    assert.equal(r.start.fit, 'above_range');
+    assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 55, expectedReps: 11 });
+    assert.equal(r.start.reach, null);
   });
 
   test('the highest range whose start stays the heaviest load: E16 at a 45 kg top as small isolation (cap 30) gives 16-21', () => {
@@ -868,9 +896,11 @@ describe('reach: the rep range a start held at the heaviest load meets its effor
 
   test('property: over dumbbell tops, ranges, efforts and experience, reach is exactly the highest range the definition admits', () => {
     // Brute force through the public function: every range of the prescription's width whose top lies past its end
-    // and within the cap, highest first; the first whose own start is the capped start's load, in range, is reach.
+    // and within the cap, highest first; the first whose own start is the held start's load, in range, is reach. A
+    // start is held when no heavier dumbbell exists (nextUp null), with or without above_equipment_maximum (D-075).
     let reached = 0;
     let none = 0;
+    let unflagged = 0;
     for (const top of [20, 25, 30, 35, 40, 45, 50]) {
       for (const [start, end] of [[5, 5], [6, 10], [8, 12], [10, 15], [12, 20]]) {
         for (const rir of [[0, 1], [1, 2], [2, 3]]) {
@@ -879,11 +909,12 @@ describe('reach: the rep range a start held at the heaviest load meets its effor
             for (const repClass of [undefined, 'smallIsolation']) {
               const fields = repClass === undefined ? {} : { repClass };
               const r = only(withRow(e3Input(base), fields));
-              const capped = flagsOf(r).has('above_equipment_maximum') && r.start.fit === 'above_range';
-              if (!capped) {
+              const held = r.start.weightKg !== null && r.start.nextUp === null && r.start.fit === 'above_range';
+              if (!held) {
                 assert.equal(r.start.reach, null);
                 continue;
               }
+              if (!flagsOf(r).has('above_equipment_maximum')) unflagged += 1;
               const cap = repClass === 'smallIsolation' ? 30 : 15;
               let expected = null;
               for (let hi = cap; hi > end && expected === null; hi -= 1) {
@@ -899,6 +930,7 @@ describe('reach: the rep range a start held at the heaviest load meets its effor
       }
     }
     assert.ok(reached > 0 && none > 0, `both outcomes occur (reached ${reached}, none ${none})`);
+    assert.ok(unflagged > 0, `starts held without the flag occur (${unflagged})`);
   });
 
   test('null when nothing is to be reached: an uncapped start (E1, E3), an empty start, a start below the top (E3 on 5-55 lb)', () => {

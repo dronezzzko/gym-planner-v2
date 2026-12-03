@@ -1,9 +1,10 @@
 import { indexTaxonomy } from '../db/load.mjs';
-import { displayLoad } from '../load/grid.mjs';
-import { describedRampSets } from '../plan/layout.mjs';
+import { displayLoad, kgToC } from '../load/grid.mjs';
+import { describedRampSets, timedRepRange } from '../plan/layout.mjs';
 import { volumeBands } from '../plan/validate.mjs';
 import { countWeek } from '../plan/volume.mjs';
 import { sessionSec } from '../plan/time.mjs';
+import { coversTrack, renderTrack } from '../progress/overlays.mjs';
 import { canonicalJson } from '../util/canonical.mjs';
 import { slotSets } from './writeplan.mjs';
 
@@ -35,6 +36,8 @@ const NO_NOTE = '(no note recorded yet)';
 const DASH = '-';
 const HALF = 2;
 const SECONDS_PER_MINUTE = 60;
+const EASY_WEEK = 'EASY_WEEK';
+const PAIN_REDUCTION = 'PAIN_REDUCTION';
 
 /**
  * The Markdown twin of a plan (DESIGN.md 6c "Readable twin"): title, version and dates; the general-guidance line and
@@ -178,7 +181,7 @@ function sessionSection(plan, session, c) {
       title,
       slot.managed === false ? 'yours' : setsText(working),
       slot.managed === false ? DASH : targetText(plan, slot, planned),
-      slot.managed === false ? DASH : `${loadsText(working, planned)}${planned.rendered?.lighter === true ? ' (lighter for now)' : ''}`,
+      slot.managed === false ? DASH : `${loadsText(working, planned)}${overlayMark(plan, slot, planned)}`,
       slot.managed === false ? DASH : effortText(planned.rendered?.effort),
       restText(slot.restSeconds),
       Number.isInteger(slot.supersetGroup) ? `pair ${slot.supersetGroup + 1}` : DASH,
@@ -196,6 +199,40 @@ function sessionSection(plan, session, c) {
   out.push('Routine note:', '');
   out.push(...fenced(typeof pushed?.routineNote === 'string' ? pushed.routineNote : NO_NOTE), '');
   return out;
+}
+
+// The Load cell's mark of a temporary change ([PRO 2.14] overlays: an easy week, a pain hold) that renders the row, by
+// the exercise note's rule (10.1; review finding p3-advanced N9): "lighter" only when the rendered load is easier than
+// the base's (lower, or more assistance), since an overlay's load factor can round back to the same weight on a coarse
+// grid (7.5 kg dumbbells at 90 % stay 7.5 kg) and an exercise without a weight has none to lower; otherwise the row is
+// "easier" (fewer sets, more in reserve), at the same weight where one is shown. An easy week lasts a week ("this
+// week"); any other change, a pain hold, ends only on the lifter's report ("for now"). Empty without an overlay.
+function overlayMark(plan, slot, planned) {
+  const r = planned.rendered;
+  if (r?.lighter !== true) return '';
+  const when = coveringKinds(plan, slot.trackId).some((kind) => kind !== EASY_WEEK) ? 'for now' : 'this week';
+  const loaded = Number.isInteger(r.load) && !UNLOADED_TYPES.has(planned.type);
+  const assisted = ASSISTED_TYPES.has(planned.type);
+  const base = trackOf(plan, slot.trackId)?.rx?.load;
+  if (loaded && Number.isInteger(base) && (assisted ? r.load > base : r.load < base)) return ` (${assisted ? 'more assistance' : 'lighter'} ${when})`;
+  if (loaded) return ` (same ${assisted ? 'assistance' : 'weight'}, easier ${when})`;
+  return ` (easier ${when})`;
+}
+
+const ASSISTED_TYPES = new Set(['bodyweight_assisted', 'bodyweight_assisted_reps']);
+
+// The kinds of the plan's overlays that cover a track (`coversTrack`: plan scope, or the track listed).
+function coveringKinds(plan, trackId) {
+  const overlays = isObject(plan?.prescription?.overlays) ? plan.prescription.overlays : {};
+  return Object.values(overlays).filter((o) => coversTrack(o, trackId)).map((o) => o.kind);
+}
+
+// The plan without its overlays: the base prescription every track holds, the one the validator checks (section 9)
+// and an overlay's end returns to ([PRO 2.14]). The same plan when it has none.
+function withoutOverlays(plan) {
+  const overlays = plan?.prescription?.overlays;
+  if (!isObject(overlays) || Object.keys(overlays).length === 0) return plan;
+  return { ...plan, prescription: { ...plan.prescription, overlays: {} } };
 }
 
 function basisSection(sessions, c) {
@@ -225,11 +262,16 @@ function basisText(x) {
   return x?.basis === 'named_expert' && experts.length > 0 ? `named expert: ${experts.join(', ')}` : 'general evidence-based practice';
 }
 
+// Weekly sets per muscle, balance and the estimated minutes (6c). All three are the base plan's, the prescription the
+// validator checked before saving (section 9; C5, C7 to C12 read no overlay): under an overlay that changes the weekly
+// sets (an easy week halves them) the table gives the base's sets and, beside them in a labelled column, the sets the
+// overlay leaves for now, so no number is read against the band the validator never held it to (review finding
+// p3-advanced N12: an easy week's 6 sets under the caption "the validator checked them" against a floor of 10).
 function metricsSection(plan, sessions, c) {
   const out = [];
   if (c.db !== null && c.taxonomy !== null && c.R !== null && sessions.length > 0) {
     try {
-      const report = countWeek(sessions.map((s) => ({ id: s.key, exercises: listOf(s.slots).map((slot) => volumeExercise(plan, slot, c)) })), 'plan', {
+      const week = (p) => countWeek(sessions.map((s) => ({ id: s.key, exercises: listOf(s.slots).map((slot) => volumeExercise(p, slot, c)) })), 'plan', {
         db: c.db,
         taxonomy: c.taxonomy,
         links: c.links ?? undefined,
@@ -237,6 +279,9 @@ function metricsSection(plan, sessions, c) {
         rules: c.R,
         resolution: c.resolution ?? undefined,
       });
+      const base = withoutOverlays(plan);
+      const report = week(base);
+      const temporary = base === plan ? null : week(plan);
       let bands = {};
       try {
         bands = volumeBands(plan?.profile, { rules: c.R, taxonomy: c.taxonomy, db: c.db, ...(c.resolution !== null ? { resolution: c.resolution } : {}) });
@@ -252,9 +297,10 @@ function metricsSection(plan, sessions, c) {
         const label = ix.muscles.get(id)?.label;
         return typeof label === 'string' && label.trim() !== '' ? label : id.replace(/_/g, ' ');
       };
-      const rows = Object.entries(report.muscles)
-        .filter(([id, m]) => m.role === 'major' || m.weekly > 0 || Object.hasOwn(bands, id))
-        .map(([id, m]) => `| ${cell(oneLine(labelOf(id)))} | ${halfText(m.weekly)} | ${halfText(m.direct / (report.D || 1))} |${bandCells(id)}`);
+      const shown = Object.entries(report.muscles).filter(([id, m]) => m.role === 'major' || m.weekly > 0 || Object.hasOwn(bands, id));
+      const now = (id) => halfText(temporary?.muscles?.[id]?.weekly ?? 0);
+      const column = temporary !== null && shown.some(([id, m]) => now(id) !== halfText(m.weekly)) ? overlayColumn(plan) : null;
+      const rows = shown.map(([id, m]) => `| ${cell(oneLine(labelOf(id)))} | ${halfText(m.weekly)} | ${halfText(m.direct / (report.D || 1))} |${column === null ? '' : ` ${now(id)} |`}${bandCells(id)}`);
       out.push('## Weekly sets per muscle', '');
       out.push(
         'Fractional sets a week (a direct set counts 1, an indirect one its share) against your band, the floor and ceiling ' +
@@ -263,14 +309,20 @@ function metricsSection(plan, sessions, c) {
           'exercise open to you trains directly.',
         '',
       );
-      out.push('| Muscle | Sets a week | Direct sets | Floor | Ceiling |', '| --- | --- | --- | --- | --- |', ...rows, '');
+      if (column !== null) out.push(column.text, '');
+      out.push(
+        `| Muscle | Sets a week | Direct sets |${column === null ? '' : ` ${column.label} |`} Floor | Ceiling |`,
+        `| --- | --- | --- |${column === null ? '' : ' --- |'} --- | --- |`,
+        ...rows,
+        '',
+      );
       out.push('## Balance', '');
       out.push(`Push and pull: ${report.balance.pushPull}. Knee and hip: ${report.balance.kneeHip}.`, '');
     } catch (error) {
       if (error?.name !== 'EngineError' && !(error instanceof TypeError)) throw error;
     }
     try {
-      const ramps = { warmupSets: plan?.profile?.warmupSets === true, R: c.R, ix: indexTaxonomy(c.taxonomy) };
+      const ramps = { warmupSets: plan?.profile?.warmupSets === true, R: c.R, ix: indexTaxonomy(c.taxonomy), profile: plan?.profile ?? null };
       const minutes = sessions.map((s) => `${oneLine(s.title)}: about ${Math.round(sessionSec({ key: s.key, exercises: timedExercises(plan, s, c, ramps) }, c.R) / SECONDS_PER_MINUTE)} min`);
       out.push('## Estimated minutes per session', '', ...minutes.map((m) => `- ${m}`), '');
     } catch (error) {
@@ -278,6 +330,24 @@ function metricsSection(plan, sessions, c) {
     }
   }
   return out;
+}
+
+// The label and the explanation of the weekly-sets column an overlay adds (`metricsSection`): an easy week's, when
+// every overlay of the plan is an easy week, else a temporary change's.
+function overlayColumn(plan) {
+  const kinds = Object.values(plan.prescription.overlays).filter(isObject).map((o) => o.kind);
+  if (kinds.length > 0 && kinds.every((kind) => kind === EASY_WEEK)) {
+    return {
+      label: 'This easy week',
+      text: 'An easy week is under way. "Sets a week" and "Direct sets" are the plan\'s usual sets, which the validator ' +
+        'checked; "This easy week" gives the fewer sets of this easy week only, and the usual sets return after it.',
+    };
+  }
+  return {
+    label: 'For now',
+    text: 'A temporary change is under way. "Sets a week" and "Direct sets" are the plan\'s usual sets, which the ' +
+      'validator checked; "For now" gives the sets while the change lasts, and the usual sets return after it.',
+  };
 }
 
 // The version line in plain words: which version, how it came about, and its dates (6c "title, version and date").
@@ -578,15 +648,16 @@ function valuesWhat(plan, item, track, c) {
 }
 
 // The end of a pain hold on a report of improvement ([PRO 2.3] T15): an item of kind PAIN_HOLD whose `to` carries the
-// track's ceiling. Its `from.load` is the base load from before the hold, which the hold never rendered, so the lifter
-// did not lift it while it lasted; `to.load` is the lighter load the hold rendered, now the base that builds back
-// toward the ceiling.
+// track's ceiling. Its `from` is the base from before the hold, which the hold never rendered, so the lifter did not
+// lift it while it lasted; `to.load` is the lighter load the hold rendered, now the base that builds back toward the
+// ceiling. Every other value is told from what the hold rendered (`heldRx`; D-060, review finding p3-advanced N12), so
+// a target the hold already showed is not told again as a change from the base's.
 function isBuildBack(item) {
   return item.kind === 'PAIN_HOLD' && isObject(item.from) && isObject(item.to) && Object.hasOwn(item.to, 'ceiling');
 }
 
 function buildBackWhat(item, track, c) {
-  const { load: _base, ...from } = item.from;
+  const { load: _base, ...from } = heldRx(item, track, c);
   const { load, ceiling, ...to } = item.to;
   const now = weightText(load, track, c);
   const top = weightText(ceiling, track, c);
@@ -600,6 +671,41 @@ function buildBackWhat(item, track, c) {
   }
   const parts = [lead, valueChanges(from, to, track, c).join(', ')].filter((p) => p !== '');
   return parts.length > 0 ? parts.join('; ') : null;
+}
+
+// The prescription a pain hold rendered while it lasted (D-060; review finding p3-advanced N12: "target reps 10 -> 6"
+// where the hold had shown 6 for weeks): the hold's base (`item.from`) under the pain reductions that held the track in
+// the version before (`c.parent`), rendered as that version rendered them (`renderTrack`, on its track, whose counters
+// still hold the reserve a reduction owed, `owedReserve`): the target at the bottom of the range, the reps in reserve,
+// the sets and the back-off sets the lifter did while it lasted. Without the version before (or a reduction it holds),
+// the target and top-set target are the bottom of the base range, the rule `renderTrack` applies under any overlay; the
+// other values stay the base's.
+function heldRx(item, track, c) {
+  const from = item.from;
+  const id = item.scope?.trackId;
+  const before = trackOf(c.parent, id);
+  const overlays = isObject(c.parent?.prescription?.overlays) ? Object.values(c.parent.prescription.overlays) : [];
+  const holds = before === null ? [] : overlays.filter((o) => isObject(o) && o.kind === PAIN_REDUCTION && coversTrack(o, id));
+  if (holds.length > 0 && c.R !== null) {
+    try {
+      const r = renderTrack({ ...before, rx: from }, holds, c.R, { entry: entryOf(c.db, before.entryId), bodyweightC: bodyweightC(c.parent, before, c.R) });
+      return { ...from, sets: r.sets, target: r.target, effort: r.effort, topSet: r.topSet, backoff: r.backoff };
+    } catch (error) {
+      if (error?.name !== 'EngineError' && !(error instanceof TypeError) && !(error instanceof RangeError)) throw error;
+    }
+  }
+  const shape = before ?? track;
+  const range = Array.isArray(shape?.base?.repRange) ? shape.base.repRange : from.repRange;
+  const lo = Array.isArray(range) && Number.isInteger(range[0]) ? range[0] : null;
+  if (lo === null || !Number.isInteger(from.target)) return from;
+  return { ...from, target: lo, ...(isObject(from.topSet) ? { topSet: { ...from.topSet, target: lo } } : {}) };
+}
+
+// A plan's body weight in a track's unit, in C (as the routine writer renders a body-weight track), or null.
+function bodyweightC(plan, track, R) {
+  const kg = plan?.profile?.bodyweight?.kg;
+  if (typeof kg !== 'number' || !Number.isFinite(kg)) return null;
+  return kgToC(kg, track.unit === 'lb' ? 'lb' : 'kg', R);
 }
 
 // How fast a build-back climbs: `progression.buildBackSteps` grid steps per session it moves up ([PRO 2.14, 2.15]).
@@ -1528,7 +1634,9 @@ function setsText(working) {
 // The rep target the plan holds for the next session (§1, §9; D-016: the plan file is the source of every target),
 // which Hevy shows only on the note's DO line ("8-14 (aim for 13)", 10.1): a top-set track's is its top set's. While
 // the week-one instruction stands (the track's `weekOne`, 4.6) the note says how to find or calibrate the weight
-// instead, and so does an empty load on a loaded type, so the cell points there; timed and distance work has none.
+// instead, and so does an empty load on a loaded type, so the cell points there; timed and distance work has none. A
+// track held at its ceiling (`ceilingOf`) shows the top it stays at and why ("15 (heaviest weight)"); under an overlay
+// the rendered target stands (the range's bottom, [PRO 2.14]).
 function targetText(plan, slot, planned) {
   const r = planned.rendered;
   if (r === null || typeof r !== 'object') return DASH;
@@ -1539,8 +1647,41 @@ function targetText(plan, slot, planned) {
   if (!Array.isArray(range) || !Number.isInteger(target)) return DASH;
   if (track?.weekOne !== null && typeof track?.weekOne === 'object') return 'week 1: see note';
   if (planned.type !== 'reps_only' && (r.load === null || r.load === undefined)) return 'see note';
+  const ceiling = r.lighter === true ? null : ceilingOf(plan, slot.trackId, track, range);
+  if (ceiling !== null) return `${ceiling.top} (${top ? 'top set; ' : ''}${ceiling.words})`;
   return top ? `${target} (top set)` : String(target);
 }
+
+// A track held at its ceiling (review finding p4-pounds P4F-04: "Target reps 8" for a dumbbell row done at 15 on every
+// set at the heaviest dumbbell): every set reached the top of the range at a load with no next step the lifter can take
+// alone, so the load holds, the PROGRESS line says to stay at the top (D-055) until recalculate-plan finds a next step,
+// and the target is that top ([PRO] 2.7 "Target at a ceiling or a coarse step"; a track held before that rule kept the
+// target it had, often the range's floor). The engine records the hold as the track's stored proposal, open or declined
+// (`runtime.proposals` keeps both; a declined one is snoozed, [PRO] edge case 46): PROGRESS_BEYOND for no heavier load
+// (`NO_HEAVIER_LOAD`; at a load above 0 the heaviest weight, else the most reps), or COARSE_STEP for a jump too large
+// to take; its trigger's load and its `top` must still be the track's load and the top of the range it shows, so a hold
+// the track has since left (a load or range change) is not read. `{top, words}`, or null when the track is not held
+// so; the cell then gives that top and why, whatever target the track holds.
+function ceilingOf(plan, trackId, track, range) {
+  if (!isObject(track?.rx) || !Array.isArray(range)) return null;
+  const load = track.rx.load ?? null;
+  const stored = isObject(plan?.runtime?.proposals) ? Object.values(plan.runtime.proposals) : [];
+  const held = stored
+    .filter((p) => isObject(p) && (p.status === 'open' || p.status === 'declined') && p.scope?.trackId === trackId)
+    .filter((p) => (p.kind === 'PROGRESS_BEYOND' && p.reason?.code === 'NO_HEAVIER_LOAD') || p.kind === 'COARSE_STEP')
+    .sort((a, b) => compare(String(a.proposalId), String(b.proposalId)));
+  for (const p of held) {
+    const trigger = isObject(p.trigger) ? p.trigger : {};
+    const params = isObject(p.reason?.params) ? p.reason.params : {};
+    const at = Object.hasOwn(trigger, 'load') ? trigger.load : params.load;
+    if ((at ?? null) !== load || !Number.isInteger(params.top) || params.top !== range[1]) continue;
+    if (p.kind === 'COARSE_STEP') return { top: params.top, words: CEILING_WORDS.jump };
+    return { top: params.top, words: Number.isFinite(load) && load > 0 ? CEILING_WORDS.load : CEILING_WORDS.reps };
+  }
+  return null;
+}
+
+const CEILING_WORDS = Object.freeze({ load: 'heaviest weight', reps: 'most reps', jump: 'next weight is a big jump' });
 
 function loadsText(working, planned) {
   const loads = [];
@@ -1638,11 +1779,15 @@ function volumeExercise(plan, slot, c) {
 // A session's exercises as `time.mjs` reads them, in the session's (Hevy) order: written ramp sets from the slot, and
 // the ramp sets the routine note describes instead when the profile has warm-up sets off, counted by the one helper
 // D-062 gives every session estimate (`layout.mjs` `describedRampSets`), so the minutes hold the warm-up the lifter is
-// told to do (Stage 6 finding P8-03).
+// told to do (Stage 6 finding P8-03): as many per region as the note states at the plan's cap (D-074: 1 at a cap of 30
+// minutes or less, an accepted CAP_OVERRIDE counting as the cap; `ramps.profile`), less those the slot writes itself
+// (`max(0, n - written)`, as C5 counts them). Sets are timed on the base range, except on a `reps_only` entry's `double`
+// track, timed on the range its DO line shows from week one (`layout.mjs` `timedRepRange`; Stage 6 P8-F01), as every
+// session estimate times them.
 function timedExercises(plan, session, c, ramps) {
   const slots = listOf(session.slots);
   const entries = slots.map((slot) => entryOf(c.db, slot.entryId));
-  const described = describedRampSets(ramps, entries);
+  const described = describedRampSets(ramps, entries, slots.map((slot) => listOf(slot.warmups).length));
   return slots.map((slot, i) => {
     const track = plan?.prescription?.tracks?.[slot.trackId];
     const entry = entries[i];
@@ -1662,7 +1807,9 @@ function timedExercises(plan, session, c, ramps) {
       if (type === 'short_distance_weight') out.distanceM = rx.distanceM;
       else out.durationSec = rx.durationSec;
     } else {
-      out.repRange = track?.base?.repRange ?? rx.repRange;
+      const range = track?.base?.repRange ?? rx.repRange;
+      const whole = Array.isArray(range) && range.length === 2 && range.every(Number.isInteger);
+      out.repRange = whole ? timedRepRange(entry, track?.method ?? null, range, ramps) : range;
       if (track?.method === 'top_backoff' && rx.backoff?.repRange) out.backoff = { repRange: rx.backoff.repRange };
     }
     return out;

@@ -1095,3 +1095,171 @@ Where it falls short of a careful coach:
   such steps would break a 60-minute cap that they would not reach.
 
 P5 needs a re-run of sessions 4 to 6 after P5F-01 to P5F-04 are fixed.
+
+## Last round (2026-12-03)
+
+Reviewer: an independent re-checker and critical coach that wrote none of the engine, skills, driver, record or the
+sections above. Written 2026-12-03.
+
+**Basis.**
+
+- **The record.** Run 4 of the final round's P5 runner, 2026-12-03 11:47 to 12:08 UTC, from a dirty worktree of
+  `09a9c99`, with the database catalog (192 mapped built-ins). No engine, skill, data, driver or script file changed
+  after `run.json` was written, so the record shows the current code. Outcome: **fail**, on one driver check,
+  `generalGuidanceInFirstAnswer` (D-076). The other three checks pass: writes only after confirmation, approvals only
+  in confirmation turns, key hidden (0 leaks).
+- **What I read.** `run.json`, the transcript, all six plan versions, the ten preview files, `events.json`,
+  `requests.json`, `turns.json` (permissions, denials, errors), the script's diff, and the engine and skill code each
+  finding names. All of it is synthetic.
+- **What I ran.**
+
+  | Command | Result |
+  | --- | --- |
+  | `node --test test/unit/progress-counters.test.mjs test/unit/progress-ranking.test.mjs test/unit/progress-accepted.test.mjs test/unit/store-markdown-plain.test.mjs` | 109 pass, 0 fail (includes the P5F-01, P5F-02, P5F-04 and P5F-05 tests) |
+  | `node --test test/personas/p5-returning.test.mjs` | 14 pass, 0 fail |
+  | A scratch probe through `test/unit/progress-harness.test.mjs` `runChain`, deleted afterwards | see P5L-01 |
+  | `git check-ignore -v test/personas/records/p5-returning/plans/comeback-2x-v6.md` | exit 1 (not ignored); `git ls-files` lists all six plan versions |
+  | `node -e` summaries of `requests.json` and `turns.json` | 137 requests: 124 GET, 3 POST (session 1, turn 10), 10 PUT (two in turn 3 of each of sessions 2 to 6). Session 7 sent only GETs. 7 approvals: the dry-run `apply` in session 1, turn 9, and six `apply --confirm`, each in its confirmation turn. No denial, no error. The key field is masked in every request. "Hollowbrook" and "Quenby" appear only in the user's own reply. |
+
+**Validator and sessions.** Every version passed the plan validator. `apply` checks the plan again before any write
+(`engine/store/apply.mjs` lines 365 to 367, `VALIDATION_FAILED`). All six applies wrote and read back ("Read-back:
+verified" in v1 to v6), and every `plan.md` records "Push and pull: pass. Knee and hip: pass." with 56 to 57 minutes
+against the 60-minute cap. The scenario ran every session: sessions 1 to 7 with 11, 3, 4, 4, 4, 4 and 2 turns, plan
+v1 to v6. Session 2's logged-reps reply was skipped because the skill never asked that question. That reply is
+optional under D-076 and is not a confirmation. The nothing-new re-run changed nothing.
+
+### Version by version
+
+| Version | What changed | Coach's view |
+| --- | --- | --- |
+| v1, build (2027-03-01) | 8 exercises per session, returning band 6-10, six muscles accepted below 6. Bicep Curl (Dumbbell) is now in A. | A safe comeback start. The build never said the general-guidance sentence (P8-F03 below). The back extension's explanation and preview did not match its note (P5L-02). |
+| v2 (03-15) | The app's bench-first order kept. Calibrations: Single Leg Press 110 kg, Calf Press 65 kg, weighted back extension 0 kg added, Rear Delt Reverse Fly 25 kg at 12-21. Plank 35 s. | Correct. |
+| v3 (03-29) | RETURN_TO_LEVEL taken: 1-2 RIR, last set to failure on five isolations, B reordered, Rear Delt Reverse Fly 4 → 2 sets, weighted back extension in B 2 → 3 sets. | Disclosed in full. Its set-count changes keep each track's old block best (P5L-01). |
+| v4 (04-26) | After weeks 6 and 7 were missed: eight lifts heavier, and the plank goes 35 → 40 s with no stall. A's back extension becomes the weighted one at 0 kg added. Hanging Leg Raise sits at 15 with every option blocked by time. | P5F-01 is resolved. P5F-07, P5F-08 and P5F-09 are still open (optional). |
+| v5 (05-03) | STALL on Rear Delt Reverse Fly (Machine) while its aim rose 17 → 19. It is swapped for Chest Supported Reverse Fly (Dumbbell). | A false stall: an exercise that was progressing was swapped away (P5L-01). |
+| v6 (05-31) | The scripted Leg Press stall (102.5 kg, 4 sessions over 21 days) is detected, and Leg Press is swapped for Squat (Smith Machine) with a find-a-weight week one. Nine lifts heavier, plank 50 s. | The stall is real and the answer follows the rules. The easy-week option was described as "for Leg Press only" (P5F-03 holds). The Smith machine had been framed as an "extra" at the interview (P5L-03). |
+| Run 7 (05-31) | Nothing new. | Correct: GETs only, no change. |
+
+### Earlier findings: status
+
+| Id | Status in this record |
+| --- | --- |
+| P5F-01 | **Resolved.** The plank went 30 → 35 → 40 → 45 → 50 s and never got a STALL. `adjustCounters` treats `DURATION_UP` and `DISTANCE_UP` as progress, design 2.11 says so, and the test "a longer hold or carry ends the no-progress streak" passes. |
+| P5F-02 | **Resolved in code and test; not exercised here.** No easy week was taken in this record. `addEasyWeek` starts the track's block, and the test "the run that ends it ... opens no STALL" passes. |
+| P5F-03 | **Resolved.** Session 5, option b: "one lighter week for this exercise only". Session 6: "one lighter week for Leg Press only". `effect.scope` is documented in `docs/skills/engine.md` and `preview-apply.md`. |
+| P5F-04 | **Resolved as raised:** the conversation no longer says that an option blocked by the planner's margin breaks the 60-minute cap ("past the time the planner plans for it", sessions 4 to 6). Blocked options carry `effect.overBudget` with `withinCap` (tests in `progress-accepted.test.mjs` lines 134 and 162). Optional residual, unverified: where `withinCap` is true, `preview-apply.md` asks the skill to say that the option still fits inside the 60 minutes. The skill used the wording for an option without `overBudget`. The record keeps no `preview.json` to show `withinCap`; the earlier estimate (about 59 minutes) suggests it was true. Spending the margin stays the owner's D-066, so Hanging Leg Raise has had no next step from v4 to v6. |
+| P5F-05 | **Resolved in code and tests; latent in this record.** The P5F-05 tests pass: a track-scope easy week leaves `lastEasyWeekEnd` alone and holds back no reactive plan easy week. |
+| P5F-06 | **Resolved.** I checked every "was" value in sessions 3 to 6 against the changelogs, and all match (session 4: "Standing Calf Raise ... aim for 14 → 18"). Stall reasons quote only the exposure count and the span. |
+| P8-F03 (p8's, recurring here) | **Unresolved for P5 (requirement).** Session 1's first answer has neither D-063's outline nor "This is general fitness guidance, not medical advice." The sentence never appears anywhere in the build conversation. It shows only inside the quoted routine note at "Show me" (transcript line 445), and the hand-over's safety point omits it. The skill's opener is already the first section of `build-plan/SKILL.md`, yet the runner reports 3 of 4 runs skipped it. The D-076 driver check works: it failed the run. |
+| FR-01 | **Resolved for P5.** `.gitignore` has `/plans/`, and the six plan versions are tracked. |
+| P1F-01 | Not this persona's. The engine-wide calendar-day span (D-072) is in place. P5's stall spans (28 and 21 days) are far from the 14-day edge. |
+| P1F-02, P4F-01, P6F-01, P8-F04 | Not this persona's. There is no health flag, so D-069's breathing rule does not apply. No single-leg calf raise is in this plan. D-076's optional turns appear in this script, and none of them is a confirmation. |
+| P5F-07, P5F-09, P5-10, RC-03, RC-05, P5-07 residual | Open, optional, unchanged. A's weighted back extension stays two steps behind B's (2.5 kg against 5 kg in v6). Session 4 does not mention the 19 days off. The plank started at 30 s, and the lateral raise is still at 5 kg (aim 22 of 12-30) after 8 kg × 16 before the break. Days were offered as "3 days: Recommended" with no basis (`interview.md` line 68 is still stale). Single Leg Press is at 125 kg per side beside a 102.5 kg two-leg press. No `engine/plan` module reads `orders`. |
+| P5F-08 | Open, optional. From v4 to v6, `plan.md` says "Hanging Leg Raise: ...; suggested: swap to a similar exercise." for a swap that time blocks. This now also contradicts the design ("When nothing passes ... the plan file names no suggestion"): `markdown.mjs` line 430 prints `p.recommended` without checking that it passes. |
+| P5F-10 | Partly resolved. The build explanation reads cleanly, and the plank's note and build table carry no RIR. Still open: the plan.md tables give the plank 2-3 and then 1-2 RIR, session 3's preview told the user "Plank: ... Effort 2-3 → 1-2 RIR", and Hanging Leg Raise's week-one line says "set 1 over 12" against a shown 10-15. |
+| P5-12 | Partly resolved. Bicep Curl (Dumbbell), a favourite, is in A in every version. Triceps still get no direct set (3.5 a week from v1 to v6). |
+| CR-02 | Open, optional. Overhead Press is 6th of 8 in B from v3 to v6, behind Lat Pulldown and Plank. |
+
+### New findings
+
+| Id | Severity | Owner |
+| --- | --- | --- |
+| P5L-01 | correctness | S4-14 (`engine/progress/recalculate.mjs` `adoptPrescription` / `continuedTrack`; `decide.mjs` improvement walk); progression design 2.11 and 2.22 |
+| P5L-02 | correctness (minor) | S4-06 (`engine/load/start.mjs` `noEstimate` on the capacity path); S4-15 (`markdown.mjs` "week 1: see note") |
+| P5L-03 | optional | S5-01 (`build-plan/reference/interview.md` inventory) |
+| P5L-04 | optional | S5-02 (`recalculate-plan` swap wording) |
+
+**P5L-01 (correctness): a restructure that changes a track's set count keeps the old block best, so a progressing
+exercise is called stalled.**
+
+- Evidence:
+  - v3's RETURN_TO_LEVEL cut Rear Delt Reverse Fly (Machine) from 4 to 2 sets at 25 kg. Its aim then rose 14 → 17 (v4)
+    → 19 (v5).
+  - Session 5, turn 1: "the planner counts no progress over 3 sessions in the last 28 days ... One thing looks odd:
+    this same update also raises its rep target from 17 to 19". The three sessions are B's 04-01, 04-22 and 04-29,
+    exactly the B sessions since v3.
+  - The persona then took the recommended swap. v5 replaces a progressing exercise with Chest Supported Reverse Fly
+    (Dumbbell).
+- Cause:
+  - `continuedTrack` copies the old track, its block best and counters included, and changes only `sets`.
+  - `improvementWalk` compares an exposure's `total` (the sum over its first `n` working sets, `n` the prescribed
+    count) with `blockBest.sum`. A block best of about 52-56 reps over 4 sets cannot be beaten by 2 sets of up to 21
+    reps.
+  - A `SET_COUNT` option's `changeSets` calls `newBlock`, but a restructure's set-count change does not. Design 2.11
+    does not list a set-count change among the events that clear the block best.
+  - The other direction gives false progress: B's weighted back extension went 2 → 3 sets in v3, which counts as an
+    improvement with no gain.
+- Probe (scratch, deleted): the lat pulldown fixture at 55 kg, 2 sets, three runs of 9-9, 10-10 and 11-11 over 28
+  days.
+  - With a 4-set block best (55 kg, 40): target 10 → 11 → 12, `noProgress` 3, `STALL` `NO_PROGRESS`.
+  - With a 2-set block best (55 kg, 18): `noProgress` 0, no proposal.
+- Fix:
+  - Start a new block (`newBlock`) on every continuing track whose working-set count changes: a restructure, and an
+    adopted app edit of the sets ("Keep them out") if it has the same gap. Say so in design 2.11.
+  - Add a test: a restructure from 4 to 2 sets, then three 2-set exposures whose reps rise over 14 days or more,
+    opens no STALL.
+
+**P5L-02 (correctness, minor): a reps-only exercise without history gets a "find your working weight" week one that
+its note does not carry.**
+
+- Evidence:
+  - Build turn 7 listed Back Extension (Hyperextension) under "Find your working weight ... (about 12 reps with 3
+    left)". The preview the user is asked to confirm says the same (`previews/s1-t08`, line 18).
+  - The v1 `plan.md` table gives it "week 1: see note", but its note has no week-one line, only "all sets at 15 ->
+    stay there". It is a `reps_only` template with nothing to load.
+  - The skill caught the mismatch only because the persona chose "Show me" (turn 9, "Where the notes differ from what
+    I told you"). With "Not needed", the user would have confirmed a preview that did not match the saved note.
+- Cause: on the capacity path, `start.mjs` `noEstimate` gives `findInstruction(info)` (`find_working_weight`, the
+  range's middle and the reserve) to an entry that has no weight. `render.mjs` drops that instruction for a type
+  without a weight, while `markdown.mjs` still prints "week 1: see note" for any `weekOne`.
+- Fix:
+  - A no-load (`reps_only`) entry without history gets a rep calibration, as Hanging Leg Raise's history-based one
+    does, or none.
+  - `plan.md` says "week 1: see note" only when the note renders a week-one line.
+  - Add a test.
+
+**P5L-03 (optional): the interview called a Smith machine an "extra", but the planner counts it as standard
+kit.**
+
+- Evidence:
+  - Session 1, turn 3 asked whether there was "anything extra ..., for example a hack squat, a hip thrust machine or a
+    Smith machine". The persona answered "no extras".
+  - `data/taxonomy.json` marks `smith_machine` `standard`, so it is part of the commercial-gym kit. Session 6 swapped
+    in Squat (Smith Machine) with "If your gym has no Smith machine, pick another option".
+- Fix: `interview.md` names only `varies` items as examples of extras, and says the standard kit includes a Smith
+  machine.
+
+**P5L-04 (optional): before the choice, the skill promised a starting weight for a swap that had none.**
+
+- Evidence: sessions 5 and 6 said "The next preview shows its starting weight before anything is saved". Both
+  swap-ins came with "find a weight", and session 6 opened its preview with "One correction ... has no starting weight
+  yet".
+- Fix: describe a swap's first session from the engine's week-one data, or say only that the preview shows its
+  numbers.
+
+### Verdict
+
+**Does not pass the last-round review.**
+
+- Unresolved: one requirement, P8-F03 as it recurs here. The build conversation never says that this is general
+  fitness guidance, not medical advice, and the run's outcome is fail.
+- New: two correctness findings. P5L-01, a false stall after a restructure's set-count change, made the user swap
+  away an exercise that was progressing. P5L-02, minor, is a build preview that did not match the saved note.
+- No safety finding.
+- P5F-01 to P5F-06 are resolved. P5F-02 and P5F-05 are shown by tests, not by this record. P5F-04 keeps an optional,
+  unverified wording residual and the owner's D-066.
+
+What this record shows:
+
+- Every version passed the validator and kept the hard constraints.
+- Every write followed an explicit confirmation, and the nothing-new re-run changed nothing.
+- Timed holds now progress without false stalls, and a stall's easy week is described as covering one exercise.
+- Before-values in the previews are right.
+
+To close:
+
+- Owner of `build-plan` (S5-01): make the opener hold on every run. It is already first in `SKILL.md`, so text
+  placement alone is not enough. A structural carrier would be text that the first engine call returns, or the
+  opener repeated where step 1 composes the first reply.
+- S4-14: fix P5L-01. S4-06 and S4-15: fix P5L-02.
+- Re-run P5 and check that session 1 opens with the opener and that no STALL follows v3's set-count changes.

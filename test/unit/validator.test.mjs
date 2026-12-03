@@ -1030,8 +1030,8 @@ function notesFixture() {
 }
 
 // The one-session plan with a second managed exercise, the seated cable row (A1, 3 x 6-10, rest 120): its note is 202
-// characters, 258 with the STOP line; time 300 + 495 + 417 + 180 (the 2 ramp sets the routine note describes before
-// the bench press) = 1,392 s of the 30-minute 1,620; push 3 sets, pull 3.
+// characters, 258 with the STOP line; time 300 + 495 + 417 + 90 (the 1 ramp set the routine note describes before the
+// bench press at a 30-minute cap, D-074) = 1,302 s of the 30-minute 1,620; push 3 sets, pull 3.
 function twoNoteNotes() {
   const fx = notesFixture();
   fx.plan = buildPlan(
@@ -1776,17 +1776,40 @@ describe('C5 session time is within the cap (decision CAP_TOO_SHORT: the cap mov
 
   // DESIGN.md 8.3 and 8.5, D-062 (Stage 6 P8-03): when the routine writes no ramp sets, its note tells the lifter to do 2
   // (warmup.ramp.default's length) before the first upper-body and the first lower-body lift, and C5 times them as written
-  // ones, at time.warmupSetSec: before the first compound of each region in the session's Hevy order, when its type is
-  // weight_reps or bodyweight_weighted. A 10-minute cap (a budget of (10 - 3) x 60 = 420 s) puts every session here over
-  // its budget, so each session's finding carries its estimate.
-  describe('the ramp sets the routine note describes count in the estimate (D-062)', () => {
-    const estimates = (fx) => {
-      fx.profile.sessionCapMin = 10;
-      const r = run(fx);
-      return Object.fromEntries(fx.plan.sessions.map((s) => [s.key, findingOf(r, ...tooShort(s.key))?.params.estimatedSec ?? null]));
-    };
-    const ramp = (n) => [[8, 50], [5, 70], [3, 85]].slice(0, n).map(([reps, loadPct]) => ({ reps, loadPct }));
+  // ones, at time.warmupSetSec: before the first loaded compound of each region in the session's Hevy order, a weight_reps
+  // or bodyweight_weighted entry (P1F-04). The count depends on the cap (D-074: 1 at a cap of 30 minutes or less), so these
+  // estimates are read at a 31-minute cap, the shortest that describes 2, with a margin (time.margin's minMinutes) of
+  // all but 1 minute of it: a budget of 60 s puts every session here over it, and each session's finding carries its
+  // estimate. (Until D-074 a 10-minute cap served; it now describes 1 per region, below.)
+  const estimates = (fx, cap = 31) => {
+    fx.profile.sessionCapMin = cap;
+    fx.rules = { 'time.margin': { minMinutes: cap - 1, pct: 5 }, ...fx.rules };
+    const r = run(fx);
+    return Object.fromEntries(fx.plan.sessions.map((s) => [s.key, findingOf(r, ...tooShort(s.key))?.params.estimatedSec ?? null]));
+  };
+  const ramp = (n) => [[8, 50], [5, 70], [3, 85]].slice(0, n).map(([reps, loadPct]) => ({ reps, loadPct }));
 
+  // One upper-body session on the note checks' profile: the bench press (3 x 8-12, rest 120, setup high) takes 120 + 3 x
+  // 45 + 2 x 120 = 495 s; a weighted pull-up (bodyweight_weighted, 3 x 6-10, rest 120, setup low) 60 + 3 x 39 + 2 x 120
+  // = 417 s, so the two take 300 + 417 + 495 = 1,212 s. The pull-up (reps_only, base 6-10) is timed on the range its
+  // DO line shows, 6-15 (its repsCap 15, the compound limit; Stage 6 P8-F01, below): 60 + 3 x (15 + 10.5 x 3) + 2 x 120
+  // = 439.5 s, so with the bench press 300 + 439.5 + 495 = 1,234.5 s.
+  const UPPER_DAY = {
+    bench_press: { ...TRACK_SPECS.bench_press, sets: 3 },
+    pull_up: { grid: null, load: null, sets: 3, range: [6, 10], target: 8 },
+    weighted_pull_up: { grid: DUMBBELLS, load: 500, sets: 3, range: [6, 10], target: 8 },
+  };
+  const upperDay = (ids, specs = {}) => {
+    const fx = notesFixture();
+    if (ids.includes('weighted_pull_up')) addEntry(fx, 'weighted_pull_up');
+    fx.plan = buildPlan(
+      [{ key: 'A', kind: 'U', slots: ids.map((id, i) => [`A${i}`, id, 120, anchor(id === 'bench_press' ? 'push' : 'pull')]) }],
+      Object.fromEntries(ids.map((id) => [id, { ...UPPER_DAY[id], ...specs[id] }])),
+    );
+    return fx;
+  };
+
+  describe('the ramp sets the routine note describes count in the estimate (D-062)', () => {
     test('described (warmupSets false): 4 x 90 = 360 s in each full-body session; written (warmupSets true), only the plan\'s own, none here', () => {
       assert.deepEqual(estimates(baseFixture()), { A: 4440, B: 4327.5 });
       const written = baseFixture();
@@ -1807,26 +1830,20 @@ describe('C5 session time is within the cap (decision CAP_TOO_SHORT: the cap mov
       assert.deepEqual(estimates(fx), { A: 3960, B: 4410 });
     });
 
-    // One upper-body session on the note checks' profile: a pull-up (3 x 6-10, rest 120, setup low) takes 60 + 3 x 39 +
-    // 2 x 120 = 417 s, the bench press (3 x 8-12) 120 + 3 x 45 + 2 x 120 = 495 s: 300 + 417 + 495 = 1,212 s.
-    const UPPER_DAY = {
-      bench_press: { ...TRACK_SPECS.bench_press, sets: 3 },
-      pull_up: { grid: null, load: null, sets: 3, range: [6, 10], target: 8 },
-      weighted_pull_up: { grid: DUMBBELLS, load: 500, sets: 3, range: [6, 10], target: 8 },
-    };
-    const upperDay = (ids) => {
-      const fx = notesFixture();
-      if (ids.includes('weighted_pull_up')) addEntry(fx, 'weighted_pull_up');
-      fx.plan = buildPlan(
-        [{ key: 'A', kind: 'U', slots: ids.map((id, i) => [`A${i}`, id, 120, anchor(id === 'bench_press' ? 'push' : 'pull')]) }],
-        Object.fromEntries(ids.map((id) => [id, UPPER_DAY[id]])),
-      );
-      return fx;
-    };
+    // Stage 6 P1F-04 changed this: a region's ramp sets go before its first loaded compound, so an unloaded one leading
+    // the region (an in-app reorder that put a bodyweight exercise first) no longer takes the 2 from the loaded lift.
+    test('they go before the region\'s first loaded compound (P1F-04): after the reps-only pull-up the bench press still takes 2, 1,234.5 + 180 = 1,414.5 s in either order', () => {
+      assert.deepEqual(estimates(upperDay(['pull_up', 'bench_press'])), { A: 1414.5 });
+      assert.deepEqual(estimates(upperDay(['bench_press', 'pull_up'])), { A: 1414.5 });
+    });
 
-    test('they follow the session\'s order: after the reps-only pull-up, the region\'s first compound, none (1,212 s); the bench press first takes 2 (1,392 s)', () => {
-      assert.deepEqual(estimates(upperDay(['pull_up', 'bench_press'])), { A: 1212 });
-      assert.deepEqual(estimates(upperDay(['bench_press', 'pull_up'])), { A: 1392 });
+    test('they follow the session\'s order: the region\'s first loaded compound writing 2 of its own is described none, a later one writing them adds them (1,212 + 180 = 1,392 s against 1,212 + 360 = 1,572 s)', () => {
+      const first = upperDay(['bench_press', 'weighted_pull_up']);
+      slotOf(first, 'A0').warmups = ramp(2);
+      assert.deepEqual(estimates(first), { A: 1392 });
+      const second = upperDay(['weighted_pull_up', 'bench_press']);
+      slotOf(second, 'A1').warmups = ramp(2);
+      assert.deepEqual(estimates(second), { A: 1572 });
     });
 
     test('a bodyweight_weighted compound takes them like a loaded one: the weighted pull-up first, 1,212 + 180 = 1,392 s', () => {
@@ -1846,6 +1863,110 @@ describe('C5 session time is within the cap (decision CAP_TOO_SHORT: the cap mov
       const fx = baseFixture();
       slotOf(fx, 'A1').warmups = ramp(2);
       assert.equal(estimates(fx).A, 4620);
+    });
+
+    // D-074 (amends D-062; Stage 6 P4F-02): at a session cap of 30 minutes or less the routine note describes 1 ramp set
+    // per region, and C5 counts what the note says, as the generator does (`layout.mjs` `describedRampCount`), so a
+    // plan the generator fits at a short cap is not refused here (GENERATOR_SELF_CHECK). The cap is the plan's: an
+    // accepted CAP_OVERRIDE, else sessionCapMin.
+    test('at a cap of 30 minutes or less 1 per region (D-074): 2 x 90 = 180 s in each full-body session, 4,260 and 4,147.5 s; at 31 minutes 2', () => {
+      assert.deepEqual(estimates(baseFixture(), 30), { A: 4260, B: 4147.5 });
+      assert.deepEqual(estimates(baseFixture(), 10), { A: 4260, B: 4147.5 });
+      assert.deepEqual(estimates(baseFixture(), 31), { A: 4440, B: 4327.5 });
+    });
+
+    test('the cap that sets the count is the plan\'s: a 45-minute cap overridden to 30 describes 1 (4,260 s), a 30-minute one overridden to 31 describes 2 (4,440 s)', () => {
+      const shorter = baseFixture();
+      shorter.profile.sessionCapMin = 45;
+      capOverride(shorter, 30);
+      shorter.rules = { 'time.margin': { minMinutes: 29, pct: 5 } };
+      assert.equal(findingOf(run(shorter), ...tooShort('A')).params.estimatedSec, 4260);
+      const longer = baseFixture();
+      longer.profile.sessionCapMin = 30;
+      capOverride(longer, 31);
+      longer.rules = { 'time.margin': { minMinutes: 30, pct: 5 } };
+      assert.equal(findingOf(run(longer), ...tooShort('A')).params.estimatedSec, 4440);
+    });
+
+    test('at 30 minutes a slot writing ramp sets of its own is described max(0, 1 - written): 1 on the squat keeps A at 4,260 s; 3 make 4,080 + 270 + 90 = 4,440 s', () => {
+      const one = baseFixture();
+      slotOf(one, 'A0').warmups = ramp(1);
+      assert.equal(estimates(one, 30).A, 4260);
+      const three = baseFixture();
+      slotOf(three, 'A0').warmups = ramp(3);
+      assert.equal(estimates(three, 30).A, 4440);
+    });
+
+    test('a missing warmupSets describes them, as the routine note does: 4,260 s at 30 minutes', () => {
+      const fx = baseFixture();
+      delete fx.profile.warmupSets;
+      assert.equal(estimates(fx, 30).A, 4260);
+    });
+  });
+
+  // Stage 6 P8-F01: a reps_only entry's double track shows [lo, cap] from week one and never narrows (no load makes it
+  // heavier, [PRO 2.2]), so its sets are timed on that range, as every estimate times them (`layout.mjs`
+  // `timedRepRange`); every other range is timed on its base (8.3).
+  describe('a reps-only track is timed on the range its DO line shows (Stage 6 P8-F01)', () => {
+    test('the pull-up\'s 6-10 base at 6-15 (1,414.5 s, not 1,392); at 6-12 below a repsCap of 12 (300 + 426 + 495 + 180 = 1,401 s)', () => {
+      assert.deepEqual(estimates(upperDay(['bench_press', 'pull_up'])), { A: 1414.5 });
+      const capped = upperDay(['bench_press', 'pull_up']);
+      entryOf(capped, 'pull_up').repsCap = 12;
+      assert.deepEqual(estimates(capped), { A: 1401 });
+    });
+
+    test('whatever range its track has reached: a pull-up track at 6-12 is still timed at 6-15 (1,414.5 s)', () => {
+      const fx = upperDay(['bench_press', 'pull_up']);
+      trackOf(fx, 'A1').rx.repRange = [6, 12];
+      assert.deepEqual(estimates(fx), { A: 1414.5 });
+    });
+
+    test('a loaded double track, the weighted pull-up included, is timed on its base range whatever its shown range: 1,392 s', () => {
+      const fx = upperDay(['bench_press', 'weighted_pull_up']);
+      trackOf(fx, 'A1').rx.repRange = [6, 15];
+      assert.deepEqual(estimates(fx), { A: 1392 });
+    });
+
+    test('a malformed base range is not widened: a pull-up running from 10 down to 6 leaves the session\'s time unknown', () => {
+      const fx = upperDay(['bench_press', 'pull_up']);
+      trackOf(fx, 'A1').base.repRange = [10, 6];
+      const r = run(fx);
+      assert.ok(findingOf(r, 'SESSION_TIME_UNKNOWN', { session: 'A' }), 'SESSION_TIME_UNKNOWN for session A');
+    });
+  });
+
+  // The two rules at the margin of 8.3 (budgetSec: max(3, ceil(5 % of the cap)) minutes), where the estimate decides.
+  describe('the estimate at the budget: D-074 and the shown range of a reps-only track (Stage 6 P4F-02, P8-F01)', () => {
+    // A full-body session of a 3-set squat (120 + 3 x 39 + 2 x 120 = 477 s) and a 3-set bench press (495 s), rest 120:
+    // 300 + 477 + 495 = 1,272 s, 1,452 s with 1 ramp set before each (D-074), 1,632 s with 2.
+    const shortFullBody = (cap) => {
+      const fx = notesFixture();
+      fx.profile.sessionCapMin = cap;
+      fx.plan = buildPlan(
+        [{ key: 'A', kind: 'FB', slots: [['A0', 'back_squat', 120, anchor('knee')], ['A1', 'bench_press', 120, anchor('push')]] }],
+        { back_squat: { ...TRACK_SPECS.back_squat, sets: 3 }, bench_press: { ...TRACK_SPECS.bench_press, sets: 3 } },
+      );
+      return fx;
+    };
+
+    test('a 30-minute cap fits the session with the 1 ramp set per region its note describes, 1,452 s of a 1,620 s budget (2 would make 1,632 s)', () => {
+      assert.equal(findingOf(run(shortFullBody(30)), ...tooShort('A')), undefined);
+      assert.equal(findingOf(run(shortFullBody(28)), ...tooShort('A')), undefined);
+      const f = findingOf(run(shortFullBody(27)), ...tooShort('A'));
+      assert.deepEqual(pick(f.params, ['estimatedSec', 'budgetSec', 'capMin']), { estimatedSec: 1452, budgetSec: 1440, capMin: 27 });
+    });
+
+    // Five pull-up sets on the base 6-10 would take 60 + 5 x 39 + 4 x 120 = 735 s; on the shown 6-15, 60 + 5 x 46.5 + 4 x
+    // 120 = 772.5 s. With the bench press and its 2 ramp sets: 300 + 772.5 + 495 + 180 = 1,747.5 s (1,710 s on the base).
+    test('the pull-up\'s shown range puts 5 sets past a 32-minute budget (1,747.5 > 1,740 s), which the base range (1,710 s) would hide; 33 minutes fit', () => {
+      const day = (cap) => {
+        const fx = upperDay(['bench_press', 'pull_up'], { pull_up: { sets: 5 } });
+        fx.profile.sessionCapMin = cap;
+        return fx;
+      };
+      const f = findingOf(run(day(32)), ...tooShort('A'));
+      assert.deepEqual(pick(f.params, ['estimatedSec', 'budgetSec', 'capMin']), { estimatedSec: 1747.5, budgetSec: 1740, capMin: 32 });
+      assert.equal(findingOf(run(day(33)), ...tooShort('A')), undefined);
     });
   });
 });

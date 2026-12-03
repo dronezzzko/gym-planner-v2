@@ -1,34 +1,49 @@
-The preview is ready, and nothing has been sent yet.
+The preview is ready. **Nothing has been sent to Hevy yet.**
 
 ## What will be created in Hevy
 - **Folder:** "Upper Lower 4x"
-- **4 routines:** "A - Upper", "B - Lower", "C - Upper", "D - Lower". The letters give the order.
+- **Routines:** "A - Upper", "B - Lower", "C - Upper", "D - Lower"
 
-Nothing existing is updated or retired, since this is a new plan.
+Everything is new: nothing is updated or retired. **Hevy's API can't delete what it creates.** Only you can delete it, in the Hevy app.
 
 ## What's in each routine
-This is the same content we just went through. Every starting weight is empty (find your working weight), and dumbbell weights are per dumbbell. There are no written warm-up sets; the routine note describes the warm-up.
-- **A - Upper:** S1 dumbbell bench press 5 × 8-10 + chest-supported row 5 × 8-10 · S2 dumbbell lateral raise 5 × 12-20 + reverse crunch 5 × 10-20 · S3 chest-supported reverse fly 3 × 12-20 + cable curl 4 × 10-15 · overhead cable triceps extension 2 × 10-15
-- **B - Lower:** S1 Bulgarian split squat 5 × 8-10 + crunch 5 × 12-30 · S2 dumbbell Romanian deadlift 5 × 8-10 + single-leg calf raise 5 × 12-20 · seated leg curl 4 × 10-15
-- **C - Upper:** kettlebell shoulder press 2 × 8-10 · lat pulldown 5 × 8-10 · S1 dumbbell chest fly 5 × 10-15 + face pull 5 × 12-20 · S2 dumbbell triceps extension 3 × 10-15 + cable lateral raise 4 × 12-20
-- **D - Lower:** barbell Romanian deadlift 5 × 6-10 · S1 single-leg press 5 × 8-10 + calf press 5 × 12-20 · S2 leg extension 4 × 10-15 + weighted crunch 5 × 10-15
+In every routine, each starting weight is empty ("find your working weight"). No warm-up sets are written. Effort and rest are as in the tables I showed you. ⇄ marks a superset pair, and the rest comes after the pair.
 
-Effort and rest are as in the tables above.
+- **A - Upper:**
+  - Bench Press (Dumbbell) 5 × 8–10 ⇄ Chest Supported Incline Row (Dumbbell) 5 × 8–10, rest 1 min 5 s
+  - Lateral Raise (Dumbbell) 5 × 12–20 ⇄ Bicep Curl (Cable) 5 × 10–15, rest 1 min
+  - Chest Supported Reverse Fly (Dumbbell) 3 × 12–20 ⇄ Overhead Triceps Extension (Cable) 4 × 10–15, rest 1 min
+  - Reverse Crunch 2 × 10–20, rest 1 min
+- **B - Lower:**
+  - Bulgarian Split Squat (Dumbbell) 5 × 8–10 ⇄ Crunch 5 × 12–30, rest 1 min
+  - Romanian Deadlift (Dumbbell) 5 × 8–10 ⇄ Single Leg Standing Calf Raise (Dumbbell) 5 × 12–20, rest 1 min
+  - Seated Leg Curl (Machine) 3 × 10–15, rest 1 min 30 s
+- **C - Upper:**
+  - Kettlebell Shoulder Press 2 × 8–10, rest 2 min 30 s
+  - Lat Pulldown (Cable) 5 × 8–10, rest 2 min
+  - Chest Fly (Dumbbell) 5 × 10–15 ⇄ Face Pull 5 × 12–20, rest 1 min
+  - Triceps Extension (Dumbbell) 3 × 10–15 ⇄ Lateral Raise (Cable) 4 × 12–20, rest 1 min
+- **D - Lower:**
+  - Romanian Deadlift (Barbell) 5 × 6–10, rest 2 min
+  - Single Leg Press (Machine) 5 × 8–10 ⇄ Calf Press (Machine) 5 × 12–20, rest 1 min
+  - Leg Extension (Machine) 4 × 10–15 ⇄ Crunch (Weighted) 5 × 10–15, rest 1 min
 
 ## The notes
-- **Routine note** (one per routine), roughly: the plan name and version, the warm-up, what to do after a missed day, the pain rule, and the general-guidance line.
-- **Exercise notes:**
-  - **DO:** sets, reps, effort and rest.
-  - **HOW:** setup and cues.
-  - **PROGRESS:** the next step.
-  - **SWAP:** one or two exercises no harsher on any joint, or none. Reverse Crunch and Seated Leg Curl name none, as mentioned.
-  - **STOP:** one exercise per routine carries this line, the short pain rule.
+- **Routine note**, one per routine:
+  - the plan name and version
+  - the short warm-up
+  - what to do after a missed day
+  - a short form of the pain rule
+  - the general-guidance line
+- **Exercise notes**, on every exercise:
+  - **DO:** sets, reps, effort and rest, plus finding your working weight
+  - **HOW:** setup and form cues
+  - **PROGRESS:** when to add weight
+  - **SWAP:** one or two exercises that are no harder on any joint, or none. Reverse Crunch (A) and Seated Leg Curl (B) name none, as I mentioned.
+- **STOP line:** one exercise per routine also carries a STOP line with the pain rule.
 
-Nothing personal is in any title or note.
+Your account is Pro, so Hevy's free-account limits don't apply.
 
-## Permanent
-All five items (the folder and four routines) are permanent. Hevy's API can't delete them; only you can, in the app. Your account is Pro, so Hevy's free-account limits don't apply.
-
-**Notes**: before you decide, would you like to read the exact notes?
-   1. **Show me**: every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved. *(Recommended)*
-   2. **Not needed**
+**Notes:** before you decide, would you like to read the exact notes?
+1. **Show me**: *Recommended:* every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
+2. **Not needed**

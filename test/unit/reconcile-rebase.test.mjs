@@ -23,6 +23,7 @@ import {
   TAXONOMY,
   appExercise,
   autoUpdate,
+  baselineOf,
   currentOf,
   decideSpy,
   decisionOf,
@@ -59,7 +60,8 @@ import {
   ws,
   wx,
 } from './reconcile-fixtures.test.mjs';
-import { painOverlay } from '../../engine/progress/overlays.mjs';
+import { floorG } from '../../engine/load/grid.mjs';
+import { coversTrack, easyWeekOverlay, painOverlay, renderTrack } from '../../engine/progress/overlays.mjs';
 
 const reconcile = (...args) => syncFn('reconcile')(...args);
 const rebase = (...args) => syncFn('rebase')(...args);
@@ -719,6 +721,173 @@ describe('Stage 6 P2 N2: an adopted edit on one slot of a track another session 
   });
 });
 
+describe('Stage 6 p2-intermediate week 7: an edit made under an overlay that scales what Hevy holds is read against what we wrote and applied to the base as a difference (2.4 step 3)', () => {
+  const SQUAT = 'tr-D04AC939-1';
+  const OWN = 'tr-D04AC939-2';
+  const ASSISTED = 'tr-2C37EC5E-1';
+  const AT = '2026-11-20T09:00:00.000Z';
+  const addSquatSet = (c) => { const e = exOf(c, T.SQUAT); e.sets.push(structuredClone(e.sets.at(-1))); };
+  const squatAt = (kg) => (c) => { for (const s of exOf(c, T.SQUAT).sets) if (s.type !== 'warmup') s.weightKg = kg; };
+  const tracks = (rebased) => rebased.plan.prescription.tracks;
+
+  /** Fixture F with Squat at 4 sets of 100 kg in B (B0, with its 60 kg ramp set) and in C (C3), one track, as persona P2's Squat in B and D. */
+  function fourSetSquatPlan() {
+    return fixtureF((spec) => {
+      spec.sessions[1].slots[0].sets = 4;
+      spec.sessions[2].slots.push({ key: 'C3', t: T.SQUAT, entryId: 'squat_barbell', kg: 100, range: [5, 8], rest: 180, stepKg: 2.5, sets: 4 });
+    });
+  }
+
+  /**
+   * The head with `overlay` added and every baseline exercise of a track it covers as the last write left it while the
+   * overlay runs: the working sets, top set and back-off sets `renderTrack` renders, and the slot's ramp sets at their
+   * share of the rendered load on the track's grid (writeplan.mjs `rampLoads`).
+   */
+  function underOverlay(plan, overlay) {
+    plan.prescription.overlays[overlay.id] = overlay;
+    for (const session of plan.prescription.sessions) {
+      const baseline = plan.runtime.pushed[session.key].baseline;
+      for (const slot of session.slots) {
+        const track = plan.prescription.tracks[slot.trackId];
+        if (!coversTrack(overlay, track.trackId)) continue;
+        const r = renderTrack(track, plan.prescription.overlays, R);
+        const ex = baseline.exercises.find((e) => e.trackKey === slot.key);
+        const ramps = slot.warmups.map((w) => nset('warmup', floorG(track.grid, (r.load * w.loadPct) / 100) / 100, null, [w.reps, w.reps]));
+        const working = r.topSet && r.backoff
+          ? [nset('normal', r.load / 100, null, r.topSet.repRange), ...Array.from({ length: r.backoff.sets }, () => nset('normal', r.backoff.load / 100, null, r.backoff.repRange))]
+          : Array.from({ length: r.sets }, () => nset('normal', r.load / 100, null, r.repRange));
+        ex.sets = [...ramps, ...working];
+      }
+    }
+    return plan;
+  }
+  const easyWeek = (scope) => easyWeekOverlay({ id: 'ov-0001', scope, daysPerWeek: 3, appliedIn: 1, appliedAt: AT, reason: { code: 'EASY_WEEK_PLANNED', params: {} } }, R);
+  const pain = (tracks) => painOverlay({ id: 'ov-0001', tracks, region: 'knee', appliedIn: 1, appliedAt: AT }, R);
+  const workingOf = (plan, session, k = 0) => exOf(baselineOf(plan, session), T.SQUAT, k).sets.filter((s) => s.type !== 'warmup');
+  const rebasedFor = (plan, changes) => {
+    const report = reportFor(plan, changes);
+    assert.deepEqual(report.questions, [], 'edits in the app with no workout since the baseline (S3), adopted with no question');
+    return rebase(plan, report, answersFile(plan, report, {}));
+  };
+  const shown = (rebased, trackId) => renderTrack(rebased.plan.prescription.tracks[trackId], rebased.plan.prescription.overlays, R);
+
+  test('the premise: under an easy week on Squat\'s track, Hevy holds B0 and C3 at 2 working sets of 90 kg (half the 4 sets, 90 % of 100 kg) and B0\'s ramp set at 52.5 kg; the head conforms to the plan schema', () => {
+    const plan = underOverlay(fourSetSquatPlan(), easyWeek({ tracks: [SQUAT] }));
+    assert.deepEqual(plan.prescription.tracks[SQUAT].slots, ['B0', 'C3']);
+    assert.deepEqual([plan.prescription.tracks[SQUAT].rx.sets, plan.prescription.tracks[SQUAT].rx.load], [4, 10000]);
+    for (const [session, k] of [['B', 0], ['C', 0]]) assert.deepEqual(workingOf(plan, session, k).map((s) => s.weightKg), [90, 90], session);
+    assert.equal(exOf(baselineOf(plan, 'B'), T.SQUAT).sets[0].weightKg, 52.5);
+    assert.deepEqual(planProblems(plan), []);
+  });
+
+  test('a set added to C3 under the easy week (2 -> 3): C3 moves to its own track at 5 sets, the base\'s 4 plus the user\'s one, which the easy week renders at the 3 the user set; B0 keeps the head\'s 4', () => {
+    const plan = underOverlay(fourSetSquatPlan(), easyWeek({ tracks: [SQUAT] }));
+    const rebased = rebasedFor(plan, { C: currentOf(plan, 'C', LATER, addSquatSet) });
+    const own = tracks(rebased)[OWN];
+    assert.deepEqual([slotOf(rebased.plan, 'B', 'B0').trackId, slotOf(rebased.plan, 'C', 'C3').trackId], [SQUAT, OWN]);
+    assert.deepEqual([own.rx.sets, own.base.sets], [5, 5], 'the base gains the one set the user added, never the easy week\'s count as the base');
+    assert.equal(shown(rebased, OWN).sets, 3, 'while the easy week runs, C3 is written as the user left it');
+    assert.deepEqual(tracks(rebased)[SQUAT].rx, plan.prescription.tracks[SQUAT].rx, 'B0\'s track is the head\'s');
+    const [record] = rebased.adopted.filter((a) => a.kind === 'sets');
+    assert.deepEqual([record.scope.slot, record.scope.trackId, record.splitFrom, record.from.sets, record.to.sets], ['C3', OWN, SQUAT, 4, 5]);
+    assert.ok(record.paths.includes('/overlays/ov-0001'), 'the split track stays under the easy week');
+    assert.deepEqual(rebased.plan.prescription.overlays['ov-0001'].scope.tracks, [SQUAT, OWN]);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('a set removed from C3 under the easy week (2 -> 1): the base goes from 4 to 3, never to the 1 set the easy week left', () => {
+    const plan = underOverlay(fourSetSquatPlan(), easyWeek({ tracks: [SQUAT] }));
+    const rebased = rebasedFor(plan, { C: currentOf(plan, 'C', LATER, (c) => { exOf(c, T.SQUAT).sets.pop(); }) });
+    assert.equal(slotOf(rebased.plan, 'C', 'C3').trackId, OWN);
+    assert.deepEqual([tracks(rebased)[OWN].rx.sets, tracks(rebased)[OWN].base.sets], [3, 3]);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('the same set added to Squat in B and in C under a plan-wide easy week: both slots stay on the one track at 5 sets, the user\'s one set counted once', () => {
+    const plan = underOverlay(fourSetSquatPlan(), easyWeek('plan'));
+    const rebased = rebasedFor(plan, { B: currentOf(plan, 'B', LATER, addSquatSet), C: currentOf(plan, 'C', LATER, addSquatSet) });
+    assert.deepEqual([slotOf(rebased.plan, 'B', 'B0').trackId, slotOf(rebased.plan, 'C', 'C3').trackId], [SQUAT, SQUAT]);
+    assert.equal(tracks(rebased)[OWN], undefined);
+    assert.deepEqual([tracks(rebased)[SQUAT].rx.sets, tracks(rebased)[SQUAT].base.sets], [5, 5]);
+  });
+
+  test('a pain reduction keeps every set (setsBp 10000), so a set added under it is the routine\'s count, as with no overlay', () => {
+    const plan = underOverlay(fourSetSquatPlan(), pain([SQUAT]));
+    assert.equal(workingOf(plan, 'C').length, 4, 'the premise: Hevy holds C3\'s 4 sets');
+    const rebased = rebasedFor(plan, { C: currentOf(plan, 'C', LATER, addSquatSet) });
+    assert.equal(tracks(rebased)[OWN].rx.sets, 5);
+  });
+
+  test('a rep range set on C3 under the easy week is taken as written: an overlay never scales ranges', () => {
+    const plan = underOverlay(fourSetSquatPlan(), easyWeek({ tracks: [SQUAT] }));
+    const rebased = rebasedFor(plan, { C: currentOf(plan, 'C', LATER, (c) => { for (const s of exOf(c, T.SQUAT).sets) s.repRange = { start: 6, end: 10 }; }) });
+    const own = tracks(rebased)[OWN];
+    assert.deepEqual([own.rx.repRange, own.base.repRange, own.rx.sets, own.rx.load], [[6, 10], [6, 10], 4, 10000]);
+  });
+
+  const loadRows = [
+    { name: 'raised one step under the easy week (90 -> 92.5 kg)', overlay: () => easyWeek({ tracks: [SQUAT] }), kg: 92.5, written: 9000, load: 10250, render: 9250, restart: { from: 7, to: 5 } },
+    { name: 'lowered one step under the easy week (90 -> 87.5 kg)', overlay: () => easyWeek({ tracks: [SQUAT] }), kg: 87.5, written: 9000, load: 9750, render: 8750, restart: null },
+    { name: 'lowered by a quarter under a pain reduction (80 -> 60 kg)', overlay: () => pain([SQUAT]), kg: 60, written: 8000, load: 7750, render: 6000, restart: null },
+  ];
+  for (const row of loadRows) {
+    test(`C3's weight ${row.name}: the base moves by the user's change and steps easier until the overlay writes it no heavier than the user set it, ${row.load} rendered at ${row.render}, never the overlay's weight as the base`, () => {
+      const plan = underOverlay(fourSetSquatPlan(), row.overlay());
+      plan.prescription.tracks[SQUAT].rx.target = 7;
+      assert.deepEqual(workingOf(plan, 'C').map((s) => s.weightKg * 100), Array(workingOf(plan, 'C').length).fill(row.written), 'the premise: the weight Hevy holds');
+      const rebased = rebasedFor(plan, { C: currentOf(plan, 'C', LATER, squatAt(row.kg)) });
+      const own = tracks(rebased)[OWN];
+      assert.equal(own.rx.load, row.load);
+      const render = shown(rebased, OWN).load;
+      assert.equal(render, row.render);
+      assert.ok(render <= row.kg * 100, 'never written heavier than the user set it while the overlay runs (DESIGN.md 16.4 #27)');
+      assert.deepEqual(rebased.pinned, [OWN]);
+      const [record] = rebased.adopted.filter((a) => a.kind === 'values');
+      assert.deepEqual([record.from.load, record.to.load], [10000, row.load]);
+      assert.deepEqual(record.reason.params.targetRestart ?? null, row.restart, 'a heavier base restarts the rep target at the floor (FR-02)');
+      assert.deepEqual(tracks(rebased)[SQUAT].rx, plan.prescription.tracks[SQUAT].rx, 'B0 keeps the head\'s track');
+      assert.deepEqual(planProblems(rebased.plan), []);
+    });
+  }
+  test('Pull Up (Assisted) under a pain reduction, which writes 25 kg of assistance for the head\'s 20: less assistance (20 kg, harder) takes 5 kg off the base (15 kg); more (35 kg, easier) is the base as the user set it, since its rendering needs the body weight', () => {
+    const plan = underOverlay(fixtureF(), pain([ASSISTED]));
+    assert.deepEqual(exOf(baselineOf(plan, 'C'), T.PULL_UP_ASSISTED).sets.map((s) => s.weightKg), [25, 25, 25], 'the premise');
+    const harder = rebasedFor(plan, { C: valuesC(plan, 'C', T.PULL_UP_ASSISTED, 20) });
+    assert.equal(tracks(harder)[ASSISTED].rx.load, 1500);
+    assert.ok(shown(harder, ASSISTED).load >= 2000, 'never less assistance than the user set while the reduction runs');
+    const easier = rebasedFor(plan, { C: valuesC(plan, 'C', T.PULL_UP_ASSISTED, 35) });
+    assert.equal(tracks(easier)[ASSISTED].rx.load, 3500);
+  });
+
+  test('a ramp set the user set to 45 kg beside the easy week\'s 90 kg working sets is half the working weight (50 %), never 45 % of the base\'s 100 kg', () => {
+    const plan = underOverlay(fourSetSquatPlan(), easyWeek({ tracks: [SQUAT] }));
+    const rebased = rebasedFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { exOf(c, T.SQUAT).sets[0].weightKg = 45; }) });
+    assert.deepEqual(slotOf(rebased.plan, 'B', 'B0').warmups, [{ reps: 5, loadPct: 50 }]);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('a back-off weight raised one step under the easy week on a top set plus back-off track: the base back-off load rises one step from its own 90 kg, never set to the easy week\'s back-off weight plus a step', () => {
+    const plan = fixtureF((spec) => { Object.assign(spec.sessions[1].slots[0], { range: [3, 5], sets: 4, method: 'top_backoff' }); });
+    const head = plan.prescription.tracks[SQUAT];
+    head.base = { ...head.base, sets: 4, repRange: [3, 5] };
+    head.rx = { ...head.rx, sets: 4, repRange: [3, 5], target: 3, topSet: { repRange: [3, 5], target: 3 }, backoff: { sets: 3, repRange: [5, 6], load: 9000 } };
+    underOverlay(plan, easyWeek({ tracks: [SQUAT] }));
+    const written = exOf(baselineOf(plan, 'B'), T.SQUAT).sets.filter((s) => s.type !== 'warmup');
+    assert.equal(written.length, 2, 'the premise: a top set and one back-off set');
+    assert.notEqual(written[1].weightKg, 90, 'the premise: the easy week writes its own back-off weight');
+    assert.deepEqual(planProblems(plan), []);
+    const rebased = rebasedFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { exOf(c, T.SQUAT).sets.at(-1).weightKg = written[1].weightKg + 2.5; }) });
+    const rx = tracks(rebased)[SQUAT].rx;
+    assert.deepEqual([rx.load, rx.sets, rx.backoff.load, rx.backoff.sets], [10000, 4, 9250, 3]);
+  });
+
+  test('an overlay that covers another track only changes nothing: Squat\'s set added in C is the routine\'s count', () => {
+    const plan = underOverlay(fourSetSquatPlan(), easyWeek({ tracks: [ASSISTED] }));
+    const rebased = rebasedFor(plan, { C: currentOf(plan, 'C', LATER, addSquatSet) });
+    assert.equal(tracks(rebased)[OWN].rx.sets, 5);
+  });
+});
+
 describe('ranges cleared with an automatic update (2.3.10 range-cleared)', () => {
   function e4b() {
     const plan = fixtureF();
@@ -760,7 +929,9 @@ describe('ranges cleared with an automatic update (2.3.10 range-cleared)', () =>
     const head = plan.prescription.tracks['tr-79D0BB3A-1'];
     const track = rebased.plan.prescription.tracks['tr-79D0BB3A-1'];
     assert.equal(track.rx.load, 8500, 'the weight the user set');
-    assert.deepEqual([track.rx.repRange, track.base.repRange, track.rx.target], [head.rx.repRange, head.base.repRange, head.rx.target], 'the plan\'s range and rep target');
+    // Stage 6 FR-02 changed what this asserts: a heavier weight the user set restarts the rep target at the range's
+    // floor, so the target is the plan's range floor, not the head's target kept at the user's heavier load.
+    assert.deepEqual([track.rx.repRange, track.base.repRange, track.rx.target], [head.rx.repRange, head.base.repRange, head.base.repRange[0]], 'the plan\'s range, its target restarted at the range floor');
     const records = rebased.adopted.filter((a) => a.scope?.trackId === 'tr-79D0BB3A-1');
     assert.deepEqual(records.map((a) => a.kind), ['values'], 'a value edit, no range edit');
     assert.deepEqual(planProblems(rebased.plan), []);
@@ -772,6 +943,118 @@ describe('ranges cleared with an automatic update (2.3.10 range-cleared)', () =>
     assert.equal(rebased.plan.runtime.sync.policy.rangeClearedByAuto, null);
     assert.equal(statusOf(rebased, 'A').status, 'skipped');
     assert.deepEqual(rebased.exposures.filter((e) => e.workoutId === 'w-101'), [], 'routine-A\'s tracks keep their exposures open');
+  });
+});
+
+describe('Stage 6 FR-02: a heavier weight the user set in the app, the reps left to the plan, restarts the rep target at the range floor, as a heavier weight the user lifted does (2.4 step 3; the progression\'s REBASED)', () => {
+  const ROW = 'tr-55E6546F-1';
+  const ASSISTED = 'tr-2C37EC5E-1';
+  const SQUAT = 'tr-D04AC939-1';
+  /** Fixture F with Row (A1) as the finding's Chest Press (Machine): 3 x 8-14 at 35 kg on a 5 kg step, aiming for 13. */
+  function aimingPlan() {
+    const plan = fixtureF((spec) => { Object.assign(spec.sessions[0].slots[1], { kg: 35, range: [8, 14], stepKg: 5 }); });
+    plan.prescription.tracks[ROW].rx.target = 13;
+    return plan;
+  }
+  /** Routine A done at the head's 35 kg: 13, 13 and 14 reps on Row. */
+  const w401 = workout({ id: 'w-401', routineId: 'routine-A', start: '2026-11-23T18:00:00+00:00', created: '2026-11-23T19:00:00.000Z', exercises: [wx(T.ROW, [[35, 13], [35, 13], [35, 14]])] });
+  const rowAt = (kg, extra = () => {}) => (c) => {
+    for (const s of exOf(c, T.ROW).sets) if (s.type !== 'warmup') s.weightKg = kg;
+    extra(c);
+  };
+  const rowRecord = (rebased) => {
+    const records = rebased.adopted.filter((a) => a.scope?.trackId === ROW);
+    assert.equal(records.length, 1, 'one adopted item for Row');
+    return records[0];
+  };
+
+  test('the premise: Row is 35 kg on 8-14 aiming for 13, and the head conforms to the plan schema', () => {
+    const plan = aimingPlan();
+    const rx = plan.prescription.tracks[ROW].rx;
+    assert.deepEqual([rx.load, rx.repRange, rx.target, plan.prescription.tracks[ROW].base.repRange], [3500, [8, 14], 13, [8, 14]]);
+    assert.deepEqual(planProblems(plan), []);
+  });
+
+  test('40 kg typed after a workout of 13, 13 and 14 reps at 35 kg, kept with "Keep Hevy\'s numbers": 40 kg on 8-14 with the target restarted at 8, never the 13 aimed for at 35 kg; the adopted item shows 13 -> 8 and names the restart', () => {
+    const plan = aimingPlan();
+    const C = currentOf(plan, 'A', LATER, (c) => { autoUpdate(c, w401); rowAt(40)(c); });
+    const report = reportFor(plan, { A: C }, workoutCache(liveEntries(w401)));
+    const rebased = rebaseWith(plan, report, ['value', "Keep Hevy's numbers"]);
+    const track = rebased.plan.prescription.tracks[ROW];
+    assert.deepEqual([track.rx.load, track.rx.repRange, track.base.repRange, track.rx.target], [4000, [8, 14], [8, 14], 8]);
+    assert.deepEqual(rebased.pinned, [ROW]);
+    const record = rowRecord(rebased);
+    assert.deepEqual([record.kind, record.from.load, record.to.load, record.from.target, record.to.target], ['values', 3500, 4000, 13, 8]);
+    assert.deepEqual(record.reason.params.targetRestart, { from: 13, to: 8 });
+    assert.deepEqual(planProblems(rebased.plan), []);
+    const usePlan = rebaseWith(plan, report, ['value', 'Use plan numbers']);
+    assert.deepEqual(usePlan.plan.prescription.tracks[ROW].rx, plan.prescription.tracks[ROW].rx, '"Use plan numbers" keeps 35 kg aiming for 13');
+  });
+
+  test('40 kg set in the editor with no workout since the baseline (V5, one load step): the same restart at 8', () => {
+    const plan = aimingPlan();
+    const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, rowAt(40)) });
+    assert.deepEqual(report.questions, []);
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    const track = rebased.plan.prescription.tracks[ROW];
+    assert.deepEqual([track.rx.load, track.rx.target], [4000, 8]);
+    assert.deepEqual(rowRecord(rebased).reason.params.targetRestart, { from: 13, to: 8 });
+  });
+
+  test('a lighter weight the user set (30 kg) keeps the target of 13: an easier load needs no restart', () => {
+    const plan = aimingPlan();
+    const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, rowAt(30)) });
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    const track = rebased.plan.prescription.tracks[ROW];
+    assert.deepEqual([track.rx.load, track.rx.target], [3000, 13]);
+    assert.equal(rowRecord(rebased).reason.params.targetRestart, undefined);
+  });
+
+  test('fixed reps the user typed with the heavier weight are the user\'s target: 40 kg x 10 gives [10, 10] aiming for 10, no restart', () => {
+    const plan = aimingPlan();
+    const report = reportFor(plan, { A: currentOf(plan, 'A', LATER, rowAt(40, (c) => { for (const s of exOf(c, T.ROW).sets) Object.assign(s, { repRange: null, reps: 10 }); })) });
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    const track = rebased.plan.prescription.tracks[ROW];
+    assert.deepEqual([track.rx.load, track.rx.repRange, track.rx.target], [4000, [10, 10], 10]);
+    assert.equal(rowRecord(rebased).reason.params.targetRestart, undefined);
+  });
+
+  test('Pull Up (Assisted) aiming for 9 on 6-10: less assistance (15 kg, harder) restarts the target at 6; more assistance (25 kg, easier) keeps 9', () => {
+    const plan = fixtureF();
+    plan.prescription.tracks[ASSISTED].rx.target = 9;
+    const harder = reportFor(plan, { C: valuesC(plan, 'C', T.PULL_UP_ASSISTED, 15) });
+    const h = rebase(plan, harder, answersFile(plan, harder, {})).plan.prescription.tracks[ASSISTED];
+    assert.deepEqual([h.rx.load, h.rx.target], [1500, 6]);
+    const easier = reportFor(plan, { C: valuesC(plan, 'C', T.PULL_UP_ASSISTED, 25) });
+    const e = rebase(plan, easier, answersFile(plan, easier, {})).plan.prescription.tracks[ASSISTED];
+    assert.deepEqual([e.rx.load, e.rx.target], [2500, 9]);
+  });
+
+  test('a top set raised one step (102.5 kg) on a top set plus back-off track aiming for 5 on 3-5: the top set\'s target restarts at 3; a back-off edit alone keeps it', () => {
+    const plan = fixtureF((spec) => { Object.assign(spec.sessions[1].slots[0], { range: [3, 5], sets: 4, method: 'top_backoff' }); });
+    const track = plan.prescription.tracks[SQUAT];
+    track.base = { ...track.base, sets: 4, repRange: [3, 5] };
+    track.rx = { ...track.rx, sets: 4, repRange: [3, 5], target: 5, topSet: { repRange: [3, 5], target: 5 }, backoff: { sets: 3, repRange: [5, 6], load: 9000 } };
+    for (const s of plan.runtime.pushed.B.baseline.exercises[0].sets.slice(2)) Object.assign(s, { weightKg: 90, repRange: { start: 5, end: 6 } });
+    assert.deepEqual(planProblems(plan), [], 'the premise');
+    const top = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { exOf(c, T.SQUAT).sets[1].weightKg = 102.5; }) });
+    assert.deepEqual(top.questions, []);
+    const t = rebase(plan, top, answersFile(plan, top, {})).plan.prescription.tracks[SQUAT].rx;
+    assert.deepEqual([t.load, t.target, t.topSet.target, t.backoff.load], [10250, 3, 3, 9000]);
+    const backoff = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { exOf(c, T.SQUAT).sets.slice(2).forEach((s) => { s.weightKg = 92.5; }); }) });
+    const b = rebase(plan, backoff, answersFile(plan, backoff, {})).plan.prescription.tracks[SQUAT].rx;
+    assert.deepEqual([b.load, b.target, b.topSet.target, b.backoff.load], [10000, 5, 5, 9250]);
+  });
+
+  test('a shared track raised in one session only: the slot that moves to its own track restarts at the floor; the other session keeps the head\'s track and target', () => {
+    const plan = sharedTracksPlan();
+    plan.prescription.tracks[SQUAT].rx.target = 7;
+    const report = reportFor(plan, { B: valuesC(plan, 'B', T.SQUAT, 102.5) });
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    const tracks = rebased.plan.prescription.tracks;
+    assert.deepEqual([slotOf(rebased.plan, 'B', 'B0').trackId, slotOf(rebased.plan, 'C', 'C3').trackId], ['tr-D04AC939-2', SQUAT]);
+    assert.deepEqual([tracks['tr-D04AC939-2'].rx.load, tracks['tr-D04AC939-2'].rx.target], [10250, 5]);
+    assert.deepEqual(tracks[SQUAT].rx, plan.prescription.tracks[SQUAT].rx);
   });
 });
 
@@ -1792,6 +2075,148 @@ describe('the second pass across runs (2.3.3 steps 1 and 6, 2.3.9; 7 item 8; I1:
     });
     assert.deepEqual([...rebased.plan.runtime.ledger['w-103'].exposureKeys].sort(), ['w-103@B0', 'w-103@B2', 'w-103@B4']);
     assert.deepEqual(rebased.exposures.map(keyOf).sort(), ['w-103@B0', 'w-103@B2', 'w-103@B4'], 'decided this run with the exposures run-0007 left open');
+  });
+});
+
+// Stage 6 finding P4F-03: routine C done with Incline Bench Press (Dumbbell) in Bench Press's place and saved ("Update
+// Routine"), while session A plans the incline press as A2. The first pass, which cannot know the swap will be kept,
+// credits the incline sets to A2 by exercise; the kept swap must still receive them as its new track's first exposure
+// (2.3.3 step 6, E7), never start with none while A2's track counts them.
+describe('Stage 6 P4F-03: a kept swap or addition receives the sets the user did with it in its session, even where another session plans the exercise (2.3.3 step 6; E7; I1)', () => {
+  const INCLINE = 'tr-07B38369-1';
+  const OWN = 'tr-07B38369-2';
+  const inclineSets = [[28, 12], [28, 11], [28, 10]];
+  const C_EXERCISES = [wx(T.LAT_PULLDOWN, [[60, 12], [60, 11], [60, 10]]), wx(T.PULL_UP_ASSISTED, [[20, 8], [20, 7], [20, 6]])];
+  /** Routine C with the incline press in Bench Press's place. */
+  const w301 = workout({ id: 'w-301', routineId: 'routine-C', start: '2026-11-24T17:00:00+00:00', created: '2026-11-24T18:00:00.000Z', exercises: [wx(T.INCLINE_DB, inclineSets), ...C_EXERCISES] });
+  const w301Amended = workout({ id: 'w-301', routineId: 'routine-C', start: '2026-11-24T17:00:00+00:00', created: '2026-11-24T18:00:00.000Z', updated: '2026-11-26T08:00:00.000Z', exercises: [wx(T.INCLINE_DB, [[28, 12], [28, 11], [28, 8]]), ...C_EXERCISES] });
+  /** Routine C with Bench Press as planned and the incline press added at the end. */
+  const w302 = workout({ id: 'w-302', routineId: 'routine-C', start: '2026-11-24T17:00:00+00:00', created: '2026-11-24T18:00:00.000Z', exercises: [wx(T.BENCH, [[65, 12], [65, 11], [65, 10]]), ...C_EXERCISES, wx(T.INCLINE_DB, inclineSets)] });
+  /** Routine C with the incline press in Bench Press's place and Pull Up (Assisted) left out, which asks `removal`. */
+  const w303 = workout({ id: 'w-303', routineId: 'routine-C', start: '2026-11-24T17:00:00+00:00', created: '2026-11-24T18:00:00.000Z', exercises: [wx(T.INCLINE_DB, inclineSets), C_EXERCISES[0]] });
+  const SAVED_AT = '2026-11-24T18:00:00.400Z';
+  const inclineEx = () => appExercise(T.INCLINE_DB, inclineSets.map(([kg, r]) => nset('normal', kg, r, null)), { restSeconds: 120 });
+  /** "Update Routine" at the workout's save: routine C as the workout left it. */
+  const savedC = (plan, w, change) => currentOf(plan, 'C', SAVED_AT, (c) => { autoUpdate(c, w); change(c); });
+  const swapIn = (c) => { c.exercises[0] = inclineEx(); };
+  const swapAndDrop = (c) => { c.exercises[0] = inclineEx(); c.exercises.pop(); };
+  const addIn = (c) => { c.exercises.push(inclineEx()); };
+  const expected = (w, slotKey, trackId, decisionId = null, sets = inclineSets) => ({
+    workoutId: w.id,
+    slotKey,
+    trackId,
+    matchedBy: 'exercise',
+    startTime: w.startTime,
+    sets: sets.map(([kg, r]) => set(kg, r)),
+    extras: [],
+    droppedSets: 0,
+    possiblePlaceholder: false,
+    decisionId,
+  });
+
+  test('the swap kept with no question: the first pass credits A2 by exercise; the rebase gives C3, the kept swap on a track of its own, w-301\'s incline sets, and A2\'s track keeps none of them', () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { C: savedC(plan, w301, swapIn) }, workoutCache(liveEntries(w301)));
+    assert.deepEqual(report.questions, []);
+    assert.deepEqual([report.runtime.exposures['w-301@A2']?.matchedBy, report.runtime.exposures['w-301@A2']?.trackId], ['exercise', INCLINE], 'the premise: pass 1 has only A2 for the incline press');
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    const c3 = slotOf(rebased.plan, 'C', 'C3');
+    assert.deepEqual([c3.templateId, c3.trackId, slotKeys(rebased.plan, 'C')], [T.INCLINE_DB, OWN, ['C3', 'C1', 'C2']]);
+    const ex = rebased.plan.runtime.exposures;
+    assert.ok(!Object.hasOwn(ex, 'w-301@A2'), 'A2 no longer holds w-301\'s incline sets');
+    assert.deepEqual(ex['w-301@C3'], expected(w301, 'C3', OWN));
+    assert.deepEqual([...rebased.plan.runtime.ledger['w-301'].exposureKeys].sort(), ['w-301@C1', 'w-301@C2', 'w-301@C3']);
+    assert.deepEqual(rebased.exposures.map(keyOf).sort(), ['w-301@C1', 'w-301@C2', 'w-301@C3'], 'one exposure per template: the incline sets count once, for C3');
+    assert.deepEqual(rebased.exposures.filter((e) => e.trackId === INCLINE), []);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('an addition kept with no question: C3, the incline press added after the session\'s exercises, gets w-302\'s incline sets; A2 none', () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { C: savedC(plan, w302, addIn) }, workoutCache(liveEntries(w302)));
+    assert.deepEqual(report.questions, []);
+    assert.equal(report.runtime.exposures['w-302@A2']?.trackId, INCLINE, 'the premise');
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    const c3 = slotOf(rebased.plan, 'C', 'C3');
+    assert.deepEqual([c3.templateId, c3.trackId], [T.INCLINE_DB, OWN]);
+    const ex = rebased.plan.runtime.exposures;
+    assert.ok(!Object.hasOwn(ex, 'w-302@A2'));
+    assert.deepEqual(ex['w-302@C3'], expected(w302, 'C3', OWN));
+    assert.deepEqual(rebased.exposures.map(keyOf).sort(), ['w-302@C0', 'w-302@C1', 'w-302@C2', 'w-302@C3']);
+  });
+
+  test('routine C left out by an unanswered question: no swap is kept, so the incline sets stay A2\'s by exercise', () => {
+    const plan = fixtureF();
+    const report = reportFor(plan, { C: savedC(plan, w303, swapAndDrop) }, workoutCache(liveEntries(w303)));
+    assert.deepEqual(report.questions.map((q) => q.kind), ['removal']);
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    assert.equal(statusOf(rebased, 'C').status, 'skipped');
+    assert.deepEqual(rebased.plan.runtime.exposures['w-303@A2'], { ...report.runtime.exposures['w-303@A2'] });
+    assert.ok(!Object.keys(rebased.plan.runtime.exposures).some((k) => k.startsWith('w-303@C3')));
+  });
+
+  test('the swap kept in a later run while the incline sets are still open (routines A and C both left out the first time): the later run moves them to the kept swap', () => {
+    const v1 = fixtureF();
+    const rowRaised = currentOf(v1, 'A', LATER, (c) => { for (const s of exOf(c, T.ROW).sets) s.weightKg = 80; });
+    const C = savedC(v1, w303, swapAndDrop);
+    const first = reportFor(v1, { A: rowRaised, C }, workoutCache(liveEntries(w303)));
+    assert.deepEqual(first.questions.map((q) => q.kind).sort(), ['removal', 'value']);
+    const skipped = rebase(v1, first, answersFile(v1, first, {}));
+    assert.deepEqual([statusOf(skipped, 'A').status, statusOf(skipped, 'C').status], ['skipped', 'skipped']);
+    const head = committedAsVersion2(skipped, 'state');
+    assert.equal(head.runtime.exposures['w-303@A2']?.decisionId, null, 'the premise: A2\'s incline exposure is still open');
+    const report = reconcile(head, workoutCache(liveEntries(w303)), readsFor(head, { A: rowRaised, C }), reconcileCtx(head, { runId: 'run-0008', versions: versionsOf(v1, head) }));
+    assert.equal(report.workouts.find((w) => w.id === 'w-303'), undefined, 'w-303 is SAME in run-0008');
+    const rebased = rebaseWith(head, report, ['removal', 'Keep them out'], ['value', 'Use plan numbers']);
+    const ex = rebased.plan.runtime.exposures;
+    assert.equal(slotOf(rebased.plan, 'C', 'C3').trackId, OWN);
+    assert.ok(!Object.hasOwn(ex, 'w-303@A2'));
+    assert.deepEqual(ex['w-303@C3'], expected(w303, 'C3', OWN));
+    assert.deepEqual([...rebased.plan.runtime.ledger['w-303'].exposureKeys].sort(), ['w-303@C1', 'w-303@C3']);
+  });
+
+  test('w-301 amended in a later run: the exposure the kept swap received follows the edit and stays with its decision; A2 gets no second exposure of the same sets', () => {
+    const { plan: v1, report: first } = (() => { const p = fixtureF(); return { plan: p, report: reportFor(p, { C: savedC(p, w301, swapIn) }, workoutCache(liveEntries(w301))) }; })();
+    const run = rebase(v1, first, answersFile(v1, first, {}));
+    const v2 = committedAsVersion2(run, 'prescription');
+    for (const e of run.exposures) {
+      const id = `run-0007/${e.trackId}`;
+      const track = v2.prescription.tracks[e.trackId];
+      const outcome = { kind: 'HOLD', load: track.rx.load, target: track.rx.target, repRange: track.rx.repRange, sets: track.rx.sets };
+      v2.runtime.decisions[id] = decisionOf({ runId: 'run-0007', stateBefore: track, basis: [keyOf(e)], outcome, stateAfter: track });
+      v2.runtime.exposures[keyOf(e)].decisionId = id;
+    }
+    const baseline = v2.runtime.pushed.C.baseline;
+    baseline.exercises[0] = { ...inclineEx(), trackKey: 'C3' };
+    baseline.updatedAt = '2026-11-25T09:00:05.000Z';
+    const decide = decideSpy((stateBefore) => {
+      const D = v2.runtime.decisions[`run-0007/${stateBefore.trackId}`];
+      return { outcome: structuredClone(D.outcome), stateAfter: structuredClone(D.stateAfter) };
+    });
+    const ctx = reconcileCtx(v2, { runId: 'run-0008', versions: versionsOf(v1, v2), decide, engineVersion: ENGINE_VERSION });
+    const report = reconcile(v2, workoutCache({ 'w-301': live(w301Amended, [w301]) }), readsFor(v2), ctx);
+    assert.equal(report.workouts.find((w) => w.id === 'w-301')?.transition, 'AMENDED');
+    assert.ok(!Object.hasOwn(report.runtime.exposures, 'w-301@A2') || report.runtime.exposures['w-301@A2'] === null, 'the re-match gives A2 nothing');
+    const rebased = rebase(v2, report, answersFile(v2, report, {}));
+    const ex = rebased.plan.runtime.exposures;
+    assert.ok(!Object.hasOwn(ex, 'w-301@A2'));
+    assert.deepEqual(ex['w-301@C3'], expected(w301Amended, 'C3', OWN, `run-0007/${OWN}`, [[28, 12], [28, 11], [28, 8]]));
+    const L = rebased.plan.runtime.ledger['w-301'];
+    assert.deepEqual({ keys: [...L.exposureKeys].sort(), detached: L.detached }, { keys: ['w-301@C1', 'w-301@C2', 'w-301@C3'], detached: {} });
+    assert.deepEqual(rebased.exposures, [], 'every exposure of w-301 keeps its decision: none is open for a second one');
+  });
+
+  test('a swap kept in B and the same exercise added in A in one run: w-103\'s Hack Squat sets go to B4, the swap in the session w-103 was done as, not to A5, which comes first in session order', () => {
+    const plan = fixtureF();
+    const { C } = e7();
+    const hackA = currentOf(plan, 'A', LATER, (c) => { c.exercises.push(appExercise(T.HACK_SQUAT, [0, 1, 2].map(() => nset('normal', 100, null, [10, 12])))); });
+    const report = reportFor(plan, { A: hackA, B: C }, workoutCache(liveEntries(w103)));
+    const rebased = rebaseWith(plan, report, ['removal', 'Put them back']);
+    assert.equal(slotOf(rebased.plan, 'A', 'A5').templateId, T.HACK_SQUAT);
+    assert.equal(slotOf(rebased.plan, 'B', 'B4').templateId, T.HACK_SQUAT);
+    const ex = rebased.plan.runtime.exposures;
+    assert.ok(Object.hasOwn(ex, 'w-103@B4'), 'B4 gets w-103\'s Hack Squat sets');
+    assert.ok(!Object.hasOwn(ex, 'w-103@A5'));
   });
 });
 

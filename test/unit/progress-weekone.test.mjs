@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 
 import {
   GRID, R, api, assertSchema, at, clone, commit, decideContext, deepFreeze, ledgerEntry, makeDatabase, makeExposure, makePlan, makeSession,
-  makeSlot, makeTrack, runDecide, runRecalc,
+  makeSlot, makeTrack, rpeAt, runDecide, runRecalc,
 } from './progress-harness.test.mjs';
 
 const BENCH = 'tr-79D0BB3A-1';
@@ -267,5 +267,61 @@ describe('an added reserve on an empty load raises the week-one instruction\'s r
     assert.equal(pull.rx.load, null);
     assert.deepEqual(owed(pull), [], 'no mark outlives the hold');
     assert.deepEqual(pull.weekOne, { ...FIND, rir: 4 });
+  });
+});
+
+// Stage 6 finding p3-advanced/final/N10 (T3, [PRO 2.11] calibration; [PRO 2.14] an overlay renders on top of the base): a
+// find-a-weight track gets its working weight from the weight the lifter logged even when that exposure is evidence
+// only, so its note stops saying "find a weight". A pain hold changes no load, but an empty one has none to keep, so the
+// session logged before this run's pain report sets it, and the reduction then renders on top: 40 kg on the 5 kg stack,
+// rendered at scale(4000, 0.80, easier) = 3200 -> 30 kg. A session logged under an overlay (listed evidence only) sets it
+// too, brought to the base effort when its RPE is logged: 75 kg x 12 at RPE 6 (4 RIR, "4+") is floor(7500 x (30 + 12 + 4)
+// / (30 + 12 + 1)) = 8023 -> 80 kg at the base's 1 RIR; without an RPE the logged 75 kg itself.
+describe('an empty load takes the weight the lifter logged, under a pain hold or an overlay (Stage 6 finding N10)', () => {
+  const pain = (status) => ({ pain: [{ region: 'shoulder', status, quality: 'mild', exercises: [] }] });
+  const runAt = '2026-11-23T09:00:00Z';
+  const logged = (sets, id = 'w-31') => makeExposure({ id, slot: 'A2', trackId: PULL, at: '2026-11-22T17:00:00Z', sets });
+
+  test('a find-a-weight track logged once, then new pain in the same run: CALIBRATED at 40 kg, held, rendered at 30 kg under the reduction', () => {
+    const head = headWith(pulldown(startOf(null, clone(FIND))));
+    const candidate = runRecalc({ plan: head, exposures: session('w-21', 'A', '2026-11-22T17:00:00Z', { pull: at(40, 11, 10, 10) }), runAt, checkin: pain('new') });
+    const pull = candidate.plan.prescription.tracks[PULL];
+    assert.equal(pull.state, 'PAIN_HOLD');
+    assert.equal(pull.rx.load, 4000);
+    assert.equal(pull.rx.target, 8);
+    assert.equal(Object.hasOwn(pull, 'weekOne'), false, 'the note no longer says to find a weight');
+    assert.deepEqual(candidate.instructions.filter((l) => l.slot === 'A2'), []);
+    assert.equal(api('renderTrack')(pull, Object.values(candidate.plan.prescription.overlays), R).load, 3000, 'the reduction renders on top of the base');
+    assert.ok(candidate.changelog.some((c) => c.kind === 'CALIBRATED' && c.scope?.trackId === PULL), 'the working weight is told');
+    const keep = candidate.proposals.find((p) => p.kind === 'PAIN' && p.scope.trackId === PULL)?.options.find((o) => o.id === 'KEEP_REDUCED');
+    assert.equal(keep?.effect.load, 3000, 'KEEP_REDUCED quotes the reduced load of the found weight');
+    assertSchema('track', pull, 'the held track');
+  });
+
+  test('decide on a held empty load: REBASED (CALIBRATED) at the logged anchor, the state stays PAIN_HOLD, no proposal', () => {
+    const held = { ...clone(pulldown(startOf(null, clone(FIND)))), state: 'PAIN_HOLD' };
+    const result = runDecide(held, [logged(at(40, 11, 10, 10))], decideContext());
+    assert.equal(result.outcome.kind, 'REBASED');
+    assert.equal(result.reason.code, 'CALIBRATED');
+    assert.deepEqual([result.stateAfter.rx.load, result.stateAfter.rx.target, result.stateAfter.state], [4000, 8, 'PAIN_HOLD']);
+    assert.deepEqual(result.proposals, []);
+  });
+
+  test('logged only under an overlay (listed evidence only): CALIBRATED at the logged 75 kg; with RPE 6 logged, 80 kg at the base effort', () => {
+    const track = pulldown(startOf(null, clone(FIND)));
+    const plain = runDecide(track, [logged(at(75, 12, 12, 12))], decideContext({ evidenceOnly: ['w-31@A2'] }));
+    assert.deepEqual([plain.outcome.kind, plain.reason.code, plain.stateAfter.rx.load, plain.stateAfter.state], ['REBASED', 'CALIBRATED', 7500, 'PROGRESSING']);
+    assert.equal(plain.stateAfter.counters.calibrationRuns, 0, 'not a run without a load (T4)');
+    const rated = runDecide(track, [logged(rpeAt(75, [12, 6], [12, 6], [12, 6]))], decideContext({ evidenceOnly: ['w-31@A2'] }));
+    assert.deepEqual([rated.reason.code, rated.stateAfter.rx.load, rated.stateAfter.rx.target], ['CALIBRATED', 8000, 8]);
+  });
+
+  // A usable exposure takes [PRO 2.7] as before (in the range, 10 reps: re-based at its anchor; the logged RPE converts
+  // nothing there), and an incomplete one is no evidence of a working weight.
+  test('a usable exposure still calibrates by 2.7 at its own anchor, and an incomplete evidence-only one (1 of 3 sets) does not', () => {
+    const track = pulldown(startOf(null, clone(FIND)));
+    assert.equal(runDecide(track, [logged(rpeAt(75, [10, 6], [10, 6], [10, 6]))], decideContext()).stateAfter.rx.load, 7500);
+    const one = runDecide(track, [logged(at(75, 12))], decideContext({ evidenceOnly: ['w-31@A2'] }));
+    assert.deepEqual([one.stateAfter.rx.load, one.stateAfter.state, one.stateAfter.counters.calibrationRuns], [null, 'CALIBRATING', 1]);
   });
 });

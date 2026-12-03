@@ -111,13 +111,15 @@ describe('E4: widen before adding load; a step that is too coarse becomes a prop
     assertDecision(result, { kind: 'LOAD_UP', reason: 'ALL_SETS_AT_TOP', load: 1000, target: 10, repRange: [10, 19] });
   });
 
-  test('a 6 kg incline press at 15, 15, 15 (top 15, coarse): no load change and a COARSE_STEP proposal', () => {
+  // Stage 6 findings P4F-04 and P4F-03 change this test: the load holds and the target moves to the top every set
+  // reached (12 -> 15), so the plan never shows a target below what the lifter does at a coarse step (it was HOLD at 12).
+  test('a 6 kg incline press at 15, 15, 15 (top 15, coarse): no load change, the target at the top (REPS_UP 12 -> 15) and a COARSE_STEP proposal', () => {
     const incline = makeTrack({
       templateId: '07B38369', entryId: 'incline_bench_press_dumbbell', grid: GRID.DB, range: [8, 12], effort: [1, 2], repsCap: 15,
       load: 600, target: 12, shownTop: 15,
     });
     const result = runDecide(incline, [makeExposure({ id: 'w-403', trackId: 'tr-07B38369-1', at: '2026-11-10T17:00:00Z', sets: at(6, 15, 15, 15) })]);
-    assertDecision(result, { kind: 'HOLD', load: 600, target: 12, repRange: [8, 15], state: 'STALLED' });
+    assertDecision(result, { kind: 'REPS_UP', reason: 'ALL_SETS_AT_TOP', load: 600, target: 15, repRange: [8, 15], state: 'STALLED' });
     const p = proposalOf(result, 'COARSE_STEP');
     assert.equal(p.scope.trackId, 'tr-07B38369-1');
     assert.equal(p.reason.code, 'JUMP_TOO_LARGE');
@@ -125,9 +127,10 @@ describe('E4: widen before adding load; a step that is too coarse becomes a prop
     assert.equal(result.stateAfter.pending, p.proposalId);
   });
 
-  test('the heaviest dumbbell at the top of the range opens PROGRESS_BEYOND and keeps the load', () => {
+  // P4F-04: the target moves from 29 to the top, 30 (it was HOLD at 29).
+  test('the heaviest dumbbell at the top of the range opens PROGRESS_BEYOND, keeps the load and sets the target to the top', () => {
     const result = runDecide(lateral(3000, 29, 30), [lat('w-404', at(30, 30, 30, 30))], small);
-    assertDecision(result, { kind: 'HOLD', load: 3000, repRange: [10, 30], state: 'STALLED' });
+    assertDecision(result, { kind: 'REPS_UP', reason: 'ALL_SETS_AT_TOP', load: 3000, target: 30, repRange: [10, 30], state: 'STALLED' });
     assert.equal(proposalOf(result, 'PROGRESS_BEYOND').scope.trackId, LATERAL_ID);
   });
 
@@ -402,5 +405,50 @@ describe('the period decision is pure and replayable ([PRO 2.20], E18)', () => {
     assertDecision(original, { kind: 'LOAD_UP', load: 6250, target: 8 });
     const corrected = runDecide(before, [exp('w12', '2026-11-12T17:00:00Z', at(60, 12, 12, 10))]);
     assertDecision(corrected, { kind: 'HOLD', load: 6000, target: 11 });
+  });
+});
+
+// Stage 6 findings P4F-04 and P4F-03 ([PRO 2.7] `up` at a ceiling or a coarse step): the load holds and the rep target
+// is the top every set reached, so neither the local plan nor a swapped-in track shows a target below what the lifter
+// does. P4's Incline Bench Press (Dumbbell): dumbbells 5 to 50 lb, 8-12 widened to the cap 15 at the heaviest (no heavier
+// load), 2 sets, effort 1-2. After the step up to 50 lb the target was 8; 15, 15 there keeps 50 lb and opens
+// PROGRESS_BEYOND, and the target goes to 15. The same holds for the kept swap's new track in C, created at the
+// heaviest dumbbell with its week-one calibration and given its own logged sets (the sync's second pass, E7): its first
+// decision is the ceiling at 15, never a week-one restart at 8.
+describe('a ceiling or a coarse step keeps the load and sets the target to the top reached (Stage 6 P4F-04, P4F-03)', () => {
+  const INCLINE = 'tr-07B38369-1';
+  const LB50 = { kind: 'list', unit: 'lb', loads: Array.from({ length: 10 }, (_, i) => (i + 1) * 500) };
+  const incline = (spec = {}) => makeTrack({
+    templateId: '07B38369', entryId: 'incline_bench_press_dumbbell', grid: LB50, range: [8, 12], effort: [1, 2], repsCap: 15, sets: 2,
+    load: 5000, target: 8, shownTop: 15, ...spec,
+  });
+  const done = (id, date, ...reps) => makeExposure({ id, slot: 'A2', trackId: INCLINE, at: `${date}T17:00:00Z`, sets: at(50, ...reps) });
+
+  test('50 lb x 15, 15 at the heaviest dumbbell, target 8: REPS_UP to 15 (ALL_SETS_AT_TOP), 50 lb kept, PROGRESS_BEYOND opened', () => {
+    const result = runDecide(incline(), [done('w-1', '2026-12-17', 15, 15)]);
+    assertDecision(result, { kind: 'REPS_UP', reason: 'ALL_SETS_AT_TOP', load: 5000, target: 15, repRange: [8, 15], state: 'STALLED' });
+    const p = proposalOf(result, 'PROGRESS_BEYOND');
+    assert.equal(p.reason.code, 'NO_HEAVIER_LOAD');
+    assert.deepEqual(p.trigger, { load: 5000 });
+  });
+
+  test('the kept swap\'s new track at 50 lb with a week-one calibration and its own 15, 15 twice: target 15, no week one, PROGRESS_BEYOND', () => {
+    const swapped = { ...incline({ trackId: 'tr-07B38369-2', confidence: 'low' }), weekOne: { kind: 'calibrate', upIfRepsAbove: 10, downIfRepsBelow: 8, rir: 2, step: 5, unit: 'lb' } };
+    const own = (id, date) => makeExposure({ id, slot: 'C3', trackId: 'tr-07B38369-2', at: `${date}T17:00:00Z`, sets: at(50, 15, 15) });
+    const result = runDecide(swapped, [own('w-301', '2026-12-17'), own('w-302', '2026-12-24')]);
+    assertDecision(result, { kind: 'REPS_UP', load: 5000, target: 15, state: 'STALLED' });
+    assert.equal(Object.hasOwn(result.stateAfter, 'weekOne'), false);
+    assert.equal(proposalOf(result, 'PROGRESS_BEYOND').scope.trackId, 'tr-07B38369-2');
+  });
+
+  test('already at the top (target 15): HOLD, nothing to change', () => {
+    const result = runDecide(incline({ target: 15 }), [done('w-2', '2026-12-17', 15, 15)]);
+    assertDecision(result, { kind: 'HOLD', reason: 'NO_HEAVIER_LOAD', load: 5000, target: 15, state: 'STALLED' });
+  });
+
+  test('a top reached with too much effort (TOP_HARD) moves nothing: HOLD at target 8, no proposal', () => {
+    const hard = makeExposure({ id: 'w-3', slot: 'A2', trackId: INCLINE, at: '2026-12-17T17:00:00Z', sets: [s(50, 15, { rpe: 10 }), s(50, 15, { rpe: 10 })] });
+    const result = runDecide(incline(), [hard]);
+    assertDecision(result, { kind: 'HOLD', load: 5000, target: 8, proposals: [] });
   });
 });

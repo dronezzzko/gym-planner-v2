@@ -4462,66 +4462,66 @@
             "exercise_template_id": "23A48484",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 10-15, stop 3-4 reps before failure. Rest 1 min. Lighter this week. Start light: find a weight for about 12 reps with 4 left.\nHOW: Shorter curl; lighter if it aches. Kneel, rope beside the head. Ribs down to the pelvis. Hips stay still.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Crunch / Reverse Crunch",
+            "notes": "DO: 5 x 10-16, stop 3-4 reps before failure. Rest 1 min. Lighter this week.\nHOW: Shorter curl; lighter if it aches. Kneel, rope beside the head. Ribs down to the pelvis. Hips stay still.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Crunch / Reverse Crunch",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": null,
+                "weight_kg": 25,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 10,
-                  "end": 15
+                  "end": 16
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": null,
+                "weight_kg": 25,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 10,
-                  "end": 15
+                  "end": 16
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": null,
+                "weight_kg": 25,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 10,
-                  "end": 15
+                  "end": 16
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": null,
+                "weight_kg": 25,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 10,
-                  "end": 15
+                  "end": 16
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": null,
+                "weight_kg": 25,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 10,
-                  "end": 15
+                  "end": 16
                 }
               }
             ]
@@ -5601,42 +5601,42 @@
             "exercise_template_id": "422B08F1",
             "superset_id": null,
             "rest_seconds": 75,
-            "notes": "DO: 3 x 10-24, stop 2-4 reps before failure. Rest 1 min 15 s. Lighter this week.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
+            "notes": "DO: 3 x 15-30, stop 2-4 reps before failure. Rest 1 min 15 s. Lighter this week.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 10,
-                  "end": 24
+                  "start": 15,
+                  "end": 30
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 10,
-                  "end": 24
+                  "start": 15,
+                  "end": 30
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 10,
-                  "end": 24
+                  "start": 15,
+                  "end": 30
                 }
               }
             ]
@@ -6041,42 +6041,42 @@
             "exercise_template_id": "23A48484",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 3 x 10-15, stop 4 reps before failure. Rest 1 min. Lighter this week. Start light: find a weight for about 12 reps with 4 left.\nHOW: Shorter curl; lighter if it aches. Kneel, rope beside the head. Ribs down to the pelvis. Hips stay still.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Crunch / Reverse Crunch",
+            "notes": "DO: 3 x 10-19, stop 4 reps before failure. Rest 1 min. Lighter this week.\nHOW: Shorter curl; lighter if it aches. Kneel, rope beside the head. Ribs down to the pelvis. Hips stay still.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Crunch / Reverse Crunch",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": null,
+                "weight_kg": 20,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 10,
-                  "end": 15
+                  "end": 19
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": null,
+                "weight_kg": 20,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 10,
-                  "end": 15
+                  "end": 19
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": null,
+                "weight_kg": 20,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 10,
-                  "end": 15
+                  "end": 19
                 }
               }
             ]

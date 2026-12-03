@@ -1,6 +1,6 @@
 {
   "persona": "p1-beginner",
-  "about": "Stage 6 pilot and P1 skill run (DESIGN.md 13.3 P1 and 13.5; BRIEF §11 persona 1): a beginner with no Hevy history, 3 days a week, 45 minutes, full body, in a commercial gym. Synthetic. The answers are the persona sheet's (test/fixtures/engine/e2e-personas-p1-beginner.json): mass goal, a very reliable schedule, the exercise count left to the planner, no focus, no pain or injury, nothing on the health screen, aged 18 to 39, the gym's usual plates and dumbbell steps, good sleep and recovery, a desk job, warm-ups described in the note, supersets only if time is short, the sentinel notes (Quillwort, Brambleton) that must stay local, the name Full Body 3x, and the volume decisions accepted to keep the 45-minute cap; where the sheet gives no answer the recommended option is taken (13.3). Session 1 is the build, from the slash command to the hand-over (the offer to read the exact notes taken, as recommended), with \"Save to Hevy\" as the explicit confirmation. Sessions 2 to 8 are recalculate-plan runs on the sheet's weeks, simulated with the sheet's lifter (test/sim/, seeds 101 to 106, the clock and dates of the persona harness; the fake lists the database's built-in templates, so the plan is the one a real account gets and differs from the harness's, whose stall lift is the Romanian deadlift): week 1 calibration and steady progress (logged reps confirmed as real, and the coarse-step proposal answered with its recommended option); week 2 missed entirely (its run finds nothing new and the persona reports nothing, so nothing changes); week 3 back to training (one block of missed sessions raises no fewer-days proposal, and the schedule stays three days; the coarse-step proposal answered with its recommended option); week 4 with a reorder in session A made in the Hevy app (kept as the user's choice); week 5 progress; week 6 with the plan's Seated Row (Machine), in sessions A and C, stalled since week 2 and worked at a steady effort (the stall proposal's recommended option taken); Hevy's automatic value update on throughout; then a re-run with nothing new that must change nothing. An offer to refresh outdated HOW and SWAP lines takes its first option, Refresh notes, as in the other personas (13.3), said in the last reply before each preview (the proposal answers, or the check-in when a week has no proposal), since the skill makes the offer with the preview and asked it on its own in week 4 of the first final-round run. Check-in answers every week: no new pain or health change, recovery good, sessions about right, no swaps, nothing changed. Each \"Apply changes\" is the persona's explicit confirmation, sent only after a preview.",
+  "about": "Stage 6 pilot and P1 skill run (DESIGN.md 13.3 P1 and 13.5; BRIEF §11 persona 1): a beginner with no Hevy history, 3 days a week, 45 minutes, full body, in a commercial gym. Synthetic. The answers are the persona sheet's (test/fixtures/engine/e2e-personas-p1-beginner.json): mass goal, a very reliable schedule, the exercise count left to the planner, no focus, no pain or injury, nothing on the health screen, aged 18 to 39, the gym's usual plates and dumbbell steps, good sleep and recovery, a desk job, warm-ups described in the note, supersets only if time is short, the sentinel notes (Quillwort, Brambleton) that must stay local, the name Full Body 3x, and the volume decisions accepted to keep the 45-minute cap; where the sheet gives no answer the recommended option is taken (13.3). Session 1 is the build, from the slash command to the hand-over (the offer to read the exact notes taken, as recommended), with \"Save to Hevy\" as the explicit confirmation. Sessions 2 to 8 are recalculate-plan runs on the sheet's weeks, simulated with the sheet's lifter (test/sim/, seeds 101 to 106, the clock and dates of the persona harness; the fake lists the database's built-in templates, so the plan is the one a real account gets and differs from the harness's, whose stall lift is the Romanian deadlift): week 1 calibration and steady progress (logged reps confirmed as real, and the coarse-step proposal answered with its recommended option); week 2 missed entirely (its run finds nothing new and the persona reports nothing, so nothing changes); week 3 back to training (one block of missed sessions raises no fewer-days proposal, and the schedule stays three days; the coarse-step proposal answered with its recommended option); week 4 with a reorder in session A made in the Hevy app (kept as the user's choice: the sheet's move of A's second exercise to the front, so the plan's first lower-body lift no longer leads; the database catalog's plan pairs A's second and third exercises in a superset, which the sheet's index move from 1 to 0 split, so the script moves the first exercise, Single Leg Press, by reference behind that pair, the same order change without splitting it); weeks 5 and 6 with the plan's Seated Row (Machine), in sessions A and C, stalled since week 2 and worked at a steady effort: its last improvement is in week 3, and since the stall span counts whole calendar days (P1F-01) the stall proposal opens after week 5, in session 6, whose recommended option is taken (week 6 then follows on from that answer); Hevy's automatic value update on throughout; then a re-run with nothing new that must change nothing. An offer to refresh outdated HOW and SWAP lines takes its first option, Refresh notes, as in the other personas (13.3), said in the last reply before each preview (the proposal answers, or the check-in when a week has no proposal), since the skill makes the offer with the preview and asked it on its own in week 4 of the first final-round run. Check-in answers every week: no new pain or health change, recovery good, sessions about right, no swaps, nothing changed. Each \"Apply changes\" is the persona's explicit confirmation, sent only after a preview.",
   "fake": {
     "seed": "empty",
     "clock": "2026-11-23T07:00:00Z"
@@ -136,10 +136,10 @@
           "step": "checkin"
         },
         {
-          "reply": "Real reps. Swap variation. If you offer to refresh outdated note lines: Refresh notes.",
+          "reply": "Real reps. Take the jump. If you offer to refresh outdated note lines: Refresh notes.",
           "expect": [
             "Real reps",
-            "Swap variation"
+            "Take the jump"
           ],
           "step": "proposal"
         },
@@ -282,8 +282,8 @@
                 "op": {
                   "op": "moveExercise",
                   "session": "A",
-                  "from": 1,
-                  "to": 0
+                  "exerciseEntry": "single_leg_press",
+                  "to": 2
                 }
               }
             ]
@@ -343,13 +343,20 @@
       },
       "turns": [
         {
-          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed. If you offer to refresh outdated note lines: Refresh notes.",
+          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
           "expect": [
             "Nothing new",
             "About right",
             "No swaps"
           ],
           "step": "checkin"
+        },
+        {
+          "reply": "Change rep range. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "Change rep range"
+          ],
+          "step": "proposal"
         },
         {
           "reply": "Apply changes",
@@ -392,20 +399,13 @@
       },
       "turns": [
         {
-          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed. If you offer to refresh outdated note lines: Refresh notes.",
           "expect": [
             "Nothing new",
             "About right",
             "No swaps"
           ],
           "step": "checkin"
-        },
-        {
-          "reply": "Change rep range. If you offer to refresh outdated note lines: Refresh notes.",
-          "expect": [
-            "Change rep range"
-          ],
-          "step": "proposal"
         },
         {
           "reply": "Apply changes",

@@ -368,10 +368,10 @@ Push and pull: pass. Knee and hip: pass.
 ## Estimated minutes per session
 
 - A - Upper: about 56 min
-- B - Lower: about 55 min
+- B - Lower: about 56 min
 - C - Push: about 56 min
 - D - Pull: about 55 min
-- E - Legs: about 54 min
+- E - Legs: about 57 min
 
 ## Trade-offs and accepted decisions
 
@@ -404,6 +404,7 @@ None.
 - Lateral Raise (Cable): weight set to 30 kg, target reps 12 -> 15. Why: a working weight found from your sessions.
 - Face Pull: target reps 12 -> 23. Why: you reached the rep target.
 - Crunch: target reps 12 -> 13. Why: you reached the rep target.
+- Hanging Leg Raise: target reps 10 -> 15. Why: every set reached the top of the rep range.
 - Hanging Leg Raise: new suggestion: you have outgrown what this exercise can offer.
 - C - Push: Hanging Leg Raise swapped for Cable Crunch. Why: you have outgrown what this exercise can offer; you chose to swap to a similar exercise.
 

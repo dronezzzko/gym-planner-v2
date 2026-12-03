@@ -240,7 +240,8 @@
         {
           "reply": "Go with your recommended option for each of them.",
           "expect": [
-            "ecommended"
+            "ecommended",
+            "quat"
           ],
           "step": "proposal"
         },

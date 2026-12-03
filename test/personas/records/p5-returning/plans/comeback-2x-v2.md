@@ -18,42 +18,52 @@ Plan type: balanced.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Bent Over Row (Barbell) | 3 x 6-10 | 8 | 42.5 kg | 2-3 RIR | 2 min | - |
-| 2 | Leg Press (Machine) | 3 x 8-10 | 10 | 100 kg | 2-3 RIR | 2 min | - |
-| 3 | Bench Press (Barbell) | 3 x 6-10 | 7 | 45 kg | 2-3 RIR | 2 min | - |
-| 4 | Back Extension (Hyperextension) | 3 x 10-15 | 11 | bodyweight | 2-3 RIR | off | pair 1 |
-| 5 | Lateral Raise (Dumbbell) | 3 x 12-30 | 14 | 5 kg each | 1-3 RIR | 1 min | pair 1 |
-| 6 | Standing Calf Raise (Machine) | 4 x 12-20 | 14 | 45 kg | 1-3 RIR | 1 min | - |
-| 7 | Hanging Leg Raise | 2 x 10-15 | 12 | bodyweight | 2-3 RIR | 1 min | - |
+| 1 | Bench Press (Barbell) | 3 x 6-10 | 8 | 45 kg | 2-3 RIR | 2 min | - |
+| 2 | Leg Press (Machine) | 3 x 8-10 | 10 | 100 kg | 2-3 RIR | off | pair 1 |
+| 3 | Lateral Raise (Dumbbell) | 3 x 12-30 | 13 | 5 kg each | 1-3 RIR | 1 min | pair 1 |
+| 4 | Bent Over Row (Barbell) | 2 x 6-10 | 7 | 42.5 kg | 2-3 RIR | 2 min | - |
+| 5 | Back Extension (Hyperextension) | 3 x 10-15 | 11 | bodyweight | 2-3 RIR | off | pair 2 |
+| 6 | Bicep Curl (Dumbbell) | 3 x 10-24 | 12 | 7.5 kg each | 1-3 RIR | 1 min | pair 2 |
+| 7 | Standing Calf Raise (Machine) | 4 x 12-20 | 14 | 45 kg | 1-3 RIR | 1 min | - |
+| 8 | Hanging Leg Raise | 2 x 10-15 | 11 | bodyweight | 2-3 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
 
-**Bent Over Row (Barbell)**
+**Bench Press (Barbell)**
 
 ```text
 DO: 3 x 6-10 (aim for 8), stop 2-3 reps before failure. Rest 2 min.
-HOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.
+HOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.
 PROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.
-SWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row
+SWAP: Bench Press (Dumbbell) / Chest Press (Machine)
 STOP: sharp, rising or lingering pain -> stop and swap.
 ```
 
 **Leg Press (Machine)**
 
 ```text
-DO: 3 x 8-10 (aim for 10), stop 2-3 reps before failure. Rest 2 min.
+DO: 3 x 8-10 (aim for 10), stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.
 HOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.
 PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
 SWAP: Squat (Bodyweight) / Leg Extension (Machine)
 ```
 
-**Bench Press (Barbell)**
+**Lateral Raise (Dumbbell)**
 
 ```text
-DO: 3 x 6-10 (aim for 7), stop 2-3 reps before failure. Rest 2 min.
-HOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.
+DO: 3 x 12-30 (aim for 13), stop 1-3 reps before failure. Rest 1 min.
+HOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.
+PROGRESS: all sets at 30 -> add 2.5 kg per dumbbell, restart at 9; a big step, so recalculate-plan asks first.
+SWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)
+```
+
+**Bent Over Row (Barbell)**
+
+```text
+DO: 2 x 6-10 (aim for 7), stop 2-3 reps before failure. Rest 2 min.
+HOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.
 PROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.
-SWAP: Bench Press (Dumbbell) / Chest Press (Machine)
+SWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row
 ```
 
 **Back Extension (Hyperextension)**
@@ -65,13 +75,13 @@ PROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.
 SWAP: Cable Pull Through / Glute Bridge
 ```
 
-**Lateral Raise (Dumbbell)**
+**Bicep Curl (Dumbbell)**
 
 ```text
-DO: 3 x 12-30 (aim for 14), stop 1-3 reps before failure. Rest 1 min.
-HOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.
-PROGRESS: all sets at 30 -> add 2.5 kg per dumbbell, restart at 9; a big step, so recalculate-plan asks first.
-SWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)
+DO: 3 x 10-24 (aim for 12), stop 1-3 reps before failure. Rest 1 min.
+HOW: Dumbbells at sides, palms forward. Elbows pinned at sides. Turn palms up as you curl. Lower in 2 seconds.
+PROGRESS: all sets at 24 -> add 2.5 kg per dumbbell, restart at 10.
+SWAP: Bicep Curl (Cable) / Hammer Curl (Dumbbell)
 ```
 
 **Standing Calf Raise (Machine)**
@@ -86,7 +96,7 @@ SWAP: Standing Calf Raise / Calf Press (Machine)
 **Hanging Leg Raise**
 
 ```text
-DO: 2 x 10-15 (aim for 12), stop 2-3 reps before failure. Rest 1 min.
+DO: 2 x 10-15 (aim for 11), stop 2-3 reps before failure. Rest 1 min.
 HOW: Hang from a bar, legs straight. Legs up to hip height. Curl the pelvis up. Lower slowly, no swing.
 PROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.
 SWAP: Hanging Knee Raise / Knee Raise Parallel Bars
@@ -110,9 +120,9 @@ General guidance, not medical advice.
 | 2 | Single Leg Press (Machine) | 2 x 8-10 | 8 | 110 kg | 2-3 RIR | off | pair 1 |
 | 3 | Calf Press (Machine) | 2 x 12-20 | 14 | 65 kg | 1-3 RIR | 1 min 10 s | pair 1 |
 | 4 | Back Extension (Weighted Hyperextension) | 2 x 8-10 | 10 | 0 kg added | 2-3 RIR | 2 min | - |
-| 5 | Lat Pulldown (Cable) | 3 x 8-14 | 10 | 35 kg | 2-3 RIR | off | pair 2 |
-| 6 | Plank | 3 x 35 s | - | bodyweight | 2-3 RIR | 1 min | pair 2 |
-| 7 | Bench Press (Barbell) | 3 x 6-10 | 7 | 45 kg | 2-3 RIR | 2 min | - |
+| 5 | Lat Pulldown (Cable) | 4 x 8-14 | 10 | 35 kg | 2-3 RIR | off | pair 2 |
+| 6 | Plank | 4 x 35 s | - | bodyweight | 2-3 RIR | 1 min | pair 2 |
+| 7 | Bench Press (Barbell) | 2 x 6-10 | 8 | 45 kg | 2-3 RIR | 2 min | - |
 | 8 | Rear Delt Reverse Fly (Machine) | 4 x 12-21 | 12 | 25 kg | 1-3 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
@@ -131,7 +141,7 @@ STOP: sharp, rising or lingering pain -> stop and swap.
 
 ```text
 DO: 2 x 8-10 per side, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.
-HOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.
+HOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.
 PROGRESS: all sets at 10 -> add 5 kg, restart at 8.
 SWAP: Reverse Lunge / Single Leg Extensions
 ```
@@ -157,7 +167,7 @@ SWAP: Cable Pull Through / Glute Bridge
 **Lat Pulldown (Cable)**
 
 ```text
-DO: 3 x 8-14 (aim for 10), stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.
+DO: 4 x 8-14 (aim for 10), stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.
 HOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.
 PROGRESS: all sets at 14 -> add 5 kg, restart at 8.
 SWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown
@@ -166,7 +176,7 @@ SWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown
 **Plank**
 
 ```text
-DO: 3 x 35 s. Rest 1 min.
+DO: 4 x 35 s. Rest 1 min.
 HOW: Forearms down, body in one line. Glutes tight, ribs down. Push the floor away. Breathe steadily.
 PROGRESS: all sets at 35 s -> add 5 s.
 SWAP: Cable Core Pallof Press / Reverse Crunch
@@ -175,7 +185,7 @@ SWAP: Cable Core Pallof Press / Reverse Crunch
 **Bench Press (Barbell)**
 
 ```text
-DO: 3 x 6-10 (aim for 7), stop 2-3 reps before failure. Rest 2 min.
+DO: 2 x 6-10 (aim for 8), stop 2-3 reps before failure. Rest 2 min.
 HOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.
 PROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.
 SWAP: Bench Press (Dumbbell) / Chest Press (Machine)
@@ -202,11 +212,12 @@ General guidance, not medical advice.
 
 ## Ratings, cautions and their basis
 
-- Bent Over Row (Barbell): rated upper for hypertrophy (general evidence-based practice), upper for strength (named expert: Layne Norton)
-- Leg Press (Machine): rated upper for hypertrophy (general evidence-based practice), middle for strength (named expert: Layne Norton)
 - Bench Press (Barbell): rated upper for hypertrophy (general evidence-based practice), top for strength (named expert: Layne Norton)
-- Back Extension (Hyperextension): rated upper for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
+- Leg Press (Machine): rated upper for hypertrophy (general evidence-based practice), middle for strength (named expert: Layne Norton)
 - Lateral Raise (Dumbbell): rated top for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
+- Bent Over Row (Barbell): rated upper for hypertrophy (general evidence-based practice), upper for strength (named expert: Layne Norton)
+- Back Extension (Hyperextension): rated upper for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
+- Bicep Curl (Dumbbell): rated upper for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Standing Calf Raise (Machine): rated top for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Hanging Leg Raise: rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Overhead Press (Barbell): rated middle for hypertrophy (general evidence-based practice), top for strength (named expert: Layne Norton)
@@ -223,15 +234,16 @@ Fractional sets a week (a direct set counts 1, an indirect one its share) agains
 
 | Muscle | Sets a week | Direct sets | Floor | Ceiling |
 | --- | --- | --- | --- | --- |
-| Chest | 6 | 6 | 6 | 10 |
-| Front delts | 5 | 2 | - | - |
+| Chest | 5 | 5 | 6 | 10 |
+| Front delts | 4.5 | 2 | - | - |
 | Side delts | 4 | 3 | 6 | 10 |
-| Rear delts | 5.5 | 4 | 6 | 10 |
+| Rear delts | 5 | 4 | 6 | 10 |
 | Lats | 6 | 6 | 6 | 10 |
-| Upper back | 6.5 | 3 | 6 | 10 |
-| Biceps (elbow flexors) | 3 | 0 | 6 | 10 |
-| Triceps | 4 | 0 | 6 | 10 |
-| Abs (abdominal wall) | 5 | 5 | 6 | 10 |
+| Upper back | 6 | 2 | 6 | 10 |
+| Biceps (elbow flexors) | 6 | 3 | 6 | 10 |
+| Triceps | 3.5 | 0 | 6 | 10 |
+| Forearms and grip | 1.5 | 0 | - | - |
+| Abs (abdominal wall) | 6 | 6 | 6 | 10 |
 | Spinal erectors | 5 | 5 | - | - |
 | Glutes | 7.5 | 5 | 6 | 10 |
 | Hip adductors | 2.5 | 0 | - | - |
@@ -250,8 +262,7 @@ Push and pull: pass. Knee and hip: pass.
 
 ## Trade-offs and accepted decisions
 
-- Abs (abdominal wall): fewer sets a week than the usual minimum for your profile; you accepted this on 2027-03-01.
-- Biceps (elbow flexors): fewer sets a week than the usual minimum for your profile; you accepted this on 2027-03-01.
+- Chest: fewer sets a week than the usual minimum for your profile; you accepted this on 2027-03-01.
 - Hamstrings: fewer sets a week than the usual minimum for your profile; you accepted this on 2027-03-01.
 - Quadriceps: fewer sets a week than the usual minimum for your profile; you accepted this on 2027-03-01.
 - Rear delts: fewer sets a week than the usual minimum for your profile; you accepted this on 2027-03-01.
@@ -264,21 +275,23 @@ None.
 
 ## Changes in this version
 
-- A - Full Body: Bent Over Row (Barbell) now comes before Leg Press (Machine). Why: your change in the app, kept.
+- A - Full Body: Bench Press (Barbell) now comes before Leg Press (Machine). Why: your change in the app, kept.
 - Back Extension (Weighted Hyperextension): added weight set to 0 kg, target reps 8 -> 10. Why: a working weight found from your sessions.
+- Bicep Curl (Dumbbell): target reps 10 -> 12. Why: you reached the rep target.
 - Single Leg Press (Machine): weight set to 110 kg. Why: every set reached the top of the rep range.
-- Lateral Raise (Dumbbell): target reps 12 -> 14. Why: you reached the rep target.
+- Lateral Raise (Dumbbell): target reps 12 -> 13. Why: you reached the rep target.
 - Back Extension (Hyperextension): target reps 10 -> 11. Why: you reached the rep target.
-- Bent Over Row (Barbell): target reps 6 -> 8. Why: you reached the rep target.
+- Bent Over Row (Barbell): target reps 6 -> 7. Why: you reached the rep target.
 - Lat Pulldown (Cable): target reps 8 -> 10. Why: you reached the rep target.
-- Bench Press (Barbell): target reps 6 -> 7. Why: you reached the rep target.
+- Bench Press (Barbell) in A - Full Body: target reps 6 -> 8. Why: you reached the rep target.
+- Bench Press (Barbell) in B - Full Body: target reps 6 -> 8. Why: you reached the rep target.
 - Overhead Press (Barbell): target reps 6 -> 8. Why: you reached the rep target.
 - Calf Press (Machine): weight set to 65 kg, target reps 12 -> 14. Why: a working weight found from your sessions.
 - Plank: time per set 30 s -> 35 s. Why: every set held for the full time.
 - Leg Press (Machine): target reps 8 -> 10. Why: you reached the rep target.
 - Rear Delt Reverse Fly (Machine): weight set to 25 kg, rep range 12-20 -> 12-21. Why: every set reached the top of the rep range.
 - Standing Calf Raise (Machine): target reps 12 -> 14. Why: you reached the rep target.
-- Hanging Leg Raise: target reps 10 -> 12. Why: you reached the rep target.
+- Hanging Leg Raise: target reps 10 -> 11. Why: you reached the rep target.
 
 ## How to roll back
 

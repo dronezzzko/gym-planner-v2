@@ -407,6 +407,19 @@ describe('bodyweight_assisted: assistance rounds up [STR 2.3, J1, J4; R-07-118, 
     assert.equal(r.start.expectedReps, 10);
   });
 
+  test('no assistance left above the range has no reach: D-075 names a heaviest load, and less assistance than none is no load', () => {
+    // 4-6: T = 98 x 30 / 36 x 0.95 = 77.58 >= 70, so 0 kg with assistance_not_needed; 30 x (98 / 70 - 1) - 2 = 10 > 6 + 2.
+    const workouts = [
+      workout('pa-3', '2026-11-10', [['pullUpAssisted', sets('0x12', '0x12')]]),
+      workout('pa-4', '2026-11-17', [['pullUpAssisted', sets('0x12', '0x11')]]),
+    ];
+    const r = only(e6Input({ workouts, prescriptions: [rx('S1', 'pullUpAssisted', 4, 6)] }));
+    assert.equal(r.start.weightKg, 0);
+    assert.ok(flagsOf(r).has('assistance_not_needed'));
+    assert.equal(r.start.fit, 'above_range');
+    assert.equal(r.start.reach, null);
+  });
+
   test("more assistance than the machine offers: empty, assistance_exceeds_equipment", () => {
     const r = only(e6Input({ profile: { bodyweightNowKg: 70, equipment: { assistance: { unit: 'kg', step: 5, max: 25 } } } }));
     assert.equal(r.start.weightKg, null);
@@ -541,6 +554,21 @@ describe("the added-load grid follows the entry's kit [STR J2, J3, 3.1; test lis
     assert.ok(flagsOf(inRange).has('above_equipment_maximum'));
     assert.equal(inRange.start.fit, 'in_range');
     assert.equal(inRange.start.reach, null, 'a start at the top that meets its effort target has nothing to reach');
+  });
+
+  test('reach on body weight alone without the flag (D-075): a beginner at a fixed 6 is held at +0 kg, expected 9, and reaches a fixed 9', () => {
+    // 111 x 30 / 38 x 0.9 = 78.87 on the system scale, below body weight 81: +0 kg with bodyweight_exceeds_target, the
+    // only load of the grid [0], not above it. 9 > 6 + 2; a fixed 9 still starts at +0 kg, where 9 <= 9 <= 9 + 2.
+    const inp = e5Input(6, 6, { profile: { bodyweightNowKg: 81, experienceStated: 'beginner', experienceApparent: 'beginner' } });
+    inp.database['729237D1'].addedLoadKit = 'bodyweight';
+    const r = only(inp);
+    assert.equal(r.start.weightKg, 0);
+    assert.ok(flagsOf(r).has('bodyweight_exceeds_target'));
+    assert.ok(!flagsOf(r).has('above_equipment_maximum'));
+    assert.equal(r.start.nextUp, null);
+    assert.equal(r.start.expectedReps, 9);
+    assert.equal(r.start.fit, 'above_range');
+    assert.deepEqual(r.start.reach, { repsCap: 15, repRange: [9, 9] });
   });
 
   test('an added_load answer wins over every kit: a 0.5 kg step gives +6.5 kg whatever the kit', () => {

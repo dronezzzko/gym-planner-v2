@@ -18,24 +18,34 @@ Plan type: balanced.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Leg Press (Machine) | 3 x 8-10 | week 1: see note | 100 kg | 2-3 RIR | 2 min | - |
-| 2 | Bench Press (Barbell) | 3 x 6-10 | week 1: see note | 45 kg | 2-3 RIR | 2 min | - |
-| 3 | Bent Over Row (Barbell) | 3 x 6-10 | week 1: see note | 42.5 kg | 2-3 RIR | 2 min | - |
-| 4 | Back Extension (Hyperextension) | 3 x 10-15 | week 1: see note | bodyweight | 2-3 RIR | off | pair 1 |
-| 5 | Lateral Raise (Dumbbell) | 3 x 12-30 | week 1: see note | 5 kg each | 1-3 RIR | 1 min | pair 1 |
-| 6 | Standing Calf Raise (Machine) | 4 x 12-20 | week 1: see note | 45 kg | 1-3 RIR | 1 min | - |
-| 7 | Hanging Leg Raise | 2 x 10-15 | week 1: see note | bodyweight | 2-3 RIR | 1 min | - |
+| 1 | Leg Press (Machine) | 3 x 8-10 | week 1: see note | 100 kg | 2-3 RIR | off | pair 1 |
+| 2 | Lateral Raise (Dumbbell) | 3 x 12-30 | week 1: see note | 5 kg each | 1-3 RIR | 1 min | pair 1 |
+| 3 | Bench Press (Barbell) | 3 x 6-10 | week 1: see note | 45 kg | 2-3 RIR | 2 min | - |
+| 4 | Bent Over Row (Barbell) | 2 x 6-10 | week 1: see note | 42.5 kg | 2-3 RIR | 2 min | - |
+| 5 | Back Extension (Hyperextension) | 3 x 10-15 | week 1: see note | bodyweight | 2-3 RIR | off | pair 2 |
+| 6 | Bicep Curl (Dumbbell) | 3 x 10-24 | week 1: see note | 7.5 kg each | 1-3 RIR | 1 min | pair 2 |
+| 7 | Standing Calf Raise (Machine) | 4 x 12-20 | week 1: see note | 45 kg | 1-3 RIR | 1 min | - |
+| 8 | Hanging Leg Raise | 2 x 10-15 | week 1: see note | bodyweight | 2-3 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
 
 **Leg Press (Machine)**
 
 ```text
-DO: 3 x 8-10, stop 2-3 reps before failure. Rest 2 min.
+DO: 3 x 8-10, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.
 HOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.
 PROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.
 SWAP: Squat (Bodyweight) / Leg Extension (Machine)
 STOP: sharp, rising or lingering pain -> stop and swap.
+```
+
+**Lateral Raise (Dumbbell)**
+
+```text
+DO: 3 x 12-30, stop 1-3 reps before failure. Rest 1 min.
+HOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.
+PROGRESS: week 1 = calibration: set 1 over 20 -> add 2.5 kg per dumbbell; under 12 -> drop 2.5 kg per dumbbell.
+SWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)
 ```
 
 **Bench Press (Barbell)**
@@ -50,7 +60,7 @@ SWAP: Bench Press (Dumbbell) / Chest Press (Machine)
 **Bent Over Row (Barbell)**
 
 ```text
-DO: 3 x 6-10, stop 2-3 reps before failure. Rest 2 min.
+DO: 2 x 6-10, stop 2-3 reps before failure. Rest 2 min.
 HOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.
 PROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 6 -> drop 2.5 kg.
 SWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row
@@ -65,13 +75,13 @@ PROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.
 SWAP: Cable Pull Through / Glute Bridge
 ```
 
-**Lateral Raise (Dumbbell)**
+**Bicep Curl (Dumbbell)**
 
 ```text
-DO: 3 x 12-30, stop 1-3 reps before failure. Rest 1 min.
-HOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.
-PROGRESS: week 1 = calibration: set 1 over 20 -> add 2.5 kg per dumbbell; under 12 -> drop 2.5 kg per dumbbell.
-SWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)
+DO: 3 x 10-24, stop 1-3 reps before failure. Rest 1 min.
+HOW: Dumbbells at sides, palms forward. Elbows pinned at sides. Turn palms up as you curl. Lower in 2 seconds.
+PROGRESS: week 1 = calibration: set 1 over 15 -> add 2.5 kg per dumbbell; under 10 -> drop 2.5 kg per dumbbell.
+SWAP: Bicep Curl (Cable) / Hammer Curl (Dumbbell)
 ```
 
 **Standing Calf Raise (Machine)**
@@ -110,9 +120,9 @@ General guidance, not medical advice.
 | 2 | Single Leg Press (Machine) | 2 x 8-10 | week 1: see note | empty | 2-3 RIR | off | pair 1 |
 | 3 | Calf Press (Machine) | 2 x 12-20 | week 1: see note | empty | 1-3 RIR | 1 min 10 s | pair 1 |
 | 4 | Back Extension (Weighted Hyperextension) | 2 x 8-10 | week 1: see note | empty | 2-3 RIR | 2 min | - |
-| 5 | Lat Pulldown (Cable) | 3 x 8-14 | week 1: see note | 35 kg | 2-3 RIR | off | pair 2 |
-| 6 | Plank | 3 x 30 s | - | bodyweight | 2-3 RIR | 1 min | pair 2 |
-| 7 | Bench Press (Barbell) | 3 x 6-10 | week 1: see note | 45 kg | 2-3 RIR | 2 min | - |
+| 5 | Lat Pulldown (Cable) | 4 x 8-14 | week 1: see note | 35 kg | 2-3 RIR | off | pair 2 |
+| 6 | Plank | 4 x 30 s | - | bodyweight | 2-3 RIR | 1 min | pair 2 |
+| 7 | Bench Press (Barbell) | 2 x 6-10 | week 1: see note | 45 kg | 2-3 RIR | 2 min | - |
 | 8 | Rear Delt Reverse Fly (Machine) | 4 x 12-20 | week 1: see note | empty | 1-3 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
@@ -131,7 +141,7 @@ STOP: sharp, rising or lingering pain -> stop and swap.
 
 ```text
 DO: 2 x 8-10 per side, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 3 left.
-HOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.
+HOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.
 PROGRESS: all sets at 10 -> add one weight step, restart at 8.
 SWAP: Reverse Lunge / Single Leg Extensions
 ```
@@ -157,7 +167,7 @@ SWAP: Cable Pull Through / Glute Bridge
 **Lat Pulldown (Cable)**
 
 ```text
-DO: 3 x 8-14, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.
+DO: 4 x 8-14, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.
 HOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.
 PROGRESS: week 1 = calibration: set 1 over 10 -> add 5 kg; under 8 -> drop 5 kg.
 SWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown
@@ -166,7 +176,7 @@ SWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown
 **Plank**
 
 ```text
-DO: 3 x 30 s. Rest 1 min.
+DO: 4 x 30 s. Rest 1 min.
 HOW: Forearms down, body in one line. Glutes tight, ribs down. Push the floor away. Breathe steadily.
 PROGRESS: week 1 = calibration: set 1 easy -> add 5 s; set 1 not finished -> drop 5 s.
 SWAP: Cable Core Pallof Press / Reverse Crunch
@@ -175,7 +185,7 @@ SWAP: Cable Core Pallof Press / Reverse Crunch
 **Bench Press (Barbell)**
 
 ```text
-DO: 3 x 6-10, stop 2-3 reps before failure. Rest 2 min.
+DO: 2 x 6-10, stop 2-3 reps before failure. Rest 2 min.
 HOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.
 PROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 6 -> drop 2.5 kg.
 SWAP: Bench Press (Dumbbell) / Chest Press (Machine)
@@ -203,10 +213,11 @@ General guidance, not medical advice.
 ## Ratings, cautions and their basis
 
 - Leg Press (Machine): rated upper for hypertrophy (general evidence-based practice), middle for strength (named expert: Layne Norton)
+- Lateral Raise (Dumbbell): rated top for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
 - Bench Press (Barbell): rated upper for hypertrophy (general evidence-based practice), top for strength (named expert: Layne Norton)
 - Bent Over Row (Barbell): rated upper for hypertrophy (general evidence-based practice), upper for strength (named expert: Layne Norton)
 - Back Extension (Hyperextension): rated upper for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
-- Lateral Raise (Dumbbell): rated top for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
+- Bicep Curl (Dumbbell): rated upper for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Standing Calf Raise (Machine): rated top for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Hanging Leg Raise: rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Overhead Press (Barbell): rated middle for hypertrophy (general evidence-based practice), top for strength (named expert: Layne Norton)
@@ -223,15 +234,16 @@ Fractional sets a week (a direct set counts 1, an indirect one its share) agains
 
 | Muscle | Sets a week | Direct sets | Floor | Ceiling |
 | --- | --- | --- | --- | --- |
-| Chest | 6 | 6 | 6 | 10 |
-| Front delts | 5 | 2 | - | - |
+| Chest | 5 | 5 | 6 | 10 |
+| Front delts | 4.5 | 2 | - | - |
 | Side delts | 4 | 3 | 6 | 10 |
-| Rear delts | 5.5 | 4 | 6 | 10 |
+| Rear delts | 5 | 4 | 6 | 10 |
 | Lats | 6 | 6 | 6 | 10 |
-| Upper back | 6.5 | 3 | 6 | 10 |
-| Biceps (elbow flexors) | 3 | 0 | 6 | 10 |
-| Triceps | 4 | 0 | 6 | 10 |
-| Abs (abdominal wall) | 5 | 5 | 6 | 10 |
+| Upper back | 6 | 2 | 6 | 10 |
+| Biceps (elbow flexors) | 6 | 3 | 6 | 10 |
+| Triceps | 3.5 | 0 | 6 | 10 |
+| Forearms and grip | 1.5 | 0 | - | - |
+| Abs (abdominal wall) | 6 | 6 | 6 | 10 |
 | Spinal erectors | 5 | 5 | - | - |
 | Glutes | 7.5 | 5 | 6 | 10 |
 | Hip adductors | 2.5 | 0 | - | - |
@@ -250,8 +262,7 @@ Push and pull: pass. Knee and hip: pass.
 
 ## Trade-offs and accepted decisions
 
-- Abs (abdominal wall): fewer sets a week than the usual minimum for your profile; you accepted this on 2027-03-01.
-- Biceps (elbow flexors): fewer sets a week than the usual minimum for your profile; you accepted this on 2027-03-01.
+- Chest: fewer sets a week than the usual minimum for your profile; you accepted this on 2027-03-01.
 - Hamstrings: fewer sets a week than the usual minimum for your profile; you accepted this on 2027-03-01.
 - Quadriceps: fewer sets a week than the usual minimum for your profile; you accepted this on 2027-03-01.
 - Rear delts: fewer sets a week than the usual minimum for your profile; you accepted this on 2027-03-01.

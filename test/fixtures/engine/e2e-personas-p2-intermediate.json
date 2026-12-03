@@ -1,6 +1,6 @@
 {
   "persona": "p2-intermediate",
-  "about": "DESIGN.md 13.3 P2 (BRIEF §11 persona 2): an intermediate with a rich history (the user-kg seed plus 28 simulated weeks on the account's own routines, four days a week, RPE on some sets), mass plus strength, a bench press performance focus, a cranky shoulder (moderate, overhead pressing aggravates it), 4 days, upper/lower, 60 minutes, warm-up sets written into the routines. Synthetic. Weeks: progress, a stall on one lift, missed sessions (adherence 0.93), and in-app edits: a note added to the bench press (week 2), the seated leg curl swapped for the lying leg curl (week 3), a set added to the curls in C (week 6; every session sits near its 57-minute budget, so the added set takes C over the cap and the run asks the validator question, recommended \"Put plan's back\") and an Update Routine result that adds a set to D's first exercise, the back squat, whose track B shares (week 7). The stalled lift is the back squat (top set and back-off, twice a week in B and D).",
+  "about": "DESIGN.md 13.3 P2 (BRIEF §11 persona 2): an intermediate with a rich history (the user-kg seed plus 28 simulated weeks on the account's own routines, four days a week, RPE on some sets), mass plus strength, a bench press performance focus, a cranky shoulder (moderate, overhead pressing aggravates it), 4 days, upper/lower, 60 minutes, warm-up sets written into the routines. Synthetic. Weeks: progress, a stall on one lift, missed sessions (adherence 0.93), and in-app edits: a note added to the bench press (week 2), the seated leg curl swapped for the lying leg curl (week 3), a set added to the fourth exercise of C, named by its position as the claude -p script names it (week 6; every session sits near its 57-minute budget, so the added set takes C past that budget, though within the 60-minute cap itself, and the run asks C's validator question, CAP_TOO_SHORT, recommended \"Keep my change\"; until Stage 6 P8-F01 the edit named C's dumbbell curl, which C no longer holds once the crunches are timed on their shown range) and an Update Routine result that adds a set to D's first exercise, the back squat, whose track B shares (week 7). The stalled lift is the back squat (top set and back-off, twice a week in B and D).",
   "fake": {
     "seed": "user-kg",
     "clock": "2026-11-21T09:00:00Z"
@@ -121,7 +121,7 @@
         "op": {
           "op": "addSet",
           "session": "C",
-          "exerciseEntry": "dumbbell_curl"
+          "exercise": 3
         }
       },
       {

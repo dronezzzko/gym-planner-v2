@@ -1367,3 +1367,245 @@ What keeps the plan from reading as a careful coach's work:
   a week at a third of their floor (FR-01);
 - the one knee-protected lift's progression cannot be followed as written in local-only mode (FR-02);
 - the pain swap of the negative pull-up still names the harder pull-up (P7-04).
+
+## Last round (2026-12-03)
+
+Independent re-check and critical-coach review of the refreshed record, 2026-12-03, by a Stage 6 agent who wrote none
+of the engine, skills, data, driver, record or reviews above. It decides the open p7 findings of
+`.tmp/stage6/final-correctness.json` and this persona's findings among those named from `.tmp/stage6/final-findings.json`,
+confirms the validator gates and the sessions, and reviews both plan versions and the three sessions against BRIEF §6
+to §10 and the persona's constraints. Choices that DECISIONS.md records are not re-raised. Line numbers in this section
+refer to the refreshed record; those in the sections above refer to earlier records.
+
+**The refreshed record.**
+
+- The run went from 12:30:33Z to 12:41:36Z, in a worktree of 09a9c99 plus the uncommitted tree (`run.json`
+  `dirty: true`), with `.tmp/stage5/settings.json` (sha256 136518…7d1c). Outcome: pass on the first run.
+- 3 sessions and 18 calls (11, 5 and 2), each exit 0 with no time-out (`turns.json`). `skippedTurns` is `[]` in every
+  session, so the script ran every session to its end.
+- `requests.json` and `events.json` are `[]`: the fake received nothing. `keyLeaks` is 0, and the four `run.json`
+  checks pass with no problems.
+- `permissions.jsonl` holds exactly two `apply --confirm` calls, each in its confirmation turn: s1 t10 after "Save
+  locally only" and s2 t4 after "Apply changes".
+- "Brindlecote" and "Wexmoor" appear only in the user's own reply (transcript line 217). No plan file, entry guide or
+  preview has them or "neighbour". The only knee words in the notes are cues ("soft knees", "Back knee straight down",
+  "Hold a support, soft knee"), so no note carries the knee report (D-012).
+- Notes: 18 exercise notes and 3 routine notes in v1, 17 and 3 in v2. The longest is 390 characters (v1) and 380 (v2),
+  against the 400 budget.
+- Session 3 changed and saved nothing (transcript line 818).
+
+**Commands run.**
+
+- `node --test test/personas/p7-local-only.test.mjs`: 4 tests, 4 pass. It rewrote the git-ignored
+  `.tmp/personas/p7-local-only/`.
+- `node --test test/unit/notes-render.test.mjs test/unit/progress-overlays.test.mjs test/unit/generator-structure.test.mjs test/unit/generator-select.test.mjs test/e2e/build-local-only.test.mjs test/e2e/recalc-local-only-notes.test.mjs test/skills/build-plan-decisions.test.mjs`:
+  379 tests, 379 pass, 0 fail.
+- `node -e` to read the two finding files and database entries; `grep`, `sed`, `diff`, `awk`, `ls`, `git diff --stat`
+  and `git status` over the record, the engine, the skills, `data/` and the tests.
+- I ran no engine subcommand by hand, sent no Hevy request, applied nothing and made no scratch files.
+
+**Did each version pass the plan validator, and did every session run?** Yes, by the engine's own gates. The
+validator's output itself is not in the record, which keeps no `plan.json`.
+
+- **v1.**
+  - `plan-preview --local-only` stages a run only when `validatePlan` passes (`engine/commands/plan-preview.mjs`,
+    lines 140 to 152), and the preview "passed every check" (line 442).
+  - `apply --confirm` validates again and refuses with `VALIDATION_FAILED` before writing (`engine/store/apply.mjs`,
+    lines 365 to 367). It exited 0 and wrote `plan.json`, `plan.md` and `hevy-entry.md` (line 560).
+- **v2.**
+  - `recalc-preview` validates the staged plan and stages nothing on a failure (`engine/commands/recalc-preview.mjs`,
+    lines 149, 170 and 1183).
+  - The apply exited 0 and wrote version 2 (line 779).
+- **Session 3** wrote nothing.
+- All three sessions ran every scripted turn; no turn stopped on an unanswered question.
+
+### Findings decided
+
+- **p7-local-only/final/FR-01 (correctness): resolved.**
+  - v1 and v2 give A and C "Romanian Deadlift (Dumbbell) | 2 x 8-12" (v1 lines 20 and 176) and B the Single Leg
+    Romanian Deadlift (line 103). Hamstrings get 6 sets a week, in every session (v1 line 286, v2 line 275).
+  - Glutes are at 12, accepted as 2 over the ceiling (v1 line 301). The skill recommended that trade so that
+    hamstrings and quads keep their minimum (transcript lines 305 to 308), which is the trade the finding asked for.
+  - Knee and hip compare as 6 against 6: split squats 4 and goblet squat 2, against RDL 4 and single-leg RDL 2, all
+    hamstring-and-glute hinges.
+  - Tests: `test/unit/generator-structure.test.mjs` line 352 and the persona test "every session's hip-dominant lift
+    trains hamstrings or glutes as a primary muscle; hamstrings at least twice a week" pass.
+- **p7-local-only/coach/P7-04, part 4 (correctness): resolved.**
+  - The Negative Pull Up's SWAP line is "Chest Supported Incline Row (Dumbbell)" alone in v1 and v2 (v1 `plan.md`
+    line 141, v1 `hevy-entry.md` line 184).
+  - `noteSwapIds` now leaves out swaps listed only as harder (`engine/plan/select.mjs`, lines 543 and 544; D-071).
+  - Tests: `generator-select.test.mjs` line 274 and `assemble.test.mjs` line 424.
+- **p7-local-only/final/FR-02 (correctness): not resolved.** See below.
+- **The ids named from `.tmp/stage6/final-findings.json`.** Of P1F-01, P1F-02, P4F-01, P6F-01, P8-F03, P8-F04 and
+  FR-01, only `p7-local-only/final/FR-01` is this persona's, and it is decided above. The others belong to
+  p1-beginner, p4-pounds, p6-health-flag, p8-name-clash and p9-app-edits (whose FR-01 is a different finding), and are
+  not decided here.
+
+#### FR-02: still open, because nothing passes the local-only flag to the note
+
+- **The record.**
+  - v2 still writes the connected-plan line into the note the lifter pastes into Hevy: "PROGRESS: all sets at 15 ->
+    add 2.5 kg, restart at 5; big step, ask first." (v2 `hevy-entry.md` line 127, `plan.md` line 112).
+  - It sits under set rows of "10 kg, 8-15 reps" (lines 120 and 121).
+  - Both halves are what FR-02 asked to remove: a restart below the range the rows show, and a question a local-only
+    plan never asks.
+- **The fix exists, but no note path calls it.**
+  - `renderExerciseNote` picks `progress.coarseLocal` only when `ctx.localOnly` is true (`engine/notes/render.mjs`,
+    lines 369, 384 and 815). `nextStep` restarts at the shown range's floor only with `ctx.localOnly`
+    (`engine/progress/decide.mjs`, line 1822).
+  - No note path sets the flag:
+    - `recalc-preview`'s `renderTrack` call and `noteContext` (`engine/commands/recalc-preview.mjs`, lines 790 and 870
+      to 887);
+    - the validator's `renderedOf` and `noteContextOf` (`engine/plan/validate.mjs`, lines 516 and 2061 to 2078);
+    - `plan-preview`'s `renderNotes` (`engine/commands/plan-preview.mjs`, lines 555 to 569);
+    - `engine/plan/assemble.mjs`, line 288.
+  - The only caller that passes `localOnly` is `engine/progress/recalculate.mjs` line 4780, which feeds `plan-show`,
+    not the notes.
+  - The code was in the run. `render.mjs` and `en.json` last changed at 07:09Z, `recalc-preview.mjs` at 07:37Z and
+    `decide.mjs` at 08:09Z, all before the run started at 12:30Z. The worktree carried the uncommitted tree: D-071's
+    SWAP change shows in the same record.
+  - The unit tests pass `localOnly: true` by hand (`notes-render.test.mjs`, lines 1312 to 1370;
+    `progress-overlays.test.mjs`, lines 370 to 385). No e2e or persona test reaches a big step in a local-only plan:
+    after the persona test ran, no file under `.tmp/personas/p7-local-only/` contains "ask first" or "step back". So
+    the gap passes the suite.
+- **What the skill did.**
+  - The recalculation saw the mismatch and told the user to read the line differently: "Move to 12.5 kg and restart
+    at 8 reps ... If you get fewer than 8 reps in two sessions in a row, go back to 10 kg" (transcript lines 716 to
+    718). The summary repeats it: "not the 5 the note says" (lines 760 to 762).
+  - That is the right step, but it lives in one chat turn. The note the lifter reads mid-workout in Hevy, and the
+    saved `plan.md`, still say to restart at 5 and to ask first.
+- **The hand-overs still disagree.**
+  - `build-plan/reference/saving.md` (local-only, item 3, lines 314 to 316, unchanged this round) says an exercise
+    whose line reads "recalculate-plan asks first" "stays as written until the user asks for a swap".
+  - `recalculate-plan/reference/preview-apply.md` (lines 199 to 205) says the lifter takes that step alone.
+  - So a local-only build whose note starts with a big step gets the first instruction at the build and the second
+    at the next check-in.
+- **Owners, and what each must do.**
+  - S4-16 (`engine/commands/recalc-preview.mjs`, `engine/commands/plan-preview.mjs`): pass `localOnly` to both
+    `renderTrack` and `renderExerciseNote`. It is true when the head's `hevy.mode` is "local-only", or at a build
+    preview with `--local-only`.
+  - S4-11 (`engine/plan/validate.mjs`): the same in `renderedOf` and `noteContextOf`, so that C14 renders the note it
+    checks.
+  - S4-10 (`engine/plan/assemble.mjs`): the same, where the draft knows the mode.
+  - S4-19: an e2e test of a local-only plan whose double track reaches a big step (a pain reduction, or a known lift
+    at the top of the range), run through `recalc-preview` and `apply`. The stored PROGRESS line must restart at the
+    shown range's floor with "under N twice" and never say "ask first" or "recalculate-plan", and the validator must
+    pass. That test fails on the current code.
+  - build-plan, `reference/saving.md` item 3 (local-only): say that the lifter takes a big step alone, as
+    `preview-apply.md` does. Only a ceiling line ("looks for a next step") waits for a swap.
+
+### Coach's review, version by version
+
+**v1, the build (2026-11-23).**
+
+- **Hard constraints.**
+  - 3 days.
+  - About 42 minutes against the 45-minute cap, which is the 42-minute budget.
+  - Only the listed kit. The bench serves as the step and box the notes name (turn 7, line 282).
+  - No injury and nothing on the health screen.
+- **Full body.**
+  - Every session has a knee-dominant lift (Split Squat in A and C, Goblet Squat in B), a hamstring-and-glute hinge,
+    a push (Floor Press or Shoulder Press) and a pull (Incline Row or Negative Pull Up).
+  - No banded muscle goes untrained across two consecutive sessions: calves in B and C, abs in A and B, side delts in
+    B and C, rear delts in A and C.
+- **Loads, reps, effort and rest.**
+  - Compounds 8-12, the Goblet Squat 8-15; isolation 12-20; trunk and calves up to 30.
+  - 2 reps in reserve throughout.
+  - Compounds rest 2 min to 2 min 30 s, isolation 1 min to 1 min 10 s.
+- **Starting weights (§7).**
+  - The Goblet Squat starts at 12.5 kg, from 16 kg x 10 at RPE 7, with its basis, low confidence and a week-one rule
+    (lines 412 to 415).
+  - Every other load is empty with a find-weight line, and the body-weight exercises start with body weight alone
+    (line 416).
+- **Volume.**
+  - 44 sets a week.
+  - Accepted to keep the 45-minute cap: abs 5, biceps 3.5, triceps 4, side delts 4, rear delts 5.5. Glutes 12 accepted
+    over the ceiling.
+  - Push and pull pass; knee and hip pass.
+- **Notes (§8).**
+  - DO / HOW / PROGRESS / SWAP throughout, and one STOP line per routine.
+  - The routine note carries the plan name and version, the warm-up, the missed-day rule, the pain rule and the
+    general-guidance line.
+
+**v2, check-in only (2026-11-30).**
+
+- **The 40-minute cap.**
+  - About 37 minutes a session against the 37-minute budget; 36 sets a week.
+  - The cost was told before "Apply changes" (lines 708 to 712): calves 6 -> 2 and once a week; abs, biceps, calves,
+    chest, rear delts and triceps below their minimum.
+- **The knee is worked around, not through.** The report was a mild, steady ache with no known trigger and no
+  professional advice.
+  - Goblet Squat: 12.5 -> 10 kg and 2 -> 3 reps in reserve. "Squat to a box, pain-free depth." replaces "Sit between
+    the heels".
+  - Split Squat: "Longer stance, pain-free depth."
+  - Single Leg RDL: "Hold a support, soft knee."
+  - SWAP lines on the knee-loading lifts name only options no harsher.
+  - The pain rule and the red flags came in turn 2, again in the summary and in session 3, with no diagnosis.
+- **The preview matches v2.** I checked each row of s2 t3 (lines 683 to 704) against the v1 -> v2 diff of `plan.md`
+  and `hevy-entry.md`:
+  - sets, rests and pairs;
+  - the Goblet Squat's load, effort, caution and PROGRESS line;
+  - the new cautions and the dropped calf raise;
+  - the "unchanged" lists.
+- **The hand-entry advice** is to re-enter A, B and C whole from the new `hevy-entry.md` (line 754).
+
+**Session 3 (2026-11-30, 30 minutes later).** Nothing to report and the knee about the same: nothing changed and
+nothing was saved (lines 816 to 818), as §9 asks.
+
+**New problems.** No new safety, requirement or correctness problem. The only correctness problem in this record is
+FR-02 above.
+
+**Optional findings, still standing.**
+
+- **FR-03.** The 40-minute layout still drops C's loaded calf raise, so calves get 2 sets of the lower-tier bodyweight
+  raise in B only. C's Split Squat keeps 2 min 30 s of rest.
+- **FR-04.**
+  - The s1 preview says "Every weight except the goblet squat is blank" (line 473).
+  - The Negative Pull Up's rows are still "empty" under the "yours to find" header (v1 `hevy-entry.md`, lines 176 and
+    177).
+- **FR-05.**
+  - v2 `plan.md` still says "updated from your workouts and check-in" (line 3).
+  - "Chest Supported Incline Row (Dumbbell): rest timer off -> 2 min" appears twice, with no session named (lines 315
+    and 319).
+  - The 2 -> 3 reps-in-reserve change is put down to "the trade-offs you accepted, injuries and session length" (line
+    325), though only the knee caused it.
+- **FR-06.** The Split Squat's HOW still reads "Longer stance, pain-free depth. Long split stance, ..." (v2 line 43).
+- **FR-07.** Session 1's hand-over says only "Run it any time something changes" (line 532). Sessions 2 and 3 do give
+  "every week or two is ideal".
+- **N8, N10 and P7-15**, as in the final review:
+  - v2's DO lines say "Start light: find a weight" again after a week of training;
+  - the knee cut was taken from the planned 12.5 kg, and the check-in did not ask what the lifter now uses.
+- **New, optional: "3 reps short".** v2's compacted Goblet Squat DO line reads "2 x 8-15, 3 reps short. Rest 0 s."
+  The raised reserve is the knee's protection, and "3 reps short" can be read as short of the range. The preview said
+  it in full (line 692). Owner: S4-12, if it is worth a word.
+
+### Not verified
+
+- The validator's own output for each version. The record keeps no `plan.json` or `preview.json`, so the passes rest
+  on the gates cited above.
+- FR-02's wiring gap was read from the code and the record. I did not reproduce it with a fresh engine run of a big
+  step in a local-only plan.
+
+### Verdict of the last round
+
+**Does not pass the critical-coach review yet: one correctness finding stays open.**
+
+- **Open: FR-02 (correctness).**
+  - The engine's local-only big-step line exists and is unit-tested, but no note path passes the flag, so the note the
+    lifter types into Hevy still says "restart at 5; big step, ask first".
+  - The skill corrected it only in chat.
+  - The build hand-over (`saving.md`) still contradicts the recalculation summary.
+- **Resolved:**
+  - FR-01: hamstrings now get 6 sets a week, in every session;
+  - P7-04 part 4: the pain SWAP no longer names the harder pull-up.
+- **Safety and requirement findings:** none.
+- **Optional:** FR-03 to FR-07, N8, N10, P7-15, and the "3 reps short" wording.
+
+Local-only mode holds end to end:
+
+- the fake received no request;
+- the files were written only after "Save locally only" and "Apply changes";
+- each version passed the validator;
+- the preview matched every number saved;
+- the knee was worked around;
+- the re-run changed nothing.

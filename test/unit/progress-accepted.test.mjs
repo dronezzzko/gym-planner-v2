@@ -11,10 +11,11 @@
 // and raise no plan easy week). Times by [GEN 2.8] (no warm-up sets; transition 60 s low, 90 s medium setup; work
 // 15 + 3 x mid(reps) a set: 45 s at 8-12, 63 s at 12-20, 52.5 s at 10-15), worked by hand and cross-checked with node:
 //   five exercises: 300 + 2 x (60 + 135 + 240) + (90 + 135 + 240) + (60 + 126 + 60) + (60 + 105 + 60) = 2,106 s;
-//   six exercises: + (60 + 105 + 60) = 2,331 s.
+//   six exercises: the crunch, a reps_only entry, is timed on the range its DO line shows, 10-30 (its repsCap 30;
+//   DESIGN.md 8.3, Stage 6 finding p8-name-clash/final/P8-F01): 15 + 3 x 20 = 75 s a set, + (60 + 150 + 60) = 2,376 s.
 //   A tuned compound rest.ranges [150, 210] re-fits the three 120 s rests to 150 s: + 3 x 2 x 30 = 180 s (2,286 s and
-//   2,511 s), and one more compound set costs 45 + 120 = 165 s before the re-fit and 45 + 150 = 195 s after it.
-//   Budgets: cap x 60 - max(180, 5 % of it): 42 min 2,340 s, 45 min 2,520 s, 49 min 2,760 s.
+//   2,556 s), and one more compound set costs 45 + 120 = 165 s before the re-fit and 45 + 150 = 195 s after it.
+//   Budgets: cap x 60 - max(180, 5 % of it): 42 min 2,340 s, 45 min 2,520 s, 46 min 2,580 s, 49 min 2,760 s.
 // The routine note describes 2 ramp sets before the first upper-body compound (the chest press) and the first
 // lower-body one (the leg press), and every session estimate counts them (D-062, Stage 6 finding P8-03): 4 x
 // time.warmupSetSec 90 = 360 s more in every session. Every figure in this file is the session's time without them,
@@ -123,6 +124,25 @@ describe('recalculation\'s time gate counts the described ramp sets (Stage 6 P8-
   test('warm-ups written (none here): the same set (2,271 s) fits', () => {
     assert.equal(offered({ warmupSets: true }).validatorOk, true);
   });
+
+  // Stage 6 finding P5F-04 (D-066 open: the margin is not traded): the blocked option says what blocks it, the
+  // planner's 2,580 s, which the 2,631 s estimate passes while it still fits the user's 46-minute cap (2,760 s), so the
+  // skill can say "past the 43 minutes the planner plans for, a margin under your 46", never "past your limit". It
+  // stays blocked.
+  test('the TIME_CAP block carries its estimate: session A, 2,631 s against the planner\'s 2,580 s, within the 46-minute cap', () => {
+    const o = offered({});
+    assert.deepEqual(o.effect.overBudget, { session: 'A', estimatedSec: 2631, budgetSec: 2580, capMin: 46, withinCap: true });
+    assert.equal(o.validatorOk, false, 'the margin is never spent on an option');
+  });
+
+  // P8-F01 on recalculation's own gate: the crunch (reps_only, repsCap 30) is timed at 10-30, not its base 10-15. Under a
+  // 51-minute cap (budget 2,880 s) one more press set gives 2,376 + 165 + 360 = 2,901 s, past it; timed at the base range
+  // it was 2,856 s and passed.
+  test('the time gate times a reps-only crunch on its shown range 10-30 (P8-F01): one more press set is blocked at 2,901 s', () => {
+    const head = capPlan({ cap: 45, crunch: true });
+    const o = setCount(stallOf(runRecalc({ plan: head, exposures: stallExposures([PRESS]), runAt: RUN_AT, resolution: false }), PRESS));
+    assert.deepEqual([o.validatorOk, o.blockedBy, o.effect.overBudget?.estimatedSec, o.effect.overBudget?.budgetSec], [false, 'TIME_CAP', 2901, 2880]);
+  });
 });
 
 describe('an option checked on the re-fitted candidate (edge case 81, DESIGN.md 8.1 change 114)', () => {
@@ -137,6 +157,9 @@ describe('an option checked on the re-fitted candidate (edge case 81, DESIGN.md 
     const offered = setCount(stallOf(offer, PRESS));
     assert.equal(offered.validatorOk, false);
     assert.equal(offered.blockedBy, 'C5');
+    // Stage 6 finding P5F-04: the C5 block carries the finding's estimate, with the described ramp sets (2,481 + 360 =
+    // 2,841 s against 2,700 s), within the 48-minute cap itself (2,880 s).
+    assert.deepEqual(offered.effect.overBudget, { session: 'A', estimatedSec: 2841, budgetSec: 2700, capMin: 48, withinCap: true });
     assert.deepEqual(sets(accepted, PRESS), [3, 3], 'the press keeps 3 sets');
     assert.equal(accepted.plan.runtime.proposals[ids[PRESS]]?.status, 'open', 'the STALL stays open under the same id');
     const again = stallOf(accepted, PRESS);
@@ -151,7 +174,7 @@ describe('an option checked on the re-fitted candidate (edge case 81, DESIGN.md 
     assert.deepEqual(uncoveredPaths(head.prescription, accepted.plan.prescription, accepted.changelog), []);
   });
 
-  test('under a 49-minute cap (2,760 s) both SET_COUNT +1 options pass alone (2,706 s); accepted together, the row\'s is applied and the press\'s is listed again blocked by C5 (2,901 s)', () => {
+  test('under a 49-minute cap (2,760 s) both SET_COUNT +1 options pass alone (2,751 s); accepted together, the row\'s is applied and the press\'s is listed again blocked by C5 (2,946 s)', () => {
     const { offer, accepted, ids } = offerAndAccept({ cap: 49, crunch: true, rules: TUNED, stalls: [ROW, PRESS] });
     for (const t of [ROW, PRESS]) assert.equal(setCount(stallOf(offer, t)).validatorOk, true, `${t} offered as passing`);
     assert.deepEqual(sets(accepted, ROW), [4, 4], 'the first in the order (the row) is applied');
@@ -167,8 +190,10 @@ describe('an option checked on the re-fitted candidate (edge case 81, DESIGN.md 
 });
 
 describe('accepted options that pass alone but not together (edge case 80, DESIGN.md 8.1 change 109)', () => {
-  test('a 45-minute cap (2,520 s) with no re-fit: each extra set alone 2,496 s; together 2,661 s, so the row\'s is applied and the press\'s blocked by C5', () => {
-    const { accepted, ids } = offerAndAccept({ cap: 45, crunch: true, rules: R, stalls: [ROW, PRESS] });
+  // P8-F01: the crunch timed at 10-30 adds 45 s to every session, so the cap that lets each extra set pass alone and not
+  // both is 46 minutes, no longer 45 (2,541 s alone was past 45's 2,520 s).
+  test('a 46-minute cap (2,580 s) with no re-fit: each extra set alone 2,541 s; together 2,706 s, so the row\'s is applied and the press\'s blocked by C5', () => {
+    const { accepted, ids } = offerAndAccept({ cap: 46, crunch: true, rules: R, stalls: [ROW, PRESS] });
     assert.deepEqual(sets(accepted, ROW), [4, 4]);
     assert.deepEqual(sets(accepted, PRESS), [3, 3]);
     const again = stallOf(accepted, PRESS);
@@ -216,18 +241,19 @@ const optionOf = (p, id) => {
 };
 
 describe('VOLUME_UP and a STALL\'s extra set in sessions at their cap: the plan proposal first (edge case 80)', () => {
-  // capPlan with the crunch under a 45-minute cap (2,331 s of 2,520 s), mass goal, chest focus. The row stalls (three
+  // capPlan with the crunch under a 46-minute cap (2,376 s of 2,580 s; P8-F01 times the crunch at 10-30, which a
+  // 45-minute cap no longer holds with one more set), mass goal, chest focus. The row stalls (three
   // exposures of 50 x 10, 9, 8 against its block best of 27 reps at 50 kg); the chest press improves (30, 31 and 32
   // reps at 50 kg against 27). VOLUME_UP's gates ([PRO 2.13]): adherence 12 of 12; progressShare 1 of 2 by the
   // improvement walk ([PRO 2.11]); recovery "good"; no pain; no volume change before; no broad drop (no track has the
   // four exposures eligibility needs). Its set goes to the chest press, the only chest track: weekly chest 9 -> 12,
-  // inside 10-20, and each session 2,331 + 165 = 2,496 s, inside 2,520 s. The row's SET_COUNT +1 alone gives 2,496 s
-  // too; with VOLUME_UP's set first it gives 2,661 s, over the budget. VOLUME_UP's one option, accepted as its
+  // inside 10-20, and each session 2,376 + 165 = 2,541 s, inside 2,580 s. The row's SET_COUNT +1 alone gives 2,541 s
+  // too; with VOLUME_UP's set first it gives 2,706 s, over the budget. VOLUME_UP's one option, accepted as its
   // recommendation, is read as VOLUME_DOWN's is shaped (DESIGN.md 16.4 #28): {tracks: [{trackId, sets}]}.
   const focus = { kind: 'muscle', muscles: ['chest'], preferEmphasis: [] };
   const exposures = () => [...pressExposures([at(50, 10, 10, 10), at(50, 11, 10, 10), at(50, 11, 11, 10)]), ...rowStall()];
   const run = (decisions) => runRecalc({
-    plan: capPlan({ cap: 45, crunch: true, profile: { focus } }), exposures: exposures(), runAt: RUN_AT, taxonomy: TAXONOMY,
+    plan: capPlan({ cap: 46, crunch: true, profile: { focus } }), exposures: exposures(), runAt: RUN_AT, taxonomy: TAXONOMY,
     checkin: { recovery: 'good' }, ...(decisions ? { decisions } : {}),
   });
   const offered = () => {
@@ -262,7 +288,7 @@ describe('VOLUME_UP and a STALL\'s extra set in sessions at their cap: the plan 
     assert.equal(setCount(again).blockedBy, 'C5');
     assert.equal(accepted.plan.runtime.proposals[stall.proposalId]?.status, 'open');
     assert.equal(commit(accepted).validation.passed, true, 'the candidate passes the validator');
-    assert.deepEqual(uncoveredPaths(capPlan({ cap: 45, crunch: true, profile: { focus } }).prescription, accepted.plan.prescription, accepted.changelog), []);
+    assert.deepEqual(uncoveredPaths(capPlan({ cap: 46, crunch: true, profile: { focus } }).prescription, accepted.plan.prescription, accepted.changelog), []);
   });
 });
 
@@ -333,16 +359,16 @@ describe('two extra sets for one muscle past C8\'s ceiling (edge case 80, "handl
 });
 
 describe('a PAIN option is applied before a track proposal\'s option ([PRO 2.16] step 9, [PRO 7] "Proposals")', () => {
-  // capPlan with the crunch under a 45-minute cap (2,331 s of 2,520 s). The check-in reports new mild elbow pain naming
+  // capPlan with the crunch under a 46-minute cap (2,376 s of 2,580 s; P8-F01's crunch at 10-30, as above). The check-in reports new mild elbow pain naming
   // the cable row (elbow stress 1, so only the row is held, T14), and the chest press stalls. PAIN's SWAP is the row's
   // joint-friendlier database swap, Dumbbell Row ([PRO 2.12]), unilateral, as [GEN 2.7] prescribes it for the slot: the
   // compound range 6-10 narrowed by its default 8-12 to 8-10, the compound's default rest 150 s, the row's 3 sets
   // ([PRO 7]: an engine swap gives its slot the plan's rest): 60 + 3 x (15 + 3 x 9 x 2 + 10) + 2 x 150 = 597 s against
-  // the cable row's 435 s, so +162 s a session. Alone it gives 2,493 s and the press's SET_COUNT +1 alone 2,496 s, both
-  // inside 2,520 s; together 2,658 s. PAIN comes first, so the swap is applied and the extra set is blocked by C5.
+  // the cable row's 435 s, so +162 s a session. Alone it gives 2,538 s and the press's SET_COUNT +1 alone 2,541 s, both
+  // inside 2,580 s; together 2,703 s. PAIN comes first, so the swap is applied and the extra set is blocked by C5.
   const pain = { pain: [{ region: 'elbow', status: 'new', quality: 'mild', exercises: ['0393F233'] }] };
   const run = (decisions) => runRecalc({
-    plan: capPlan({ cap: 45, crunch: true }), exposures: stallExposures([PRESS]), runAt: RUN_AT, taxonomy: TAXONOMY, checkin: pain,
+    plan: capPlan({ cap: 46, crunch: true }), exposures: stallExposures([PRESS]), runAt: RUN_AT, taxonomy: TAXONOMY, checkin: pain,
     ...(decisions ? { decisions } : {}),
   });
 

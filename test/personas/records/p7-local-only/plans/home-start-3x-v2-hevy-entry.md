@@ -7,35 +7,35 @@
 
 ## Routine: A - Full Body
 
-### 1. Split Squat (Dumbbell)
+### 1. Romanian Deadlift (Dumbbell)
 
-- Rest timer: 2 min 30 s
+- Rest timer: 2 min
 - Sets:
   - Set 1 (normal): empty, 8-12 reps
   - Set 2 (normal): empty, 8-12 reps
 - Note to paste:
 
 ```text
-DO: 2 x 8-12 per side, stop 2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 10 reps with 2 left.
-HOW: Longer stance, pain-free depth. Long split stance, back heel up. Back knee straight down. Torso tall.
+DO: 2 x 8-12, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.
+HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.
 PROGRESS: all sets at 12 -> add one weight step, restart at 8.
-SWAP: Reverse Lunge / Squat (Bodyweight)
+SWAP: Glute Bridge
 STOP: sharp, rising or lingering pain -> stop and swap.
 ```
 
-### 2. Superman
+### 2. Split Squat (Dumbbell)
 
-- Rest timer: 2 min 30 s
+- Rest timer: 2 min
 - Sets:
-  - Set 1 (normal): bodyweight, 10-15 reps
-  - Set 2 (normal): bodyweight, 10-15 reps
+  - Set 1 (normal): empty, 8-12 reps
+  - Set 2 (normal): empty, 8-12 reps
 - Note to paste:
 
 ```text
-DO: 2 x 10-15, stop 2 reps before failure. Rest 2 min 30 s.
-HOW: Face down, arms forward, gaze down. Lift arms, chest and legs. Only a few centimetres. Hold, then lower slowly.
-PROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.
-SWAP: none as gentle here; if pain says stop, skip it today.
+DO: 2 x 8-12 per side, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.
+HOW: Longer stance, pain-free depth. Long split stance, back heel up. Back knee straight down. Torso tall. Push through front foot.
+PROGRESS: all sets at 12 -> add one weight step, restart at 8.
+SWAP: Reverse Lunge / Squat (Bodyweight)
 ```
 
 ### 3. Floor Press (Dumbbell)
@@ -56,7 +56,7 @@ SWAP: Incline Push Ups
 
 ### 4. Chest Supported Reverse Fly (Dumbbell)
 
-- Rest timer: 1 min 10 s
+- Rest timer: 1 min
 - Superset with: Floor Press (Dumbbell)
 - Sets:
   - Set 1 (normal): empty, 12-20 reps
@@ -64,7 +64,7 @@ SWAP: Incline Push Ups
 - Note to paste:
 
 ```text
-DO: 2 x 12-20, stop 2 reps before failure. Rest 1 min 10 s. Start light: find a weight for about 16 reps with 2 left.
+DO: 2 x 12-20, stop 2 reps before failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.
 HOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.
 PROGRESS: all sets at 20 -> add one weight step, restart at 12.
 SWAP: none as gentle here; if pain says stop, skip it today.
@@ -72,15 +72,14 @@ SWAP: none as gentle here; if pain says stop, skip it today.
 
 ### 5. Chest Supported Incline Row (Dumbbell)
 
-- Rest timer: off
-- Superset with: Reverse Crunch
+- Rest timer: 2 min
 - Sets:
   - Set 1 (normal): empty, 8-12 reps
   - Set 2 (normal): empty, 8-12 reps
 - Note to paste:
 
 ```text
-DO: 2 x 8-12, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 10 reps with 2 left.
+DO: 2 x 8-12, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.
 HOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.
 PROGRESS: all sets at 12 -> add one weight step, restart at 8.
 SWAP: none as gentle here; if pain says stop, skip it today.
@@ -88,15 +87,14 @@ SWAP: none as gentle here; if pain says stop, skip it today.
 
 ### 6. Reverse Crunch
 
-- Rest timer: 1 min 20 s
-- Superset with: Chest Supported Incline Row (Dumbbell)
+- Rest timer: 1 min
 - Sets:
   - Set 1 (normal): bodyweight, 10-20 reps
   - Set 2 (normal): bodyweight, 10-20 reps
 - Note to paste:
 
 ```text
-DO: 2 x 10-20, stop 2 reps before failure. Rest 1 min 20 s.
+DO: 2 x 10-20, stop 2 reps before failure. Rest 1 min.
 HOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.
 PROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.
 SWAP: none as gentle here; if pain says stop, skip it today.
@@ -114,99 +112,99 @@ General guidance, not medical advice.
 
 ## Routine: B - Full Body
 
-### 1. Romanian Deadlift (Dumbbell)
+### 1. Goblet Squat
 
 - Rest timer: off
 - Superset with: Standing Calf Raise
-- Sets:
-  - Set 1 (normal): empty, 8-12 reps
-  - Set 2 (normal): empty, 8-12 reps
-- Note to paste:
-
-```text
-DO: 2 x 8-12, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 10 reps with 2 left.
-HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.
-PROGRESS: all sets at 12 -> add one weight step, restart at 8.
-SWAP: Glute Bridge
-STOP: sharp, rising or lingering pain -> stop and swap.
-```
-
-### 2. Standing Calf Raise
-
-- Rest timer: 1 min 5 s
-- Superset with: Romanian Deadlift (Dumbbell)
-- Sets:
-  - Set 1 (normal): bodyweight, 15-30 reps
-  - Set 2 (normal): bodyweight, 15-30 reps
-- Note to paste:
-
-```text
-DO: 2 x 15-30, stop 2 reps before failure. Rest 1 min 5 s.
-HOW: Feet hip-width, hand on a wall. Rise high onto the toes. Pause at the bottom. Knees straight, not locked.
-PROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.
-SWAP: none as gentle here; if pain says stop, skip it today.
-```
-
-### 3. Goblet Squat
-
-- Rest timer: off
-- Superset with: Crunch
 - Sets:
   - Set 1 (normal): 10 kg, 8-15 reps
   - Set 2 (normal): 10 kg, 8-15 reps
 - Note to paste:
 
 ```text
-DO: 2 x 8-15, stop 3 reps before failure. Rest 0 s, go straight to the superset partner.
+DO: 2 x 8-15, 3 reps short. Rest 0 s.
 HOW: Squat to a box, pain-free depth. Dumbbell at the chest, toes out. Chest up, weight close. Drive through whole foot.
-PROGRESS: all sets at 15 -> add 2.5 kg, restart at 5; a big step, so recalculate-plan asks first.
+PROGRESS: all sets at 15 -> add 2.5 kg, restart at 5; big step, ask first.
 SWAP: Squat (Bodyweight) / Split Squat (Dumbbell)
+STOP: sharp, rising or lingering pain -> stop and swap.
 ```
 
-### 4. Crunch
+### 2. Standing Calf Raise
 
-- Rest timer: 1 min 20 s
+- Rest timer: 1 min
 - Superset with: Goblet Squat
 - Sets:
-  - Set 1 (normal): bodyweight, 12-30 reps
-  - Set 2 (normal): bodyweight, 12-30 reps
+  - Set 1 (normal): bodyweight, 15-30 reps
+  - Set 2 (normal): bodyweight, 15-30 reps
 - Note to paste:
 
 ```text
-DO: 2 x 12-30, stop 2 reps before failure. Rest 1 min 20 s.
-HOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.
+DO: 2 x 15-30, stop 2 reps before failure. Rest 1 min.
+HOW: Feet hip-width, hand on a wall. Rise high onto the toes. Pause at the bottom. Knees straight, not locked.
 PROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.
-SWAP: Reverse Crunch
+SWAP: none as gentle here; if pain says stop, skip it today.
 ```
 
-### 5. Shoulder Press (Dumbbell)
+### 3. Shoulder Press (Dumbbell)
 
-- Rest timer: 2 min 30 s
+- Rest timer: 2 min
 - Sets:
   - Set 1 (normal): empty, 8-12 reps
   - Set 2 (normal): empty, 8-12 reps
 - Note to paste:
 
 ```text
-DO: 2 x 8-12, stop 2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 10 reps with 2 left.
+DO: 2 x 8-12, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.
 HOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad. Elbows a little forward.
 PROGRESS: all sets at 12 -> add one weight step, restart at 8.
 SWAP: none as gentle here; if pain says stop, skip it today.
 ```
 
-### 6. Negative Pull Up
+### 4. Negative Pull Up
 
-- Rest timer: 2 min 30 s
+- Rest timer: off
+- Superset with: Crunch
 - Sets:
   - Set 1 (normal): empty, 5-8 reps
   - Set 2 (normal): empty, 5-8 reps
 - Note to paste:
 
 ```text
-DO: 2 x 5-8, stop 2 reps before failure. Rest 2 min 30 s.
+DO: 2 x 5-8, stop 2 reps before failure. Rest 0 s, go straight to the superset partner.
 HOW: From a box, chin over the bar. Shoulders down at the top. Lower slowly, 3-5 s. Step up for each rep.
 PROGRESS: week 1 = calibration: set 1 over 8 -> keep it, add reps; under 5 -> ask for an easier one.
-SWAP: Chest Supported Incline Row (Dumbbell) / Pull Up
+SWAP: Chest Supported Incline Row (Dumbbell)
+```
+
+### 5. Crunch
+
+- Rest timer: 1 min
+- Superset with: Negative Pull Up
+- Sets:
+  - Set 1 (normal): bodyweight, 12-30 reps
+  - Set 2 (normal): bodyweight, 12-30 reps
+- Note to paste:
+
+```text
+DO: 2 x 12-30, stop 2 reps before failure. Rest 1 min.
+HOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.
+PROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.
+SWAP: Reverse Crunch
+```
+
+### 6. Single Leg Romanian Deadlift (Dumbbell)
+
+- Rest timer: 2 min
+- Sets:
+  - Set 1 (normal): empty, 8-12 reps
+  - Set 2 (normal): empty, 8-12 reps
+- Note to paste:
+
+```text
+DO: 2 x 8-12 per side, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.
+HOW: Hold a support, soft knee. One leg, weight in the other hand. Hinge at the standing hip. Hips square to the floor. Stop at a big stretch.
+PROGRESS: all sets at 12 -> add one weight step, restart at 8.
+SWAP: Glute Bridge / Single Leg Hip Thrust (Dumbbell)
 ```
 
 Routine note to paste:
@@ -221,7 +219,23 @@ General guidance, not medical advice.
 
 ## Routine: C - Full Body
 
-### 1. Split Squat (Dumbbell)
+### 1. Romanian Deadlift (Dumbbell)
+
+- Rest timer: 2 min
+- Sets:
+  - Set 1 (normal): empty, 8-12 reps
+  - Set 2 (normal): empty, 8-12 reps
+- Note to paste:
+
+```text
+DO: 2 x 8-12, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.
+HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.
+PROGRESS: all sets at 12 -> add one weight step, restart at 8.
+SWAP: Glute Bridge
+STOP: sharp, rising or lingering pain -> stop and swap.
+```
+
+### 2. Split Squat (Dumbbell)
 
 - Rest timer: 2 min 30 s
 - Sets:
@@ -231,25 +245,9 @@ General guidance, not medical advice.
 
 ```text
 DO: 2 x 8-12 per side, stop 2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 10 reps with 2 left.
-HOW: Longer stance, pain-free depth. Long split stance, back heel up. Back knee straight down. Torso tall.
+HOW: Longer stance, pain-free depth. Long split stance, back heel up. Back knee straight down. Torso tall. Push through front foot.
 PROGRESS: all sets at 12 -> add one weight step, restart at 8.
 SWAP: Reverse Lunge / Squat (Bodyweight)
-STOP: sharp, rising or lingering pain -> stop and swap.
-```
-
-### 2. Superman
-
-- Rest timer: 2 min 30 s
-- Sets:
-  - Set 1 (normal): bodyweight, 10-15 reps
-  - Set 2 (normal): bodyweight, 10-15 reps
-- Note to paste:
-
-```text
-DO: 2 x 10-15, stop 2 reps before failure. Rest 2 min 30 s.
-HOW: Face down, arms forward, gaze down. Lift arms, chest and legs. Only a few centimetres. Hold, then lower slowly.
-PROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.
-SWAP: none as gentle here; if pain says stop, skip it today.
 ```
 
 ### 3. Floor Press (Dumbbell)
@@ -259,10 +257,11 @@ SWAP: none as gentle here; if pain says stop, skip it today.
 - Sets:
   - Set 1 (normal): empty, 8-12 reps
   - Set 2 (normal): empty, 8-12 reps
+  - Set 3 (normal): empty, 8-12 reps
 - Note to paste:
 
 ```text
-DO: 2 x 8-12, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 10 reps with 2 left.
+DO: 3 x 8-12, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 10 reps with 2 left.
 HOW: On the floor, knees bent. Upper arms touch, pause. Elbows at 45 degrees.
 PROGRESS: all sets at 12 -> add one weight step, restart at 8.
 SWAP: Incline Push Ups
@@ -275,10 +274,11 @@ SWAP: Incline Push Ups
 - Sets:
   - Set 1 (normal): empty, 12-20 reps
   - Set 2 (normal): empty, 12-20 reps
+  - Set 3 (normal): empty, 12-20 reps
 - Note to paste:
 
 ```text
-DO: 2 x 12-20, stop 2 reps before failure. Rest 1 min 10 s. Start light: find a weight for about 16 reps with 2 left.
+DO: 3 x 12-20, stop 2 reps before failure. Rest 1 min 10 s. Start light: find a weight for about 16 reps with 2 left.
 HOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.
 PROGRESS: all sets at 20 -> add one weight step, restart at 12.
 SWAP: none as gentle here; if pain says stop, skip it today.
@@ -286,33 +286,16 @@ SWAP: none as gentle here; if pain says stop, skip it today.
 
 ### 5. Chest Supported Incline Row (Dumbbell)
 
-- Rest timer: off
-- Superset with: Chest Fly (Dumbbell)
+- Rest timer: 2 min
 - Sets:
   - Set 1 (normal): empty, 8-12 reps
   - Set 2 (normal): empty, 8-12 reps
 - Note to paste:
 
 ```text
-DO: 2 x 8-12, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 10 reps with 2 left.
+DO: 2 x 8-12, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.
 HOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.
 PROGRESS: all sets at 12 -> add one weight step, restart at 8.
-SWAP: none as gentle here; if pain says stop, skip it today.
-```
-
-### 6. Chest Fly (Dumbbell)
-
-- Rest timer: 1 min 20 s
-- Superset with: Chest Supported Incline Row (Dumbbell)
-- Sets:
-  - Set 1 (normal): empty, 10-15 reps
-  - Set 2 (normal): empty, 10-15 reps
-- Note to paste:
-
-```text
-DO: 2 x 10-15, stop 2 reps before failure. Rest 1 min 20 s. Start light: find a weight for about 12 reps with 2 left.
-HOW: Palms facing, elbows soft. Wide arc, controlled stretch. Fixed elbow bend.
-PROGRESS: all sets at 15 -> add one weight step, restart at 10.
 SWAP: none as gentle here; if pain says stop, skip it today.
 ```
 

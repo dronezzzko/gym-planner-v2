@@ -409,7 +409,9 @@ describe('described ramp sets (D-062; DESIGN.md 8.3, 8.5; Stage 6 P8-03)', () =>
     const notes = JSON.parse(fs.readFileSync(new URL('../../data/notes/en.json', import.meta.url), 'utf8'));
     const text = notes.phrases['routine.warmup'];
     assert.equal(typeof text, 'string', 'en.json holds routine.warmup');
-    assert.match(text, new RegExp(`\\b${RULES.get('warmup.ramp').default.length} light ramp sets before the first upper-body and first lower-body lift`));
+    // Stage 6 P1F-04 lets the notes owner name the weighted lifts ("before the first weighted upper-body and lower-body
+    // lift"); the number is what the time model counts.
+    assert.match(text, new RegExp(`\\b${RULES.get('warmup.ramp').default.length} light ramp sets before the first `));
   });
 
   test('two before the first compound of each region in the order given, loaded types only, also before a strength main lift; none when written', () => {
@@ -418,17 +420,71 @@ describe('described ramp sets (D-062; DESIGN.md 8.3, 8.5; Stage 6 P8-03)', () =>
     assert.deepEqual(fn('describedRampSets')(ctx(true), ids.map((id) => entryOf(id))), [0, 0, 0, 0, 0, 0]);
     // The order decides: the face pull is an isolation; the press first takes the upper ramp.
     assert.deepEqual(fn('describedRampSets')(ctx(false), ['face_pull', 'chest_press_m', 'cs_row_db', 'leg_press'].map((id) => entryOf(id))), [0, 2, 0, 2]);
-    // A region whose first compound is not loaded (the pull-up, reps_only) takes none and is done.
+    // Stage 6 P1F-04 (changes the earlier rule "a region whose first compound is not loaded takes none and is done"):
+    // an unloaded compound (the pull-up, reps_only) takes none and leaves the region open, so the first loaded compound
+    // after it (the row) takes the upper ramp.
     assert.equal(entryOf('pull_up').hevy.type, 'reps_only');
-    assert.deepEqual(fn('describedRampSets')(ctx(false), ['pull_up', 'cs_row_db'].map((id) => entryOf(id))), [0, 0]);
+    assert.deepEqual(fn('describedRampSets')(ctx(false), ['pull_up', 'cs_row_db'].map((id) => entryOf(id))), [0, 2]);
     // An exercise outside the database is no compound for the rule, and the indexed taxonomy reads like the loaded one.
     assert.deepEqual(fn('describedRampSets')({ warmupSets: false, R: RULES, ix }, [null, undefined, entryOf('squat_bb')]), [0, 0, 2]);
   });
 
-  test('it fails closed: warmupSets must be a boolean, the entries a list and the taxonomy given', () => {
-    for (const [c, entries] of [[{ R: RULES, taxonomy: TAXONOMY }, []], [{ warmupSets: 'no', R: RULES, taxonomy: TAXONOMY }, []], [ctx(false), null], [{ warmupSets: false, R: RULES }, []]]) {
+  test('it fails closed: warmupSets given must be a boolean, the entries a list and the taxonomy given', () => {
+    for (const [c, entries] of [[{ warmupSets: 'no', R: RULES, taxonomy: TAXONOMY }, []], [ctx(false), null], [{ warmupSets: false, R: RULES }, []]]) {
       assert.throws(() => fn('describedRampSets')(c, entries), (e) => e.code === 'INPUT_INVALID', JSON.stringify(c));
     }
+  });
+
+  // D-074 (changes the earlier refusal of a missing warmupSets): a missing value describes the ramp sets, as the
+  // routine note does when the profile does not ask for them written.
+  test('a missing warmupSets describes them (D-074)', () => {
+    const ids = ['rdl_bb', 'hack_squat', 'cs_row_db'];
+    for (const c of [{ R: RULES, taxonomy: TAXONOMY }, { warmupSets: null, R: RULES, taxonomy: TAXONOMY }]) {
+      assert.deepEqual(fn('describedRampSets')(c, ids.map((id) => entryOf(id))), [2, 0, 2], JSON.stringify(c));
+    }
+  });
+
+  // D-074 (Stage 6 P4F-02): at a session cap of 30 minutes or less the note describes 1 ramp set per region, and the
+  // estimate counts what the note says; the cap comes from capMin, else from the profile (an accepted CAP_OVERRIDE, else
+  // sessionCapMin); without a cap the full count applies.
+  test('one ramp set per region at a cap of 30 minutes or less, two above it (D-074)', () => {
+    const ids = ['rdl_bb', 'hack_squat', 'cs_row_db', 'chest_press_m'];
+    const entries = ids.map((id) => entryOf(id));
+    const at = (extra) => fn('describedRampSets')({ ...ctx(false), ...extra }, entries);
+    assert.deepEqual(at({ capMin: 30 }), [1, 0, 1, 0]);
+    assert.deepEqual(at({ capMin: 25 }), [1, 0, 1, 0]);
+    assert.deepEqual(at({ capMin: 31 }), [2, 0, 2, 0]);
+    assert.deepEqual(at({}), [2, 0, 2, 0]);
+    assert.deepEqual(at({ profile: { sessionCapMin: 30, acceptedDecisions: [] } }), [1, 0, 1, 0]);
+    assert.deepEqual(at({ profile: { sessionCapMin: 30, acceptedDecisions: [{ code: 'CAP_OVERRIDE', scope: {}, value: 35 }] } }), [2, 0, 2, 0], 'an accepted CAP_OVERRIDE is the plan\'s cap');
+    assert.deepEqual(at({ capMin: 45, profile: { sessionCapMin: 30 } }), [2, 0, 2, 0], 'capMin wins over the profile');
+    assert.deepEqual(at({ capMin: 30, warmupSets: true }), [0, 0, 0, 0], 'none when the routine writes them');
+    assert.equal(fn('describedRampCount')(RULES, 30), 1);
+    assert.equal(fn('describedRampCount')(RULES, 60), RULES.get('warmup.ramp').default.length);
+    assert.equal(fn('planCapMin')({ sessionCapMin: 40, acceptedDecisions: [{ code: 'CAP_OVERRIDE', scope: { session: 'A' }, value: 50 }] }), 40, 'only a plan-wide override counts');
+  });
+
+  // D-074: a slot that writes its own ramp sets (a ramp adopted from the app while the note describes them) is
+  // described only max(0, n - written).
+  test('an exercise that writes ramp sets of its own is described only the rest (D-074)', () => {
+    const entries = ['rdl_bb', 'hack_squat', 'cs_row_db'].map((id) => entryOf(id));
+    assert.deepEqual(fn('describedRampSets')(ctx(false), entries, [1, 0, 3]), [1, 0, 0]);
+    assert.deepEqual(fn('describedRampSets')({ ...ctx(false), capMin: 30 }, entries, [1, 0, 0]), [0, 0, 1]);
+    assert.deepEqual(fn('describedRampSets')(ctx(false), entries, [null, undefined, 'x']), [2, 0, 2], 'no whole number written: 0');
+  });
+
+  // Stage 6 P1F-04: an unloaded lower-body compound first (a bodyweight hinge after an in-app reorder) takes no ramp,
+  // and the first loaded lower-body compound after it takes the region's ramp sets; written ramps follow the same rule.
+  test('an unloaded compound leading its region leaves the ramp to the first loaded one, described and written (P1F-04)', () => {
+    const backExt = toyEntry('rdl_bb', { id: 'toy_back_ext_bw', templateId: 'F00000B1', title: 'Toy Back Extension', type: 'reps_only' }, (e) => {
+      e.muscles = { primary: ['erectors'], secondary: ['glutes', 'hamstrings'], emphasis: [] };
+      e.equipment = { class: 'bodyweight', requires: [], loadClass: null };
+    });
+    const entries = [backExt, entryOf('leg_press'), entryOf('cs_row_db'), entryOf('hack_squat')];
+    assert.deepEqual(fn('describedRampSets')(ctx(false), entries), [0, 2, 2, 0]);
+    const G = { warmupSets: true, R: RULES, ix };
+    const ramps = fn('rampsInOrder')(G, entries.map((entry) => ({ entry, strengthMain: false })));
+    assert.deepEqual(ramps.map((r) => r.length), [0, 2, 2, 0]);
   });
 
   for (const planType of ['full_body', 'upper_lower']) {
@@ -725,5 +781,45 @@ describe('a carry chosen by the generator or must-included, assembled into a dra
     assert.equal(slots[0].extraRir, 0);
     const lines = draft.draft.notes[slots[0].session][slots[0].key].lines;
     assert.ok(!/short of your limit/.test(lines.DO), lines.DO);
+  });
+});
+
+// Stage 6 P8-F01 (generator.md 2.8 as amended; DESIGN.md 8.3): a `reps_only` entry on a `double` track shows [lo, cap]
+// from week one and never narrows ([PRO 2.2]: `topOfRange` gives `{cap, NO_HEAVIER_LOAD}` for that type), so its sets
+// are timed at the middle of that range, as the lifter is told to do them; every other range is timed at its base.
+describe('a reps_only double track is timed at its shown range (Stage 6 P8-F01)', () => {
+  const ix = indexTaxonomy(TAXONOMY);
+  const ctx = { R: RULES, ix };
+  const timed = fn('timedRepRange');
+
+  test('timedRepRange: [lo, cap] for reps_only on double, cap = min(repsCap, the rep class limit and cap); anything else as given', () => {
+    // The dead bug: reps_only, trunk, abs (a small muscle: small isolation, limit 30), repsCap 30; the pull-up: reps_only,
+    // a compound (limit 15), repsCap 15.
+    assert.deepEqual(timed(entryOf('dead_bug'), 'double', [10, 15], ctx), [10, 30]);
+    assert.deepEqual(timed(entryOf('dead_bug'), 'double', { start: 10, end: 15 }, ctx), { start: 10, end: 30 }, 'the shape given');
+    assert.deepEqual(timed(entryOf('pull_up'), 'double', [6, 10], ctx), [6, 15]);
+    const capped = toyEntry('dead_bug', { id: 'toy_dead_bug_20', templateId: 'F00000C2', title: 'Toy Dead Bug 20' }, (e) => { e.repsCap = 20; });
+    assert.deepEqual(timed(capped, 'double', [10, 15], ctx), [10, 20], 'the entry\'s own repsCap');
+    assert.deepEqual(timed(entryOf('cable_crunch'), 'double', [10, 15], ctx), [10, 15], 'a loaded track stays at its base range');
+    assert.deepEqual(timed(entryOf('pull_up'), 'linear', [8, 8], ctx), [8, 8], 'a linear track never widens');
+    assert.equal(timed(null, 'double', [10, 15], ctx)[1], 15, 'outside the database: as given');
+    assert.equal(timed(entryOf('dead_bug'), 'double', null, ctx), null);
+  });
+
+  test('evaluatePlan and the generator time the dead bug 2 x 10-15 at 10-30: 300 + 60 + 2 x (15 + 3 x 20) + 60 = 570 s, not 525', () => {
+    const { input } = generate({ level: 'intermediate', goals: ['mass'], days: 1, planType: 'custom', customSessions: [{ muscles: ['abs'] }], cap: 30 });
+    const x = {
+      key: 'A0', entryId: 'dead_bug', templateId: entryOf('dead_bug').hevy.templateId, templateType: 'reps_only', scheme: 'double', workingSets: 2, warmupSets: 0,
+      repRange: { start: 10, end: 15 }, rir: { min: 1, max: 2 }, backoff: null, durationSec: null, distanceM: null, restSeconds: 60, supersetGroup: null,
+      sets: [{ type: 'normal', repRange: { start: 10, end: 15 } }, { type: 'normal', repRange: { start: 10, end: 15 } }],
+    };
+    const report = fn('evaluatePlan')(input, { sessions: [{ key: 'A', title: 'A - Custom', kind: 'CUSTOM', exercises: [x] }] }, makeDb(), RULES, TAXONOMY);
+    assert.equal(report.sessions[0].estimatedSec, 570);
+    const plan = generate({ level: 'intermediate', goals: ['mass'], days: 1, planType: 'custom', customSessions: [{ muscles: ['abs'] }], cap: 30, mustInclude: ['dead_bug'] }).plan;
+    const s = plan.sessions[0];
+    const bug = s.exercises.find((y) => y.entryId === 'dead_bug');
+    assert.ok(bug, 'the plan holds the dead bug');
+    assert.deepEqual(rangeOf(bug.repRange), [10, 15], 'the plan keeps the base range; the track shows the widened one');
+    assert.equal(s.estimatedSec, oracleSessionSec(s, RULES, undefined, { warmupSets: false, capMin: 30 }), 'the oracle times it at 10-30 too');
   });
 });

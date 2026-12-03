@@ -1,20 +1,26 @@
-Your workouts gave the planner clear numbers, and it has two questions before it can finish. Several exercises have reached the top of their rep range with your heaviest dumbbell, which is good progress.
+Your plan is recalculated. Before I show you the full list of changes, there are three quick things to settle.
 
-**At your heaviest dumbbell (50 lb), 15 reps on every set:**
-- **Goblet Squat** (B): question 2 below.
-- **Incline Bench Press (Dumbbell)** (A) and **Dumbbell Row** (A and C): the planner has nothing to offer for these yet. No similar exercise fits in their place right now, and an extra set would take the session past your 30-minute limit. They stay at 50 lb with the reps at the top for now, and their notes will say "stay there". Heavier dumbbells or a longer session limit would open more options; tell me in a future check-in if either changes.
+**Good news first:** in **Goblet Squat**, **Incline Bench Press (Dumbbell)** and **Dumbbell Row** (sessions A and C), every set reached the top of the range, 15 reps. All three are already at your heaviest dumbbell, so the plan can't add weight:
+- **Goblet Squat** (B): there's a swap that would let it keep progressing (question 2).
+- **Incline Bench Press (Dumbbell)** (A) and **Dumbbell Row** (A and C): there's nowhere to go yet.
+  - For a swap, no similar exercise fits, or the one that would is already in that session.
+  - An extra set would run past the time the planner plans for that session.
+  - So they stay at 50 lb with every set at 15 reps for now, and their notes will say so.
+  - Heavier dumbbells or a longer session would open up options. You can report either at any check-in.
 
-**1. Logged reps:** Your **Shoulder Press (Dumbbell)** sets in B - Full Body were logged several times with exactly the numbers the app pre-fills, and no effort rating. Were those the reps you really did?
+None of the three exercises can get an extra set either, for the same time reason.
+
+**1. Logged reps (Shoulder Press (Dumbbell), B - Full Body):** Some sets were logged with exactly the numbers Hevy filled in. Were those the reps you actually did?
 - a. **Real reps**: Recommended: you really did them, so they count normally.
-- b. **Just ticked**: you only ticked them, so they're left out.
+- b. **Ticked**: you ticked the sets without typing your real reps, so they're left out.
 
-**2. Goblet Squat:** The planner suggests swapping in **Squat (Dumbbell)**. It's a similar exercise that can take more weight, so you can keep progressing. It starts next session, and the next preview shows its numbers before anything is saved. (An extra set isn't possible here: it would take B past 30 minutes.)
-- a. **Swap variation**: Recommended: Squat (Dumbbell) replaces Goblet Squat.
-- b. **Not now**: the plan carries on as it is, and I'll ask again next update.
-- c. **No thanks**: I won't ask again until this exercise's weight changes.
+**2. Goblet Squat (B - Full Body):** Swap it so it can keep progressing?
+- a. **Swap variation**: Recommended: switch to **Squat (Dumbbell)** instead.
+- b. **Not now**: the plan stays as it is, and I'll ask again at the next update.
+- c. **No thanks**: Goblet Squat stays, and I won't ask again until its weight changes.
 
-**3. Notes:** One exercise's note in Hevy has older HOW and SWAP lines (HOW is the technique cues; SWAP names the alternative to use if it hurts). Should I refresh them?
-- a. **Refresh notes**: Recommended: update those lines to the planner's current wording.
+**3. Notes:** The planner has newer how-to (HOW) and swap (SWAP) lines for 2 exercise notes. Should I update them?
+- a. **Refresh notes**: update those lines in the exercise notes.
 - b. **Keep them**: leave those lines as they are.
 
-Reply like `1: a, 2: a, 3: a`.
+Reply like this: `1: a, 2: a, 3: a`

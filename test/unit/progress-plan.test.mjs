@@ -750,3 +750,72 @@ describe('a restructure that splits a shared track or reorders a session (Stage 
     assert.deepEqual(candidate.plan.runtime.snoozes.APP_ORDER, { sessions: { B: [...USER_B].reverse() } });
   });
 });
+
+// Stage 6 finding p3-advanced/final/N8 ([PRO 2.13] row 2; §9 "propose restructuring to fit real life"; DESIGN.md section
+// 9: recalculation compares the estimate with logged durations and reports both): sessions that run long are restructured
+// to the lifter's logged pace, holding the volume. Sessions A and B: Chest Press (Machine) and Seated Cable Row 3 x 8-12
+// on the 5 kg stack and Leg Press 3 x 8-12, all at 120 s, under a 37-minute cap (budget 2,220 - 180 = 2,040 s). Each is
+// estimated at 300 + 2 x (60 + 3 x 45 + 2 x 120) + (90 + 135 + 240) + 4 ramp sets x 90 = 1,995 s = 33.25 min ([GEN 2.8];
+// D-062: two before the first upper and the first lower compound at a cap over 30 minutes). The last six sessions ran
+// 52, 53.2, 55 (A) and 53.2, 50, 60 minutes (B), all past 37 x 1.1: overCap 1. Each over its estimate, the median ratio is
+// 53.2 / 33.25 = 1.6, the pace. The generator gets {holdVolume: true, pace: 1.6}; an option is recommended when every
+// session at 1.6 times its estimate fits the 37 minutes.
+describe('RESTRUCTURE_SHORTER at the lifter\'s logged pace, holding the volume (Stage 6 finding N8)', () => {
+  const PLATE = { kind: 'linear', unit: 'kg', base: 0, step: 250, max: null };
+  const SESSIONS = ['A', 'B'].map((key) => ({
+    key,
+    slots: [
+      { name: 'press', templateId: '7EB3F7C3', entryId: 'chest_press_machine', grid: GRID.STACK, load: 5000 },
+      { name: 'row', templateId: '0393F233', entryId: 'cable_row_v', grid: GRID.STACK, load: 5000 },
+      { name: 'legs', templateId: 'C7973E0E', entryId: 'leg_press', grid: PLATE, load: 10000 },
+    ],
+  }));
+  const done = { press: at(50, 10, 10, 10), row: at(50, 10, 10, 10), legs: at(100, 10, 10, 10) };
+  const SIX = [[13, 'A'], [11, 'B'], [8, 'A'], [6, 'B'], [3, 'A'], [1, 'B']].map(([d, k], i) => [`w-p${i + 1}`, d, k, done]);
+  const built = () => planWith({
+    sessions: SESSIONS, workouts: SIX, profile: { schedule: { days: 2, reliable: true }, sessionCapMin: 37 }, durations: [52, 53.2, 53.2, 50, 55, 60],
+    activeFrom: daysBefore(20),
+  });
+  // The generator's layouts: SUPERSETS keeps every set; FEWER_EXERCISES drops the row (back sets fall). Each carries
+  // its sessions' estimates in whole minutes (`effect.minutes`), as the GeneratorApi gives them.
+  const layouts = (minutes) => recordingGenerator({
+    restructure: (args) => {
+      const same = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+      const fewer = structuredClone(same);
+      for (const s of fewer.sessions) s.slots = s.slots.filter((x) => x.entryId !== 'cable_row_v');
+      delete fewer.tracks['tr-0393F233-1'];
+      return {
+        options: [
+          { id: 'SUPERSETS', prescription: same, validatorOk: true, effect: { minutes: minutes.SUPERSETS } },
+          { id: 'FEWER_EXERCISES', prescription: fewer, validatorOk: true, effect: { minutes: minutes.FEWER_EXERCISES } },
+        ],
+        recommended: 'SUPERSETS',
+      };
+    },
+  });
+  const shorter = (candidate) => planShown(candidate).find((p) => p.kind === 'RESTRUCTURE_SHORTER');
+
+  test('the reason carries the pace and each session\'s logged and estimated minutes; the generator lays out at that pace, holding the volume', () => {
+    const generator = layouts({ SUPERSETS: { A: 30, B: 30 }, FEWER_EXERCISES: { A: 22, B: 23 } });
+    const p = shorter(recalc(built(), { generator }));
+    assert.ok(p, 'RESTRUCTURE_SHORTER is offered');
+    assert.deepEqual(p.reason.params, { share: 1, pace: 1.6, sessions: { A: { loggedMin: 53.2, estimatedMin: 33.3 }, B: { loggedMin: 53.2, estimatedMin: 33.3 } } });
+    const call = generator.calls.find((c) => c.member === 'restructure' && c.args.kind === 'RESTRUCTURE_SHORTER');
+    assert.deepEqual(call.args.restructure, { holdVolume: true, pace: 1.6 });
+  });
+
+  test('the layout that fits the cap at the logged pace is recommended over one that keeps the sets but does not (35.2 and 36.8 against 48 minutes)', () => {
+    const p = shorter(recalc(built(), { generator: layouts({ SUPERSETS: { A: 30, B: 30 }, FEWER_EXERCISES: { A: 22, B: 23 } }) }));
+    const effect = (id) => p.options.find((o) => o.id === id).effect;
+    assert.deepEqual(effect('SUPERSETS').paced, { pace: 1.6, minutes: { A: 48, B: 48 }, fits: false });
+    assert.deepEqual(effect('FEWER_EXERCISES').paced, { pace: 1.6, minutes: { A: 35.2, B: 36.8 }, fits: true });
+    assert.ok(effect('FEWER_EXERCISES').volume.lowered.length > 0, 'the premise: fewer exercises lowers a muscle\'s sets');
+    assert.equal(p.recommended, 'FEWER_EXERCISES');
+  });
+
+  test('when no layout fits at the pace, the closest is recommended and every option says it does not fit', () => {
+    const p = shorter(recalc(built(), { generator: layouts({ SUPERSETS: { A: 24, B: 24 }, FEWER_EXERCISES: { A: 25, B: 25 } }) }));
+    assert.deepEqual(p.options.map((o) => [o.id, o.effect.paced.fits]), [['SUPERSETS', false], ['FEWER_EXERCISES', false]]);
+    assert.equal(p.recommended, 'SUPERSETS', 'its longest session, 38.4 minutes at the pace, comes closest to the 37');
+  });
+});

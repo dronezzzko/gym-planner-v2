@@ -162,7 +162,7 @@ function openProposals(head, c) {
     const trackId = p.scope?.trackId;
     const slots = typeof trackId === 'string' ? activeSessions(head).flatMap((s) => listOf(s.slots).filter((slot) => slot?.trackId === trackId)) : [];
     const track = typeof trackId === 'string' ? (head.prescription?.tracks?.[trackId] ?? null) : null;
-    const swapped = track ?? slotTrack(head, p.scope);
+    const swapped = track ?? slotTrack(head, p.scope, p.trigger?.entryId);
     return {
       id: p.proposalId ?? null,
       kind: p.kind ?? null,

@@ -14,7 +14,7 @@ import {
   isNoHarsher, noteSwapIds, selectionKey, stressAt,
 } from './select.mjs';
 import { KIND_LABELS } from './structure.mjs';
-import { competing, describedRampSets, sharedJointStress } from './layout.mjs';
+import { competing, describedRampSets, sharedJointStress, timedRepRange } from './layout.mjs';
 
 /**
  * The plan validator (DESIGN.md 4.12 and section 9; BRIEF §11 "Plan validator"): every metric is recomputed from the
@@ -1206,8 +1206,13 @@ function timedItems(V, s) {
 // generator, so automatic progression cannot push a session over the cap): the base rep range; for a duration slot
 // G5's seconds range (`rx.trunk.seconds`, [GEN 2.7]), which the track does not keep and progression never moves; for a
 // carry its base distance or duration (half the entry's cap on the step, [PRO 2.23]), the one its load step returns
-// to. Without a base the current prescription is timed. `described` is the ramp sets the routine note describes before
-// the exercise and the routine does not write (`describedRamps`, D-062).
+// to. Without a base the current prescription is timed. One base range is not the one timed: a `reps_only` entry's
+// `double` track shows `[lo, cap]` from week one and never narrows (no load makes it heavier, [PRO 2.2]), so its sets
+// are timed on that range, as every estimate times them (`layout.mjs` `timedRepRange`; Stage 6 P8-F01: crunches
+// prescribed 12-30 and timed at 12-15 put a 60-minute session past its cap at the top of the range their PROGRESS line
+// says to stay at); a malformed base range is passed on as it is, so the time model refuses it (SESSION_TIME_UNKNOWN).
+// `described` is the ramp sets the routine note describes before the exercise and the routine does not write
+// (`describedRamps`, D-062 as amended by D-074).
 function timedExercise(V, x, t, described) {
   const { track } = t;
   const rx = track.rx;
@@ -1228,23 +1233,27 @@ function timedExercise(V, x, t, described) {
     if (type === 'short_distance_weight') out.distanceM = carryBase?.distanceM ?? rx.distanceM;
     else out.durationSec = carryBase?.durationSec ?? rx.durationSec;
   } else {
-    out.repRange = track.base.repRange;
+    const base = track.base.repRange;
+    out.repRange = intRange(base) === null ? base : timedRepRange(x.entry, track.method, base, { R: V.R, ix: V.ix });
     if (track.method === 'top_backoff' && isObject(rx.backoff) && rx.backoff.repRange != null) out.backoff = { repRange: rx.backoff.repRange };
   }
   return out;
 }
 
-// DESIGN.md 8.3 and 8.5, D-062: the session's estimate holds the warm-up the lifter is told to do. When the routine
-// writes no ramp sets (`profile.warmupSets` not true, the reading the routine note's warm-up line takes), the note
-// describes them, and C5 counts them from the helper every session estimate uses (`layout.mjs` `describedRampSets`),
-// read on the session's Hevy order (its slot order) with every exercise in it, the user's own included, since the
-// lifter warms up before the first compound of each region whoever chose it; an exercise outside the database is no
-// compound for the rule. The time model adds described ramp sets to written ones, so a slot that writes ramp sets of
-// its own (a ramp adopted from the app) is described only those it does not write (`time.mjs` `describedWarmupSets`).
-// They are never sets of the plan (C13 counts written sets only).
+// DESIGN.md 8.3 and 8.5, D-062 as amended by D-074: the session's estimate holds the warm-up the lifter is told to do.
+// When the routine writes no ramp sets (`profile.warmupSets` not true, the reading the routine note's warm-up line
+// takes), the note describes them, and C5 counts them from the helper every session estimate uses (`layout.mjs`
+// `describedRampSets`), read on the session's Hevy order (its slot order) with every exercise in it, the user's own
+// included, since the lifter warms up before the first loaded compound of each region whoever chose it; an exercise
+// outside the database is no compound for the rule. The count per region is the one the note states at the plan's cap
+// (C5's own `capMin`: an accepted CAP_OVERRIDE, else `sessionCapMin`): 2, or 1 at a cap of 30 minutes or less (D-074),
+// so C5 and the generator time the same warm-up. The time model adds described ramp sets to written ones, so a slot
+// that writes ramp sets of its own (a ramp adopted from the app) is described only those it does not write
+// (`max(0, n - written)`, the helper's `written`). They are never sets of the plan (C13 counts written sets only).
 function describedRamps(V, s) {
-  const counts = describedRampSets({ warmupSets: V.profile.warmupSets === true, R: V.R, ix: V.ix }, s.items.map((x) => x.entry));
-  return new Map(s.items.map((x, i) => [x, Math.max(0, counts[i] - listOf(x.slot.warmups).length)]));
+  const ctx = { warmupSets: V.profile.warmupSets === true, R: V.R, ix: V.ix, capMin: V.capMin };
+  const counts = describedRampSets(ctx, s.items.map((x) => x.entry), s.items.map((x) => listOf(x.slot.warmups).length));
+  return new Map(s.items.map((x, i) => [x, counts[i]]));
 }
 
 // Section 9 "Unmanaged slots": the user's own exercise counts toward C5's time, C13's sets and C7 to C12's volume

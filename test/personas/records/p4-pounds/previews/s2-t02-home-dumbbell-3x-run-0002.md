@@ -1,25 +1,43 @@
-The preview is ready. Here are the changes. Your new "aim for" numbers go on each exercise's note (the DO line); the set rows in Hevy keep the rep range.
+The new preview is ready. Here's exactly what would change. Nothing has been sent to Hevy yet.
 
 **A - Full Body**
-- **Bulgarian Split Squat (Dumbbell)**: now 45 lb per dumbbell; range 8-10 → 8-13, aim for 12 per side. The planner set this weight from what you logged in week one. The next dumbbell up is a big jump at this weight, so the range goes higher to give you room to add reps first. Refreshed technique line: "Rear foot on bench, laces down. Back knee straight down. Weight on the front foot. **Drive through front heel.**"
-- **Romanian Deadlift (Dumbbell)**: now 45 lb per dumbbell; range 8-10 → 8-13, aim for 12. Same reason.
-- **Dumbbell Row** and **Incline Bench Press (Dumbbell)**: stay at 50 lb, as explained above. Their notes now say "stay there".
+- **Bulgarian Split Squat (Dumbbell)**: working weight now set at 45 lb per dumbbell; range 8-10 → 8-13; aim for 12 per side (was 8).
+  - The weight comes from your logged sets.
+  - The range goes up because the next step, 5 lb per dumbbell, is a big jump at this weight, so you get more room before it.
+- **Dumbbell Row**: 50 lb, aim for 15 (was 8). Every set reached the top of the range. It stays at your heaviest dumbbell, as above.
+- **Romanian Deadlift (Dumbbell)**: working weight now set at 45 lb per dumbbell; range 8-10 → 8-13; aim for 13 (was 8). Same reasons as the split squat.
+- **Incline Bench Press (Dumbbell)**: 50 lb per dumbbell, aim for 15 (was 8). Every set reached the top of the range. It stays at your heaviest dumbbell, as above.
 
 **B - Full Body**
-- **Goblet Squat → Squat (Dumbbell)**: your swap. It's 2 sets of 8-10, and the first session finds your weight ("start light: about 9 reps with 2 left"). Its note says: "Dumbbells at your sides, toes out. Sit between the heels. Arms long, chest up." It names Squat (Bodyweight) or Split Squat (Dumbbell) as the swap, plus the usual pain-stop line.
-- **Chest Supported Incline Row (Dumbbell)**: now 45 lb per dumbbell; range 8-10 → 8-13, aim for 12. The weight comes from your logs; the range is wider before the next big step.
-- **Single Leg Romanian Deadlift (Dumbbell)**: now 45 lb; range 8-10 → 8-13, aim for 12 per side. Same reason.
-- **Shoulder Press (Dumbbell)**: same weight, 35 lb per dumbbell, 8-14; aim for 9 (was 8). The new aim is one more than your weakest logged set.
+- **Goblet Squat → Squat (Dumbbell)**: your choice, so the exercise can keep progressing.
+  - 2 sets of 8-10, rest 2 min 30 s.
+  - First session: start light and find a weight you can lift about 9 times with about 2 reps still in the tank.
+  - Its note: "HOW: Dumbbells at your sides, toes out. Sit between the heels. Arms long, chest up. Drive through whole foot."
+  - "SWAP: Squat (Bodyweight) / Split Squat (Dumbbell)", plus the usual STOP line for pain.
+- **Shoulder Press (Dumbbell)**: 35 lb per dumbbell, aim for 9 (was 8). Your reps went up at this weight, so the new aim is one more than your weakest set.
+- **Single Leg Romanian Deadlift (Dumbbell)**: working weight now set at 45 lb; range 8-10 → 8-13; aim for 12 per side (was 8).
+- **Chest Supported Incline Row (Dumbbell)**: working weight now set at 45 lb per dumbbell; range 8-10 → 8-13; aim for 12 (was 8).
 
 **C - Full Body**
-- **Bench Press (Dumbbell)**: same weight, 50 lb per dumbbell, 8-15; aim for 10 (was 8). Reps went up.
-- **Lateral Lunge**: 8-15, aim for 10 per side (was 8). Reps went up.
-- **Superman**: 10-15, aim for 12 (was 10). Reps went up.
-- **Dumbbell Row**: stays at 50 lb.
+- **Romanian Deadlift (Dumbbell)**: same as in A: 45 lb per dumbbell, 8-13, aim for 13.
+- **Bench Press (Dumbbell)**: 50 lb per dumbbell, aim for 10 (was 8). One more than your weakest set at this weight.
+- **Lateral Lunge**: aim for 9 per side (was 8). Your reps went up.
+- **Dumbbell Row**: as in A: 50 lb, aim for 15.
 
-The other note lines (the sets, effort and next-step instructions) are updated to match. All three routines get updated in place, so there are no new routines or folders. Every plan check passed.
+**Notes:**
+- The DO and PROGRESS lines are updated to match.
+- The week-1 "find your weight" lines become regular progression lines.
+- In Hevy, the set rows keep the range; the new aim shows in each note's DO line, for example "(aim for 12)".
 
-**Apply these changes?** Your "recommended option" rule covered the planner's questions. It doesn't cover this one, which needs your own answer. If you choose to apply, Claude Code may also ask you to approve the command.
-- a. **Change something**: go back and change an answer.
-- b. **Apply changes**: write these changes to A, B and C - Full Body in Hevy and save the new plan version.
-- c. **Not now**: nothing is sent or saved. These workouts stay unprocessed for the next run.
+**Two loose ends:**
+- **Incline Bench Press (Dumbbell)** and **Dumbbell Row** stay open. I'll offer them again at the next update.
+- **Notes refresh:** that question had no recommended option, so your answer didn't cover it. I've left the HOW and SWAP lines in those 2 exercise notes as they are. Pick "Change something" if you'd like them refreshed.
+
+**What gets written:** your three routines in Hevy (A, B and C - Full Body) are updated in place, and the local plan is saved. Nothing permanent is created.
+
+**Apply these changes?**
+- a. **Change something**: tell me what to adjust, and I'll preview again.
+- b. **Apply changes**: update the three routines in Hevy and save the local plan.
+- c. **Not now**: nothing is sent or saved. Your latest workouts stay unprocessed for next time.
+
+None of these is a default. Please type your choice.

@@ -1087,7 +1087,8 @@
       "smallestStep": {
         "kg": 5,
         "lb": 10,
-        "basis": "One plate on each weight stack, usually 5 kg or 10 lb per stack."
+        "basis": "One plate on each weight stack, usually 5 kg or 10 lb per stack.",
+        "stacks": 2
       },
       "failure": {
         "lowRisk": true,

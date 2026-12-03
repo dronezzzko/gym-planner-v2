@@ -30,11 +30,11 @@ Exercise notes, as written to Hevy:
 **Squat (Smith Machine)**
 
 ```text
-DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.
+DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.
 HOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.
 PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
 SWAP: Leg Press (Machine) / Goblet Squat
-STOP: sharp, rising or lingering pain -> stop and swap.
+STOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.
 Breathe out on the way up.
 ```
 
@@ -50,7 +50,7 @@ SWAP: Bench Press (Dumbbell) / Chest Press (Machine)
 **Bent Over Row (Barbell)**
 
 ```text
-DO: 3 x 8-11 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.
+DO: 3 x 8-11 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.
 HOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.
 PROGRESS: all sets at 11 -> add 2.5 kg, restart at 8.
 SWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row
@@ -111,11 +111,11 @@ Exercise notes, as written to Hevy:
 **Squat (Smith Machine)**
 
 ```text
-DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.
+DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s. Breathe out as you lift; never hold your breath.
 HOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.
 PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
 SWAP: Leg Press (Machine) / Goblet Squat
-STOP: sharp, rising or lingering pain -> stop and swap.
+STOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.
 ```
 
 **Overhead Press (Barbell)**
@@ -181,7 +181,7 @@ General guidance, not medical advice.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Bench Press (Barbell) | 3 x 8-10 | 9 | 50 kg | 2-3 RIR | 2 min 30 s | - |
 | 2 | Leg Press (Machine) | 2 x 8-12 | 9 | 117.5 kg | 2-3 RIR | 2 min 30 s | - |
-| 3 | Superman | 2 x 10-15 | 11 | bodyweight | 2-3 RIR | 2 min 30 s | - |
+| 3 | Cable Pull Through | 2 x 8-12 | 10 | 105 kg | 2-3 RIR | 2 min 30 s | - |
 | 4 | Seated Row (Machine) | 3 x 8-12 | 12 | 50 kg | 2-3 RIR | 2 min 30 s | - |
 | 5 | Calf Press (Machine) | 2 x 12-20 | 13 | 65 kg | 2-3 RIR | 1 min 15 s | - |
 | 6 | Lateral Raise (Dumbbell) | 3 x 12-30 | 13 | 5 kg each | 2-3 RIR | 1 min 15 s | - |
@@ -195,7 +195,7 @@ DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.
 HOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.
 PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
 SWAP: Bench Press (Dumbbell) / Chest Press (Machine)
-STOP: sharp, rising or lingering pain -> stop and swap.
+STOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.
 ```
 
 **Leg Press (Machine)**
@@ -207,13 +207,13 @@ PROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.
 SWAP: Squat (Bodyweight) / Leg Extension (Machine)
 ```
 
-**Superman**
+**Cable Pull Through**
 
 ```text
-DO: 2 x 10-15 (aim for 11), stop 2-3 reps before failure. Rest 2 min 30 s.
-HOW: Face down, arms forward, gaze down. Lift arms, chest and legs. Only a few centimetres. Hold, then lower slowly.
-PROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.
-SWAP: Back Extension (Hyperextension)
+DO: 2 x 8-12 (aim for 10), stop 2-3 reps before failure. Rest 2 min 30 s.
+HOW: Low pulley, rope between the legs. Push the hips back. Arms long, back flat. Squeeze glutes to stand.
+PROGRESS: all sets at 12 -> add 5 kg, restart at 8.
+SWAP: Glute Bridge
 ```
 
 **Seated Row (Machine)**
@@ -269,7 +269,7 @@ General guidance, not medical advice.
 - Standing Calf Raise (Machine): rated top for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Crunch: rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Leg Press (Machine): rated upper for hypertrophy (general evidence-based practice), middle for strength (named expert: Layne Norton)
-- Superman: rated lower for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
+- Cable Pull Through: rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Seated Row (Machine): rated upper for hypertrophy (general evidence-based practice), middle for strength (general evidence-based practice)
 - Calf Press (Machine): rated top for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
 - Lateral Raise (Dumbbell): rated top for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
@@ -289,11 +289,11 @@ Fractional sets a week (a direct set counts 1, an indirect one its share) agains
 | Biceps (elbow flexors) | 4.5 | 0 | 4.5 | 10 |
 | Triceps | 4.5 | 0 | 4.5 | 10 |
 | Abs (abdominal wall) | 5 | 5 | 4.5 | 10 |
-| Spinal erectors | 6 | 6 | - | - |
-| Glutes | 12 | 10 | 4.5 | 10 |
+| Spinal erectors | 4 | 4 | - | - |
+| Glutes | 13 | 12 | 4.5 | 10 |
 | Hip adductors | 4 | 0 | - | - |
 | Quadriceps | 8 | 8 | 4.5 | 10 |
-| Hamstrings | 4 | 4 | 4.5 | 10 |
+| Hamstrings | 6 | 6 | 4.5 | 10 |
 | Calves | 5 | 5 | 4.5 | 10 |
 
 ## Balance
@@ -303,13 +303,12 @@ Push and pull: pass. Knee and hip: pass.
 ## Estimated minutes per session
 
 - A - Full Body: about 55 min
-- B - Full Body: about 53 min
+- B - Full Body: about 54 min
 - C - Full Body: about 51 min
 
 ## Trade-offs and accepted decisions
 
 - Glutes: more sets a week than the usual maximum for your profile; you accepted this on 2026-11-23.
-- Hamstrings: fewer sets a week than the usual minimum for your profile; you accepted this on 2026-11-23.
 
 ## Open proposals
 

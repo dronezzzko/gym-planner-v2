@@ -50,6 +50,28 @@ describe('persona P7: local-only mode, no key', () => {
     if (goblet) assert.notEqual(goblet.rx.load, null, 'the known lift gives the goblet squat a starting load (BRIEF §7)');
   });
 
+  // Stage 6 FR-01 (generator.md 2.5 component 3b): a full-body hip-dominant anchor trains hamstrings or glutes as a
+  // primary muscle where the kit offers such a hinge (the dumbbell RDL here), never a superman (erectors only) that
+  // left hamstrings at a third of their floor, trained once a week; hamstrings are trained in at least two sessions.
+  test('every session\'s hip-dominant lift trains hamstrings or glutes as a primary muscle; hamstrings at least twice a week', () => {
+    assert.ok(built, 'the build ran');
+    const { plan } = built;
+    const problems = [];
+    const sessionsWithHamstrings = new Set();
+    for (const session of activeSessions(plan)) {
+      const hip = session.slots.find((slot) => slot.origin?.anchor === 'hip');
+      if (!hip) {
+        problems.push(`${session.key} has no hip anchor`);
+        continue;
+      }
+      const primary = designData().entries.get(hip.entryId)?.muscles.primary ?? [];
+      if (!primary.some((m) => m === 'hamstrings' || m === 'glutes')) problems.push(`${session.key}: the hip anchor ${hip.entryId} trains ${primary.join(', ')} as its primary muscles`);
+      if (session.slots.some((slot) => (designData().entries.get(slot.entryId)?.muscles.primary ?? []).includes('hamstrings'))) sessionsWithHamstrings.add(session.key);
+    }
+    if (sessionsWithHamstrings.size < 2) problems.push(`hamstrings are trained directly in ${[...sessionsWithHamstrings].join(', ') || 'no session'}`);
+    assertNoProblems('P7 hip-dominant anchors (FR-01)', problems);
+  });
+
   test('a check-in-only recalculation, applied locally', async () => {
     assert.ok(built, 'the build ran');
     run.setClock('2026-11-30T09:00:00Z');

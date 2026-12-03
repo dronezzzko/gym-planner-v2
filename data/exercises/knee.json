@@ -1313,6 +1313,28 @@
           "dissent": null
         },
         {
+          "id": "wider_grip_bar_on_back",
+          "region": "shoulder",
+          "complaint": "Shoulder pain holding the bar on the back on box squats",
+          "modify": "Take a wider grip, let the elbows point down rather than straight back, and keep the bar on the upper back; a leg press or dumbbell split squat removes the position if it still hurts.",
+          "avoid": "A narrow grip that forces the shoulders into a painful end range.",
+          "why": "When a position causes discomfort, changing the technique or switching to an exercise with the same aim keeps the training going, and Norton advises choosing the bar position and set-up that suit the individual.",
+          "noteText": "Wider grip on the bar.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2017-legion#4"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#4"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
           "id": "bar_on_muscle_not_neck",
           "region": "neck",
           "complaint": "Neck discomfort under the bar on box squats",
@@ -6625,6 +6647,28 @@
             {
               "expert": "Layne Norton",
               "claim": "SRC-norton-2017-legion#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
+        },
+        {
+          "id": "wider_grip_bar_on_back",
+          "region": "shoulder",
+          "complaint": "Shoulder pain holding a Smith squat bar on the back",
+          "modify": "Take a wider grip on the Smith bar, let the elbows point down rather than straight back, and keep the bar on the upper back; a goblet squat or leg press removes the position if it still hurts.",
+          "avoid": "A narrow grip that forces the shoulders into a painful end range.",
+          "why": "When a position causes discomfort, changing the technique or switching to an exercise with the same aim keeps the training going, and Norton advises choosing the bar position and set-up that suit the individual.",
+          "noteText": "Wider grip on the bar.",
+          "confidence": "low",
+          "sources": [
+            "SRC-bonilla-2022#3",
+            "SRC-norton-2017-legion#4"
+          ],
+          "attributions": [
+            {
+              "expert": "Layne Norton",
+              "claim": "SRC-norton-2017-legion#4"
             }
           ],
           "basis": "named_expert",

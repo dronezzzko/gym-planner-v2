@@ -351,6 +351,10 @@ describe('"Put plan\'s back" on a rest that takes its session past the cap: a re
   // holds the generator's recommended option (here one exercise fewer in A: Dead Bug out, 2,431.5 s).
   // D-062: A's only compound is the bench, so its note describes 2 ramp sets (+ 180 s) and the cap is 45 + 3 minutes
   // (budget 2,520 + 180 = 2,700 s); B and C gain 360 s, 1,947 s.
+  // Stage 6 finding p8-name-clash/final/P8-F01: the crunch and the dead bug, reps_only entries, are timed on the range
+  // their DO line shows, 10-30 (repsCap 30): 15 + 3 x 20 = 75 s a set, 22.5 s more than at 10-15, so A gains 5 x 22.5 =
+  // 112.5 s (2,769 s with the ramp sets, 2,949 s with the plan's 150 s) and the cap is 47 + 3 minutes (budget 2,820 s),
+  // which again holds the user's 90 s and not the plan's 150 s; without Dead Bug (60 + 2 x 75 + 60 = 270 s) A is 2,679 s.
   const OLD = makeRules({ 'rest.ranges': { compound: [90, 180], heavyStrength: [180, 300], isolation: [60, 120] } });
   const TUNED = makeRules({ 'rest.ranges': { compound: [150, 210], heavyStrength: [180, 300], isolation: [60, 120] } });
   const ISOLATION = [
@@ -381,7 +385,7 @@ describe('"Put plan\'s back" on a rest that takes its session past the cap: a re
       ])),
     ];
     return makePlan({
-      tracks, sessions, stampRules: OLD, profile: { sessionCapMin: 45 + 3 }, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' },
+      tracks, sessions, stampRules: OLD, profile: { sessionCapMin: 47 + 3 }, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' },
       runtime: { activeFrom: '2026-11-14T10:00:00Z' }, header: { createdAt: '2026-11-21T09:00:00Z' },
     });
   }

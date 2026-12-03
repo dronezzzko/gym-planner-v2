@@ -260,10 +260,31 @@ describe('noteSwapIds: every option the SWAP line names is no harsher than the e
 
   test('a control drill (hardSets false) is never an option for an entry whose sets are hard sets; a drill\'s own no-harsher swap to a hard-set entry is', () => {
     const crunch = toy('crunch', ['abs'], { lower_back: 1 }, [['dead_bug', [JF, 'home_minimal']]]);
-    const deadBug = toy('dead_bug', ['abs'], {}, [['reverse_crunch', ['harder']], ['plank', ['harder']]], { hardSets: false });
+    // D-071 (Stage 6 P7-04) keeps a swap listed only as harder off the line, so the drill's swaps here carry a second
+    // reason: the case is about the drill's hard sets, not about difficulty.
+    const deadBug = toy('dead_bug', ['abs'], {}, [['reverse_crunch', ['harder', 'home_minimal']], ['plank', ['harder', 'home_minimal']]], { hardSets: false });
     const db = dbOf(crunch, deadBug, toy('reverse_crunch', ['abs'], {}), toy('plank', ['abs'], { lower_back: 1 }));
     assert.deepEqual(run(crunch, db, { alternatives: ['dead_bug'] }), [], 'the drill credits no muscle (8.2), so it shares none with the crunch');
     assert.deepEqual(run(deadBug, db), ['reverse_crunch'], 'the plank loads the lower back above the drill');
+  });
+
+  // D-071 (Stage 6 P7-04): an exercise listed only as harder is never named on the SWAP line, from the swaps or from
+  // the slot's alternatives, since a lifter who stops for pain must never be offered the harder lift (the Negative Pull
+  // Up's line named the full Pull Up). One listed as harder and for another reason stays an option.
+  test('a swap listed only as harder is never named, neither from the swaps nor from the alternatives (D-071, P7-04)', () => {
+    const negative = toy('negative_pull_up', ['lats'], { shoulder: 1, elbow: 1 }, [['pull_up', ['harder']], ['cs_row', [JF, 'easier']], ['chin_up', ['harder', SS]]]);
+    const db = dbOf(
+      negative,
+      toy('pull_up', ['lats'], { shoulder: 1, elbow: 1 }),
+      toy('cs_row', ['lats', 'upper_back'], { elbow: 1 }),
+      toy('chin_up', ['lats', 'biceps'], { shoulder: 1, elbow: 1 }),
+    );
+    assert.deepEqual(run(negative, db), ['chin_up', 'cs_row'], 'the pull-up (harder only) is passed over; the chin-up (harder and same stimulus) is not');
+    assert.deepEqual(run(negative, db, { alternatives: ['pull_up'] }), ['chin_up', 'cs_row']);
+    const record = toy('negative_pull_up', ['lats'], { shoulder: 1, elbow: 1 }, [['pull_up', ['harder']], ['cs_row', ['easier']]]);
+    assert.deepEqual(run(record, dbOf(record, db.entries.get('pull_up'), db.entries.get('cs_row'))), ['cs_row'], 'the record\'s SWAP line: the row alone, never "/ Pull Up"');
+    const onlyHarder = toy('negative_pull_up', ['lats'], { shoulder: 1, elbow: 1 }, [['pull_up', ['harder']]]);
+    assert.deepEqual(run(onlyHarder, dbOf(onlyHarder, toy('pull_up', ['lats'], { shoulder: 1, elbow: 1 })), { alternatives: ['pull_up'] }), [], 'an alternative listed only as harder never fills in');
   });
 
   test('pool and session filters still apply before the no-harsher test', () => {

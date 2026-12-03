@@ -73,9 +73,11 @@ explain the results in plain words.
    answer. A timed-out, empty or away-submitted answer to an engine question leaves it unanswered, so the
    engine writes nothing for what it touches; pain and health questions are asked again, never assumed "no".
 10. **Tone.** Missed sessions, skipped exercises and long sessions are information for fitting the plan to real life,
-    never a failing: no scolding, no guilt, and no promise that they "don't count". Explain jargon the first time you
-    use it (for example "RIR: reps in reserve, how many more reps you could have done"; "easy week: a lighter week to
-    recover").
+    never a failing: no scolding, no guilt, and no promise that they "don't count". Praise only results the engine
+    shows (a heavier weight, more reps); never consistency or attendance ("great consistency", "nice work over these
+    two weeks"): the engine never reports every planned session done, so say nothing about it. Explain jargon the
+    first time you use it (for example "RIR: reps in reserve, how many more reps you could have done"; "easy week: a
+    lighter week to recover").
 
 ## Reading engine results
 
@@ -233,15 +235,14 @@ Hevy's API.
 ### 9. Summarise
 
 Close as reference/preview-apply.md section 8 says: what changed and why; retired routines to delete in the Hevy app;
-a held routine and its note to shorten; a routine skipped by an unanswered or "Not now" question; anything deferred
-or declined; the pain rule when pain came up; RPE tracking; the key advice of rule 3; and when to run this skill
-next.
+held or skipped routines; anything deferred or declined; the pain rule when pain came up; RPE tracking; the key
+advice of rule 3; and when to run this skill next.
 
 ### 10. Undo on request
 
 Run `node engine/cli.mjs versions --plan <id>`, then `node engine/cli.mjs rollback-preview --plan <id> --to <version>`
-(with `--scope` or `--track` when the user wants only part undone), then steps 7 to 9 for that preview
-(preview-apply.md section 9). A rollback takes no answers; it is confirmed and applied like any other preview.
+(with `--scope` or `--track` when the user wants only part undone; it takes no answers), then steps 7 to 9 for that
+preview (preview-apply.md section 9).
 
 ## The answers file (`plans/_inbox/answers.json`)
 

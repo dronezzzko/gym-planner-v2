@@ -120,6 +120,36 @@ describe('corrections to consumed workouts through the sync repair (E18, [PRO 2.
   }
 });
 
+// Stage 6 finding p9-app-edits FR-02 (T17; §9 "reset the rep target toward the bottom of the range"): a heavier weight
+// the user set in the app, kept, restarts the rep target at the range's floor. The rebase makes the restart (the sync
+// design's 2.3.9, `targetRestart` on the adopted item); recalculation keeps it: the pinned track's workout at the old
+// load is evidence only, so nothing raises the target back. P9's Chest Press (Machine): 35 kg on the 5 kg stack, base
+// 8-12 shown 8-14 at 35 kg (top(35) = ceil((4000 x 39 - 3500 x 31) / 3500) = 14), target 13, done 13, 13, 14; the user's 40
+// kg kept: target 8, shown 8-13 at 40 kg (ceil((4500 x 39 - 4000 x 31) / 4000) = 13).
+describe('a kept heavier weight restarts the rep target, and recalculation keeps it (Stage 6 finding p9-app-edits FR-02)', () => {
+  const PRESS = 'tr-7EB3F7C3-1';
+  test('35 kg, target 13, sets 13, 13, 14, the user\'s 40 kg kept: the candidate holds 40 kg at target 8 (8-13), never 13', () => {
+    const tracks = [makeTrack({ templateId: '7EB3F7C3', entryId: 'chest_press_machine', grid: GRID.STACK, range: [8, 12], load: 3500, target: 13, shownTop: 14, effort: [1, 2], slots: ['A0', 'B0'], role: 'accessory', lastExposureAt: LAST })];
+    const sessions = ['A', 'B'].map((k) => makeSession(k, [makeSlot({ key: `${k}0`, entryId: 'chest_press_machine', templateId: '7EB3F7C3' })]));
+    const head = plan({ tracks, sessions });
+    const rebasedPlan = clone(head);
+    Object.assign(rebasedPlan.prescription.tracks[PRESS].rx, { load: 4000, target: 8 });
+    const restart = { from: 13, to: 8 };
+    const adopted = [{
+      kind: 'values', scope: { session: 'A', slot: 'A0', trackId: PRESS }, paths: [`/tracks/${PRESS}/rx`], from: { load: 3500, target: 13 }, to: { load: 4000, target: 8 },
+      reason: { code: 'APP_EDIT', params: { items: ['V1'], classes: ['value'], targetRestart: restart } },
+    }];
+    const done = makeExposure({ id: 'w-1122', slot: 'A0', trackId: PRESS, at: '2026-11-22T17:00:00Z', sets: at(35, 13, 13, 14) });
+    const candidate = runRecalc({ plan: head, rebased: { plan: rebasedPlan, adopted, pinned: [PRESS] }, exposures: [done], runAt: RUN_AT });
+    const press = track(candidate, PRESS);
+    assert.deepEqual([press.rx.load, press.rx.target, press.rx.repRange], [4000, 8, [8, 13]]);
+    const item = candidate.changelog.find((c) => c.kind === 'ADOPTED_EDIT' && c.scope?.trackId === PRESS);
+    assert.deepEqual(item?.reason.params.targetRestart, restart, 'the restart is told with the user\'s change');
+    assert.ok(!candidate.changelog.some((c) => c.scope?.trackId === PRESS && Number.isInteger(c.to?.target) && c.to.target > 8), 'nothing raises the target back');
+    covered(head, candidate);
+  });
+});
+
 describe('adopted edits pin their tracks (T17, [SYN 2.4] step 3, [SYN 2.5] step 1, edge case 33)', () => {
   // The user typed 85 kg for bench in the app; phase 3 adopted it (the rebased plan holds it) and pinned the track. This
   // run's bench workout, 80 x 12, 12, 12, would load up to 82.5 kg if it were decided by the rules.

@@ -80,8 +80,9 @@ when its `decisions` no longer name that finding's code (with its muscle, sessio
 - **Ask before you change anything.** Never try a fix of your own (a profile change or a route-2 edit) before the user
   has chosen, and never describe a change as made before it is.
 - Explain each open decision in plain words (section 11) from its finding and the numbers its `params` give (what is
-  short or over, and by how much), then ask with the engine's options that settle it, recommended first, each with
-  what it changes, plus these ways out:
+  short or over, and by how much; a muscle below its minimum and why as "Below the minimum" says, after this list),
+  then ask with the engine's options that settle it, recommended first, each with what it changes, plus these ways
+  out:
   - **an engine option**: write every field of its `change` into the profile, replacing the stored value (a
     `change` may hold `supersets`, `exercisesPerSession`, `sessionCapMin`, `acceptedDecisions` or `excludedMuscles`);
     before applying `excludedMuscles`, confirm with the user that they want no direct work for those muscles. When
@@ -109,10 +110,18 @@ when its `decisions` no longer name that finding's code (with its muscle, sessio
     listed first and never recommended, even when the engine marks it `recommended`: lead with an option that keeps
     the cap or with `Accept this`, and offer the longer cap as a choice, saying how long the sessions would then run
     (its `minutes`) against the cap the user set. `CAP_TOO_SHORT` follows section 5.
+  - `VOLUME_BELOW_FLOOR`: recommend, in this order, an engine option that keeps the cap and settles it without a
+    decision the plan does not already have (its `change` holds no `sessionCapMin`, its `decisions` no longer name
+    this finding, and every decision they name is already open in the current summary); then the swap of "A neglected
+    muscle held down by another muscle's limit" (after this list), when that applies; otherwise `Accept this`.
   - `VOLUME_ABOVE_CEILING`: accepting it means more weekly work for that muscle than the planner's upper limit. When
     the profile is conservative (`conservative.value` true), that limit is lower for a reason (a health answer,
-    returning, age): `Trim a set` comes first and is recommended. Otherwise list `Trim a set` and `Accept this` by
-    the order above, and say which costs what.
+    returning, age): `Trim a set` comes first and is recommended. Otherwise name the exercise `Trim a set` would take
+    the set from: when it gives another muscle direct work (as "After the re-run" checks it) and that muscle's `sets`
+    are at its `floor` or less than one set above it, `Accept this` comes first and is recommended, because the trim
+    would take that muscle under its minimum and a minimum comes before a surplus (Stage 6 FR-01, P8-F02): say so,
+    naming that muscle. In any other case list `Trim a set` and `Accept this` by the order above, and say which costs
+    what.
 - Never accept a decision for the user; a timed-out answer leaves it open and the plan unsaved.
 - **Before the pick**, describe an option only by what its numbers show: never promise a kind of exercise or direct
   work it does not name (an added exercise that trains a muscle only partly is not "a biceps exercise"), and never
@@ -130,6 +139,49 @@ when its `decisions` no longer name that finding's code (with its muscle, sessio
     credit only;
   - anything you said about it before the pick that turned out otherwise (a question you said would follow, a
     decision that is gone or new), in plain words.
+
+**Below the minimum** (`VOLUME_BELOW_FLOOR`; `params` `sets`, `floor`, `cause`). Give the muscle's weekly sets, its
+minimum and how far short it is, then the cause only as its `cause` gives it, in these words (Stage 6 P8-F02: a user
+accepted a shortfall "for time" that time did not force):
+
+| `cause` | Say | Never say |
+| --- | --- | --- |
+| `time` | at this cap and this many exercises, the sessions that train it have no time for another set of it, and moving sets to it from muscles above their own minimum in those sessions could not bring it to its minimum either (the planner tries that, never taking a muscle under its own minimum) | that the cap alone forces it when an option that keeps the cap settles it: then the limit is the number of exercises, as that option shows |
+| `balance` | another set would make pushing and pulling, or knee and hip work, more uneven than the plan allows | that time is short |
+| `ceiling` | another set from any exercise that could give it one would take a muscle that exercise also trains over the top of its range | which muscle, unless `weekly` shows one at its `ceiling` or less than one set under it: name that one as the likely limit |
+| `session_cap` | the sessions that train it already give it, or a muscle its exercises also train, the most direct sets one session should; more training days, not more time, would add them | that a longer cap would help |
+| `sets` | its exercises already have the most sets each takes, and no other exercise for it could be added | that time is short |
+| `no_exercise` | no exercise that trains it fits the plan's limits | which limit (as for `only`, section 10) |
+| `limits` | the plan's limits together, with no single cause | one cause |
+| none (a route-2 edit's `plan-evaluate`) | the edit left it there: name the edit | any other cause |
+
+`VOLUME_BELOW_TARGET` (a trade-off) carries the same `cause` values: say them the same way, but `time` without the
+moved sets, because the planner moves sets only to settle a minimum; a muscle that gave sets to another muscle's
+minimum is below its own target for `time`.
+
+**A neglected muscle held down by another muscle's limit** (Stage 6 FR-01). When a `VOLUME_BELOW_FLOOR` has `cause`
+`ceiling` and its muscle is a commonly neglected area (`rear_delts`, `upper_back`, `hamstrings`, `calves`, `abs`) or
+is trained in one session where the schedule allows two (a `FREQUENCY_ONCE` decision for it), its minimum and its
+twice-a-week work come before the other muscle's upper limit, unless the profile is conservative (item 4): §6 asks
+for direct work for these areas and for each muscle twice a week, and the muscle that would go over is one the plan's
+other lifts already work. No engine option moves a ceiling, so:
+
+1. Before you ask, find the swap: in each session that may train the muscle (in a split, a session of a kind that
+   trains it) but gives it no direct work, a slot whose exercise does not train it directly and whose `alternatives`,
+   or whose options from `node engine/cli.mjs shortlist --plan <id> --slot <key> --reason other`, hold one that does
+   (direct work as "After the re-run" checks it with `exercise-search ... --muscle`); take the first such exercise
+   listed there.
+2. Ask with `Swap in <name>` first (Recommended: which exercise it replaces in which sessions, and that the muscle
+   then gets direct work there), then `Accept this`, then `Change my answers`. Before the pick give no numbers: say
+   that the other muscle may then go over the top of its range and that the rebuild shows the new weekly sets.
+3. On the pick, apply it by route 1 (section 6, "Swaps"): `pin` the new exercise to each of those sessions and `ban`
+   the old one, telling the user that the ban removes it from every session; when they want it kept in another
+   session, pin only. Never by a route-2 edit: accepting the `VOLUME_ABOVE_CEILING` that may follow writes the
+   profile, and a profile change rebuilds the draft without route-2 edits. That decision then follows the
+   `VOLUME_ABOVE_CEILING` rule above.
+4. When no slot holds such an exercise, recommend `Accept this` and say that no swap in the plan gives it direct
+   work. On a conservative profile the other muscle's upper limit is lower for a reason: recommend `Accept this` and
+   list the swap second, saying that it would take that muscle over its lower limit.
 
 **Superset decisions** come from a pair the user asked for (a `forcePair` override or a route-2 `pair` edit).
 Say in plain words what the pair risks, then ask (header `Superset`) with these two options:
@@ -359,8 +411,8 @@ never quote a tier, score or rating, and never add a citation, unless the engine
 ## 11. Finding codes in plain words
 
 **Decisions** (block until decided): `VOLUME_BELOW_FLOOR` (a muscle gets fewer weekly sets than the low end of its
-range; `cause` says why: time, balance, ceiling, session cap, sets or no suitable exercise); `VOLUME_ABOVE_CEILING`
-(a muscle gets more weekly sets than the top of its range; section 4);
+range; its `cause` says why, in the words of section 4, "Below the minimum"); `VOLUME_ABOVE_CEILING` (a muscle gets
+more weekly sets than the top of its range; section 4);
 `COUNT_TOO_SMALL` (too few exercises per session to cover what the plan needs); `COUNT_REDUCED`; `CAP_TOO_SHORT`;
 `COVERAGE_GAP` (in a full-body plan two sessions in a row leave a major muscle untrained); `NEGLECTED_MISSING` (too
 little direct work for a commonly neglected area); `BALANCE_OUT_OF_TOLERANCE` (pushing and pulling, or knee and hip
@@ -372,12 +424,13 @@ user asked for; section 4, "Superset decisions"); `REST_OUTSIDE_RANGE` (a rest o
 of exercise).
 
 **Trade-offs and information** (explained, never blocking): `SUPERSETS_USED`, `REST_SHORTENED`, `MAIN_SETS_REDUCED`
-(how the plan fits the time), `VOLUME_BELOW_TARGET`, `FOCUS_LIMITED`, `MUSCLE_EXCUSED` (no safe direct exercise, so the
-muscle is trained indirectly), `BALANCE_WAIVED` (balance relaxed around an injury), `PATTERN_WAIVED`,
-`CARDIO_LIMITED` (leg volume kept low because of their cardio), `FREQUENCY_ONCE`, `FREQUENCY_SCHEDULE_ONCE`,
-`INJURY_MODIFIED` (an exercise adjusted for an injury), `DISLIKED_USED`, `LOVED_NOT_USED`, `DAYS_CAPPED`,
-`AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`, `SWAP_NONE` (below), `ORDER_STRENGTH_LATE` and `ORDER_FOCUS_LATE` (a main
-lift or the first focus exercise comes after other work in that session; name the exercise and what comes before it).
+(how the plan fits the time), `VOLUME_BELOW_TARGET` (its `cause` as section 4, "Below the minimum", says),
+`FOCUS_LIMITED`, `MUSCLE_EXCUSED` (no safe direct exercise, so the muscle is trained indirectly), `BALANCE_WAIVED`
+(balance relaxed around an injury), `PATTERN_WAIVED`, `CARDIO_LIMITED` (leg volume kept low because of their cardio),
+`FREQUENCY_ONCE`, `FREQUENCY_SCHEDULE_ONCE`, `INJURY_MODIFIED` (an exercise adjusted for an injury), `DISLIKED_USED`,
+`LOVED_NOT_USED`, `DAYS_CAPPED`, `AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`, `SWAP_NONE` (below), `ORDER_STRENGTH_LATE`
+and `ORDER_FOCUS_LATE` (a main lift or the first focus exercise comes after other work in that session; name the
+exercise and what comes before it).
 
 **`SWAP_NONE`** (scope `session` and `slot`): that exercise's note names no swap. A SWAP line names only exercises that
 pass every check: in the user's Hevy exercise list, possible with their equipment and within their limits, not already

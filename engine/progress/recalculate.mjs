@@ -3,10 +3,10 @@ import { gapDiscount, isOlderAdult } from '../load/estimate.mjs';
 import { gridFor, kgToC, toC } from '../load/grid.mjs';
 import { buildStrengthInput, loadClassOfHevyEquipment, readSideType } from '../load/history.mjs';
 import { startingLoads } from '../load/start.mjs';
-import { competing, describedRampSets, heavyPair, sharedJointStress } from '../plan/layout.mjs';
+import { competing, describedRampSets, heavyPair, sharedJointStress, timedRepRange } from '../plan/layout.mjs';
 import { buildPool, deriveProfileFlags, injuryModification, isMedical, isNoHarsher } from '../plan/select.mjs';
 import { carryTrackEffort, doubleBase, medicalRange, slotMethod } from '../plan/structure.mjs';
-import { budgetSec, sessionSec, snapRest } from '../plan/time.mjs';
+import { budgetSec, loggedMinutes, sessionSec, snapRest } from '../plan/time.mjs';
 import { stampMatches, validatePlan } from '../plan/validate.mjs';
 import { checkedMuscles, countWeek, halfSets } from '../plan/volume.mjs';
 import { canonicalJson, contentHash } from '../util/canonical.mjs';
@@ -73,6 +73,10 @@ const LOWER_SIDES = new Set(['knee', 'hip']);
 const UPPER_SIDES = new Set(['push', 'pull']);
 const RAMP_TYPES = new Set(['weight_reps', 'bodyweight_weighted']);
 const RETURNING_BLOCK = 'RETURNING_BLOCK';
+// The end of a track-scope easy week on each track it covered (`reverseOverlay`, `easyWeekAllowedFor`).
+const EASY_WEEK_ENDED_MARK = 'EASY_WEEK_ENDED';
+// The block of a stall's EASY_WEEK while an easy week is in force or ended within `easyWeek.minGapDays` (decide.mjs).
+const RECENT_EASY_WEEK = 'RECENT_EASY_WEEK';
 const SLOT_REFIT_FIELDS =['cautionIds', 'extraRir', 'restSeconds', 'restSource', 'supersetGroup', 'supersetSource', 'scheme'];
 // The validator's finding codes by check (DESIGN.md section 9, "Finding scope"); COUNT_TOO_SMALL is C6's or C12's.
 const CHECK_OF_CODE = Object.freeze({
@@ -1138,7 +1142,7 @@ function safetySwap(run, session, slot, redistributed) {
   const trigger = { slot: slot.key, entryId: entry.id, cause };
   const id = proposalId('SAFETY_SWAP', scope, trigger);
   const options = swapCandidates(run, entry, session, slot, cause)
-    .map((c, i) => option(i === 0 ? 'SWAP' : `SWAP_${i + 1}`, { entryId: c.id, templateId: c.hevy?.templateId ?? null }));
+    .map((c, i) => option(i === 0 ? 'SWAP' : `SWAP_${i + 1}`, swapEffect(run, c)));
   const last = onlyManaged(session, slot);
   options.push(option('DROP', {}, last ? 'C6' : null));
   const apply = (r, o) => {
@@ -1268,6 +1272,9 @@ function poolOf(run) {
 // harsher than the entry (DESIGN.md 6a, 8.1 change 122), so a floor entry may have none.
 // `held`: the entry ids no candidate may be, by default those of the slot's session; a track-wide swap (PAIN, SKIP)
 // passes those of every session that holds the track (`heldWithTrack`), since it replaces the exercise in all of them.
+// For `pain` an exercise the entry lists only as `harder` (every reason of its swap record `harder`) is never a
+// candidate, from the swaps, the alternatives or the generator's pick (D-071; Stage 6 P7-04: a lifter stopping for pain
+// on the negative pull-up was offered the full pull-up), as the SWAP line never names one (select.mjs `noteSwapIds`).
 function swapCandidates(run, entry, session, slot, cause, held = null) {
   const inSession = held ?? new Set(session.slots.map((s) => s.entryId).filter(Boolean));
   const swaps = arrayOf(entry.swaps).filter((s) => typeof s?.entryId === 'string');
@@ -1276,11 +1283,12 @@ function swapCandidates(run, entry, session, slot, cause, held = null) {
     ...swaps.filter((s) => strings(s.reasons).some((r) => preferred.includes(r))),
     ...swaps.filter((s) => !strings(s.reasons).some((r) => preferred.includes(r))),
   ].map((s) => s.entryId);
+  const harderOnly = new Set(swaps.filter((s) => strings(s.reasons).length > 0 && strings(s.reasons).every((r) => r === 'harder')).map((s) => s.entryId));
   const out = [];
   const consider = (id) => {
     const e = run.entries.get(id);
     if (!e || e.status === 'retired' || inSession.has(id) || out.some((c) => c.id === id)) return;
-    if (cause === 'pain' && !isNoHarsher(e, entry)) return;
+    if (cause === 'pain' && (harderOnly.has(id) || !isNoHarsher(e, entry))) return;
     if (poolFailure(run, e) !== null) return;
     out.push(e);
   };
@@ -1714,21 +1722,46 @@ function priceOptions(run) {
     for (const o of priced.options) {
       if (priced.kind === 'PAIN' && o.id === 'KEEP_REDUCED') priceKeptLoad(run, priced, o);
       if (!PRICED_OPTIONS.has(o.id) || o.effect?.generated === true || !(o.validatorOk || repriceable(o))) continue;
-      if (painSwapBlocked(run, priced, o) || swapHeldBlocked(run, priced, o) || medicalRangeBlocked(run, o) || !ready) continue;
-      const blocked = optionBlock(run, (trial) => applyOption(trial, priced, o), base);
-      if (blocked !== null) {
+      if (painSwapBlocked(run, priced, o) || swapHeldBlocked(run, priced, o) || medicalRangeBlocked(run, o) || easyWeekBlocked(run, priced, o) || !ready) continue;
+      const failed = optionFailure(run, (trial) => applyOption(trial, priced, o), base);
+      if (failed !== null) {
         o.validatorOk = false;
-        o.blockedBy = blocked;
+        o.blockedBy = failed.code;
       } else if (!o.validatorOk) {
         o.validatorOk = true;
         delete o.blockedBy;
       }
+      overBudgetOf(o, failed?.code === 'C5' ? failed.detail : null);
     }
     rerank(run, priced);
     if (canonicalJson(priced) === canonicalJson(p)) continue;
     if (stored && !run.runProposals.has(id)) run.plan.runtime.proposals[id] = priced;
     else run.runProposals.set(id, priced);
   }
+}
+
+// Stage 6 finding P5F-04 (§6 Time budget: the cap wins unless the user decides otherwise; D-066 stays open, so the
+// margin is never spent on an option): an option blocked by the session's time (C5, or recalculation's own TIME_CAP)
+// carries the estimate that blocks it in `effect.overBudget` `{session, estimatedSec, budgetSec, capMin, withinCap}`:
+// `budgetSec` is what the planner plans for, the cap less its margin, and `withinCap` says the estimate still fits the
+// user's cap itself, so the option is past the planner's margin, never past the user's limit; the skill words it from
+// these numbers. Removed when the option passes, or is blocked by another check. `detail` is the C5 finding's detail
+// (its scope and params) or an `overBudget` value; null clears it.
+function overBudgetOf(o, detail) {
+  const params = isObject(detail?.params) ? detail.params : detail;
+  const session = detail?.scope?.session ?? detail?.session ?? null;
+  const known = isObject(params) && Number.isFinite(params.estimatedSec) && Number.isFinite(params.budgetSec) && Number.isFinite(params.capMin);
+  if (!known || o.validatorOk) {
+    if (isObject(o.effect) && Object.hasOwn(o.effect, 'overBudget')) {
+      const { overBudget, ...rest } = o.effect;
+      o.effect = rest;
+    }
+    return;
+  }
+  o.effect = {
+    ...(isObject(o.effect) ? o.effect : {}),
+    overBudget: { session, estimatedSec: params.estimatedSec, budgetSec: params.budgetSec, capMin: params.capMin, withinCap: params.estimatedSec <= params.capMin * 60 },
+  };
 }
 
 // A PAIN's KEEP_REDUCED quotes the load the run gives the track when it is taken: `keepReduced` and the re-fit on a
@@ -1753,7 +1786,21 @@ const RANGE_OPTIONS = new Set(['CHANGE_REP_RANGE', 'TAKE_THE_JUMP', 'SWITCH_TO_D
 // again whenever it is offered; a block the option carries for itself (no swap left, the set limits, no harder load) and
 // KEEP_REDUCED's pool test stay.
 function repriceable(o) {
-  return o.id !== 'KEEP_REDUCED' && typeof o.blockedBy === 'string' && (/^C\d+$/.test(o.blockedBy) || o.blockedBy === 'TIME_CAP');
+  return o.id !== 'KEEP_REDUCED' && typeof o.blockedBy === 'string' && (/^C\d+$/.test(o.blockedBy) || o.blockedBy === 'TIME_CAP' || o.blockedBy === RECENT_EASY_WEEK);
+}
+
+// A track proposal's EASY_WEEK checked again whenever it is priced or accepted, as `painSwapBlocked` is ([PRO 2.13]
+// `easyWeek.minGapDays`; Stage 6 finding P2F-03): blocked (`RECENT_EASY_WEEK`) while a plan easy week or one covering
+// the track is in force, the run's accepted plan easy week included, or within `minGapDays` of the end of one
+// (`easyWeekAllowedFor`); a stored option so blocked is priced again once that has passed (`repriceable`). True when it
+// blocked it.
+function easyWeekBlocked(run, p, o) {
+  if (o.id !== 'EASY_WEEK' || o.effect?.scope !== 'track' || typeof p.scope?.trackId !== 'string') return false;
+  const track = run.plan.prescription.tracks[p.scope.trackId];
+  if (!track || easyWeekAllowedFor(run, track)) return false;
+  o.validatorOk = false;
+  o.blockedBy = RECENT_EASY_WEEK;
+  return true;
 }
 
 // A PAIN's SWAP checked again against the database as it is now, whenever it is priced or accepted (8.1 change 122;
@@ -1788,9 +1835,11 @@ function medicalRangeBlocked(run, o) {
 }
 
 // [PRO 2.12]: a priced proposal never recommends a blocked option while another passes, and a PAIN recommends the first
-// passing option of its order whenever it is priced, so an option that passes again takes its place back.
+// passing option of its order whenever it is priced, so an option that passes again takes its place back. A STALL is
+// ranked again whenever it is priced as well, so a stall stored before the ranking's own rules changed (a swap away from
+// a lift the user keeps, Stage 6 finding P2F-04) is recommended as the rows rank it now.
 function rerank(run, p) {
-  if (p.kind === 'PAIN' || !p.options.some((o) => o.id === p.recommended && o.validatorOk)) p.recommended = recommendedAfterPricing(run, p);
+  if (p.kind === 'PAIN' || p.kind === 'STALL' || !p.options.some((o) => o.id === p.recommended && o.validatorOk)) p.recommended = recommendedAfterPricing(run, p);
 }
 
 // The recommendation over the priced options: a STALL is ranked again by [PRO 2.12]'s rows (the first matching rule
@@ -1821,6 +1870,7 @@ function recommendedAfterPricing(run, p) {
     lowVolume: ranking.volumeLow === true,
     recoveryPoor: run.checkin.recovery === 'poor',
     remediesTried: strings(track.remediesTried),
+    keepExercise: ranking.keepExercise === true,
   }, R);
 }
 
@@ -2545,7 +2595,7 @@ function offerPain(run, track, reports) {
   const holds = painHoldsOf(run, track.trackId);
   const reduced = painReducedLoad(track, holds, run.R);
   const options = [
-    swap ? option('SWAP', { entryId: swap.id, templateId: swap.hevy?.templateId ?? null }) : option('SWAP', entry ? {} : { cause: 'not_in_database' }, 'NO_ELIGIBLE_SWAP'),
+    swap ? option('SWAP', swapEffect(run, swap)) : option('SWAP', entry ? {} : { cause: 'not_in_database' }, 'NO_ELIGIBLE_SWAP'),
     option('KEEP_REDUCED', { load: reduced }, failsPool ? 'C2' : null),
     option('DROP', {}, lastManaged(run, track) ? 'C6' : null),
   ];
@@ -2783,7 +2833,11 @@ function decideTracks(run) {
     for (const q of result.questions) if (!run.answers[q.questionId]) addQuestion(run, q);
     for (const o of result.observations) run.suggestions.push({ code: o.code, params: o.params ?? {} });
     for (const id of result.withdrawn) withdrawStored(run, id);
-    for (const p of result.proposals) run.runProposals.set(p.proposalId, p);
+    for (const p of result.proposals) {
+      // P5F-04: decide's own time gate (TIME_CAP) gives its SET_COUNT the estimate that blocks it (`overBudgetOf`).
+      for (const o of p.options) if (o.id === 'SET_COUNT' && o.blockedBy === 'TIME_CAP') overBudgetOf(o, timeOverBudget(run, after, o.effect?.direction ?? 1));
+      run.runProposals.set(p.proposalId, p);
+    }
   }
 }
 
@@ -2960,7 +3014,7 @@ function skipProposal(run, track, since) {
   else if (dropPasses(run, track)) drop = option('DROP', {});
   else drop = skipGeneratorOption(run, track, 'DROP_AND_REDISTRIBUTE');
   const options = [
-    swap ? option('SWAP', { entryId: swap.id, templateId: swap.hevy?.templateId ?? null }) : option('SWAP', {}, 'NO_ELIGIBLE_SWAP'),
+    swap ? option('SWAP', swapEffect(run, swap)) : option('SWAP', {}, 'NO_ELIGIBLE_SWAP'),
     skipGeneratorOption(run, track, 'MOVE'),
     drop,
   ];
@@ -3032,15 +3086,25 @@ function progressOverlays(run) {
   }
 }
 
+// The end of an overlay [PRO 2.14]: into `overlayHistory`, and every covered track starts a new block. Only the plan's
+// easy week (plan scope) sets `lastEasyWeekEnd`, from which the planned easy week counts its weeks and the reactive one
+// its `easyWeek.minGapDays` (Stage 6 finding P5F-05); a track-scope easy week leaves its end on each covered track as
+// an EASY_WEEK_ENDED mark (`counters.loadDowns`, whose element shape [PRO 4.1] leaves open), so the stall of that track
+// is not offered another one within `minGapDays` (`easyWeekAllowedFor`).
 function reverseOverlay(run, id, reason, auto) {
   const p = run.plan.prescription;
   const o = p.overlays[id];
   if (!o) return;
   delete p.overlays[id];
   p.planState.overlayHistory = [...arrayOf(p.planState.overlayHistory), { ...structuredClone(o), id }];
-  if (o.kind === 'EASY_WEEK') p.planState.lastEasyWeekEnd = run.writeAt;
+  const easy = o.kind === 'EASY_WEEK';
+  if (easy && o.scope === 'plan') p.planState.lastEasyWeekEnd = run.writeAt;
   for (const track of Object.values(p.tracks)) {
-    if (track.state !== 'RETIRED' && coversTrack(o, track.trackId)) newBlock(track);
+    if (track.state === 'RETIRED' || !coversTrack(o, track.trackId)) continue;
+    newBlock(track);
+    if (easy && o.scope !== 'plan') {
+      track.counters.loadDowns = [...arrayOf(track.counters.loadDowns).filter((e) => e?.kind !== EASY_WEEK_ENDED_MARK), { kind: EASY_WEEK_ENDED_MARK, at: run.writeAt }];
+    }
   }
   addItem(run, {
     kind: 'OVERLAY_REVERSED', scope: { overlay: id }, paths: [`/overlays/${id}`, '/planState'], from: { kind: o.kind }, to: null,
@@ -3091,8 +3155,14 @@ function planLevel(run) {
   }
   if (signals.overCap !== null && signals.overCap >= R.get('signals.timeCap').share) {
     const trigger = { kind: 'RESTRUCTURE_SHORTER', window: windowIndex };
-    const reason = { code: 'OVER_TIME_CAP', params: { share: signals.overCap } };
-    found.push(planShell('RESTRUCTURE_SHORTER', trigger, reason, () => generatorProposal(run, { kind: 'RESTRUCTURE_SHORTER', trigger, reason })));
+    // Stage 6 finding p3-advanced/final/N8: the lifter's logged pace (`loggedPace`) goes with the reason, so the logged
+    // minutes are told beside the estimate (DESIGN.md section 9), and to the generator, which lays the plan out to fit
+    // the cap at that pace while holding the volume: a shorter layout keeps the sets and leaves the time it frees as
+    // margin, never refilling it with more sets.
+    const paced = loggedPace(run);
+    const reason = { code: 'OVER_TIME_CAP', params: { share: signals.overCap, ...(paced ? { pace: paced.pace, sessions: paced.sessions } : {}) } };
+    const restructure = { holdVolume: true, pace: paced?.pace ?? 1 };
+    found.push(planShell('RESTRUCTURE_SHORTER', trigger, reason, () => generatorProposal(run, { kind: 'RESTRUCTURE_SHORTER', trigger, reason, restructure, pace: paced?.pace ?? null })));
   }
   // [PRO 2.13] row 3: the shortfall counts outside the window's longest break, since one block of missed sessions (a
   // holiday, an ill week) says nothing about whether the schedule fits; the suggestion is the days a week kept there.
@@ -3123,7 +3193,7 @@ function planLevel(run) {
   // PROFILE_RESTRUCTURE (held by the candidate or left open) or a layout step 3 already applied; at most
   // `maxPlanPerRun` plan proposals are offered, the highest priority first, and only those are built (a restructure's
   // options are the generator's, [PRO 2.13]).
-  const suppressVolume = easyActive || [...run.runProposals.values()].some((p) => p.kind === 'PROFILE_RESTRUCTURE')
+  const suppressVolume = anyEasyWeekActive(run) || [...run.runProposals.values()].some((p) => p.kind === 'PROFILE_RESTRUCTURE')
     || run.changelog.some((c) => c.kind === 'RESTRUCTURE')
     || found.some((s) => s.kind === 'EASY_WEEK' || s.kind === 'VOLUME_DOWN' || s.kind.startsWith('RESTRUCTURE'));
   const ordered = found
@@ -3182,15 +3252,18 @@ function planShell(kind, trigger, reason, build) {
 // first. The run keeps the generated prescriptions, so an accepted option applies exactly that option's. Null when the
 // generator gives no option.
 function generatorProposal(run, x) {
-  const generated = callRestructure(run, { kind: x.kind, profile: x.profile, days: x.days, trackId: x.trackId, option: x.option });
+  const generated = callRestructure(run, { kind: x.kind, profile: x.profile, days: x.days, trackId: x.trackId, option: x.option, restructure: x.restructure });
   if (generated.options.length === 0) return null;
   const before = weeklyVolume(run, run.plan);
+  const cap = sessionCap(run.plan.profile);
   const options = generated.options.map((o) => {
     const effect = { ...(isObject(o.effect) ? o.effect : {}), generated: true };
     const volume = before === null ? null : volumeChange(run, before, o.prescription);
     if (volume !== null) effect.volume = volume;
     const reordered = orderChanges(run, o.prescription);
     if (reordered.length > 0) effect.reordered = reordered;
+    const paced = Number.isFinite(x.pace) ? pacedMinutes(effect, x.pace, cap) : null;
+    if (paced !== null) effect.paced = paced;
     return option(o.id, effect, o.validatorOk === false ? (o.blockedBy ?? 'VALIDATION') : null);
   });
   const p = makeProposal({ kind: x.kind, scope: x.scope ?? {}, trigger: x.trigger, reason: x.reason, options, recommended: recommendedLayout(options, generated.recommended), openedIn: run.version });
@@ -3205,13 +3278,86 @@ function generatorProposal(run, x) {
 // passing one that needs no trade-off; else the generator's pick. So a superset layout that the profile allows when time
 // is short (`supersets` "if needed") and that keeps every floor is recommended before fewer exercises that drop arms
 // below their floor, and a layout that takes sets from some muscles is never recommended over one that does not.
+//
+// Stage 6 finding p3-advanced/final/N8 (§1: the cap is a hard constraint; §9: restructure to fit real life): when the
+// options carry their minutes at the lifter's logged pace (`effect.paced`, RESTRUCTURE_SHORTER), a layout is recommended
+// only when every session fits the cap at that pace, before the rules above; when none fits, the passing layout whose
+// longest session comes closest at that pace is recommended (ties in the order above), and every option says it does
+// not fit (`paced.fits` false), so the skill never presents one as the answer to sessions that run long.
 function recommendedLayout(options, given) {
   // A longer session cap is the user's call (§1: the cap is a hard constraint), so a layout that raises it is offered
   // but never recommended over one that keeps it.
   const passing = options.filter((o) => o.validatorOk && !Number.isFinite(o.effect?.profile?.sessionCapMin));
+  const ranked = (list) => {
+    const free = list.filter((o) => arrayOf(o.effect?.decisions).length === 0);
+    const keeps = free.filter((o) => !isObject(o.effect?.volume) || arrayOf(o.effect.volume.lowered).length === 0);
+    return [...keeps, ...free.filter((o) => !keeps.includes(o)), ...list.filter((o) => !free.includes(o))];
+  };
+  if (passing.some((o) => isObject(o.effect?.paced))) {
+    const fitting = passing.filter((o) => o.effect?.paced?.fits === true);
+    if (fitting.length > 0) return ranked(fitting)[0].id;
+    const longest = (o) => (isObject(o.effect?.paced?.minutes) ? Math.max(...Object.values(o.effect.paced.minutes)) : Infinity);
+    const closest = ranked(passing).reduce((a, b) => (longest(b) < longest(a) ? b : a), ranked(passing)[0]);
+    if (closest) return closest.id;
+  }
   const free = passing.filter((o) => arrayOf(o.effect?.decisions).length === 0);
   const keeps = free.filter((o) => !isObject(o.effect?.volume) || arrayOf(o.effect.volume.lowered).length === 0);
   return keeps[0]?.id ?? free[0]?.id ?? given;
+}
+
+// A generated layout's session estimates (`effect.minutes`, whole minutes by session key, from the generator) at the
+// lifter's logged pace (`loggedPace`): each estimate times the pace, to a tenth of a minute, and whether every session
+// then fits the cap (`fits`); null without the estimates.
+function pacedMinutes(effect, pace, cap) {
+  const minutes = isObject(effect?.minutes) ? Object.entries(effect.minutes).filter(([, m]) => Number.isFinite(m)) : [];
+  if (minutes.length === 0 || !Number.isFinite(cap)) return null;
+  const at = Object.fromEntries(minutes.map(([k, m]) => [k, Math.round(m * pace * 10) / 10]));
+  return { pace, minutes: at, fits: Object.values(at).every((m) => m <= cap) };
+}
+
+// Stage 6 finding p3-advanced/final/N8 ([PRO 2.13] row 2; DESIGN.md section 9: recalculation compares the estimate with
+// logged durations and reports both): the lifter's pace, the median over the plan workouts `overCap` counts (the last
+// `signals.timeCap.lastSessions` with a duration, none past `ignoreOverFactor` times the cap) of each one's logged
+// minutes over the estimate of the session it was done as (its routine's binding), on the head the lifter trained on,
+// at least 1 (a layout is never fitted to a pace faster than the estimate), to a hundredth; and per session the median
+// logged minutes and the estimate, to a tenth of a minute. Null with fewer than `minSessions` such workouts.
+function loggedPace(run) {
+  const cap = sessionCap(run.plan.profile);
+  if (!Number.isFinite(cap) || cap <= 0) return null;
+  const rules = run.R.get('signals.timeCap');
+  const sessionOf = new Map();
+  for (const [key, b] of Object.entries(run.head.hevy?.bindings ?? {})) {
+    for (const id of [b?.routineId, ...arrayOf(b?.routineIdHistory)]) if (typeof id === 'string' && !sessionOf.has(id)) sessionOf.set(id, key);
+  }
+  const sessions = new Map(activeSessionsOf(run.head).map((s) => [s.key, s]));
+  const estimates = new Map();
+  const estimate = (key) => {
+    if (!estimates.has(key)) {
+      const sec = sessions.has(key) ? timedSec(run, sessions.get(key), null, run.head) : null;
+      estimates.set(key, sec === null ? null : sec / 60);
+    }
+    return estimates.get(key);
+  };
+  const logged = arrayOf(run.rebased.workouts)
+    .map((w) => ({ id: w?.workoutId ?? w?.id, startTime: w?.startTime, endTime: w?.endTime, session: sessionOf.get(w?.routineId) ?? null }))
+    .filter((w) => typeof w.id === 'string' && w.session !== null && Number.isFinite(parseInstant(w.startTime)))
+    .sort((a, b) => parseInstant(b.startTime) - parseInstant(a.startTime) || cmp(a.id, b.id))
+    .slice(0, rules.lastSessions)
+    .map((w) => ({ ...w, minutes: loggedMinutes(w), estimate: estimate(w.session) }))
+    .filter((w) => w.minutes !== null && w.minutes <= cap * rules.ignoreOverFactor && Number.isFinite(w.estimate) && w.estimate > 0);
+  if (logged.length < rules.minSessions) return null;
+  const median = (values) => {
+    const v = [...values].sort((a, b) => a - b);
+    const mid = Math.floor(v.length / 2);
+    return v.length % 2 === 1 ? v[mid] : (v[mid - 1] + v[mid]) / 2;
+  };
+  const tenth = (m) => Math.round(m * 10) / 10;
+  const pace = Math.max(1, Math.round(median(logged.map((w) => w.minutes / w.estimate)) * 100) / 100);
+  const byKey = {};
+  for (const key of [...new Set(logged.map((w) => w.session))].sort(cmp)) {
+    byKey[key] = { loggedMin: tenth(median(logged.filter((w) => w.session === key).map((w) => w.minutes))), estimatedMin: tenth(estimate(key)) };
+  }
+  return { pace, sessions: byKey };
 }
 
 // Stage 6 finding P5-07 (§9: deliberate app edits are the user's intent, R-09-029): the order changes a generated
@@ -3276,6 +3422,7 @@ function callRestructure(run, x) {
     ...(typeof x.option === 'string' ? { option: x.option } : {}), failing: [], pinned, exclude: droppedList(run), orders: userOrderList(run),
     ...(x.kind !== 'SKIP' ? { profileEffects: true } : {}),
     ...(Number.isInteger(x.days) ? { days: x.days } : {}), ...(typeof x.trackId === 'string' ? { trackId: x.trackId } : {}),
+    ...(isObject(x.restructure) ? { restructure: { ...x.restructure } } : {}),
     runAt: run.runAt, db: run.db, rules: run.R, resolution: run.resolution, taxonomy: run.taxonomy,
   });
   return { options: generatedOptions(result), recommended: typeof result?.recommended === 'string' ? result.recommended : null };
@@ -3379,7 +3526,17 @@ function fewerSetsProposal(run, reason, signals) {
   });
 }
 
+// The plan's easy week is the plan-scope one (Stage 6 finding P5F-05): a stall's easy week on one exercise is that
+// exercise's lighter week, which neither restarts the planned easy-week count (`lastEasyWeekEnd`, `reverseOverlay`),
+// nor holds back a reactive plan easy week or RETURN_TO_LEVEL while it runs, nor blocks one for `easyWeek.minGapDays`
+// after it ends. `planState.state` counts the plan scope only as well (`finish`).
 function easyWeekActive(run) {
+  return Object.values(run.plan.prescription.overlays).some((o) => o.kind === 'EASY_WEEK' && o.scope === 'plan');
+}
+
+// An easy week of any scope in force: VOLUME_UP waits for it ([PRO 2.13] "An easy week ... suppresses VOLUME_UP"), so
+// no set is added to an exercise during its lighter week.
+function anyEasyWeekActive(run) {
   return Object.values(run.plan.prescription.overlays).some((o) => o.kind === 'EASY_WEEK');
 }
 
@@ -3522,7 +3679,7 @@ function compareAnswered(a, b) {
 // validator (`optionBlock`, which covers the time cap). A generator's option comes priced by the generator.
 function acceptedBlock(run, p, chosen) {
   if (chosen.effect?.generated === true || !PRICED_OPTIONS.has(chosen.id)) return null;
-  if (painSwapBlocked(run, p, chosen) || swapHeldBlocked(run, p, chosen) || medicalRangeBlocked(run, chosen)) return chosen.blockedBy;
+  if (painSwapBlocked(run, p, chosen) || swapHeldBlocked(run, p, chosen) || medicalRangeBlocked(run, chosen) || easyWeekBlocked(run, p, chosen)) return chosen.blockedBy;
   if (chosen.id === 'ADD_SETS') {
     const add = new Map();
     for (const pick of arrayOf(chosen.effect?.tracks)) {
@@ -3784,6 +3941,11 @@ function withdrawOverlaysOf(run, trackId) {
   }
 }
 
+// An accepted EASY_WEEK [PRO 2.14]. Taken as the answer to a track's proposal (a stall's), it starts the track's new
+// block now, as every other answer to a stall does (a decline snoozes and clears the streak; a range, set, method or
+// exercise change starts a block): the streak that opened the stall is answered, so the run that ends the easy week
+// cannot reopen the stall from the count that began before it (Stage 6 finding P5F-02: a plank's easy week ended and
+// the same stall came back at once, from the sessions before it).
 function addEasyWeek(run, scope, reason, track) {
   const p = run.plan.prescription;
   const id = nextOverlayId(p);
@@ -3792,6 +3954,7 @@ function addEasyWeek(run, scope, reason, track) {
   }, run.R);
   p.overlays = sortedObject(p.overlays);
   if (track) {
+    newBlock(track);
     track.pending = null;
     if (track.state === 'STALLED') setState(run, track, 'PROGRESSING');
   }
@@ -4614,7 +4777,7 @@ function renderedView(plan, run) {
       const track = p.tracks[slot.trackId];
       let rendered = null;
       if (track && slot.managed) {
-        const r = renderTrack(track, overlays, run.R, { entry: run.entries.get(track.entryId) ?? null });
+        const r = renderTrack(track, overlays, run.R, { entry: run.entries.get(track.entryId) ?? null, localOnly: plan.hevy?.mode === 'local-only' });
         rendered = {
           load: r.load, sets: r.sets, repRange: r.repRange, effort: r.effort, topSet: r.topSet?.repRange ?? null,
           backoff: r.backoff ? { sets: r.backoff.sets, repRange: r.backoff.repRange, load: r.backoff.load } : null,
@@ -4999,7 +5162,7 @@ function swapOptions(run, track, entry) {
       list.sort((a, b) => rank(a) - rank(b) || sideStep(a, track.unit) - sideStep(b, track.unit));
     }
     const e = list[0];
-    return e ? { entryId: e.id, templateId: e.hevy?.templateId ?? null } : null;
+    return e ? swapEffect(run, e) : null;
   };
   const sameStimulus = (r) => r.includes('same_stimulus_other_equipment');
   const finer = pick((r) => sameStimulus(r) || r.includes('joint_friendlier'), { finest: true });
@@ -5038,6 +5201,18 @@ function swapHeldBlocked(run, p, o) {
 // `swapInRule`, as `prescribeSwapIn` gives it): never a top set under a medical conservative reason (DESIGN.md 8.12).
 function swapInMethod(run, entry) {
   return swapInRule(run, entry).scheme;
+}
+
+// A swap option's target (D-071; Stage 6 finding P1F-03): the entry, its Hevy template and the progression method it
+// gets when swapped in (`swapInMethod`, the method `swapSlot` gives it), so the preview's `swapTo` can say a method
+// change (double progression to linear, a top set to straight sets) before the user chooses. Every swap option carries
+// it: a stall's or another track proposal's SWAP_VARIATION (`swapOptions`), a PAIN's and a SKIP's SWAP and a safety
+// swap's candidates.
+function swapEffect(run, entry) {
+  const effect = { entryId: entry.id, templateId: entry.hevy?.templateId ?? null };
+  const method = swapInMethod(run, entry);
+  if (typeof method === 'string') effect.method = method;
+  return effect;
 }
 
 // The smallest load step compared on one basis, the load both sides move together: the database step (`smallestStep`,
@@ -5079,8 +5254,30 @@ function rankingInputs(run, track, entry) {
     stalledShare: tracks.length > 0 ? stalled / tracks.length : null,
     volumeLow: volumeLow(run, entry),
     trackAgeWeeks: Number.isFinite(earliest) ? (run.runAtMs - earliest) / (7 * MS_PER_DAY) : null,
-    easyWeekAllowed: !easyWeekActive(run) && !easyWeekRecent(run),
+    easyWeekAllowed: easyWeekAllowedFor(run, track),
+    keepExercise: keptExercise(run, track),
   };
+}
+
+// Whether a stall may offer the track an easy week [PRO 2.13] `easyWeek.minGapDays` (Stage 6 findings P2F-03 and
+// P5F-05): not while a plan easy week or one covering the track is in force, nor within `minGapDays` of the end of the
+// plan's last easy week (`lastEasyWeekEnd`) or of the last easy week that covered this track alone (its
+// EASY_WEEK_ENDED mark, `reverseOverlay`).
+function easyWeekAllowedFor(run, track) {
+  if (easyWeekActive(run) || easyWeekRecent(run)) return false;
+  if (Object.values(run.plan.prescription.overlays).some((o) => o.kind === 'EASY_WEEK' && coversTrack(o, track.trackId))) return false;
+  const ended = parseInstant(arrayOf(track.counters?.loadDowns).find((e) => e?.kind === EASY_WEEK_ENDED_MARK)?.at);
+  return !(Number.isFinite(ended) && run.runAtMs - ended < run.R.get('easyWeek.minGapDays') * MS_PER_DAY);
+}
+
+// Stage 6 finding P2F-04 (§1: stated preferences rank above optimality; §6 Goals: a strength goal trains its main
+// lifts): an exercise the user loves (`preferences.loved`), or a strength goal's main lift (a top-set or linear track,
+// [PRO 2.12] "Swap candidates"), which a stall's ranking never recommends swapping away before
+// `progression.stall.variationAfterWeeks` (proposals.mjs `rankStall`).
+function keptExercise(run, track) {
+  const profile = run.plan.profile;
+  if (typeof track.entryId === 'string' && strings(profile?.preferences?.loved).includes(track.entryId)) return true;
+  return strings(profile?.goals).includes('strength') && (track.method === 'top_backoff' || track.method === 'linear');
 }
 
 // The primary muscle's weekly fractional sets against its band [PRO 2.12] rule 4 (`stallRanking.lowVolumePosition`),
@@ -5106,22 +5303,33 @@ function withinCeiling(run, muscle, add) {
 }
 
 function setCountBlock(run, track, add) {
+  return timeOverBudget(run, track, add) === null ? null : 'TIME_CAP';
+}
+
+// The first session of the track (in session order) whose estimate with `add` more sets of the track passes the
+// planner's budget (the cap less its margin): `{session, estimatedSec, budgetSec, capMin}`, or null when every one fits
+// or the plan has no cap (P5F-04: an option so blocked says by how much, `overBudgetOf`).
+function timeOverBudget(run, track, add) {
   const cap = sessionCap(run.plan.profile);
   if (!Number.isFinite(cap) || cap <= 0) return null;
   const budget = budgetSec(cap, run.R);
   for (const { session } of sessionsOfTrack(run, track.trackId)) {
     const sec = timedSec(run, session, { trackId: track.trackId, add });
-    if (sec !== null && sec > budget) return 'TIME_CAP';
+    if (sec !== null && sec > budget) return { session: session.key, estimatedSec: sec, budgetSec: budget, capMin: cap };
   }
   return null;
 }
 
-// The session estimate of the shared time model (DESIGN.md 8.3) on the base ranges; null when it cannot be timed.
-function timedSec(run, session, change = null) {
+// The session estimate of the shared time model (DESIGN.md 8.3) on the base ranges, a `reps_only` entry's `double`
+// track on the range its DO line shows (`timedRepRange`; Stage 6 finding p8-name-clash/final/P8-F01: its top is the cap
+// from week one, so the base range under-timed the crunches the note tells to take to 30), as the generator and the
+// validator's C5 time it; `plan` is the run's candidate unless given (the head the lifter trained on, for the logged
+// pace). Null when it cannot be timed.
+function timedSec(run, session, change = null, plan = run.plan) {
   const exercises = [];
   const described = describedRamps(run, session);
   session.slots.forEach((slot, i) => {
-    const track = run.plan.prescription.tracks[slot.trackId];
+    const track = plan.prescription.tracks[slot.trackId];
     if (!track) return;
     const entry = run.entries.get(slot.entryId);
     const extra = change && change.trackId === track.trackId ? change.add : 0;
@@ -5132,7 +5340,7 @@ function timedSec(run, session, change = null) {
       workingSets: track.rx.sets + extra,
       warmupSets: arrayOf(slot.warmups).length,
       describedWarmupSets: described[i],
-      repRange: Array.isArray(track.base?.repRange) ? track.base.repRange : null,
+      repRange: timedRange(run, track, entry),
       backoff: top ? { repRange: track.rx.backoff.repRange } : null,
       durationSec: Number.isInteger(track.rx.durationSec) ? track.rx.durationSec : null,
       distanceM: Number.isInteger(track.rx.distanceM) ? track.rx.distanceM : null,
@@ -5148,18 +5356,31 @@ function timedSec(run, session, change = null) {
   }
 }
 
+// The range a track's working sets are timed on (DESIGN.md 8.3): its base range, and for a `reps_only` entry's `double`
+// track the range its DO line shows, `[lo, cap]` (`layout.mjs` `timedRepRange`, the rule every estimate shares; P8-F01).
+// Without the taxonomy, which the shared rule reads the entry's type and rep class from, such a track's own shown range
+// stands in (2.2: its top is the cap from the start).
+function timedRange(run, track, entry) {
+  const base = Array.isArray(track.base?.repRange) ? track.base.repRange : null;
+  if (base === null || track.method !== 'double') return base;
+  if (entry && run.taxonomy) return timedRepRange(entry, track.method, base, { R: run.R, ix: taxonomyIndex(run) });
+  const shown = Array.isArray(track.rx?.repRange) ? track.rx.repRange : null;
+  return readSideType(track.templateType) === 'reps_only' && shown !== null && shown[0] === base[0] && shown[1] >= base[1] ? shown : base;
+}
+
 // DESIGN.md 8.3 and 8.5, D-062 (Stage 6 finding P8-03): the ramp sets the routine note describes instead of writing
 // (`profile.warmupSets` not true) count in recalculation's session estimates (the time gate `setCountBlock`, the local
 // C5 of `localChecks` and the cap `capToFit` reads) as the validator's C5 counts them, from the shared helper
 // (`layout.mjs` `describedRampSets`) over every slot of the session in its order, the user's own included, less the
-// ramp sets a slot writes itself. Without the taxonomy no compound can be told, so none are counted (the validator
-// cannot run then either).
+// ramp sets a slot writes itself. D-074: as many per region as the routine note describes at the plan's session cap
+// (`planCapMin` of the profile: 1 at a cap of 30 minutes or less, else 2). Without the taxonomy no compound can be told,
+// so none are counted (the validator cannot run then either).
 function describedRamps(run, session) {
   const none = session.slots.map(() => 0);
   if (!run.taxonomy) return none;
   const entries = session.slots.map((slot) => (typeof slot.entryId === 'string' ? run.entries.get(slot.entryId) ?? null : null));
-  const counts = describedRampSets({ warmupSets: run.plan.profile?.warmupSets === true, R: run.R, ix: taxonomyIndex(run) }, entries);
-  return counts.map((n, i) => Math.max(0, n - arrayOf(session.slots[i].warmups).length));
+  const written = session.slots.map((slot) => arrayOf(slot.warmups).length);
+  return describedRampSets({ warmupSets: run.plan.profile?.warmupSets === true, R: run.R, ix: taxonomyIndex(run), profile: run.plan.profile }, entries, written);
 }
 
 function workoutTimes(run, track) {

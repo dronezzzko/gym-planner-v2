@@ -18,10 +18,10 @@ Plan type: balanced.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Bench Press (Barbell) | 3 x 6-10 | 6 | 57.5 kg (lighter for now) | 3-4 RIR | 2 min 30 s | - |
-| 2 | Bent Over Row (Barbell) | 3 x 6-10 | 6 | 45 kg (lighter for now) | 4 RIR | 2 min 30 s | - |
-| 3 | Lateral Raise (Dumbbell) | 3 x 10-24 | 10 | 7.5 kg each (lighter for now) | 2-4 RIR | 1 min 15 s | - |
-| 4 | Bicep Curl (Dumbbell) | 2 x 10-20 | 10 | 10 kg each (lighter for now) | 2-4 RIR | 1 min 30 s | - |
+| 1 | Bench Press (Barbell) | 3 x 6-10 | 6 | 57.5 kg (lighter this week) | 3-4 RIR | 2 min 30 s | - |
+| 2 | Bent Over Row (Barbell) | 3 x 6-10 | 6 | 45 kg (lighter this week) | 4 RIR | 2 min 30 s | - |
+| 3 | Lateral Raise (Dumbbell) | 3 x 15-30 | 15 | 5 kg each (same weight, easier this week) | 2-4 RIR | 1 min 15 s | - |
+| 4 | Bicep Curl (Dumbbell) | 2 x 10-20 | 10 | 10 kg each (same weight, easier this week) | 2-4 RIR | 1 min 30 s | - |
 
 Exercise notes, as written to Hevy:
 
@@ -47,7 +47,7 @@ SWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row
 **Lateral Raise (Dumbbell)**
 
 ```text
-DO: 3 x 10-24, stop 2-4 reps before failure. Rest 1 min 15 s. Lighter this week.
+DO: 3 x 15-30, stop 2-4 reps before failure. Rest 1 min 15 s. Lighter this week.
 HOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.
 PROGRESS: while lighter, hold steady: no step up yet.
 SWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)
@@ -76,11 +76,11 @@ General guidance, not medical advice.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Romanian Deadlift (Barbell) | 3 x 6-10 | 6 | 55 kg (lighter for now) | 4 RIR | 2 min 30 s | - |
-| 2 | Seated Leg Curl (Machine) | 1 x 10-15 | 10 | 115 kg (lighter for now) | 2-4 RIR | 1 min 30 s | - |
-| 3 | Leg Extension (Machine) | 3 x 10-15 | 10 | 100 kg (lighter for now) | 3-4 RIR | 1 min 30 s | - |
-| 4 | Seated Calf Raise | 3 x 12-20 | 12 | 62.5 kg (lighter for now) | 2-4 RIR | 1 min 15 s | - |
-| 5 | Crunch | 1 x 12-30 | 12 | bodyweight (lighter for now) | 3-4 RIR | 1 min | - |
+| 1 | Romanian Deadlift (Barbell) | 3 x 6-10 | 6 | 55 kg (lighter this week) | 4 RIR | 2 min 30 s | - |
+| 2 | Seated Leg Curl (Machine) | 1 x 10-15 | 10 | 115 kg (lighter this week) | 2-4 RIR | 1 min 30 s | - |
+| 3 | Leg Extension (Machine) | 3 x 10-15 | 10 | 100 kg (lighter this week) | 3-4 RIR | 1 min 30 s | - |
+| 4 | Seated Calf Raise | 3 x 12-20 | 12 | 62.5 kg (lighter this week) | 2-4 RIR | 1 min 15 s | - |
+| 5 | Crunch | 1 x 12-30 | 12 | bodyweight (easier this week) | 3-4 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
 
@@ -144,10 +144,10 @@ General guidance, not medical advice.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Incline Bench Press (Dumbbell) | 3 x 8-12 | 8 | 22.5 kg each (lighter for now) | 3-4 RIR | 2 min 30 s | - |
-| 2 | Lateral Raise (Cable) | 3 x 12-20 | 12 | 25 kg (lighter for now) | 2-4 RIR | 1 min 15 s | - |
-| 3 | Triceps Extension (Dumbbell) | 3 x 10-19 | 10 | 10 kg (lighter for now) | 3-4 RIR | 1 min 30 s | - |
-| 4 | Cable Crunch | 3 x 10-15 | see note | empty (lighter for now) | 4 RIR | 1 min | - |
+| 1 | Incline Bench Press (Dumbbell) | 3 x 8-12 | 8 | 22.5 kg each (lighter this week) | 3-4 RIR | 2 min 30 s | - |
+| 2 | Lateral Raise (Cable) | 3 x 12-20 | 12 | 25 kg (lighter this week) | 2-4 RIR | 1 min 15 s | - |
+| 3 | Triceps Extension (Dumbbell) | 3 x 10-19 | 10 | 10 kg (lighter this week) | 3-4 RIR | 1 min 30 s | - |
+| 4 | Cable Crunch | 3 x 10-19 | 10 | 20 kg (lighter this week) | 4 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
 
@@ -182,7 +182,7 @@ SWAP: Overhead Triceps Extension (Cable) / Triceps Kickback (Dumbbell)
 **Cable Crunch**
 
 ```text
-DO: 3 x 10-15, stop 4 reps before failure. Rest 1 min. Lighter this week. Start light: find a weight for about 12 reps with 4 left.
+DO: 3 x 10-19, stop 4 reps before failure. Rest 1 min. Lighter this week.
 HOW: Shorter curl; lighter if it aches. Kneel, rope beside the head. Ribs down to the pelvis. Hips stay still.
 PROGRESS: while lighter, hold steady: no step up yet.
 SWAP: Crunch / Reverse Crunch
@@ -202,11 +202,11 @@ General guidance, not medical advice.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Seated Cable Row - V Grip (Cable) | 3 x 8-12 | 8 | 55 kg (lighter for now) | 3-4 RIR | 2 min 30 s | - |
-| 2 | Lat Pulldown (Cable) | 1 x 8-12 | 8 | 45 kg (lighter for now) | 3-4 RIR | 2 min 30 s | - |
-| 3 | Face Pull | 3 x 12-23 | 12 | 20 kg (lighter for now) | 2-4 RIR | 1 min 15 s | - |
-| 4 | Bicep Curl (Cable) | 2 x 10-17 | 10 | 25 kg (lighter for now) | 2-4 RIR | 1 min 30 s | - |
-| 5 | Reverse Crunch | 3 x 10-20 | 10 | bodyweight (lighter for now) | 3-4 RIR | 1 min | - |
+| 1 | Seated Cable Row - V Grip (Cable) | 3 x 8-12 | 8 | 55 kg (lighter this week) | 3-4 RIR | 2 min 30 s | - |
+| 2 | Lat Pulldown (Cable) | 1 x 8-12 | 8 | 45 kg (lighter this week) | 3-4 RIR | 2 min 30 s | - |
+| 3 | Face Pull | 3 x 12-23 | 12 | 20 kg (same weight, easier this week) | 2-4 RIR | 1 min 15 s | - |
+| 4 | Bicep Curl (Cable) | 2 x 10-17 | 10 | 25 kg (lighter this week) | 2-4 RIR | 1 min 30 s | - |
+| 5 | Reverse Crunch | 3 x 10-20 | 10 | bodyweight (easier this week) | 3-4 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
 
@@ -270,9 +270,9 @@ General guidance, not medical advice.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Romanian Deadlift (Dumbbell) | 3 x 8-13 | 8 | 17.5 kg each (lighter for now) | 4 RIR | 2 min 30 s | - |
-| 2 | Single Leg Extensions | 3 x 10-15 | 10 | 115 kg (lighter for now) | 3-4 RIR | 1 min 30 s | - |
-| 3 | Single Leg Standing Calf Raise | 3 x 12-30 | 12 | bodyweight (lighter for now) | 2-4 RIR | 1 min 15 s | - |
+| 1 | Romanian Deadlift (Dumbbell) | 3 x 8-13 | 8 | 17.5 kg each (lighter this week) | 4 RIR | 2 min 30 s | - |
+| 2 | Single Leg Extensions | 3 x 10-15 | 10 | 115 kg (lighter this week) | 3-4 RIR | 1 min 30 s | - |
+| 3 | Single Leg Standing Calf Raise | 3 x 12-30 | 12 | bodyweight (easier this week) | 2-4 RIR | 1 min 15 s | - |
 
 Exercise notes, as written to Hevy:
 
@@ -342,24 +342,26 @@ General guidance, not medical advice.
 
 Fractional sets a week (a direct set counts 1, an indirect one its share) against your band, the floor and ceiling of weekly sets for your experience and health answers; the validator checked them against it before saving. A muscle without a band is a smaller muscle the plan does not count on its own, one you excluded or opted out of, or one no exercise open to you trains directly.
 
-| Muscle | Sets a week | Direct sets | Floor | Ceiling |
-| --- | --- | --- | --- | --- |
-| Chest | 6 | 6 | 10 | 20 |
-| Front delts | 3 | 0 | - | - |
-| Side delts | 6 | 6 | 10 | 20 |
-| Rear delts | 6 | 3 | 10 | 20 |
-| Lats | 7 | 7 | 10 | 20 |
-| Upper back | 8 | 6 | 10 | 20 |
-| Biceps (elbow flexors) | 7.5 | 4 | 10 | 20 |
-| Triceps | 6 | 3 | 10 | 20 |
-| Forearms and grip | 2 | 0 | - | - |
-| Abs (abdominal wall) | 7 | 7 | 10 | 20 |
-| Spinal erectors | 3 | 0 | - | - |
-| Glutes | 6 | 6 | 10 | 20 |
-| Hip adductors | 3 | 0 | - | - |
-| Quadriceps | 6 | 6 | 10 | 20 |
-| Hamstrings | 7 | 7 | 10 | 20 |
-| Calves | 6 | 6 | 10 | 20 |
+An easy week is under way. "Sets a week" and "Direct sets" are the plan's usual sets, which the validator checked; "This easy week" gives the fewer sets of this easy week only, and the usual sets return after it.
+
+| Muscle | Sets a week | Direct sets | This easy week | Floor | Ceiling |
+| --- | --- | --- | --- | --- | --- |
+| Chest | 10 | 10 | 6 | 10 | 20 |
+| Front delts | 5 | 0 | 3 | - | - |
+| Side delts | 10 | 10 | 6 | 10 | 20 |
+| Rear delts | 10 | 5 | 6 | 10 | 20 |
+| Lats | 12 | 12 | 7 | 10 | 20 |
+| Upper back | 13.5 | 10 | 8 | 10 | 20 |
+| Biceps (elbow flexors) | 12 | 6 | 7.5 | 10 | 20 |
+| Triceps | 10 | 5 | 6 | 10 | 20 |
+| Forearms and grip | 3 | 0 | 2 | - | - |
+| Abs (abdominal wall) | 12 | 12 | 7 | 10 | 20 |
+| Spinal erectors | 5 | 0 | 3 | - | - |
+| Glutes | 10 | 10 | 6 | 10 | 20 |
+| Hip adductors | 5 | 0 | 3 | - | - |
+| Quadriceps | 10 | 10 | 6 | 10 | 20 |
+| Hamstrings | 12 | 12 | 7 | 10 | 20 |
+| Calves | 10 | 10 | 6 | 10 | 20 |
 
 ## Balance
 
@@ -367,11 +369,11 @@ Push and pull: pass. Knee and hip: pass.
 
 ## Estimated minutes per session
 
-- A - Upper: about 55 min
-- B - Lower: about 55 min
+- A - Upper: about 57 min
+- B - Lower: about 56 min
 - C - Push: about 56 min
 - D - Pull: about 55 min
-- E - Legs: about 54 min
+- E - Legs: about 57 min
 
 ## Trade-offs and accepted decisions
 
@@ -385,9 +387,10 @@ None.
 
 - B - Lower: Seated Leg Curl (Machine) now comes before Leg Extension (Machine). Why: your change in the app, kept.
 - Cable Crunch, Romanian Deadlift (Barbell), Bent Over Row (Barbell) and Romanian Deadlift (Dumbbell): the lighter loads for the pain end. Why: you said the pain is better.
-- Romanian Deadlift (Barbell): the pain hold ends: builds back from the lighter 60 kg toward 75 kg, one step at a time; target reps 10 -> 6. Why: you said the pain is better.
-- Bent Over Row (Barbell): the pain hold ends: builds back from the lighter 50 kg toward 60 kg, one step at a time. Why: you said the pain is better.
-- Romanian Deadlift (Dumbbell): the pain hold ends: builds back from the lighter 20 kg each toward 22.5 kg each, one step at a time; rep range 8-12 -> 8-13, target reps 12 -> 8. Why: you said the pain is better.
+- Cable Crunch: the pain hold ends: builds back from the lighter 25 kg toward 30 kg, one step at a time; rep range 10-16 -> 10-19, reps in reserve 3-4 -> 2-3. Why: you said the pain is better.
+- Romanian Deadlift (Barbell): the pain hold ends: builds back from the lighter 60 kg toward 75 kg, one step at a time; reps in reserve 3-4 -> 2-3. Why: you said the pain is better.
+- Bent Over Row (Barbell): the pain hold ends: builds back from the lighter 50 kg toward 60 kg, one step at a time; reps in reserve 3-4 -> 2-3. Why: you said the pain is better.
+- Romanian Deadlift (Dumbbell): the pain hold ends: builds back from the lighter 20 kg each toward 22.5 kg each, one step at a time; rep range 8-12 -> 8-13, reps in reserve 3-4 -> 2-3. Why: you said the pain is better.
 - Seated Cable Row - V Grip (Cable): target reps 10 -> 11. Why: you reached the rep target.
 - Seated Leg Curl (Machine): target reps 11 -> 12. Why: you reached the rep target.
 - Triceps Extension (Dumbbell): target reps 13 -> 14. Why: you reached the rep target.
@@ -398,7 +401,7 @@ None.
 - Bicep Curl (Cable): target reps 15 -> 16. Why: you reached the rep target.
 - Crunch: target reps 13 -> 14. Why: you reached the rep target.
 - All sessions: an easy week starts: fewer sets, a little lighter and further from failure. Why: an easy week is suggested; you accepted it.
-- Lateral Raise (Dumbbell): rep range 12-26 -> 10-24, target reps 13 -> 10. Why: progress has stalled; you chose to use a new rep range.
+- Lateral Raise (Dumbbell): weight 7.5 kg each -> 5 kg each, rep range 12-26 -> 15-30, target reps 13 -> 15. Why: progress has stalled; you chose to use a new rep range.
 
 ## How to roll back
 

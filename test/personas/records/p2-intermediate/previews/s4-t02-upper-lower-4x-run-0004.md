@@ -1,40 +1,60 @@
-Here's the full update. **This week** is the easy week, and those are the numbers Hevy will show. **After** is what comes back once each session has been done once at the lighter level. RIR means reps in reserve: how many more reps you could still have done.
+The planner accepted all three answers. Here's what would change: this week's easy-week numbers, then what returns afterwards. A **top set** is your heaviest set of the exercise; the **back-off sets** after it use a lighter weight. A higher "aim" is set one rep above your weakest set at that weight.
+
+Your bench goes up in both upper sessions, which is the lift you most wanted to grow. Your deadlift top set goes to 95 kg, and the rope pushdown, leg curl and calf raise each move up a weight.
 
 **A - Upper**
-- **Bench Press (Barbell):** heavy set of 3-5 at 75 kg, then 3 lighter sets of 5 at 67.5 kg → this week 70 kg, then 1 lighter set at 65 kg, 4 RIR → after: 77.5 kg, then 3 lighter sets at 70 kg, 2-3 RIR. The heavy set was adjusted from the effort you logged.
-  - The form cue line in its Hevy note drops "Press up and slightly back." and keeps the other cues. The preview gives no reason for this.
-- **Seated Cable Row - Bar Grip:** 4×8-12 at 55 kg → this week 2 sets at 50 kg, 3-4 RIR → after: back to 4×8-12 at 55 kg.
-- **Reverse Crunch:** 5×10-20, aim 12 → this week 3 sets, 3-4 RIR → after: aim for 13 (reps went up).
-- **Chest Press (Machine):** 5×8-12 at 55 kg → this week 3 sets at 50 kg, 3-4 RIR → after: back to 5 sets at 55 kg.
-- **Lateral Raise (Dumbbell):** 5×12-23 at 10 kg per dumbbell → this week 3 sets at the same weight, stopping 2-4 reps short of failure → after: back to 5 sets.
-- **Bicep Curl (Cable):** 2×10-18 at 25 kg → this week 1 set at 20 kg → after: back to 2 sets at 25 kg.
+| Exercise | Was | Easy week | After the easy week |
+|---|---|---|---|
+| Bench Press (Barbell) | top set 75 kg, 3×5 at 67.5 kg, 2-3 RIR | top set 70 kg, 1×5 at 65 kg, 4 RIR | top set **77.5 kg**, 3×5 at **70 kg**, 2-3 RIR. Raised from the effort you logged |
+| Seated Cable Row - Bar Grip | 55 kg, 5×8-12 (aim 10), 1-2 RIR | 50 kg, 3×8-12, 3-4 RIR | back to 55 kg, 5×8-12 (aim 10) |
+| Chest Press (Machine) | 55 kg, 2×8-12 (aim 10), 1-2 RIR | 50 kg, 1×8-12, 3-4 RIR | 55 kg, 2 sets, aim **11** |
+| Bicep Curl (Dumbbell) | 12.5 kg per dumbbell, 4×10-18 (aim 12), 0-2 RIR | 10 kg per dumbbell, 2×10-18, 2-4 RIR | 12.5 kg, 4 sets, aim **13** |
+| Lateral Raise (Dumbbell) | 10 kg per dumbbell, 3×12-23 (aim 17), 0-2 RIR | same weight, 2×12-23, 2-4 RIR | back to 3 sets, aim 17 |
+| Reverse Crunch | 3×10-20 (aim 12), 1-2 RIR | 2×10-20, 3-4 RIR | 3 sets, aim **13** |
+
+There's also one note change: the bench note's technique line drops its last cue, "Press up and slightly back." The other cues stay. The preview doesn't say why.
 
 **B - Lower**
-- **Squat (Smith Machine):** heavy set at 67.5 kg, then 3 lighter sets of 5-6 at 60 kg → this week 60 kg, then 1 lighter set at 55 kg, 3-4 RIR → after: 67.5 kg aiming for 5 reps (was 3), lighter sets at 62.5 kg. Reps went up at this weight.
-- **Deadlift (Barbell):** heavy set at 92.5 kg, then 3 lighter sets of 5 at 85 kg → this week 85 kg, then 1 lighter set at 77.5 kg → after: **95 kg** heavy set, lighter sets stay at 85 kg. Every set reached the top of the range.
-- **Single Leg Standing Calf Raise (Dumbbell):** 4×12-20 at 17.5 kg → this week 2 sets at the same weight → after: **20 kg**, starting again at 12 reps.
-- **Crunch:** 5×12-30, aim 14 → this week 3 sets → after: aim for 15.
+| Exercise | Was | Easy week | After the easy week |
+|---|---|---|---|
+| Deadlift (Barbell) | top set 92.5 kg, 3×5 at 85 kg, 1-2 RIR | top set 85 kg, 1×5 at 77.5 kg, 3-4 RIR | top set **95 kg**, 3×5 at 85 kg. You reached the top of the range |
+| Single Leg Standing Calf Raise (Dumbbell) | 17.5 kg, 4×12-20 (aim 20), 0-2 RIR | same weight, 2×12-20, 2-4 RIR | **20 kg**, 4×12-20, restart at 12. All sets reached 20 |
+| Crunch | 4×12-30 (aim 14), 1-2 RIR | 2×12-30, 3-4 RIR | 4 sets, aim **15** |
+
+Squat (Barbell) doesn't change here. It's already on lighter numbers (top set 77.5 kg, 1×5-6 at 70 kg, 3-4 RIR) and keeps them through the easy week.
 
 **C - Upper**
-- **Bench Press (Barbell):** 5×6-10 at 67.5 kg → this week 3 sets at 62.5 kg, 4 RIR → after: **70 kg**, starting again at 6 reps. Every set reached the top of the range.
-- **Lat Pulldown (Cable):** 5×8-12 at 55 kg, aim 10 → this week 3 sets at 50 kg → after: aim for 11.
-- **Face Pull:** 4×12-21 at 25 kg, aim 15 → this week 2 sets at 20 kg → after: aim for 17, which is one more than your weakest set at this weight.
-- **Lateral Raise (Cable):** back to the plan's 3 sets, as you chose → this week 2 sets at 20 kg → after: 3×12-21 at 25 kg, aim 15 (was 14).
-- **Triceps Rope Pushdown:** 3×10-18 at 25 kg → this week 2×10-17 at 25 kg → after: **30 kg**, 3×10-17, starting again at 10 reps. The next weight step is a smaller jump at 30 kg, so the top of the range comes down by one.
-- **Bicep Curl (Dumbbell):** 2×10-18 at 12.5 kg per dumbbell → this week 1 set at 10 kg per dumbbell → after: back to 2 sets at 12.5 kg.
+| Exercise | Was | Easy week | After the easy week |
+|---|---|---|---|
+| Bench Press (Barbell) | 67.5 kg, 4×6-10, 2-3 RIR | 62.5 kg, 2×6-10, 4 RIR | **70 kg**, 4×6-10, restart at 6. All sets reached 10 |
+| Lat Pulldown (Cable) | 55 kg, 5×8-12 (aim 10), 2-3 RIR | 50 kg, 3×8-12, 4 RIR | 55 kg, 5 sets, aim **11** |
+| Face Pull | 25 kg, 5×12-21 (aim 15), 0-2 RIR | 20 kg, 3×12-21, 2-4 RIR | 25 kg, 5 sets, aim **16** |
+| Triceps Rope Pushdown | 25 kg, 5×10-18 (aim 18), 0-2 RIR | same weight, 3×10-17, 2-4 RIR | **30 kg**, 5×10-17, restart at 10. All sets reached 18 |
+| Lateral Raise (Cable) | 25 kg, 4×12-21 (aim 14), 0-2 RIR | 20 kg, 2×12-21, 2-4 RIR | 25 kg, 4 sets, aim **16** |
+
+As you chose, your extra pushdown set comes out. Its range goes from 10-18 to 10-17 because at 30 kg the next 5 kg step is a smaller jump, so the top of the range comes down a little.
 
 **D - Lower**
-- **Squat (Smith Machine):** back to the plan's sets, as you chose. Same numbers as B - Lower: this week 60 kg, then 1 lighter set at 55 kg → after: 67.5 kg aiming for 5 reps, then 3 lighter sets at 62.5 kg.
-- **Romanian Deadlift (Barbell):** 5×6-10 at 85 kg, aim 6 → this week 3 sets at 77.5 kg → after: 85 kg, aim for 10. That's one more than your weakest set, which puts it at the top of the range.
-- **Leg Press (Machine):** 3×8-10 at 150 kg → this week 2 sets at 137.5 kg → after: **152.5 kg**, starting again at 8 reps.
-- **Calf Press (Machine):** 5×12-20 at 67.5 kg, aim 14 → this week 3 sets at 60 kg → after: aim for 15.
-- **Lying Leg Curl (Machine):** 3×10-15 at 40 kg → this week 2 sets at the same weight → after: **45 kg**, starting again at 10 reps.
+| Exercise | Was | Easy week | After the easy week |
+|---|---|---|---|
+| Squat (Barbell) | top set 77.5 kg, 1×5-6 at 70 kg, 3-4 RIR | unchanged | top set 87.5 kg (aim 4), 3×5-6 at 80 kg, 1-2 RIR (the plan's own numbers) |
+| Romanian Deadlift (Barbell) | 85 kg, 5×6-10, 1-2 RIR | 77.5 kg, 3×6-10, 3-4 RIR | 85 kg, 5 sets, aim **10** |
+| Lying Leg Curl (Machine) | 40 kg, 2×10-15 (aim 14), 0-2 RIR | same weight, 1×10-15, 2-4 RIR | **45 kg**, 2×10-15, restart at 10. All sets reached 15 |
+| Calf Press (Machine) | 67.5 kg, 5×12-20 (aim 14), 0-2 RIR | 60 kg, 3×12-20, 2-4 RIR | 67.5 kg, 5 sets, aim **15** |
+| Crunch (Weighted) | no added weight, 3×10-15 (aim 12), 1-2 RIR | 2×10-15, 3-4 RIR | 3 sets, aim **13** |
 
-**Notes:** each exercise's note in Hevy shows this week's sets and effort with "Lighter this week." Its progress line says to hold steady until the easy week is over. No set goes to failure this week.
+As you chose, your extra squat set comes out.
 
-**What gets written:** your 4 existing routines (A - Upper, B - Lower, C - Upper and D - Lower) are updated in place, and your local plan is saved. Nothing new or permanent is created in Hevy.
+**How this works in Hevy:**
+- The routines get the easy-week numbers now. Every exercise note says "Lighter this week" and tells you to hold steady.
+- Run the update again once you've done each session once at the lighter level, which takes about a week. That run brings in the "After" numbers by itself.
+- Rests stay the same.
+
+**What gets written:** updates to A - Upper, B - Lower, C - Upper and D - Lower. Nothing new is created, so there's nothing permanent.
 
 **Apply these changes?**
-- a) Change something
-- b) Apply changes
-- c) Not now
+- a) Change something: tell me what to adjust and I'll preview again.
+- b) Apply changes: updates the four routines in Hevy and saves the plan locally.
+- c) Not now: nothing is sent or saved, and the next run starts from these same workouts.
+
+Please reply with your choice.

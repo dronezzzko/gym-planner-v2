@@ -17,7 +17,10 @@ import { contextMarkers, findPersonal, phraseKey } from './phrasebook.mjs';
  *   base prescription, {distanceM} or {durationSec}), `next` ([PRO 4.8] {allSetsAt, load, restartAt}, loads in C,
  *   with `coarse: 'JUMP_TOO_LARGE'` when the step is too coarse to take without asking; null when no heavier load
  *   exists), `grid` (the track's grid), `restSeconds` (used when the slot has none), and
- *   `lighter: true` or a non-empty `overlays` list under an overlay
+ *   `lighter: true` or a non-empty `overlays` list under an overlay, with, under an overlay, `baseLoad` (the base's load
+ *   in C, or null: what the rendered `load` is compared with, so a note says "lighter" only when the overlay lowered
+ *   it) and `overlayKinds` (the covering overlays' kinds, `EASY_WEEK` or `PAIN_REDUCTION`: an overlay other than an easy
+ *   week has no end date, so its note says "for now", not "this week"); review finding p3-advanced N9
  * @typedef {{kind: 'find_working_weight', reps: number | null, rir: number | null, seconds?: number | null}
  *   | {kind: 'calibrate', upIfRepsAbove: number | null, downIfRepsBelow: number | null, rir: number | null,
  *   step: number | null, unit?: 'kg' | 'lb' | 's' | null}} NoteInstruction [STR K3], DESIGN.md 4.6: `step` in `unit`
@@ -45,6 +48,7 @@ const SWAP_SEPARATOR = ' / ';
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_UNIT = 's';
 const COARSE_JUMP = 'JUMP_TOO_LARGE';
+const EASY_WEEK = 'EASY_WEEK';
 const C_PER_UNIT = 100;
 const IMPLEMENT_PAIR = 2;
 const SAFETY_PLACEMENT = 'first_fitting_generated';
@@ -111,6 +115,10 @@ const BRACING = /\bbrac(?:e|ed|es|ing)\b/i;
  *   level 2), after the injury reserve and before the other extras
  * @param {boolean} [ctx.stopOutsideBudget] with `safetyLine`: the note of 10.1's second step, rendered at level 3
  *   with the STOP line written but not counted (left out of `text` and `length`)
+ * @param {boolean} [ctx.localOnly] the plan is saved locally only (`hevy.mode` "local-only", or a build previewed with
+ *   `--local-only`): recalculate-plan reads no logged sets there, so it never asks about a coarse step; the lifter
+ *   takes the step alone, and its PROGRESS line says how to undo it (`progress.coarseLocal`; review finding
+ *   p7-local-only FR-02)
  * @param {Partial<Record<'HOW' | 'SWAP', string>>} ctx.carried stored lines no other trigger of 10.6 renders again
  * @param {('HOW' | 'SWAP')[]} [ctx.userOwned] the slot's `userOwnedLabels`
  * @param {Phrasebook} ctx.phrasebook `data/notes/en.json`, or it merged with the plan's translations; a phrase it
@@ -266,6 +274,10 @@ export function breathingRule(profile) {
  * @param {number} ctx.noteVersion `header.noteVersion`
  * @param {boolean} ctx.fullBodyPlan
  * @param {boolean} ctx.warmupSets whether ramp sets are written into the routine
+ * @param {1 | 2} [ctx.rampSets] without written ramp sets, the light ramp sets the warm-up line describes before the
+ *   first upper-body and the first lower-body lift, the number every session estimate counts (`layout.mjs`
+ *   `describedRampSets`): 2 (D-062; also when absent or null), or 1 at a session cap of 30 minutes or less (D-074,
+ *   `routine.warmupOne`; review finding P4F-02); no phrase states another number, so any other value is refused
  * @param {Phrasebook} ctx.phrasebook its `region.<id>` labels join the markers
  * @param {Rules} ctx.R
  * @param {Markers} [ctx.markers] the current profile's markers (`personalMarkers`, built with the database); the name
@@ -280,6 +292,7 @@ export function breathingRule(profile) {
  *   generated lines only; `overBudget` compares them with `notes.routineBudgetChars`
  * @throws {TypeError} without a session, rules, plan name, a whole note version of 1 or more, or the current
  *   profile's markers (or its profile and taxonomy)
+ * @throws {RangeError} for a `rampSets` other than 1 or 2
  */
 export function renderRoutineNote(session, ctx) {
   if (!isObject(session)) throw new TypeError('renderRoutineNote needs the session.');
@@ -287,6 +300,8 @@ export function renderRoutineNote(session, ctx) {
   const planName = typeof ctx.planName === 'string' ? oneLine(ctx.planName) : '';
   if (planName === '') throw new TypeError('renderRoutineNote needs the plan name.');
   if (!Number.isInteger(ctx.noteVersion) || ctx.noteVersion < 1) throw new TypeError('renderRoutineNote needs noteVersion, a whole number of 1 or more.');
+  const described = warmupPhrase(ctx.rampSets);
+  const warmup = ctx.warmupSets === true ? 'routine.warmupSets' : described;
   const markers = contextMarkers(ctx, isObject(ctx.phrasebook) ? ctx.phrasebook : null);
   if (markers === null) {
     throw new TypeError('renderRoutineNote needs the current profile for the plan-name check of 10.7: ctx.markers (personalMarkers), or ctx.profile and ctx.taxonomy.');
@@ -298,7 +313,7 @@ export function renderRoutineNote(session, ctx) {
   const healthFlag = isObject(ctx.profile) && isObject(ctx.profile.health) && ctx.profile.health.flag === true;
   const lines = [
     fill(P.template('routine.title'), { name: writable && !personal ? planName : P.template('routine.plan'), version: ctx.noteVersion }),
-    P.template(ctx.warmupSets === true ? 'routine.warmupSets' : 'routine.warmup'),
+    P.template(warmup),
     ...(breathingRule(ctx.profile) ? [P.template('routine.breathing')] : []),
     P.template(ctx.fullBodyPlan === true ? 'routine.missedFullBody' : 'routine.missedSplit'),
     P.template('routine.pain'),
@@ -314,6 +329,16 @@ export function renderRoutineNote(session, ctx) {
     length: generated.length,
     overBudget: generated.length > budget,
   };
+}
+
+// 10.3 (D-062, D-074; review finding P4F-02): the warm-up line states the ramp sets the session estimate counts, so the
+// note never asks for a warm-up the estimate leaves out or the other way round. Each number has its own phrase, as
+// languages inflect "1 light ramp set" and "2 light ramp sets" differently; the rampSets value is checked even with
+// written ramp sets, where it is not used, so a caller's wrong number never goes unnoticed.
+function warmupPhrase(rampSets) {
+  if (rampSets === undefined || rampSets === null || rampSets === 2) return 'routine.warmup';
+  if (rampSets === 1) return 'routine.warmupOne';
+  throw new RangeError(`renderRoutineNote's rampSets is 1 or 2, the ramp sets the warm-up line can state, not ${JSON.stringify(rampSets)}.`);
 }
 
 /**
@@ -341,6 +366,7 @@ function noteInput(slot, ctx) {
   const rx = ctx.rx;
   const loadKind = LOAD_KIND.get(type) ?? null;
   const fixedLoad = loadKind === null ? null : onlyLoad(rx.grid);
+  if (ctx.localOnly !== undefined && typeof ctx.localOnly !== 'boolean') throw new TypeError('renderExerciseNote\'s localOnly is true or false.');
   return {
     slot,
     entry,
@@ -354,7 +380,8 @@ function noteInput(slot, ctx) {
     unit: UNITS.has(ctx.unit) ? ctx.unit : UNITS.has(rx.grid?.unit) ? rx.grid.unit : null,
     unilateral: entry?.unilateral === true,
     perImplement: entry !== null && entry.implements === IMPLEMENT_PAIR ? (entry.equipment?.class === 'dumbbell' ? 'load.perDumbbell' : 'load.perHand') : null,
-    lighter: rx.lighter === true || listOf(rx.overlays).length > 0,
+    overlay: overlayState(rx, loadKind, fixedLoad),
+    localOnly: ctx.localOnly === true,
     superset: slot.supersetGroup !== null && slot.supersetGroup !== undefined,
     reserve: (scheme === 'duration' || scheme === 'carry') && Number.isFinite(slot.extraRir) && slot.extraRir > 0,
     instruction: isObject(ctx.instruction) ? ctx.instruction : null,
@@ -372,6 +399,36 @@ function schemeForType(type) {
   if (type === 'duration') return 'duration';
   if (CARRY_TYPES.has(type)) return 'carry';
   return 'double';
+}
+
+// 10.1 (review finding p3-advanced N9): what an overlay ([PRO 2.14]: an easy week, a pain hold) did to this note's
+// prescription, null without one. `lighter` holds only when the rendered load is easier than the base's (`baseLoad`):
+// lower for an external or added load, more assistance for an assisted one. An overlay scales the load by its factor,
+// but on a coarse grid the scaled load can round back to the base's (7.5 kg dumbbells at 90 % stay 7.5 kg), and an
+// exercise without a weight, or whose grid holds one load, has none to lower, so those notes never say "lighter"
+// while their set rows keep the weight. The rule needs the RenderedRx to state its base: one without `baseLoad` (4.15's
+// renderTrack before N9, which the persona checks still read so) is read as before N9, every overlay "lighter", so
+// the producer's fields and the checks of the phrase change together. `forNow` holds when an overlay other than an
+// easy week covers the track: a pain hold ends only by the lifter's report, so its note says "for now", never "this
+// week".
+function overlayState(rx, loadKind, fixedLoad) {
+  if (rx.lighter !== true && listOf(rx.overlays).length === 0) return null;
+  if (rx.overlayKinds !== undefined && (!Array.isArray(rx.overlayKinds) || rx.overlayKinds.some((kind) => typeof kind !== 'string'))) {
+    throw new TypeError('the rendered prescription\'s overlayKinds is a list of overlay kinds.');
+  }
+  if (rx.baseLoad !== undefined && rx.baseLoad !== null && !Number.isFinite(rx.baseLoad)) {
+    throw new TypeError('the rendered prescription\'s baseLoad is a load in C or null.');
+  }
+  return {
+    lighter: lowered(rx, loadKind, fixedLoad),
+    forNow: listOf(rx.overlayKinds).some((kind) => kind !== EASY_WEEK),
+  };
+}
+
+function lowered(rx, loadKind, fixedLoad) {
+  if (rx.baseLoad === undefined) return true;
+  if (loadKind === null || fixedLoad !== null || !Number.isFinite(rx.load) || rx.baseLoad === null) return false;
+  return loadKind === 'assistance' ? rx.load > rx.baseLoad : rx.load < rx.baseLoad;
 }
 
 // 10.1 (review finding p7-local-only N3): the one load of a grid that holds a single load, else null. Such a track has
@@ -527,13 +584,18 @@ function aimedReps(input, P, range, target, short) {
 }
 
 // 10.1 and 8.1 change 133: a hold or a carry states no RIR, so the injury reserve its slot carries (`extraRir` above
-// 0, C2) is said in words, ahead of every other extra and without naming the cause (D-012).
+// 0, C2) is said in words, ahead of every other extra and without naming the cause (D-012). An overlay's phrase says
+// what the lifter sees in the set rows (review finding p3-advanced N9): "Lighter" only when the load went down, else
+// "Easier" (fewer sets or more in reserve, which DO states), and "this week" only for an easy week, else "for now".
 function doExtras(input, P, short) {
   const suffix = short ? '.short' : '';
   const extras = [];
   if (input.reserve) extras.push(P.template(`extra.reserve${suffix}`));
   if (input.breathing && braces(input)) extras.push(P.template(`extra.breathe${suffix}`));
-  if (input.lighter) extras.push(P.template('extra.lighter'));
+  if (input.overlay !== null) {
+    const { lighter, forNow } = input.overlay;
+    extras.push(P.template(`extra.${lighter ? 'lighter' : 'easier'}${forNow ? 'ForNow' : ''}`));
+  }
   const findWeight = findWeightText(input, P, short);
   if (findWeight !== null) extras.push(findWeight);
   return extras;
@@ -710,10 +772,11 @@ function cautionsFor(input, one) {
 // to hold, whatever the scheme. A step read off `next` would be wrong as well as unearned: `next` is the base's [PRO
 // 4.8] while `rx.load` is the lighter load, so their difference is the overlay's cut plus a step (review findings
 // P2-01, P3-01 and P4-04: "add 12.5 kg" in an easy week, "add 22.5 kg" on a deadlift during a pain hold). The week-one
-// calibration waits too, since its "add" would undo the lighter load; DO's " Lighter this week." gives the reason
-// without the cause (D-012), and the run that ends the overlay renders the base's own line again.
+// calibration waits too, since its "add" would undo the lighter load; DO's overlay phrase gives the reason without the
+// cause (D-012), and the run that ends the overlay renders the base's own line again. The held line says "while
+// lighter" only when the overlay lowered the load, else "while easier" (review finding p3-advanced N9).
 function progressBody(input, P, short) {
-  if (input.lighter) return P.template('progress.paused');
+  if (input.overlay !== null) return P.template(input.overlay.lighter ? 'progress.paused' : 'progress.pausedEasier');
   if (input.instruction?.kind === 'calibrate') return calibrateBody(input, P, short);
   if (fixedWeekOne(input)) return fixedWeekOneBody(input, P, short);
   switch (input.scheme) {
@@ -732,9 +795,14 @@ function progressBody(input, P, short) {
 
 // A step too coarse to take automatically ([PRO 2.2] `JUMP_TOO_LARGE`; `next.coarse`, [PRO 4.8]) still names the
 // heavier load, the `COARSE_STEP` proposal's `TAKE_THE_JUMP`, and says that recalculate-plan asks before taking it.
-// Its short form comes from level 2, and at either level it adds less to the step line than the find-your-working-
-// weight extra adds to the DO line of V8's worst case, so a note V8 lets fit still fits. With no heavier load the
-// line states the ceiling instead (`ceilingText`, 10.1).
+// A local-only plan gives recalculate-plan no logged sets, so that question never comes (review finding p7-local-only
+// FR-02): its line is the step the lifter takes alone, restarting where `next` says, with the down rule ([PRO 2.7]:
+// two exposures below the range take the load back) as the protection a big step needs: "all sets at 15 -> add 2.5
+// kg, restart at 8; a big step: under 8 twice -> step back." Short forms come from level 2, and at either level each
+// adds less to the step line than the find-your-working-weight extra adds to the DO line of V8's worst case, also with
+// DO's aim (at most 9 more characters, `aimedReps`), so a note V8 lets fit still fits: the local short form adds at
+// most 24 characters with a two-digit restart, the shortest such extra 34. With no heavier load the line states the
+// ceiling instead (`ceilingText`, 10.1).
 function doubleBody(input, P, short) {
   const { rx } = input;
   const next = isObject(rx.next) ? rx.next : null;
@@ -743,7 +811,8 @@ function doubleBody(input, P, short) {
   if (change.kind === 'ceiling') return fill(P.template('progress.allSetsAt'), { top, change: change.text });
   const lo = wholeNumber(next?.restartAt ?? rx.repRange?.[0], 'the bottom of the rep range', 1);
   const coarse = change.kind === 'step' && next?.coarse === COARSE_JUMP;
-  return fill(P.template(coarse ? `progress.coarse${short ? '.short' : ''}` : 'progress.double'), { top, change: change.text, lo });
+  if (!coarse) return fill(P.template('progress.double'), { top, change: change.text, lo });
+  return fill(P.template(`progress.${input.localOnly ? 'coarseLocal' : 'coarse'}${short ? '.short' : ''}`), { top, change: change.text, lo });
 }
 
 function linearBody(input, P, short) {

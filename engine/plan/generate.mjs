@@ -73,7 +73,11 @@ const REQUIRED_RULES = [
  * conservative reasons, health flag and clearance (DESIGN.md 8.12), the user's catalog resolution, the history
  * summary's per-entry familiarity and the data versions. A profile whose stored derived fields differ from the derived
  * ones is refused, so the skill cannot loosen the health limits (C27).
- * @param {{profile: object, asOf: string, resolution: object, history: object | null, versions: object}} x
+ * @param {{profile: object, asOf: string, resolution: object, history: object | null, versions: object,
+ *   restructure?: {holdVolume?: boolean, pace?: number}, reach?: {entryId: string, repsCap: number, repRange: [number,
+ *   number] | null}[]}} x `restructure`: the modes of a recalculation's layout (`restructureMode`), absent at a build;
+ *   `reach`: the starts held at the heaviest load of a bounded grid that the previous run's starting loads reported
+ *   (`start.reach`, D-075; `reachHints`), absent on a first run
  * @returns {object} GeneratorInput
  * @throws {import('../util/errors.mjs').EngineError} CONSERVATIVE_MISMATCH; CUSTOM_SESSIONS_EXCEED_DAYS; INPUT_INVALID
  *   without a profile, a date or a resolution
@@ -117,6 +121,8 @@ export function buildGeneratorInput(x) {
       templateToEntry: structuredClone(x.resolution.templateToEntry ?? {}),
     },
     history: byEntry === null ? null : { byEntry: structuredClone(byEntry) },
+    ...(x.restructure === undefined || x.restructure === null ? {} : { restructure: structuredClone(x.restructure) }),
+    ...(x.reach === undefined || x.reach === null || (Array.isArray(x.reach) && x.reach.length === 0) ? {} : { reach: structuredClone(x.reach) }),
   };
 }
 
@@ -226,7 +232,8 @@ function planOf(G, input, split, base, count, st, structural) {
  * The evaluation of a (skill-edited) baseline plan, generator.md 4.3: the same metrics, session times, findings and
  * verdict, recomputed from the plan's exercises with the shared modules; the plan's own numbers are ignored. Session
  * times count the ramp sets the routine note describes when the routine writes none (`describedRampSets` on each
- * session's order, D-062). The checks a baseline plan carries are applied (pool safety, time, count, zero, bands,
+ * session's order at the plan's cap, less any an exercise writes itself, D-062 and D-074) and time a `reps_only`
+ * entry's `double` sets at their shown range (`timedOf`, Stage 6 P8-F01). The checks a baseline plan carries are applied (pool safety, time, count, zero, bands,
  * frequency, neglected areas, balance, the full-body rule, 150 sets, the rest grid, supersets, rep schemes, effort,
  * must-includes, training days); a passing draft is stamped by the shared validator at assembly.
  * @param {object} input GeneratorInput
@@ -250,8 +257,9 @@ export function evaluatePlan(input, plan, db, rules, taxonomy) {
       if (!entry) fail('INPUT_INVALID', `The plan's exercise ${x.key} names the entry ${JSON.stringify(x.entryId)}, which is not in the database.`, { slot: x.key ?? null, entryId: x.entryId ?? null });
       return x;
     });
-    const described = describedRampSets(G, exercises.map((x) => db.entries.get(x.entryId)));
-    const timed = sessionSec({ key: s.key, exercises: exercises.map((x, i) => timedOf(normalisedExercise(x), db.entries.get(x.entryId), described[i])) }, rules);
+    const normalised = exercises.map(normalisedExercise);
+    const described = describedRampSets(G, exercises.map((x) => db.entries.get(x.entryId)), normalised.map((x) => x.warmupSets));
+    const timed = sessionSec({ key: s.key, exercises: normalised.map((x, i) => timedOf(x, db.entries.get(x.entryId), described[i], G)) }, rules);
     return { ...s, exercises, estimatedSec: timed };
   });
   const { weekly, report } = metricsOf(G, sessions);
@@ -400,8 +408,8 @@ function applyOne(G, plan, op) {
     session.exercises.splice(at, 0, first, last);
     const ea = G.db.entries.get(first.entryId);
     const eb = G.db.entries.get(last.entryId);
-    const workA = workSec(timedOf(first, ea), G.R);
-    const workB = workSec(timedOf(last, eb), G.R);
+    const workA = workSec(timedOf(first, ea, 0, G), G.R);
+    const workB = workSec(timedOf(last, eb, 0, G), G.R);
     const roundRest = snapOn(Math.max(G.P.minRoundRestSec, first.restSeconds - (workB + G.P.changeoverSec), last.restSeconds - (workA + G.P.changeoverSec)), G.P);
     const fresh = 1 + Math.max(-1, ...session.exercises.map((y) => (Number.isInteger(y.supersetGroup) ? y.supersetGroup : -1)));
     first.supersetGroup = fresh;
@@ -560,6 +568,8 @@ function normalize(input, db, R, taxonomy) {
   const capMin = override ? override.value : profile.sessionCapMin;
   const budget = budgetSec(capMin, R);
   if (!(budget > 0)) fail('INPUT_INVALID', `A session cap of ${capMin} minutes leaves no time once the margin is kept.`, { field: 'sessionCapMin' });
+  const restructure = restructureMode(input.restructure);
+  const reach = reachHints(input.reach, db);
 
   const perfEntry = profile.focus?.kind === 'performance' ? db.entries.get(profile.focus.entryId) ?? null : null;
   const G = {
@@ -594,6 +604,10 @@ function normalize(input, db, R, taxonomy) {
     capMin,
     budgetSec: budget,
     marginMin: capMin - budget / 60,
+    holdVolume: restructure.holdVolume,
+    pace: restructure.pace,
+    fitSec: budget / restructure.pace,
+    reach,
     supersets: profile.supersets,
     warmupSets: profile.warmupSets === true,
     setsMin: R.get('sets.min'),
@@ -639,11 +653,91 @@ function normalize(input, db, R, taxonomy) {
     history: G.history,
     usage,
     beginner: G.beginner,
+    banded: new Set(G.checked),
   });
 
   bandsOf(G);
   G.profileFindings = profileFindings(G);
   return G;
+}
+
+/**
+ * The restructure modes of a generator input (DESIGN.md 4.15 GeneratorApi; Stage 6 p3 N8), which recalculation asks
+ * for when it lays a plan out again because sessions run over the cap (RESTRUCTURE_SHORTER): `holdVolume` true adds no
+ * set and no exercise beyond the structure and the pinned set counts (`overrides.setsDelta`), keeps every superset the
+ * time mode made and leaves the time they free as margin; `pace`, the lifter's logged minutes over the estimate (at
+ * least 1), fits every session within the cap's budget divided by it, so the layout fits the cap at the pace the
+ * lifter trains at (`PACE_NOT_MET` for a session whose minimum still does not, which then keeps the cap's budget).
+ * Absent: neither (a build).
+ * @param {object | null | undefined} x `input.restructure`
+ * @returns {{holdVolume: boolean, pace: number}}
+ * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID for a mode that is not an object, a `holdVolume`
+ *   that is not a boolean or a `pace` that is not a finite number of at least 1
+ */
+function restructureMode(x) {
+  if (x === undefined || x === null) return { holdVolume: false, pace: 1 };
+  if (!isObject(x)) fail('INPUT_INVALID', 'The generator input\'s restructure must be an object of modes.', { field: 'restructure' });
+  if (x.holdVolume !== undefined && typeof x.holdVolume !== 'boolean') fail('INPUT_INVALID', `restructure.holdVolume must be true or false, not ${JSON.stringify(x.holdVolume)}.`, { field: 'restructure.holdVolume' });
+  if (x.pace !== undefined && !(typeof x.pace === 'number' && Number.isFinite(x.pace) && x.pace >= 1)) fail('INPUT_INVALID', `restructure.pace must be a number of at least 1, not ${JSON.stringify(x.pace)}.`, { field: 'restructure.pace' });
+  return { holdVolume: x.holdVolume === true, pace: x.pace ?? 1 };
+}
+
+/**
+ * The starts held at the heaviest load of a bounded grid (D-075; Stage 6 P4-01), by entry: each `{entryId, repsCap,
+ * repRange}` as the starting-load module reports `start.reach` for a load whose fit is `above_range` there (`repRange`
+ * the highest range of the prescription's width within the entry's rep cap whose start is that load, in range; null when
+ * none is). The generator then prefers, in order: that range as the base range of a `double` track (`prescribeSlot`),
+ * a harder same-stimulus variation the pool and the session allow (`structure.mjs` `harderFor`), then keeping the
+ * exercise with the trade-off disclosed (`START_HELD_AT_MAXIMUM`). The caller runs the generator again with the hints
+ * whenever a run's starting loads report a reach for an entry the hints lack (`reachOf`), so the hints only grow and the
+ * runs end.
+ * @param {unknown} list `input.reach`
+ * @param {object} db
+ * @returns {Map<string, {repsCap: number | null, repRange: [number, number] | null}>}
+ * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID for a hint that is not `{entryId, repRange}` with an
+ *   entry of the database and a range of two whole numbers, the first at least 1 and below the second, or null
+ */
+function reachHints(list, db) {
+  const out = new Map();
+  if (list === undefined || list === null) return out;
+  if (!Array.isArray(list)) fail('INPUT_INVALID', 'The generator input\'s reach must be a list of held starts.', { field: 'reach' });
+  list.forEach((h, i) => {
+    const range = h?.repRange;
+    const okRange = range === null || (Array.isArray(range) && range.length === 2 && range.every(Number.isInteger) && range[0] >= 1 && range[0] < range[1]);
+    if (!isObject(h) || typeof h.entryId !== 'string' || !db.entries.has(h.entryId) || !okRange) {
+      fail('INPUT_INVALID', `The generator input's reach[${i}] must name a database entry and a rep range of two whole numbers (or null).`, { field: `reach[${i}]` });
+    }
+    out.set(h.entryId, { repsCap: Number.isInteger(h.repsCap) ? h.repsCap : null, repRange: range === null ? null : [range[0], range[1]] });
+  });
+  return out;
+}
+
+/**
+ * The held starts a run's starting loads report (D-075), as the generator input's `reach` takes them: one per entry
+ * whose start reports `start.reach`, by the slot key the result carries, in the baseline's slot order; the hints given
+ * before are kept first, so a caller passes `reachOf(baseline, loads, input.reach)` to the next run when it holds an
+ * entry the given hints lack.
+ * @param {object} baseline the BaselinePlan the loads were computed for
+ * @param {object[]} loads StartingLoadResult[] keyed by slot (`key`)
+ * @param {object[] | null} [given] the hints the baseline was generated with
+ * @returns {{reach: object[], added: string[]}} the hints for the next run and the entry ids they add
+ */
+export function reachOf(baseline, loads, given = null) {
+  const reach = listOf(given).map((h) => structuredClone(h));
+  const known = new Set(reach.map((h) => h?.entryId));
+  const added = [];
+  const byKey = new Map(listOf(loads).map((l) => [l?.key, l]));
+  for (const s of listOf(baseline?.sessions)) {
+    for (const x of listOf(s.exercises)) {
+      const r = byKey.get(x.key)?.start?.reach;
+      if (!isObject(r) || known.has(x.entryId)) continue;
+      const range = Array.isArray(r.repRange) ? [r.repRange[0], r.repRange[1]] : isObject(r.repRange) ? [r.repRange.start, r.repRange.end] : null;
+      reach.push({ entryId: x.entryId, repsCap: Number.isInteger(r.repsCap) ? r.repsCap : null, repRange: range });
+      known.add(x.entryId);
+      added.push(x.entryId);
+    }
+  }
+  return { reach, added };
 }
 
 /**
@@ -958,9 +1052,30 @@ function deriveFindings(G, c) {
     out.push(finding('LOVED_NOT_USED', 'info', { entryId: id }, { reason }));
   }
 
+  out.push(...heldStarts(G, sessions));
   out.push(...planChecks(G, sessions));
   for (const f of out) f.accepted = f.severity === 'decision' && !NEVER_ACCEPTED.has(f.code) && G.isAccepted(f);
   return dedupe(out).sort(compareFindings);
+}
+
+// D-075 step 3 (Stage 6 P4-01): an exercise whose start is held at the heaviest load of a bounded grid and that keeps a
+// prescription the reach does not meet (no reach range, a method other than `double`, or a range the user or a lock
+// kept) stays in the plan with the trade-off disclosed: `START_HELD_AT_MAXIMUM` (trade-off, `{session, slot}`), with the
+// entry, its rep cap and the reach range (null when none within the cap meets the effort target), so the skill can say
+// the sets fall short of the effort target at the heaviest weight the equipment holds.
+function heldStarts(G, sessions) {
+  const out = [];
+  if (!(G.reach instanceof Map) || G.reach.size === 0) return out;
+  for (const s of sessions) {
+    for (const x of s.exercises) {
+      const hint = G.reach.get(x.entryId);
+      if (hint === undefined) continue;
+      const range = x.repRange ? [x.repRange.start, x.repRange.end] : null;
+      if (x.scheme === 'double' && hint.repRange !== null && range !== null && range[0] === hint.repRange[0] && range[1] === hint.repRange[1]) continue;
+      out.push(finding('START_HELD_AT_MAXIMUM', 'tradeoff', { session: s.key, slot: x.key }, { entryId: x.entryId, repsCap: hint.repsCap, repRange: hint.repRange === null ? null : [...hint.repRange] }));
+    }
+  }
+  return out;
 }
 
 function evaluateStructure(G, c) {

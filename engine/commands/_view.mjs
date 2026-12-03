@@ -208,10 +208,13 @@ const SWAP_OPTION = /^SWAP(?:_VARIATION|_\d+)?$/;
  * The exercise a swap option puts in the exercise's place (DESIGN.md 5.3 `swapTo`; Stage 6 finding p2 N6), so the
  * skill names it before the user chooses, not in the next preview: `{entryId, name}`, `name` the exact Hevy title as
  * `nameOf` gives it, and `method: {from, to}` when the option's effect gives the progression method the exercise
- * swapped in gets (`effect.method`) and it differs from the replaced track's (a top set with back-off sets that
- * becomes straight sets). Null for any other option, a swap with no eligible exercise and a generated layout.
+ * swapped in gets (`effect.method`, recalculation's `swapInMethod`) and it differs from the replaced track's (a top set
+ * with back-off sets that becomes straight sets; a beginner's rep range that becomes fixed reps on a main lift, Stage 6
+ * finding P1F-03). Null for any other option, a swap with no eligible exercise and a generated layout.
  * @param {{id?: string, effect?: object} | null | undefined} o a proposal option as the plan stores it
- * @param {{method?: string} | null | undefined} track the track the option swaps out, when known
+ * @param {{method?: string} | null | undefined} track the track the option swaps out, when known: a track proposal's
+ *   own, a safety swap's the head's at its slot (`slotTrack` with the exercise it replaces), never the candidate's
+ *   swapped-in one
  * @param {(entryId: string, templateId: string | null) => string} nameOf
  * @returns {{entryId: string, name: string, method?: {from: string, to: string}} | null}
  */
@@ -228,13 +231,17 @@ export function swapTarget(o, track, nameOf) {
  * The track of the slot a slot-scoped proposal names (a safety swap's `{session, slot}`), in the plan's active sessions.
  * @param {object} plan
  * @param {{session?: string, slot?: string} | null | undefined} scope
- * @returns {object | null} null when the scope names no slot of an active session, or the slot no track
+ * @param {string | null} [entryId] the exercise the slot must hold, when the proposal names it (a safety swap's
+ *   `trigger.entryId`, the exercise it replaces), so a slot key now held by another exercise gives no track
+ * @returns {object | null} null when the scope names no slot of an active session, the slot no track, or the slot holds
+ *   another exercise than `entryId`
  */
-export function slotTrack(plan, scope) {
+export function slotTrack(plan, scope, entryId = null) {
   if (typeof scope?.session !== 'string' || typeof scope?.slot !== 'string') return null;
   const sessions = Array.isArray(plan?.prescription?.sessions) ? plan.prescription.sessions : [];
   const session = sessions.find((s) => isObject(s) && s.status !== 'retired' && s.key === scope.session);
   const slot = (Array.isArray(session?.slots) ? session.slots : []).find((x) => x?.key === scope.slot);
+  if (typeof entryId === 'string' && slot?.entryId !== entryId) return null;
   return typeof slot?.trackId === 'string' ? (plan.prescription?.tracks?.[slot.trackId] ?? null) : null;
 }
 

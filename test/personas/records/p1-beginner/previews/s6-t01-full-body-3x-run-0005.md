@@ -1,35 +1,15 @@
-Your plan is recalculated. Nothing has been sent to Hevy yet. Overall the numbers are moving up: two lifts go up in weight, most exercises get a higher rep target, and one lift takes a small step back.
+The new targets are ready. The planner has one suggestion it needs your answer on first.
 
-**A - Full Body**
-- Chest Press (Machine): 35 kg × 8-14 → **40 kg × 8-13**, starting at 8 reps. All your sets reached 14, so the weight goes up. The range top comes down by one because a 5 kg step matters less at the heavier weight.
-- Single Leg Press (Machine): stays at 75 kg, aim for 12 reps per side (was 11).
-- Back Extension (Hyperextension): aim for 14 (was 13).
-- Reverse Crunch: aim for 14 (was 13).
-- Rear Delt Reverse Fly (Machine): stays at 15 kg, aim for 22 (was 21).
-- No change: Seated Row (Machine).
+**Seated Row (Machine), sessions A and C.** In the plan it's 35 kg for 8 to 14 reps, aiming for 13. It hasn't moved on in 5 sessions over 14 days. That's a normal plateau, not a problem.
 
-**B - Full Body**
-- Lat Pulldown (Cable): 35 kg × 8-14 → **40 kg × 8-13**, starting at 8 reps. All sets reached 14, and the range changes for the same reason as the Chest Press.
-- Overhead Press (Smith Machine): 20 kg → **17.5 kg**, still 3 × 8. You came up short of 8 reps at 20 kg twice. That's normal, and the planner takes a small step back so you can build up again from there.
-- Back Extension (Weighted Hyperextension): no added weight, aim for 12 (was 11).
-- Crunch: aim for 16 (was 15).
-- No change: Leg Press (Machine), Calf Press (Machine).
+The planner suggests keeping the same weight, 35 kg, with a new range of 6 to 12 reps, restarting at 6. A fresh range often gets things moving again.
 
-**C - Full Body**
-- Chest Press (Machine): 35 kg × 8-14 → **40 kg × 8-13** for 2 sets, starting at 8 reps. This is the same step as in A.
-- Single Leg Press (Machine): aim for 12 per side (was 11).
-- Back Extension (Hyperextension): aim for 14 (was 13).
-- No change: Lateral Raise (Dumbbell), Seated Row (Machine), Standing Calf Raise (Machine).
+**6. Seated Row:** What would you like to do?
+- a) Change rep range: *Recommended:* same weight (35 kg), new range 6 to 12, restarting at 6 reps.
+- b) Easy week: one lighter week for the Seated Row only, then back to its plan. It gets fewer sets, a lighter weight and stops further short of failure, wherever it appears. Every other exercise carries on as planned.
+- c) Not now: the plan carries on as it is, and I'll ask again at the next update.
+- d) No thanks: it won't be suggested again for the next few Seated Row sessions.
 
-**About the rep targets:** each new target is one more than your weakest set at that weight. In Hevy, the target appears in the exercise note ("aim for …"), and the sets keep showing the rep range.
+Two other options were ruled out. Swapping to Bent Over Row (Barbell) and adding a third set would both make the session longer than the planner allows for.
 
-**Notes:** the lines with the sets, reps and next step are updated to match. None of your exercise notes are out of date, so there's nothing to refresh this time.
-
-**What gets written:** updates to your 3 existing routines (A, B and C - Full Body) and your local plan. It creates nothing new in Hevy. There were no warnings and the plan passed every check.
-
-**Apply these changes?**
-- a. **Change something**: go back and change an answer before anything is saved.
-- b. **Apply changes**: update the 3 routines in Hevy and save the local plan.
-- c. **Not now**: nothing is sent or saved. These workouts stay unprocessed for your next run.
-
-Reply with a, b or c.
+Reply with a letter (for example `6: a`). After that I'll show you the full list of changes. There's good news in it: two exercises move up to a heavier weight.

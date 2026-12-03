@@ -21,10 +21,12 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { swapTarget } from '../../engine/commands/_view.mjs';
+import { REPOSITORY_ROOT, loadDatabase } from '../../engine/db/load.mjs';
 import { contentHash } from '../../engine/util/canonical.mjs';
 import {
-  GRID, GRID_ANSWERS, R, api, at, clone, commit, makeDatabase, makeExposure, makePlan, makeProfile, makeSession, makeSlot, makeTrack, recalcInput,
-  recordingGenerator, runRecalc, toyEntry, uncoveredPaths,
+  GRID, GRID_ANSWERS, R, TAXONOMY, api, at, clone, commit, makeDatabase, makeExposure, makePlan, makeProfile, makeSession, makeSlot, makeTrack,
+  recalcInput, recordingGenerator, runRecalc, toyEntry, uncoveredPaths,
 } from './progress-harness.test.mjs';
 
 const BENCH = 'tr-79D0BB3A-1';
@@ -154,6 +156,32 @@ describe('PAIN takes only a no-harsher swap (DESIGN.md 8.1 change 122, [PRO 2.12
   test('with no harsher swap in the way, the first joint_friendlier swap is still the PAIN SWAP (the toy incline press)', () => {
     const candidate = runRecalc({ plan: benchPlan(), exposures: [], runAt: RUN_AT, checkin: pain({ quality: 'sharp' }) });
     assert.equal(optionOf(painOf(candidate, BENCH), 'SWAP').effect.entryId, 'incline_press_dumbbell');
+  });
+});
+
+// D-071 (Stage 6 P7-04 part 4): an exercise the entry lists only as `harder` is never a PAIN swap candidate, even when
+// it is no harsher on the joints: a lifter stopping for pain is not offered the harder exercise. The cable curl's swaps
+// are the dumbbell curl (already in every session) and the no-harsher hammer curl (elbow 1) tagged `harder` alone.
+describe('a swap listed only as harder is never a PAIN swap candidate (D-071)', () => {
+  const harderDb = (reasons) => makeDatabase({
+    bicep_curl_cable: { swaps: [{ entryId: 'bicep_curl_dumbbell', reasons: ['same_stimulus_other_equipment', 'joint_friendlier'] }, { entryId: 'hammer_curl_toy', reasons }] },
+  }, [hammerCurl()]);
+  const painFor = (db, extra = {}) => painOf(runRecalc({ plan: curlPlan({ db }), db, exposures: [], runAt: RUN_AT, checkin: elbowPain('sharp'), ...extra }), CABLE);
+
+  test('the hammer curl tagged only harder: SWAP is blocked NO_ELIGIBLE_SWAP and DROP is recommended', () => {
+    const p = painFor(harderDb(['harder']));
+    assert.deepEqual([optionOf(p, 'SWAP').validatorOk, optionOf(p, 'SWAP').blockedBy], [false, 'NO_ELIGIBLE_SWAP']);
+    assert.ok(!p.options.some((o) => o.effect?.entryId === 'hammer_curl_toy'));
+    assert.equal(p.recommended, 'DROP');
+  });
+
+  test('the generator\'s pick is held to the same rule: a harder-only pick leaves SWAP blocked', () => {
+    const p = painFor(harderDb(['harder']), { generator: recordingGenerator({ selectForSlot: () => 'hammer_curl_toy' }) });
+    assert.equal(optionOf(p, 'SWAP').blockedBy, 'NO_ELIGIBLE_SWAP');
+  });
+
+  test('harder and same stimulus: not harder alone, so the hammer curl is the SWAP', () => {
+    assert.equal(optionOf(painFor(harderDb(['same_stimulus_other_equipment', 'harder'])), 'SWAP').effect.entryId, 'hammer_curl_toy');
   });
 });
 
@@ -318,7 +346,8 @@ describe('a stored PAIN\'s SWAP is checked again under the database as it is now
     const swap = optionOf(p, 'SWAP');
     assert.equal(swap.validatorOk, false);
     assert.equal(swap.blockedBy, 'NO_ELIGIBLE_SWAP');
-    assert.deepEqual(swap.effect, { entryId: 'incline_press_dumbbell', templateId: T('incline_press_dumbbell'), cause: 'harsher' });
+    // Stage 6 finding P1F-03 (D-071): a swap option carries the method the exercise gets when swapped in.
+    assert.deepEqual(swap.effect, { entryId: 'incline_press_dumbbell', templateId: T('incline_press_dumbbell'), method: 'double', cause: 'harsher' });
     assert.equal(optionOf(p, 'DROP').blockedBy, 'C7');
     assert.equal(p.recommended, 'KEEP_REDUCED', 'the first passing option of SWAP, DROP, KEEP_REDUCED; never the harsher swap');
   };
@@ -805,11 +834,174 @@ describe('PROGRESS_BEYOND offers a same-stimulus exercise that can pass the ceil
     assert.deepEqual([optionOf(p, 'SWAP_VARIATION').effect.direction, optionOf(p, 'SWAP_VARIATION').effect.entryId], ['harder', 'chest_press_machine']);
   });
 
+  // Stage 6 finding P4F-04: the same incline press at 30 kg with a target of 8 (the floor its step up to 30 kg set)
+  // reaches 15 on every set: the candidate keeps 30 kg, its target becomes 15 and a REPS_UP item tells it, so the local
+  // plan's "Target reps" is what the lifter does at the heaviest dumbbell, never the 8 it showed before.
+  test('the heaviest dumbbell reached at 15 with a target of 8: the candidate\'s target is 15, told as REPS_UP (P4F-04)', () => {
+    const db = makeDatabase();
+    const head = onePlan({ db, track: { ...incline, target: 8 }, entryId: 'incline_press_dumbbell' });
+    const candidate = runRecalc({ plan: head, db, exposures: inclineTop(), runAt: STALL_RUN });
+    const after = candidate.plan.prescription.tracks[INCLINE];
+    assert.deepEqual([after.rx.load, after.rx.target, after.rx.repRange], [3000, 15, [8, 15]]);
+    const item = candidate.changelog.find((c) => c.kind === 'REPS_UP' && c.scope?.trackId === INCLINE);
+    assert.deepEqual([item?.from.target, item?.to.target, item?.reason.code], [8, 15, 'ALL_SETS_AT_TOP']);
+    assert.ok(proposalFor(candidate, 'PROGRESS_BEYOND', INCLINE), 'the ceiling proposal opens as before');
+    covered(head, candidate);
+  });
+
+  // Stage 6 finding p4-pounds/coach/P4-02 (D-055: never name an option the planner may not have): with no swap past the
+  // ceiling and the set count at sets.max (5), nothing passes, and the recommendation names a blocked option, the sign
+  // ([PRO 2.12]) that no option is suggested: the skill and the plan file say "Not now", never "suggested: swap".
+  test('nothing passes (no swap past the ceiling, 5 sets already): the recommended option is a blocked one, so none is suggested (P4-02)', () => {
+    const db = makeDatabase({ chest_press_machine: { equipment: { class: 'dumbbell', requires: [['dumbbells']], loadClass: null } } });
+    const p = proposalFor(runRecalc({ plan: onePlan({ db, track: { ...incline, sets: 5 }, entryId: 'incline_press_dumbbell' }), db, exposures: inclineTop().map((x) => ({ ...x, sets: at(30, 15, 15, 15, 15, 15) })), runAt: STALL_RUN }), 'PROGRESS_BEYOND', INCLINE);
+    assert.deepEqual(p.options.map((o) => [o.id, o.validatorOk, o.blockedBy]), [['SWAP_VARIATION', false, 'NO_ELIGIBLE_SWAP'], ['SET_COUNT', false, 'SETS_MAX']]);
+    assert.equal(p.options.find((o) => o.id === p.recommended).validatorOk, false);
+  });
+
   test('a same-stimulus swap of the same load class cannot pass the ceiling: none is offered (NO_ELIGIBLE_SWAP)', () => {
     // The incline press's only same-stimulus swap made a dumbbell exercise: it would meet the same heaviest dumbbell.
     const db = makeDatabase({ chest_press_machine: { equipment: { class: 'dumbbell', requires: [['dumbbells']], loadClass: null } } });
     const p = proposalFor(runRecalc({ plan: onePlan({ db, track: incline, entryId: 'incline_press_dumbbell' }), db, exposures: inclineTop(), runAt: STALL_RUN }), 'PROGRESS_BEYOND', INCLINE);
     const swap = optionOf(p, 'SWAP_VARIATION');
     assert.deepEqual([swap.validatorOk, swap.blockedBy], [false, 'NO_ELIGIBLE_SWAP']);
+  });
+});
+
+// Stage 6 finding P1F-03 (D-071; DESIGN.md 5.3 `swapTo`): a swap option names the method the exercise gets when swapped
+// in, so the preview can say a method change before the user chooses. A beginner's Leg Press (Machine), double
+// progression 3 x 10-15 at 100 kg, stalls (12, 12, 12 three times); its same-stimulus swap is Squat (Barbell), a main lift
+// that a beginner progresses linearly ([PRO 2.3], §6: linear loading for a beginner's main lifts). The option carries
+// method 'linear', and the preview's swap target reads it as a method change from double to linear.
+describe('a swap option carries the method the exercise gets when swapped in (Stage 6 finding P1F-03)', () => {
+  const LP = `tr-${T('leg_press')}-1`;
+  const db = makeDatabase({ leg_press: { swaps: [{ entryId: 'squat_barbell', reasons: ['same_stimulus_other_equipment'] }] } });
+  const legPress = { templateId: T('leg_press'), entryId: 'leg_press', grid: GRID.STACK, range: [10, 15], load: 10000, target: 12, role: 'accessory', blockBest: { load: 10000, sum: 36 } };
+  const stalled = (level) => {
+    const plan = onePlan({ db, track: legPress, entryId: 'leg_press' });
+    plan.profile.experience = { stated: level, confirmed: level, returning: false };
+    const head = makePlan({
+      tracks: Object.values(plan.prescription.tracks), sessions: plan.prescription.sessions, db, profile: { experience: plan.profile.experience },
+      planState: { lastEasyWeekEnd: '2026-10-20T09:00:00Z' }, runtime: { activeFrom: '2026-10-01T10:00:00Z' }, header: { createdAt: '2026-11-01T09:00:00Z' },
+    });
+    const streak = STALL_DATES.map((d, i) => makeExposure({ id: `w-lp${i}`, slot: 'A1', trackId: LP, at: `${d}T17:00:00Z`, sets: at(100, 12, 12, 12) }));
+    const p = proposalFor(runRecalc({ plan: head, db, exposures: streak, runAt: STALL_RUN }), 'STALL', LP);
+    assert.ok(p, 'a STALL on the leg press');
+    return { p, track: head.prescription.tracks[LP] };
+  };
+
+  test('a beginner: SWAP_VARIATION is Squat (Barbell) with method linear, and swapTo says double -> linear', () => {
+    const { p, track } = stalled('beginner');
+    const swap = optionOf(p, 'SWAP_VARIATION');
+    assert.deepEqual(swap.effect, { direction: 'same', entryId: 'squat_barbell', templateId: T('squat_barbell'), method: 'linear' });
+    assert.deepEqual(swapTarget(swap, track, () => 'Squat (Barbell)'), { entryId: 'squat_barbell', name: 'Squat (Barbell)', method: { from: 'double', to: 'linear' } });
+  });
+
+  test('an intermediate with a mass goal: the squat swapped in keeps double progression, so swapTo names no method change', () => {
+    const { p, track } = stalled('intermediate');
+    const swap = optionOf(p, 'SWAP_VARIATION');
+    assert.equal(swap.effect.method, 'double');
+    assert.deepEqual(swapTarget(swap, track, () => 'Squat (Barbell)'), { entryId: 'squat_barbell', name: 'Squat (Barbell)' });
+  });
+
+  test('a PAIN\'s SWAP carries the method too', () => {
+    const painDb = makeDatabase({ leg_press: { swaps: [{ entryId: 'goblet_squat', reasons: ['same_stimulus_other_equipment', 'joint_friendlier'] }] } });
+    const head = makePlan({
+      tracks: [makeTrack({ ...legPress, slots: ['A0'], lastExposureAt: STALL_SEEN })], sessions: [makeSession('A', [slot('A0', 'leg_press')])], db: painDb,
+      planState: { lastEasyWeekEnd: '2026-10-20T09:00:00Z' }, runtime: { activeFrom: '2026-10-01T10:00:00Z' }, header: { createdAt: '2026-11-01T09:00:00Z' },
+    });
+    const p = painOf(runRecalc({ plan: head, db: painDb, exposures: [], runAt: STALL_RUN, checkin: pain({ region: 'knee', quality: 'sharp', exercises: ['leg_press'] }) }), LP);
+    assert.ok(p, 'a PAIN on the leg press');
+    const swap = optionOf(p, 'SWAP');
+    assert.deepEqual([swap.effect.entryId, swap.effect.method], ['goblet_squat', 'double']);
+  });
+});
+
+// Stage 6 finding P1F-05 (N-7) on the shipped database: the cable lateral raise, the cable reverse fly and the cable
+// crossover fly prescribe their weight per stack on two stacks (smallestStep.stacks 2, data/exercises), so their 5 kg
+// plate moves 10 kg in all, and a COARSE_STEP finds the exercise with smaller steps among their shipped swaps: the
+// dumbbell lateral raise (a pair of 2.5 kg dumbbells, 5 kg), the reverse-fly machine and the pec deck (one 5 kg plate).
+// With one stack counted none of them was finer and the swap was blocked (NO_ELIGIBLE_SWAP). The entries are the shipped
+// ones, put in the toy database in place of any toy entry with the same Hevy template.
+describe('per-stack cable entries offer their finer swaps on the shipped database (Stage 6 finding P1F-05)', () => {
+  const SHIPPED = loadDatabase({ root: REPOSITORY_ROOT }, TAXONOMY);
+  function withShipped(ids) {
+    const toy = makeDatabase();
+    const shipped = ids.map((id) => clone(SHIPPED.entries.get(id)));
+    const templates = new Set(shipped.map((e) => e.hevy.templateId));
+    const list = [...[...toy.entries.values()].filter((e) => !templates.has(e.hevy.templateId)), ...shipped].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return { ...toy, hash: contentHash(list), entries: new Map(list.map((e) => [e.id, e])), byTemplate: new Map(list.map((e) => [e.hevy.templateId, e.id])) };
+  }
+  // onePlan's layout (the bench and the cable row beside the exercise in sessions A and B) for an entry outside the toy
+  // database.
+  function shippedPlan(db, track) {
+    const at = (key, entryId) => makeSlot({ key, entryId, templateId: db.entries.get(entryId).hevy.templateId });
+    const tracks = [
+      makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], load: 8000, target: 10, slots: ['A0', 'B0'], lastExposureAt: STALL_SEEN }),
+      makeTrack({ ...track, slots: ['A1', 'B1'], lastExposureAt: STALL_SEEN }),
+      makeTrack({ templateId: '0393F233', entryId: 'cable_row_v', grid: GRID.STACK, range: [8, 12], load: 5000, target: 10, slots: ['A2', 'B2'], role: 'accessory', lastExposureAt: STALL_SEEN }),
+    ];
+    const sessions = ['A', 'B'].map((k) => makeSession(k, [at(`${k}0`, 'bench_press_barbell'), at(`${k}1`, track.entryId), at(`${k}2`, 'cable_row_v')]));
+    return makePlan({
+      tracks, sessions, db, planState: { lastEasyWeekEnd: '2026-10-20T09:00:00Z' }, runtime: { activeFrom: '2026-10-01T10:00:00Z' }, header: { createdAt: '2026-11-01T09:00:00Z' },
+    });
+  }
+  const CASES = [
+    ['cable_lateral_raise', 'dumbbell_lateral_raise'],
+    ['cable_reverse_fly', 'machine_reverse_fly'],
+    ['cable_crossover_fly', 'pec_deck_fly'],
+  ];
+  for (const [cable, finer] of CASES) {
+    test(`${cable}: stacks 2 on the shipped entry, and the COARSE_STEP's finer swap is ${finer}`, () => {
+      const entry = SHIPPED.entries.get(cable);
+      assert.deepEqual([entry.smallestStep.kg, entry.smallestStep.stacks, entry.implements], [5, 2, 1]);
+      const db = withShipped([cable, ...entry.swaps.map((s) => s.entryId)]);
+      const template = entry.hevy.templateId;
+      const id = `tr-${template}-1`;
+      // 10 kg per stack on the 5 kg stack in the entry's hypertrophy range (12-20 or 10-15, RIR 0-2): the next plate,
+      // +50 %, puts top(10 kg) past the entry's repsCap (25 or 15), so the range shows up to the cap, and three sets at
+      // the cap meet the jump that is too large (COARSE_STEP).
+      const { repRange, rir } = entry.coaching.defaults.hypertrophy;
+      const cap = entry.repsCap;
+      const track = { templateId: template, entryId: cable, grid: GRID.STACK, range: repRange, effort: rir, load: 1000, target: cap, shownTop: cap, repsCap: cap, role: 'accessory' };
+      const topped = STALL_DATES.slice(1).map((d, i) => makeExposure({ id: `w-cs${i}`, slot: 'A1', trackId: id, at: `${d}T17:00:00Z`, sets: at(10, cap, cap, cap) }));
+      const p = proposalFor(runRecalc({ plan: shippedPlan(db, track), db, exposures: topped, runAt: STALL_RUN }), 'COARSE_STEP', id);
+      assert.ok(p, `a COARSE_STEP on ${cable}`);
+      const swap = optionOf(p, 'SWAP_VARIATION');
+      assert.deepEqual([swap.validatorOk, swap.effect.direction, swap.effect.entryId], [true, 'finer', finer]);
+    });
+  }
+});
+
+// Stage 6 finding P4F-03 (E7; [SYN 2.3.3] step 6): a swap the user made in the app and kept gets a track of its own, and
+// the sync's second pass gives it the sets the user did with it. In the run that adopts it, the new track
+// (applyNeedsTargets) is decided on those sets at once: done at the heaviest dumbbell (30 kg, the toy list's last) at
+// 15 on every set, it opens at that ceiling with its target at the top, 15, and PROGRESS_BEYOND, with no week-one note
+// and never a restart at the range's floor.
+describe('a kept app swap whose own sets sit at the heaviest dumbbell opens at that ceiling (Stage 6 finding P4F-03)', () => {
+  const OWN = 'tr-07B38369-2';
+  test('B\'s row swapped for Incline Bench Press (Dumbbell) and kept, done 30 x 15, 15, 15: 30 kg, target 15, PROGRESS_BEYOND, no weekOne', () => {
+    const db = makeDatabase();
+    const head = onePlan({ db, track: { templateId: T('leg_press'), entryId: 'leg_press', grid: GRID.STACK, range: [10, 15], load: 10000, target: 12, role: 'accessory' }, entryId: 'leg_press' });
+    const rebasedPlan = clone(head);
+    const b = rebasedPlan.prescription.sessions.find((s) => s.key === 'B');
+    b.slots[2] = makeSlot({ key: 'B3', entryId: 'incline_press_dumbbell', templateId: '07B38369', trackId: OWN, restSeconds: 150, restSource: 'user', slotType: 'adopted' });
+    rebasedPlan.prescription.tracks['tr-0393F233-1'].slots = ['A2'];
+    rebasedPlan.prescription.tracks[OWN] = makeTrack({
+      trackId: OWN, templateId: '07B38369', entryId: 'incline_press_dumbbell', grid: null, range: [8, 12], load: null, target: 8, sets: 3, slots: ['B3'], state: 'CALIBRATING', role: 'accessory',
+    });
+    const adopted = [{
+      kind: 'swap', scope: { session: 'B', slot: 'B3', trackId: OWN }, paths: ['/sessions', `/tracks/${OWN}`, '/tracks/tr-0393F233-1'],
+      from: { slot: 'B2', templateId: '0393F233', entryId: 'cable_row_v' },
+      to: { slot: 'B3', templateId: '07B38369', entryId: 'incline_press_dumbbell', title: 'Incline Bench Press (Dumbbell)', templateType: 'weight_reps' },
+      reason: { code: 'APP_SWAP', params: {} }, needsTargets: true, swapped: true, replaces: 'B2', prefill: [],
+    }];
+    const own = makeExposure({ id: 'w-b1', slot: 'B3', trackId: OWN, at: '2026-11-16T17:00:00Z', sets: at(30, 15, 15, 15), matchedBy: 'exercise' });
+    const candidate = runRecalc({ plan: head, db, rebased: { plan: rebasedPlan, adopted, adoptedSlots: ['B3'] }, exposures: [own], runAt: STALL_RUN });
+    const track = candidate.plan.prescription.tracks[OWN];
+    assert.deepEqual([track.rx.load, track.rx.target, track.state], [3000, 15, 'STALLED']);
+    assert.equal(Object.hasOwn(track, 'weekOne'), false);
+    assert.ok(proposalFor(candidate, 'PROGRESS_BEYOND', OWN), 'the ceiling proposal of the kept swap');
+    covered(head, candidate);
   });
 });

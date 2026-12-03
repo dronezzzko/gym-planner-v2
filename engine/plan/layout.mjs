@@ -1,5 +1,6 @@
 import { fail } from '../util/errors.mjs';
-import { indexTaxonomy, normType } from '../db/load.mjs';
+import { indexTaxonomy, normType, repClassOf } from '../db/load.mjs';
+import { rangeCap } from '../progress/decide.mjs';
 import { sessionSec } from './time.mjs';
 import { LEVEL, SKILL, listOf } from './select.mjs';
 
@@ -16,6 +17,11 @@ import { LEVEL, SKILL, listOf } from './select.mjs';
  */
 
 const LOADED_RAMP_TYPES = new Set(['weight_reps', 'bodyweight_weighted']);
+// D-074 (amends D-062; Stage 6 P4F-02): at a session cap of this many minutes or less the routine note describes
+// `SHORT_CAP_RAMP_SETS` ramp set per region instead of `warmup.ramp.default`'s length (2). A lead decision, revisitable;
+// the rules file has no key for it yet (its schema and `RULE_KEYS` are fixed), so the two numbers live here.
+const SHORT_CAP_MAX_MIN = 30;
+const SHORT_CAP_RAMP_SETS = 1;
 const UPPER = new Set(['push', 'pull']);
 const LOWER = new Set(['knee', 'hip']);
 const CARRY_PACE_KEY = 'time.carrySecPerMetre';
@@ -88,10 +94,35 @@ export function slotWorks(slot, P) {
   const uni = slot.entry.unilateral === true;
   for (let i = 0; i < slot.sets; i += 1) {
     const rx = slot.rx;
-    const range = i > 0 && rx.backoff ? rx.backoff.repRange : rx.repRange;
+    const range = i > 0 && rx.backoff ? rx.backoff.repRange : (rx.timedRange ?? rx.repRange);
     out.push(setWork(range, rx, uni, P));
   }
   return out;
+}
+
+/**
+ * The rep range a slot's sets are timed on (generator.md 2.8, DESIGN.md 8.3): the base range, except on a `double`
+ * track of a `reps_only` entry, whose shown range is `[lo, cap]` from week one and never narrows (no load ever makes
+ * it heavier: [PRO 2.2] `topOfRange` gives `{cap, NO_HEAVIER_LOAD}` for that type, `cap` the entry's `repsCap` within its
+ * rep class's limit, `decide.mjs` `rangeCap`), so its sets are timed at the middle of the range its DO line shows
+ * (Stage 6 P8-F01: crunches prescribed 12-30 and timed at 12-15 put a 60-minute session past its cap at the top of the
+ * range their PROGRESS line says to stay at). Every other range is the base range: a loaded track widens only at
+ * light loads, which the estimate never follows (DESIGN.md 8.3). Every session estimate uses this rule: the fill, the
+ * layout and `evaluatePlan` through the slots and `timedOf`; the validator's C5, recalculation's re-fit and time gate and
+ * the plan file's minutes call it on each exercise.
+ * @param {object | null | undefined} entry the database entry (null: outside the database, timed on its range)
+ * @param {string | null | undefined} scheme the slot's method (`double`, `linear`, `top_backoff`, ...)
+ * @param {[number, number] | {start: number, end: number} | null | undefined} repRange the base range
+ * @param {{R: Rules, ix: object}} ctx the rules and the indexed taxonomy
+ * @returns {[number, number] | {start: number, end: number} | null} the timed range, in the shape given
+ */
+export function timedRepRange(entry, scheme, repRange, ctx) {
+  if (repRange === null || repRange === undefined || scheme !== 'double' || !entry) return repRange ?? null;
+  if (normType(entry.hevy?.type, ctx.ix) !== 'reps_only') return repRange;
+  const pair = Array.isArray(repRange);
+  const lo = pair ? repRange[0] : repRange.start;
+  const top = Math.max(lo, rangeCap({ repsCap: entry.repsCap }, repClassOf(entry, ctx.ix), ctx.R));
+  return pair ? [lo, top] : { start: lo, end: top };
 }
 
 function setWork(range, rx, uni, P) {
@@ -375,8 +406,8 @@ export function orderedSlots(G, session) {
 
 /**
  * Ramp sets (DESIGN.md 8.5, generator.md 2.10 step 3) of exercises in the order given: when wanted, before the first
- * compound of each region (upper: push or pull side; lower: knee or hip side), for `weight_reps` and
- * `bodyweight_weighted` entries only; three before a lift of the `strengthMain` category (a strength main or heavy
+ * loaded compound of each region (upper: push or pull side; lower: knee or hip side), a `weight_reps` or
+ * `bodyweight_weighted` entry, an unloaded compound before it taking none; three before a lift of the `strengthMain` category (a strength main or heavy
  * focus lift, a top set, linear at 5 reps; generator.md 2.7), else two (`warmup.ramp`). The generator gives its slots
  * in the order key's order; route-2 edits give an edited session's exercises in session order.
  * @param {object} G
@@ -390,42 +421,88 @@ export function rampsInOrder(G, items) {
 }
 
 /**
- * The ramp sets the routine note describes instead of writing them (`profile.warmupSets` false; DESIGN.md 8.5, D-062),
- * one count per exercise of a session in the order given: as many as the note tells the lifter, `warmup.ramp.default`'s
- * length (2, the number `routine.warmup` in `data/notes/en.json` states; also before a strength main lift, since the
- * note gives one number), at the places `rampsInOrder` would write ramp sets (the first compound of each region, upper
- * and lower, when its type is `weight_reps` or `bodyweight_weighted`), and 0 everywhere when the routine writes its ramp
- * sets (`warmupSets` true), whose sets the plan holds. Every session estimate counts them like written ramp sets, at
- * `time.warmupSetSec` each (`time.mjs` `describedWarmupSets`): the generator's fill and layout, `evaluatePlan`, the
- * validator's C5, recalculation's re-fit and time gate, and the plan file's minutes, so the estimate holds the warm-up
- * the lifter is told to do. They are never sets of the plan: not in volume, the set counts or C13's 150-set limit.
- * Callers pass the session's exercises in their Hevy order (the plan's slot order), which is the order the lifter
- * performs them in.
- * @param {{warmupSets: boolean, R: Rules, ix?: object, taxonomy?: object}} ctx whether ramp sets are written
- *   (`profile.warmupSets === true`), the rules, and the taxonomy, indexed (`indexTaxonomy`, as the generator and the
- *   validator hold it) or loaded
- * @param {(object | null | undefined)[]} entries each exercise's database entry, in session order; null or undefined
- *   for an exercise outside the database, which is no compound for the rule (`rampsInOrder` reads the entry's pattern)
- * @returns {number[]} the described ramp sets before each exercise
- * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID when `warmupSets` is not a boolean, the entries are
- *   not a list, or the taxonomy is missing; RULES_INVALID when `warmup.ramp.default` is not a list
+ * The session cap a plan is built for (generator.md 2.1 step 5): an accepted `CAP_OVERRIDE` with scope `{}` and a
+ * positive value, else `profile.sessionCapMin`; null when the profile gives neither. The routine note's warm-up line
+ * and every session estimate read the ramp sets it describes at this cap (`describedRampCount`, D-074).
+ * @param {object | null | undefined} profile
+ * @returns {number | null}
  */
-export function describedRampSets(ctx, entries) {
-  if (typeof ctx?.warmupSets !== 'boolean') {
-    fail('INPUT_INVALID', `describedRampSets needs warmupSets as true or false (profile.warmupSets === true), not ${JSON.stringify(ctx?.warmupSets) ?? 'nothing'}.`, { field: 'warmupSets' });
-  }
-  if (!Array.isArray(entries)) fail('INPUT_INVALID', 'describedRampSets needs the list of a session\'s database entries in session order.', { field: 'entries' });
-  if (ctx.warmupSets) return entries.map(() => 0);
-  const ix = ctx.ix?.patterns instanceof Map ? ctx.ix : ctx.taxonomy ? indexTaxonomy(ctx.taxonomy) : null;
-  if (ix === null) fail('INPUT_INVALID', 'describedRampSets needs the taxonomy (ix or taxonomy) to find each region\'s first compound.', { field: 'taxonomy' });
-  const ramp = ctx.R.get('warmup.ramp')?.default;
-  if (!Array.isArray(ramp)) fail('RULES_INVALID', 'The rules file\'s warmup.ramp has no default ramp, whose length is the ramp sets the routine note describes.', { key: 'warmup.ramp' });
-  return rampPlaces(ix, entries).map((place) => (place ? ramp.length : 0));
+export function planCapMin(profile) {
+  const override = listOf(profile?.acceptedDecisions).find((d) => d?.code === 'CAP_OVERRIDE' && isEmptyScope(d.scope) && Number.isFinite(d.value) && d.value > 0);
+  if (override) return override.value;
+  return Number.isFinite(profile?.sessionCapMin) && profile.sessionCapMin > 0 ? profile.sessionCapMin : null;
 }
 
-// generator.md 2.10 step 3: which exercises of a session, in the order given, stand first among the compounds of their
-// region (upper: push or pull side; lower: knee or hip side) and take ramp sets, which only `weight_reps` and
-// `bodyweight_weighted` entries do. A region's first compound of another type takes none, and the region is done.
+function isEmptyScope(scope) {
+  return scope === undefined || scope === null || (typeof scope === 'object' && !Array.isArray(scope) && Object.keys(scope).length === 0);
+}
+
+/**
+ * The ramp sets per region the routine note describes (D-062, amended by D-074): `warmup.ramp.default`'s length (2)
+ * before the first loaded compound of each region, or 1 at a session cap of 30 minutes or less, where the described
+ * warm-up would otherwise take a large share of the session (Stage 6 P4F-02: 11 of 27 minutes) and the loads rarely
+ * reach the 80 % of 1RM above which specific warm-up sets pay (SRC-iversen-2021#15). The routine note states this
+ * number and every session estimate counts it, so the two never disagree; a cap that is not a positive number (none
+ * given) takes the full count.
+ * @param {Rules} R
+ * @param {number | null | undefined} capMin the plan's session cap (`planCapMin`)
+ * @returns {number}
+ * @throws {import('../util/errors.mjs').EngineError} RULES_INVALID when `warmup.ramp.default` is not a list
+ */
+export function describedRampCount(R, capMin) {
+  const ramp = R.get('warmup.ramp')?.default;
+  if (!Array.isArray(ramp)) fail('RULES_INVALID', 'The rules file\'s warmup.ramp has no default ramp, whose length is the ramp sets the routine note describes.', { key: 'warmup.ramp' });
+  return Number.isFinite(capMin) && capMin > 0 && capMin <= SHORT_CAP_MAX_MIN ? Math.min(SHORT_CAP_RAMP_SETS, ramp.length) : ramp.length;
+}
+
+/**
+ * The ramp sets the routine note describes instead of writing them (`profile.warmupSets` not true; DESIGN.md 8.5,
+ * D-062 as amended by D-074), one count per exercise of a session in the order given: as many as the note tells the
+ * lifter (`describedRampCount`: `warmup.ramp.default`'s length, 2, or 1 at a session cap of 30 minutes or less; the
+ * same number before a strength main lift, since the note gives one number), at the places `rampsInOrder` would write
+ * ramp sets (the first loaded compound of each region, upper and lower: the first compound of the region whose type is
+ * `weight_reps` or `bodyweight_weighted`, an unloaded compound before it taking none), less the ramp sets that exercise
+ * writes itself (`written`, a ramp adopted from the app: `max(0, n - written)`), and 0 everywhere when the routine writes
+ * its ramp sets (`warmupSets` true), whose sets the plan holds. A missing `warmupSets` (undefined or null) describes
+ * them, as the routine note does. Every session estimate counts them like written ramp sets, at `time.warmupSetSec` each
+ * (`time.mjs` `describedWarmupSets`): the generator's fill and layout, `evaluatePlan`, the validator's C5,
+ * recalculation's re-fit and time gate, and the plan file's minutes, so the estimate holds the warm-up the lifter is
+ * told to do. They are never sets of the plan: not in volume, the set counts or C13's 150-set limit. Callers pass all
+ * of a session's exercises (the user's own included) in their Hevy order (the plan's slot order), which is the order
+ * the lifter performs them in, and the plan's cap.
+ * @param {{warmupSets?: boolean | null, R: Rules, ix?: object, taxonomy?: object, capMin?: number | null,
+ *   sessionCapMin?: number | null, profile?: object}} ctx whether ramp sets are written (`profile.warmupSets === true`),
+ *   the rules, the taxonomy, indexed (`indexTaxonomy`, as the generator and the validator hold it) or loaded, and the
+ *   plan's session cap: `capMin` (or `sessionCapMin`), else `planCapMin(profile)`; without any the full count applies
+ * @param {(object | null | undefined)[]} entries each exercise's database entry, in session order; null or undefined
+ *   for an exercise outside the database, which is no compound for the rule (`rampsInOrder` reads the entry's pattern)
+ * @param {(number | null | undefined)[] | null} [written] the ramp sets each exercise writes itself, in the same order
+ *   (absent or not a whole number: 0)
+ * @returns {number[]} the described ramp sets before each exercise
+ * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID when `warmupSets` is given but not a boolean, the
+ *   entries are not a list, or the taxonomy is missing; RULES_INVALID when `warmup.ramp.default` is not a list
+ */
+export function describedRampSets(ctx, entries, written = null) {
+  const given = ctx?.warmupSets;
+  if (given !== undefined && given !== null && typeof given !== 'boolean') {
+    fail('INPUT_INVALID', `describedRampSets needs warmupSets as true or false (profile.warmupSets === true), not ${JSON.stringify(given)}.`, { field: 'warmupSets' });
+  }
+  if (!Array.isArray(entries)) fail('INPUT_INVALID', 'describedRampSets needs the list of a session\'s database entries in session order.', { field: 'entries' });
+  if (given === true) return entries.map(() => 0);
+  const ix = ctx?.ix?.patterns instanceof Map ? ctx.ix : ctx?.taxonomy ? indexTaxonomy(ctx.taxonomy) : null;
+  if (ix === null) fail('INPUT_INVALID', 'describedRampSets needs the taxonomy (ix or taxonomy) to find each region\'s first loaded compound.', { field: 'taxonomy' });
+  const capMin = Number.isFinite(ctx.capMin) ? ctx.capMin : Number.isFinite(ctx.sessionCapMin) ? ctx.sessionCapMin : planCapMin(ctx.profile);
+  const n = describedRampCount(ctx.R, capMin);
+  const own = (i) => (Array.isArray(written) && Number.isInteger(written[i]) && written[i] > 0 ? written[i] : 0);
+  return rampPlaces(ix, entries).map((place, i) => (place ? Math.max(0, n - own(i)) : 0));
+}
+
+// generator.md 2.10 step 3 (DESIGN.md 8.5, 8.1 change 137): which exercises of a session, in the order given, stand
+// first among the loaded compounds of their region (upper: push or pull side; lower: knee or hip side) and take ramp
+// sets. Only `weight_reps` and `bodyweight_weighted` entries take them (BRIEF §6: "before the first heavy lift for each
+// body region"); a compound of another type (a bodyweight back extension, a pull-up) takes none and leaves the region
+// open, so the first loaded compound after it takes the region's ramp (Stage 6 P1F-04: an in-app reorder that put a
+// bodyweight back extension first left the 75 kg single-leg press without its ramp sets).
 function rampPlaces(ix, entries) {
   const done = new Set();
   return entries.map((entry) => {
@@ -433,8 +510,9 @@ function rampPlaces(ix, entries) {
     if (pattern?.kind !== 'compound') return false;
     const region = UPPER.has(pattern.side) ? 'upper' : LOWER.has(pattern.side) ? 'lower' : null;
     if (region === null || done.has(region)) return false;
+    if (!LOADED_RAMP_TYPES.has(normType(entry.hevy?.type, ix))) return false;
     done.add(region);
-    return LOADED_RAMP_TYPES.has(normType(entry.hevy?.type, ix));
+    return true;
   });
 }
 
@@ -532,7 +610,7 @@ export function layoutSession(G, session, pairs, P) {
   });
   const estimate = sessionTime(G, session, pairs);
   const described = describedRampSets(G, sequence.map((item) => item.slot.entry));
-  const timed = sessionSec({ key: session.key, exercises: exercises.map((x, i) => timedOf(x, sequence[i].slot, described[i])) }, G.R);
+  const timed = sessionSec({ key: session.key, exercises: exercises.map((x, i) => timedOf(x, sequence[i].slot, described[i], G)) }, G.R);
   if (timed !== estimate) {
     fail('GENERATOR_SELF_CHECK', `Session ${session.key}: the shared time model gives ${timed} s where the fill estimated ${estimate} s.`, { session: session.key, timed, estimate });
   }
@@ -597,13 +675,17 @@ export function exerciseOf(G, session, slot, key, group, restSeconds) {
 
 /**
  * A baseline exercise as `time.mjs` reads it (the entry's setup and side count added), with the ramp sets the routine
- * note describes before it (`describedRampSets`; 0 when the routine writes its ramp sets or the exercise takes none).
+ * note describes before it (`describedRampSets`; 0 when the routine writes its ramp sets or the exercise takes none) and
+ * its working sets on the range they are timed on (`timedRepRange`: a `reps_only` entry's `double` track at its shown
+ * range `[lo, cap]`, every other exercise at its base range; Stage 6 P8-F01).
  * @param {object} x
  * @param {object} entryOrSlot the slot or the entry
  * @param {number} [described] the described ramp sets before the exercise (D-062)
+ * @param {{R: Rules, ix: object} | null} [ctx] the rules and the indexed taxonomy (the generator context), which the
+ *   timed range needs; every generator caller gives it
  * @returns {object}
  */
-export function timedOf(x, entryOrSlot, described = 0) {
+export function timedOf(x, entryOrSlot, described = 0, ctx = null) {
   const entry = entryOrSlot.entry ?? entryOrSlot;
   return {
     setup: entry.setup,
@@ -611,7 +693,7 @@ export function timedOf(x, entryOrSlot, described = 0) {
     workingSets: x.workingSets,
     warmupSets: x.warmupSets,
     describedWarmupSets: described,
-    repRange: x.repRange,
+    repRange: ctx === null ? x.repRange : timedRepRange(entry, x.scheme, x.repRange, ctx),
     backoff: x.backoff ? { repRange: x.backoff.repRange } : null,
     durationSec: x.durationSec,
     distanceM: x.distanceM ?? null,

@@ -1,36 +1,35 @@
-Here's the full preview. Nothing has been sent yet.
+Here's the update. Nothing has been sent yet.
 
 **A - Full Body**
-- Single Leg Press (Machine): still 75 kg; aim goes from 10 to **11 reps** per side (range 8-12).
-- Back Extension (Hyperextension): aim goes from 12 to **13 reps** (range 10-15).
-- Plank: 35 s → **40 s** per set. Every set reached 35 s.
-- Rear Delt Reverse Fly (Machine): still 15 kg; aim goes from 20 to **21 reps** (range 12-25).
-- Unchanged: Chest Press (Machine), Seated Row (Machine).
+- Single Leg Press (Machine): 75 kg, aim for 11 reps per side (was 10).
+- Seated Row (Machine): 35 kg, aim for 14 reps (was 13), the top of its 8-14 range.
+- Rear Delt Reverse Fly (Machine): 15 kg, aim for 21 reps (was 20).
+- Back Extension (Hyperextension): aim for 13 reps (was 12).
+- Plank: 2 sets of 35 s → 40 s. Every set reached the full time, so it gets 5 s more.
+- Unchanged: Chest Press (Machine).
 
 **B - Full Body**
-- Back Extension (Weighted Hyperextension): still 0 kg added; aim goes from 8 to **10 reps** (range 8-12).
-- Calf Press (Machine): still 45 kg; aim goes from 14 to **15 reps** (range 12-20).
-- Seated Shoulder Press (Machine): still 20 kg; aim goes from 7 to **8 reps** (range 5-15).
-- Crunch: aim goes from 14 to **15 reps** (range 12-30).
+- Back Extension (Weighted Hyperextension): 0 kg added, aim for 10 reps (was 8).
+- Calf Press (Machine): 45 kg, aim for 15 reps (was 14).
+- Seated Shoulder Press (Machine): 20 kg, aim for 8 reps (was 7).
+- Crunch: aim for 15 reps (was 14).
 - Unchanged: Leg Press (Machine), Lat Pulldown (Cable).
 
-**C - Full Body** (created again, with these numbers)
-- Lateral Raise (Dumbbell): 5 kg, range 12-30 → **7.5 kg per dumbbell, range 9-23, start at 9 reps**. This is the jump you chose.
-- Single Leg Press (Machine): still 75 kg; aim goes from 10 to **11 reps** per side.
-- Back Extension (Hyperextension): aim goes from 12 to **13 reps**.
-- Chest Press (Machine): still 35 kg; aim goes from 13 to **14 reps**, the top of its 8-14 range.
-- Seated Row (Machine): still 35 kg; aim goes from 13 to **14 reps**, the top of its 8-14 range.
-- Standing Calf Raise (Machine): still 45 kg; aim goes from 14 to **15 reps**.
+**C - Full Body** (recreated)
+- Lateral Raise (Dumbbell): 5 kg → 7.5 kg per dumbbell, range 12-30 → 9-23, restarting at 9 reps. This is the jump you chose.
+- Single Leg Press (Machine): 75 kg, aim for 11 reps per side (was 10).
+- Back Extension (Hyperextension): aim for 13 reps (was 12).
+- Chest Press (Machine): 35 kg, aim for 14 reps (was 13).
+- Seated Row (Machine): 35 kg, aim for 14 reps (was 13).
+- Standing Calf Raise (Machine): 45 kg, aim for 15 reps (was 14).
 
-**Why the aims went up:** you did more reps at the same weight. Each new aim is one more rep than your weakest set at that weight; that's why the weighted back extension jumps 2. In Hevy, the new aim appears in each exercise's note, on the line starting "DO:". The set rows still show the range.
+**Why the rep aims went up:** your reps went up at the same weight. Each new aim is one more than your weakest set logged at that weight, which is why the weighted back extension goes up by 2. The set rows in Hevy keep the rep range, and the new aim appears in each exercise's note ("DO: … (aim for 11)"). The notes' DO and PROGRESS lines are updated to match. The lateral raise's PROGRESS line now reads "all sets at 23 → add 2.5 kg per dumbbell, restart at 9."
 
-**Notes:** those "DO:" lines are updated to match. For Lateral Raise, the "PROGRESS:" line now reads "all sets at 23 -> add 2.5 kg per dumbbell, restart at 9." For Plank, it now says to add 5 s once every set reaches 40 s.
+**What gets written:** A and B are updated in Hevy. **C - Full Body is created as a new routine** in your plan folder. That part is permanent: Hevy's API can't delete a routine, only you can, in the app.
 
-**What gets written to Hevy:**
-- A - Full Body and B - Full Body are updated.
-- **C - Full Body is created as a new routine in your "Full Body 3x" folder. This is permanent:** Hevy's API can't delete routines, so only you can remove it, in the app.
+**8. Apply:** Apply these changes?
+- a. **Change something**: go back and change an answer, then see a new preview.
+- b. **Apply changes**: update A and B in Hevy, create C - Full Body (permanent), and save the local plan.
+- c. **Not now**: nothing is sent or saved, and the next run starts from these same workouts.
 
-**8. Apply these changes?**
-- a) **Change something**: tell me what to adjust, and I'll preview again.
-- b) **Apply changes**: update A and B, create C in Hevy, and save the plan locally.
-- c) **Not now**: nothing is sent or saved, and the next run starts from these same workouts.
+Please reply with the option's name, for example "Apply changes".

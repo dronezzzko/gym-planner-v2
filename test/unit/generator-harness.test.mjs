@@ -404,7 +404,9 @@ export function generate(o = {}, ctx = {}) {
   const rules = ctx.rules ?? RULES;
   const taxonomy = ctx.taxonomy ?? TAXONOMY;
   const resolution = ctx.resolution ?? makeResolution(db, { unavailable: ctx.unavailable ?? {} });
-  const input = fn('buildGeneratorInput')({ profile, asOf: AS_OF, resolution, history: ctx.history ?? null, versions: VERSIONS });
+  // `ctx.input`: further generator-input fields (`restructure`, `reach`), as recalculation and the build's second run
+  // give them (Stage 6 p3 N8, D-075).
+  const input = fn('buildGeneratorInput')({ profile, asOf: AS_OF, resolution, history: ctx.history ?? null, versions: VERSIONS, ...(ctx.input ?? {}) });
   const plan = fn('generatePlan')(input, db, rules, taxonomy);
   const out = { profile, input, plan, db, rules, resolution, taxonomy };
   if (key !== null) runCache.set(key, out);
@@ -485,13 +487,31 @@ export function deepValues(value, key, out = []) {
 export const timedUnitOf = (x) =>
   x.templateType === 'short_distance_weight' ? 'metres' : ['duration', 'weight_duration'].includes(x.templateType) ? 'seconds' : 'reps';
 
-function workingRanges(x) {
+/**
+ * Stage 6 P8-F01 ([PRO 2.2]: a `reps_only` double track's top is `cap = min(repsCap, the C18 limit of its rep class,
+ * progression.repsCap of the class)` from week one, `NO_HEAVIER_LOAD`; generator.md 2.8 as amended): such sets are
+ * timed at the middle of the shown range `[lo, cap]`, never at the base range; every other range is the base range.
+ */
+export function oracleTimedRange(x, e, R = RULES) {
+  const base = rangeOf(x.repRange);
+  if (base === null || x.scheme !== 'double' || e.hevy.type !== 'reps_only') return base;
+  const small = isSmallIsolation(e);
+  const limit = small ? R.get('loadReps.smallIsolationMaxReps') : R.get('loadReps.maxReps');
+  const cls = small ? 'smallIsolation' : ['isolation', 'trunk'].includes(TAXONOMY.pattern(e.movementPattern).kind) ? 'isolation' : 'compound';
+  const cap = Math.min(e.repsCap ?? R.get('loadReps.maxReps'), limit, R.get('progression.repsCap')[cls]);
+  return [base[0], Math.max(base[0], cap)];
+}
+
+function workingRanges(x, R = RULES, db = DB) {
   const unit = timedUnitOf(x);
   const own = unit === 'metres' ? x.distanceM : unit === 'seconds' ? x.durationSec : x.repRange;
   const fromSet = (s) => rangeOf(unit === 'metres' ? (s.distanceM ?? own) : unit === 'seconds' ? (s.durationSec ?? s.duration ?? own) : s.repRange);
-  if (Array.isArray(x.sets) && x.sets.some((s) => s.type !== 'warmup')) return x.sets.filter((s) => s.type !== 'warmup').map(fromSet);
+  if (Array.isArray(x.sets) && x.sets.some((s) => s.type !== 'warmup')) {
+    const timed = unit === 'reps' ? oracleTimedRange(x, entryOf(x.entryId, db), R) : null;
+    return x.sets.filter((s) => s.type !== 'warmup').map((s) => (timed !== null && x.scheme === 'double' && entryOf(x.entryId, db).hevy.type === 'reps_only' ? timed : fromSet(s)));
+  }
   const n = workingSetsOf(x);
-  const base = rangeOf(own);
+  const base = unit === 'reps' ? oracleTimedRange(x, entryOf(x.entryId, db), R) : rangeOf(own);
   if (x.scheme === 'top_backoff' && x.backoff) return [base, ...Array.from({ length: n - 1 }, () => rangeOf(x.backoff.repRange ?? x.backoff))];
   return Array.from({ length: n }, () => base);
 }
@@ -505,7 +525,7 @@ function timedInfo(x, R, db) {
   const e = entryOf(x.entryId, db);
   const sides = e.unilateral ? 2 : 1;
   const unit = timedUnitOf(x);
-  const works = workingRanges(x).map(([lo, hi]) => {
+  const works = workingRanges(x, R, db).map(([lo, hi]) => {
     const mid = (lo + hi) / 2;
     if (unit === 'metres') return mid * perMetre * sides + overhead;
     if (unit === 'seconds') return mid * sides + overhead;
@@ -573,36 +593,40 @@ export function oracleRoundRest(a, b, R = RULES, db = DB) {
 }
 
 /**
- * D-062 (DESIGN.md 8.3, 8.5; Stage 6 P8-03): the ramp sets the routine note describes when the routine writes none
- * (profile.warmupSets false), per exercise in session order: the note's number, warmup.ramp.default's length (2),
- * before the first compound of each region (upper: a push or pull side; lower: a knee or hip side) when that exercise
- * is weight_reps or bodyweight_weighted, also before a strength main lift; 0 everywhere when warm-up sets are written.
+ * D-062 as amended by D-074 (DESIGN.md 8.3, 8.5; Stage 6 P8-03, P4F-02, P1F-04): the ramp sets the routine note
+ * describes when the routine writes none (profile.warmupSets false), per exercise in session order: the note's number,
+ * warmup.ramp.default's length (2), or 1 at a session cap of 30 minutes or less (`capMin`; none given: 2), before the
+ * first loaded compound of each region (upper: a push or pull side; lower: a knee or hip side; loaded: weight_reps or
+ * bodyweight_weighted, an unloaded compound before it taking none and leaving the region open), also before a strength
+ * main lift, less the ramp sets the exercise writes itself; 0 everywhere when warm-up sets are written.
  */
-export function oracleDescribedRamps(session, warmupSets, R = RULES, db = DB) {
+export function oracleDescribedRamps(session, warmupSets, R = RULES, db = DB, capMin = null) {
   if (typeof warmupSets !== 'boolean') throw new Error('test setup: oracleDescribedRamps needs the profile\'s warmupSets');
-  const n = R.get('warmup.ramp').default.length;
+  const full = R.get('warmup.ramp').default.length;
+  const n = Number.isFinite(capMin) && capMin <= 30 ? 1 : full;
   const regions = new Set();
   return session.exercises.map((x) => {
     const p = TAXONOMY.pattern(entryOf(x.entryId, db).movementPattern);
     if (warmupSets || p.kind !== 'compound') return 0;
     const region = ['push', 'pull'].includes(p.side) ? 'upper' : ['knee', 'hip'].includes(p.side) ? 'lower' : null;
     if (region === null || regions.has(region)) return 0;
+    if (!['weight_reps', 'bodyweight_weighted'].includes(x.templateType)) return 0;
     regions.add(region);
-    return ['weight_reps', 'bodyweight_weighted'].includes(x.templateType) ? n : 0;
+    return Math.max(0, n - warmupCountOf(x));
   });
 }
 
 /**
  * generator.md 2.8 applied to a session as the plan prints it (pairs: first member a, last member b, R its rest), with
  * the ramp sets the routine note describes timed like written ones (`oracleDescribedRamps`; `warmupSets` the profile's,
- * which the caller must give).
+ * which the caller must give, and `capMin` the plan's cap, which decides their number, D-074).
  */
-export function oracleSessionSec(session, R = RULES, db = DB, { warmupSets } = {}) {
+export function oracleSessionSec(session, R = RULES, db = DB, { warmupSets, capMin = null } = {}) {
   const changeover = R.get('time.changeoverSec');
   const warmSet = R.get('time.warmupSetSec');
   const info = (x) => timedInfo(x, R, db);
   let total = R.get('time.generalWarmupSec');
-  for (const n of oracleDescribedRamps(session, warmupSets, R, db)) total += warmSet * n;
+  for (const n of oracleDescribedRamps(session, warmupSets, R, db, capMin)) total += warmSet * n;
   const xs = session.exercises;
   for (let i = 0; i < xs.length; i += 1) {
     if (groupOf(xs[i]) === null) {
@@ -811,6 +835,8 @@ const SCOPE_KEYS_BY_CODE = {
   COVERAGE_GAP: ['muscle', 'pair'], COUNT_REDUCED: ['session'], MUST_INCLUDE_OVER_COUNT: ['session'], MUST_INCLUDE_UNAVAILABLE: ['entryId'],
   MUST_INCLUDE_NO_SLOT: ['entryId'], COUNT_TOO_SMALL: [], CAP_TOO_SHORT: ['session'], FREQUENCY_SCHEDULE_ONCE: [],
   SUPERSET_COMPETING: ['session', 'slots'], SUPERSET_HEAVY: ['session', 'slots'], SUPERSET_DECLINED: ['session', 'slots'],
+  // generator.md 2.11 (D-075, Stage 6 P4-01; Stage 6 p3 N8).
+  START_HELD_AT_MAXIMUM: ['session', 'slot'], PACE_NOT_MET: ['session'],
 };
 
 /**
@@ -1001,7 +1027,7 @@ export function checkPlanInvariants(o, out, label = JSON.stringify(o)) {
     const shortHere = findingsWith(plan, 'CAP_TOO_SHORT', { session: s.key }).length > 0;
     if (shortHere) assert.ok(s.estimatedSec > plan.budget.budgetSec, `${where}: CAP_TOO_SHORT although ${s.estimatedSec} is within ${plan.budget.budgetSec}`);
     else assert.ok(s.estimatedSec <= plan.budget.budgetSec, `${where}: ${s.estimatedSec} within ${plan.budget.budgetSec}`);
-    assert.equal(s.estimatedSec, oracleSessionSec(s, R, db, { warmupSets: profile.warmupSets === true }), `${where}: the 2.8 time model`);
+    assert.equal(s.estimatedSec, oracleSessionSec(s, R, db, { warmupSets: profile.warmupSets === true, capMin: plan.budget.capMin }), `${where}: the 2.8 time model`);
     if (N !== null) {
       const want = Math.max(N, plan.exerciseCount.smallestCount);
       if (s.exercises.length !== want) {

@@ -84,6 +84,17 @@ describe('persona P2: intermediate, rich history, mass + strength, bench focus, 
     }
   });
 
+  // The week-6 edit exists to take C past its time budget (the fixture's `about`): it is named by position, not by
+  // exercise, so the generator's choice of C's exercises cannot move it off C (Stage 6 P8-F01 took the curl out of C).
+  test('the set added in C in week 6 takes C past its time budget: the run asks C\'s validator question and applies', () => {
+    const w = weeks.find((x) => x.n === 6);
+    assert.ok(w, 'week 6 ran');
+    const asked = w.questions.filter((q) => q.kind === 'validator' && q.session === 'C');
+    assert.ok(asked.some((q) => (q.codes ?? []).includes('CAP_TOO_SHORT')),
+      `week 6: no CAP_TOO_SHORT validator question for C (13.3): ${JSON.stringify(w.questions.map((q) => [q.kind, q.session, q.codes]))}`);
+    assert.ok(w.applied, 'week 6: the answered run gives a token and a write');
+  });
+
   test('missed sessions are reported and never processed twice', () => {
     const missed = run.events.filter((e) => e.type === 'missed');
     assert.ok(missed.length >= 1, 'the adherence draw misses sessions');

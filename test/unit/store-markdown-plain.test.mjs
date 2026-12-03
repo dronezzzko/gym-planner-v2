@@ -232,6 +232,9 @@ describe('renderPlanMarkdown: the changelog in plain language (DESIGN.md 6c; per
   // is better, that load becomes the base and builds back toward the ceiling ([PRO] 2.3 T15, 2.14). The item's `from`
   // holds the base load from before the hold, which the lifter did not lift while it lasted, so the line is never a
   // weight cut the better report caused; an exercise with no weight to build back says nothing beyond the overlay's line.
+  // Review finding p3-advanced N12 (D-060) changed the expected line: the hold rendered the target at the bottom of the
+  // range (8 here) for as long as it lasted, so the base's target from before the hold (10) is no longer told as
+  // "target reps 10 -> 8"; the target the build-back starts at is the one the lifter already had.
   test('the end of a pain hold builds back from the lighter load the hold rendered toward the ceiling, never a weight cut the better report caused', () => {
     const row = MD.hevyPlan.prescription.tracks[ROW];
     const plank = { load: null, sets: 4, repRange: null, target: null, effort: { rirMin: 1, rirMax: 2 }, topSet: null, backoff: null, durationSec: 35 };
@@ -245,9 +248,53 @@ describe('renderPlanMarkdown: the changelog in plain language (DESIGN.md 6c; per
     const lines = section(render(plan), 'Changes in this version');
     assert.deepEqual(lines, [
       '- Seated Cable Row - V Grip (Cable) and Plank: the lighter loads for the pain end. Why: you said the pain is better.',
-      '- Seated Cable Row - V Grip (Cable): the pain hold ends: builds back from the lighter 50 kg toward 62.5 kg, one step at a time; target reps 10 -> 8. Why: you said the pain is better.',
+      '- Seated Cable Row - V Grip (Cable): the pain hold ends: builds back from the lighter 50 kg toward 62.5 kg, one step at a time. Why: you said the pain is better.',
     ]);
     assert.ok(!lines.some((line) => line.includes('62.5 kg -> 50 kg')), 'the base from before the hold is not told as a cut');
+  });
+
+  // Review finding p3-advanced N12 (D-060): "Romanian Deadlift (Barbell): the pain hold ends ... target reps 10 -> 6",
+  // although the version before already showed 6, the target the hold rendered. With the version the commit replaced
+  // (`parent`, which holds the pain reduction), every value is told from what the hold rendered: its target (the range's
+  // bottom), and its reps in reserve (the reduction's +2), which the lifter had while it lasted and loses now.
+  test('the end of a pain hold tells its target and effort from what the hold rendered in the version before, not from the base before the hold (N12)', () => {
+    const row = MD.hevyPlan.prescription.tracks[ROW];
+    const better = { code: 'PAIN_BETTER', params: { region: 'lower_back' } };
+    const held = rx(row, { load: 6250, target: 11 });
+    const parent = planWith([], (p) => {
+      p.prescription.tracks[ROW].rx = clone(held);
+      p.prescription.tracks[ROW].state = 'PAIN_HOLD';
+      p.prescription.overlays = {
+        'ov-0001': {
+          kind: 'PAIN_REDUCTION', scope: { tracks: [ROW] }, effects: clone(R.get('pain.reduction')), expires: null, progress: { sessions: 0 },
+          appliedIn: 2, appliedAt: '2026-11-10T10:00:00Z', reason: { code: 'PAIN_REPORTED', params: { region: 'lower_back' } },
+        },
+      };
+    });
+    const plan = planWith([
+      item('OVERLAY_REVERSED', { overlay: 'ov-0001', tracks: [ROW] }, { kind: 'PAIN_REDUCTION' }, null, better, { auto: false, paths: ['/overlays/ov-0001'] }),
+      item('PAIN_HOLD', { trackId: ROW, slots: ['B2'] }, clone(held), { ...rx(row, { repRange: [8, 13], target: 8 }), ceiling: 6250 }, better, { auto: false, rule: 'progression.pain.buildBack', paths: [`/tracks/${ROW}/rx`] }),
+    ], (p) => { p.prescription.tracks[ROW].rx.repRange = [8, 13]; });
+    const reserve = (e) => `${e.rirMin}-${e.rirMax}`;
+    const added = R.get('pain.reduction').rirAdd;
+    const during = { rirMin: Math.min(R.get('effort.rirCap'), row.rx.effort.rirMin + added), rirMax: Math.min(R.get('effort.rirCap'), row.rx.effort.rirMax + added) };
+    assert.ok(added > 0, 'test setup: the pain reduction adds reps in reserve');
+    const lines = section(render(plan, { parent }), 'Changes in this version');
+    assert.equal(lines[1], `- Seated Cable Row - V Grip (Cable): the pain hold ends: builds back from the lighter 50 kg toward 62.5 kg, one step at a time; rep range 8-12 -> 8-13, reps in reserve ${reserve(during)} -> ${reserve(row.rx.effort)}. Why: you said the pain is better.`);
+    assert.ok(!lines[1].includes('target reps'), 'the target the hold already showed (the range\'s bottom) is not told as a change');
+  });
+
+  test('without the version before, a held top-set target is the bottom of the base range, so the build-back does not tell it as a change (N12)', () => {
+    const better = { code: 'PAIN_GONE', params: { region: 'knee' } };
+    const plan = planWith([], (p) => {
+      const squat = p.prescription.tracks[SQUAT];
+      squat.method = 'top_backoff';
+      squat.rx = { ...squat.rx, repRange: [6, 10], target: 6, topSet: { repRange: [6, 10], target: 6 }, backoff: { sets: 2, repRange: [8, 10], load: 8500 } };
+      const from = { ...clone(squat.rx), load: 10000, target: 9, topSet: { repRange: [6, 10], target: 9 }, backoff: { sets: 2, repRange: [8, 10], load: 8500 } };
+      p.changelog = [item('PAIN_HOLD', { trackId: SQUAT, slots: ['A0'] }, from, { ...clone(squat.rx), load: 8000, ceiling: 10000 }, better, { auto: false, rule: 'progression.pain.buildBack', paths: [`/tracks/${SQUAT}/rx`] })];
+    });
+    const [line] = section(render(plan), 'Changes in this version');
+    assert.equal(line, '- Squat (Barbell): the pain hold ends: top set weight builds back from the lighter 80 kg toward 100 kg, one step at a time. Why: you said the pain is gone.');
   });
 
   test('a re-fit that changed a slot field says which (rest, cautions, extra reserve), from its paths', () => {

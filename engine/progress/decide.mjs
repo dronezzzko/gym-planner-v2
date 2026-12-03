@@ -40,11 +40,15 @@ import { makeProposal, makeQuestion, option, rankStall } from './proposals.mjs';
  * @property {Record<string, string>} [workoutTimes] start times of earlier workouts by id (the stall span)
  * @property {boolean} [pairTotal] two-implement loads are logged as the pair's total
  * @property {object} [swaps] option candidates the run resolved: `{same, finer, harder, easier, loaded}` each
- *   `{entryId, templateId}` or null (null: no candidate both passes the pool and is absent from every session that
- *   holds the track), absent when unknown; `loaded` is a same-stimulus exercise whose load can pass the track's
- *   ceiling, offered by PROGRESS_BEYOND when `harder` is null
+ *   `{entryId, templateId, method?}` or null (null: no candidate both passes the pool and is absent from every session
+ *   that holds the track), absent when unknown; `loaded` is a same-stimulus exercise whose load can pass the track's
+ *   ceiling, offered by PROGRESS_BEYOND when `harder` is null; `method` is the progression method the exercise gets
+ *   when swapped in, which the swap option's effect carries (D-071, Stage 6 finding P1F-03)
  * @property {object} [ranking] plan-level inputs of the stall ranking: `stalledShare`, `volumeLow`, `trackAgeWeeks`,
- *   `easyWeekAllowed` (false while an easy week is active or one ended within `easyWeek.minGapDays`)
+ *   `easyWeekAllowed` (false while a plan easy week or one covering the track is active, or one ended within
+ *   `easyWeek.minGapDays`: the stall's own EASY_WEEK is then listed blocked, `RECENT_EASY_WEEK`, Stage 6 finding
+ *   P2F-03) and `keepExercise` (the exercise is one the user loves or a strength goal's main lift: before
+ *   `progression.stall.variationAfterWeeks` a swap away from it is never recommended, Stage 6 finding P2F-04)
  * @property {object} [setCount] set-count checks the run made: `{plus: blockedBy | null, minus: blockedBy | null}`
  * @property {number | null} [baseDistanceM] a carry's base distance; else half the cap on the step
  * @property {number | null} [baseDurationSec] a carry's base duration; else half the cap on the step
@@ -92,6 +96,8 @@ const LOAD_SET_MARK = 'LOAD_SET';
 // the block never held. A COARSE_STEP whose jump goes there reads it (`failedJump`, [PRO 2.12]); kept with the other
 // marks, since the track shape has no field for it.
 const RANGE_NOT_HELD_MARK = 'RANGE_NOT_HELD';
+// The block of a stall's EASY_WEEK while an easy week is in force or ended within `easyWeek.minGapDays` [PRO 2.12].
+const RECENT_EASY_WEEK = 'RECENT_EASY_WEEK';
 const RPE_SUGGEST_AFTER = 2;
 const SNOOZE_BY_LOAD = new Set(['COARSE_STEP', 'PROGRESS_BEYOND', 'AT_MINIMUM_LOAD']);
 const GOAL_STRENGTH = 'strength';
@@ -313,7 +319,8 @@ export function decide(stateBefore, exposures, context, R) {
   const evidence = new Set(strings(ctx.evidenceOnly));
   const evaluated = list.map((x) => evaluate(x, env));
   for (const e of evaluated) {
-    e.evidenceOnly = evidenceAll || evidence.has(e.workoutId) || evidence.has(e.key);
+    e.listed = evidence.has(e.workoutId) || evidence.has(e.key);
+    e.evidenceOnly = evidenceAll || e.listed;
     if (e.anchor !== null && !e.incomplete) track.lastAnchor = e.anchor;
   }
   typoQuestions(evaluated.filter((e) => !e.evidenceOnly), env, out);
@@ -323,6 +330,12 @@ export function decide(stateBefore, exposures, context, R) {
   let action;
   if (evidenceAll) {
     action = hold(track.state === 'PAIN_HOLD' ? 'PAIN_HOLD' : 'EVIDENCE_ONLY', 'progression.evidenceOnly');
+    // A pain hold changes no load, but an empty one has none to keep: the lifter's own logged weight is its working
+    // weight, rendered under the reduction (Stage 6 finding p3-advanced/final/N10).
+    if (track.state === 'PAIN_HOLD' && calibrateEmpty(action, [], evaluated, env)) {
+      track.rx.load = action.load;
+      setTarget(track, action.target);
+    }
   } else {
     placeholders(usable, env, out);
     action = methodDecision(usable, env);
@@ -677,6 +690,12 @@ function decideDouble(E, env) {
       if (!atL) {
         return { kind: 'REBASED', reason: rebaseReason, rule: 'progression.double.rebased', load: refA, target: topRef.top, from: L, ...counters, open, params: { coarse: code } };
       }
+      // Stage 6 findings P4F-04 and P4F-03: at a ceiling or a coarse step the load holds, and the rep target is what
+      // every set reached, the top, as a re-based load at the top gets above: a target left at the range's floor (8,
+      // set by the step up to this load) told the local plan "8" for a lift done at 15 on every set.
+      if (T === null || T < topRef.top) {
+        return { kind: 'REPS_UP', reason: 'ALL_SETS_AT_TOP', rule: 'progression.double.coarse', target: topRef.top, ...counters, open, params: { coarse: code, top: topRef.top } };
+      }
       return { ...hold(code, 'progression.double.coarse'), ...counters, open };
     }
     const result = { kind: 'LOAD_UP', reason: 'ALL_SETS_AT_TOP', rule: 'progression.double.loadUp', load: to, target: lo, from: refA, belowStreak: 0, lighterStreak: 0, params: { top: topRef.top, sets: env.n, heavier: !atL && L !== null } };
@@ -858,19 +877,7 @@ function applyAction(action, usable, evaluated, env, out) {
     action.load = snapped;
     rx.load = snapped;
   }
-  if (rx.load === null && L === null && action.kind === 'HOLD' && env.kind !== null && env.grid !== null) {
-    const anchors = usable.filter((e) => e.anchor !== null);
-    if (anchors.length > 0) {
-      const A = snapLoad(anchors.at(-1).anchor, env);
-      action.kind = 'REBASED';
-      action.calibratedHold = action.reason;
-      action.reason = 'CALIBRATED';
-      action.rule = 'progression.calibrate';
-      action.load = A;
-      action.target = env.lo;
-      rx.load = A;
-    }
-  }
+  if (rx.load === null && L === null && calibrateEmpty(action, usable, evaluated, env)) rx.load = action.load;
   if (action.target !== undefined && action.target !== null) setTarget(track, action.target);
   if (action.durationSec !== undefined) rx.durationSec = action.durationSec;
   if (action.distanceM !== undefined) rx.distanceM = action.distanceM;
@@ -887,6 +894,45 @@ function applyAction(action, usable, evaluated, env, out) {
     for (const k of Object.keys(sn)) if (SNOOZE_BY_LOAD.has(k) && sn[k]?.load !== rx.load) delete sn[k];
     track.snooze = Object.keys(sn).length > 0 ? sn : null;
   }
+}
+
+// T3 [PRO 2.11] calibration of an empty load: a HOLD becomes `REBASED` (`CALIBRATED`) at the anchor of the latest usable
+// exposure with a load, target `lo`. Without one, the latest exposure that is evidence only but complete and loaded
+// gives the working weight instead (Stage 6 finding p3-advanced/final/N10: a find-a-weight track logged once in the run
+// that reported pain, or logged only under an easy week or a pain reduction, never got a weight, and its note kept
+// saying "find a weight"): an empty load has no prescription for the overlay or the hold to protect, and the weight
+// the lifter chose is the evidence there is. One logged under an overlay or an older prescription (`ctx.evidenceOnly`)
+// is brought to the base effort through the shared relation from its median set with that set's logged RIR, the same
+// reps at `rirMin` (`atBaseEffort`; an unknown RIR counts as `rirMin`, as everywhere, so the load is the one logged), and
+// the overlay then renders on top of that base. True when it calibrated; `action` is changed in place.
+function calibrateEmpty(action, usable, evaluated, env) {
+  if (action.kind !== 'HOLD' || env.kind === null || env.grid === null || env.track.rx.load !== null) return false;
+  const fresh = usable.filter((e) => e.anchor !== null).at(-1) ?? null;
+  const evidence = fresh === null ? evaluated.filter((e) => e.evidenceOnly && !e.incomplete && e.anchor !== null && e.S.length > 0).at(-1) ?? null : null;
+  if (fresh === null && evidence === null) return false;
+  action.kind = 'REBASED';
+  action.calibratedHold = action.reason;
+  action.reason = 'CALIBRATED';
+  action.rule = 'progression.calibrate';
+  action.load = fresh !== null ? snapLoad(fresh.anchor, env) : evidence.listed ? atBaseEffort(evidence, env) : snapLoad(evidence.anchor, env);
+  action.target = env.lo;
+  if (evidence !== null) action.params = { ...(action.params ?? {}), evidenceOnly: evidence.workoutId };
+  return true;
+}
+
+// An exposure's load brought to the track's base effort [PRO 2.2]: the anchor's e1RM from the median evaluated set
+// (`e1rm = A × (D + reps + rir) / D` with that set's logged RIR) at the same reps and `rirMin`, one expression floored
+// once onto the grid. An external load only, and only with a logged RIR: otherwise the anchor on the grid (an added or
+// assisted load moves with body weight, and an unknown RIR is `rirMin`, which gives the anchor itself).
+function atBaseEffort(e, env) {
+  const A = snapLoad(e.anchor, env);
+  if (env.kind !== 'external') return A;
+  const rirMin = env.track.rx.effort?.rirMin ?? 0;
+  const sorted = [...e.S].sort((a, b) => a.reps - b.reps);
+  const mid = sorted[Math.floor((sorted.length - 1) / 2)];
+  if (!Number.isInteger(mid?.rir) || !Number.isInteger(mid?.reps) || mid.rir === rirMin) return A;
+  const raw = Math.floor((e.anchor * (env.D + mid.reps + mid.rir)) / (env.D + mid.reps + rirMin));
+  return floorG(env.grid, raw) ?? lowestLoad(env.grid);
 }
 
 // The improvement walk over usable exposures that are neither partial nor placeholders [PRO 2.11].
@@ -924,6 +970,10 @@ function improvementWalk(usable, env) {
   return { improved, walked };
 }
 
+// [PRO 2.11]: a harder load (LOAD_UP, LOAD_UP_LINEAR, an upward REBASED) and a longer hold or carry (DURATION_UP,
+// DISTANCE_UP: every set reached the prescribed time or distance) are progress: the no-progress streak ends and the block
+// best stays. A lifter who holds exactly the prescribed time, which is all the note asks, never beats the block best's
+// total seconds, so without this a hold would stall in the very run that raises its time (Stage 6 finding P5F-01).
 function adjustCounters(action, walk, env) {
   const { track } = env;
   const c = track.counters;
@@ -931,13 +981,15 @@ function adjustCounters(action, walk, env) {
     || (action.kind === 'REBASED' && (action.from === null || action.from === undefined || harderBy(action.load, action.from, env.tol, env.assisted)));
   const down = action.kind === 'LOAD_DOWN' || action.kind === 'LINEAR_RESET'
     || (action.kind === 'REBASED' && action.from !== null && action.from !== undefined && !up);
-  if (up) {
+  const longer = action.kind === 'DURATION_UP' || action.kind === 'DISTANCE_UP';
+  if (up || longer) {
     c.noProgress = 0;
     setStreakStart(track, null, null);
   }
   if (down) newBlock(track);
   action.loadDirection = up ? 'up' : down ? 'down' : null;
   walk.loadChanged = up || down;
+  walk.progressed = up || longer;
 }
 
 /**
@@ -1034,7 +1086,7 @@ function proposalsAfter(action, walk, usable, env, out, before) {
   }
   if (before.state === 'STALLED' && track.pending !== null) {
     const same = opened.some((p) => p.proposalId === track.pending);
-    if (!same && (walk.improved || walk.loadChanged)) withdraw(track, out, env);
+    if (!same && (walk.improved || walk.loadChanged || walk.progressed)) withdraw(track, out, env);
   }
   if (track.state === 'STALLED' && track.pending !== null) {
     const same = opened.find((p) => p.proposalId === track.pending);
@@ -1058,8 +1110,15 @@ function proposalsAfter(action, walk, usable, env, out, before) {
   const needed = lean ? stall.exposuresLean : stall.exposures;
   const c = track.counters;
   if (c.noProgress < needed || c.noProgressSince === null || isSnoozed(track, { kind: 'STALL' }, env)) return;
+  // The streak's last exposure is the last one this run counted (the improvement walk's: usable, neither partial nor a
+  // placeholder). A run that counted none added nothing to the streak, so it opens no stall: its exposures are
+  // evidence only (an easy week, an adopted edit), and measuring the span to them, or to `lastExposureAt`, which they
+  // move, would reach the 14 days through workouts that are not part of the streak (Stage 6 finding P2F-01: the four
+  // easy-week sessions alone opened a squat stall).
+  const counted = usable.filter((e) => !e.partial && !e.placeholder && Number.isFinite(e.ms));
+  if (counted.length === 0) return;
   const sinceMs = streakStartMs(track, usable, env);
-  const lastMs = usable.length > 0 ? Math.max(...usable.map((e) => e.ms)) : instant(track.lastExposureAt);
+  const lastMs = Math.max(...counted.map((e) => e.ms));
   if (sinceMs === null || !Number.isFinite(lastMs)) return;
   // Whole UTC calendar days between the two workouts' dates [STR 2.0], as `engine/load/history.mjs` numbers them, not a
   // floor of the elapsed time: same-weekday sessions two weeks apart span 14 days whatever the clock time of each
@@ -1122,11 +1181,16 @@ function buildTrackProposal(spec, action, usable, env) {
     if (direction > 0 && n > setsMax) blocked = 'SETS_MAX';
     return option('SET_COUNT', { sets: n, direction }, blocked);
   };
+  // A swap option names its target (D-071): the exercise and the progression method it gets when swapped in, so the
+  // skill can say a method change before the user chooses (Stage 6 finding P1F-03).
   const swapOption = (direction) => {
     const known = isObject(ctx.swaps) && Object.hasOwn(ctx.swaps, direction);
     const target = known ? ctx.swaps[direction] : null;
     if (known && target === null) return option('SWAP_VARIATION', { direction }, 'NO_ELIGIBLE_SWAP');
-    return option('SWAP_VARIATION', target ? { direction, entryId: target.entryId ?? null, templateId: target.templateId ?? null } : { direction });
+    if (!target) return option('SWAP_VARIATION', { direction });
+    const effect = { direction, entryId: target.entryId ?? null, templateId: target.templateId ?? null };
+    if (typeof target.method === 'string') effect.method = target.method;
+    return option('SWAP_VARIATION', effect);
   };
   let recommended = null;
   let params = spec.params ?? {};
@@ -1135,16 +1199,20 @@ function buildTrackProposal(spec, action, usable, env) {
     const fatigue = spec.reason === 'REPEATED_REDUCTIONS'
       || harderCount >= R.get('progression.stallRanking').fatigueHardExposures
       || env.checkin.recovery === RECOVERY_POOR;
+    const ranking = isObject(ctx.ranking) ? ctx.ranking : {};
+    const easyWeekAllowed = ranking.easyWeekAllowed !== false;
     const range = rangeChangeEffect(track, usable, env);
     if (range) options.push(option('CHANGE_REP_RANGE', range));
     options.push(swapOption('same'));
     options.push(setOption(fatigue ? -1 : 1));
-    options.push(option('EASY_WEEK', { scope: 'track' }));
+    // [PRO 2.13] `easyWeek.minGapDays`: within that many days of an easy week, or while one is in force, a second easy
+    // week is not the answer (a set cut is, and a question about other causes); the option stays listed, blocked
+    // (Stage 6 finding P2F-03: a second easy week was offered three days after the first ended).
+    options.push(option('EASY_WEEK', { scope: 'track' }, easyWeekAllowed ? null : RECENT_EASY_WEEK));
     if (track.method === 'linear') {
       const sw = switchToDoubleEffect(track, env);
       options.push(sw ? option('SWITCH_TO_DOUBLE', withShownRange(track, sw, env, 'double')) : option('SWITCH_TO_DOUBLE', {}, 'NO_DOUBLE_RANGE'));
     }
-    const ranking = isObject(ctx.ranking) ? ctx.ranking : {};
     const top = track.rx.repRange?.[1] ?? null;
     const cap = capFor(track, ctx.repClass ?? null, R);
     recommended = rankStall({
@@ -1152,12 +1220,13 @@ function buildTrackProposal(spec, action, usable, env) {
       options,
       fatigue,
       stalledShare: Number.isFinite(ranking.stalledShare) ? ranking.stalledShare : null,
-      easyWeekAllowed: ranking.easyWeekAllowed !== false,
+      easyWeekAllowed,
       nearCap: track.method === 'double' && top !== null && cap - top <= R.get('progression.stallRanking').nearCapReps,
       oldTrack: Number.isFinite(ranking.trackAgeWeeks) && ranking.trackAgeWeeks >= R.get('progression.stall').variationAfterWeeks,
       lowVolume: ranking.volumeLow === true,
       recoveryPoor: env.checkin.recovery === RECOVERY_POOR,
       remediesTried: strings(track.remediesTried),
+      keepExercise: ranking.keepExercise === true,
     }, R);
   } else if (spec.kind === 'COARSE_STEP') {
     // In order: a finer-step variation, one more set, then, after a failed earlier step to the jump's load, a lower
@@ -1196,14 +1265,14 @@ function buildTrackProposal(spec, action, usable, env) {
     recommended = 'SWAP_VARIATION';
   } else if (spec.kind === 'AT_MINIMUM_LOAD') {
     options.push(swapOption('easier'));
-    const lower = lowerRangeEffect(track, env);
+    const lower = lowerRangeEffect(track, env, spec.trigger?.load);
     if (lower) options.push(option('CHANGE_REP_RANGE', withShownRange(track, lower, env)));
     recommended = 'SWAP_VARIATION';
   } else {
     options.push(option('SWAP_VARIATION', {}));
   }
   const trigger = spec.trigger ?? { since: track.counters.noProgressSince };
-  return makeProposal({
+  const proposal = makeProposal({
     kind: spec.kind,
     scope,
     trigger,
@@ -1212,6 +1281,11 @@ function buildTrackProposal(spec, action, usable, env) {
     recommended,
     openedIn: env.version,
   });
+  // The stall ranking has already taken the first passing option where one may be recommended; its choice stands, so
+  // a swap away from a lift the user keeps (`keepExercise`) is not recommended as the only passing option either
+  // (Stage 6 finding P2F-04), as `recalculate` re-ranks it once the options are priced.
+  if (spec.kind === 'STALL') proposal.recommended = recommended;
+  return proposal;
 }
 
 // [PRO 2.12] re-anchoring on a range change: from the latest usable exposure, with rMed the median reps of its
@@ -1220,9 +1294,12 @@ function buildTrackProposal(spec, action, usable, env) {
 // On a track that works around a reported injury (`ctx.reserved`) only a range at or above the current one (neither
 // end lower) whose re-anchored load is no heavier is offered (§6 Injuries: "lower the loads"; Stage 6 finding P3-04):
 // a lower range would re-anchor to a heavier load on the exercise the injury reserve protects.
-// The effect carries the range the lifter is given at its load (`withShownRange`, Stage 6 finding N7), and an
-// alternative that would give the lifter the same load and the same shown range as now changes nothing, so it is not
-// offered as the answer to the stall.
+// The effect carries the range the lifter is given at its load (`withShownRange`, Stage 6 finding N7). An alternative
+// that keeps the load changes nothing the lifter does when its shown range moves by less than the coarse step widened
+// the current one (the shown top less the base top, 0 on a fine grid): the lifter's reps stay inside both ranges and the
+// next load step stays as far away (12-26 at 7.5 kg becoming 10-24 at 7.5 kg, a target below what the lifter already
+// does; Stage 6 finding p3-advanced/final/N7). Such an alternative, the same load and the same shown range included
+// (D-071), is not offered as the answer to the stall.
 function rangeChangeEffect(track, usable, env) {
   const L = track.rx.load;
   const now = rangeOf(track.rx.repRange);
@@ -1230,13 +1307,26 @@ function rangeChangeEffect(track, usable, env) {
   nextAlternative(track, env, (alt, base) => {
     if (sameRange(alt, base) || !fromFloor(alt, env)) return false;
     if (env.ctx.reserved === true && (alt[0] < base[0] || alt[1] < base[1])) return false;
-    const e = withShownRange(track, reanchor(track, alt, usable, env), env);
+    const anchored = reanchor(track, alt, usable, env);
+    if (anchored === null) return false;
+    const e = withShownRange(track, anchored, env);
     if (env.ctx.reserved === true && L !== null && e.load !== null && harderBy(e.load, L, env.tol, env.assisted)) return false;
-    if (now !== null && sameRange(e.repRange, now) && (e.load ?? null) === (L ?? null)) return false;
+    if (now !== null && (e.load ?? null) === (L ?? null) && !movesRange(e.repRange, now, base)) return false;
     effect = e;
     return true;
   });
   return effect;
+}
+
+// Whether a range option at the current load changes the range the lifter works in: its shown range differs from the
+// current shown range `now`, by at least the widening a coarse step gave `now` over the base range (`now`'s top less
+// the base top; 0 on a fine grid, where any other range is a change).
+function movesRange(shown, now, base) {
+  const range = rangeOf(shown);
+  if (range === null || sameRange(range, now)) return false;
+  const widening = Math.max(0, now[1] - base[1]);
+  const shift = Math.max(Math.abs(range[0] - now[0]), Math.abs(range[1] - now[1]));
+  return shift >= widening;
 }
 
 // Stage 6 findings N7 and P1R-04 (DESIGN.md 5.3: an option carries its own prescription from the next session on): a
@@ -1253,11 +1343,15 @@ function withShownRange(track, effect, env, method = track.method) {
   return { ...effect, repRange: [...shown], baseRange: [...base] };
 }
 
-function lowerRangeEffect(track, env) {
+// AT_MINIMUM_LOAD's lower range [PRO 2.12]: the lifter fell below the range at the lightest load (`at`, the load the
+// proposal opened at, else the track's), so the range moves down at that load; nothing is re-anchored and no rep count
+// is assumed at the load (Stage 6 finding P2F-02). A track without a grid has no load (null).
+function lowerRangeEffect(track, env, at = null) {
   const base = rangeOf(track.base.repRange);
   const next = nextAlternative(track, env, (alt) => base !== null && alt[0] < base[0] && fromFloor(alt, env));
   if (!next) return null;
-  return reanchor(track, next, [], env);
+  const load = env.grid === null ? null : (Number.isFinite(at) ? at : (track.rx.load ?? null));
+  return { repRange: [...next], load, target: next[0] };
 }
 
 // [PRO 2.12] COARSE_STEP: the earlier step that did not hold the range at the jump's load. The track's RANGE_NOT_HELD
@@ -1345,20 +1439,25 @@ function targetAfterFailedStep(A, to, last, env) {
   return perSet <= lo ? lo : Math.min(topAt(env, to).top, perSet);
 }
 
+// Stage 6 finding P2F-02: the re-anchoring reads what the lifter did, never an assumption. Its evidence is the latest
+// usable exposure of the run that the improvement walk counts (neither partial nor a placeholder), else the latest
+// usable one at all, with its evaluated sets `S`: on a top-set track the top set alone (n = 1, `evaluate`), so the
+// top set's own reps, never the back-off sets' or the range's floor. A track without a grid or with an empty load has no
+// load to re-anchor (load null, as before). A loaded track with no such exposure gets null: no range option is offered,
+// because assuming the new range's floor at the current load (`lo′` reps at `rx.load`) put a 4-rep top set at 67.5 kg
+// into 8-12 at 65 kg, about two reps beyond what the lifter can do there.
 function reanchor(track, range, usable, env) {
   const [lo2, hi2] = range;
   const rirMin = track.rx.effort.rirMin;
-  const latest = [...usable].reverse().find((e) => e.anchor !== null && e.S.length > 0);
-  const A = latest?.anchor ?? track.rx.load;
-  if (A === null || A === undefined || env.grid === null) return { repRange: [lo2, hi2], load: null, target: lo2 };
-  let rMed = lo2;
-  let rir = rirMin;
-  if (latest) {
-    const sorted = [...latest.S].sort((a, b) => a.reps - b.reps);
-    const mid = sorted[Math.floor((sorted.length - 1) / 2)];
-    rMed = mid.reps;
-    rir = mid.rir ?? rirMin;
-  }
+  if (env.grid === null || track.rx.load === null || track.rx.load === undefined) return { repRange: [lo2, hi2], load: null, target: lo2 };
+  const anchored = [...usable].reverse().filter((e) => e.anchor !== null && e.S.length > 0);
+  const latest = anchored.find((e) => !e.partial && !e.placeholder) ?? anchored[0] ?? null;
+  if (latest === null) return null;
+  const A = latest.anchor;
+  const sorted = [...latest.S].sort((a, b) => a.reps - b.reps);
+  const mid = sorted[Math.floor((sorted.length - 1) / 2)];
+  const rMed = mid.reps;
+  const rir = mid.rir ?? rirMin;
   const buffer = env.R.get('progression.rangeChangeBufferReps');
   const raw = Math.floor((A * (env.D + rMed + rir)) / (env.D + lo2 + buffer + rirMin));
   const load = env.assisted ? (ceilG(env.grid, raw) ?? highestLoad(env.grid)) : (floorG(env.grid, raw) ?? lowestLoad(env.grid));
@@ -1695,11 +1794,14 @@ function setState(track, state, env) {
  * 2.12]), marked `coarse: 'JUMP_TOO_LARGE'`: the lifter is asked before it is taken.
  * When the shared relation puts the reps at the jump below the range's floor, the restart is the floor of the range the
  * jump carries there (Stage 6 finding P9-02; `ctx.entry` gives the database's range alternatives), which under
- * `ctx.medical` never starts below its floor (DESIGN.md 8.12 `medicalPrescription`).
+ * `ctx.medical` never starts below its floor (DESIGN.md 8.12 `medicalPrescription`). In a local-only plan
+ * (`ctx.localOnly`, `hevy.mode` "local-only") recalculate-plan reads no logged sets, so the proposal never opens and the
+ * lifter takes the jump alone: the restart is then the shown range's floor, the range the set rows hold, and the down
+ * rule (two sessions below it) is the protection (Stage 6 finding p7-local-only/final/FR-02).
  * @param {object} track
  * @param {Rules} R
  * @param {{bodyweightC?: number | null, repClass?: string | null, entry?: object | null,
- *   medical?: {floor: number, double: [number, number] | null} | null}} [ctx]
+ *   medical?: {floor: number, double: [number, number] | null} | null, localOnly?: boolean}} [ctx]
  * @returns {{allSetsAt: number | null, load: number, restartAt: number | null, coarse?: 'JUMP_TOO_LARGE'} | null}
  */
 export function nextStep(track, R, ctx = {}) {
@@ -1714,7 +1816,10 @@ export function nextStep(track, R, ctx = {}) {
       if (jump === null) return null;
       // As COARSE_STEP's TAKE_THE_JUMP (P9-02): at the top, all sets at top(L) at the target's harder end, the reps
       // expected at the jump; below the floor, the jump restarts at the floor of the range reached there.
-      const expected = expectedReps(L, jump, [{ reps: range[1], rir: null }], env);
+      // A local-only plan (`ctx.localOnly`) never opens the proposal, so the lifter takes the jump alone with the set rows
+      // they have: it restarts at the shown range's floor, with the down rule as its protection, never at the floor
+      // of a range only an accepted TAKE_THE_JUMP would write (Stage 6 finding p7-local-only/final/FR-02).
+      const expected = ctx?.localOnly === true ? null : expectedReps(L, jump, [{ reps: range[1], rir: null }], env);
       const reach = expected !== null && env.lo !== null && expected < env.lo ? reachableAtJump(track, jump, expected, env) : null;
       return { allSetsAt: range[1], load: jump, restartAt: reach ? reach.target : range[0], coarse };
     }

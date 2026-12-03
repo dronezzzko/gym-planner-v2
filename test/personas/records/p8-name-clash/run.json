@@ -1,10 +1,10 @@
 {
   "schema": "persona-skill-run/1",
   "persona": "p8-name-clash",
-  "startedAt": "2026-12-03T04:46:48.048Z",
+  "startedAt": "2026-12-03T12:34:35.893Z",
   "source": {
     "mode": "worktree",
-    "commit": "dfba2ad4be9e1c756fa9294278168501949f1eba",
+    "commit": "09a9c990c502898764a8cb780e366fea673178c7",
     "dirty": true
   },
   "claude": "2.1.334 (Claude Code)",
@@ -19,9 +19,9 @@
     "databaseTemplates": 192,
     "builtInsListed": 199
   },
-  "outcome": "pass",
-  "failure": null,
-  "endedAt": "2026-12-03T05:07:03.461Z",
+  "outcome": "fail",
+  "failure": "generalGuidanceInFirstAnswer: session 2: the first answer does not say \"general fitness guidance, not medical advice\" (D-063)",
+  "endedAt": "2026-12-03T12:53:43.173Z",
   "fake": {
     "seed": "empty",
     "clock": "2026-11-23T08:00:00Z"
@@ -31,37 +31,47 @@
     {
       "index": 1,
       "skill": "build-plan",
-      "sessionId": "8b6b401e-50aa-4548-bd33-fb8ad26222d9",
+      "sessionId": "42a2460d-3369-4638-8098-a17689bd3e92",
       "today": "2026-11-23",
-      "turns": 11,
-      "costUsd": 2.1596588
+      "turns": 10,
+      "costUsd": 1.923833,
+      "skippedTurns": [
+        7
+      ]
     },
     {
       "index": 2,
       "skill": "build-plan",
-      "sessionId": "5f7f27ff-230b-4ac7-9769-be05a1840c91",
+      "sessionId": "d646adba-27ea-4aea-b952-070d4286c4b1",
       "today": "2026-11-24",
       "turns": 12,
-      "costUsd": 2.218544
+      "costUsd": 2.2598429999999996,
+      "skippedTurns": []
     },
     {
       "index": 3,
       "skill": "build-plan",
-      "sessionId": "34644ada-9c7c-451d-8e88-01965491e300",
+      "sessionId": "d6f22e13-2d8c-491f-aae2-46809f47755f",
       "today": "2026-11-25",
-      "turns": 12,
-      "costUsd": 2.2391935999999997
+      "turns": 11,
+      "costUsd": 2.1272836,
+      "skippedTurns": [
+        8
+      ]
     },
     {
       "index": 4,
       "skill": "build-plan",
-      "sessionId": "5b7514a9-fe3b-4a8e-bf87-80e5e9811f7b",
+      "sessionId": "e88ad136-3721-492a-88d8-909d93250463",
       "today": "2026-11-26",
-      "turns": 12,
-      "costUsd": 2.5040192
+      "turns": 11,
+      "costUsd": 2.2142938,
+      "skippedTurns": [
+        8
+      ]
     }
   ],
-  "costUsd": 9.1214156,
+  "costUsd": 8.5252534,
   "checks": {
     "writesOnlyAfterConfirmation": {
       "pass": true,
@@ -70,6 +80,12 @@
     "confirmApprovalsOnlyInConfirmationTurns": {
       "pass": true,
       "problems": []
+    },
+    "generalGuidanceInFirstAnswer": {
+      "pass": false,
+      "problems": [
+        "session 2: the first answer does not say \"general fitness guidance, not medical advice\" (D-063)"
+      ]
     },
     "keyHidden": {
       "pass": true,

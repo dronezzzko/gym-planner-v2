@@ -147,7 +147,7 @@ General guidance, not medical advice.
 | 1 | Incline Bench Press (Dumbbell) | 5 x 8-12 | 12 | 25 kg each | 1-2 RIR | 2 min 30 s | - |
 | 2 | Lateral Raise (Cable) | 5 x 12-20 | 16 | 30 kg | 0-2 RIR | 1 min 15 s | - |
 | 3 | Triceps Extension (Dumbbell) | 5 x 10-19 | 13 | 12.5 kg | 1-2 RIR | 1 min 30 s | - |
-| 4 | Cable Crunch | 5 x 10-15 | see note | empty (lighter for now) | 3-4 RIR | 1 min | - |
+| 4 | Cable Crunch | 5 x 10-16 | 10 | 25 kg (lighter for now) | 3-4 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
 
@@ -182,7 +182,7 @@ SWAP: Overhead Triceps Extension (Cable) / Triceps Kickback (Dumbbell)
 **Cable Crunch**
 
 ```text
-DO: 5 x 10-15, stop 3-4 reps before failure. Rest 1 min. Lighter this week. Start light: find a weight for about 12 reps with 4 left.
+DO: 5 x 10-16, stop 3-4 reps before failure. Rest 1 min. Lighter this week.
 HOW: Shorter curl; lighter if it aches. Kneel, rope beside the head. Ribs down to the pelvis. Hips stay still.
 PROGRESS: while lighter, hold steady: no step up yet.
 SWAP: Crunch / Reverse Crunch
@@ -368,10 +368,10 @@ Push and pull: pass. Knee and hip: pass.
 ## Estimated minutes per session
 
 - A - Upper: about 56 min
-- B - Lower: about 55 min
+- B - Lower: about 56 min
 - C - Push: about 56 min
 - D - Pull: about 55 min
-- E - Legs: about 54 min
+- E - Legs: about 57 min
 
 ## Trade-offs and accepted decisions
 
@@ -397,6 +397,7 @@ You choose on these the next time you run recalculate-plan.
 - Seated Cable Row - V Grip (Cable): target reps 8 -> 10. Why: you reached the rep target.
 - Seated Calf Raise: target reps 16 -> 17. Why: you reached the rep target.
 - Incline Bench Press (Dumbbell): target reps 8 -> 12. Why: you reached the rep target.
+- Cable Crunch: weight set to 35 kg, rep range 10-15 -> 10-16. Why: a working weight found from your sessions.
 - Lateral Raise (Cable): target reps 15 -> 16. Why: you reached the rep target.
 - Bent Over Row (Barbell): reps in reserve 1-2 -> 2-3, a new safety caution in its note, now 1 extra rep in reserve. Why: brought in line with your updated answers (injuries).
 - Romanian Deadlift (Barbell): reps in reserve 1-2 -> 2-3, a new safety caution in its note, now 1 extra rep in reserve. Why: brought in line with your updated answers (injuries).

@@ -1,6 +1,8 @@
-import { cToKg } from '../load/grid.mjs';
+import { cToKg, easierG, scaleLoad } from '../load/grid.mjs';
 import { readSideType } from '../load/history.mjs';
 import { deriveProfileFlags, isMedical } from '../plan/select.mjs';
+import { onGridEasier } from '../progress/decide.mjs';
+import { coversTrack } from '../progress/overlays.mjs';
 import { snapRest } from '../plan/time.mjs';
 import { decisionFor } from '../plan/validate.mjs';
 import { vectorFor } from '../plan/volume.mjs';
@@ -181,6 +183,10 @@ const PLANNABLE_TYPES = new Set(['weight_reps', 'reps_only', 'bodyweight_weighte
 // The read-side types a slot or track may record (plan.schema.json `readSideType`).
 const STORABLE_TYPES = new Set([...PLANNABLE_TYPES, 'distance_duration']);
 const ASSISTANCE_TYPES = new Set(['bodyweight_assisted']);
+// The read-side types whose load is an external weight (grid.mjs's `external` load kind): an overlay scales it without
+// the body weight, so the rebase can render it as `renderTrack` does (`overlayLoad`).
+const EXTERNAL_LOAD_TYPES = new Set(['weight_reps', 'short_distance_weight', 'weight_duration']);
+const BP_ONE = 10_000;
 const PLAN_SET_TYPES = new Set(['warmup', 'normal']);
 // The set types that take a set to failure, or past it: never kept when the profile keeps every set short of failure
 // (a medical reason, D-052; DESIGN.md C3 `HEALTH_EFFORT`, C19). A drop set goes on past the point where the set before
@@ -419,7 +425,7 @@ function bookkeeping(plan, trans, matches, ctx) {
         : versionAt(plan, ctx?.versions, t.workout.startTime);
       const matched = matchWorkout(t.workout, version, { rules: ctx?.rules, runId: ctx?.runId });
       const later = laterSlotExposures(plan, version, t.workout, L, matched, ctx);
-      const result = later.length === 0 ? matched : withLaterExposures(plan, matched, later);
+      const result = later.length === 0 ? matched : withLaterExposures(plan, version, matched, later);
       fresh.set(t.id, { version, result });
       const freshByKey = new Map(result.exposures.map((e) => [exposureKey(e), e]));
       const detached = { ...(L.detached ?? {}) };
@@ -470,9 +476,13 @@ function bookkeeping(plan, trans, matches, ctx) {
 // The exposures a second matching pass gave slots created after the version the ledger names [SYN 2.3.3 step 6]. An
 // amended workout is matched against that version, which lacks those slots, so each one the workout fed is matched
 // again against the head: the exposure follows the edit (and stays with its decision) instead of being detached, as
-// long as the version's own match still leaves that template to the second pass.
+// long as the version's own match still leaves that template to the second pass (`pendingOf`: unplanned, substituted,
+// or, for a workout done as a session, given another slot by exercise).
 function laterSlotExposures(plan, version, w, L, result, ctx) {
   const left = new Set([...result.unplanned, ...result.substituted.map((s) => s.by)]);
+  if (result.session !== null) {
+    for (const e of result.exposures) if (e.matchedBy === 'exercise') left.add(templateOfSlot(version, e.slotKey));
+  }
   const out = [];
   const taken = new Set();
   for (const k of arrayOf(L.exposureKeys)) {
@@ -488,9 +498,14 @@ function laterSlotExposures(plan, version, w, L, result, ctx) {
   return out;
 }
 
-function withLaterExposures(plan, result, later) {
+// The version's match with the exposures of `laterSlotExposures` added. A template a later slot takes is that slot's
+// alone: the exposure the version's match gave another slot by exercise is dropped, so the workout keeps one exposure
+// per template and the sets the second pass moved to the kept swap never return to the other slot (Stage 6 finding
+// P4F-03).
+function withLaterExposures(plan, version, result, later) {
   const templates = new Set(later.map((e) => slotOf(plan, e.slotKey)?.templateId));
-  return { ...result, exposures: [...result.exposures, ...later], unplanned: result.unplanned.filter((tpl) => !templates.has(tpl)) };
+  const kept = result.exposures.filter((e) => e.matchedBy !== 'exercise' || !templates.has(templateOfSlot(version, e.slotKey)));
+  return { ...result, exposures: [...kept, ...later], unplanned: result.unplanned.filter((tpl) => !templates.has(tpl)) };
 }
 
 function slotOf(version, slotKey) {
@@ -894,7 +909,8 @@ function holdsWarmups(templateType) {
 // step 6]. When a routine whose swap or addition was asked about is skipped, its workout is still recorded in the
 // ledger, so a later run that keeps the exercise would otherwise never give it its own sets. Only the routine's
 // workouts since the baseline (`Kall`) count, and only the templates it swapped in or added that such a workout has
-// no exposure of yet.
+// no exposure of yet, or whose exposure another slot took by exercise and no decision has consumed (Stage 6 finding
+// P4F-03; `pendingOf`).
 function earlierPending(env, Kall, classified) {
   const templates = new Set(classified
     .filter((x) => ADOPTABLE_CLASSES.has(x.class) && (x.kind === 'swap' || x.kind === 'added'))
@@ -912,7 +928,10 @@ function earlierPending(env, Kall, classified) {
     const version = Number.isInteger(L.matchedVersion) ? versionNumbered(plan, versions, L.matchedVersion) : versionAt(plan, versions, body.startTime);
     const result = matchWorkout(body, version, { rules, runId });
     for (const p of pendingOf(plan, body, version, result)) {
-      if (templates.has(p.templateId) && !hasExposureOf(plan, w.id, p.templateId)) out.push(p);
+      if (!templates.has(p.templateId)) continue;
+      // An exercise another slot took by exercise is the kept swap's or addition's only while no decision consumed it
+      // (I1: exposures never move between decisions).
+      if (typeof p.exposure === 'string' ? openExposure(plan, p.exposure) : !hasExposureOf(plan, w.id, p.templateId)) out.push(p);
     }
   }
   return out;
@@ -1507,11 +1526,19 @@ function recentPlanWorkouts(plan, cache, ledger, pendingIds, lastSessions) {
   return out;
 }
 
-// The performed exercises a workout's match left to the second pass (unplanned, or substituted for a planned one)
-// that no exposure of the workout covers, with their working sets [SYN 2.3.3 step 6].
+// The performed exercises a workout's match left to the second pass [SYN 2.3.3 step 6], each with the session the
+// workout was done as (`session`: matched by routine, else null): those no exposure of the workout covers (unplanned,
+// or substituted for a planned one), with their working sets; and, for a workout done as a session, every exercise the
+// match gave by exercise to a slot (`exposure`, that exposure's key): one the user swapped in or added there, which
+// the session itself did not plan at that place, so its sets are the session's own new slot's when this run keeps the
+// swap or addition (Stage 6 finding P4F-03: the incline press swapped into C fed A's incline press, and C's kept swap
+// started with no exposure).
 function pendingOf(plan, w, version, result) {
-  const covered = new Set(result.exposures.map((e) => templateOfSlot(version, e.slotKey) ?? templateOfSlot(plan, e.slotKey)));
+  const templateOf = (e) => templateOfSlot(version, e.slotKey) ?? templateOfSlot(plan, e.slotKey);
+  const covered = new Set(result.exposures.map(templateOf));
   const leftover = [...new Set([...result.unplanned, ...result.substituted.map((s) => s.by)])].filter((tpl) => typeof tpl === 'string' && !covered.has(tpl));
+  const session = typeof result.session === 'string' ? result.session : null;
+  const base = { workoutId: w.id, startTime: w.startTime, version: version?.header?.version ?? null, session };
   const out = [];
   for (const template of leftover) {
     const performed = arrayOf(w.exercises).filter((e) => e?.templateId === template);
@@ -1519,16 +1546,35 @@ function pendingOf(plan, w, version, result) {
     const first = workingSets(performed[0], null);
     if (first.sets.length === 0 && first.dropped === 0) continue;
     out.push({
-      workoutId: w.id,
-      startTime: w.startTime,
+      ...base,
       templateId: template,
-      version: version?.header?.version ?? null,
       sets: first.sets,
       extras: performed.slice(1).flatMap((e) => workingSets(e, null).sets),
       droppedSets: first.dropped,
     });
   }
+  if (session === null) return out;
+  for (const e of result.exposures) {
+    // Only the version's own match (step 4): an exposure an amended workout's re-match gave a slot created after the
+    // version (`withLaterExposures`) is already the second pass's.
+    const template = templateOfSlot(version, e.slotKey);
+    if (e.matchedBy !== 'exercise' || typeof template !== 'string') continue;
+    out.push({
+      ...base,
+      templateId: template,
+      exposure: exposureKey(e),
+      sets: structuredClone(arrayOf(e.sets)),
+      extras: structuredClone(arrayOf(e.extras)),
+      droppedSets: e.droppedSets ?? 0,
+    });
+  }
   return out;
+}
+
+// Whether the plan's exposure `key` is stored and open (no decision consumed it).
+function openExposure(plan, key) {
+  const e = plan?.runtime?.exposures?.[key];
+  return isObject(e) && (e.decisionId ?? null) === null;
 }
 
 // Exposures matched under an older version whose track's prescription differs from the head's count as evidence
@@ -1589,7 +1635,10 @@ function mergedExposures(stored, view) {
  * the easiest adopted value of the working sets); an adopted set count, range or value applies only to the slots it
  * was made on, so the slots of a track that other sessions' slots share and that the user edited differently move to a
  * track of their own (`finishTrackEdits`, `splitOff`: the track's state copied, no pending proposal, its overlays
- * extended, its open exposures moved, the adopted item naming the new track and `splitFrom`); the `set-type` question's "Put plan's back" adopts none of the sets
+ * extended, its open exposures moved, the adopted item naming the new track and `splitFrom`); an edit made while an
+ * overlay of the head covers the track is read against the routine as we wrote it under the overlay and applied to
+ * the track as a difference (a set count, and a load kept no heavier than the user set it under the overlay; Stage 6
+ * finding p2-intermediate week 7), never the overlay's rendering taken as the base; the `set-type` question's "Put plan's back" adopts none of the sets
  * the plan cannot hold (a retyped set gets its baseline type back, an added one is left out, an exercise swapped in or
  * added keeps only the sets the plan can hold) and "Keep mine unmanaged" makes the exercise the user's, while the
  * safety form's "Drop it" takes each exercise with a failure or drop set out of the session (an adopted `remove` with
@@ -2216,7 +2265,15 @@ function adoptSlotFields(ctx, session, p, env) {
     items: [...structureItems, ...rangeItems, ...valueItems].map((x) => x.id),
   };
   ctx.adopted.push(record);
-  edit.parts.push({ slot, sets, valueItems, rangeItems, cEx, structure, record, warmBefore: structuredClone(slot.warmups) });
+  edit.parts.push({ slot, sets, valueItems, rangeItems, cEx, structure, record, warmBefore: structuredClone(slot.warmups), written: baselineHeld(bEx) });
+}
+
+// What the baseline `B` (the routine as we last wrote it) holds for an exercise: its working-set count and the weight
+// of its first working set (kg, or null), against which an edit made under an overlay is read (`finishTrackEdits`).
+function baselineHeld(bEx) {
+  const working = arrayOf(bEx?.sets).filter((s) => s?.type !== 'warmup');
+  const kg = working[0]?.weightKg;
+  return { sets: working.length, workKg: typeof kg === 'number' && Number.isFinite(kg) ? kg : null };
 }
 
 // The track-level edits adopted this run [SYN 2.4 step 3; T17], applied once every routine is resolved. An edit
@@ -2229,20 +2286,37 @@ function adoptSlotFields(ctx, session, p, env) {
 // the track's or its ramp sets' targets and pin it for this run: slots of several sessions that the user edited alike
 // share one load (DESIGN.md 16.4 #27), so the track takes the easiest value the user set in any of them and no session
 // is written heavier than the user set it there. Ramp sets are then taken against the track's final load. Each slot's
-// adopted item shows the track as this run's first adopted edit found it and the track it leaves the slot on.
+// adopted item shows the track as this run's first adopted edit found it and the track it leaves the slot on; when an
+// adopted heavier load restarted the rep target (`applyValues`, Stage 6 finding FR-02), each item of the group also
+// names that restart as `reason.params.targetRestart` `{from, to}`, so the change is told as the planner's, not the
+// user's.
+//
+// An edit made under an overlay is an edit of the overlay's rendering, not of the base (Stage 6 finding p2-intermediate
+// week 7: an Update Routine taking an easy week's 2 working sets of Squat to 3 gave the base 3 sets instead of 5). When
+// an overlay of the head covers the track and scales what Hevy holds (`overlayScale`), the user's change is read
+// against what we wrote (`B`) and applied to the track as the run found it: the set count as a difference
+// (`adoptSetCount`), the working and back-off loads as a difference kept no harder than the user set it under the
+// overlay (`overlayLoad`), and a ramp set's share against the working weight the routine shows (`adoptWarmups`). Rep
+// ranges, fixed reps, seconds and metres are never scaled by an overlay, so they are taken as the user wrote them.
 function finishTrackEdits(ctx) {
   for (const [trackId, edit] of ctx.trackEdits) {
-    for (const { track, parts } of trackGroups(ctx, trackId, edit)) {
+    const scale = overlayScale(ctx.plan, trackId);
+    for (const { track, parts } of trackGroups(ctx, trackId, edit, scale)) {
+      const found = { sets: track.rx.sets, load: track.rx.load, backoff: isObject(track.rx.backoff) ? track.rx.backoff.load : null };
       for (const p of parts) {
-        if (p.structure) adoptSetCount(track, p.sets);
+        if (p.structure) adoptSetCount(track, p.sets, scale?.sets ? { found: found.sets, written: p.written.sets } : null);
         if (p.rangeItems.length > 0) adoptRanges(track, p.sets, p.rangeItems, p.cEx);
       }
       const valued = parts.filter((p) => p.valueItems.length > 0);
-      const workingValues = valued.length > 0 && applyValues(track, valued, ctx.params, ctx.nextVersion);
+      const under = scale?.load ? { ...scale, found } : null;
+      const values = valued.length > 0 ? applyValues(track, valued, ctx.params, ctx.nextVersion, under) : { changed: false, targetRestart: null };
+      const workingValues = values.changed;
+      if (values.targetRestart !== null) for (const p of parts) p.record.reason.params.targetRestart = { ...values.targetRestart };
       let warmupValues = false;
       for (const p of parts) {
         const ramp = p.valueItems.some((x) => p.sets[x.set]?.type === 'warmup');
-        if (p.structure || ramp) p.slot.warmups = adoptWarmups(p.slot.warmups, p.sets, p.valueItems, track, ctx.params);
+        const shownKg = under !== null && p.written.workKg !== null && toC(p.written.workKg, track.unit, ctx.params) !== found.load ? shownWorkKg(track, p) : null;
+        if (p.structure || ramp) p.slot.warmups = adoptWarmups(p.slot.warmups, p.sets, p.valueItems, track, ctx.params, shownKg);
         warmupValues ||= ramp;
       }
       if (workingValues || warmupValues) ctx.pinned.add(track.trackId);
@@ -2261,7 +2335,7 @@ function finishTrackEdits(ctx) {
 // slots the user edited alike stay together and share the easiest value). The group of untouched slots keeps the
 // track; when every slot was edited, the group of the first slot in session order keeps it. Every other group of
 // edited slots moves to a new track (`splitOff`).
-function trackGroups(ctx, trackId, edit) {
+function trackGroups(ctx, trackId, edit, scale) {
   const track = ctx.out.prescription.tracks[trackId];
   const partsOf = new Map();
   for (const p of edit.parts) partsOf.set(p.slot.key, [...(partsOf.get(p.slot.key) ?? []), p]);
@@ -2272,7 +2346,7 @@ function trackGroups(ctx, trackId, edit) {
     if (own === undefined) return 'untouched';
     const shaped = structuredClone(track);
     for (const p of own) {
-      if (p.structure) adoptSetCount(shaped, p.sets);
+      if (p.structure) adoptSetCount(shaped, p.sets, scale?.sets ? { found: track.rx.sets, written: p.written.sets } : null);
       if (p.rangeItems.length > 0) adoptRanges(shaped, p.sets, p.rangeItems, p.cEx);
     }
     const view = rxView(shaped);
@@ -2333,9 +2407,14 @@ function splitOff(ctx, trackId, keys, parts) {
 
 // An adopted set count [SYN 2.4 step 3]: `rx.sets` and `base.sets` count every working set, a top set's back-off sets
 // included, and a `top_backoff` track keeps `rx.backoff.sets` = `rx.sets` − 1, with no back-off for a lone top set,
-// as the generator lays it out (assemble.mjs; [PRO 2.9]).
-function adoptSetCount(track, sets) {
-  const working = Math.max(1, sets.filter((s) => s.type !== 'warmup').length);
+// as the generator lays it out (assemble.mjs; [PRO 2.9]). The count is the routine's working sets; under an overlay
+// that scales set counts (`under`: `{found, written}`, the track's count as the run found it and the count `B`
+// holds) it is the user's change applied to the track as a difference, `found + routine − written`, so a set added to
+// an easy week's 2 sets of a 4-set track gives 5, and one removed gives 3, never the overlay's count as the base.
+function adoptSetCount(track, sets, under = null) {
+  const routine = sets.filter((s) => s.type !== 'warmup').length;
+  const difference = under !== null && Number.isInteger(under.found) && Number.isInteger(under.written);
+  const working = Math.max(1, difference ? under.found + routine - under.written : routine);
   track.rx.sets = working;
   track.base.sets = working;
   if (track.method !== 'top_backoff' || !isObject(track.rx.backoff)) return;
@@ -2399,41 +2478,59 @@ function rangeFromSet(set) {
 // for the back-off range), duration or distance. Only adopted values count, so a value typed on one set applies to
 // every working set (E6) and a set the user left alone never holds the track at the plan's value. A weight the user
 // cleared (kept on `value-cleared`) counts only where no adopted weight is a number: the load becomes empty and the
-// track calibrates. Returns whether an adopted value became the track's.
-function applyValues(track, parts, params, nextVersion) {
+// track calibrates.
+//
+// A heavier load (less assistance for `bodyweight_assisted`) adopted with the reps left to the plan restarts the rep
+// target at the range's floor (`restartTarget`; Stage 6 finding FR-02): the target the lifter aimed for at the old load
+// is not reachable at the new one (§9: reset the rep target toward the bottom of the range), just as the progression
+// restarts at the floor when the lifter logs a heavier load (decide's REBASED). An easier load, fixed reps the user
+// adopted, a back-off load alone and a track with no load before keep their targets. Returns whether an adopted value
+// became the track's (`changed`) and the restart (`targetRestart`, `{from, to}`, or null).
+//
+// Under an overlay that scales loads (`under`: `overlayScale`'s view with `found`, the track's loads as the run found
+// it), an adopted weight on a set whose written weight (`B`'s, the item's `from`) is not the track's own load is read
+// as a change of the overlay's rendering and becomes the load `overlayLoad` maps it to; every other weight is taken as
+// written.
+function applyValues(track, parts, params, nextVersion, under = null) {
   const assisted = ASSISTANCE_TYPES.has(track.templateType ?? '');
   const top = track.method === 'top_backoff' && isObject(track.rx.backoff);
+  const loadBefore = track.rx.load;
   const weights = { main: [], backoff: [] };
   const reps = { main: [], backoff: [] };
   const seconds = [];
   const metres = [];
+  const loadOf = (kg) => (typeof kg === 'number' && Number.isFinite(kg) ? toC(kg, track.unit, params) : null);
   for (const { sets, valueItems } of parts) {
     const adopted = adoptedValues(valueItems);
+    const written = writtenWeights(valueItems);
     sets.flatMap((s, j) => (s.type === 'warmup' ? [] : [j])).forEach((j, n) => {
       const own = adopted.get(j);
       if (own === undefined) return;
       const role = top && n > 0 ? 'backoff' : 'main';
-      if (Object.hasOwn(own, 'weightKg')) weights[role].push(own.weightKg);
+      if (Object.hasOwn(own, 'weightKg')) {
+        const chosen = loadOf(own.weightKg);
+        weights[role].push(under === null ? chosen : overlayLoad(track, chosen, loadOf(written.get(j)), under.found[role === 'main' ? 'load' : 'backoff'], under, role));
+      }
       if ((sets[j]?.repRange ?? null) === null && Number.isInteger(own.reps) && own.reps >= REPS_MIN) reps[role].push(own.reps);
       if (Number.isInteger(own.durationSeconds) && own.durationSeconds > 0) seconds.push(own.durationSeconds);
       if (Number.isInteger(own.distanceMeters) && own.distanceMeters > 0) metres.push(own.distanceMeters);
     });
   }
   let changed = false;
-  const easiestWeight = (values) => {
+  const easiestLoad = (values) => {
     if (values.length === 0) return undefined;
     const numbers = values.filter((v) => typeof v === 'number' && Number.isFinite(v));
     if (numbers.length === 0) return null;
     return assisted ? Math.max(...numbers) : Math.min(...numbers);
   };
-  const setLoad = (holder, kg) => {
-    if (kg === undefined) return false;
-    holder.load = toC(kg, track.unit, params);
+  const setLoad = (holder, c) => {
+    if (c === undefined) return false;
+    holder.load = c;
     changed = true;
     return true;
   };
-  const loadSet = setLoad(track.rx, easiestWeight(weights.main));
-  if (top) setLoad(track.rx.backoff, easiestWeight(weights.backoff));
+  const loadSet = setLoad(track.rx, easiestLoad(weights.main));
+  if (top) setLoad(track.rx.backoff, easiestLoad(weights.backoff));
   if (loadSet && track.rx.load === null) {
     if (top) track.rx.backoff.load = null;
     if (track.state !== 'CALIBRATING') {
@@ -2469,7 +2566,103 @@ function applyValues(track, parts, params, nextVersion) {
     track.rx.distanceM = Math.min(...metres);
     changed = true;
   }
-  return changed;
+  const heavier = loadSet && reps.main.length === 0 && harderLoad(loadBefore, track.rx.load, assisted);
+  return { changed, targetRestart: heavier ? restartTarget(track) : null };
+}
+
+// Whether the load `to` is harder than `from` (both in the track's C units): heavier, or for an assisted exercise less
+// assistance. A load from or to null has no direction.
+function harderLoad(from, to, assisted) {
+  if (typeof from !== 'number' || typeof to !== 'number' || from === to) return false;
+  return (to > from) !== assisted;
+}
+
+// Stage 6 finding FR-02: the rep target restarted at the range's floor at an adopted heavier load, as decide's REBASED
+// restarts it (`lo`, the base range's floor, else the shown range's), kept inside the shown range; a top set's target
+// moves with it (decide's `setTarget`). Returns `{from, to}`, or null when the track has no range with room below its
+// target (a fixed target, a timed or carried track).
+function restartTarget(track) {
+  const shown = rangePair(track.rx.repRange);
+  const base = rangePair(track.base?.repRange) ?? shown;
+  if (shown === null || base === null) return null;
+  const from = Number.isInteger(track.rx.topSet?.target) ? track.rx.topSet.target : track.rx.target;
+  const to = clamp(base[0], shown[0], shown[1]);
+  if (!Number.isInteger(from) || from <= to) return null;
+  track.rx.target = to;
+  if (isObject(track.rx.topSet)) track.rx.topSet.target = to;
+  return { from, to };
+}
+
+function rangePair(range) {
+  return Array.isArray(range) && range.length === 2 && Number.isInteger(range[0]) && Number.isInteger(range[1]) ? range : null;
+}
+
+// The weight `B` held (kg, the value items' `from`) on each set an adopted value item changed, by set index.
+function writtenWeights(valueItems) {
+  const out = new Map();
+  for (const x of valueItems) if (isObject(x.from) && Object.hasOwn(x.from, WEIGHT_FIELD)) out.set(x.set, x.from[WEIGHT_FIELD]);
+  return out;
+}
+
+// The covering overlays of a head track as they scale what Hevy holds (`renderTrack`, [PRO 2.14]): `sets` when the
+// smallest `setsBp` scales set counts, `load` when the smallest `loadBp` scales loads, with that `loadBp` and the
+// rounding mode the rendering uses (`easier` under a pain reduction, else `nearest`); null when no overlay covers it.
+function overlayScale(plan, trackId) {
+  const list = Object.values(plan?.prescription?.overlays ?? {}).filter((o) => coversTrack(o, trackId) && isObject(o.effects));
+  if (list.length === 0) return null;
+  const setsBp = Math.min(...list.map((o) => o.effects.setsBp).filter(Number.isFinite));
+  const loadBp = Math.min(...list.map((o) => o.effects.loadBp).filter(Number.isFinite));
+  return {
+    sets: setsBp < BP_ONE,
+    load: loadBp < BP_ONE,
+    loadBp: Math.max(0, Math.min(BP_ONE, loadBp)),
+    mode: list.some((o) => o.kind === 'PAIN_REDUCTION') ? 'easier' : 'nearest',
+  };
+}
+
+// The load an adopted weight gives the track under an overlay that scales loads ([SYN 2.4] step 3; `finishTrackEdits`):
+// `chosen` is the user's weight and `written` the weight `B` held on that set, both in the track's C, and `found` the
+// track's load for the set's role (the working or top load, or the back-off load) as the run found it. A set whose
+// written weight is the track's own (the overlay did not change it, or was not yet written) takes `chosen` as it is.
+// Otherwise the user's change is applied to the track as a difference, `found + chosen − written`, put on the grid in
+// the easier direction, so a weight raised one step under an easy week raises the base one step and never lowers it.
+// Safety first (BRIEF §1; DESIGN.md 16.4 #27: never a heavier set than one the user chose): for an external load the
+// working load then steps easier until the overlay renders it (`scaleLoad`, as `renderTrack` does) no harder than
+// `chosen`; a body-weight load's rendering needs a body weight the rebase does not have, so an easier one is taken
+// as the user set it (the overlay renders it easier still) and only a harder one as a difference, which the overlay
+// scales down. A back-off load is never rendered from the track's (the overlay derives it from the top set), so it
+// is the difference. Falls back to `chosen` when no grid load lies that way.
+function overlayLoad(track, chosen, written, found, under, role) {
+  if (typeof chosen !== 'number' || typeof written !== 'number' || typeof found !== 'number' || written === found) return chosen;
+  const assisted = ASSISTANCE_TYPES.has(track.templateType ?? '');
+  const type = readSideType(track.templateType);
+  const external = EXTERNAL_LOAD_TYPES.has(type);
+  if (role === 'main' && !external && !harderLoad(written, chosen, assisted)) return chosen;
+  let load = onGridEasier(track, Math.max(0, found + chosen - written));
+  if (role === 'main' && external && isObject(track.grid)) {
+    const lctx = { type, grid: track.grid, bodyweightC: null };
+    while (typeof load === 'number') {
+      const shown = scaleLoad(load, under.loadBp, under.mode, lctx);
+      if (shown !== null && !harderLoad(chosen, shown, assisted)) break;
+      load = easierG(load, lctx);
+    }
+  }
+  return typeof load === 'number' ? load : chosen;
+}
+
+// The working weight (kg) a slot's routine shows after the run under an overlay that scales loads: the easiest weight
+// adopted on its working sets (the top set's on a `top_backoff` track), else the one `B` held. Ramp sets the user set
+// beside it are shares of it (`adoptWarmups`).
+function shownWorkKg(track, part) {
+  const top = track.method === 'top_backoff' && isObject(track.rx.backoff);
+  const adopted = adoptedValues(part.valueItems);
+  const kgs = [];
+  part.sets.flatMap((s, j) => (s?.type === 'warmup' ? [] : [j])).forEach((j, n) => {
+    const kg = adopted.get(j)?.[WEIGHT_FIELD];
+    if ((!top || n === 0) && typeof kg === 'number' && Number.isFinite(kg) && kg > 0) kgs.push(kg);
+  });
+  if (kgs.length === 0) return part.written.workKg;
+  return ASSISTANCE_TYPES.has(track.templateType ?? '') ? Math.max(...kgs) : Math.min(...kgs);
 }
 
 // The value fields each adopted item takes over, by set index: the residual of V4 and V5 (never the automatic or
@@ -2492,10 +2685,12 @@ function adoptedFields(x) {
 }
 
 // Ramp sets from the final set list: an existing ramp set keeps its reps and load percentage unless a value of it
-// was adopted; a new one takes the routine's values, else the rules' default ramp step at its position.
-function adoptWarmups(current, sets, valueItems, track, params) {
+// was adopted; a new one takes the routine's values, else the rules' default ramp step at its position. A weight is a
+// share of the working weight beside it: the track's load, or under an overlay that scales loads the working weight
+// the routine shows (`shownKg`, `shownWorkKg`), since that is the weight the user set it against.
+function adoptWarmups(current, sets, valueItems, track, params, shownKg = null) {
   const adopted = adoptedValues(valueItems);
-  const workKg = toKg(track.rx.load, track.unit, params);
+  const workKg = typeof shownKg === 'number' && shownKg > 0 ? shownKg : toKg(track.rx.load, track.unit, params);
   const ramp = arrayOf(params.warmupRamp);
   const out = [];
   sets.map((s, j) => ({ s, j })).filter(({ s }) => s.type === 'warmup').forEach(({ s, j }, k) => {
@@ -2741,33 +2936,50 @@ function acknowledged(C, placed) {
   return copy;
 }
 
+// The second matching pass [SYN 2.3.3 step 6, E7]: the managed slots this run created from kept swaps and additions
+// (`newSlots`, in routine order) receive the sets `pendingOf` left to it, each workout's exercise once. A kept swap or
+// addition receives the sets the user did with it in its own session: an exercise of a workout done as a session goes
+// to that session's new slot of its template first, and only an exercise no exposure covers goes to another session's
+// (the first in routine order). An exercise the first pass gave another slot by exercise (`exposure`) moves to its
+// session's new slot while that exposure is open, so the workout keeps one exposure per template and the kept swap's
+// track, not the other slot's, counts it (Stage 6 finding P4F-03); one a decision consumed stays with it (I1).
 function secondPass(out, newSlots, pending) {
   const rt = out.runtime;
-  for (const created of newSlots) {
-    for (const p of pending) {
-      if (p.templateId !== created.templateId) continue;
-      const key = `${p.workoutId}@${created.slotKey}`;
+  for (const p of pending) {
+    const claimed = typeof p.exposure === 'string';
+    const fits = newSlots.filter((c) => c.templateId === p.templateId && (!claimed || c.session === p.session));
+    const created = fits.find((c) => c.session === p.session) ?? fits[0];
+    if (created === undefined) continue;
+    const key = `${p.workoutId}@${created.slotKey}`;
+    if (Object.hasOwn(rt.exposures, key)) continue;
+    let source = p;
+    if (claimed) {
+      const held = rt.exposures[p.exposure];
+      if (!isObject(held) || held.workoutId !== p.workoutId || (held.decisionId ?? null) !== null) continue;
+      source = held;
+      delete rt.exposures[p.exposure];
+    } else {
       const taken = Object.values(rt.exposures).some((e) => isObject(e) && e.workoutId === p.workoutId && out.prescription.tracks[e.trackId]?.templateId === created.templateId);
-      if (taken || Object.hasOwn(rt.exposures, key)) continue;
-      rt.exposures[key] = {
-        workoutId: p.workoutId,
-        slotKey: created.slotKey,
-        trackId: created.trackId,
-        matchedBy: 'exercise',
-        startTime: p.startTime,
-        sets: structuredClone(p.sets),
-        extras: structuredClone(arrayOf(p.extras)),
-        droppedSets: p.droppedSets ?? 0,
-        possiblePlaceholder: false,
-        decisionId: null,
-      };
-      const L = rt.ledger[p.workoutId];
-      if (isObject(L)) {
-        L.exposureKeys = [...new Set([...arrayOf(L.exposureKeys), key])];
-        if (L.status === 'ignored') {
-          L.status = 'matched';
-          L.matchedVersion = Number.isInteger(p.version) ? p.version : L.matchedVersion ?? null;
-        }
+      if (taken) continue;
+    }
+    rt.exposures[key] = {
+      workoutId: p.workoutId,
+      slotKey: created.slotKey,
+      trackId: created.trackId,
+      matchedBy: 'exercise',
+      startTime: source.startTime ?? p.startTime,
+      sets: structuredClone(arrayOf(source.sets)),
+      extras: structuredClone(arrayOf(source.extras)),
+      droppedSets: source.droppedSets ?? 0,
+      possiblePlaceholder: false,
+      decisionId: null,
+    };
+    const L = rt.ledger[p.workoutId];
+    if (isObject(L)) {
+      L.exposureKeys = [...new Set([...arrayOf(L.exposureKeys).filter((k) => !claimed || k !== p.exposure), key])];
+      if (L.status === 'ignored') {
+        L.status = 'matched';
+        L.matchedVersion = Number.isInteger(p.version) ? p.version : L.matchedVersion ?? null;
       }
     }
   }

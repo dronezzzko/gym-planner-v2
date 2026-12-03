@@ -3,12 +3,12 @@
 Synthetic persona run of docs/DESIGN.md 13.5, driven by test/personas/driver/run.mjs against the local fake of
 Hevy's API. Every user message below is the script's reply, sent as written.
 
-- Started: 2026-12-03T03:30:25.157Z
-- Source: worktree of dfba2ad4be9e1c756fa9294278168501949f1eba (the source had uncommitted changes)
+- Started: 2026-12-03T11:47:57.261Z
+- Source: worktree of 09a9c990c502898764a8cb780e366fea673178c7 (the source had uncommitted changes)
 - Claude Code: 2.1.334 (Claude Code)
 - Settings: given (from .tmp/stage5/settings.json, sha256 13651807128179f96d1ef417ce47347c272e0f86495119e41d8c82394fa77d1c)
 - Hevy catalog at the fake: the seed's templates and the 192 built-ins the database maps (199 built-in templates listed)
-- Outcome: pass
+- Outcome: fail (generalGuidanceInFirstAnswer: session 1: the first answer does not say "general fitness guidance, not medical advice" (D-063))
 
 ## Session 1: /build-plan
 
@@ -20,43 +20,34 @@ Hevy's API. Every user message below is the script's reply, sent as written.
 
 **Claude:**
 
-Here is how this works: I ask you some questions, build your plan and explain it, then show you a preview of what will be saved. Nothing reaches Hevy until you say so. This is general fitness guidance, not medical advice.
+Thanks. You said you're coming back after a break, and Hevy agrees: 28 workouts over about 11 training weeks, the last one on 18 November 2026. So I'll set you up as **returning**. These first four questions set the plan's level, what it aims for, and how the week is laid out. You can reply briefly, for example "1 Beginner, 2 Mass, 3 3 days, 4 Some weeks I miss".
 
-Welcome back! I've connected to your Hevy account (kg, Pro). Your history has 28 workouts over about 11 training weeks, the last one on 18 November 2026. I'll use that to suggest answers you can just confirm.
+**1. Before your break, how experienced were you?**
+1. **Beginner**: Recommended, because your Hevy history looks like this level. It means less than about six months of regular lifting, or still learning the main lifts.
+2. **Intermediate**: Six months to a few years of steady training, where progress comes week to week rather than session to session.
+3. **Advanced**: Several years of structured training, where progress takes months.
 
-**First, the basics.** These answers decide how hard the plan starts, what it aims for and how the week is laid out. You can answer briefly, for example "1A, 2 Mass, 3 3 days, 4A".
+**2. What are your goals?** You can pick more than one.
+1. **Mass**: Recommended. Build muscle size; most plans start here.
+2. **Strength**: Lift heavier on the main lifts, with heavier sets of fewer reps.
+3. **Lean**: Keep your muscle while losing fat. Weights stay heavy and the amount of work stays easy to recover from. Fat loss itself comes from nutrition, which this plan doesn't cover.
+4. **Not sure**: I'll plan for building muscle (Mass).
 
-**1. Experience.** How would you describe yourself?
-- **A. Returning** (Recommended: you trained regularly before and are coming back after a break of several weeks or more. Your history and what you told me both point here.)
-- B. Beginner: less than about six months of regular lifting, or still learning the main lifts.
-- C. Intermediate: six months to a few years of steady training. Progress now comes week to week, not session to session.
-- D. Advanced: several years of structured training. Progress takes months.
+**3. How many days a week do you want to train?**
+1. **3 days**: Recommended.
+2. **2 days**
+3. **4 days**
+4. **5 days**
 
-**1b. If Returning: how experienced were you before the break?**
-- **A. Beginner** (Recommended: about 11 weeks of logged training in your history fits this level.)
-- B. Intermediate
-- C. Advanced
+(Any number from 1 to 7 works.)
 
-**2. Goals.** Pick one or more:
-- **Mass** (Recommended: build muscle size. Most plans start here.)
-- Strength: lift heavier on the main lifts, with heavier sets in lower rep ranges.
-- Lean: keep your muscle while losing fat. Loads stay heavy and volume stays easy to recover from. Fat loss itself comes from nutrition, which this plan doesn't cover.
-- Not sure: I'll plan for building muscle (Mass).
-
-**3. Days per week.** How many days can you train?
-- **A. 3 days** (Recommended)
-- B. 2 days
-- C. 4 days
-- D. 5 days
-- (Any number from 1 to 7 works.)
-
-**4. Schedule.** How reliable is your week?
-- **A. Some weeks I miss** (Recommended: the plan copes with a missed day. You just do the next session.)
-- B. Very reliable: you rarely miss a planned day.
-- C. Hard to predict: your days change from week to week.
+**4. How predictable is your week?**
+1. **Some weeks I miss**: Recommended. The plan copes with a missed day; you just do the next session.
+2. **Very reliable**: You rarely miss a planned day.
+3. **Hard to predict**: Your training days change from week to week.
 
 > Hevy requests (fake): GET /v1/user/info; GET /v1/exercise_templates x3; GET /v1/workouts/count; GET /v1/workouts x3; GET /v1/body_measurements
-> Fake clock 2027-03-01T08:00:00.000Z; 26.2 s; exit 0; 7 agent turns; session cost so far $0.3384
+> Fake clock 2027-03-01T08:00:00.000Z; 31.4 s; exit 0; 8 agent turns; session cost so far $0.4212
 
 ### Turn 1 (interview)
 
@@ -64,37 +55,36 @@ Welcome back! I've connected to your Hevy account (kg, Pro). Your history has 28
 
 **Claude:**
 
-Thanks. That gives me: **Returning, Intermediate before the break, Mass, 2 days a week, very reliable.**
+Got it. I'll plan you as an **intermediate** lifter coming back from a break. Your Hevy history looks more like beginner level, so the **starting weights will follow the more conservative of the two** (the planner does this automatically). The first couple of weeks recalibrate your weights anyway, so starting a little light costs you nothing.
 
-About the level: your Hevy history covers about 11 weeks, which looks like beginner level to the planner, but you know your own training better. I'll **plan for an intermediate lifter**. The **starting weights will follow the more careful of the two levels**, because the first couple of weeks after a break show where you really are anyway. Then the weights go up quickly.
+Next, the shape of each session, which decides how much fits into your two days:
 
-**Next, the shape of each session.** With 2 days a week, these answers decide how much fits into each day and how the body is split across the two sessions.
+**1. How long can a session be?** The limit includes warm-up and rest, and each session is planned a little under it.
+1. **55 minutes (your usual)**: Recommended, because it's what your Hevy sessions typically took.
+2. **45 minutes**
+3. **60 minutes**
+4. **75 minutes**
 
-**1. Session length.** How long can a session be, warm-up and rest included? I plan each session a little under this cap.
-- **A. 55 minutes (your usual)** (Recommended: your typical session length in Hevy.)
-- B. 45 minutes
-- C. 60 minutes
-- D. 75 minutes
-- (Anything from 15 to 180 minutes works.)
+(Anything from 15 to 180 minutes works.)
 
-**2. Exercises per session.**
-- **A. You decide** (Recommended: I pick the number that fits your time, level and goal.)
-- B. 4 exercises: fewer, more focused sessions.
-- C. 6 exercises: a typical full session.
-- D. 8 exercises: more variety, but needs more time.
+**2. How many exercises per session?**
+1. **You decide**: Recommended. I pick the number that fits your time, level and goal.
+2. **4 exercises**: Fewer exercises, more focused sessions.
+3. **6 exercises**: A typical full session.
+4. **8 exercises**: More variety, but needs more time.
 
-**3. Plan type.** How should your training week be split up? A split is how the week's sessions divide up the body. You can also describe your own layout, saying what each day trains.
-- **A. Balanced** (Recommended: I pick the split that best fits your days and keep weekly work even across muscle groups.)
-- B. Full body: every session trains the whole body. Sessions are interchangeable, so a missed day costs nothing.
-- C. Upper and lower: alternating upper-body and lower-body sessions.
-- D. Push pull legs: pushing (chest, shoulders, triceps), pulling (back, biceps) and leg sessions.
+**3. How should your training week be split up?** A *split* is how the week's sessions divide up the body. You can also describe your own layout, saying what each day trains.
+1. **Balanced**: Recommended. I pick the split that best fits your days and keep the weekly work even across muscle groups.
+2. **Full body**: Every session trains the whole body. The sessions are interchangeable, so a missed day costs nothing.
+3. **Upper and lower**: Alternating upper-body and lower-body sessions.
+4. **Push pull legs**: Pushing (chest, shoulders, triceps), pulling (back, biceps) and leg sessions.
 
-**4. Focus.**
-- **A. No special focus** (Recommended: balanced development across the body.)
-- B. A muscle group: more weekly sets and the freshest slot in the session for it, for example arms or glutes.
-- C. A lift: more practice of one lift plus support exercises, for example the bench press.
+**4. Any special focus?**
+1. **No special focus**: Recommended. Balanced development across the body.
+2. **A muscle group**: More weekly sets for it, and it gets trained early in the session while you're fresh. For example arms or glutes.
+3. **A lift**: More practice of one lift plus supporting exercises, for example the bench press.
 
-> Fake clock 2027-03-01T08:00:00.000Z; 10.2 s; exit 0; 1 agent turns; session cost so far $0.3784
+> Fake clock 2027-03-01T08:00:00.000Z; 10.3 s; exit 0; 1 agent turns; session cost so far $0.4669
 
 ### Turn 2 (interview)
 
@@ -102,32 +92,32 @@ About the level: your Hevy history covers about 11 weeks, which looks like begin
 
 **Claude:**
 
-Got it: **60-minute sessions, I choose the number of exercises, a balanced split, no special focus.**
+Noted: 60-minute sessions, I choose the number of exercises, a balanced split and no special focus.
 
-**Now a few health questions.** They decide how careful the plan needs to be and which movements to avoid. None of these has a default: only you know the answers. Your answers stay on your computer and never go into Hevy. You can also say you're not sure or would rather not answer.
+Now a few health questions. They let the planner work around anything that needs care and decide how cautiously to start. Only you know these answers, so none of the options is a suggestion. Your answers stay on your computer and never go into Hevy.
 
-**1. Pain.** Do you have any pain or injury right now that affects training or daily life?
-- A. Yes I have some
-- B. No pain or injury
+**1. Do you have any pain or injury right now that affects training or daily life?**
+1. **Yes I have some**
+2. **No pain or injury**
 
-**2. Health.** Do any of these apply to you right now? Pick all that apply.
-- A. Heart condition: any heart condition a doctor has diagnosed.
-- B. Chest pain or dizziness: with exertion or activity.
-- C. Told to limit exercise: by a doctor or other health professional.
-- D. None of these
+**2. Do any of these apply to you right now?** Pick all that apply.
+1. **Heart condition**: any heart condition a doctor has diagnosed.
+2. **Chest pain or dizziness**: with exertion or activity.
+3. **Told to limit exercise**: by a doctor or other health professional.
+4. **None of these**
 
-**3. Health more.** And do either of these apply? Pick all that apply.
-- A. Pregnant: you are pregnant now.
-- B. Recent surgery: an operation you are still recovering from.
-- C. None of these
+**3. And do either of these apply?** Pick all that apply.
+1. **Pregnant**: you are pregnant now.
+2. **Recent surgery**: an operation you are still recovering from.
+3. **None of these**
 
-**4. Age.** Which age range are you in? Some rules are different for people under 18 or 65 and over.
-- A. Under 18
-- B. 18 to 39
-- C. 40 to 64
-- D. 65 or over
+**4. What is your age range?** Some rules apply only under 18 or at 65 and over. You can also say "prefer not to say".
+1. **Under 18**
+2. **18 to 39**
+3. **40 to 64**
+4. **65 or over**
 
-> Fake clock 2027-03-01T08:00:00.000Z; 9.4 s; exit 0; 2 agent turns; session cost so far $0.4802
+> Fake clock 2027-03-01T08:00:00.000Z; 6.5 s; exit 0; 1 agent turns; session cost so far $0.4995
 
 ### Turn 3 (interview)
 
@@ -135,32 +125,32 @@ Got it: **60-minute sessions, I choose the number of exercises, a balanced split
 
 **Claude:**
 
-Thanks. **No pain or injury, nothing on the health screen, age 40 to 64.** None of that calls for extra caution beyond what I said about the break.
+Thanks, that's all recorded: no pain or injury, nothing on either health list, age 40 to 64. Nothing there changes the plan beyond the careful start that comes with a break.
 
-**Next, your equipment.** This decides which exercises the plan can use and how small the weight jumps can be.
+Next is equipment, which decides which exercises can go in and how much weight you add from one session to the next. If your answers are the recommended ones, a quick "all recommended" is fine.
 
-**1. Where.** Where will you train?
-- **A. Commercial gym** (Recommended: your history looks like a full gym.) Barbells, racks, dumbbells, cables and the common machines.
-- B. Home gym: your own equipment. I'll ask what exactly.
-- C. Limited equipment: a few items such as bands, dumbbells or a pull-up bar.
+**1. Where will you train?**
+1. **Commercial gym**: Recommended, because your Hevy history looks like a full gym. That means barbells, racks, dumbbells, cables and the common machines.
+2. **Home gym**: Your own equipment. I'll ask what exactly.
+3. **Limited equipment**: A few items such as bands, dumbbells or a pull-up bar.
 
-**2. Same gym.** Is it the same gym as in your Hevy history?
-- **A. Same as in Hevy** (Recommended)
-- B. New gym: machine weights from the old gym may not carry over, so those exercises start with "find your working weight".
+**2. Is it the same gym you used before the break?**
+1. **Same as in Hevy**: Recommended.
+2. **New gym**: Machine weights from the old gym may not carry over, so those exercises start with "find your working weight".
 
-**3. Plates.** What are the smallest plates there? The smallest plate sets the smallest jump you can add to a bar, one plate on each side.
-- **A. 1.25 kg plates** (Recommended: the usual smallest plate in a gym.)
-- B. 2.5 kg plates
-- C. Not sure
+**3. What are the smallest plates there?** The smallest plate sets the smallest jump you can add to a bar, with one plate on each side.
+1. **1.25 kg plates**: Recommended, the usual smallest plate in a gym.
+2. **2.5 kg plates**
+3. **Not sure**
 
-**4. Dumbbells.** How far apart are the dumbbell weights on the rack?
-- **A. 2.5 kg steps** (Recommended: the usual rack.)
-- B. 2 kg steps
-- C. Not sure
+**4. How far apart are the dumbbell weights?**
+1. **2.5 kg steps**: Recommended, the usual dumbbell rack.
+2. **2 kg steps**
+3. **Not sure**
 
-**5. Your gym's kit.** I'll assume a standard full gym. Your history shows you've used: a barbell and rack, dumbbells, flat and adjustable benches, a pull-up bar, a dip station, a cable station, an assisted pull-up machine, a leg press, a lying leg curl machine and a standing calf raise machine. Is your gym **missing** anything a normal gym has, or does it have **extras** you'd like used (for example a hack squat, hip thrust machine or trap bar)?
+**5. A quick equipment check.** Your history shows you used a barbell and power rack, dumbbells, a flat and an adjustable bench, a pull-up bar, a dip station, a cable station, a leg press, a lying leg curl machine, a standing calf raise machine and an assisted pull-up machine. Are those all still there? Is the gym **missing** anything a normal gym has? And is there anything **extra** you'd like to use, for example a hack squat, a hip thrust machine or a Smith machine?
 
-> Fake clock 2027-03-01T08:00:00.000Z; 12.1 s; exit 0; 2 agent turns; session cost so far $0.5492
+> Fake clock 2027-03-01T08:00:00.000Z; 12.6 s; exit 0; 2 agent turns; session cost so far $0.5722
 
 ### Turn 4 (interview)
 
@@ -168,37 +158,37 @@ Thanks. **No pain or injury, nothing on the health screen, age 40 to 64.** None 
 
 **Claude:**
 
-Noted: **commercial gym (same as in Hevy), 1.25 kg plates, 2.5 kg dumbbell steps, the standard kit with nothing missing, and dumbbells logged as the weight of one dumbbell.**
+All set: same commercial gym, 1.25 kg plates, 2.5 kg dumbbell steps, nothing missing, no extras. I've noted that you **log dumbbells as the weight of one dumbbell**, so the plan's dumbbell weights will be per dumbbell too.
 
-**Last round: your preferences.** These decide which exercises go in and how the sessions feel. Short answers are fine.
+Next, your exercise preferences and a few extras. This is the last set of questions.
 
-**1. Favourites.** Your most-done exercises are bench press (barbell), bent-over row (barbell), overhead press (barbell), dumbbell curl, dumbbell lateral raise, hanging leg raise, lat pulldown and plank. Keep them in the plan where they fit?
-- **A. Keep my favourites** (Recommended)
-- B. Start fresh
+**1. Your most-done exercises before the break were** bench press, bent-over row and overhead press with a barbell, dumbbell curl, dumbbell lateral raise, hanging leg raise, lat pulldown and plank. **Keep them in the plan where they fit?**
+1. **Keep my favourites**: Recommended. They get priority wherever they suit the plan.
+2. **Start fresh**
 
-**2. Exercises.** Any exercises you love, dislike, must have in the plan, or want left out?
+**2. Any exercises you love, dislike, must have in the plan, or want left out?** Name as many as you like, or say "none".
 
-**3. Recovery.** How have your sleep and stress been lately?
-- **A. OK** (Recommended: changes nothing.)
-- B. Good
-- C. Poor: less volume, and you stop further from your limit on each set, until recovery improves.
+**3. How have your sleep and stress been lately?**
+1. **OK**: Recommended. This changes nothing.
+2. **Good**
+3. **Poor**: Less work per session and easier sets until recovery improves.
 
-**4. Work.** What's your job like?
-- **A. Mostly sitting or light** (Recommended)
-- B. Physically demanding: a little less volume so you can recover.
+**4. What's your work like?**
+1. **Mostly sitting or light**: Recommended.
+2. **Physically demanding**: A little less work per session, so you recover.
 
-**5. Warm-ups.** How should warm-ups appear?
-- **A. Describe in the note** (Recommended: the routine note describes a short warm-up.)
-- B. Write warm-up sets: light ramp-up sets before the first heavy lift for each half of the body. They don't count as working sets.
+**5. Warm-up sets.** A warm-up set is a light set to get you ready; it doesn't count toward your training.
+1. **Describe in the note**: Recommended. The routine note describes a short warm-up.
+2. **Write warm-up sets**: Light ramp-up sets are written before the first heavy lift for each half of the body.
 
-**6. Supersets.** A superset is two exercises done back to back, with the rest after the pair, to save time. I only pair exercises that don't compete with each other.
-- **A. Only if time is short** (Recommended)
-- B. I like supersets
-- C. No supersets
+**6. Supersets.** A superset is two exercises done back to back, with the rest after the pair, to save time. The planner only pairs exercises that don't compete with each other.
+1. **Only if time is short**: Recommended.
+2. **I like supersets**
+3. **No supersets**
 
 **7. Anything else you'd like the plan to do, or that I should know?**
 
-> Fake clock 2027-03-01T08:00:00.000Z; 10.6 s; exit 0; 1 agent turns; session cost so far $0.5903
+> Fake clock 2027-03-01T08:00:00.000Z; 11.5 s; exit 0; 1 agent turns; session cost so far $0.6148
 
 ### Turn 5 (interview)
 
@@ -206,50 +196,50 @@ Noted: **commercial gym (same as in Hevy), 1.25 kg plates, 2.5 kg dumbbell steps
 
 **Claude:**
 
-Thanks. I've noted that the break came from a busy winter. That stays on your computer and doesn't change the plan. Here's everything together:
+Thanks. I've saved your last note in the plan's local files; it stays on your computer and doesn't change the plan. Here is everything together:
 
 **Training**
-- Returning after about 3½ months off (last session 18 November 2026). You were intermediate before the break.
-- I plan for an intermediate lifter. Starting weights follow the more careful beginner level your history suggests.
-- Goal: build muscle (Mass). 2 days a week, very reliable.
+- Returning after a break, intermediate before it. Starting weights follow the more conservative of your stated level and your history.
+- Goal: build muscle (Mass).
+- 2 days a week, and you rarely miss a planned day.
 
 **Sessions**
-- Up to 60 minutes, warm-up and rest included.
+- Up to 60 minutes each, including warm-up and rest.
 - I choose the number of exercises.
-- Balanced split: I pick what fits 2 days best. No special focus.
+- Balanced split, no special focus.
 
-**Health and pain**
+**Health**
 - No pain or injury, nothing on the health screen, age 40 to 64.
 
 **Equipment**
-- Your usual commercial gym, the same one as in Hevy, with the standard full-gym kit. Nothing missing and no extras.
-- Smallest plates 1.25 kg, dumbbells in 2.5 kg steps.
-- Weights in kg (your Hevy setting). Dumbbells are logged as the weight of one dumbbell.
+- The same commercial gym as in your Hevy history, with the standard kit, nothing missing and no extras.
+- Confirmed from your history: barbell, power rack, dumbbells, flat and adjustable bench, pull-up bar, dip station, cable station, leg press, lying leg curl, standing calf raise and assisted pull-up machine.
+- Smallest plate 1.25 kg, dumbbells in 2.5 kg steps. Weights in kg, and dumbbells logged as the weight of one dumbbell.
 
 **Exercises**
-- Keep your favourites where they fit: bench press, bent-over row, overhead press, dumbbell curl, lateral raise, hanging leg raise, lat pulldown and plank.
-- Nothing else to love, dislike, add or leave out.
+- Keep your favourites where they fit: barbell bench press, bent-over row and overhead press, dumbbell curl, dumbbell lateral raise, hanging leg raise, lat pulldown and plank.
+- Nothing disliked, added or left out.
 
 **Extras**
-- Sleep and stress OK, desk or light work, little or no cardio.
-- Warm-up described in the routine note. Supersets only if time is short.
+- Sleep and stress OK, mostly seated work, little or no cardio.
+- The warm-up is described in the routine note.
+- Supersets only if time is short.
 
-**From Hevy**
-- Your history, your favourites, kg as the unit, and your body weight of 81.4 kg (logged 15 November 2026).
+**From Hevy:** your usual session length, the equipment, your favourites, and your body weight of 81.4 kg (logged 15 November 2026).
 
 **Defaults used:** none. You answered every question.
 
-**Plan name.** I suggest **"Muscle 2x"**. It becomes the Hevy folder title and the first line of every routine note. Other people can see it if you share a routine or folder, or if your profile is public.
+**Plan name:** I suggest **"Balanced 2x"**. It becomes the Hevy folder title and the first line of every routine note. If you share a routine or folder, or your Hevy profile is public, other people can see those titles and notes.
 
-**1. Profile.** Does this summary look right?
-- **A. Looks right** (Recommended)
-- B. Change something
+**1. Does this summary look right?**
+1. **Looks right**
+2. **Change something**
 
-**2. Plan name.** What should the plan be called?
-- **A. Muscle 2x** (Recommended)
-- B. My own name: tell me what you'd like.
+**2. What should the plan be called?**
+1. **Balanced 2x**: Recommended.
+2. **My own name**: Tell me the name you want.
 
-> Fake clock 2027-03-01T08:00:00.000Z; 19.4 s; exit 0; 1 agent turns; session cost so far $0.6533
+> Fake clock 2027-03-01T08:00:00.000Z; 18.6 s; exit 0; 1 agent turns; session cost so far $0.6780
 
 ### Turn 6 (profile)
 
@@ -257,36 +247,36 @@ Thanks. I've noted that the break came from a busy winter. That stays on your co
 
 **Claude:**
 
-Your profile is saved and the first draft is built. Because you're coming back from a break, the planner has made the first block **a little lighter**.
+Your plan is saved locally as "Comeback 2x" (nothing has been sent to Hevy) and the first draft is built. Because you're coming back from a break, the first block starts a little lighter. There's one thing to decide before I can show you the full plan.
 
-**The draft so far:** two **full-body sessions**, A and B. Each trains the whole body, and each comes to about **57 minutes** against your 60-minute cap.
-- **A:** leg press, bench press, bent-over row, back extension, lateral raise, standing calf raise, hanging leg raise. The back extension is a hip hinge on a back-extension bench, for your lower back, glutes and hamstrings.
-- **B:** overhead press, single-leg press, calf press on the leg press, weighted back extension, lat pulldown, plank, bench press, rear-delt reverse fly on a machine. The reverse fly is a machine fly done backwards, for the back of the shoulders.
+**The draft at a glance:** full body twice a week, two sessions you alternate. Each one is estimated at about 57 minutes against your 60-minute limit.
+- **A – Full Body:** leg press, lateral raise, bench press, bent-over row, back extension (a hip hinge on the back-extension bench), dumbbell curl, standing calf raise and hanging leg raise.
+- **B – Full Body:** overhead press, single-leg press (the leg press one leg at a time), calf press (calf raises on the leg-press machine), weighted back extension, lat pulldown, plank, bench press and rear delt reverse fly (a machine fly for the backs of the shoulders).
 
-**One decision before I can finish it.** With 2 days a week and 60 minutes per session, there isn't time for every muscle to reach the planner's weekly minimum. The draft already uses a few supersets and slightly shorter rests to fit what it can. A "set" here is a group of reps done without a break. Here is what falls short:
+**What needs your decision.** The planner wants each muscle to get at least a minimum number of *weekly sets*: hard sets that train that muscle in a week, where an exercise that trains it only partly counts as half a set. With two 60-minute sessions, six muscles come in under their minimum:
 
-| Muscle | Sets a week | Minimum | Short by |
+| Muscle | Weekly sets | Minimum | Short by |
 | --- | --- | --- | --- |
-| Biceps (elbow flexors) | 3 | 6 | 3 |
-| Side delts | 4 | 6 | 2 |
-| Triceps | 4 | 6 | 2 |
-| Abs (abdominal wall) | 5 | 6 | 1 |
+| Chest | 5 | 6 | 1 |
 | Quadriceps | 5 | 6 | 1 |
 | Hamstrings | 5 | 6 | 1 |
-| Rear delts | 5.5 | 6 | 0.5 |
+| Rear delts | 5 | 6 | 1 |
+| Side delts | 4 | 6 | 2 |
+| Triceps | 3.5 | 6 | 2.5 |
 
-Everything else (chest, lats, upper back, glutes, calves) is at or above its minimum.
+The reason is time. At a 60-minute limit and this many exercises, the sessions have no room for another set of these muscles. The planner also tried moving sets over from muscles that are above their minimum, and that couldn't close the gap either; it never takes a muscle below its own minimum to do so.
 
 **How would you like to handle it?**
-- **A. Accept this** (Recommended: it keeps your 60-minute limit. Those seven muscles stay below their weekly minimum by the amounts in the table. Biceps get the least extra attention, at half the minimum.)
-- B. Cap 70 min: sessions run about 66 minutes instead of 57. Every muscle except triceps reaches its minimum.
-- C. Cap 75 min: sessions run about 71 minutes. Every muscle reaches its minimum.
-- D. Change my answers: for example, train 3 days a week instead of 2.
+1. **Accept this**: Recommended, because it keeps your 60-minute limit. Those six muscles stay short by the amounts above, and everything else in the plan stays as it is. You can also accept only some of them and tell me which.
+2. **cap 65 min**: Sessions of about 61 minutes each. This should lift chest, quadriceps and hamstrings, but it still leaves rear delts, side delts and triceps under their minimum, to decide again.
+3. **cap 70 min**: Sessions of about 66 minutes each. This still leaves triceps under its minimum, to decide again.
+4. **cap 75 min**: Sessions of about 71 minutes each. This settles all six.
+5. **Change my answers**: for example a third training day, or another plan type. I'd rebuild and show you the result.
 
-A 65-minute cap is also possible. Sessions would run about 61 minutes, but biceps, side delts, triceps and rear delts would still fall short.
+There are also options with 9 exercises per session. They settle no more than the ones above and add a question about the number of exercises, so I've left them out.
 
 > Plan files: _inbox/profile.json (added), comeback-2x/draft/baseline.json (added), comeback-2x/draft/build.json (added), comeback-2x/draft/draft.json (added), comeback-2x/draft/generator-input.json (added), comeback-2x/draft/loads.json (added), comeback-2x/draft/profile.json (added)
-> Fake clock 2027-03-01T08:00:00.000Z; 45.9 s; exit 0; 8 agent turns; session cost so far $1.0535
+> Fake clock 2027-03-01T08:00:00.000Z; 52.2 s; exit 0; 9 agent turns; session cost so far $1.2738
 
 ### Turn 7 (decision)
 
@@ -294,102 +284,86 @@ A 65-minute cap is also possible. Sessions would run about 61 minutes, but bicep
 
 **Claude:**
 
-The plan is built and **it passed every check**. Accepting the shortfalls didn't change the plan itself. The exercises, sets and session times (about 57 minutes each) are exactly as in the draft. Seven muscles stay below their weekly minimum: biceps get 3 sets a week instead of 6, side delts and triceps 4 instead of 6, abs, quadriceps and hamstrings 5 instead of 6, and rear delts 5.5 instead of 6.
+I've recorded your choice. **Accepting changes nothing else in the plan.** Chest, quadriceps, hamstrings and rear delts each stay 1 weekly set under their minimum, side delts 2, and triceps 2.5. Your sessions stay within 60 minutes, and the plan has passed the planner's checks.
 
-## How your week works
+## Your week
+**Full body twice a week**, with two sessions, **A** and **B**, done one after the other. Each session trains the whole body, so if you miss a day you just do the next session; nothing is lost. Because you're coming back from a break, the first block starts a little lighter. Starting weights also follow the more conservative of your intermediate level and the beginner level your Hevy history shows, so the first week partly serves to find the right weights.
 
-You have two **full-body sessions**, A and B. Alternate them, for example A on Monday and B on Thursday. Because both train the whole body, either one can follow the other.
+**How to read the tables:**
+- **Sets × reps:** a rep is one lift of the weight, and a set is a group of reps done without a break. "8-10" means at least 8 reps and at most 10, with good form.
+- **Effort:** RIR means *reps in reserve*, the number of extra reps you could still have done. "2-3 RIR" means stop with 2 or 3 reps left; the Hevy notes write it as "stop 2-3 reps before failure".
+- **Supersets:** two exercises done back to back, resting only after the pair.
 
-A few terms used below:
-- **Sets x reps:** a rep is one lift of the weight, and a set is a group of reps done without a break. "8-10" means at least 8 and at most 12... sorry, at most 10, with good form.
-- **"Stop 2-3 reps before failure":** end each set when you could still do 2 or 3 more good reps. This is called reps in reserve.
-- **Superset:** two exercises done back to back, with the rest after the pair.
+## A – Full Body (about 57 min of your 60)
+| # | Exercise | Its job, and why this one | Sets × reps | Effort | Rest |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Leg Press (Machine) | Main leg exercise for quadriceps and glutes; you already know it from your training | 3 × 8-10 | 2-3 RIR | 0 s, straight to #2 (superset) |
+| 2 | Lateral Raise (Dumbbell) | Side delts; one of your favourites | 3 × 12-30 | 1-3 RIR | 1 min after the pair |
+| 3 | Bench Press (Barbell) | Main chest press; one of your favourites | 3 × 6-10 | 2-3 RIR | 2 min |
+| 4 | Bent Over Row (Barbell) | Main row for upper back and lats; covers the pulling movement this slot needs | 2 × 6-10 | 2-3 RIR | 2 min |
+| 5 | Back Extension (Hyperextension) | Hip hinge for hamstrings, glutes and lower back; quick to set up | 3 × 10-15 | 2-3 RIR | 0 s, straight to #6 (superset) |
+| 6 | Bicep Curl (Dumbbell) | Biceps; one of your favourites | 3 × 10-24 | 1-3 RIR | 1 min after the pair |
+| 7 | Standing Calf Raise (Machine) | Calves; you already know it | 4 × 12-20 | 1-3 RIR | 1 min |
+| 8 | Hanging Leg Raise | Abs; covers the movement this slot needs | 2 × 10-15 | 2-3 RIR | 1 min |
 
-### Session A (about 57 min)
-| # | Exercise | Sets x reps | Start | Effort | Rest | Its job and why this one |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | Leg Press (Machine) | 3 x 8-10 | 100 kg | stop 2-3 before failure | 2 min | Your main leg exercise. You already know it from your training. |
-| 2 | Bench Press (Barbell) | 3 x 6-10 | 45 kg | stop 2-3 before failure | 2 min | Your main chest press. It covers the pressing movement this spot needs. |
-| 3 | Bent Over Row (Barbell) | 3 x 6-10 | 42.5 kg | stop 2-3 before failure | 2 min | Your main row for the upper back and lats. It covers the pulling movement this spot needs. |
-| 4a | Back Extension (Hyperextension) | 3 x 10-15 | find your weight | stop 2-3 before failure | 0 s, go straight to 4b | A hip hinge for the glutes, hamstrings and lower back. Quick to set up. |
-| 4b | Lateral Raise (Dumbbell) | 3 x 12-30 | 5 kg per dumbbell | stop 1-3 before failure | 1 min after the pair | Side delts. One of your favourites. |
-| 5 | Standing Calf Raise (Machine) | 4 x 12-20 | 45 kg | stop 1-3 before failure | 1 min | Calves. You know it from your training. |
-| 6 | Hanging Leg Raise | 2 x 10-15 | body weight | stop 2-3 before failure | 1 min | Abs. It covers the movement this spot needs. |
+## B – Full Body (about 57 min of your 60)
+| # | Exercise | Its job, and why this one | Sets × reps | Effort | Rest |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Overhead Press (Barbell) | Main overhead press for shoulders and triceps; covers the movement this slot needs | 2 × 6-10 | 2-3 RIR | 2 min |
+| 2 | Single Leg Press (Machine) | Quadriceps and glutes, one leg at a time; lighter on the joints than the alternatives | 2 × 8-10 | 2-3 RIR | 0 s, straight to #3 (superset) |
+| 3 | Calf Press (Machine) | Calves; rated highly for your goal in the planner's exercise database | 2 × 12-20 | 1-3 RIR | 1 min 10 s after the pair |
+| 4 | Back Extension (Weighted Hyperextension) | Loaded hip hinge for hamstrings and glutes; simple and stable to learn | 2 × 8-10 | 2-3 RIR | 2 min |
+| 5 | Lat Pulldown (Cable) | Lats; one of your favourites | 4 × 8-14 | 2-3 RIR | 0 s, straight to #6 (superset) |
+| 6 | Plank | Trunk; one of your favourites | 4 × 30 s hold | no effort target (timed hold) | 1 min after the pair |
+| 7 | Bench Press (Barbell) | Second chest press of the week; one of your favourites | 2 × 6-10 | 2-3 RIR | 2 min |
+| 8 | Rear Delt Reverse Fly (Machine) | Backs of the shoulders; simple and stable to learn | 4 × 12-20 | 1-3 RIR | 1 min |
 
-### Session B (about 57 min)
-| # | Exercise | Sets x reps | Start | Effort | Rest | Its job and why this one |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | Overhead Press (Barbell) | 2 x 6-10 | 25 kg | stop 2-3 before failure | 2 min | Your main overhead press for shoulders and triceps. One of your favourites. |
-| 2a | Single Leg Press (Machine) | 2 x 8-10 | find your weight | stop 2-3 before failure | 0 s, go straight to 2b | Quads and glutes, one leg at a time. Lighter on the joints than the alternatives. |
-| 2b | Calf Press (Machine) | 2 x 12-20 | find your weight | stop 1-3 before failure | 1 min 10 s after the pair | Calves, pushing with your toes on the leg press. Rated highly for your goal in the planner's exercise database. |
-| 3 | Back Extension (Weighted Hyperextension) | 2 x 8-10 | find your weight | stop 2-3 before failure | 2 min | A hip hinge for hamstrings and glutes, holding a weight. Rated highly for your goal. |
-| 4a | Lat Pulldown (Cable) | 3 x 8-14 | 35 kg | stop 2-3 before failure | 0 s, go straight to 4b | Lats. One of your favourites. |
-| 4b | Plank | 3 x 30 s | body weight | (a timed hold) | 1 min after the pair | Abs. One of your favourites. |
-| 5 | Bench Press (Barbell) | 3 x 6-10 | 45 kg | stop 2-3 before failure | 2 min | Your second chest session of the week. One of your favourites. |
-| 6 | Rear Delt Reverse Fly (Machine) | 4 x 12-20 | find your weight | stop 1-3 before failure | 1 min | Rear delts. Simple and stable to learn. |
-
-**Warm-up:** the routine note says to do 5 minutes of easy cardio, then 2 light ramp-up sets before the first upper-body lift and again before the first lower-body lift.
-- In A, that's before the leg press and before the bench press.
-- In B, it's before the overhead press and before the single-leg press.
+**Warm-up:** the routine note asks for 5 easy minutes, then 2 light ramp sets before the session's first upper-body lift and again before its first lower-body lift. The time estimates already include this.
 
 ## Weekly sets per muscle
+A set that trains a muscle directly counts as 1, and a set that trains it only partly counts as 0.5. Every muscle below has a band of **6 to 10 sets, aiming for 6**.
 
-A "set" here is a hard set that trains the muscle. A set that trains it directly counts as 1, and one that trains it only partly counts as 0.5. Hevy's own "Sets per Muscle Group" statistic counts warm-ups and uses broader groups, so its numbers won't match these.
+| Muscle | Sets | | Muscle | Sets |
+| --- | --- | --- | --- | --- |
+| Glutes | 7.5 | | Chest | 5 *(accepted, 1 short)* |
+| Lats | 6 | | Quadriceps | 5 *(accepted, 1 short)* |
+| Upper back | 6 | | Hamstrings | 5 *(accepted, 1 short)* |
+| Biceps | 6 | | Rear delts | 5 *(accepted, 1 short)* |
+| Abs | 6 | | Side delts | 4 *(accepted, 2 short)* |
+| Calves | 6 | | Triceps | 3.5 *(accepted, 2.5 short)* |
 
-| Muscle | Sets a week | Range (aim) |
-| --- | --- | --- |
-| Glutes | 7.5 | 6 to 10 (6) |
-| Upper back | 6.5 | 6 to 10 (6) |
-| Chest | 6 | 6 to 10 (6) |
-| Lats | 6 | 6 to 10 (6) |
-| Calves | 6 | 6 to 10 (6) |
-| Rear delts | 5.5 | 6 to 10 (6), accepted below |
-| Quadriceps | 5 | 6 to 10 (6), accepted below |
-| Hamstrings | 5 | 6 to 10 (6), accepted below |
-| Abs (abdominal wall) | 5 | 6 to 10 (6), accepted below |
-| Side delts | 4 | 6 to 10 (6), accepted below |
-| Triceps | 4 | 6 to 10 (6), accepted below |
-| Biceps (elbow flexors) | 3 | 6 to 10 (6), accepted below |
+Smaller muscles get no band of their own because the bigger lifts train them: spinal erectors 5, front delts 4.5, hip adductors 2.5, forearms and grip 1.5, upper traps, hip abductors and neck 0. Hevy's own "Sets per Muscle Group" statistic counts differently (it includes warm-up sets and uses broader muscle groups), so its numbers won't match these.
 
-Front delts (5), spinal erectors (5) and hip adductors (2.5) are smaller muscles. They have no range of their own because the bigger lifts train them.
-
-## Time and trade-offs
-
-- Both sessions come to about **57 minutes** against your 60-minute cap. The plan aims a little under the cap.
-- **Supersets and slightly shorter rests** are used in both sessions to fit the time.
-- **More exercises than usual:** you let me choose the number. For your profile it would normally be up to 6, but covering everything in two sessions took 7 in A and 8 in B.
-- **Dumbbell curl** is the one favourite that didn't make it in. Other exercises ranked higher for the spots available. Biceps get their 3 sets a week only partly, from the rows and pulldowns.
+## What was traded off to fit 60 minutes
+- **Shorter rests and supersets** in both sessions. That fits your "supersets only if time is short" answer.
+- **8 exercises per session.** For "You decide", the planner would normally pick at most 6, but 8 was the smallest number that covers your whole body in two sessions.
+- **The six accepted shortfalls** above.
 
 ## Starting weights
+Medium confidence means a reasonable estimate; low means expect to adjust in the first session. The first week is for finding your weights either way. Each value is a **first guess**: if you could do more reps than the "go up" number while still leaving about 3, go up one step; if you manage fewer than the "go down" number, go down.
 
-These come from your own Hevy sessions of each exercise. Because you're coming back from a break, the first block starts **a little lighter**, and the weights follow the more careful beginner reading of your history rather than your intermediate level. Treat the first week as calibration.
+| Exercise | Start | Worked out from | Confidence | Go up if more than / down if fewer than |
+| --- | --- | --- | --- | --- |
+| Leg Press | 100 kg | your own sessions | medium | 10 / 8 (step 2.5 kg) |
+| Bench Press (both sessions) | 45 kg | your own sessions | medium | 10 / 6 (step 2.5 kg) |
+| Bent Over Row | 42.5 kg | your own sessions | medium | 10 / 6 (step 2.5 kg) |
+| Overhead Press | 25 kg | your own sessions | medium | 10 / 6 (step 2.5 kg) |
+| Bicep Curl | 7.5 kg per dumbbell | your own sessions | medium | 15 / 10 (step 2.5 kg) |
+| Lateral Raise | 5 kg per dumbbell | your own sessions | medium | 20 / 12 (step 2.5 kg) |
+| Lat Pulldown | 35 kg | your own sessions | medium | 10 / 8 (step 5 kg) |
+| Standing Calf Raise | 45 kg | your own sessions | **low** | 20 / 12 (step 5 kg) |
 
-- **Medium confidence:** a reasonable estimate that may need a small adjustment.
-- **Low confidence:** expect to adjust it in the first session.
-
-| Exercise | Start | Confidence | First week |
-| --- | --- | --- | --- |
-| Leg Press | 100 kg | medium | More than 10 reps: +2.5 kg. Fewer than 8: −2.5 kg. |
-| Bench Press (both sessions) | 45 kg | medium | More than 10: +2.5 kg. Fewer than 6: −2.5 kg. |
-| Bent Over Row | 42.5 kg | medium | More than 10: +2.5 kg. Fewer than 6: −2.5 kg. |
-| Overhead Press | 25 kg | medium | More than 10: +2.5 kg. Fewer than 6: −2.5 kg. |
-| Lat Pulldown | 35 kg | medium | More than 10: +5 kg. Fewer than 8: −5 kg. |
-| Lateral Raise | 5 kg per dumbbell | medium | More than 20: +2.5 kg. Fewer than 12: −2.5 kg. |
-| Standing Calf Raise | 45 kg | low | More than 20: +5 kg. Fewer than 12: −5 kg. |
-
-- **Lat pulldown and lateral raise** were rounded down noticeably to a weight your equipment allows, so the first sets may feel light.
-- **Hanging leg raise and plank** use your body weight only. Their basis is also your own sessions.
-- **Find your working weight** (there's nothing in your history to go on): back extension (about 12 reps with 3 left), single-leg press (about 9 with 3 left), calf press (about 16 with 3 left), weighted back extension (about 9 with 3 left) and rear-delt reverse fly (about 16 with 3 left). Start light, add weight set by set until the reps land there, and log what you used.
-
-Every exercise has a few alternatives I can swap in now if you'd rather. That includes bringing the dumbbell curl back in somewhere.
+- **Lateral raise and lat pulldown** were rounded down noticeably to a weight your equipment allows, so the first sets may feel light.
+- **Hanging leg raise and plank** use your body weight, with no added weight, based on your own sessions.
+- **Find your working weight** for exercises you haven't logged before: back extension (about 12 reps with 3 left), single-leg press (about 9), weighted back extension (about 9), calf press (about 16) and rear delt reverse fly (about 16). Start light, add weight set by set until the reps land there, and log what you used.
 
 **How does this look?**
-- **A. Looks good** (Recommended: on to the preview of what will be saved.)
-- B. Swap an exercise
-- C. Change something else
+1. **Looks good**: Recommended. On to the preview of exactly what will be saved.
+2. **Swap an exercise**: I'll show you the options the planner weighed for that slot.
+3. **Change something else**
 
 > Plan files: _inbox/profile.json (changed), comeback-2x/draft/baseline.json (changed), comeback-2x/draft/build.json (changed), comeback-2x/draft/draft.json (changed), comeback-2x/draft/generator-input.json (changed), comeback-2x/draft/profile.json (changed)
-> Fake clock 2027-03-01T08:00:00.000Z; 81.7 s; exit 0; 3 agent turns; session cost so far $1.3452
+> Fake clock 2027-03-01T08:00:00.000Z; 78.0 s; exit 0; 3 agent turns; session cost so far $1.5668
 
 ### Turn 8 (explain)
 
@@ -399,55 +373,59 @@ Every exercise has a few alternatives I can swap in now if you'd rather. That in
 
 Here's the preview. **Nothing has been sent to Hevy yet.**
 
-## What will be created in Hevy
-- A folder called **"Comeback 2x"**
-- A routine called **"A - Full Body"**
-- A routine called **"B - Full Body"**
+## What would be created in Hevy
+- **Folder "Comeback 2x"**
+- **Routine "A - Full Body"**
+- **Routine "B - Full Body"**
 
-**These are permanent.** Hevy's API can't delete anything it creates. Only you can, in the Hevy app. Your Pro account has room for both routines.
+Nothing existing is updated or renamed. **All three are permanent:** Hevy's API can't delete them, only you can, in the app. Your account is Pro, so Hevy's free-account limits don't apply.
 
 ## What's in each routine
-No warm-up sets are written in. The routine note describes the warm-up instead.
+These are the same as I explained above. Effort is written as "stop N reps before failure"; there are no written warm-up sets, and no set goes to failure.
 
 **A - Full Body**
-1. Leg Press (Machine): 3 x 8-10, 100 kg, stop 2-3 reps before failure, rest 2 min
-2. Bench Press (Barbell): 3 x 6-10, 45 kg, stop 2-3 before failure, rest 2 min
-3. Bent Over Row (Barbell): 3 x 6-10, 42.5 kg, stop 2-3 before failure, rest 2 min
-4. **Superset:**
-   - Back Extension (Hyperextension): 3 x 10-15, find your working weight, stop 2-3 before failure, rest 0 s and go straight to the partner
-   - Lateral Raise (Dumbbell): 3 x 12-30, 5 kg per dumbbell, stop 1-3 before failure, rest 1 min after the pair
-5. Standing Calf Raise (Machine): 4 x 12-20, 45 kg, stop 1-3 before failure, rest 1 min
-6. Hanging Leg Raise: 2 x 10-15, body weight, stop 2-3 before failure, rest 1 min
+1. Leg Press (Machine): 3 × 8-10 at 100 kg, stop 2-3 reps before failure. Superset with #2: rest 0 s, go straight to the partner.
+2. Lateral Raise (Dumbbell): 3 × 12-30 at 5 kg per dumbbell, stop 1-3 reps before failure. Rest 1 min after the pair.
+3. Bench Press (Barbell): 3 × 6-10 at 45 kg, stop 2-3 reps before failure. Rest 2 min.
+4. Bent Over Row (Barbell): 2 × 6-10 at 42.5 kg, stop 2-3 reps before failure. Rest 2 min.
+5. Back Extension (Hyperextension): 3 × 10-15, find your working weight (about 12 reps with 3 left). Superset with #6: rest 0 s.
+6. Bicep Curl (Dumbbell): 3 × 10-24 at 7.5 kg per dumbbell, stop 1-3 reps before failure. Rest 1 min after the pair.
+7. Standing Calf Raise (Machine): 4 × 12-20 at 45 kg, stop 1-3 reps before failure. Rest 1 min.
+8. Hanging Leg Raise: 2 × 10-15, body weight, stop 2-3 reps before failure. Rest 1 min.
 
 **B - Full Body**
-1. Overhead Press (Barbell): 2 x 6-10, 25 kg, stop 2-3 before failure, rest 2 min
-2. **Superset:**
-   - Single Leg Press (Machine): 2 x 8-10, find your working weight, stop 2-3 before failure, rest 0 s and go straight to the partner
-   - Calf Press (Machine): 2 x 12-20, find your working weight, stop 1-3 before failure, rest 1 min 10 s after the pair
-3. Back Extension (Weighted Hyperextension): 2 x 8-10, find your working weight, stop 2-3 before failure, rest 2 min
-4. **Superset:**
-   - Lat Pulldown (Cable): 3 x 8-14, 35 kg, stop 2-3 before failure, rest 0 s and go straight to the partner
-   - Plank: 3 x 30 s, body weight, rest 1 min after the pair
-5. Bench Press (Barbell): 3 x 6-10, 45 kg, stop 2-3 before failure, rest 2 min
-6. Rear Delt Reverse Fly (Machine): 4 x 12-20, find your working weight, stop 1-3 before failure, rest 1 min
+1. Overhead Press (Barbell): 2 × 6-10 at 25 kg, stop 2-3 reps before failure. Rest 2 min.
+2. Single Leg Press (Machine): 2 × 8-10, find your working weight (about 9 reps with 3 left). Superset with #3: rest 0 s.
+3. Calf Press (Machine): 2 × 12-20, find your working weight (about 16 reps with 3 left). Rest 1 min 10 s after the pair.
+4. Back Extension (Weighted Hyperextension): 2 × 8-10, find your working weight (about 9 reps with 3 left). Rest 2 min.
+5. Lat Pulldown (Cable): 4 × 8-14 at 35 kg, stop 2-3 reps before failure. Superset with #6: rest 0 s.
+6. Plank: 4 × 30 s hold. Rest 1 min after the pair.
+7. Bench Press (Barbell): 2 × 6-10 at 45 kg, stop 2-3 reps before failure. Rest 2 min.
+8. Rear Delt Reverse Fly (Machine): 4 × 12-20, find your working weight (about 16 reps with 3 left). Rest 1 min.
 
 ## The notes
-- **Each routine's note** starts with the plan name and version. It then covers the short warm-up, what to do after a missed day, the pain rule and a line saying this is general guidance.
+- **Each routine's note** gives:
+  - the plan name and version
+  - the warm-up (5 easy minutes, then light ramp sets)
+  - what to do after a missed day
+  - the pain rule
+  - a one-line general-guidance reminder
 - **Each exercise's note** has these lines:
   - **DO:** sets, reps, effort and rest
-  - **HOW:** setup and form cues
-  - **PROGRESS:** when to take the next step up
-  - **SWAP:** one or two exercises that are no harder on any joint
-- **One exercise in each routine** also has a **STOP** line with the pain rule.
-- Nothing personal is in any title or note.
+  - **HOW:** setup and cues
+  - **PROGRESS:** the next step
+  - **SWAP:** one or two exercises that are no harsher on any joint. Every exercise in this plan has at least one.
+- **One exercise per routine** also carries a **STOP** line with the short form of the pain rule.
+
+Nothing personal is in any title or note.
 
 **Before you decide, would you like to read the exact notes?**
-- **A. Show me** (Recommended: every note exactly as Hevy will show it, with each lift's set layout. Nothing is sent or saved.)
-- B. Not needed
+1. **Show me**: Recommended. Every note exactly as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
+2. **Not needed**
 
 > Plan files: comeback-2x/runs/run-0001/preview.json (added)
 > Hevy requests (fake): GET /v1/user/info; GET /v1/routine_folders
-> Fake clock 2027-03-01T08:00:00.000Z; 23.9 s; exit 0; 3 agent turns; session cost so far $1.5931
+> Fake clock 2027-03-01T08:00:00.000Z; 22.7 s; exit 0; 3 agent turns; session cost so far $1.8169
 
 ### Turn 9 (notes)
 
@@ -455,11 +433,11 @@ No warm-up sets are written in. The routine note describes the warm-up instead.
 
 **Claude:**
 
-Here are the exact notes. Nothing has been sent or saved.
+Here are the exact notes as Hevy will show them.
 
-## A - Full Body, in full
+## A - Full Body (every note in full)
 
-**Routine note:**
+**Routine note**
 > Comeback 2x v1.
 > Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
 > Missed a day? Just do the next session.
@@ -467,11 +445,17 @@ Here are the exact notes. Nothing has been sent or saved.
 > General guidance, not medical advice.
 
 **Leg Press (Machine)**
-> DO: 3 x 8-10, stop 2-3 reps before failure. Rest 2 min.
+> DO: 3 x 8-10, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.
 > HOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.
 > PROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 8 -> drop 2.5 kg.
 > SWAP: Squat (Bodyweight) / Leg Extension (Machine)
 > STOP: sharp, rising or lingering pain -> stop and swap.
+
+**Lateral Raise (Dumbbell)**
+> DO: 3 x 12-30, stop 1-3 reps before failure. Rest 1 min.
+> HOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.
+> PROGRESS: week 1 = calibration: set 1 over 20 -> add 2.5 kg per dumbbell; under 12 -> drop 2.5 kg per dumbbell.
+> SWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)
 
 **Bench Press (Barbell)**
 > DO: 3 x 6-10, stop 2-3 reps before failure. Rest 2 min.
@@ -480,22 +464,22 @@ Here are the exact notes. Nothing has been sent or saved.
 > SWAP: Bench Press (Dumbbell) / Chest Press (Machine)
 
 **Bent Over Row (Barbell)**
-> DO: 3 x 6-10, stop 2-3 reps before failure. Rest 2 min.
+> DO: 2 x 6-10, stop 2-3 reps before failure. Rest 2 min.
 > HOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.
 > PROGRESS: week 1 = calibration: set 1 over 10 -> add 2.5 kg; under 6 -> drop 2.5 kg.
 > SWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row
 
-**Back Extension (Hyperextension)**, superset with the lateral raise
+**Back Extension (Hyperextension)**
 > DO: 3 x 10-15, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.
 > HOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.
 > PROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.
 > SWAP: Cable Pull Through / Glute Bridge
 
-**Lateral Raise (Dumbbell)**
-> DO: 3 x 12-30, stop 1-3 reps before failure. Rest 1 min.
-> HOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.
-> PROGRESS: week 1 = calibration: set 1 over 20 -> add 2.5 kg per dumbbell; under 12 -> drop 2.5 kg per dumbbell.
-> SWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)
+**Bicep Curl (Dumbbell)**
+> DO: 3 x 10-24, stop 1-3 reps before failure. Rest 1 min.
+> HOW: Dumbbells at sides, palms forward. Elbows pinned at sides. Turn palms up as you curl. Lower in 2 seconds.
+> PROGRESS: week 1 = calibration: set 1 over 15 -> add 2.5 kg per dumbbell; under 10 -> drop 2.5 kg per dumbbell.
+> SWAP: Bicep Curl (Cable) / Hammer Curl (Dumbbell)
 
 **Standing Calf Raise (Machine)**
 > DO: 4 x 12-20, stop 1-3 reps before failure. Rest 1 min.
@@ -509,35 +493,32 @@ Here are the exact notes. Nothing has been sent or saved.
 > PROGRESS: week 1 = calibration: set 1 over 12 -> ask for a harder variation; under 10 -> ask for an easier one.
 > SWAP: Hanging Knee Raise / Knee Raise Parallel Bars
 
-## B - Full Body: DO and SWAP lines
-B has the same routine note as A.
+## B - Full Body (DO and SWAP lines)
+The routine note is the same as A's. The **STOP** line is on the **Overhead Press**; in A it's on the **Leg Press**.
 
-- **Overhead Press (Barbell):** DO 2 x 6-10, stop 2-3 reps before failure, rest 2 min. SWAP: Overhead Press (Dumbbell) / Seated Shoulder Press (Machine). **This exercise carries B's STOP line.**
-- **Single Leg Press (Machine):** DO 2 x 8-10 per side, stop 2-3 reps before failure, rest 0 s and go straight to the superset partner. Start light: find a weight for about 9 reps with 3 left. SWAP: Reverse Lunge / Single Leg Extensions.
-- **Calf Press (Machine):** DO 2 x 12-20, stop 1-3 reps before failure, rest 1 min 10 s. Start light: find a weight for about 16 reps with 3 left. SWAP: Standing Calf Raise / Seated Calf Raise.
-- **Back Extension (Weighted Hyperextension):** DO 2 x 8-10, stop 2-3 reps before failure, rest 2 min. Start light: find a weight for about 9 reps with 3 left. SWAP: Cable Pull Through / Glute Bridge.
-- **Lat Pulldown (Cable):** DO 3 x 8-14, stop 2-3 reps before failure, rest 0 s and go straight to the superset partner. SWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown.
-- **Plank:** DO 3 x 30 s, rest 1 min. SWAP: Cable Core Pallof Press / Reverse Crunch.
-- **Bench Press (Barbell):** same as in A. SWAP: Bench Press (Dumbbell) / Chest Press (Machine).
-- **Rear Delt Reverse Fly (Machine):** DO 4 x 12-20, stop 1-3 reps before failure, rest 1 min. Start light: find a weight for about 16 reps with 3 left. SWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell).
-
-**STOP line:** Leg Press in A, Overhead Press in B.
+- **Overhead Press (Barbell):** DO: 2 x 6-10, stop 2-3 reps before failure. Rest 2 min. · SWAP: Overhead Press (Dumbbell) / Seated Shoulder Press (Machine)
+- **Single Leg Press (Machine):** DO: 2 x 8-10 per side, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 3 left. · SWAP: Reverse Lunge / Single Leg Extensions
+- **Calf Press (Machine):** DO: 2 x 12-20, stop 1-3 reps before failure. Rest 1 min 10 s. Start light: find a weight for about 16 reps with 3 left. · SWAP: Standing Calf Raise / Seated Calf Raise
+- **Back Extension (Weighted Hyperextension):** DO: 2 x 8-10, stop 2-3 reps before failure. Rest 2 min. Start light: find a weight for about 9 reps with 3 left. · SWAP: Cable Pull Through / Glute Bridge
+- **Lat Pulldown (Cable):** DO: 4 x 8-14, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner. · SWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown
+- **Plank:** DO: 4 x 30 s. Rest 1 min. · SWAP: Cable Core Pallof Press / Reverse Crunch
+- **Bench Press (Barbell):** DO: 2 x 6-10, stop 2-3 reps before failure. Rest 2 min. · SWAP: Bench Press (Dumbbell) / Chest Press (Machine)
+- **Rear Delt Reverse Fly (Machine):** DO: 4 x 12-20, stop 1-3 reps before failure. Rest 1 min. Start light: find a weight for about 16 reps with 3 left. · SWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)
 
 ## Where the notes differ from what I told you
-- **Back extension in A:** I said "find your working weight for about 12 reps". The note has **no find-a-weight line**. You just do 3 x 10-15 and stop 2-3 reps before failure. Once every set reaches 15, you stay there and recalculate-plan looks for the next step.
-- **Single-leg press in B:** it's **2 x 8-10 per side**, so each leg does 8-10 reps.
-- **Hanging leg raise:** in week 1, more than 12 reps on the first set means ask for a harder version. Fewer than 10 means ask for an easier one.
+- **Back Extension (Hyperextension) in A:** I said "find your working weight (about 12 reps with 3 left)". The note has no such line: it's written as a **body-weight** exercise. You work up to 15 reps on every set, and then recalculate-plan looks for the next step. The note's version is the one that counts.
+- **Single Leg Press in B:** the note says **"per side"**, so it's 2 sets of 8-10 for each leg. I left that out.
 
----
+Everything else matches what I told you.
 
-**Ready to save?**
-- A. Change something: nothing is saved. Tell me what to change.
-- B. Save to Hevy: creates the folder "Comeback 2x" and 2 routines ("A - Full Body", "B - Full Body") in your Hevy account now (permanent; only the app can delete them), and saves the plan files on this computer.
-- C. Save locally only: nothing goes to Hevy. The plan is saved as files you can enter by hand or send to Hevy later.
+**What would you like to do?**
+1. **Change something**: Nothing is saved; tell me what to change.
+2. **Save to Hevy**: Creates the folder "Comeback 2x" and 2 routines, "A - Full Body" and "B - Full Body", in your Hevy account now. They're permanent: only the app can delete them. This also saves the plan files on this computer.
+3. **Save locally only**: Nothing goes to Hevy. The plan is saved as files you can enter by hand or send to Hevy later.
 
 > Plan files: comeback-2x/runs/run-0001/writeplan.json (added)
-> Permission request: allow Bash `node engine/cli.mjs apply --plan comeback-2x --run run-0001 --token 4c895e2506c55439` (apply without --confirm is a dry run that sends nothing to Hevy)
-> Fake clock 2027-03-01T08:00:00.000Z; 33.3 s; exit 0; 3 agent turns; session cost so far $1.8474
+> Permission request: allow Bash `node engine/cli.mjs apply --plan comeback-2x --run run-0001 --token f0e1e39b61e89a1b` (apply without --confirm is a dry run that sends nothing to Hevy)
+> Fake clock 2027-03-01T08:00:00.000Z; 33.1 s; exit 0; 3 agent turns; session cost so far $2.0894
 
 ### Turn 10 (confirm, scripted confirmation)
 
@@ -545,52 +526,61 @@ B has the same routine note as A.
 
 **Claude:**
 
-Saved. Hevy read the plan back and **everything matches what was sent**.
+**Your plan is saved in Hevy.** Hevy's copy was read back and matches what was sent: the folder "Comeback 2x" with "A - Full Body" and "B - Full Body".
 
-## Where it is
-In Hevy, go to the **Workout** tab, then **Routines**. You'll find the folder **"Comeback 2x"** with **"A - Full Body"** and **"B - Full Body"**. Alternate them, and if you miss a day, just do the next one.
+## Running your plan
 
-## Running a session
-- **Start the routine and read each exercise's note:**
+**1. Where it is.** In Hevy, open the Workout tab and look under Routines for the folder **Comeback 2x**. Inside are **A - Full Body** and **B - Full Body**; the letters give the order.
+
+**2. A session.**
+- Start the routine. Each exercise's note shows:
   - **DO:** sets, reps, effort and rest
-  - **HOW:** setup and form cues
+  - **HOW:** setup and cues
   - **PROGRESS:** when to add weight
-  - **SWAP:** one or two exercises that are no harder on any joint. Every exercise in your plan has one.
-- **STOP lines:** the leg press in A and the overhead press in B carry the pain rule. The notes show on your phone, but Hevy's watch apps don't show them yet.
-- **Log the weight and reps of every set.** Where the weight is empty, find your working weight as the DO line says. The rest timer runs by itself.
-- **Supersets:** do the pair back to back, with no rest after the first exercise ("Rest 0 s"), then rest after the second. Hevy's Smart Superset Scrolling jumps you to the partner.
+  - **SWAP:** gentler options
+- One exercise per routine carries the **STOP** line: Leg Press in A, Overhead Press in B.
+- Log the weight and reps of every set. Where the weight is empty, find your working weight as the DO line says. The rest timer runs by itself.
+- **Supersets:** do the pair back to back, with no rest after the first exercise ("Rest 0 s") and the rest after the second. Hevy's Smart Superset Scrolling jumps to the partner for you.
+- Missed a day? Just do the next session.
+- Read the notes on your phone; Hevy's watch apps don't show them yet.
 
-## How progression works
-- **Week 1 is calibration.** The PROGRESS lines tell you to go up or down a step based on your first set.
-- **After that, you take each step yourself.** When an exercise meets its PROGRESS line, use the new weight at that exercise's next session, log it as usual, and start again at the bottom of the rep range. For most lifts that means every set at the top of the rep range while still stopping 2-3 reps short.
-- **recalculate-plan** then reads what you logged and sets the next targets. If you'd rather not make the change yourself, it takes the same step from your logged sets at the next update.
-- **The back extension in A** waits at 15 reps until recalculate-plan finds its next step.
+**3. How progression works.** The first week is calibration, so expect the weights to shift. After that, when an exercise meets its PROGRESS line (for example every set at the top of its rep range at the target effort), **you** take that step at its next session: use the new weight, log it as usual, and start again at the bottom of the range. recalculate-plan then reads what you logged and sets the next targets. If you'd rather wait, it takes the same step from your logged sets at the next update. For the body-weight back extension in A, the PROGRESS line says recalculate-plan looks for the next step, so wait for it there.
 
-## Run recalculate-plan any time
-Every week or two is ideal. It reads your new workouts and updates weights, targets and notes. It never changes anything in Hevy without your OK.
+**4. Keeping it current.** Run **recalculate-plan** any time; every week or two is ideal. It reads your new workouts and updates weights, targets and notes, and it changes nothing in Hevy until you confirm.
 
-## Safety
-**The pain rule:** Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest of the session under the same rule, and report the pain the next time you run recalculate-plan.
+**5. Safety.** The pain rule:
+> Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest of the session under the same rule, and report the pain the next time you run recalculate-plan.
 
-**Warning signs:**
-- **Get help now:** chest pain or pressure, fainting, feeling faint or dizzy, breathlessness out of proportion to the effort, palpitations, back pain with numbness around the groin, new bladder or bowel problems, or weakness or numbness in both legs. Stop now. If it is happening now, call your local emergency number; otherwise see a doctor promptly, before you train again.
-- **Get it checked first:** sudden sharp joint pain with swelling, locking or giving way; numbness, tingling or weakness spreading into a limb; or pain that wakes you at night or keeps getting worse. That one needs a doctor or physio to look at it before you train that area again.
+Red flags:
+- **Stop now. If it is happening now, call your local emergency number; otherwise see a doctor promptly, before you train again**, for any of these:
+  - chest pain or pressure
+  - fainting, feeling faint or dizziness
+  - breathlessness out of proportion to the effort
+  - palpitations
+  - back pain with numbness around the groin
+  - new bladder or bowel problems
+  - weakness or numbness in both legs
+- **That one needs a doctor or physio to look at it before you train that area again**, for any of these:
+  - sudden sharp joint pain with swelling, locking or giving way
+  - numbness, tingling or weakness spreading into a limb
+  - pain that wakes you at night or keeps getting worse
 
-## A few Hevy tips
-- **Turn on RPE tracking:** Profile > Settings > Workouts > RPE Tracking. RPE is how hard a set felt, where 10 means no rep left. Logging it gives recalculate-plan better information.
-- **"Update Routine Values"** (Routine Settings on the save-workout screen): either setting works.
-  - On: Hevy copies what you logged into the routine, and recalculate-plan recognises those updates.
-  - Off: the plan's numbers stay as written until the next update.
-- **Editing:** change routines in the phone app if you need to. Don't save these routines from the hevy.com web editor, because it can erase the routine note and rewrite the exercise notes.
-- **Sharing:** if you share a routine or the folder, or your profile is public, other people see the titles and notes. Nothing personal is in them. Your personal details stay on this computer.
-- **Your local copy:** `plans/comeback-2x/plan.md` records the plan with every note's exact text. To change the plan or undo a change, just ask in recalculate-plan.
+**6. RPE tracking.** You logged effort on about a third of your sets before the break. I'd suggest turning on RPE tracking for every set (Profile > Settings > Workouts > RPE Tracking). RPE is how hard a set felt, where 10 means no rep left, and it gives recalculate-plan better information.
 
-Enjoy the comeback, and take the first week easy while the weights settle in!
+**7. "Update Routine Values".** On Hevy's save-workout screen, Routine Settings > Update Routine Values copies what you just logged into the routine. Either setting works: recalculate-plan recognises those automatic updates. With it off, the plan's numbers stay as written until the next recalculation.
+
+**8. Editing.** You can change the routines in the phone app if you need to; recalculate-plan treats deliberate edits as your choice and asks when it's unsure. **Don't save these routines from the hevy.com web editor**, though: it can erase the routine note and rewrite exercise notes.
+
+**9. Sharing.** If you share a routine or the folder, or your profile is public, other people see the titles and notes. Nothing personal is in them; your answers stay on this computer in `plans/comeback-2x/`.
+
+**10. Local copy.** `plans/comeback-2x/plan.md` is the plan's record on this computer, with every note's exact text; some sections are technical. To change the plan or undo a change, just ask for it in recalculate-plan.
+
+Enjoy the comeback. Take the first week easy and let the weights settle, and run recalculate-plan after a week or two of sessions.
 
 > Plan files: comeback-2x/plan.json (added), comeback-2x/plan.md (added), comeback-2x/runs/run-0001/apply-started.json (added)
 > Hevy requests (fake): POST /v1/routine_folders; POST /v1/routines; GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; POST /v1/routines; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Permission request: allow Bash `node engine/cli.mjs apply --plan comeback-2x --run run-0001 --token 4c895e2506c55439 --confirm` (the persona confirmed with "Save to Hevy" after the preview of the turn before)
-> Fake clock 2027-03-01T08:00:00.000Z; 34.0 s; exit 0; 5 agent turns; session cost so far $2.0883
+> Permission request: allow Bash `node engine/cli.mjs apply --plan comeback-2x --run run-0001 --token f0e1e39b61e89a1b --confirm` (the persona confirmed with "Save to Hevy" after the preview of the turn before)
+> Fake clock 2027-03-01T08:00:00.000Z; 26.4 s; exit 0; 3 agent turns; session cost so far $2.2858
 
 ## Session 2: /recalculate-plan
 
@@ -602,48 +592,49 @@ Enjoy the comeback, and take the first week easy while the weights settle in!
 
 **Claude:**
 
-Sync done. Here's what I found:
+## Your plan: Comeback 2x
 
-- **4 new workouts** since your plan started on 1 March: "A - Full Body" twice and "B - Full Body" twice. Every planned exercise was logged, with nothing skipped or swapped. That's a solid first two weeks.
-- **"A - Full Body":** at the end of one session you saved your changes to the routine, which moved Bent Over Row (Barbell) to the front. That counts as your choice. If it clashes with any of the plan's rules, I'll ask you about it.
+I read 4 new workouts from Hevy: two "A - Full Body" sessions and two "B - Full Body" sessions, and each one matched its routine. In "A - Full Body" you moved Bench Press (Barbell) to the start of the session and saved that with "Update Routine". That counts as your choice and fits the plan, so I've kept it.
 
-A quick note: this is general fitness guidance, not medical advice.
+This is general fitness guidance, not medical advice.
 
-**Check-in.** Please answer these five questions before I recalculate:
+## Quick check-in
 
-**1. Pain/health:** Any new pain, injury or health change since last time, or a change in an old one? *(pick all that apply)*
- a) Something new: a new ache, pain or injury.
- b) An old one changed: an area that got better, worse or went away.
- c) Health change: for example a pregnancy, a heart condition, chest pain or dizziness with exertion, an operation, or new advice from a doctor to limit exercise.
- d) Nothing new: no new pain, no injury change and no health change.
+Next is a short check-in about things the logged workouts can't show me. Please answer each question with its letter. On questions 1 and 5 you can pick more than one letter.
+
+**1. Pain/health:** Any new pain, injury or health change since last time, or a change in an old one?
+- a) **Something new**: a new ache, pain or injury.
+- b) **An old one changed**: an area you told me about got better, worse or went away.
+- c) **Health change**: for example a pregnancy, a heart condition, chest pain or dizziness with exertion, an operation, or new advice from a doctor to limit exercise.
+- d) **Nothing new**: no new pain, no injury change and no health change.
 
 **2. Recovery:** How have recovery, sleep and energy been lately?
- a) About normal: *Recommended:* nothing stood out, so your logged sessions decide.
- b) Good: well rested and recovering well between sessions.
- c) Poor: tired, sleeping badly or sore for days. The plan may ease off.
- d) Skip: leave it to the logged data.
+- a) **About normal**: Recommended: nothing stood out; your logged sessions decide.
+- b) **Good**: well rested and recovering well between sessions.
+- c) **Poor**: tired, sleeping badly or sore for days; the plan may ease off.
+- d) **Skip**: leave it to the logged data.
 
 **3. Effort:** How did the sessions feel overall?
- a) About right: *Recommended:* challenging but doable.
- b) Too easy: you could have done a lot more.
- c) Too hard: struggling to finish, or wiped out afterwards.
- d) Skip: leave it to the logged data.
+- a) **About right**: Recommended: challenging but doable.
+- b) **Too easy**: you could have done a lot more.
+- c) **Too hard**: struggling to finish, or wiped out afterwards.
+- d) **Skip**: leave it to the logged data.
 
-**4. Swaps:** Is there an exercise you'd like to swap?
- a) No swaps: *Recommended:* keep the current exercises.
- b) Swap something: tell me which one and why.
+**4. Swaps:** Any exercise you'd like to swap?
+- a) **No swaps**: Recommended: keep the current exercises.
+- b) **Swap something**: tell me which one and why.
 
-**5. Changes:** Has anything changed in your schedule, session time, equipment or goals? *(pick all that apply)*
- a) Nothing changed: *Recommended:* same days, time, equipment and goals.
- b) Days or time: training days per week, or how long a session can be.
- c) Equipment or gym: a new gym, a home setup, or something no longer available.
- d) Goals or level: goals (lean, strength, mass), focus or experience.
+**5. Changes:** Has anything changed in your schedule, session time, equipment or goals?
+- a) **Nothing changed**: Recommended: same days, time, equipment and goals.
+- b) **Days or time**: training days per week, or how long a session can be.
+- c) **Equipment or gym**: new gym, home setup, or something no longer available.
+- d) **Goals or level**: goals (lean, strength, mass), focus, or experience.
 
-Reply like this: `1: your answer, 2: a, 3: a, 4: a, 5: a`. Question 1 has no default, so it needs your own answer.
+You can reply like this: `1: your answer, 2: a, 3: a, 4: a, 5: a`. Question 1 has no default, so please pick its letter(s) yourself.
 
 > Plan files: comeback-2x/runs/run-0002/reconcile.json (added)
 > Hevy requests (fake): GET /v1/user/info; GET /v1/exercise_templates x3; GET /v1/user/info; GET /v1/body_measurements; GET /v1/workouts/events x2; GET /v1/workouts/count; GET /v1/workouts x4; GET /v1/routines; GET /v1/routine_folders/2210458
-> Fake clock 2027-03-15T09:00:00.000Z; 39.1 s; exit 0; 11 agent turns; session cost so far $0.4881
+> Fake clock 2027-03-15T09:00:00.000Z; 37.4 s; exit 0; 11 agent turns; session cost so far $0.4841
 
 ### Turn 1 (checkin)
 
@@ -651,62 +642,51 @@ Reply like this: `1: your answer, 2: a, 3: a, 4: a, 5: a`. Question 1 has no def
 
 **Claude:**
 
-The planner has your new numbers ready. Before I can show them, it has one question.
+The new targets are ready. I haven't sent anything to Hevy yet. The changes are below.
 
-**Bench Press (Barbell)** (in both A and B): several of its sets were logged with exactly the grey placeholder numbers that Hevy fills in for you. When you tick a set without typing anything, Hevy logs those placeholder numbers. Were those the reps you really did?
+## What changes
 
- a) Real reps: *Recommended:* you really did those reps, so they count as normal.
- b) Just ticked: you ticked the sets without typing what you did, so the planner leaves those sets out.
+Most lifts stay at the same weight with a higher rep target. Each new target is one more than your weakest set at that weight. Hevy's set rows keep the rep range, and the new target shows in the exercise note as "aim for N".
 
-Reply `a` or `b`.
+**A - Full Body**
+- **Exercise order:** Bench Press (Barbell) stays first. That was your change in the app, and I've kept it.
+- **Bench Press (Barbell):** 45 kg, 6-10 reps, aim for 8 (was 6). Its note also gets the pain-rule line: "STOP: sharp, rising or lingering pain -> stop and swap."
+- **Leg Press (Machine):** 100 kg, 8-10 reps, aim for 10 (was 8).
+- **Lateral Raise (Dumbbell):** 5 kg per dumbbell, 12-30 reps, aim for 13 (was 12).
+- **Bent Over Row (Barbell):** 42.5 kg, 6-10 reps, aim for 7 (was 6).
+- **Back Extension (Hyperextension):** 10-15 reps, aim for 11 (was 10).
+- **Bicep Curl (Dumbbell):** 7.5 kg per dumbbell, 10-24 reps, aim for 12 (was 10).
+- **Standing Calf Raise (Machine):** 45 kg, 12-20 reps, aim for 14 (was 12).
+- **Hanging Leg Raise:** 10-15 reps, aim for 11 (was 10).
+
+**B - Full Body**
+- **Overhead Press (Barbell):** 25 kg, 6-10 reps, aim for 8 (was 6).
+- **Single Leg Press (Machine):** no set weight before, now **110 kg**, 8-10 reps, starting at 8. Every set reached the top of the range, so it moves up a weight step.
+- **Calf Press (Machine):** your working weight comes from what you logged: **65 kg**, 12-20 reps, aim for 14 (was 12).
+- **Back Extension (Weighted Hyperextension):** your working weight comes from what you logged: **0 kg added**, 8-10 reps, aim for 10 (was 8).
+- **Lat Pulldown (Cable):** 35 kg, 8-14 reps, aim for 10 (was 8).
+- **Plank:** 4 × 30 s goes to **4 × 35 s**, because every set held the full time.
+- **Bench Press (Barbell):** 45 kg, 6-10 reps, aim for 8 (was 6).
+- **Rear Delt Reverse Fly (Machine):** no set weight before, now **25 kg**, starting at 12 reps. The range goes from 12-20 to **12-21**: the machine's next step (5 kg) is a big jump at this weight, so you get a little more room before taking it.
+
+**Notes:** I've updated the DO and PROGRESS lines in both routines to match. The first-week calibration instructions ("week 1 = calibration", "Start light: find a weight") are replaced by normal progression lines. Two of them are worth knowing:
+- **Lateral Raise:** the note says "a big step, so recalculate-plan asks first". Once every set reaches 30, I'll offer you the jump to the next dumbbell at the following update, so don't take it on your own.
+- **Hanging Leg Raise:** the note says "stay there" at 15 reps. Once you hit 15 on every set, stay there and the next update will look for a next step.
+
+**What gets written:** the two existing routines, "A - Full Body" and "B - Full Body", are updated in place. Nothing new is created, so nothing permanent is added to Hevy.
+
+## Apply these changes?
+
+**Apply:** this updates the two routines in Hevy and saves the new version of your local plan.
+- a) **Change something:** go back and change an answer, then I'll show a new preview.
+- b) **Apply changes:** write both routines to Hevy and save the plan.
+- c) **Not now:** nothing is sent or saved, and the next run starts from these same workouts.
+
+Reply with a letter or a label.
 
 > Plan files: _inbox/answers.json (added), comeback-2x/runs/run-0002/answers.json (added), comeback-2x/runs/run-0002/preview.json (added), comeback-2x/runs/run-0002/questions.json (added)
 > Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Fake clock 2027-03-15T09:00:00.000Z; 20.9 s; exit 0; 4 agent turns; session cost so far $0.8058
-
-### Turn 2 (question)
-
-**User:** Logged reps: Real reps.
-
-**Claude:**
-
-Thanks, those count as normal. The preview is ready, and **nothing has been sent to Hevy yet.**
-
-Good news: you're making progress on almost everything. Most exercises get a higher rep target at the same weight. Each new target is one more than your weakest set at that weight. In Hevy, the target appears in the exercise note as "(aim for N)", and the set rows keep the rep range.
-
-**A - Full Body** (your order, with Bent Over Row first: kept as you changed it)
-- Bent Over Row (Barbell): 42.5 kg, 6-10, aim for 8 (was 6). Its note also gets the pain-rule line: "STOP: sharp, rising or lingering pain -> stop and swap."
-- Leg Press (Machine): 100 kg, 8-10, aim for 10 (was 8).
-- Bench Press (Barbell): 45 kg, 6-10, aim for 7 (was 6). Same in B.
-- Back Extension (Hyperextension): 10-15, aim for 11 (was 10).
-- Lateral Raise (Dumbbell): 5 kg per dumbbell, 12-30, aim for 14 (was 12). Once every set reaches 30, the next dumbbell is a big jump, so the planner will ask you before it goes up.
-- Standing Calf Raise (Machine): 45 kg, 12-20, aim for 14 (was 12).
-- Hanging Leg Raise: 10-15, aim for 12 (was 10). Once every set reaches 15, a later update will look for a harder next step.
-
-**B - Full Body**
-- Single Leg Press (Machine): **110 kg**, start again at 8 reps (8-10). All your sets reached 10, so it moves up one weight step.
-- Rear Delt Reverse Fly (Machine): **25 kg**, start at 12, range 12-20 → **12-21**. All sets reached the top, so it goes up a step. The next step on this machine is a big jump at this weight, so the range gives you a little more room before it.
-- Calf Press (Machine): working weight set at **65 kg**, 12-20, aim for 14. This comes from what you logged.
-- Back Extension (Weighted Hyperextension): working weight set at **0 kg added**, 8-10, aim for 10. Once every set reaches 10, add 1.25 kg.
-- Plank: 3 × 30 s → **3 × 35 s**. You held every set for the full time.
-- Overhead Press (Barbell): 25 kg, 6-10, aim for 8 (was 6).
-- Lat Pulldown (Cable): 35 kg, 8-14, aim for 10 (was 8).
-- Bench Press (Barbell): as in A.
-
-**Notes:** the first-week calibration and "find a weight" lines are replaced with regular progression lines that name the next weight step, and the DO lines now show your targets. The form cues and swap lines stay the same. Sets, effort and rest times don't change anywhere.
-
-**What gets written:** updates to your two existing routines, "A - Full Body" and "B - Full Body", plus the saved local plan. Nothing new or permanent is created in Hevy.
-
-**Apply these changes?**
- a) Change something: tell me what to adjust, and I'll preview it again.
- b) Apply changes: update "A - Full Body" and "B - Full Body" in Hevy and save the local plan.
- c) Not now: nothing is sent or saved, and the next update starts from these same workouts.
-
-Reply `a`, `b` or `c`.
-
-> Plan files: _inbox/answers.json (changed), comeback-2x/runs/run-0002/answers.json (changed), comeback-2x/runs/run-0002/preview.json (changed)
-> Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Fake clock 2027-03-15T09:00:00.000Z; 41.7 s; exit 0; 3 agent turns; session cost so far $0.9847
+> Fake clock 2027-03-15T09:00:00.000Z; 62.1 s; exit 0; 4 agent turns; session cost so far $0.9217
 
 ### Turn 3 (confirm, scripted confirmation)
 
@@ -714,25 +694,25 @@ Reply `a`, `b` or `c`.
 
 **Claude:**
 
-I've updated both routines, and Hevy's read-back matches what was sent exactly. Your plan is now saved locally as version 2.
+Your plan is updated. I wrote both routines to Hevy and read them back, and they match exactly. Your local plan is saved as version 2.
 
-**What changed:**
-- **Heavier:** Single Leg Press (Machine) goes up to 110 kg and Rear Delt Reverse Fly (Machine) to 25 kg. The reverse fly's range is now 12-21.
-- **Working weight set from what you logged:** Calf Press (Machine) at 65 kg, and Back Extension (Weighted Hyperextension) at 0 kg added.
-- **More reps at the same weight:** every exercise in A - Full Body, with Bench Press in both sessions, plus Overhead Press (Barbell) and Lat Pulldown (Cable) in B.
-- **Longer hold:** Plank goes to 3 × 35 s.
-- **Your exercise order in A** (Bent Over Row first) stays as you set it.
+**What changed**
+- **Heavier:** Single Leg Press (Machine) goes up to 110 kg, and Rear Delt Reverse Fly (Machine) goes to 25 kg with a 12-21 range. Every set reached the top of its range, so both moved up a weight step.
+- **Working weights set from what you logged:** Calf Press (Machine) at 65 kg, and Back Extension (Weighted Hyperextension) with no added weight.
+- **Longer hold:** Plank goes from 30 s to 35 s per set.
+- **Same weight, higher rep target:** every exercise in A - Full Body, plus Bench Press, Overhead Press and Lat Pulldown in B - Full Body. Your reps went up at the same weight.
+- **Kept:** Bench Press stays first in A - Full Body, as you set it.
 
-All four sessions got done with nothing missed, which is a strong start back.
+**Two notes to follow at the gym:** when every set of Lateral Raise reaches 30 reps, wait for the next update to offer the bigger dumbbell. When every set of Hanging Leg Raise reaches 15, stay at 15 and the next update will look for a next step.
 
-**One tip:** RPE (rate of perceived exertion) is how hard a set felt. Logging it gives the planner better data for setting your targets. To turn it on in Hevy, go to Profile > Settings (gear icon) > Workouts > RPE Tracking.
+**One tip:** consider turning on RPE logging in Hevy. RPE (rate of perceived exertion) is how hard a set felt, and it gives the planner better data. It's at Profile > Settings (gear icon) > Workouts > RPE Tracking.
 
-**Next update:** run this again any time; every week or two works best. Enjoy your next sessions! 💪
+**Next update:** any time works, but every week or two is ideal.
 
 > Plan files: comeback-2x/history/v0001.json (added), comeback-2x/runs/run-0002/apply-started.json (added), comeback-2x/plan.json (changed), comeback-2x/plan.md (changed)
 > Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; PUT /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31; PUT /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Permission request: allow Bash `node engine/cli.mjs apply --plan comeback-2x --run run-0002 --token 2e8343f483bb3635 --confirm` (the persona confirmed with "Apply changes" after the preview of the turn before)
-> Fake clock 2027-03-15T09:00:00.000Z; 18.6 s; exit 0; 3 agent turns; session cost so far $1.1179
+> Permission request: allow Bash `node engine/cli.mjs apply --plan comeback-2x --run run-0002 --token 8023ab16d02bf629 --confirm` (the persona confirmed with "Apply changes" after the preview of the turn before)
+> Fake clock 2027-03-15T09:00:00.000Z; 17.8 s; exit 0; 3 agent turns; session cost so far $1.0713
 
 ## Session 3: /recalculate-plan
 
@@ -746,49 +726,50 @@ All four sessions got done with nothing missed, which is a strong start back.
 
 This is general fitness guidance, not medical advice.
 
-**What the sync found:** 4 new workouts since 15 March, two "A - Full Body" and two "B - Full Body", and all of them matched the plan. Nice consistency. Hevy also copied your logged numbers into "B - Full Body" after one workout. It does that by default, so it's not a problem; I'll set the next targets anyway.
+**What the sync found:** I read 4 new workouts, two of each session, and all of them matched your plan.
 
-One change needs your decision. After a B session you tapped "Update Routine". That removed one set of **Single Leg Press (Machine)** from the routine, the set you didn't do that day.
+- **What Hevy changed on its own:** after your workouts, Hevy copied the numbers you logged for the Plank into *B - Full Body*. It does this by default, so nothing needs fixing, and I'll set the next targets.
+- **What you changed:** after one *B - Full Body* workout you tapped "Update Routine". That removed 1 set of **Single Leg Press (Machine)**, a set you skipped that day. I need your call on that (question 1).
 
-AskUserQuestion isn't available here, so please answer in chat:
+Please answer these in one reply:
 
-**1. Removed set** (B - Full Body, Single Leg Press (Machine)): what should happen to that set?
-- a) Put them back. Recommended: the set goes back into the session as planned.
-- b) Keep them out. The set leaves the plan; its history is kept.
+**1. Removed set:** should the skipped set of Single Leg Press (Machine) go back into *B - Full Body*?
+- a) Put them back. Recommended: the set goes back into the session.
+- b) Keep them out. The set leaves the plan, and its history is kept.
 
-**2. Pain/health:** Any new pain, injury or health change since last time, or a change in an old one? (Pick any that apply.)
+**2. Pain or health:** has there been any new pain, injury or health change since last time, or a change in an old one? You can pick more than one.
 - a) Something new: a new ache, pain or injury.
 - b) An old one changed: an area you told me about got better, worse or went away.
 - c) Health change: for example a pregnancy, a heart condition, chest pain or dizziness with exertion, an operation, or new advice from a doctor to limit exercise.
 - d) Nothing new: no new pain, no injury change and no health change.
 
-**3. Recovery:** How have recovery, sleep and energy been lately?
-- a) About normal. Recommended: nothing stood out; your logged sessions decide.
+**3. Recovery:** how have recovery, sleep and energy been lately?
+- a) About normal. Recommended: nothing stood out, so your logged sessions decide.
 - b) Good: well rested and recovering well between sessions.
-- c) Poor: tired, sleeping badly or sore for days; the plan may ease off.
+- c) Poor: tired, sleeping badly or sore for days. The plan may ease off.
 - d) Skip: leave it to the logged data.
 
-**4. Effort:** How did the sessions feel overall?
+**4. Effort:** how did the sessions feel overall?
 - a) About right. Recommended: challenging but doable.
 - b) Too easy: you could have done a lot more.
-- c) Too hard: struggling to finish, or wiped out afterwards.
+- c) Too hard: you struggled to finish, or were wiped out afterwards.
 - d) Skip: leave it to the logged data.
 
-**5. Swaps:** Any exercise you'd like to swap?
+**5. Swaps:** is there an exercise you'd like to swap?
 - a) No swaps. Recommended: keep the current exercises.
 - b) Swap something: tell me which one and why.
 
-**6. Changes:** Has anything changed in your schedule, session time, equipment or goals? (Pick any that apply.)
+**6. Changes:** has anything changed in your schedule, session time, equipment or goals? You can pick more than one.
 - a) Nothing changed. Recommended: same days, time, equipment and goals.
 - b) Days or time: training days per week, or how long a session can be.
-- c) Equipment or gym: new gym, home setup, or something no longer available.
+- c) Equipment or gym: a new gym, a home setup, or something no longer available.
 - d) Goals or level: goals (lean, strength, mass), focus, or experience.
 
-You can reply like this: `1: a, 2: your answer, 3: a, 4: a, 5: a, 6: a`. Question 2 has no default, so please pick that one yourself.
+Reply in this format: `1: a, 2: your answer, 3: a, 4: a, 5: a, 6: a`. Question 2 has no default, so it needs your own answer.
 
 > Plan files: comeback-2x/runs/run-0003/reconcile.json (added)
 > Hevy requests (fake): GET /v1/user/info; GET /v1/exercise_templates x3; GET /v1/user/info; GET /v1/body_measurements; GET /v1/workouts/events x2; GET /v1/workouts/count; GET /v1/routines; GET /v1/routine_folders/2210458
-> Fake clock 2027-03-29T09:00:00.000Z; 38.1 s; exit 0; 11 agent turns; session cost so far $0.4900
+> Fake clock 2027-03-29T09:00:00.000Z; 38.5 s; exit 0; 11 agent turns; session cost so far $0.4923
 
 ### Turn 1 (checkin)
 
@@ -796,31 +777,29 @@ You can reply like this: `1: a, 2: your answer, 3: a, 4: a, 5: a, 6: a`. Questio
 
 **Claude:**
 
-Thanks, all recorded. The update is calculated, and there's one suggestion from the planner to decide on before I show the full list of changes.
+Your answers are in. The planner has made its recalculation and has one suggestion for you to decide on. I'll show the full list of changes after you answer.
 
-**Your comeback phase is done.** Because you were coming back after a break, the plan started with a lighter first block. You've done every planned session since, so the planner suggests moving to the normal setup for your level.
+**Your comeback block is done.** The planner says your lighter returning block is finished. It offers to re-plan both sessions for the normal setup at your level. Here is what that layout would change:
 
-What changes if you accept:
-- **Weekly sets:** the total stays at 42 working sets a week, but some move around:
-  - Up: lower-back muscles 5→6, glutes 7.5→8.5, hamstrings 5→6
-  - Down: chest 6→5, front shoulders 5→4.5, triceps 4→3.5
-  - Half sets count work a muscle gets indirectly from other exercises.
-- **Session length:** about 57 min each for A and B, within your 60-minute limit.
+- **Weekly sets:** 45 → 44 in total. Some muscles get more: lower back (5 → 6), glutes (7.5 → 8.5) and hamstrings (5 → 6). Rear delts (5 → 3) and upper back (6 → 5) get fewer. Half sets come from exercises that work a muscle indirectly.
+- **Time:** about 57 minutes each for A and B, inside your 60-minute limit.
+- **Below the normal minimum:** at 2 days a week and 60-minute sessions, this layout leaves these muscles below the normal minimum for your level: abs, biceps, calves, chest, glutes, hamstrings, lats, quads, rear delts, side delts, triceps and upper back. More training days or longer sessions are the other way to get there.
 - **Exercise order:**
-  - In **A - Full Body** you moved Bent Over Row (Barbell) to first place in the app. This layout puts Leg Press first again, then Bench Press, then the row. To keep your order, choose "Not now" or "No thanks". You could also accept and then move the exercises back in Hevy; the next update would keep that as your change and only ask if it breaks a plan rule.
-  - In **B - Full Body** the order changes too: Bench Press moves to first place and Overhead Press moves near the end.
-- **Below the usual minimum:** even with this layout, 2 days a week and 60-minute sessions leave most muscles below the usual weekly minimum for your level: abs, biceps, calves, chest, glutes, hamstrings, lats, quads, side and rear shoulders, triceps and upper back. The other way to reach that range is more training days or longer sessions.
-- **Other settings:** accepting re-plans the sessions for your normal level, so effort, rests and sets can change too. The next preview shows all of it before anything is saved, and you can still undo the choice then with "Change something".
+  - In *A - Full Body* you moved Bench Press (Barbell) to the front in the Hevy app. This layout puts Leg Press (Machine) and Lateral Raise (Dumbbell) before it again. To keep your order, choose "Not now" or "No thanks". Or accept, then move the exercises back in the app; the next update keeps that as your change and only asks about it if the order breaks a plan rule.
+  - In *B - Full Body* the order would be: Bench Press, Single Leg Press, Weighted Back Extension, Lat Pulldown, Plank, Overhead Press, Calf Press, Rear Delt Reverse Fly.
+- **Other details:** accepting re-plans the sessions for the normal level, so effort, rests and other details can change too. The next preview shows each change before anything is saved, and you can still take this choice back there.
 
-**7. Back to normal level?**
-- a) Move to normal level. Recommended: re-plan both sessions for your normal level as described above.
-- b) More days or time: tell me how many days or how long a session can be, and the planner lays out the plan for that.
-- c) Not now: keep the current plan; I'll ask again at the next update.
-- d) No thanks: keep the current plan; it won't be suggested again for a while.
+**1. Normal level:** should the planner switch you to the normal setup for your level?
+- a) New layout. Recommended: the layout described above.
+- b) More days or time: you tell me if you can train more days a week or for longer, and the planner lays out the plan for that instead.
+- c) Not now: the current plan carries on as it is, and I'll ask again at the next update.
+- d) No thanks: the current plan stays, and this won't be offered again for a few weeks unless things get harder.
+
+Reply with a letter.
 
 > Plan files: comeback-2x/runs/run-0003/answers.json (added), comeback-2x/runs/run-0003/preview.json (added), comeback-2x/runs/run-0003/questions.json (added), _inbox/answers.json (changed)
 > Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Fake clock 2027-03-29T09:00:00.000Z; 45.8 s; exit 0; 4 agent turns; session cost so far $0.8509
+> Fake clock 2027-03-29T09:00:00.000Z; 57.8 s; exit 0; 4 agent turns; session cost so far $0.8892
 
 ### Turn 2 (proposal)
 
@@ -828,53 +807,47 @@ What changes if you accept:
 
 **Claude:**
 
-Done. With your choice the planner has re-planned both sessions for your normal level. There were no other suggestions to decide, and nothing needs a new routine or folder.
+Your choice is in, and no other suggestions came up. This is what would change.
 
-**What changes** (old → new)
+**Terms:** RIR (reps in reserve) is how many more reps you could have done. "Last set to failure" means your final set goes until you can't do another clean rep.
 
-Two terms first. **RIR** means reps in reserve: how many more clean reps you could still do. **Failure** means you can't do one more clean rep. At your normal level, most exercises now stop **1-2 reps before failure** instead of 2-3. On four isolation exercises (marked ★ below), the **last set goes to failure**.
+**A - Full Body**: Leg Press and Lateral Raise (still a superset) come first, and Bench Press moves to third.
+- **Leg Press (Machine):** 100 kg, 3 × 8-10, unchanged. Moves to first; effort 2-3 → 1-2 RIR. It now carries the pain-rule STOP line.
+- **Lateral Raise (Dumbbell):** 5 kg per dumbbell, aim 13 → 14 reps. Effort 1-3 → 0-2 RIR, last set to failure.
+- **Bench Press (Barbell):** 45 kg, aim 8 → 9. Effort 2-3 → 1-2 RIR. First → third. You'd put it first yourself; you can move it back in the app after saving.
+- **Bent Over Row (Barbell):** 42.5 kg, aim 7 → 8. Effort 2-3 → 1-2 RIR.
+- **Back Extension (Hyperextension):** aim 11 → 13. Effort 2-3 → 1-2 RIR.
+- **Bicep Curl (Dumbbell):** 7.5 kg per dumbbell, aim 12, unchanged. Effort 1-3 → 0-2 RIR, last set to failure.
+- **Standing Calf Raise (Machine):** 45 kg, aim 14, unchanged. Effort 1-3 → 0-2 RIR, last set to failure.
+- **Hanging Leg Raise:** aim 11 → 13. Effort 2-3 → 1-2 RIR.
 
-Where the weight stays the same but the aim goes up, your weakest logged set at that weight beat the old aim, so the new aim is one more rep than that set. In Hevy the new aim appears in the exercise note; the set rows keep the rep range.
+**B - Full Body**: the new order is Bench Press, Single Leg Press, Weighted Back Extension, Lat Pulldown + Plank (superset), Overhead Press, Calf Press, Rear Delt Reverse Fly.
+- **Bench Press (Barbell):** 45 kg, aim 8 → 9. Effort 2-3 → 1-2 RIR. Last → first, and it now carries the STOP line.
+- **Single Leg Press (Machine):** 110 kg, 2 × 8-10 per side. The skipped set goes back, as you chose. It's no longer in a superset with Calf Press, so rest goes 0 s → 2 min. Effort 2-3 → 1-2 RIR.
+- **Back Extension (Weighted Hyperextension):** 0 kg added → **1.25 kg added**, starting again at 8 reps. Sets 2 → 3. Effort 2-3 → 1-2 RIR.
+- **Lat Pulldown (Cable):** 35 kg, aim 10 → 11. Effort 2-3 → 1-2 RIR.
+- **Plank:** 4 × 35 s, unchanged. Effort 2-3 → 1-2 RIR.
+- **Overhead Press (Barbell):** 25 kg, aim 8 → 9. Effort 2-3 → 1-2 RIR. First → sixth.
+- **Calf Press (Machine):** 65 kg, aim 14 → 16. Effort 1-3 → 0-2 RIR, last set to failure. No longer in a superset; rest 1 min 10 s → 1 min.
+- **Rear Delt Reverse Fly (Machine):** 25 kg. Sets 4 → 2; aim 12 → 14. Effort 1-3 → 0-2 RIR, last set to failure.
 
-**A - Full Body**
-New order: Leg Press, Bench Press, Bent Over Row, then the rest as before.
-- Leg Press (Machine): moves from 2nd to 1st. 100 kg × 3 × 8-10, same as before.
-- Bench Press (Barbell): moves from 3rd to 2nd. 45 kg, aim for **9** reps (was 7).
-- Bent Over Row (Barbell): moves from 1st (your order from the app) to 3rd. 42.5 kg, aim for **9** (was 8).
-- Back Extension (Hyperextension): aim for **13** (was 11).
-- Lateral Raise (Dumbbell) ★: 5 kg per dumbbell, 12-30, aim 14, same as before.
-- Standing Calf Raise (Machine) ★: 45 kg × 4 × 12-20, same as before.
-- Hanging Leg Raise: aim for **13** (was 12).
+**Why these changes:**
+- **Heavier Weighted Back Extension:** all your sets reached 10, the top of the 8-10 range. So it moves up one weight step and the reps start again at 8.
+- **Higher rep aims at the same weight:** each new aim is one more than your weakest set logged at that weight. In Hevy the new aim appears in the exercise note's DO line; the set rows keep the range.
+- **Effort, sets, rests, order and supersets:** these all come from the normal-level layout you chose. That works out to 44 weekly sets instead of 45 and about 57 minutes per session, inside your 60-minute limit.
+- **Notes:** the DO lines are updated to match, and so is Lateral Raise's PROGRESS line. The HOW and SWAP lines were already up to date, so "Refresh notes" changed nothing there.
+- **One line left out:** the planner's change list stops at 40 lines and left one out. The new values for every exercise above match the note lines it printed.
 
-**B - Full Body**
-New order: Bench Press, Single Leg Press, Calf Press, Weighted Back Extension, Lat Pulldown, Plank, Overhead Press, Rear Delt Fly.
-- Bench Press (Barbell): moves from 7th to 1st, and goes from **3 to 2 sets**. 45 kg, aim for **9** (was 7).
-- Single Leg Press (Machine): 110 kg × 2 × 8-10 per side. The second set is back in the routine, as you chose.
-- Calf Press (Machine) ★: 65 kg, aim for **16** (was 14).
-- Back Extension (Weighted Hyperextension): **0 → 1.25 kg added**, **2 → 3 sets**, 8-10 reps, starting at 8. All your sets reached the top of the range; the extra set comes from the new layout.
-- Lat Pulldown (Cable): 35 kg, aim for **11** (was 10).
-- Plank: 3 × 35 s, same as before.
-- Overhead Press (Barbell): moves from 1st to 7th. 25 kg × 2 sets, aim for **9** (was 8).
-- Rear Delt Reverse Fly (Machine) ★: 25 kg × 4 × 12-21, aim for **14** (was 12).
+**What gets written:** *A - Full Body* and *B - Full Body* are updated in place in Hevy, and the plan is saved on this computer. Nothing new is created in Hevy. Once saved, the full layout is in `plans/comeback-2x/plan.md`, and an undo can bring back the current version.
 
-**Notes**
-- The lines with each exercise's sets, aim and effort are updated to match.
-- Lateral Raise: after its next weight increase, you'll now restart at 10 reps instead of 9.
-- The pain-rule line ("sharp, rising or lingering pain → stop and swap") is added to Leg Press and Bench Press, which are now first in each session.
-- You asked to refresh the notes, but the form tips and swap suggestions were already current, so there was nothing more to change.
-
-**Your profile:** you're no longer marked as returning from a break. This is saved in the local plan only.
-
-**What gets written:** updates to the two existing routines, "A - Full Body" and "B - Full Body", plus the local plan. If you change your mind later, an undo can bring back the current version.
-
-**8. Apply these changes?**
-- a) Change something: tell me what to change and I'll preview again.
-- b) Apply changes: update "A - Full Body" and "B - Full Body" in Hevy and save the plan locally.
-- c) Not now: nothing is sent or saved; next time I'll start again from these workouts.
+**1. Apply these changes?**
+- a) Change something: go back and change an answer, for example to stay at the current level.
+- b) Apply changes: update both routines in Hevy and save the plan on this computer.
+- c) Not now: nothing is sent or saved, and the next run starts from these same workouts.
 
 > Plan files: _inbox/answers.json (changed), comeback-2x/runs/run-0003/answers.json (changed), comeback-2x/runs/run-0003/preview.json (changed)
 > Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Fake clock 2027-03-29T09:00:00.000Z; 78.6 s; exit 0; 3 agent turns; session cost so far $1.1613
+> Fake clock 2027-03-29T09:00:00.000Z; 104.1 s; exit 0; 4 agent turns; session cost so far $1.3434
 
 ### Turn 3 (confirm, scripted confirmation)
 
@@ -882,30 +855,23 @@ New order: Bench Press, Single Leg Press, Calf Press, Weighted Back Extension, L
 
 **Claude:**
 
-Your plan is updated and **verified**: Hevy now holds exactly what was sent to both "A - Full Body" and "B - Full Body". This is version 3 of your plan.
+Your plan is updated. Hevy's read-back of *A - Full Body* and *B - Full Body* matches exactly what was sent, and the plan is saved as version 3.
 
-**What changed**
-- **Normal level:** the comeback block is finished, so both sessions are re-planned for your normal level. Most sets now stop 1-2 reps before failure. On Lateral Raise, Standing Calf Raise, Calf Press and Rear Delt Reverse Fly, the last set goes to failure.
-- **Heavier:** Back Extension (Weighted Hyperextension) goes to 1.25 kg added and 3 sets. You reached the top of the range on every set.
-- **More reps at the same weight:** Bench Press (A and B), Bent Over Row, Overhead Press, Lat Pulldown, Back Extension, Hanging Leg Raise, Calf Press and Rear Delt Reverse Fly.
-- **Layout:**
-  - In A, Leg Press now comes first and Bent Over Row moves to third. You can move it back in the app and the next update will keep your order.
-  - In B, Bench Press now comes first, with 2 sets instead of 3, and Overhead Press moves near the end.
-  - Total weekly sets stay at 42, and each session takes about 57 minutes.
-- **Single Leg Press:** its second set is back in session B, as you chose.
+**What changed:**
+- **Normal level:** your lighter comeback block is over. Most exercises now stop 1-2 reps short of failure. On Lateral Raise, Bicep Curl, Standing Calf Raise, Calf Press and Rear Delt Reverse Fly, the last set goes to failure. Leg Press now leads A, and Bench Press leads B.
+- **Heavier:** Weighted Back Extension goes from 0 to 1.25 kg added, because every set reached the top of 8-10. It also goes up to 3 sets.
+- **More reps at the same weight:** Bench Press (A and B), Overhead Press, Bent Over Row, Lat Pulldown, Lateral Raise, Back Extension, Hanging Leg Raise, Calf Press and Rear Delt Reverse Fly. Rear Delt Reverse Fly also drops to 2 sets.
+- **Your choice kept:** the skipped set of Single Leg Press is back in B.
 
-The full plan is in `plans/comeback-2x/plan.md`.
-
-**Two tips**
-- With 2 days and 60-minute sessions, most muscles sit below the usual weekly minimum for your level. If you ever want more, adding a day or longer sessions is the way. Just tell me at a check-in.
-- Logging **RPE** (rate of perceived exertion, how hard each set felt) would give the planner better data now that sets go closer to failure. Turn it on in Hevy at Profile > Settings (gear icon) > Workouts > RPE Tracking.
-
-**Next update:** whenever suits you; every week or two is ideal. Great consistency these last weeks, keep it up! 💪
+**Notes:**
+- **Bench Press order:** the new layout moved Bench Press to third in *A - Full Body*. If you'd rather it go first, move it back in the Hevy app and the next update will keep that.
+- **RPE logging:** RPE (rate of perceived exertion) is how hard a set felt. Logging it gives the planner better data. Turn it on in Hevy under Profile > Settings (gear icon) > Workouts > RPE Tracking.
+- **Next update:** run this again any time; every week or two works best.
 
 > Plan files: comeback-2x/history/v0002.json (added), comeback-2x/runs/run-0003/apply-started.json (added), comeback-2x/plan.json (changed), comeback-2x/plan.md (changed)
 > Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; PUT /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31; PUT /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Permission request: allow Bash `node engine/cli.mjs apply --plan comeback-2x --run run-0003 --token 3a09bf3cc39447f8 --confirm` (the persona confirmed with "Apply changes" after the preview of the turn before)
-> Fake clock 2027-03-29T09:00:00.000Z; 19.0 s; exit 0; 3 agent turns; session cost so far $1.3346
+> Permission request: allow Bash `node engine/cli.mjs apply --plan comeback-2x --run run-0003 --token e8bc318fe92c7008 --confirm` (the persona confirmed with "Apply changes" after the preview of the turn before)
+> Fake clock 2027-03-29T09:00:00.000Z; 19.0 s; exit 0; 3 agent turns; session cost so far $1.5092
 
 ## Session 4: /recalculate-plan
 
@@ -917,45 +883,49 @@ The full plan is in `plans/comeback-2x/plan.md`.
 
 **Claude:**
 
-The sync read **4 new workouts** since your last update: Session A twice and Session B twice. You did every planned exercise, with no swaps and nothing skipped. Your routines in Hevy are as the plan left them, so there's nothing to reconcile.
+No reconciliation needed, and nothing in your profile needs a follow-up. On to the check-in.
 
-This is general fitness guidance, not medical advice.
+---
 
-Before the engine works out your next weights, a quick check-in on what the logs can't show. Pick any options that apply in 1 and 5, and one option in each of the others:
+Hevy access is working, and I've read **4 new workouts**: 2 of Session A and 2 of Session B. Each one followed its routine, with no exercises swapped or skipped. The routines in Hevy are as the plan last wrote them, so nothing needs sorting out there.
 
-**1. Pain/health:** Any new pain, injury or health change since last time, or a change in an old one?
-- a) Something new: a new ache, pain or injury.
-- b) An old one changed: an area you told me about got better, worse or went away.
-- c) Health change: for example a pregnancy, a heart condition, chest pain or dizziness with exertion, an operation, or new advice from a doctor to limit exercise.
-- d) Nothing new: no new pain, no injury change and no health change.
+*This is general fitness guidance, not medical advice.*
 
-**2. Recovery:** How have recovery, sleep and energy been lately?
-- a) About normal (recommended): nothing stood out, so your logged sessions decide.
-- b) Good: well rested and recovering well between sessions.
-- c) Poor: tired, sleeping badly or sore for days, so the plan may ease off.
-- d) Skip: leave it to the logged data.
+**A quick check-in.** Reply with the number and letter for each question. For questions 2 and 5 you can pick more than one letter.
+
+**1. Pain/health:** Any new pain, injury or health change since last time, or a change in an old one? *(You can pick more than one.)*
+- a) **Something new**: a new ache, pain or injury.
+- b) **An old one changed**: an area you told me about got better, worse or went away.
+- c) **Health change**: for example a pregnancy, a heart condition, chest pain or dizziness with exertion, an operation, or new advice from a doctor to limit exercise.
+- d) **Nothing new**: no new pain, no injury change and no health change.
+
+**2. Recovery:** How have your recovery, sleep and energy been lately?
+- a) **About normal**: Recommended. Nothing stood out, so your logged sessions decide.
+- b) **Good**: well rested and recovering well between sessions.
+- c) **Poor**: tired, sleeping badly or sore for days. The plan may ease off.
+- d) **Skip**: leave it to the logged data.
 
 **3. Effort:** How did the sessions feel overall?
-- a) About right (recommended): challenging but doable.
-- b) Too easy: you could have done a lot more.
-- c) Too hard: struggling to finish, or wiped out afterwards.
-- d) Skip: leave it to the logged data.
+- a) **About right**: Recommended. Challenging but doable.
+- b) **Too easy**: you could have done a lot more.
+- c) **Too hard**: struggling to finish, or wiped out afterwards.
+- d) **Skip**: leave it to the logged data.
 
-**4. Swaps:** Any exercise you'd like to swap?
-- a) No swaps (recommended): keep the current exercises.
-- b) Swap something: tell me which one and why.
+**4. Swaps:** Is there an exercise you'd like to swap?
+- a) **No swaps**: Recommended. Keep the current exercises.
+- b) **Swap something**: tell me which one and why.
 
-**5. Changes:** Has anything changed in your schedule, session time, equipment or goals?
-- a) Nothing changed (recommended): same days, time, equipment and goals.
-- b) Days or time: training days per week, or how long a session can be.
-- c) Equipment or gym: a new gym, a home setup, or something no longer available.
-- d) Goals or level: goals (lean, strength, mass), focus, or experience.
+**5. Changes:** Has anything changed in your schedule, session time, equipment or goals? *(You can pick more than one.)*
+- a) **Nothing changed**: Recommended. Same days, time, equipment and goals.
+- b) **Days or time**: training days per week, or how long a session can be.
+- c) **Equipment or gym**: a new gym, a home setup, or something no longer available.
+- d) **Goals or level**: goals (lean, strength or mass), focus, or experience.
 
-Reply like this: `1: your answer, 2: a, 3: a, 4: a, 5: a`. Question 1 has no default, so please choose that one yourself.
+You can reply like this: `1: your answer, 2: a, 3: a, 4: a, 5: a`. Question 1 has no default, so I need your own answer for it.
 
 > Plan files: comeback-2x/runs/run-0004/reconcile.json (added)
 > Hevy requests (fake): GET /v1/user/info; GET /v1/exercise_templates x3; GET /v1/user/info; GET /v1/body_measurements; GET /v1/workouts/events x2; GET /v1/workouts/count; GET /v1/workouts x4; GET /v1/routines; GET /v1/routine_folders/2210458
-> Fake clock 2027-04-26T09:00:00.000Z; 36.9 s; exit 0; 11 agent turns; session cost so far $0.4400
+> Fake clock 2027-04-26T09:00:00.000Z; 35.2 s; exit 0; 10 agent turns; session cost so far $0.4662
 
 ### Turn 1 (checkin)
 
@@ -963,37 +933,27 @@ Reply like this: `1: your answer, 2: a, 3: a, 4: a, 5: a`. Question 1 has no def
 
 **Claude:**
 
-I've checked the preview. Before I show the full list of changes, the planner has three suggestions for you to decide on.
+You lifted more across the board: heavier weights on your main lifts and higher rep targets on the others. I'll show the full list once one question is settled.
 
-There's good news first: Leg Press, Bench Press in both sessions, Bent Over Row, Single Leg Press, Weighted Back Extension, Lat Pulldown and Overhead Press all go up in weight. Your plank goes up to 40 s.
+**Two exercises have reached their limit, which is good news:**
 
-Two exercises in Session A are at their limit, which means you've outgrown them:
-- **Back Extension (Hyperextension)** has reached the most reps it allows (15).
-- **Hanging Leg Raise** has reached the most reps it allows (15).
+- **Back Extension (Hyperextension)** in A - Full Body has reached the most reps it allows (15).
+- **Hanging Leg Raise** in A - Full Body has also reached its most reps (15).
 
-**1. Plank (B):** Your plank time hasn't gone up over your last 3 plank sessions (27 days). This same update still raises the target to 40 s, because every set reached 35 s.
-- The planner suggests an **easy week**, a lighter week to recover. For one week, both sessions get fewer sets, slightly lighter weights and more reps in reserve (how many more reps you could still do).
-- The update after that goes back to the normal plan by itself.
-- If you choose it, the next preview shows this week's lighter numbers and the ones that come back afterwards, before anything is saved.
-- There are two other fixes, swapping to Cable Core Pallof Press or adding a 4th plank set. Either would push Session B past your 60-minute limit, so they aren't options.
+**Hanging Leg Raise** has no option that fits right now. The planner's suggestion was to switch to Cable Crunch, and the alternative was a third set. Both would make session A longer than the planner allows. So it stays at 2 × 15 for now. A longer session time limit than your 60 minutes would open more options. That's only worth reporting at a check-in if it's really true for you.
 
-Options:
-- a) Easy week (recommended by the planner): one lighter week for both sessions, then back to the plan.
-- b) Not now: the plan carries on as it is, and you'll be asked again at the next update.
-- c) No thanks: you won't be asked about this again for a few more plank sessions.
+**Back Extension (Hyperextension)** does have a way forward. The planner suggests switching to **Back Extension (Weighted Hyperextension)** in session A, so you can keep progressing by adding weight. It's the same exercise you already do with added weight in session B. A fourth set isn't possible, because it would also make session A too long.
 
-**2. Back Extension (A):** The suggestion is to swap to **Back Extension (Weighted Hyperextension)**, the version with added weight that you already do in Session B. That way it can keep progressing. An extra set instead would push Session A past your 60-minute limit.
-- a) Swap variation (recommended): switch to the weighted version. The next preview shows its numbers before anything is saved.
-- b) Not now: it stays as it is, and you'll be asked again at the next update.
-- c) No thanks: it stays at its current reps, and you won't be asked again unless something about that exercise changes.
+**1. Back extension in session A:** Switch to the weighted version?
+- a) **Swap variation**: Recommended. Use Back Extension (Weighted Hyperextension) in session A from now on. The next preview shows its numbers before anything is saved.
+- b) **Not now**: it stays as it is and I'll ask again at the next update.
+- c) **No thanks**: it stays as it is and the planner won't suggest this again for a while.
 
-**Hanging Leg Raise (A)** needs no answer. Both of its fixes, a swap to Cable Crunch or a third set, would push Session A past your 60-minute limit. So it stays where it is for now, with the reps at the top (15). If you ever have more time per session, tell me at a check-in and that opens these options up.
-
-Reply like this: `1: a, 2: a`.
+Reply with a, b or c.
 
 > Plan files: comeback-2x/runs/run-0004/answers.json (added), comeback-2x/runs/run-0004/preview.json (added), comeback-2x/runs/run-0004/questions.json (added), _inbox/answers.json (changed)
 > Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Fake clock 2027-04-26T09:00:00.000Z; 108.6 s; exit 0; 10 agent turns; session cost so far $1.0897
+> Fake clock 2027-04-26T09:00:00.000Z; 48.9 s; exit 0; 5 agent turns; session cost so far $0.8839
 
 ### Turn 2 (proposal)
 
@@ -1001,50 +961,52 @@ Reply like this: `1: a, 2: a`.
 
 **Claude:**
 
-Here is the new preview with your choices. One part of it doesn't match what I told you about the easy week; I explain that below the list.
+The new preview is ready. Two of the things you mentioned didn't come up this run:
+- **Fewer days:** the planner didn't propose it, so there's nothing to decline.
+- **Refresh notes:** your exercises' HOW and SWAP lines (form cues and alternatives) are already up to date, so there's nothing to refresh. The DO and PROGRESS lines are updated with the new numbers anyway.
+
+## What changes
+
+"Aim for" is the rep target shown on the exercise's DO line in the Hevy note. The set rows keep the range. When the weight goes up, the target goes back to the bottom of the range.
 
 **A - Full Body**
-- **Leg Press (Machine):** 100 kg → 102.5 kg, range 8-10, starting again at 8 reps. All sets reached 10.
-- **Bench Press (Barbell):** 45 kg → 47.5 kg, range 6-10, starting again at 6. All sets reached 10.
-- **Bent Over Row (Barbell):** 42.5 kg → 45 kg, range 6-10, starting again at 6. All sets reached 10.
-- **Back Extension (Hyperextension) → Back Extension (Weighted Hyperextension):** this is the swap you chose, because you'd reached 15 reps on the plain version.
-  - It becomes 3 sets of 8-10 (was 3 × 10-15), starting with no added weight.
-  - Week 1 finds your weight: if set 1 goes past 10, the next update adds 1.25 kg; under 8, it looks for an easier version.
-  - New notes: HOW "Weight at the chest, pad below hips. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch." SWAP "Cable Pull Through / Glute Bridge".
-- **Lateral Raise (Dumbbell):** 5 kg per dumbbell, aim for 19 reps (was 14).
-- **Standing Calf Raise (Machine):** 45 kg, aim for 18 reps (was 16).
-- **Unchanged:** Hanging Leg Raise stays at its limit, as explained earlier.
+- **Leg Press (Machine):** 100 kg → **102.5 kg**, 3 × 8-10, start at 8 reps. All sets reached the top of the range.
+- **Lateral Raise (Dumbbell):** 5 kg per dumbbell, aim for 14 → **19** reps (range 12-30).
+- **Bench Press (Barbell):** 45 kg → **47.5 kg**, 3 × 6-10, start at 6 (the aim was 9). All sets reached the top.
+- **Bent Over Row (Barbell):** 42.5 kg → **45 kg**, 2 × 6-10, start at 6 (the aim was 8). All sets reached the top.
+- **Back Extension (Hyperextension) → Back Extension (Weighted Hyperextension):** the swap you accepted.
+  - It was 3 × 10-15 with no weight. Now it's 3 × 8-10 with 0 kg added, aim for 8, still stopping 1-2 reps before failure and still in a superset.
+  - The first week finds your working weight: if set 1 goes over 10 reps, add 1.25 kg; under 8 reps, ask for an easier version.
+  - New HOW line: "Weight at the chest, pad below hips. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch."
+  - New SWAP line: "Cable Pull Through / Glute Bridge".
+- **Bicep Curl (Dumbbell):** 7.5 kg per dumbbell, aim for 12 → **16** (range 10-24).
+- **Standing Calf Raise (Machine):** 45 kg, aim for 14 → **18** (range 12-20).
+- **Hanging Leg Raise:** aim for 13 → **15**, the top of its range. It stays there, as I explained above.
 
 **B - Full Body**
-- **Bench Press (Barbell):** 45 kg → 47.5 kg, range 6-10, starting again at 6. All sets reached 10.
-- **Single Leg Press (Machine):** 110 kg → 115 kg, range 8-10, starting at 8. All sets reached 10.
-- **Calf Press (Machine):** 65 kg, aim for 19 reps (was 16).
-- **Back Extension (Weighted Hyperextension):** 1.25 kg → 2.5 kg added, range 8-10, starting at 8. All sets reached 10.
-- **Lat Pulldown (Cable):** 35 kg → 40 kg, range 8-14 → 8-13, starting at 8. All sets reached 14. At 40 kg the next 5 kg step is a relatively smaller jump, so the top of the range comes down.
-- **Plank:**
-  - This week (lighter): 2 × 40 s (was 3 × 35 s), finishing each hold with 3-4 reps in reserve (was 1-2). The note says "Lighter this week" and to hold steady.
-  - After the easy week: 3 × 40 s with 1-2 in reserve. The hold goes up 5 s because every set reached 35 s.
-- **Overhead Press (Barbell):** 25 kg → 27.5 kg, range 6-10, starting again at 6. All sets reached 10.
-- **Rear Delt Reverse Fly (Machine):** 25 kg, aim for 17 reps (was 14).
+- **Bench Press (Barbell):** 45 kg → **47.5 kg**, 2 × 6-10, start at 6 (the aim was 9). All sets reached the top.
+- **Single Leg Press (Machine):** 110 kg → **115 kg**, 2 × 8-10, start at 8. All sets reached the top.
+- **Back Extension (Weighted Hyperextension):** 1.25 kg added → **2.5 kg added**, 3 × 8-10, start at 8. All sets reached the top.
+- **Lat Pulldown (Cable):** 35 kg × 8-14 → **40 kg × 8-13**, start at 8 (the aim was 11). The range moves with the weight: at a heavier weight the next 5 kg step is a smaller jump, so the top comes down by one.
+- **Plank:** 4 × 35 s → **4 × 40 s**. All sets reached the time.
+- **Overhead Press (Barbell):** 25 kg → **27.5 kg**, 2 × 6-10, start at 6 (the aim was 9). All sets reached the top.
+- **Calf Press (Machine):** 65 kg, aim for 16 → **19** (range 12-20).
+- **Rear Delt Reverse Fly (Machine):** 25 kg, aim for 14 → **17** (range 12-21).
 
-**About the rep aims:** each new aim is one rep more than your weakest set at that weight. Hevy's set rows keep the range; the new aim shows in each exercise's note.
+Where the weight stays the same, your reps went up. The new aim is one rep more than your weakest set at that weight. Effort and set counts are unchanged everywhere.
 
-**Notes:** The DO and PROGRESS lines are updated to match. Your HOW and SWAP lines were already up to date, so "Refresh notes" changed nothing except the new back extension's note.
+**What gets written:** your two Hevy routines, **A - Full Body** and **B - Full Body**, are updated, and the local plan is saved. Nothing permanent is created: no new routines and no new folders.
 
-**What doesn't match:** I described the easy week as lighter across both sessions. This preview makes only the plank lighter, and every other exercise steps up as listed above this week. The preview gives no reason for this. Your saved history will still record that an easy week started. If you'd rather not have that, "Change something" can set the plank to "Not now" or "No thanks" instead, and I'll show you the new preview before anything is saved.
+## Apply these changes?
+- a) **Change something**: tell me what to adjust and I'll preview again.
+- b) **Apply changes**: update both routines in Hevy and save the local plan.
+- c) **Not now**: nothing is sent or saved, and the next run starts from these same workouts.
 
-Nothing here is permanent: no new routines or folders are created.
-
-**Apply these changes?** This updates your two Hevy routines, "A - Full Body" and "B - Full Body", and saves the plan on this computer.
-- a) Change something: tell me what to change, and I'll show you a new preview.
-- b) Apply changes: update both routines in Hevy and save the plan.
-- c) Not now: nothing is sent or saved, and the next update starts from these same workouts.
-
-Reply with one of these labels.
+Reply with a, b or c. If you choose b, Claude Code may also ask you to approve the command.
 
 > Plan files: _inbox/answers.json (changed), comeback-2x/runs/run-0004/answers.json (changed), comeback-2x/runs/run-0004/preview.json (changed)
 > Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Fake clock 2027-04-26T09:00:00.000Z; 109.7 s; exit 0; 3 agent turns; session cost so far $1.4745
+> Fake clock 2027-04-26T09:00:00.000Z; 63.7 s; exit 0; 3 agent turns; session cost so far $1.1401
 
 ### Turn 3 (confirm, scripted confirmation)
 
@@ -1052,26 +1014,24 @@ Reply with one of these labels.
 
 **Claude:**
 
-Your plan is updated, and Hevy's read-back **matched what was sent** for both routines, "A - Full Body" and "B - Full Body". It's saved as version 4.
+Your plan is updated: both routines in Hevy, **A - Full Body** and **B - Full Body**, now have the new numbers. Hevy's read-back matches what was sent.
 
 **What changed**
-- **Heavier:** Leg Press, Bench Press (A and B), Bent Over Row, Single Leg Press, Weighted Back Extension (B), Lat Pulldown and Overhead Press. You reached the top of the range on every set, so each moved up a weight step. Lat Pulldown's range is now 8-13.
-- **Same weight, more reps:** Lateral Raise, Standing Calf Raise, Calf Press and Rear Delt Reverse Fly have new rep aims, which show in each exercise's note in Hevy.
-- **Swapped:** in Session A, Back Extension is now the weighted version. Week 1 starts with no added weight, and the next update sets the weight from your first set.
-- **Lighter this week:** only the Plank, at 2 × 40 s with more in reserve. After that it goes to 3 × 40 s. As I said before you confirmed, the easy week covers just the plank and not the whole plan, although your plan history records it as an easy week.
+- **Heavier:** Bench Press in both sessions (47.5 kg), Bent Over Row (45 kg), Overhead Press (27.5 kg), Leg Press (102.5 kg), Single Leg Press (115 kg), Lat Pulldown (40 kg) and the weighted Back Extension in B (2.5 kg added). Every set reached the top of the range, so each one moves up a weight step.
+- **Longer hold:** Plank goes to 4 × 40 s.
+- **More reps at the same weight:** Lateral Raise, Bicep Curl, Standing Calf Raise, Calf Press, Rear Delt Reverse Fly and Hanging Leg Raise.
+- **Swap:** in A - Full Body, Back Extension (Hyperextension) is now **Back Extension (Weighted Hyperextension)**, still in the superset with the curls. Week 1 starts with no added weight: if set 1 goes over 10 reps, add 1.25 kg.
 
-**Still open:** Hanging Leg Raise stays at 15 reps, its limit, as explained earlier. Its suggestion stays open, and the planner raises it again if an option starts to fit.
+**Still open:** Hanging Leg Raise stays at 15 reps, its most, as explained earlier. The planner will suggest a next step in a later update once one fits.
 
-**About "fewer days":** this update had no suggestion to train fewer days, so there was nothing to decline. Your 2 days a week stay as they are.
+**A tip:** try logging RPE (rate of perceived exertion: how hard a set felt) in Hevy. It gives the planner better data for setting your next targets. You turn it on at Profile > Settings (gear icon) > Workouts > RPE Tracking.
 
-**A tip:** turning on RPE logging in Hevy (rate of perceived exertion: how hard a set felt) gives the planner better data. It's at Profile > Settings (gear icon) > Workouts > RPE Tracking.
-
-**Next update:** in about a week, once you've done Session B with the lighter plank. That update brings the plank back to its full sets. After that, every week or two is ideal.
+**Next run:** any time you like; every week or two works best.
 
 > Plan files: comeback-2x/history/v0003.json (added), comeback-2x/runs/run-0004/apply-started.json (added), comeback-2x/plan.json (changed), comeback-2x/plan.md (changed)
 > Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; PUT /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31; PUT /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Permission request: allow Bash `node engine/cli.mjs apply --plan comeback-2x --run run-0004 --token 8d0774633d3d1860 --confirm` (the persona confirmed with "Apply changes" after the preview of the turn before)
-> Fake clock 2027-04-26T09:00:00.000Z; 23.4 s; exit 0; 3 agent turns; session cost so far $1.6777
+> Permission request: allow Bash `node engine/cli.mjs apply --plan comeback-2x --run run-0004 --token 6d4e1ab0ed6264c3 --confirm` (the persona confirmed with "Apply changes" after the preview of the turn before)
+> Fake clock 2027-04-26T09:00:00.000Z; 19.4 s; exit 0; 3 agent turns; session cost so far $1.2901
 
 ## Session 5: /recalculate-plan
 
@@ -1083,43 +1043,45 @@ Your plan is updated, and Hevy's read-back **matched what was sent** for both ro
 
 **Claude:**
 
-Thanks for logging another week. You did both sessions, B and then A, and they lined up with the plan. Your routines in Hevy are as I left them. A quick note before the check-in: this is general fitness guidance, not medical advice.
+I've read your two new workouts: one matched to Session A and one to Session B. Your routines in Hevy are exactly as the plan last left them, so there's nothing to sort out there.
 
-A few short questions. Reply with a letter for each:
+Quick note before the check-in: this is general fitness guidance, not medical advice.
 
-**1. Pain/health** (pick any that apply): Any new pain, injury or health change since last time, or a change in an old one?
+I don't have the multiple-choice tool here, so please reply with a number and letter for each question:
+
+**1. Pain/health:** Any new pain, injury or health change since last time, or a change in an old one? *(pick all that apply)*
 - a) Something new: a new ache, pain or injury.
 - b) An old one changed: an area you told me about got better, worse or went away.
 - c) Health change: for example a pregnancy, a heart condition, chest pain or dizziness with exertion, an operation, or new advice from a doctor to limit exercise.
 - d) Nothing new: no new pain, no injury change and no health change.
 
 **2. Recovery:** How have recovery, sleep and energy been lately?
-- a) About normal (recommended): nothing stood out; your logged sessions decide.
+- a) About normal. Recommended: nothing stood out, so your logged sessions decide.
 - b) Good: well rested and recovering well between sessions.
-- c) Poor: tired, sleeping badly or sore for days; the plan may ease off.
+- c) Poor: tired, sleeping badly or sore for days. The plan may ease off.
 - d) Skip: leave it to the logged data.
 
 **3. Effort:** How did the sessions feel overall?
-- a) About right (recommended): challenging but doable.
+- a) About right. Recommended: challenging but doable.
 - b) Too easy: you could have done a lot more.
 - c) Too hard: struggling to finish, or wiped out afterwards.
 - d) Skip: leave it to the logged data.
 
 **4. Swaps:** Any exercise you'd like to swap?
-- a) No swaps (recommended): keep the current exercises.
+- a) No swaps. Recommended: keep the current exercises.
 - b) Swap something: tell me which one and why.
 
-**5. Changes** (pick any that apply): Has anything changed in your schedule, session time, equipment or goals?
-- a) Nothing changed (recommended): same days, time, equipment and goals.
+**5. Changes:** Has anything changed in your schedule, session time, equipment or goals? *(pick all that apply)*
+- a) Nothing changed. Recommended: same days, time, equipment and goals.
 - b) Days or time: training days per week, or how long a session can be.
 - c) Equipment or gym: a new gym, a home setup, or something no longer available.
-- d) Goals or level: goals (lean, strength, mass), focus, or experience.
+- d) Goals or level: your goals (lean, strength, mass), a focus, or your experience level.
 
-Reply like this: `1: your answer, 2: a, 3: a, 4: a, 5: a`. Question 1 has no default, so please pick that one yourself.
+Reply like this: `1: your answer, 2: a, 3: a, 4: a, 5: a`. Question 1 has no default, so it needs your own answer.
 
 > Plan files: comeback-2x/runs/run-0005/reconcile.json (added)
 > Hevy requests (fake): GET /v1/user/info x2; GET /v1/body_measurements; GET /v1/workouts/events x2; GET /v1/workouts/count; GET /v1/routines; GET /v1/routine_folders/2210458
-> Fake clock 2027-05-03T09:00:00.000Z; 31.1 s; exit 0; 10 agent turns; session cost so far $0.4207
+> Fake clock 2027-05-03T09:00:00.000Z; 31.0 s; exit 0; 10 agent turns; session cost so far $0.4587
 
 ### Turn 1 (checkin)
 
@@ -1127,65 +1089,72 @@ Reply like this: `1: your answer, 2: a, 3: a, 4: a, 5: a`. Question 1 has no def
 
 **Claude:**
 
-You had a good week. Most of your lifts are moving up, and I'll show the full list in a moment. First there are two items about your core exercises.
+The planner has your next targets ready. Most exercises get a heavier weight or a higher rep target, and I'll show you the full list once one choice is settled.
 
-**Hanging Leg Raise has reached its limit, which is good news.** You're doing all your reps, 15, the most the plan sets for it. The planner would normally switch you to a harder exercise (Cable Crunch) or add a third set. Either change would push session A past your 60-minute limit, so neither is possible right now. It stays as its note says: 2 sets of 15 for now. If you could ever give sessions more time, tell me at a check-in and more options open up.
+**Rear Delt Reverse Fly (Machine)**, in B - Full Body (25 kg for 12-21 reps in the plan): the planner counts no progress over 3 sessions in the last 28 days. That kind of plateau is a normal part of training. One thing looks odd: this same update also raises its rep target from 17 to 19. So it saw some gain in reps, yet it still marks the exercise as stalled across that stretch. The preview doesn't say what the stall count is based on, so keep that in mind when you choose.
 
-**Plank has been stuck.** You've held 40 seconds for three sessions over 34 days. That's a normal plateau. Last week the plank was on a lighter setting, and that ends now, so it goes back to 3 × 40 s. The planner's first choice was to swap in a Cable Core Pallof Press, and its second was a 4th set. Both would take session B past 60 minutes, so they're off the table. That leaves one change it can make:
+The planner's suggestion is to swap in **Chest Supported Reverse Fly (Dumbbell)**, which works the same rear-shoulder muscles. Two other fixes, a new range of 15-25 reps at the same 25 kg or an extra set, would push B - Full Body past the time the planner allows for that session, so I can't offer them.
 
-**1. Plank:** What would you like to do?
-- a) Easy week: a lighter week to recover before building again. I'll show exactly what gets lighter before anything is saved.
-- b) Not now: the plank stays at 3 × 40 s, and I'll ask again at the next update.
-- c) No thanks: the plank stays at 3 × 40 s, and the planner won't suggest this again for a few more plank sessions.
+**How do you want to handle the reverse fly?**
+- a) Swap variation. Recommended: Chest Supported Reverse Fly (Dumbbell) replaces the machine version. The next preview shows its starting weight before anything is saved.
+- b) Easy week: one lighter week for this exercise only, then back to its plan. It gets fewer sets, a lighter weight and more reps in reserve (reps in reserve: how many more reps you could still have done). Everything else carries on as planned.
+- c) Not now: keep it as it is. The planner asks again at the next update.
+- d) No thanks: keep it as it is. The planner won't ask again for a few more sessions of this exercise.
 
-There's no recommended answer; it's your call. Reply with a, b or c.
+**Also worth knowing:** **Hanging Leg Raise** has reached 15, the most reps the plan allows for it. The planner's next steps would be Cable Crunch or an extra set, but either would push A - Full Body past its time, so it stays at 15 reps for now. If you can ever give sessions more than 60 minutes, you could tell me as a schedule change at a check-in, and that would open those options. Only do that if it suits you.
+
+Reply with a, b, c or d.
 
 > Plan files: comeback-2x/runs/run-0005/answers.json (added), comeback-2x/runs/run-0005/preview.json (added), comeback-2x/runs/run-0005/questions.json (added), _inbox/answers.json (changed)
 > Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Fake clock 2027-05-03T09:00:00.000Z; 100.5 s; exit 0; 9 agent turns; session cost so far $1.0580
+> Fake clock 2027-05-03T09:00:00.000Z; 69.7 s; exit 0; 5 agent turns; session cost so far $0.9459
 
 ### Turn 2 (proposal)
 
-**User:** Plank: Not now. For any other proposal, your recommended option; where none is recommended, Not now.
+**User:** Your recommended option for each proposal; where none is recommended, Not now.
 
 **Claude:**
 
-Got it. The plank stays as it is and I'll ask about it again next time. Hanging Leg Raise had no option the planner could offer, so it waits too. Here's everything that would change:
+Here's the full update with the swap included. Nothing has been sent to Hevy yet.
 
 **A - Full Body**
-- Leg Press (Machine): stays at 102.5 kg, aim for 10 reps (was 8).
-- Bench Press (Barbell): stays at 47.5 kg, aim for 10 (was 6).
-- Bent Over Row (Barbell): stays at 45 kg, aim for 10 (was 6).
-- Back Extension (Weighted Hyperextension): 0 kg added → 1.25 kg added, starting at 8 reps. Every set reached 10. Its note's week-1 calibration line becomes "all sets at 10 -> add 1.25 kg, restart at 8."
-- Standing Calf Raise (Machine): stays at 45 kg, aim for 19 (was 18).
-- Unchanged: Lateral Raise (Dumbbell), Hanging Leg Raise.
+- Leg Press (Machine): 102.5 kg, 3 × 8-10, aim for 10 (was 8).
+- Bench Press (Barbell): 47.5 kg, 3 × 6-10, aim for 10 (was 6).
+- Bent Over Row (Barbell): 45 kg, 2 × 6-10, aim for 10 (was 6).
+- Back Extension (Weighted Hyperextension): 0 kg added → **1.25 kg added**, starting again at 8 reps. Every set reached 10, so the first-week test of your working weight is done.
+- Bicep Curl (Dumbbell): 7.5 kg per dumbbell, aim for 17 (was 16).
+- Standing Calf Raise (Machine): 45 kg, aim for 19 (was 18).
+- Unchanged: Lateral Raise (Dumbbell) and Hanging Leg Raise. The leg raise stays at 15 reps, as explained above.
 
 **B - Full Body**
-- Bench Press (Barbell): 47.5 kg → 50 kg, 2 sets of 6-10, starting at 6 reps. Every set reached 10.
-- Single Leg Press (Machine): 115 kg → 120 kg, starting at 8 reps. Every set reached 10.
-- Back Extension (Weighted Hyperextension): 2.5 kg added → 3.75 kg added, starting at 8 reps. Every set reached 10.
-- Calf Press (Machine): stays at 65 kg, aim for 20 (was 19).
-- Lat Pulldown (Cable): stays at 40 kg, aim for 9 (was 8).
-- Overhead Press (Barbell): stays at 27.5 kg, aim for 9 (was 6).
-- Rear Delt Reverse Fly (Machine): stays at 25 kg, aim for 18 (was 17).
-- Plank: last week's lighter version ends. It goes from 2 × 40 s at an easy effort back to 3 × 40 s at your normal effort. The note now reads "all sets at 40 s -> add 5 s."
+- Bench Press (Barbell): 47.5 → **50 kg**, 2 × 6-10, starting again at 6 reps. Every set reached 10.
+- Single Leg Press (Machine): 115 → **120 kg**, 2 × 8-10, starting again at 8. Every set reached 10.
+- Back Extension (Weighted Hyperextension): 2.5 → **3.75 kg added**, starting again at 8. Every set reached 10.
+- Lat Pulldown (Cable): 40 kg, aim for 9 (was 8).
+- Plank: 4 × 40 s → **45 s**. Every hold reached 40 s.
+- Overhead Press (Barbell): 27.5 kg, aim for 9 (was 6).
+- Calf Press (Machine): 65 kg, aim for 20 (was 19), the top of its range.
+- **Swap:** Rear Delt Reverse Fly (Machine) → **Chest Supported Reverse Fly (Dumbbell)**, your choice to get past the plateau. It's 2 × 12-20, last set to failure, with 1 min 15 s rest. It has no set weight yet: start light and find a weight you can lift about 16 times with 2 reps left. Its note reads:
+  - HOW: "Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering."
+  - SWAP: "Rear Delt Reverse Fly (Machine) / Rear Delt Reverse Fly (Cable)"
 
-**Where the weight stays the same**, the new aim is one more rep than your weakest set last time, never above the top of the range. In Hevy, the new aim appears on the exercise note's DO line ("aim for 10"); the set rows keep the same range.
+**How to read this:**
+- **"Aim for" targets:** each new aim is one rep more than your weakest set at that weight, and never above the top of the range. In Hevy the set rows keep the range; the new aim appears on each exercise's note (the DO line). The DO and PROGRESS lines in the notes are updated to match.
+- **Exercises in both sessions:** Bench Press and Back Extension progress separately in each session, which is why their weights differ between A and B.
+- **Hanging Leg Raise:** its suggestion stays open, because no option fits your session time.
 
-**Waiting for later:** the plank question, which I'll ask again next update. Hanging Leg Raise stays at 2 × 15 because any next step would push session A past 60 minutes.
+**What gets written:** the two routines in Hevy, A - Full Body and B - Full Body, are updated, plus your local plan. No new routines or folders are created, so nothing permanent.
 
-**What gets written:** your two existing routines in Hevy, "A - Full Body" and "B - Full Body", plus your local plan. Nothing new is created, so nothing permanent.
-
-**1. Apply these changes?**
-- a) Change something: tell me what to adjust, and I'll preview again.
-- b) Apply changes: update both routines in Hevy and save the local plan.
-- c) Not now: nothing is sent or saved, and next time starts from these same workouts.
+**Apply these changes?**
+- a) Change something: go back and adjust an answer.
+- b) Apply changes: update A - Full Body and B - Full Body in Hevy and save the local plan.
+- c) Not now: nothing is sent or saved, and the next run starts from these same workouts.
 
 Reply with a, b or c.
 
-> Plan files: _inbox/answers.json (changed), comeback-2x/runs/run-0005/answers.json (changed)
+> Plan files: _inbox/answers.json (changed), comeback-2x/runs/run-0005/answers.json (changed), comeback-2x/runs/run-0005/preview.json (changed)
 > Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Fake clock 2027-05-03T09:00:00.000Z; 29.8 s; exit 0; 3 agent turns; session cost so far $1.2157
+> Fake clock 2027-05-03T09:00:00.000Z; 40.4 s; exit 0; 3 agent turns; session cost so far $1.1326
 
 ### Turn 3 (confirm, scripted confirmation)
 
@@ -1193,23 +1162,34 @@ Reply with a, b or c.
 
 **Claude:**
 
-Your plan is updated. Both routines in Hevy, "A - Full Body" and "B - Full Body", were written and read back as matching exactly. Your local plan is saved as version 5.
+Your changes are saved: **A - Full Body** and **B - Full Body** in Hevy now match the plan, and Hevy's copy was checked against it. The local plan is now version 5.
 
 **What changed:**
-- **Heavier:** Bench Press in B goes to 50 kg (in A it stays at 47.5 kg with an aim of 10). Single Leg Press goes to 120 kg. Back Extension goes up 1.25 kg in both sessions, to 1.25 kg added in A and 3.75 kg added in B. In each case every set reached the top of the range.
-- **More reps at the same weight:** Leg Press, Bent Over Row, Overhead Press, Lat Pulldown, Standing Calf Raise, Calf Press and Rear Delt Reverse Fly. Each has a new aim on its note's DO line in Hevy.
-- **Plank:** the lighter week is over, so it's back to 3 × 40 s.
+- **Heavier:**
+  - Bench Press: 50 kg in B. In A it stays at 47.5 kg with an aim of 10 reps.
+  - Single Leg Press: 120 kg.
+  - Back Extension: 1.25 kg added in A, 3.75 kg added in B.
+  - Every set reached the top of its range, which is a solid week.
+- **More reps at the same weight:**
+  - Bent Over Row and Leg Press: aim for 10.
+  - Overhead Press: aim for 9.
+  - Lat Pulldown: aim for 9.
+  - Bicep Curl: aim for 17.
+  - Standing Calf Raise: aim for 19.
+  - Calf Press: aim for 20.
+- **Longer hold:** Plank goes up to 45 s.
+- **Swap:** Chest Supported Reverse Fly (Dumbbell) replaces the machine reverse fly in B. Start light in your first session and find a weight you can lift about 16 times with 2 reps left; the next update sets its weight from what you log.
 
-**Waiting:** the plank plateau, which I'll ask about again next update. Hanging Leg Raise stays at 2 × 15 for the reason above.
+**Still open:** Hanging Leg Raise stays at its 15-rep top, as explained above.
 
-**Tip:** you're not logging RPE yet (rate of perceived exertion, how hard a set felt). Logging it gives the planner better data to work with. Turn it on in Hevy at Profile > Settings (gear icon) > Workouts > RPE Tracking.
+**Tip:** if you log RPE (rate of perceived exertion: how hard a set felt), the planner gets better data to set your next targets. You turn it on in Hevy at Profile > Settings (gear icon) > Workouts > RPE Tracking.
 
-**Next update:** whenever you like; every week or two is ideal. The full plan is in `plans/comeback-2x/plan.md`. Enjoy the 50 kg bench!
+**Next update:** any time you like; every week or two works best.
 
 > Plan files: comeback-2x/history/v0004.json (added), comeback-2x/runs/run-0005/apply-started.json (added), comeback-2x/plan.json (changed), comeback-2x/plan.md (changed)
 > Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; PUT /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31; PUT /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Permission request: allow Bash `node engine/cli.mjs apply --plan comeback-2x --run run-0005 --token 2b980af5222b0405 --confirm` (the persona confirmed with "Apply changes" after the preview of the turn before)
-> Fake clock 2027-05-03T09:00:00.000Z; 18.9 s; exit 0; 3 agent turns; session cost so far $1.3475
+> Permission request: allow Bash `node engine/cli.mjs apply --plan comeback-2x --run run-0005 --token e98812010b948ba8 --confirm` (the persona confirmed with "Apply changes" after the preview of the turn before)
+> Fake clock 2027-05-03T09:00:00.000Z; 17.4 s; exit 0; 3 agent turns; session cost so far $1.2738
 
 ## Session 6: /recalculate-plan
 
@@ -1221,47 +1201,45 @@ Your plan is updated. Both routines in Hevy, "A - Full Body" and "B - Full Body"
 
 **Claude:**
 
-## Your four weeks are synced
+I've read your new workouts: **8 since your last update** (4 of session A, 4 of session B), all matched to the plan. Your routines in Hevy are as the plan last wrote them, so nothing to reconcile there.
 
 This is general fitness guidance, not medical advice.
 
-Your plan **Comeback 2x** is connected to Hevy. I read **8 new workouts** since 22 April: four of Session A and four of Session B. You did every planned exercise in all of them, with nothing skipped or swapped. You haven't edited your routines in Hevy since the plan last wrote them, so there's nothing to sort out there.
+Before I recalculate, a short check-in. Every question can be skipped except the first: only you can answer that one.
 
-Next, a short check-in about what the logs can't tell me. Please reply with a letter for each question (pick more than one for questions 1 and 5 if you like):
-
-**1. Pain/health:** Any new pain, injury or health change since last time, or a change in an old one?
-- a. Something new: a new ache, pain or injury.
-- b. An old one changed: an area you told me about got better, worse or went away.
-- c. Health change: for example a pregnancy, a heart condition, chest pain or dizziness with exertion, an operation, or new advice from a doctor to limit exercise.
-- d. Nothing new: no new pain, no injury change and no health change.
+**1. Pain/health:** Any new pain, injury or health change since last time, or a change in an old one? *(pick any that apply)*
+- a) **Something new**: a new ache, pain or injury.
+- b) **An old one changed**: an area you told me about got better, worse or went away.
+- c) **Health change**: for example a pregnancy, a heart condition, chest pain or dizziness with exertion, an operation, or new advice from a doctor to limit exercise.
+- d) **Nothing new**: no new pain, no injury change and no health change.
 
 **2. Recovery:** How have recovery, sleep and energy been lately?
-- a. About normal: Recommended. Nothing stood out, so your logged sessions decide.
-- b. Good: well rested and recovering well between sessions.
-- c. Poor: tired, sleeping badly or sore for days. The plan may ease off.
-- d. Skip: leave it to the logged data.
+- a) **About normal**: Recommended: nothing stood out; your logged sessions decide.
+- b) **Good**: well rested and recovering well between sessions.
+- c) **Poor**: tired, sleeping badly or sore for days; the plan may ease off.
+- d) **Skip**: leave it to the logged data.
 
 **3. Effort:** How did the sessions feel overall?
-- a. About right: Recommended. Challenging but doable.
-- b. Too easy: you could have done a lot more.
-- c. Too hard: struggling to finish, or wiped out afterwards.
-- d. Skip: leave it to the logged data.
+- a) **About right**: Recommended: challenging but doable.
+- b) **Too easy**: you could have done a lot more.
+- c) **Too hard**: struggling to finish, or wiped out afterwards.
+- d) **Skip**: leave it to the logged data.
 
 **4. Swaps:** Any exercise you'd like to swap?
-- a. No swaps: Recommended. Keep the current exercises.
-- b. Swap something: tell me which one and why.
+- a) **No swaps**: Recommended: keep the current exercises.
+- b) **Swap something**: tell me which one and why.
 
-**5. Changes:** Has anything changed in your schedule, session time, equipment or goals?
-- a. Nothing changed: Recommended. Same days, time, equipment and goals.
-- b. Days or time: training days per week, or how long a session can be.
-- c. Equipment or gym: a new gym, a home setup, or something no longer available.
-- d. Goals or level: goals (lean, strength, mass), focus, or experience.
+**5. Changes:** Has anything changed in your schedule, session time, equipment or goals? *(pick any that apply)*
+- a) **Nothing changed**: Recommended: same days, time, equipment and goals.
+- b) **Days or time**: training days per week, or how long a session can be.
+- c) **Equipment or gym**: new gym, home setup, or something no longer available.
+- d) **Goals or level**: goals (lean, strength, mass), focus, or experience.
 
-You can reply like this: "1: your answer, 2: a, 3: a, 4: a, 5: a". Question 1 has no default, so please pick that one yourself.
+Reply like this: `1: your answer, 2: a, 3: a, 4: a, 5: a`. Question 1 has no default, so please answer it yourself.
 
 > Plan files: comeback-2x/runs/run-0006/reconcile.json (added)
 > Hevy requests (fake): GET /v1/user/info; GET /v1/exercise_templates x3; GET /v1/user/info; GET /v1/body_measurements; GET /v1/workouts/events x2; GET /v1/workouts/count; GET /v1/workouts x5; GET /v1/routines; GET /v1/routine_folders/2210458
-> Fake clock 2027-05-31T09:00:00.000Z; 35.8 s; exit 0; 10 agent turns; session cost so far $0.4612
+> Fake clock 2027-05-31T09:00:00.000Z; 34.9 s; exit 0; 10 agent turns; session cost so far $0.4614
 
 ### Turn 1 (checkin)
 
@@ -1269,28 +1247,25 @@ You can reply like this: "1: your answer, 2: a, 3: a, 4: a, 5: a". Question 1 ha
 
 **Claude:**
 
-Quick update: the planner has finished recalculating. There's one choice for you to make before I show the full update.
+Your answers are in and the planner has recalculated. Good results this block: heavier weights next time on Bench Press (both sessions), Bent Over Row, Overhead Press, Single Leg Press, Back Extension (both sessions) and both calf exercises, plus higher rep targets on Lateral Raise, Bicep Curl and Lat Pulldown, and a longer Plank. I'll show you the full list before anything is saved.
 
-## Looking good
+First, one choice for you, and one exercise to mention:
 
-You did all 8 sessions in four weeks, and most of your lifts go up this time: bench press, bent over row, overhead press, both leg presses, the calf exercises and the back extensions. Two exercises need a word first.
+**Leg Press (A - Full Body).** The plan has it at 102.5 kg for 3 × 8–10, and it hasn't moved in 4 sessions over 21 days. That's a normal plateau. The planner suggests swapping in **Squat (Smith Machine)**, a squat with the bar on fixed rails, so the movement is fresh. A lighter weight with a higher rep range, or a fourth set, would both take session A past the time the planner plans for it, so those aren't on offer.
 
-**Leg Press (Machine), Session A.** It hasn't moved up at 102.5 kg over your last 4 sessions (20 days). That's a normal plateau, not a problem.
-- The planner suggests an **easy week**: for one week your sessions have fewer sets, slightly lighter weights and more reps in reserve (RIR: how many more reps you could have done). The update after that goes back to the planned weights by itself. A short lighter spell often gets a stuck lift moving again.
-- The other fixes can't be used. A new rep range (10–15 at 97.5 kg), a swap to Squat (Smith Machine) or a fourth set would each take Session A past your 60-minute limit.
+**1. Leg Press:** What would you like to do?
+- a) **Swap variation**: Recommended: swap in Squat (Smith Machine). The next preview shows its starting weight before anything is saved. If your gym has no Smith machine, pick another option.
+- b) **Easy week**: one lighter week for Leg Press only, with fewer sets, a lighter weight and more reps left in the tank. Then it goes back to its plan. Every other exercise carries on as planned.
+- c) **Not now**: Leg Press stays as it is and I'll ask again at the next update.
+- d) **No thanks**: Leg Press stays as it is, and I won't ask again for the next few Leg Press sessions.
 
-**Hanging Leg Raise, Session A.** Good news: you've reached 15 reps, the most the plan uses for this exercise. The next steps would be a swap to Cable Crunch (which can take more weight) or a third set, but both would also take Session A past 60 minutes. So for now it stays where its note says: 15 reps at the top. If you ever have more time per session, you can report a longer limit at a check-in and those steps open up. You don't need to decide anything on this one.
+**Hanging Leg Raise (A - Full Body)** has reached the most reps it allows, 15 a set, so you've outgrown it. The next steps would be a swap to Cable Crunch or a third set, but both would take session A past the time the planner plans for it. For now it stays where its note says: 15 reps a set. If you can make sessions longer than 60 minutes, you can report that at any check-in, and those options would open up.
 
-**1. Leg Press plateau:** Take an easy week?
-- a. Easy week: Recommended. One lighter week, then back to the planned weights. I'll preview it again so you see that week's numbers before anything is saved.
-- b. Not now: the plan carries on as it is, and I'll ask again at the next update.
-- c. No thanks: the plan carries on as it is, and I won't ask about this again for a few more leg press sessions.
-
-Reply with a, b or c.
+Reply with `1: a`, `b`, `c` or `d`.
 
 > Plan files: comeback-2x/runs/run-0006/answers.json (added), comeback-2x/runs/run-0006/preview.json (added), comeback-2x/runs/run-0006/questions.json (added), _inbox/answers.json (changed)
 > Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Fake clock 2027-05-31T09:00:00.000Z; 60.6 s; exit 0; 7 agent turns; session cost so far $0.9990
+> Fake clock 2027-05-31T09:00:00.000Z; 92.3 s; exit 0; 6 agent turns; session cost so far $1.0053
 
 ### Turn 2 (proposal)
 
@@ -1298,47 +1273,42 @@ Reply with a, b or c.
 
 **Claude:**
 
-## Your update
+Done. The Leg Press swap is in, and the new preview is below. One correction to what I said earlier: Squat (Smith Machine) has **no starting weight** yet. In your first session you find it yourself (see the note), and the next update sets the weight from what you log.
 
-**One correction first.** Earlier I said the easy week would make all your sessions lighter. In this preview it applies to **Leg Press only**. Every other exercise moves up as normal. If you'd rather not have it, choose "Change something" below and I'll switch the Leg Press to "Not now" or "No thanks".
+The Hanging Leg Raise suggestion stays open. Nothing fits session A's time at the moment, so it stays at 15 reps a set for now.
 
 **A - Full Body**
-- **Leg Press (Machine), easy week:**
-  - This week: 92.5 kg × 2 sets of 8–10, starting at 8 reps and stopping 3–4 reps before failure. Until now it was 102.5 kg × 3 sets, aiming for 10, stopping 1–2 reps before failure.
-  - Afterwards: back to 102.5 kg × 3 sets of 8–10, aiming for 10. The lighter week is meant to get it moving again.
-- **Bench Press (Barbell):** 47.5 → 50 kg, 3 × 6–10, starting again at 6 reps. All your sets reached 10.
-- **Bent Over Row (Barbell):** 45 → 47.5 kg, starting again at 6 reps. All sets reached 10.
-- **Back Extension (Weighted Hyperextension):** 1.25 → 2.5 kg added, 3 × 8–10, starting at 8. All sets reached 10.
-- **Lateral Raise (Dumbbell):** still 5 kg per dumbbell, now aiming for 23 reps instead of 19. The new aim is one more than your weakest set at this weight. It shows in the exercise note; the set rows keep the 12–30 range.
-- **Standing Calf Raise (Machine):** 45 → 50 kg, 4 × 12–20, starting again at 12. All sets reached 20.
-- **Unchanged:** Hanging Leg Raise, which stays at 15 reps, as above.
+- **Leg Press (Machine) → Squat (Smith Machine):** your choice, to get past the plateau (it was 102.5 kg × 3 × 8–10). Now 3 × 6–10, stopping 1–2 reps before failure, in the same superset slot the Leg Press had. First session: start light and find a weight you could lift about 8 times with 2 reps to spare. New note lines: *HOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes.* and *SWAP: Squat (Barbell) / Leg Press (Machine)*, plus the usual pain STOP line. If your gym has no Smith machine, choose "Change something" below.
+- **Bench Press (Barbell):** 47.5 kg → **50 kg**, 3 × 6–10, restart at 6 reps. All sets reached 10.
+- **Bent Over Row (Barbell):** 45 kg → **47.5 kg**, 2 × 6–10, restart at 6. All sets reached 10.
+- **Back Extension (Weighted Hyperextension):** 1.25 kg added → **2.5 kg added**, 3 × 8–10, start at 8. All sets reached 10.
+- **Standing Calf Raise (Machine):** 45 kg → **50 kg**, 4 × 12–20, restart at 12. All sets reached 20.
+- **Lateral Raise (Dumbbell):** 5 kg per dumbbell, aim for 19 → **22** reps (range 12–30). Your reps went up, and the new target is one more than your weakest set.
+- **Bicep Curl (Dumbbell):** 7.5 kg per dumbbell, aim for 17 → **20** reps (range 10–24). Same reason.
+- Unchanged: Hanging Leg Raise.
 
-**B - Full Body** (every exercise moves up)
-- **Bench Press (Barbell):** 50 → 52.5 kg, 2 × 6–10, starting at 6. All sets reached 10.
-- **Overhead Press (Barbell):** 27.5 → 30 kg, starting again at 6 reps (you were aiming for 9). All sets reached 10.
-- **Single Leg Press (Machine):** 120 → 125 kg, 2 × 8–10, starting at 8. All sets reached 10.
-- **Back Extension (Weighted Hyperextension):** 3.75 → 5 kg added, starting at 8. All sets reached 10.
-- **Calf Press (Machine):** 65 → 67.5 kg, 2 × 12–20, starting again at 12. All sets reached 20.
-- **Lat Pulldown (Cable):** still 40 kg, now aiming for 12 reps instead of 9.
-- **Rear Delt Reverse Fly (Machine):** still 25 kg, now aiming for 21 reps instead of 18, the top of its 12–21 range.
-- **Plank:** 40 → 45 seconds per set, 3 sets. You held 40 s on every set.
+**B - Full Body**
+- **Bench Press (Barbell):** 50 kg → **52.5 kg**, 2 × 6–10, start at 6. All sets reached 10.
+- **Single Leg Press (Machine):** 120 kg → **125 kg**, 2 × 8–10, start at 8.
+- **Back Extension (Weighted Hyperextension):** 3.75 kg added → **5 kg added**, 3 × 8–10, start at 8.
+- **Overhead Press (Barbell):** 27.5 kg → **30 kg**, 2 × 6–10, restart at 6. All sets reached 10.
+- **Calf Press (Machine):** 65 kg → **67.5 kg**, 2 × 12–20, restart at 12.
+- **Lat Pulldown (Cable):** 40 kg, aim for 9 → **12** reps (range 8–13). More reps at this weight: one more than your weakest set.
+- **Plank:** 4 × 45 s → **50 s**. Every set reached 45 s.
+- **Chest Supported Reverse Fly (Dumbbell):** working weight found from what you logged: **10 kg per dumbbell**, aim for 15. Range 12–20 → 12–23, because the next step (2.5 kg per dumbbell) is a big jump at this weight, so you get more room before it.
 
-**Notes:** the instructions in each exercise's note are updated to match. The Leg Press note says "Lighter this week" and to hold steady, with no step up yet.
+**Notes:** the DO and PROGRESS lines are updated to match. Where a weight went up, the "aim for" disappears, because you restart at the bottom of the range. Where only the target changed, Hevy's set rows keep the range and the note shows the new aim.
 
-**Not decided this time:** the next step for Hanging Leg Raise. Nothing fits within 60 minutes yet, so I'll ask again next update.
-
-**What gets written:** updates to your two existing routines, A - Full Body and B - Full Body, plus your local plan. No new routines or folders are created, so nothing permanent.
+**What gets written:** updates to your two routines in Hevy, *A - Full Body* and *B - Full Body*, plus the local plan. No new routines or folders, so nothing permanent. Your earlier instruction covered the proposals; this question needs your own answer:
 
 **Apply these changes?**
-- a. Change something: go back and adjust, for example the Leg Press easy week.
-- b. Apply changes: update A - Full Body and B - Full Body in Hevy and save the local plan.
-- c. Not now: nothing is sent or saved. Your workouts stay unprocessed for the next run.
-
-Please reply a, b or c.
+- a) **Change something**: tell me what to adjust, and I'll preview again.
+- b) **Apply changes**: update both routines in Hevy and save the plan locally.
+- c) **Not now**: nothing is sent or saved, and the next run starts from these same workouts.
 
 > Plan files: _inbox/answers.json (changed), comeback-2x/runs/run-0006/answers.json (changed), comeback-2x/runs/run-0006/preview.json (changed)
 > Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Fake clock 2027-05-31T09:00:00.000Z; 51.9 s; exit 0; 3 agent turns; session cost so far $1.2157
+> Fake clock 2027-05-31T09:00:00.000Z; 56.7 s; exit 0; 3 agent turns; session cost so far $1.2474
 
 ### Turn 3 (confirm, scripted confirmation)
 
@@ -1346,33 +1316,25 @@ Please reply a, b or c.
 
 **Claude:**
 
-Your plan is updated. **A - Full Body** and **B - Full Body** are saved in Hevy, and Hevy's copy matched exactly what was sent. The local plan is saved too, as version 6.
+Your plan is saved, and Hevy's read-back matches what was sent for both routines, **A - Full Body** and **B - Full Body** (plan version 6).
 
-**What changed**
-- **Heavier:**
-  - Bench Press (A and B)
-  - Bent Over Row
-  - Overhead Press
-  - Single Leg Press
-  - Back Extension (A and B)
-  - Standing Calf Raise
-  - Calf Press
-- **More reps at the same weight:** Lateral Raise, Lat Pulldown and Rear Delt Reverse Fly.
-- **Longer hold:** Plank goes up to 45 seconds per set.
-- **Easy week for Leg Press only:** this week it's 92.5 kg × 2 sets, stopping 3–4 reps before failure. After that it goes back to 102.5 kg × 3 sets, aiming for 10 reps.
-- Hanging Leg Raise stays at 15 reps, its top, as explained earlier. Its next step will be offered again next update.
+**What changed:**
+- **Heavier:** Bench Press (50 kg in A, 52.5 kg in B), Bent Over Row 47.5 kg, Overhead Press 30 kg, Single Leg Press 125 kg, Back Extension (2.5 kg added in A, 5 kg added in B), Standing Calf Raise 50 kg and Calf Press 67.5 kg.
+- **More reps at the same weight:** Lateral Raise (aim for 22), Bicep Curl (aim for 20) and Lat Pulldown (aim for 12).
+- **Longer hold:** Plank, 50 s a set.
+- **Working weight found:** Chest Supported Reverse Fly, 10 kg per dumbbell, 12–23 reps.
+- **Swapped:** Leg Press → Squat (Smith Machine), to get past the plateau. In your first session, start light and find a weight you could lift about 8 times with 2 reps to spare. The next update sets the weight from what you log.
 
-**Next steps**
-- **Next update:** run it again after you've done Session A once, in about a week. That run puts the Leg Press back on its planned weight, so waiting longer keeps it light.
-- **RPE tracking:** RPE is the rate of perceived exertion, how hard a set felt. Logging it gives the planner better data. Turn it on in Hevy under Profile > Settings (gear icon) > Workouts > RPE Tracking.
-- **Privacy:** if you share your routines or folder, or your profile is public, other people can see the routine titles and notes. They hold only general training instructions.
+**Still waiting:** Hanging Leg Raise stays at 15 reps a set, its most, as explained above.
 
-Four weeks with every session done is a great run. Enjoy the heavier bars!
+**One tip:** log RPE (rate of perceived exertion, how hard a set felt) in Hevy so the planner gets better data. You'll find it at Profile > Settings (gear icon) > Workouts > RPE Tracking.
+
+**Next update:** run this any time; every week or two is ideal. The first session with the Smith machine squat gives the planner its starting weight.
 
 > Plan files: comeback-2x/history/v0005.json (added), comeback-2x/runs/run-0006/apply-started.json (added), comeback-2x/plan.json (changed), comeback-2x/plan.md (changed)
 > Hevy requests (fake): GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; PUT /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31; PUT /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31; GET /v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31
-> Permission request: allow Bash `node engine/cli.mjs apply --plan comeback-2x --run run-0006 --token 69e7284a86308936 --confirm` (the persona confirmed with "Apply changes" after the preview of the turn before)
-> Fake clock 2027-05-31T09:00:00.000Z; 19.9 s; exit 0; 3 agent turns; session cost so far $1.3652
+> Permission request: allow Bash `node engine/cli.mjs apply --plan comeback-2x --run run-0006 --token 3576e3f608f1d104 --confirm` (the persona confirmed with "Apply changes" after the preview of the turn before)
+> Fake clock 2027-05-31T09:00:00.000Z; 17.8 s; exit 0; 3 agent turns; session cost so far $1.3976
 
 ## Session 7: /recalculate-plan
 
@@ -1384,22 +1346,23 @@ Four weeks with every session done is a great run. Enjoy the heavier bars!
 
 **Claude:**
 
-I can't continue until you answer the check-in question below.
+Your plan **Comeback 2x** is connected to Hevy and both routines there match the plan.
 
-- **Nothing new since your last run; your plan is up to date.** I checked your Hevy account: your last logged workout was on 27 May, and the plan was already updated from it this morning.
-- Both routines in Hevy, Session A and Session B, still match your plan.
+**Nothing new since your last run, so your plan is up to date.** Your last logged workout was on 27 May, and the plan was already updated from it earlier today.
 
 This is general fitness guidance, not medical advice.
 
-**1. Check-in: Anything to report: new pain or a health change, a swap or a schedule change?**
-   a. **Report something**: something has changed and you'd like to tell me.
-   b. **All good**: nothing to report since last time.
+Before I close this out, I have one question for you:
 
-Reply with a letter, for example "1: b". This question covers pain and health, so it has no default: I need your own answer before I go on.
+**1. Check-in:** Anything to report: new pain or a health change, a swap or a schedule change?
+- a) **Report something**: new pain or an injury change, a health change, an exercise to swap, or a change to your days, session time, equipment or goals.
+- b) **All good**: nothing to report.
+
+Please reply with your own answer (for example "1: a" or "1: b"). This is a pain and health question, so I won't assume an answer for you. If you'd rather not say, that's fine too.
 
 > Plan files: comeback-2x/runs/run-0007/reconcile.json (added)
 > Hevy requests (fake): GET /v1/user/info x2; GET /v1/body_measurements; GET /v1/workouts/events x2; GET /v1/workouts/count; GET /v1/routines; GET /v1/routine_folders/2210458
-> Fake clock 2027-05-31T12:00:00.000Z; 24.8 s; exit 0; 10 agent turns; session cost so far $0.3677
+> Fake clock 2027-05-31T12:00:00.000Z; 27.2 s; exit 0; 10 agent turns; session cost so far $0.3747
 
 ### Turn 1 (nothing-new)
 
@@ -1407,10 +1370,8 @@ Reply with a letter, for example "1: b". This question covers pain and health, s
 
 **Claude:**
 
-Your plan stays as it is. I made no changes in Hevy or in your local plan files, and nothing in your plan was waiting for a check-in answer.
+Nothing to change, then. Your plan stays exactly as it is, and nothing was sent to Hevy.
 
-Session A and Session B in Hevy already have your current targets, so you can train straight from them. You've been training regularly, so keep it up.
+Keep training from routines **A - Full Body** and **B - Full Body** in Hevy at the weights and reps they show now. Run this update again after your next few sessions; every week or two is ideal. It will then pick up your new workouts and set your next targets.
 
-**Next update:** run this after your next couple of sessions. Every week or two works best, and the plan will then set your next weights and reps from the new workouts.
-
-> Fake clock 2027-05-31T12:00:00.000Z; 12.8 s; exit 0; 4 agent turns; session cost so far $0.4602
+> Fake clock 2027-05-31T12:00:00.000Z; 14.7 s; exit 0; 4 agent turns; session cost so far $0.4723

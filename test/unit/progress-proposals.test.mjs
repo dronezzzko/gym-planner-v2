@@ -9,8 +9,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
 import {
-  GRID, PROPOSAL_ID, api, assertSchema, at, commit, makeDatabase, makeExposure, makePlan, makeSession, makeSlot, makeTrack,
-  proposalOf, runChain, runDecide, runRecalc, toyEntry, uncoveredPaths,
+  GRID, PROPOSAL_ID, R, api, assertSchema, at, commit, decideContext, makeDatabase, makeExposure, makePlan, makeSession, makeSlot, makeTrack,
+  proposalOf, runChain, runDecide, runRecalc, s, toyEntry, uncoveredPaths,
 } from './progress-harness.test.mjs';
 
 function canonical(value) {
@@ -246,5 +246,92 @@ describe('stall options in a run (E6)', () => {
     assert.ok(again, 'the stall that persists comes back after the snooze');
     assert.notEqual(again.proposalId, 'pr-cf7d4ebce70d');
     assert.deepEqual(again.trigger, { since: 'p4' });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The stall's options and ranking from decide() and rankStall (Stage 6 final round).
+//   P2F-03 ([PRO 2.13] easyWeek.minGapDays): while a plan easy week or one covering the track is in force, or within
+//   minGapDays of one ending (DecideContext ranking.easyWeekAllowed false), the stall's EASY_WEEK is listed blocked
+//   (RECENT_EASY_WEEK), never recommended.
+//   P2F-04 (§1, §6 Goals): an exercise the user keeps (ranking.keepExercise: loved, or a strength goal's main lift) is
+//   never recommended away by SWAP_VARIATION before progression.stall.variationAfterWeeks (12): with the ranked range and
+//   set options blocked, the easy week is; with nothing else passing, no passing option is (the stall waits).
+//   P1F-03 (D-071): a swap option carries the method the exercise gets when swapped in (ctx.swaps[...].method).
+
+describe('a stall\'s easy week, kept exercises and swap targets (Stage 6 findings P2F-03, P2F-04, P1F-03)', () => {
+  const LAT = 'tr-6A6C31A5-1';
+  const pulldown = () => makeTrack({
+    templateId: '6A6C31A5', entryId: 'lat_pulldown_cable', grid: GRID.STACK, range: [8, 12], effort: [1, 2], load: 5500, target: 10,
+    blockBest: { load: 5500, sum: 27 },
+  });
+  const lat = (wid, date) => makeExposure({ id: wid, trackId: LAT, at: `${date}T17:00:00Z`, sets: at(55, 10, 9, 8) });
+  const streak = () => [lat('p1', '2026-11-02'), lat('p2', '2026-11-09'), lat('p3', '2026-11-16')];
+  const BAND = { entryId: 'lat_pulldown_band', templateId: 'B5C3E2A1', method: 'double' };
+  // No range alternative, the band swap passing, one set more blocked by the time cap: the ranked rows (low volume's
+  // SET_COUNT, then CHANGE_REP_RANGE) have no passing option, so the fallback decides.
+  const stall = (ranking, extra = {}) => proposalOf(runDecide(pulldown(), streak(), decideContext({
+    entry: { id: 'lat_pulldown_cable', repsCap: 15, coaching: { rangeAlternatives: [] } }, swaps: { same: BAND },
+    setCount: { plus: 'TIME_CAP', minus: null }, ranking: { stalledShare: 0.25, volumeLow: true, trackAgeWeeks: 5, ...ranking }, ...extra,
+  })), 'STALL');
+  const optionOf = (p, id) => p.options.find((o) => o.id === id);
+
+  test('P2F-03: within easyWeek.minGapDays of an easy week the EASY_WEEK option is listed blocked, RECENT_EASY_WEEK', () => {
+    const p = stall({ easyWeekAllowed: false });
+    assert.deepEqual([optionOf(p, 'EASY_WEEK').validatorOk, optionOf(p, 'EASY_WEEK').blockedBy], [false, 'RECENT_EASY_WEEK']);
+    assert.notEqual(p.recommended, 'EASY_WEEK');
+    assertSchema('proposal', p);
+  });
+
+  test('P2F-03: allowed, the EASY_WEEK option passes', () => {
+    assert.equal(optionOf(stall({ easyWeekAllowed: true }), 'EASY_WEEK').validatorOk, true);
+  });
+
+  test('P2F-03: fatigue with many stalls recommends no easy week while one is recent: one set fewer', () => {
+    const hard = (wid, date) => makeExposure({ id: wid, trackId: LAT, at: `${date}T17:00:00Z`, sets: [s(55, 10, { rpe: 10 }), s(55, 9, { rpe: 10 }), s(55, 8, { rpe: 10 })] });
+    const result = runDecide(pulldown(), [hard('h1', '2026-11-02'), hard('h2', '2026-11-09'), hard('h3', '2026-11-16')], decideContext({
+      ranking: { stalledShare: 0.5, easyWeekAllowed: false }, setCount: { plus: null, minus: null },
+    }));
+    const p = proposalOf(result, 'STALL');
+    assert.equal(optionOf(p, 'EASY_WEEK').blockedBy, 'RECENT_EASY_WEEK');
+    assert.equal(p.recommended, 'SET_COUNT');
+    assert.equal(optionOf(p, 'SET_COUNT').effect.direction, -1);
+  });
+
+  test('P2F-04: not kept, the passing swap is the fallback (the first passing option)', () => {
+    assert.equal(stall({ keepExercise: false }).recommended, 'SWAP_VARIATION');
+  });
+
+  test('P2F-04: kept (loved or a strength main lift), 5 weeks old, range and set blocked: the easy week, the swap stays listed', () => {
+    const p = stall({ keepExercise: true });
+    assert.equal(p.recommended, 'EASY_WEEK');
+    assert.equal(optionOf(p, 'SWAP_VARIATION').validatorOk, true, 'the swap stays for the user to choose');
+  });
+
+  test('P2F-04: kept, and the easy week recent too: no passing option is recommended (the stall waits), never the swap', () => {
+    const p = stall({ keepExercise: true, easyWeekAllowed: false });
+    assert.notEqual(p.recommended, 'SWAP_VARIATION');
+    assert.equal(optionOf(p, p.recommended).validatorOk, false);
+    assert.equal(p.recommended, 'SET_COUNT', 'the highest-ranked row (low volume\'s one set more), blocked by the time cap');
+  });
+
+  test('P2F-04: kept but at least 12 weeks old: the variation row recommends the swap', () => {
+    assert.equal(stall({ keepExercise: true, trackAgeWeeks: 13 }).recommended, 'SWAP_VARIATION');
+  });
+
+  test('P2F-04: rankStall alone: near the cap a kept, young track recommends the range change, not the swap', () => {
+    const rankStall = api('rankStall');
+    const options = [
+      { id: 'CHANGE_REP_RANGE', effect: {}, validatorOk: true }, { id: 'SWAP_VARIATION', effect: {}, validatorOk: true },
+      { id: 'SET_COUNT', effect: { direction: 1 }, validatorOk: true }, { id: 'EASY_WEEK', effect: { scope: 'track' }, validatorOk: true },
+    ];
+    const x = { reason: 'NO_PROGRESS', options, fatigue: false, stalledShare: 0.1, nearCap: true, oldTrack: false, lowVolume: false, recoveryPoor: false, remediesTried: [] };
+    assert.equal(rankStall({ ...x, keepExercise: false }, R), 'SWAP_VARIATION');
+    assert.equal(rankStall({ ...x, keepExercise: true }, R), 'CHANGE_REP_RANGE');
+  });
+
+  test('P1F-03: the swap option carries the swapped-in exercise\'s method', () => {
+    const linear = { entryId: 'bench_press_barbell', templateId: '79D0BB3A', method: 'linear' };
+    assert.deepEqual(optionOf(stall({}, { swaps: { same: linear } }), 'SWAP_VARIATION').effect, { direction: 'same', ...linear });
   });
 });

@@ -653,6 +653,28 @@ describe('V3: type, load class and smallest step (DESIGN.md 6a)', () => {
       e.smallestStep = { kg: 1.25, lb: 2.5, basis: 'the next plate up' };
     });
   });
+
+  // Stage 6 finding p1-beginner N-7 / P1F-05: smallestStep.stacks marks an entry prescribed per stack on several weight
+  // stacks loaded alike (the cable lateral raise, reverse fly and crossover fly), so a swap's finer-step comparison
+  // counts the step on every stack. It belongs to a machine-class entry with a step, one implement and both sides
+  // together; with implements 2 or a one-sided exercise the same load would be counted twice.
+  test('a cable entry prescribed per stack on two stacks (smallestStep.stacks 2) passes', async () => {
+    await expectV3Clean('bicep_curl_cable', (e) => { e.smallestStep.stacks = 2; });
+  });
+
+  const stacksCases = [
+    ['on a barbell entry, which has no weight stack', 'bench_press_barbell', (e) => { e.smallestStep.stacks = 2; }],
+    ['on a dumbbell entry', 'goblet_squat', (e) => { e.smallestStep.stacks = 2; }],
+    ['with implements 2, which already counts a pair', 'chest_press_machine', (e) => { e.implements = 2; e.smallestStep.stacks = 2; }],
+    ['on a one-sided exercise, whose step already counts each side', 'bicep_curl_cable', (e) => { e.unilateral = true; e.smallestStep.stacks = 2; }],
+    ['of 1, which is the default left out', 'chest_press_machine', (e) => { e.smallestStep.stacks = 1; }],
+    ['that is not a whole number', 'chest_press_machine', (e) => { e.smallestStep.stacks = 1.5; }],
+  ];
+  for (const [name, id, change] of stacksCases) {
+    test(`smallestStep.stacks is refused ${name}`, async () => {
+      await expectV3(id, change, { mention: ['smallestStep.stacks'] });
+    });
+  }
 });
 
 describe('V3: reps, effort and rest against the rules file', () => {
