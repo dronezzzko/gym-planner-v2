@@ -949,6 +949,37 @@ describe('set-type when the profile keeps every set short of failure (a health f
   });
 });
 
+describe('set-type under every medical reason (D-052; DESIGN.md 8.12 medicalPrescription: every set keeps 2 in reserve for every medical reason, as the validator\'s C3 and C19 now read it): a failure or drop set takes the safety form', () => {
+  function edited(plan) {
+    const report = run(plan, { changes: { A: currentOf(plan, 'A', LATER, (c) => { exOf(c, T.BENCH).sets[2].type = 'failure'; }) } });
+    const found = questionsOf(report, 'set-type');
+    assert.equal(found.length, 1, 'one set-type question');
+    assertAskable(found[0]);
+    return found[0];
+  }
+
+  test('an older beginner (age 70, a beginner) with a clear health screen: "Put plan\'s back" then "Drop it", with the age group as the reason', () => {
+    const q = edited(failureRuledOutPlan('older'));
+    assert.deepEqual(labelsOf(q), ["Put plan's back", 'Drop it']);
+    assert.match(q.text, /For a lifter 65 or over who is new or coming back to training, the plan keeps every set short of failure, so a failure or drop set cannot stay\./);
+  });
+
+  test('pregnancy or recent surgery on the health screen: the health answers are the reason', () => {
+    for (const kind of ['pregnancy', 'surgery']) {
+      const q = edited(failureRuledOutPlan(kind));
+      assert.deepEqual(labelsOf(q), ["Put plan's back", 'Drop it'], kind);
+      assert.match(q.text, /Your health answers keep every set short of failure, so a failure or drop set cannot stay\./, kind);
+      assert.doesNotMatch(q.text, /pregnan|surgery/i, `${kind}: the reason is the answers, never the condition`);
+    }
+  });
+
+  test('control: a lifter of 70 who is not new or coming back to training has no medical reason, so the usual form stays', () => {
+    const plan = failureRuledOutPlan('older');
+    plan.profile.experience = { stated: 'intermediate', confirmed: 'intermediate', returning: false };
+    assert.deepEqual(labelsOf(edited(plan)), ["Put plan's back", 'Keep mine unmanaged']);
+  });
+});
+
 describe('baseline: a routine without a baseline, re-baseline mode (the reconciliation design 5; DESIGN.md 5.3)', () => {
   function noBaseline(edit) {
     const C = currentOf(fixtureF(), 'A', LATER, edit);

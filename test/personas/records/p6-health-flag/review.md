@@ -624,3 +624,147 @@ Other things I checked in v1 to v3 as a coach (BRIEF §6, §9, §10) found no ne
 moderate, but a swap at recalculation, whether asked for, offered for pain or a stall, or made in the app, can still
 bring back a 3-5 top set or a range below 8 for a health-flagged lifter, and the validator does not catch it. New:
 N5 (optional, docs).
+
+## Resolutions (safety round)
+
+Re-checked 2026-12-02 by an independent safety coach and re-checker that wrote none of the engine, skills, driver,
+record or earlier reviews. Scope: finding P6-01, and a search of every plan version and recalculation for new safety
+problems only (BRIEF §1, §6 Injuries and the pain rule, §10 Safety; DESIGN 8.12 `medicalPrescription`; D-052).
+
+Basis: the refreshed record and the current files. The run started 2026-12-02T23:09:20Z on a worktree of dbf842f with
+uncommitted changes, with a catalog of the 192 built-ins the database maps. The outcome was pass, and all three run
+checks pass. The record holds:
+
+- v1 to v3
+- four previews
+- four sessions: the build, two weekly recalculations and a nothing-new run
+- 79 requests at the fake: 69 GET, 4 POST and 6 PUT
+
+Commands:
+
+- `node --test test/unit/progress-medical.test.mjs test/unit/validator.test.mjs test/unit/progress-refit.test.mjs
+  test/unit/generator-properties.test.mjs test/personas/p6-health-flag.test.mjs`: 513 tests, 513 pass.
+- A scratch end-to-end probe, `node --test .tmp/p6-safety-recheck/probe.test.mjs` (2 tests, deleted afterwards).
+  - It ran the CLI against the local fake only, with the database's mapped built-ins. Its temporary state folders
+    were removed on close.
+  - The profile was the e2e recalculation fixture, changed to intermediate, strength and mass, with a heart condition
+    on the screen and the derived flags stored. The build's volume decisions were accepted.
+  - From that build it previewed requested swaps at recalculation, and in a second world it made an in-app edit.
+  - Nothing was applied after the build.
+- `node -e` scripts that only read the record's JSON (`requests.json` bodies, `run.json`, `events.json`), `diff` between
+  plan versions, and `grep` and `sed` on the record, docs and engine.
+
+No Hevy request was sent, and no engine command was run against a real plan.
+
+### P6-01 (safety): resolved
+
+The recalculation path is now fixed. It applies the same rule as the build:
+
+- **Method choice.** `engine/plan/structure.mjs` `slotMethod` (line 723) is the generator's method choice, now shared.
+  Under a medical reason it drops the strength goal from `methodFor`, uses `rx.linear.repsOther`, the beginner
+  compound row, and the floor of 8.
+- **Swap-ins.** In `engine/progress/recalculate.mjs`, `prescribeSwapIn` (4597), `swapInRule` (4634), `swapInRange`
+  (4647, applying `medicalRange`) and `swapInMethod` (4817) all go through `slotMethod`. So do both call sites:
+  `applyNeedsTargets` (917), for an exercise swapped in in the app, and `swapSlot` (4420), for a requested swap, a
+  PAIN `SWAP` and a STALL `SWAP_VARIATION`.
+- **Decide and re-fit.** `medicalContext` (2674) passes `ctx.medical` to decide. There, `fromFloor` and `repFloor`
+  keep CHANGE_REP_RANGE, AT_MINIMUM_LOAD, COARSE_STEP and a jump's range at 8 or more, and SWITCH_TO_DOUBLE takes the
+  medical double range. `medicalRefit` (3776) brings a plan built before the reason inside the rule, in recalc and in
+  rollback mode.
+- **Validator.** In `engine/plan/validate.mjs`, `medicalRepProblems` (1444) blocks REP_SCHEME for a top set,
+  strength-range linear reps and any range starting below 8 (or below what the cap allows). `reserveHeld` (1509)
+  extends C3 and C19 to every medical reason. Any path that breaks the rule is now blocked.
+- **Decision.** D-052 records the rule. Tracking it in `docs/STATUS.md` is moot now that it is done.
+
+Tests in `test/unit/progress-medical.test.mjs` cover each medical reason and its control:
+
+- a requested swap, a safety swap, a PAIN SWAP and a STALL
+- a stored range option
+- an app swap-in (needsTargets)
+- decide's range options
+- the re-fit in recalc and rollback mode
+- a restructure, and RETURN_TO_LEVEL
+
+All pass (above).
+
+The probe confirmed the fix with real database entries:
+
+- **The build.** All 18 slots are `double`, every base and shown range starts at 8 or more (main lifts 8-10), RIR is
+  2-3 and there is no top set.
+- **Requested swaps.** Bench to `smith_machine_bench_press`, and overhead press to `smith_machine_overhead_press` (both
+  main lifts with a 6-10 hypertrophy default) became `double` 8-10 at 2-3 RIR, `topSet` and `backoff` null. So did a
+  swap to `barbell_bent_over_row` and to `barbell_romanian_deadlift` (6-10 defaults). The validator passed each preview.
+- **Not exercised end to end.** The request for `chest_supported_t_bar_row` was replaced by Seated Row (Machine), so a
+  6-10 accessory default was not run end to end. The toy-database tests cover that case (6-10 to 8-12).
+
+This record shows no recalculation swap, so the path is evidenced by the tests and the probe, not by the record.
+
+The record itself holds the rule:
+
+- All 9 routine bodies (3 POST at s1t10, 3 PUT each at s2t2 and s3t3) carry `normal` sets only. Every rep range
+  starts at 8 or more: main lifts 8-10, 8-11 and 8-12, accessories up to 12-30.
+- v1 to v3 have no top or back-off set, and every DO line says "stop 2-3 reps before failure".
+- Clearance is advised without a diagnosis (transcript lines 133-141, 227, 559). "Moderate weights only ... No heavy
+  sets of a few reps" is at line 135.
+- Starting loads are about 57 to 65 % of the logged e1RMs (bench 50 kg, overhead press 27.5 kg, row 47.5 kg).
+
+Optional residual, unchanged: the barbell bent-over row still follows the Smith squat and bench in A (v1 to v3). At
+3 x 8-11, 2-3 RIR and about 65 % of e1RM this is not a safety problem. The suggested supported or cable row was not
+taken.
+
+### New safety problem (safety round)
+
+- **S1 (safety, owner S4-13 `engine/sync/reconcile.mjs`, with the reconciliation design 2.3.10 validator row). Under a
+  medical reason, an in-app edit to heavy low reps can be kept as "Keep mine unmanaged". The question gives no health
+  reason and does not name the exercise.**
+  - **Probe.** In the health-flagged build above, the Smith machine squat's three sets in A were edited in the app to
+    a 3-5 range. recalc-sync asked nothing. recalc-preview failed validation with REP_SCHEME (scope `{trackId}`),
+    which is the new medical C18 rule doing its job. It then asked: "In session A, your change to an exercise in the
+    app does not pass the plan's checks: the plan cannot keep it as it is." The options were "Put plan's back" and
+    "Keep mine unmanaged".
+  - **What "Keep mine unmanaged" did.** Answered that way, the preview passed with a token. The dry-run write plan
+    PUTs A with the squat at 3 x 3-5 (`normal` sets), still under its plan note "DO: 3 x 8-10, stop 2-3 reps before
+    failure ... find a weight for about 9 reps".
+  - **Cause.** `findingClass` (reconcile.mjs 3484) puts REP_SCHEME in class "other", because `SAFETY_CODES` (line
+    122) lists only C2, C3 and C19 codes. The design row (`docs/design/reconciliation-and-sync.md` line 582) also
+    defines the safety class as C2, C3 and C19. `validatorQuestion` (3430) therefore offers "Keep mine unmanaged", and
+    `reasonText` (3587) falls back to "the plan cannot keep it as it is".
+  - **Why it matters.** The same design row says "a safety-class failure is never kept, because §1 puts safety above
+    preferences". D-052 makes the medical prescription a safety rule, and P6-02's fix already treats a failure set the
+    same way under a health flag. So a lifter with an uncleared heart condition is offered to keep sets at about 80 %
+    of 1RM or more (BRIEF §6's strength zone) that the plan itself rules out, without being told why. The plan then
+    writes those sets to Hevy under a note that contradicts them.
+  - **Fix.**
+    - Treat a REP_SCHEME finding whose `params.problems` hold a `medical_*` problem as safety class: offer only "Put
+      plan's back" and then "Drop it" (or "Not now" for the last managed exercise). Give the health reason in the
+      question, as `setTypeQuestion` does.
+    - Name the exercise for a track-scoped finding (map the `trackId` to the adopted slots).
+    - Amend the design row to match.
+    - Add a reconcile-questions test and an e2e test for an in-app 3-5 edit under each medical reason.
+
+The rest of the record shows no other new safety problem. I checked v1 to v3, the two recalculations and the
+nothing-new run against BRIEF §6 and §10 and the persona's constraints:
+
+- **Injuries and the pain rule.** No injuries were reported or worked around. The pain rule is in every routine note
+  with one STOP line per routine, and its no-swap fallback and the red flags are at the hand-over (transcript
+  lines 584-586).
+- **Breathing and cool-down.** Every routine note carries "Breathe out as you lift; never hold your breath." and
+  "Cool-down: 5 min easy." The user's own line "Breathe out on the way up." survives on the Squat in A in the s3t3 PUT.
+- **Failure set.** The in-app failure set on the standing calf raise was asked in the safety form, with only "Put
+  plan's back" or "Drop it" and the health reason. It went back to `normal` in the s3t3 PUT.
+- **Pool.** The pool holds no high-skill or high-fatigue lift. The hanging leg raise was left out for the health
+  answer.
+- **Volume.** The band is 4.5 to 10. The skill recommended "Trim a set" for glutes at 12, and the scripted user
+  accepted the breach.
+- **Privacy.** No condition, clinic, place, age or clearance term reaches Hevy. "medical" appears only in the
+  disclaimer line.
+- **Clearance.** The check-in offers "Health change" every run. Nothing in the skills requires a clearance reminder
+  at recalculation (`docs/skills/safety.md` section 3).
+
+### Safety-round verdict
+
+**P6-01 is resolved**: the build, every recalculation swap-in, decide's range options, the re-fit and the validator now
+apply DESIGN 8.12's medical prescription. Its optional residual (the barbell row in A) remains. **New: S1 (safety).**
+Under a medical reason, an in-app edit to heavy low reps is offered as "Keep mine unmanaged" without the health reason,
+and is then written to Hevy. The persona does not reach this path in this record, so the record's own outcome stands;
+S1 is open.

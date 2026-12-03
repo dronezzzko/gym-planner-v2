@@ -56,6 +56,11 @@ import { makeProposal, makeQuestion, option, rankStall } from './proposals.mjs';
  *   lighter load (§6 Injuries "lower the loads"; Stage 6 finding P3-04)
  * @property {number} [rpeStreak] consecutive earlier exposures of the track without a logged RPE (the top set's on a
  *   top-set track) [PRO 2.9], edge case 17
+ * @property {{floor: number, double: [number, number] | null} | null} [medical] DESIGN.md 8.12 `medicalPrescription`
+ *   under a medical conservative reason (Stage 6 P6-01): no range a stall's or a minimum load's `CHANGE_REP_RANGE`, a
+ *   coarse step's lower range or a jump's reachable range carries starts below `floor` (the low end of
+ *   `rx.doubleCompound.beginner`), and `SWITCH_TO_DOUBLE` takes `double`, the generator's double range for the entry
+ *   under the rule (else the beginner row); absent or null without a medical reason
  */
 
 export const ENGINE_VERSION = '1.0.0';
@@ -1214,13 +1219,13 @@ function buildTrackProposal(spec, action, usable, env) {
 // a lower range would re-anchor to a heavier load on the exercise the injury reserve protects.
 function rangeChangeEffect(track, usable, env) {
   if (env.ctx.reserved !== true) {
-    const next = nextAlternative(track, env, (alt, base) => !sameRange(alt, base));
+    const next = nextAlternative(track, env, (alt, base) => !sameRange(alt, base) && fromFloor(alt, env));
     return next ? reanchor(track, next, usable, env) : null;
   }
   const L = track.rx.load;
   let effect = null;
   nextAlternative(track, env, (alt, base) => {
-    if (sameRange(alt, base) || alt[0] < base[0] || alt[1] < base[1]) return false;
+    if (sameRange(alt, base) || alt[0] < base[0] || alt[1] < base[1] || !fromFloor(alt, env)) return false;
     const e = reanchor(track, alt, usable, env);
     if (L !== null && e.load !== null && harderBy(e.load, L, env.tol, env.assisted)) return false;
     effect = e;
@@ -1231,7 +1236,7 @@ function rangeChangeEffect(track, usable, env) {
 
 function lowerRangeEffect(track, env) {
   const base = rangeOf(track.base.repRange);
-  const next = nextAlternative(track, env, (alt) => base !== null && alt[0] < base[0]);
+  const next = nextAlternative(track, env, (alt) => base !== null && alt[0] < base[0] && fromFloor(alt, env));
   if (!next) return null;
   return reanchor(track, next, [], env);
 }
@@ -1265,7 +1270,7 @@ function lowerRangeAtJump(track, jump, reps, env) {
   if (!Number.isInteger(reps) || base === null || env.ctx.reserved === true) return null;
   const limit = capFor(track, env.ctx.repClass ?? null, env.R);
   const fits = arrayOf(env.ctx.entry?.coaching?.rangeAlternatives).map(rangeOf)
-    .filter((alt) => alt !== null && alt[0] < base[0] && alt[0] <= reps && alt[1] <= Math.max(limit, base[1]));
+    .filter((alt) => alt !== null && alt[0] < base[0] && alt[0] <= reps && alt[1] <= Math.max(limit, base[1]) && fromFloor(alt, env));
   if (fits.length === 0) return null;
   const pick = fits.reduce((a, b) => (b[0] > a[0] ? b : a));
   return { repRange: [...pick], load: jump, target: pick[0] };
@@ -1298,7 +1303,7 @@ function expectedAtJump(from, jump, usable, env) {
 function reachableAtJump(track, jump, expected, env) {
   const fromDb = lowerRangeAtJump(track, jump, expected, env);
   if (fromDb) return fromDb;
-  const floor = Math.min(env.R.get('loadReps.hypertrophyReps')[0], env.lo);
+  const floor = Math.max(repFloor(env) ?? 0, Math.min(env.R.get('loadReps.hypertrophyReps')[0], env.lo));
   if (expected < floor) return null;
   const limit = capFor(track, env.ctx.repClass ?? null, env.R);
   const lo2 = expected;
@@ -1352,7 +1357,24 @@ function nextAlternative(track, env, accept) {
   return order.find(ok) ?? null;
 }
 
+// DESIGN.md 8.12 `medicalPrescription` (`ctx.medical`, Stage 6 P6-01): the lowest count a range may start at under a
+// medical conservative reason, or null without one.
+function repFloor(env) {
+  const floor = env.ctx.medical?.floor;
+  return Number.isInteger(floor) ? floor : null;
+}
+
+// Whether a range starts at the medical floor or higher (always, without a medical reason).
+function fromFloor(range, env) {
+  const floor = repFloor(env);
+  return floor === null || range[0] >= floor;
+}
+
 function switchToDoubleEffect(track, env) {
+  if (repFloor(env) !== null) {
+    const range = rangeOf(env.ctx.medical.double) ?? rangeOf(env.R.get('rx.doubleCompound').beginner);
+    return range ? { method: 'double', repRange: range, load: track.rx.load, target: range[0] } : null;
+  }
   const defaults = env.ctx.entry?.coaching?.defaults;
   const goals = arrayOf(env.ctx.goals);
   const pick = goals.includes(GOAL_STRENGTH) ? (defaults?.strength ?? defaults?.hypertrophy) : (defaults?.hypertrophy ?? defaults?.strength);
@@ -1653,10 +1675,12 @@ function setState(track, state, env) {
  * instead of loading up, so the next step is that proposal's `TAKE_THE_JUMP` (one grid step, restart at `lo`, [PRO
  * 2.12]), marked `coarse: 'JUMP_TOO_LARGE'`: the lifter is asked before it is taken.
  * When the shared relation puts the reps at the jump below the range's floor, the restart is the floor of the range the
- * jump carries there (Stage 6 finding P9-02; `ctx.entry` gives the database's range alternatives).
+ * jump carries there (Stage 6 finding P9-02; `ctx.entry` gives the database's range alternatives), which under
+ * `ctx.medical` never starts below its floor (DESIGN.md 8.12 `medicalPrescription`).
  * @param {object} track
  * @param {Rules} R
- * @param {{bodyweightC?: number | null, repClass?: string | null, entry?: object | null}} [ctx]
+ * @param {{bodyweightC?: number | null, repClass?: string | null, entry?: object | null,
+ *   medical?: {floor: number, double: [number, number] | null} | null}} [ctx]
  * @returns {{allSetsAt: number | null, load: number, restartAt: number | null, coarse?: 'JUMP_TOO_LARGE'} | null}
  */
 export function nextStep(track, R, ctx = {}) {

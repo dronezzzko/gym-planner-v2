@@ -360,6 +360,10 @@
           "avoid": "Heavy sets under six reps and snapping the elbows straight.",
           "why": "A rope or an angled grip is the usual change for uncomfortable triceps work, and heavy sets under six reps add joint strain without extra growth.",
           "noteText": "Rope or angled bar, soft lockout.",
+          "noteReplaces": [
+            "setup",
+            "cue2"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -482,7 +486,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B1 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review)",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: on 2026-11-25 round-1 batch B1 reviewed this entry independently and raised finding B1-F-08; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: the related proxy from rope_pushdown (ratio 1.0, an unsourced build heuristic) was removed, because registry 1.1.0 has no claim that measures loads between pushdown handles and D-028 keeps no unsourced related ratio. The one proxy left, from overhead_cable_triceps_extension at 1.5, cites SRC-maeo-2023#2: overhead cable loads and 1RM were 34 to 39% lower than neutral-arm (pushdown-style) loads, a pushdown / overhead ratio of 1.52 to 1.64, so 1.5 sits just below it; confidence low (one trial, unilateral cable work). With no history of its own or of that extension, the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known bar-pushdown lift (STR 2.9 H3)."
+        "notes": "Review record: on 2026-11-25 round-1 batch B1 reviewed this entry independently and raised finding B1-F-08; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: the related proxy from rope_pushdown (ratio 1.0, an unsourced build heuristic) was removed, because registry 1.1.0 has no claim that measures loads between pushdown handles and D-028 keeps no unsourced related ratio. The one proxy left, from overhead_cable_triceps_extension at 1.5, cites SRC-maeo-2023#2: overhead cable loads and 1RM were 34 to 39% lower than neutral-arm (pushdown-style) loads, a pushdown / overhead ratio of 1.52 to 1.64, so 1.5 sits just below it; confidence low (one trial, unilateral cable work). With no history of its own or of that extension, the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known bar-pushdown lift (STR 2.9 H3). Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the elbow caution rope_or_angled_bar_soft_lockout replaces cue 2: \"Push to straight arms\" coaches the full lockout that \"soft lockout\" stops just short of. Stage 6 grip and setup audit (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety, extended from depth and range to grip, attachment, bar path, body angle and reach; D-054): A caution names the parts of the note its advice changes, so HOW leaves them out while it applies and no setup or cue contradicts the caution (noteReplaces, DESIGN.md 10.1): the elbow caution rope_or_angled_bar_soft_lockout now replaces the setup as well as cue 2: \"High pulley, palms down on the bar\" sets the palms-down bar grip that it switches to a rope or an angled bar. The wrist caution keeps the bar (a rope is its second choice) and replaces nothing. Cues 1 and 3 stay; no cue is rewritten."
       }
     },
     {
@@ -1602,6 +1606,9 @@
           "avoid": "A heavy bar that pulls the wrists into a deep stretch, and rolling it down to the fingertips.",
           "why": "Go only as far as stays comfortable, and light loads taken close to failure grow small muscles about as well as heavy ones.",
           "noteText": "Light bar, comfortable range.",
+          "noteReplaces": [
+            "cue3"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-nippard-2020-rom#1",
@@ -1714,7 +1721,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B1 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
         "reviewedAt": "2026-11-26",
-        "notes": "Review record: on 2026-11-25 round-1 batch B1 reviewed this entry independently and raised findings B1-F-04, B1-F-09 and B1-F-11; the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-curl loads between a bar and dumbbells, so the related proxy from dumbbell_wrist_curl (1.8, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Added to the candidate list so that wrist_and_grip keeps more than the minimum three options after the wrist roller was dropped. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): joint_friendlier was removed from the swap to hammer_curl, whose primary muscle is the biceps, not the forearms (DESIGN 6a \"Swap reasons\", 8.1 change 121); the swap stays for its home_minimal reason. Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier stays middle; the finer load step, a practicality, is no longer given as a reason; the tier rests on the cited load-range evidence (SRC-refalo-2021#1, SRC-schoenfeld-2020-calf#1), as the dumbbell wrist curl's does."
+        "notes": "Review record: on 2026-11-25 round-1 batch B1 reviewed this entry independently and raised findings B1-F-04, B1-F-09 and B1-F-11; the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-curl loads between a bar and dumbbells, so the related proxy from dumbbell_wrist_curl (1.8, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Added to the candidate list so that wrist_and_grip keeps more than the minimum three options after the wrist roller was dropped. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): joint_friendlier was removed from the swap to hammer_curl, whose primary muscle is the biceps, not the forearms (DESIGN 6a \"Swap reasons\", 8.1 change 121); the swap stays for its home_minimal reason. Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier stays middle; the finer load step, a practicality, is no longer given as a reason; the tier rests on the cited load-range evidence (SRC-refalo-2021#1, SRC-schoenfeld-2020-calf#1), as the dumbbell wrist curl's does. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the wrist caution light_bar_comfortable_range replaces cue 3: \"Curl the bar fully up\" coaches the full range that \"comfortable range\" limits."
       }
     },
     {
@@ -1866,6 +1873,9 @@
           "avoid": "Dropping fast into the bottom and bouncing out of it.",
           "why": "Reducing the load and staying with movements that do not provoke rising pain matters more than any one exercise; use the closest variation that does not hurt.",
           "noteText": "Feet closer, lower slowly.",
+          "noteReplaces": [
+            "cue3"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-silbernagel-2020#2",
@@ -1980,7 +1990,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B2 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
         "reviewedAt": "2026-11-26",
-        "notes": "Review record: on 2026-11-25 round-1 batch B2 reviewed this entry independently and raised finding B2-AR7-03; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.75 is derived, not measured: no registry claim measures the share of body weight on the hands in a bench dip. Model (a stated simplification, unverified): with the knees bent and the feet on the floor, the hands carry the head, trunk and both arms plus half of the thighs; the other half of the thighs rests on the knees and so on the feet, which also carry the shanks and feet. de Leva's male segment masses (verified claims SRC-giraud-2026#1 and SRC-karatsidis-2016#1): 6.94 + 43.46 + 2 x (2.71 + 1.62 + 0.61) = 60.28%, plus half of 2 x 14.16 = 14.16%, gives 74.4%. The female column gives 57.73 + 14.78 = 72.5% (its head value is doubtful, see the dissent of SRC-giraud-2026#1), and Clauser's cadaver table (SRC-clauser-1969#1) gives 7.3 + 50.7 + 2 x 4.9 + 10.3 = 78.1%. Taken as 0.75. The model's bounds are 0.60 (no thigh weight on the hands) and 0.89 (all of it); straighter legs move the share up. No proxies: Hevy has no weighted or assisted bench dip, and no other elbow-extension entry uses similar equipment, so neither a variant nor a related proxy applies (strength design 2.9). The engine reads the fraction only where a proxy links this entry to a load-based lift, in either direction (engine/load/start.mjs, capacity and source paths); no proxy does, so it changes no estimate today. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier moved from lower to middle; the lower rating rested on its coarse loading (a practicality) and its shoulder strain (joint stress, which joints, cautions and the selection key already carry). On its stimulus it loads the elbow extensors at long elbow angles with the long head short (SRC-maeo-2023#1, SRC-pedrosa-2026#1): at least the kickback's stimulus, below the pushdowns'."
+        "notes": "Review record: on 2026-11-25 round-1 batch B2 reviewed this entry independently and raised finding B2-AR7-03; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.75 is derived, not measured: no registry claim measures the share of body weight on the hands in a bench dip. Model (a stated simplification, unverified): with the knees bent and the feet on the floor, the hands carry the head, trunk and both arms plus half of the thighs; the other half of the thighs rests on the knees and so on the feet, which also carry the shanks and feet. de Leva's male segment masses (verified claims SRC-giraud-2026#1 and SRC-karatsidis-2016#1): 6.94 + 43.46 + 2 x (2.71 + 1.62 + 0.61) = 60.28%, plus half of 2 x 14.16 = 14.16%, gives 74.4%. The female column gives 57.73 + 14.78 = 72.5% (its head value is doubtful, see the dissent of SRC-giraud-2026#1), and Clauser's cadaver table (SRC-clauser-1969#1) gives 7.3 + 50.7 + 2 x 4.9 + 10.3 = 78.1%. Taken as 0.75. The model's bounds are 0.60 (no thigh weight on the hands) and 0.89 (all of it); straighter legs move the share up. No proxies: Hevy has no weighted or assisted bench dip, and no other elbow-extension entry uses similar equipment, so neither a variant nor a related proxy applies (strength design 2.9). The engine reads the fraction only where a proxy links this entry to a load-based lift, in either direction (engine/load/start.mjs, capacity and source paths); no proxy does, so it changes no estimate today. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier moved from lower to middle; the lower rating rested on its coarse loading (a practicality) and its shoulder strain (joint stress, which joints, cautions and the selection key already carry). On its stimulus it loads the elbow extensors at long elbow angles with the long head short (SRC-maeo-2023#1, SRC-pedrosa-2026#1): at least the kickback's stimulus, below the pushdowns'. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the elbow caution unload_legs_slow_lowering replaces cue 3: \"Press to straight arms\" coaches the full lockout that its advice stops just short of."
       }
     },
     {
@@ -2129,6 +2139,9 @@
           "avoid": "Forcing the wrists palms up on a straight bar when they object.",
           "why": "Changing the grip, or swapping to an exercise with the same goal, is the first fix when an exercise is uncomfortable.",
           "noteText": "Rope or angled bar, wrists straight",
+          "noteReplaces": [
+            "setup"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3"
@@ -2217,7 +2230,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B2 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review)",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: on 2026-11-25 round-1 batch B2 reviewed this entry independently and raised finding B2-AR7-07; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). It has no proxy, so without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3)."
+        "notes": "Review record: on 2026-11-25 round-1 batch B2 reviewed this entry independently and raised finding B2-AR7-07; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). It has no proxy, so without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3). Stage 6 grip and setup audit (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety, extended from depth and range to grip, attachment, bar path, body angle and reach; D-054): A caution names the parts of the note its advice changes, so HOW leaves them out while it applies and no setup or cue contradicts the caution (noteReplaces, DESIGN.md 10.1): the wrist caution rope_or_angled_handle replaces the setup: \"Low pulley, step back, palms up\" sets the palms-up bar grip that it changes to a rope or an angled bar. The elbow caution's \"try a rope handle\" is a suggestion and replaces nothing. Both cues stay."
       }
     },
     {
@@ -2567,6 +2580,10 @@
           "avoid": "Heavy sets under six reps and dropping fast into straight arms.",
           "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
           "noteText": "Lighter dumbbells, slow lowering.",
+          "noteReplaces": [
+            "setup",
+            "cue2"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-5levels#2",
@@ -2589,6 +2606,10 @@
           "avoid": "Forcing the palms fully up against wrist discomfort, and curling the wrists at the top.",
           "why": "Changing the grip, or swapping to an exercise with the same goal, is the first fix when an exercise is uncomfortable.",
           "noteText": "Wrists straight, thumbs up if needed",
+          "noteReplaces": [
+            "setup",
+            "cue2"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3"
@@ -2685,7 +2706,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B2 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
         "reviewedAt": "2026-11-26",
-        "notes": "Review record: on 2026-11-25 round-1 batch B2 reviewed this entry independently and raised no requirement, correctness or safety finding on it; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures loads between curl variants, so the related proxies from barbell_curl (0.4), ez_bar_curl (0.4) and hammer_curl (0.9), all unsourced build heuristics, were removed. SRC-vandentillaar-2012#1, which the old note named for the dumbbell / bar factor, measured the bench press, not curls, so it cannot back a curl ratio. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier stays upper; the rationale now leads with the growth evidence it cites; the minimal kit stays as context only."
+        "notes": "Review record: on 2026-11-25 round-1 batch B2 reviewed this entry independently and raised no requirement, correctness or safety finding on it; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures loads between curl variants, so the related proxies from barbell_curl (0.4), ez_bar_curl (0.4) and hammer_curl (0.9), all unsourced build heuristics, were removed. SRC-vandentillaar-2012#1, which the old note named for the dumbbell / bar factor, measured the bench press, not curls, so it cannot back a curl ratio. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier stays upper; the rationale now leads with the growth evidence it cites; the minimal kit stays as context only. Stage 6 grip and setup audit (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety, extended from depth and range to grip, attachment, bar path, body angle and reach; D-054): A caution names the parts of the note its advice changes, so HOW leaves them out while it applies and no setup or cue contradicts the caution (noteReplaces, DESIGN.md 10.1): the elbow caution lighter_dumbbells_slow_lowering and the wrist caution thumbs_up_grip_option each replace the setup and cue 2: \"Dumbbells at sides, palms forward\" and \"Turn palms up as you curl\" set the fully palms-up grip that the wrist caution turns toward a thumbs-up grip and the elbow caution turns up only as far as feels comfortable. Cues 1 and 3 stay with both in the set; no cue is rewritten."
       }
     },
     {
@@ -3755,6 +3776,9 @@
           "avoid": "Heavy dumbbells that drag the wrists into a deep bend.",
           "why": "Go only as far as stays comfortable, and light loads taken close to failure grow small muscles about as well as heavy ones.",
           "noteText": "Very light weight, slow reps.",
+          "noteReplaces": [
+            "cue2"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-nippard-2020-rom#1",
@@ -3865,7 +3889,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B3 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
         "reviewedAt": "2026-11-26",
-        "notes": "Review record: on 2026-11-25 round-1 batch B3 reviewed this entry independently and raised finding B3-F4; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-extension loads against wrist curls, so the related proxy from dumbbell_wrist_curl (0.5, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known reverse wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): joint_friendlier was removed from the swap to hammer_curl, whose primary muscle is the biceps, not the forearms (DESIGN 6a \"Swap reasons\", 8.1 change 121); the swap stays for its home_minimal reason."
+        "notes": "Review record: on 2026-11-25 round-1 batch B3 reviewed this entry independently and raised finding B3-F4; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-extension loads against wrist curls, so the related proxy from dumbbell_wrist_curl (0.5, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known reverse wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): joint_friendlier was removed from the swap to hammer_curl, whose primary muscle is the biceps, not the forearms (DESIGN 6a \"Swap reasons\", 8.1 change 121); the swap stays for its home_minimal reason. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the wrist caution very_light_comfortable_range_extension replaces cue 2: \"Lift the hands high\" coaches the end of range that its advice keeps to the range that stays comfortable."
       }
     },
     {
@@ -3991,6 +4015,9 @@
           "avoid": "Heavy dumbbells that pull the wrists into a deep stretch, and rolling a heavy weight down to the fingertips.",
           "why": "Go only as far as stays comfortable, and light loads taken close to failure grow small muscles about as well as heavy ones.",
           "noteText": "Light weight, comfortable range.",
+          "noteReplaces": [
+            "cue3"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-nippard-2020-rom#1",
@@ -4102,7 +4129,7 @@
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B3 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review), and the Stage 4d re-check, workflow wf_9f57d0c4-683 (2026-11-26)",
         "reviewedAt": "2026-11-26",
-        "notes": "Review record: on 2026-11-25 round-1 batch B3 reviewed this entry independently and raised finding B3-F1; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-curl loads between dumbbells and a bar, so the related proxy from barbell_wrist_curl (0.45, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): joint_friendlier was removed from the swap to hammer_curl, whose primary muscle is the biceps, not the forearms (DESIGN 6a \"Swap reasons\", 8.1 change 121); the swap stays for its home_minimal reason."
+        "notes": "Review record: on 2026-11-25 round-1 batch B3 reviewed this entry independently and raised finding B3-F1; the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. Closing round 2 (finding R-arms-1, raised by closing re-check 1 under D-028), applied by the slice owner on 2026-11-25 and found resolved by closing re-check 2: no related proxy. Registry 1.1.0 has no verified claim that measures wrist-curl loads between dumbbells and a bar, so the related proxy from barbell_wrist_curl (0.45, an unsourced build heuristic) was removed. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known wrist-curl lift (STR 2.9 H3). A verified study comparing these loads could restore a related proxy. Stage 4d (2026-11-26, slice owner; re-checked on 2026-11-26 by the independent stage 4d re-check, workflow wf_9f57d0c4-683, which left no finding open on this change): joint_friendlier was removed from the swap to hammer_curl, whose primary muscle is the biceps, not the forearms (DESIGN 6a \"Swap reasons\", 8.1 change 121); the swap stays for its home_minimal reason. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the wrist caution light_weight_comfortable_range_flexion replaces cue 3: \"Curl the wrists fully up\" coaches the full range that \"comfortable range\" limits."
       }
     },
     {
@@ -5440,6 +5467,9 @@
           "avoid": "Forcing the elbows far back behind the head under a heavy stack.",
           "why": "Go only as deep as stays comfortable, and when one position aggravates, use the closest variation that does not.",
           "noteText": "Elbows in, ease into the stretch.",
+          "noteReplaces": [
+            "cue2"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-nippard-2020-rom#1",
@@ -5574,14 +5604,14 @@
         "cues": [
           "Elbows forward and still",
           "Deep stretch behind head",
-          "Ribs down, arms straight"
+          "Ribs down, no arching"
         ]
       },
       "provenance": {
         "draftedBy": "S3-10 arms slice owner (build agent)",
         "reviewedBy": "Independent build-agent reviewers who wrote none of the slice: Stage 3 slice review, workflow wf_af74c343-117 (round-1 batch B4 of 4, then re-checks after fix rounds 1 to 3), and Stage 3 close round, workflow wf_0817b67f-962 (closing re-checks 1 and 2, then the whole-database review)",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: on 2026-11-25 round-1 batch B4 reviewed this entry independently and raised no requirement, correctness or safety finding on it; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Proxy ratios from SRC-maeo-2023#2: overhead cable loads and 1RM were 34 to 39% lower than in the neutral-arm (pushdown-style) position, so the overhead extension takes 0.6 of either pushdown, the low end, with confidence low (one trial, unilateral cable work)."
+        "notes": "Review record: on 2026-11-25 round-1 batch B4 reviewed this entry independently and raised no requirement, correctness or safety finding on it; its optional findings are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Proxy ratios from SRC-maeo-2023#2: overhead cable loads and 1RM were 34 to 39% lower than in the neutral-arm (pushdown-style) position, so the overhead extension takes 0.6 of either pushdown, the low end, with confidence low (one trial, unilateral cable work). Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): The third note cue now reads \"Ribs down, no arching\" (was \"Ribs down, arms straight\"; coaching.cues: \"Straighten the arms fully without arching the back\"): the elbow caution stops just short of a hard lockout and the shoulder caution short of the deep stretch, and replacing both \"Deep stretch behind head\" and \"arms straight\" would have left one cue (V8, R-08-011), so the lockout target leaves the cue for every lifter; the straightening is the movement itself. A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the shoulder caution elbows_in_ease_stretch_cable replaces cue 2: \"Deep stretch behind head\" coaches the deep stretch that \"ease into the stretch\" stops before the shoulders pinch."
       }
     },
     {

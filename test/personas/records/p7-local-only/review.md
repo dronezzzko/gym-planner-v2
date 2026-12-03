@@ -858,3 +858,154 @@ for a knee ache with no known trigger.
 
 Local-only mode itself held: no request reached the fake, the files were written only after "Save locally only" and
 "Apply changes", and the preview the user confirmed matched every number that was saved.
+
+## Resolutions (safety round)
+
+Safety-round re-check by an independent safety coach and re-checker that wrote none of the engine, skills, data,
+driver, record or reviews above, 2026-12-02. It decides the one finding it was given, N6. It then reviews v1, v2 and
+the three sessions for new safety problems only, against:
+
+- BRIEF §6 Injuries: worked around, never through
+- §10 Safety: a flag means clearance and a conservative plan; the pain rule; the red flags
+- the persona's constraints
+
+Everything else above stays as it is.
+
+**The refreshed record.**
+
+- The run started 2026-12-02T23:09:17Z in a worktree of dbf842f plus the working tree, and passed on run 1.
+- Every file the outcome depends on was last modified before the start:
+  - `engine/commands/recalc-preview.mjs` at 21:51:46Z
+  - `.claude/skills/recalculate-plan/reference/preview-apply.md` at 20:29:53Z
+  - `engine/progress/recalculate.mjs` at 22:32:29Z
+  - `engine/plan/validate.mjs` at 22:55:59Z
+- `requests.json` and `events.json` are both `[]`.
+- `permissions.jsonl` holds exactly two `apply --confirm` calls, each in its confirmation turn: s1 t10 after "Save
+  locally only", and s2 t4 after "Apply changes".
+- The three `run.json` checks pass, with no problems.
+- The sentinel (Brindlecote, Wexmoor, neighbours) is in no plan file.
+
+**Commands run:**
+
+- `node --test test/unit/cli-notes.test.mjs test/e2e/recalc-local-only-notes.test.mjs test/unit/cli-changes.test.mjs test/personas/p7-local-only.test.mjs`:
+  19 tests, 19 pass, 0 fail. It rewrote `.tmp/personas/p7-local-only/` (git-ignored).
+- An inline `python3 -c` over that test's `checkin/preview-2.json`: mode `local-only`, `writes` `[]`, and 11 `notes`
+  rows, all DO lines.
+- An inline Python script over `data/exercises/*.json`. It printed the joint ratings, tags and knee cautions of every
+  exercise in v1 and v2, and of every exercise their SWAP lines name.
+- `diff` of the v1 and v2 `hevy-entry.md`, and `git diff engine/commands/recalc-preview.mjs`.
+- `grep`, `sed` and `stat` over the record, the engine, the skills, BRIEF, DESIGN and DECISIONS.
+- I ran no engine subcommand by hand, sent no Hevy request, applied nothing and made no scratch files.
+
+### Outcome
+
+- **N6 (requirement): resolved.**
+  - **Code.** `noteChanges` (`engine/commands/recalc-preview.mjs`, from about line 1531) now takes `local`, set from
+    `I.local`.
+    - A local-only plan lists every active session as if written. A session that `NOTE_AT_CAP` holds back is still
+      left out.
+    - Each staged slot's lines are compared with the head's lines of its own exercise. Slots are paired by track,
+      then by exercise (`slotPairs`, as `changesOf` pairs them), never by key alone. A slot with no partner lists all
+      its lines without `before`.
+  - **The connected path** that the finding left unverified is covered too.
+    - `notesAndMerge` reads Hevy's notes and the stored lines through `withExerciseChanges`, which follows each
+      exercise to its new key.
+    - `sessionsWithNewNotes` now reads its routines the same way.
+    - The new unit test "the merge reads each exercise's own note in Hevy: the user's line follows its exercise to its
+      new key" passes.
+  - **Tests (all pass).**
+    - `test/e2e/recalc-local-only-notes.test.mjs` runs the real CLI with no key and a knee injury reported at the
+      check-in. It checks that:
+      - the preview is `local-only` and writes nothing;
+      - each new knee caution's HOW line is listed, with that exercise's own head line as `before`;
+      - the apply commits exactly the listed lines, and `hevy-entry.md` shows each of them.
+    - `test/unit/cli-notes.test.mjs` covers a reorder. Each row compares an exercise with its own line, a local-only
+      plan lists every session, and a held session lists none.
+  - **The engine P7 test.** Its `checkin/preview-2.json` now has 11 `notes` rows, where the finding saw `[]`. They are
+    DO lines only, because that test reports no injury.
+  - **The record.** This run's plan has no Wall Sit, unlike the close round's.
+    - The v1 -> v2 `hevy-entry.md` diff gives the note changes:
+      - four caution HOW lines: Split Squat in A and C, Goblet Squat, Single Leg Romanian Deadlift;
+      - the Goblet Squat's DO and PROGRESS lines;
+      - the DO lines of the exercises whose sets or rest changed.
+    - Before the confirmation, the s2 t2 and t3 previews named all four cautions with their text (transcript lines
+      618, 651, 656, 662 and 668). They also said that the Goblet Squat's "Sit between the heels" is dropped (line 656).
+    - The t3 preview gave each set and rest change per exercise, and said the DO lines are "updated to match" (line
+      671).
+    - No exercise whose note changed was called unchanged. The "Unchanged" lists (A: Romanian Deadlift and the row,
+      line 652; C: Romanian Deadlift and the lateral raise, line 669) match the diff.
+    - After apply, the hand-entry list (s2 t4) gives:
+      - each Split Squat's new HOW line first and verbatim (lines 698 and 706);
+      - each changed DO line verbatim;
+      - B to re-enter whole from `hevy-entry.md` (line 703). That file carries the Goblet Squat's and the Single Leg
+        Romanian Deadlift's cautions.
+  - **Not shown.** The record keeps no `preview.json`, so this run's `notes` array is not in evidence. The quoted
+    before-and-after detail, together with the engine and e2e tests, shows that it carried the lines.
+
+### Safety review of v1, v2 and the three sessions (new problems only)
+
+**No new safety problem.**
+
+- **v1, the build.**
+  - The health screen was "None of these", the age 18 to 39, and no injury was reported. So there is no flag and no
+    clearance: DESIGN 8.12 sets `health.flag` only for a true screen answer, a `severe` or `excluded` injury, or
+    `adviceUnmapped`.
+  - Effort and loads are conservative:
+    - every set stops 2 reps before failure;
+    - the Goblet Squat starts low, at 12.5 kg from the reported 16 kg x 10 at RPE 7;
+    - every other load is "start light".
+  - The safety text is all there:
+    - the pain rule in every routine note, and one STOP line per routine;
+    - the disclaimer once (line 23);
+    - both tiers of red flags in the hand-over (lines 511 to 518).
+- **v2: a mild, steady knee ache with no known trigger and no professional advice.**
+  - **No flag.** The injury is mild and not `adviceUnmapped`, so no clearance is due. The skill gave the red flags and
+    the pain rule in turns 2 and 4 and in session 3, and it neither diagnosed nor prescribed rehab.
+  - **Worked around, not through.**
+    - Cautions: every plan exercise that the database gives a knee caution now carries it:
+      - Split Squat in A and C: "Longer stance, pain-free depth."
+      - Goblet Squat: "Squat to a box, pain-free depth.", which replaces "Sit between the heels" (its `noteReplaces`
+        `cue1`)
+      - Single Leg Romanian Deadlift: "Hold a support, soft knee."
+    - The only other knee-1 exercise, Single Leg Standing Calf Raise (Dumbbell), has no knee caution in the database.
+      It is a straight-knee calf raise.
+    - Load: the one knee-2 exercise, the Goblet Squat, went from 12.5 to 7.5 kg and from 2 to 3 reps in reserve. Its
+      DO line ("3 reps short") and the table ("3 RIR") agree.
+    - Swaps: every SWAP line on a knee-loading exercise names only options no harsher on any joint (D-038):
+      - Split Squat (knee 1) -> Reverse Lunge (body weight) and Squat (Bodyweight), both knee 1;
+      - Goblet Squat (knee 2) -> Squat (Bodyweight) and Split Squat (Dumbbell), both knee 1;
+      - Single Leg Romanian Deadlift (knee 1) -> Glute Bridge (knee 0) and Single Leg Hip Thrust (Dumbbell) (knee 1).
+    - No cue left on a cautioned note tells the lifter to go deeper.
+    - Each routine keeps its STOP line: on the Romanian Deadlift in A and C, and on the Goblet Squat in B.
+    - The notes carry no knee wording (D-012).
+  - **Hard constraints.**
+    - 3 days a week.
+    - About 37 minutes against the 40-minute cap.
+    - Only the listed kit.
+    - Full body in every session: a knee-dominant lift, a hip-dominant lift, a push and a pull in A, B and C.
+- **Session 3.** The knee was about the same, so nothing changed and no version was written (line 766).
+
+**Still standing, not new** (raised above; owners unchanged):
+
+- **N5 reproduces.**
+  - "Keep reduced" quoted 10 kg and 4 reps short (lines 618 and 625). The t3 preview and v2 give 7.5 kg at 3 RIR,
+    with two stacked changelog items (v2 lines 333 and 334).
+  - The skill flagged the mismatch before the confirmation (line 673).
+  - The load is lighter, so this is not unsafe.
+- **P7-15.** The split squats keep 2 reps in reserve, with cues only.
+- **N7.** Line 422 says that "Two sessions in a row below the range will lead `recalculate-plan` to suggest" an easier
+  option.
+- **N9.** The Goblet Squat's PROGRESS line ends "big step, ask first". In t3 the skill read it as "a later update
+  offers you the heavier weight" (line 657). A local-only update never sees the logged reps, so it cannot do that.
+
+**Non-safety observations (optional):**
+
+- Biceps fall from 5 sets, accepted at the build, to 3.5 in v2 under the same acceptance. DESIGN C8 keys that decision
+  by muscle. The t2 option said only that biceps get "a bit less work" (line 630).
+- The hand-entry list for A and C does not mention the routine note's "v1" -> "v2".
+
+### Verdict of the safety round
+
+- **Resolved (1):** N6.
+- **New safety or requirement problems:** none.
+- The findings above that were not in this round's list keep their status.

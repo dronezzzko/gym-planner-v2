@@ -1,10 +1,10 @@
 {
   "schema": "persona-skill-run/1",
   "persona": "p3-advanced",
-  "startedAt": "2026-12-02T20:38:11.622Z",
+  "startedAt": "2026-12-02T23:20:20.940Z",
   "source": {
     "mode": "worktree",
-    "commit": "2eb6d648f072be3c7c0e5ad6cd7cd5698001f5b1",
+    "commit": "dbf842fb3e03434e64b9035c1bb5beb8fdb01c87",
     "dirty": true
   },
   "claude": "2.1.334 (Claude Code)",
@@ -21,7 +21,7 @@
   },
   "outcome": "pass",
   "failure": null,
-  "endedAt": "2026-12-02T20:56:38.029Z",
+  "endedAt": "2026-12-02T23:37:25.072Z",
   "fake": {
     "seed": "user-kg",
     "clock": "2026-11-21T09:00:00Z"
@@ -31,45 +31,45 @@
     {
       "index": 1,
       "skill": "build-plan",
-      "sessionId": "4800d43c-6c5d-4be5-9345-6bdc5227980f",
+      "sessionId": "9ac42f59-1f68-4425-8eb3-524addfa25f5",
       "today": "2027-06-21",
       "turns": 11,
-      "costUsd": 2.2406122
+      "costUsd": 2.1629191999999997
     },
     {
       "index": 2,
       "skill": "recalculate-plan",
-      "sessionId": "0c92eda2-244a-4515-b738-d72edf0ee977",
+      "sessionId": "718d3479-ce18-4c3a-91aa-0cf202be1466",
       "today": "2027-07-05",
       "turns": 4,
-      "costUsd": 1.3826074000000002
+      "costUsd": 1.4276024000000003
     },
     {
       "index": 3,
       "skill": "recalculate-plan",
-      "sessionId": "8a3ae84b-8a67-471b-bb1c-158a40dab92b",
+      "sessionId": "f0c69e79-5525-49e9-96e2-bcc244ae0ad6",
       "today": "2027-07-19",
       "turns": 4,
-      "costUsd": 1.5388971999999999
+      "costUsd": 1.44047
     },
     {
       "index": 4,
       "skill": "recalculate-plan",
-      "sessionId": "21b3641b-4eb7-42db-ae83-db73a721ff80",
+      "sessionId": "f141d380-e5cc-4057-9cd2-cc0f13adc2f8",
       "today": "2027-08-02",
       "turns": 4,
-      "costUsd": 1.7547285999999997
+      "costUsd": 1.6893448
     },
     {
       "index": 5,
       "skill": "recalculate-plan",
-      "sessionId": "03ab4e1e-d8e1-46c6-988f-8a2ee93c7c31",
+      "sessionId": "10306bbb-1430-4e10-b8ff-e515e75208d4",
       "today": "2027-08-02",
       "turns": 2,
-      "costUsd": 0.49480579999999996
+      "costUsd": 0.5502274
     }
   ],
-  "costUsd": 7.4116512000000006,
+  "costUsd": 7.2705638,
   "checks": {
     "writesOnlyAfterConfirmation": {
       "pass": true,

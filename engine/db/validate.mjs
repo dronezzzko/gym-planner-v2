@@ -31,6 +31,11 @@ const SIZE_MAX = 250;
 const NOTE_SETUP_MAX = 38;
 const NOTE_CUE_MAX = 28;
 const CAUTION_NOTE_MAX = 36;
+// DESIGN.md 10.1 (D-054; review finding P3-05): the parts of a note a caution may replace, and the fewest cues a HOW
+// line ever shows (R-08-011: "HOW: <setup>. <2-3 cues>.").
+const NOTE_REPLACES_SETUP = 'setup';
+const NOTE_REPLACES_CUE = /^cue([1-9][0-9]*)$/;
+const HOW_MIN_CUES = 2;
 const WORST_CASE_SETS = 5;
 const NOTE_LABELS = ['DO', 'HOW', 'PROGRESS', 'SWAP'];
 const SAFETY_LABEL = 'STOP';
@@ -926,11 +931,12 @@ function runV7(s, sink) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// V8: note texts and the worst-case trial render (section 10.2)
+// V8: note texts, the parts of a note its cautions replace (section 10.1) and the worst-case trial render (10.2)
 
 function runV8(s, sink) {
   if (!needTaxonomy(s, sink) || !needDb(s, sink)) return;
   for (const entry of s.entries) checkNoteLengths(entry, sink);
+  for (const entry of s.entries) checkNoteReplaces(entry, sink);
   const textRules = ruleValues(s, V8_TEXT_RULE_KEYS, sink, 'the note character rules of V8');
   if (textRules !== null) for (const entry of s.entries) checkNoteCharacters(entry, textRules, sink);
   const renderer = rendererFor(s, sink);
@@ -952,6 +958,41 @@ function checkNoteLengths(entry, sink) {
     if (typeof caution?.noteText !== 'string' || noteLength(caution.noteText) > CAUTION_NOTE_MAX) {
       error('NOTE_LENGTH', `the noteText of the caution ${String(caution?.id)} must be at most ${CAUTION_NOTE_MAX} characters.`);
     }
+  }
+}
+
+/**
+ * DESIGN.md 10.1 (D-054; review finding P3-05): a caution's `noteReplaces` names parts of its entry's note, "setup" or
+ * one of the entry's cues by position ("cue1" to "cueN"), and the cues that no caution of the entry replaces are at
+ * least two. The renderer leaves a replaced part out while its caution is in the slot's caution set and never puts a
+ * replaced cue back to make two; any of an entry's cautions can share a slot's caution set (one per reported region it
+ * loads), so the bound counts the replacements of all of them. A part the note does not have would make the render
+ * throw, which C14 then blocks, so it is refused here first.
+ */
+function checkNoteReplaces(entry, sink) {
+  const error = (code, message) => sink.error(code, `${entry.id}: ${message}`, { entryId: entry.id });
+  const cueCount = listOf(entry.note?.cues).length;
+  const replacedCues = new Set();
+  for (const caution of listOf(entry.cautions)) {
+    const parts = caution?.noteReplaces;
+    if (parts === undefined) continue;
+    if (!Array.isArray(parts)) {
+      error('NOTE_REPLACES_PART', `the noteReplaces of the caution ${String(caution?.id)} is not a list of note parts.`);
+      continue;
+    }
+    for (const part of parts) {
+      if (part === NOTE_REPLACES_SETUP) continue;
+      const cue = typeof part === 'string' ? NOTE_REPLACES_CUE.exec(part) : null;
+      if (cue !== null && Number(cue[1]) <= cueCount) {
+        replacedCues.add(Number(cue[1]));
+      } else {
+        error('NOTE_REPLACES_PART', `the caution ${String(caution?.id)} replaces ${JSON.stringify(part)}, which is not "setup" or one of its ${cueCount} cues ("cue1" to "cue${cueCount}"), so its note cannot be rendered.`);
+      }
+    }
+  }
+  const left = cueCount - replacedCues.size;
+  if (replacedCues.size > 0 && left < HOW_MIN_CUES) {
+    error('NOTE_REPLACES_CUES', `its cautions together replace ${[...replacedCues].sort((a, b) => a - b).map((i) => `cue${i}`).join(', ')}, which could leave ${left} of its ${cueCount} cues on the HOW line; at least ${HOW_MIN_CUES} must stay (DESIGN.md 10.1, R-08-011).`);
   }
 }
 

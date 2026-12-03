@@ -788,6 +788,14 @@ describe('V1: manifest, entry schema, slices and stray files', () => {
     ['a swap reason outside the five (R-05-042)', 'bicep_curl_cable', (e) => { e.swaps[0].reasons = ['similar']; }],
     ['a tier outside the scale (R-05-029)', 'squat_barbell', (e) => { e.tiers.hypertrophy.tier = 'S'; }],
     ['a caution without "why" (R-05-039)', 'bench_press_barbell', (e) => { delete e.cautions[0].why; }],
+    // DESIGN.md 10.1 (D-054): a caution's noteReplaces is a non-empty list of distinct note parts, "setup" or "cue1" to "cue3".
+    ['a caution replacing a fourth cue', 'squat_barbell', (e) => { e.cautions[1].noteReplaces = ['cue4']; }],
+    ['a caution replacing a part a note never has', 'squat_barbell', (e) => { e.cautions[1].noteReplaces = ['foot']; }],
+    ['a caution naming a cue in another case', 'squat_barbell', (e) => { e.cautions[1].noteReplaces = ['Cue2']; }],
+    ['a caution naming a cue by number', 'squat_barbell', (e) => { e.cautions[1].noteReplaces = [2]; }],
+    ['a caution replacing a part twice', 'squat_barbell', (e) => { e.cautions[1].noteReplaces = ['cue2', 'cue2']; }],
+    ['an empty noteReplaces', 'squat_barbell', (e) => { e.cautions[1].noteReplaces = []; }],
+    ['a noteReplaces that is not a list', 'squat_barbell', (e) => { e.cautions[1].noteReplaces = 'cue2'; }],
   ];
   for (const [name, id, change] of entryCases) {
     test(`fails on ${name}, naming the entry`, async () => {
@@ -796,6 +804,14 @@ describe('V1: manifest, entry schema, slices and stray files', () => {
       expectError(result, 'V1', id, { loadOk: true });
     });
   }
+
+  test('accepts a caution that replaces the setup and a cue (noteReplaces, DESIGN.md 10.1)', async () => {
+    const entries = baseWith((list, e) => {
+      e('squat_barbell').cautions[1].noteReplaces = ['setup', 'cue2'];
+      e('squat_barbell').cautions[2].noteReplaces = ['cue3'];
+    });
+    expectNoError(await run({ written: writeDb({ entries }), checks: ['V1'] }), ['V1']);
+  });
 
   test('fails when the manifest breaks manifest.schema.json', async () => {
     const result = await run({ written: writeDb({ manifest: (m) => ({ ...m, databaseVersion: '1.0' }) }), checks: ['V1'] });

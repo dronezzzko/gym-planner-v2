@@ -33,6 +33,7 @@ import {
   deepFreeze,
   designQuestionId,
   exOf,
+  failureRuledOutPlan,
   findingKey,
   fixtureF,
   labelsOf,
@@ -567,6 +568,98 @@ describe('an adopted edit whose findings lie beyond its own slots: a track anoth
   test('a reorder that leaves the pair\'s neighbours as they were is not the cause of its finding', () => {
     const s = scenario({ changes: (plan) => ({ A: currentOf(plan, 'A', LATER, (c) => { const [row] = c.exercises.splice(1, 1); c.exercises.splice(0, 0, row); }) }) });
     assert.deepEqual(ask(s, [finding('SUPERSET_NOT_ADJACENT', 'block', { session: 'A', slots: ['A3', 'A4'] })]), []);
+  });
+});
+
+describe('the medical prescription is a safety rule whatever its code (D-052; DESIGN.md 8.12 medicalPrescription; the reconciliation design 2.3.10 validator row; Stage 6 finding p6-health-flag S1)', () => {
+  /** Hevy's routine-B with every set of Romanian Deadlift (B2) edited in the app to a 3-5 range (no workout: an edit). */
+  const rdlHeavy = (plan) => ({ B: currentOf(plan, 'B', LATER, (c) => { for (const set of exOf(c, T.RDL).sets) set.repRange = { start: 3, end: 5 }; }) });
+  /** The profile answers of a medical reason (`failureRuledOutPlan`): `health`, `pregnancy`, `surgery`, `minor`, `older`. */
+  const medicalProfile = (kind) => {
+    const { health, population, experience } = failureRuledOutPlan(kind).profile;
+    return { health, ...(population ? { population } : {}), ...(experience ? { experience } : {}) };
+  };
+  const volume = () => ({ db: toyDb(), taxonomy: TAXONOMY, rules: R });
+  /** C18 as the validator raises it for the medical rule (validate.mjs `checkRepScheme`): scope `{trackId}`. */
+  const repScheme = (trackId, problems, extra = {}) => finding('REP_SCHEME', 'block', { trackId }, { entryId: 'romanian_deadlift_barbell', problems, repRange: [3, 5], limit: 20, ...extra });
+  const medical = (trackId, problems = ['medical_below_floor']) => repScheme(trackId, problems, { medicalFloor: 8 });
+  const rdlTrack = (s) => {
+    const edits = s.rebased.adopted.filter((a) => a.scope.slot === 'B2');
+    assert.deepEqual(edits.map((a) => [a.kind, a.scope.session]), [['range', 'B']], 'the premise: the 3-5 range on B2 is one adopted range edit');
+    return edits[0].scope.trackId;
+  };
+  const WHO = {
+    health: 'your health answers keep',
+    pregnancy: 'your health answers keep',
+    surgery: 'your health answers keep',
+    minor: 'for a lifter under 18 the plan keeps',
+    older: 'for a lifter 65 or over who is new or coming back to training, the plan keeps',
+  };
+  const RULE = {
+    medical_top_set: 'no heavy top set',
+    medical_strength_reps: 'no strength-range reps',
+    medical_below_floor: 'every rep range starts at 8 reps or more',
+  };
+
+  test('under a heart condition, Romanian Deadlift edited in the app to 3-5 fails C18\'s medical floor on its track: "Put plan\'s back" then "Drop it", never "Keep mine unmanaged" or "Keep my change"; the question is about B2, names the exercise and session B, and gives the health reason', () => {
+    const s = scenario({ changes: rdlHeavy, headProfile: medicalProfile('health') });
+    assert.deepEqual(s.report.questions, [], 'the sync asks nothing about a range edit');
+    const trackId = rdlTrack(s);
+    const q = only(ask(s, [medical(trackId)], { volume: volume() }), 'validator');
+    assert.deepEqual(labelsOf(q), [PUT_BACK, DROP]);
+    assert.equal(optionOf(q, UNMANAGED), undefined);
+    assert.equal(optionOf(q, KEEP), undefined);
+    assert.deepEqual([q.session, q.routineId, q.slot, q.slots], ['B', 'routine-B', 'B2', ['B2']]);
+    assert.deepEqual(q.findings, [{ code: 'REP_SCHEME', scope: { trackId } }]);
+    assert.equal(q.text, "In session B, your change to Romanian Deadlift (Barbell) in the app does not pass the plan's checks: your health answers keep every exercise at moderate weights (every rep range starts at 8 reps or more), so heavy low-rep sets cannot stay.");
+    assert.doesNotMatch(q.text, /heart|medical|condition|clinic/i, 'the reason is the answers, never a diagnosis');
+    assertAskable(q);
+  });
+
+  for (const kind of Object.keys(WHO)) {
+    for (const problem of Object.keys(RULE)) {
+      test(`${kind}: ${problem} is of the safety class, in that reason's words`, () => {
+        const s = scenario({ changes: rdlHeavy, headProfile: medicalProfile(kind) });
+        const q = only(ask(s, [medical(rdlTrack(s), [problem])], { volume: volume() }), 'validator');
+        assert.deepEqual(labelsOf(q), [PUT_BACK, DROP]);
+        assert.ok(q.text.includes(`${WHO[kind]} every exercise at moderate weights (${RULE[problem]}), so heavy low-rep sets cannot stay.`), q.text);
+      });
+    }
+  }
+
+  test('several medical problems on one finding are named once each, after one reason', () => {
+    const s = scenario({ changes: rdlHeavy, headProfile: medicalProfile('minor') });
+    const q = only(ask(s, [medical(rdlTrack(s), ['medical_strength_reps', 'medical_below_floor'])], { volume: volume() }), 'validator');
+    assert.match(q.text, /: for a lifter under 18 the plan keeps every exercise at moderate weights \(no strength-range reps, every rep range starts at 8 reps or more\), so heavy low-rep sets cannot stay\.$/);
+  });
+
+  test('a medical problem next to the rule\'s other problems still makes the finding safety (the strictest class wins)', () => {
+    const s = scenario({ changes: rdlHeavy, headProfile: medicalProfile('older') });
+    const q = only(ask(s, [medical(rdlTrack(s), ['shown_above_20', 'medical_below_floor'])], { volume: volume() }), 'validator');
+    assert.deepEqual(labelsOf(q), [PUT_BACK, DROP]);
+  });
+
+  test('on the session\'s last managed exercise, "Not now" replaces "Drop it" (C6, C26), and the text still gives the reason', () => {
+    const s = scenario({ edit: (spec) => { spec.sessions[1].slots = spec.sessions[1].slots.slice(2, 3); }, changes: rdlHeavy, headProfile: medicalProfile('health') });
+    const q = only(ask(s, [medical(rdlTrack(s))], { volume: volume() }), 'validator');
+    assert.deepEqual(labelsOf(q), [PUT_BACK, NOT_NOW]);
+    assert.match(q.text, /your change to Romanian Deadlift \(Barbell\) in the app does not pass the plan's checks: your health answers keep every exercise at moderate weights/);
+    assertAskable(q);
+  });
+
+  test('control: without a medical problem the same edit\'s C18 finding (a range past the limit, no medical reason) stays of the other class, "Put plan\'s back" then "Keep mine unmanaged", and still names the exercise', () => {
+    const s = scenario({ changes: rdlHeavy });
+    const q = only(ask(s, [repScheme(rdlTrack(s), ['shown_above_20'])], { volume: volume() }), 'validator');
+    assert.deepEqual(labelsOf(q), [PUT_BACK, UNMANAGED]);
+    assert.equal(q.text, "In session B, your change to Romanian Deadlift (Barbell) in the app does not pass the plan's checks: the plan cannot keep it as it is.");
+  });
+
+  test('the name of a plan exercise comes from the database entry, else the catalog\'s template; without either the question says "an exercise"', () => {
+    const s = scenario({ changes: rdlHeavy, headProfile: medicalProfile('health') });
+    const f = medical(rdlTrack(s));
+    const catalogOnly = { catalog: { templates: [{ id: T.RDL, title: 'RDL as Hevy shows it', type: 'weight_reps' }] } };
+    assert.match(only(ask(s, [f], { volume: catalogOnly }), 'validator').text, /your change to RDL as Hevy shows it in the app/);
+    assert.match(only(ask(s, [f]), 'validator').text, /your change to an exercise in the app/);
   });
 });
 

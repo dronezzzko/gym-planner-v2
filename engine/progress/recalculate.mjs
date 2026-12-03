@@ -5,7 +5,7 @@ import { buildStrengthInput, loadClassOfHevyEquipment, readSideType } from '../l
 import { startingLoads } from '../load/start.mjs';
 import { competing, heavyPair, sharedJointStress } from '../plan/layout.mjs';
 import { buildPool, deriveProfileFlags, injuryModification, isMedical, isNoHarsher } from '../plan/select.mjs';
-import { carryTrackEffort, doubleBase } from '../plan/structure.mjs';
+import { carryTrackEffort, doubleBase, medicalRange, slotMethod } from '../plan/structure.mjs';
 import { budgetSec, sessionSec, snapRest } from '../plan/time.mjs';
 import { stampMatches, validatePlan } from '../plan/validate.mjs';
 import { checkedMuscles, countWeek, halfSets } from '../plan/volume.mjs';
@@ -13,7 +13,7 @@ import { canonicalJson, contentHash } from '../util/canonical.mjs';
 import { fail } from '../util/errors.mjs';
 import { day as dayOf, isoDay, parseInstant } from '../util/time.mjs';
 import {
-  ENGINE_VERSION, clearCeiling, compareExposures, createTrack, decide, exposureKey, loadSetSince, methodFor, newBlock,
+  ENGINE_VERSION, clearCeiling, compareExposures, createTrack, decide, exposureKey, loadSetSince, newBlock,
   onGridEasier, rangeCap, recordLoadSet, refreshBackoff, rpeStreakOf, scaleTrackLoad, setCeiling, shownRange,
 } from './decide.mjs';
 import {
@@ -73,7 +73,7 @@ const LOWER_SIDES = new Set(['knee', 'hip']);
 const UPPER_SIDES = new Set(['push', 'pull']);
 const RAMP_TYPES = new Set(['weight_reps', 'bodyweight_weighted']);
 const RETURNING_BLOCK = 'RETURNING_BLOCK';
-const SLOT_REFIT_FIELDS =['cautionIds', 'extraRir', 'restSeconds', 'restSource', 'supersetGroup', 'supersetSource'];
+const SLOT_REFIT_FIELDS =['cautionIds', 'extraRir', 'restSeconds', 'restSource', 'supersetGroup', 'supersetSource', 'scheme'];
 // The validator's finding codes by check (DESIGN.md section 9, "Finding scope"); COUNT_TOO_SMALL is C6's or C12's.
 const CHECK_OF_CODE = Object.freeze({
   EXERCISE_UNRESOLVED: 'C1',
@@ -259,7 +259,8 @@ export function asPrescriptionVersion(candidate) {
  * [PRO 2.22] step 4 alone on a whole plan ([PRO 2.19] step 4 at a rollback; DESIGN.md 4.15 `refitPlan`): nothing when
  * `stamp` still holds for `profile` and the current inputs (`stampMatches`, 4.12); otherwise every managed slot and its
  * track are brought to what the generator gives them under `profile` and the current rules file and database (cautions
- * and extra reserve, effort, the plan's straight-set rests in their class's range, C17's rests and the split of a pair
+ * and extra reserve, effort, under a medical conservative reason the method and ranges of DESIGN.md 8.12
+ * `medicalPrescription`, the plan's straight-set rests in their class's range, C17's rests and the split of a pair
  * C17 rejects, ranges clamped, loads on the current grid, the load drop for added reserve), one REFIT item per changed
  * track. In mode `recalc` a rest the user set (`restSource` user), a pair the user formed (`supersetSource` user) and
  * what `adoptedSlots` and `pinned` name are left alone, apart from the split rule and the load drop for added reserve;
@@ -1590,7 +1591,7 @@ function priceOptions(run) {
     const priced = structuredClone(p);
     for (const o of priced.options) {
       if (!PRICED_OPTIONS.has(o.id) || o.effect?.generated === true || !(o.validatorOk || repriceable(o))) continue;
-      if (painSwapBlocked(run, priced, o) || swapHeldBlocked(run, priced, o) || !ready) continue;
+      if (painSwapBlocked(run, priced, o) || swapHeldBlocked(run, priced, o) || medicalRangeBlocked(run, o) || !ready) continue;
       const blocked = optionBlock(run, (trial) => applyOption(trial, priced, o), base);
       if (blocked !== null) {
         o.validatorOk = false;
@@ -1608,6 +1609,8 @@ function priceOptions(run) {
 }
 
 const SKIP_PRICING = new Set(['REENTRY', 'SAFETY_SWAP', 'PROFILE_RESTRUCTURE', 'RETURN_TO_LEVEL', 'RESTRUCTURE_SHORTER', 'RESTRUCTURE_FEWER_DAYS']);
+// The options that set a track's base range (`medicalRangeBlocked`).
+const RANGE_OPTIONS = new Set(['CHANGE_REP_RANGE', 'TAKE_THE_JUMP', 'SWITCH_TO_DOUBLE']);
 
 // An option blocked by a check of an earlier offer (a validator check, or the decision's own time estimate) is checked
 // again whenever it is offered; a block the option carries for itself (no swap left, the set limits, no harder load) and
@@ -1629,6 +1632,20 @@ function painSwapBlocked(run, p, o) {
   o.validatorOk = false;
   o.blockedBy = 'NO_ELIGIBLE_SWAP';
   o.effect = { ...o.effect, cause: own && target ? 'harsher' : 'not_in_database' };
+  return true;
+}
+
+// DESIGN.md 8.12 `medicalPrescription` (Stage 6 P6-01), checked whenever a range option is priced or accepted, as
+// `painSwapBlocked` is: under a medical conservative reason a CHANGE_REP_RANGE, a TAKE_THE_JUMP carrying a range or a
+// SWITCH_TO_DOUBLE whose range starts below the rule's floor is blocked by C18, the rep-range check the rule belongs to,
+// so an option offered before the reason, on a proposal still open, is never applied (decide offers none under the
+// rule, `ctx.medical`); one the reason has since ended for is priced again (`repriceable`). True when it blocked it.
+function medicalRangeBlocked(run, o) {
+  if (!RANGE_OPTIONS.has(o.id) || !Array.isArray(o.effect?.repRange)) return false;
+  const floor = swapInRule(run, null).floor;
+  if (floor === null || o.effect.repRange[0] >= floor) return false;
+  o.validatorOk = false;
+  o.blockedBy = 'C18';
   return true;
 }
 
@@ -2646,7 +2663,18 @@ function decideContext(run, track, exposures) {
     rpeStreak: rpeStreakOf(track, Object.values(run.base.runtime?.exposures ?? {}).filter((x) => x?.trackId === track.trackId)),
     reserved: injuryReserved(run, track),
   };
+  const medical = medicalContext(run, entry);
+  if (medical !== null) ctx.medical = medical;
   return ctx;
+}
+
+// decide's `ctx.medical` (DESIGN.md 8.12 `medicalPrescription`, Stage 6 P6-01): under a medical conservative reason the
+// floor no range option may start below, and the range a SWITCH_TO_DOUBLE takes, the generator's double range for the
+// entry under the rule (`swapInRange`), as a swap-in to it would get; null without a medical reason.
+function medicalContext(run, entry) {
+  if (!isMedical(run.plan.profile?.conservative?.reasons)) return null;
+  const rule = swapInRule(run, entry);
+  return { floor: rule.floor, double: entry ? swapInRange(run, entry, 'double', rule) : null };
 }
 
 // Whether the track works around a reported injury: a slot carries a caution for a reported region or the injury
@@ -3308,12 +3336,12 @@ function compareAnswered(a, b) {
 }
 
 // An accepted option checked on the cumulative candidate [PRO 2.16] step 9: a PAIN's SWAP by the no-harsher rule
-// (`painSwapBlocked`), a swap's target against the sessions that hold the track (`swapHeldBlocked`), VOLUME_UP's own
-// band guard (weekly sets stay within the band, 2.13), then the validator (`optionBlock`, which covers the time cap). A
-// generator's option comes priced by the generator.
+// (`painSwapBlocked`), a swap's target against the sessions that hold the track (`swapHeldBlocked`), a range under the
+// medical rule (`medicalRangeBlocked`), VOLUME_UP's own band guard (weekly sets stay within the band, 2.13), then the
+// validator (`optionBlock`, which covers the time cap). A generator's option comes priced by the generator.
 function acceptedBlock(run, p, chosen) {
   if (chosen.effect?.generated === true || !PRICED_OPTIONS.has(chosen.id)) return null;
-  if (painSwapBlocked(run, p, chosen) || swapHeldBlocked(run, p, chosen)) return chosen.blockedBy;
+  if (painSwapBlocked(run, p, chosen) || swapHeldBlocked(run, p, chosen) || medicalRangeBlocked(run, chosen)) return chosen.blockedBy;
   if (chosen.id === 'ADD_SETS') {
     const add = new Map();
     for (const pick of arrayOf(chosen.effect?.tracks)) {
@@ -3625,13 +3653,18 @@ function refit(run) {
     const entry = run.entries.get(slot.entryId);
     const track = run.plan.prescription.tracks[slot.trackId];
     if (!entry || !track || track.state === 'RETIRED') continue;
+    const first = !trackBefore.has(track.trackId);
+    if (first) {
+      trackBefore.set(track.trackId, { view: rxView(track), json: trackJson(track) });
+      // Before the rests: a top set made double progression rests in the compound class.
+      medicalRefit(run, track, entry);
+    }
     const oldExtra = slot.extraRir ?? 0;
     const { cautionIds, extraRir } = cautionsFor(run, entry);
     slot.cautionIds = cautionIds;
     slot.extraRir = extraRir;
     if (slot.restSource === 'plan' && !inPair(slot)) slot.restSeconds = straightRest(run, entry, track, slot.restSeconds);
-    if (trackBefore.has(track.trackId)) continue;
-    trackBefore.set(track.trackId, { view: rxView(track), json: trackJson(track) });
+    if (!first) continue;
     refitTrack(run, track, entry, extraRir, oldExtra, grids);
   }
   refitSupersets(run);
@@ -3667,7 +3700,7 @@ function slotSnapshot(run) {
 
 // One REFIT item per changed track, in the order its first slot appears: `paths` cover `/tracks/<id>/rx`, `base` and
 // `grid` and each changed slot field of its slots (`/sessions/<i>/slots/<j>/cautionIds`, `extraRir`, `restSeconds`,
-// `restSource`, `supersetGroup`, `supersetSource`).
+// `restSource`, `supersetGroup`, `supersetSource`, and `scheme` for a method the medical re-fit changed).
 function addRefitItems(run, reason, snapshot, trackBefore, rule = 'progression.refit', auto = true) {
   const fieldPaths = new Map();
   for (const [slot, { path, view }] of snapshot) {
@@ -3730,6 +3763,76 @@ function recordDecisions(run, list, reason, rule, fields = ['acceptedDecisions']
   });
 }
 
+// DESIGN.md 8.12 `medicalPrescription` at the re-fit [PRO 2.22] step 4 (Stage 6 P6-01): under a medical conservative
+// reason a continuing track is brought to the rule the generator and a swap-in apply, whatever version or layout it
+// comes from (a rollback to a version built before the reason, a restructure that continues a track under the range its
+// layout gave it before a range change): a top set becomes double progression at the generator's double range for its
+// entry (`swapInRange`), its working sets kept as straight sets, and a linear or double range that starts below the
+// rule's floor moves up (structure.mjs `medicalRange`: fixed reps at the floor, a double range keeping its width within
+// the cap). A moved range starts a new block at its floor, its load and a re-entry ceiling follow by the shared relation
+// of a range change [PRO 2.12] (`movedLoad`, never heavier), a week-one instruction is restated for the new range ([STR
+// K3]), and every slot of the track takes the method (`scheme`). A track an app edit pins this run keeps its method and
+// range (the validator's question, as `refitTrack` keeps its range).
+function medicalRefit(run, track, entry) {
+  if (!isMedical(run.plan.profile?.conservative?.reasons) || run.pinned.has(track.trackId)) return;
+  const base = arrayOf(track.base?.repRange);
+  if (base.length !== 2) return;
+  const rule = swapInRule(run, entry);
+  let method = track.method;
+  let range;
+  if (method === 'top_backoff') {
+    method = 'double';
+    range = swapInRange(run, entry, 'double', rule);
+  } else if (method === 'linear' || method === 'double') {
+    const cap = Math.min(Number.isInteger(track.repsCap) ? track.repsCap : Infinity, swapInLimit(run, entry));
+    range = [...medicalRange(base, rule.floor, cap, method === 'linear')];
+  } else {
+    return;
+  }
+  if (method === track.method && range[0] === base[0] && range[1] === base[1]) return;
+  const from = track.method === 'top_backoff' ? (track.rx.topSet?.target ?? track.rx.target) : track.rx.target;
+  track.rx.load = movedLoad(run, track, track.rx.load, from, range[0]);
+  if (Number.isFinite(track.ceiling)) track.ceiling = movedLoad(run, track, track.ceiling, from, range[0]);
+  if (method !== track.method) {
+    track.method = method;
+    track.rx.topSet = null;
+    track.rx.backoff = null;
+    for (const { slot } of activeSlots(run)) if (slot.trackId === track.trackId) slot.scheme = method;
+  }
+  track.base.repRange = range;
+  newBlock(track);
+  track.rx.target = range[0];
+  if (isObject(track.weekOne)) track.weekOne = weekOneFor(track.weekOne, range);
+}
+
+// A load `L` of a track whose range moves to start at `lo` (`medicalRefit`), from the reps `t` it targets: as a range
+// change re-anchors [PRO 2.12], floor(L x (D + t + rirMin) / (D + lo + buffer + rirMin)) with buffer
+// `progression.rangeChangeBufferReps` (an assisted load by its effective load), never heavier than `L`, on the grid in
+// the easier direction. An empty load stays empty, and a load without a rep target stays.
+function movedLoad(run, track, L, t, lo) {
+  if (L === null || L === undefined || !Number.isInteger(t)) return L ?? null;
+  const D = run.R.get('strengthModel.epleyDivisor');
+  const r = Number.isInteger(track.rx.effort?.rirMin) ? track.rx.effort.rirMin : 0;
+  const num = D + t + r;
+  const den = D + lo + run.R.get('progression.rangeChangeBufferReps') + r;
+  if (den <= num) return L;
+  if (readSideType(track.templateType) === 'bodyweight_assisted' && Number.isFinite(track.bodyweight)) {
+    return onGridEasier(track, track.bodyweight - Math.floor(((track.bodyweight - L) * num) / den));
+  }
+  return onGridEasier(track, Math.floor((L * num) / den));
+}
+
+// A week-one instruction ([STR K3]) restated for a track's new base range: `find_working_weight` at the range's middle
+// count, `calibrate` up above its top and down below its floor; an instruction without rep counts (a hold, a carry)
+// stays as it is.
+function weekOneFor(weekOne, range) {
+  if (weekOne.kind === 'find_working_weight' && Number.isInteger(weekOne.reps)) return { ...weekOne, reps: Math.floor((range[0] + range[1]) / 2) };
+  if (weekOne.kind === 'calibrate' && Number.isInteger(weekOne.upIfRepsAbove) && Number.isInteger(weekOne.downIfRepsBelow)) {
+    return { ...weekOne, upIfRepsAbove: range[1], downIfRepsBelow: range[0] };
+  }
+  return weekOne;
+}
+
 // One continuing track brought to what the generator would give it under the run's profile and inputs [PRO 2.22]
 // step 4: its effort (base and rx) the generator's for its method, category and entry with the conservative, injury and
 // health adjustments, the load dropped by the shared relation where the lower bound rose, the grid rebuilt from the
@@ -3790,20 +3893,21 @@ function raiseWeekOneReserve(run, track, rirMax) {
 
 // [GEN 2.7] the effort the generator gives a slot of the track's method and category under the run's profile: the
 // rules file's RIR for them (linear, top set; double by the pattern's kind: compound, isolation or failure-low-risk
-// isolation for non-beginners without a health flag or the reason `minor`, trunk), narrowed by the entry's per-goal
-// default, then the conservative, injury and health additions, the heavy-compound minimum and the cap at both ends
-// (structure.mjs `prescribeSlot`); a carry's stored effort is the generator's own `carryTrackEffort`. Null for a double
-// or duration track whose pattern kind is unknown (no taxonomy), which `constrainedEffort` covers.
+// isolation for non-beginners without a health flag, the reason `minor` or another medical reason, trunk), narrowed by
+// the entry's per-goal default, then the conservative, injury and health additions, the heavy-compound minimum and the
+// cap at both ends (structure.mjs `prescribeSlot`); a carry's stored effort is the generator's own `carryTrackEffort`.
+// Null for a double or duration track whose pattern kind is unknown (no taxonomy), which `constrainedEffort` covers.
 function generatorEffort(run, track, entry, extraRir, defaultKind = null) {
   const R = run.R;
   const profile = run.plan.profile;
   const beginner = profile.experience?.confirmed === 'beginner';
-  const limited = healthLimited(profile);
+  const limited = reserveHeld(profile);
   const comp = R.get('rx.doubleCompound');
   let rir;
   let strengthMain = false;
   if (track.method === 'carry') {
-    const [lo, hi] = carryTrackEffort({ R, beginner, conservative: profile.conservative?.value === true, healthLimited: limited }, entry, extraRir);
+    const c = { R, beginner, conservative: profile.conservative?.value === true, healthLimited: healthLimited(profile), medical: isMedical(profile.conservative?.reasons) };
+    const [lo, hi] = carryTrackEffort(c, entry, extraRir);
     return { rirMin: lo, rirMax: hi };
   }
   if (track.method === 'linear') {
@@ -3832,21 +3936,22 @@ function generatorEffort(run, track, entry, extraRir, defaultKind = null) {
   return constrainedEffort(run, track, entry, { rirMin: lo, rirMax: hi }, strengthMain);
 }
 
-// C3 and C19 on an effort target: with a health flag or the reason `minor` both ends at least `effort.healthMinRir`; a
-// heavy compound (a strength main lift, every linear and top-set track, every `main` entry) at least
-// `effort.heavyCompoundMinRir`; a 0 lower bound only on a failure-low-risk entry for a non-beginner without a health
-// flag or the reason `minor`; both ends at most `effort.rirCap`, the upper never below the lower.
+// C3 and C19 on an effort target: with a health flag, the reason `minor` or another medical reason (DESIGN.md 8.12
+// `medicalPrescription`, `reserveHeld`) both ends at least `effort.healthMinRir`; a heavy compound (a strength main lift,
+// every linear and top-set track, every `main` entry) at least `effort.heavyCompoundMinRir`; a 0 lower bound only on a
+// failure-low-risk entry for a non-beginner without any of them; both ends at most `effort.rirCap`, the upper never
+// below the lower.
 function constrainedEffort(run, track, entry, effort, strengthMain = false) {
   const R = run.R;
   const profile = run.plan.profile;
   let lo = effort.rirMin;
   let hi = effort.rirMax;
-  if (healthLimited(profile)) {
+  if (reserveHeld(profile)) {
     lo = Math.max(lo, R.get('effort.healthMinRir'));
     hi = Math.max(hi, R.get('effort.healthMinRir'));
   }
   if (strengthMain || track.method === 'linear' || track.method === 'top_backoff' || entry.role === 'main') lo = Math.max(lo, R.get('effort.heavyCompoundMinRir'));
-  const zeroAllowed = entry.failure?.lowRisk === true && profile.experience?.confirmed !== 'beginner' && !healthLimited(profile);
+  const zeroAllowed = entry.failure?.lowRisk === true && profile.experience?.confirmed !== 'beginner' && !reserveHeld(profile);
   if (lo <= 0 && !zeroAllowed) lo = 1;
   const cap = R.get('effort.rirCap');
   lo = clampInt(lo, 0, cap);
@@ -3861,6 +3966,13 @@ function conservativeDelta(run) {
 
 function healthLimited(profile) {
   return profile?.health?.flag === true || arrayOf(profile?.conservative?.reasons).includes('minor');
+}
+
+// Every set keeps `effort.healthMinRir` in reserve and no failure-low-risk row is used: with a health flag or the reason
+// `minor` (C3, C19) and for every medical conservative reason (DESIGN.md 8.12 `medicalPrescription`: pregnancy, recent
+// surgery and an older beginner too), as the generator's `prescribeSlot` gives them.
+function reserveHeld(profile) {
+  return healthLimited(profile) || isMedical(profile?.conservative?.reasons);
 }
 
 function narrowed(range, limits) {
@@ -4479,30 +4591,30 @@ function retireIfUnused(run, track, slotKey) {
 // change 134) and kept inside C18 and the entry's `repsCap`; the effort of `generatorEffort`; the category's default
 // rest on Hevy's grid inside its class's range; and the replaced track's working sets, so the slot's volume stays. A
 // top set is stored as the generator stores it: `rx.sets` every working set, `rx.backoff.sets` = `rx.sets` − 1.
+// Under a medical conservative reason (DESIGN.md 8.12 `medicalPrescription`, Stage 6 P6-01) the method, linear reps,
+// compound row and floor are the generator's own (`slotMethod`), so a swap-in is never a top set or strength-range
+// linear reps and its range starts at the floor (`swapInRange`), as a slot the build lays out.
 function prescribeSwapIn(run, entry, oldTrack) {
   const R = run.R;
   const profile = run.plan.profile;
   const level = profile.experience?.confirmed ?? 'intermediate';
   const beginner = level === 'beginner';
-  const goals = strings(profile.goals);
   const type = readSideType(entry.hevy?.type);
-  const method = swapInMethod(run, entry);
-  const kind = taxonomyPattern(run, entry.movementPattern)?.kind ?? 'compound';
-  const small = repClassOf(run, entry) === 'smallIsolation' && strings(entry.muscles?.primary).some((m) => SMALL_PRIMARIES.has(m));
-  const lin = R.get('rx.linear');
-  const linearReps = goals.includes('strength') ? lin.repsStrength : lin.repsOther;
-  const strengthMain = method === 'top_backoff' || (method === 'linear' && linearReps === lin.repsStrength);
-  const defaults = entry.coaching?.defaults?.[strengthMain ? 'strength' : 'hypertrophy'];
+  const rule = swapInRule(run, entry);
+  const method = rule.scheme;
   const setsMax = R.get('sets.max')[beginner ? 'beginner' : 'other'];
   const total = Math.min(setsMax, Math.max(R.get('sets.min'), oldTrack ? workingSets(oldTrack) : R.get('sets.min')));
   const rx = { sets: total, repRange: null, target: null, effort: null, topSet: null, backoff: null };
-  if (method === 'linear') {
-    rx.repRange = [linearReps, linearReps];
+  if (method === 'linear' || method === 'double') {
+    rx.repRange = swapInRange(run, entry, method, rule);
   } else if (method === 'top_backoff') {
     const tb = R.get('rx.topBackoff');
+    const defaults = entry.coaching?.defaults?.strength;
     rx.repRange = narrowed(tb.top, defaults?.repRange);
     rx.topSet = { repRange: [...rx.repRange], target: rx.repRange[0] };
     rx.backoff = total > 1 ? { sets: total - 1, repRange: narrowed(tb.backoff, defaults?.repRange), load: null } : null;
+    const limit = swapInLimit(run, entry);
+    rx.repRange = [Math.min(rx.repRange[0], limit), Math.min(rx.repRange[1], limit)];
   } else if (method === 'duration') {
     const trunk = R.get('rx.trunk');
     rx.durationSec = Math.min(entry.durationCapSec ?? trunk.seconds[0], trunk.seconds[0]);
@@ -4510,21 +4622,51 @@ function prescribeSwapIn(run, entry, oldTrack) {
     const carry = R.get('progression.carry');
     if (type === 'weight_duration') rx.durationSec = halfCap(entry.durationCapSec, carry.durationStepSec);
     else rx.distanceM = halfCap(entry.distanceCapM, carry.distanceStepM);
-  } else {
-    let range = beginner ? R.get('rx.doubleCompound').beginner : R.get('rx.doubleCompound').other;
-    if (kind === 'trunk') range = R.get('rx.trunk').reps;
-    else if (small) range = R.get('rx.doubleSmall').reps;
-    else if (kind === 'isolation') range = R.get('rx.doubleIsolation').reps;
-    rx.repRange = doubleBase(range, defaults?.repRange);
   }
-  const limit = Math.min(entry.repsCap ?? R.get('loadReps.maxReps'), R.get(repClassOf(run, entry) === 'smallIsolation' ? 'loadReps.smallIsolationMaxReps' : 'loadReps.maxReps'));
-  if (Array.isArray(rx.repRange)) {
-    rx.repRange = [Math.min(rx.repRange[0], limit), Math.min(rx.repRange[1], limit)];
-    rx.target = rx.repRange[0];
-  }
+  if (Array.isArray(rx.repRange)) rx.target = rx.repRange[0];
   const shape = { method, base: { repRange: rx.repRange }, rx: { effort: { rirMin: 1, rirMax: 2 } } };
   rx.effort = generatorEffort(run, shape, entry, cautionsFor(run, entry).extraRir, 'compound');
   return { method, rx, restSeconds: defaultRest(run, entry, shape) };
+}
+
+// The method choice a swapped-in exercise gets under the run's profile: structure.mjs `slotMethod`, the generator's
+// own (a slot without a lock), with DESIGN.md 8.12 `medicalPrescription` under a medical conservative reason.
+function swapInRule(run, entry) {
+  const profile = run.plan.profile;
+  return slotMethod({
+    level: profile.experience?.confirmed ?? 'intermediate', goals: strings(profile.goals), medical: isMedical(profile.conservative?.reasons),
+    entry, templateType: readSideType(entry?.hevy?.type),
+  }, run.R);
+}
+
+// The base range of a linear or double track for an exercise swapped in or re-fitted under the run's profile [GEN
+// 2.7]: linear `[R, R]` at the rule's reps; double the rules file's row for the pattern's kind (the rule's compound
+// row, trunk, small isolation, isolation) with the entry's hypertrophy default by the build's own rule (structure.mjs
+// `doubleBase`, 8.1 change 134); then inside C18 and the entry's `repsCap` (`swapInLimit`), and under a medical
+// conservative reason moved up to start at the rule's floor (structure.mjs `medicalRange`, DESIGN.md 8.12).
+function swapInRange(run, entry, method, rule) {
+  const R = run.R;
+  let range;
+  if (method === 'linear') {
+    range = [rule.linearReps, rule.linearReps];
+  } else {
+    const kind = taxonomyPattern(run, entry.movementPattern)?.kind ?? 'compound';
+    const small = repClassOf(run, entry) === 'smallIsolation' && strings(entry.muscles?.primary).some((m) => SMALL_PRIMARIES.has(m));
+    range = rule.compound;
+    if (kind === 'trunk') range = R.get('rx.trunk').reps;
+    else if (small) range = R.get('rx.doubleSmall').reps;
+    else if (kind === 'isolation') range = R.get('rx.doubleIsolation').reps;
+    range = doubleBase(range, entry.coaching?.defaults?.hypertrophy?.repRange);
+  }
+  const limit = swapInLimit(run, entry);
+  range = [Math.min(range[0], limit), Math.min(range[1], limit)];
+  return rule.floor === null ? range : [...medicalRange(range, rule.floor, limit, method === 'linear')];
+}
+
+// The most reps a range of the entry may reach: its `repsCap` within its rep class's C18 limit.
+function swapInLimit(run, entry) {
+  const R = run.R;
+  return Math.min(entry.repsCap ?? R.get('loadReps.maxReps'), R.get(repClassOf(run, entry) === 'smallIsolation' ? 'loadReps.smallIsolationMaxReps' : 'loadReps.maxReps'));
 }
 
 // A carry's base distance or duration [GEN 2.7] as structure.mjs gives it: half the entry's cap rounded down to the
@@ -4670,11 +4812,10 @@ function swapHeldBlocked(run, p, o) {
   return true;
 }
 
-// The progression method an exercise swapped in would get ([PRO 2.3] `methodFor`, as `prescribeSwapIn` gives it).
+// The progression method an exercise swapped in would get ([PRO 2.3] `methodFor` through the generator's method choice,
+// `swapInRule`, as `prescribeSwapIn` gives it): never a top set under a medical conservative reason (DESIGN.md 8.12).
 function swapInMethod(run, entry) {
-  const profile = run.plan.profile;
-  const level = profile.experience?.confirmed ?? 'intermediate';
-  return methodFor({ level, goals: strings(profile.goals), entry, perf: null, strengthMain: false, templateType: readSideType(entry.hevy?.type) }, run.R);
+  return swapInRule(run, entry).scheme;
 }
 
 // The smallest load step compared on one basis, the load both sides move together: the database step (`smallestStep`,

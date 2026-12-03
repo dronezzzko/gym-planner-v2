@@ -388,6 +388,55 @@ describe('V8: the length limits of note fields (6a)', () => {
   });
 });
 
+// DESIGN.md 10.1 (D-054; review finding P3-05): a caution names the parts of its entry's note that its advice replaces
+// (`noteReplaces`: "setup", or a cue by its position), HOW leaves them out while the caution applies, a replaced cue is
+// never put back to make two, and V8 refuses an entry whose replacements could leave fewer than two cues (R-08-011). A
+// part the note does not have would make the render throw (C14 then blocks), so V8 refuses it first.
+describe('V8: the parts of a note its cautions replace (noteReplaces, 10.1)', () => {
+  const THREE_CUES = ['Control the lowering', 'Full range you own', 'Drive up through midfoot'];
+  const codesOf = (result, id) => findProblems(result.report.errors, 'V8', id).map((p) => p.code);
+
+  test('a caution replacing the setup and another replacing one of three cues: V1 and V8 pass', async () => {
+    const result = await runNotes((e) => {
+      e('squat_barbell').note.cues = [...THREE_CUES];
+      e('squat_barbell').cautions[1].noteReplaces = ['cue2'];
+      e('squat_barbell').cautions[2].noteReplaces = ['setup'];
+    }, { checks: ['V1', 'V8'] });
+    expectNoError(result, ['V1', 'V8']);
+  });
+
+  test('two cautions that each leave two of three cues but together leave one fail V8, naming the entry; V1 passes', async () => {
+    const change = (e) => {
+      e('squat_barbell').note.cues = [...THREE_CUES];
+      e('squat_barbell').cautions[1].noteReplaces = ['cue2'];
+      e('squat_barbell').cautions[2].noteReplaces = ['cue3'];
+    };
+    const result = await runNotes(change);
+    expectError(result, 'V8', 'squat_barbell');
+    assert.ok(codesOf(result, 'squat_barbell').includes('NOTE_REPLACES_CUES'), show(result.report.errors));
+    expectNoError(await runNotes(change, { checks: ['V1'] }), ['V1']);
+  });
+
+  test('one caution replacing one cue of two fails V8, naming the entry', async () => {
+    const result = await runNotes((e) => { e('squat_barbell').cautions[2].noteReplaces = ['cue1']; });
+    expectError(result, 'V8', 'squat_barbell');
+    assert.ok(codesOf(result, 'squat_barbell').includes('NOTE_REPLACES_CUES'), show(result.report.errors));
+  });
+
+  test('a caution replacing the setup alone leaves every cue and passes V8, also on a note of two cues', async () => {
+    expectNoError(await runNotes((e) => { e('squat_barbell').cautions[0].noteReplaces = ['setup']; }), ['V8']);
+  });
+
+  test('a cue the entry does not have ("cue3" of two cues) fails V8, naming the entry and the part; V1 passes', async () => {
+    const change = (e) => { e('squat_barbell').cautions[1].noteReplaces = ['cue3']; };
+    const result = await runNotes(change);
+    expectError(result, 'V8', 'squat_barbell');
+    const problems = findProblems(result.report.errors, 'V8', 'squat_barbell').filter((p) => p.code === 'NOTE_REPLACES_PART');
+    assert.ok(problems.length > 0 && problems.some((p) => p.message.includes('"cue3"')), show(result.report.errors));
+    expectNoError(await runNotes(change, { checks: ['V1'] }), ['V1']);
+  });
+});
+
 describe('V8: the worst-case trial render fits the budget (R-05-091)', () => {
   test('an entry whose swap names cannot fit 400 characters fails, naming the entry', async () => {
     await expectV8Render('bench_press_barbell', (e) => {

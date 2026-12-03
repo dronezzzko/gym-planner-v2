@@ -1,52 +1,39 @@
-The preview is ready. Nothing has been sent to Hevy yet.
+One correction to my explanation: Single Leg Extensions is meant to differ from **session B's** machine Leg Extension. I wrote "Tuesday-style" by mistake.
 
-## What will be created in Hevy
-- **Folder:** "Five Day Lean"
-- **Routines:** "A - Upper", "B - Lower", "C - Push", "D - Pull", "E - Legs". The letters give the order.
+## Preview: what would be saved
 
-All six are **permanent**: Hevy's API can't delete anything it creates. Only you can, in the Hevy app. Your account is Pro, so there are no free-account limits to check.
+Nothing has been sent to Hevy yet. If you confirm, this is what would be created in your Hevy account:
 
-## What's in each routine
-None of the exercises has written warm-up sets or a superset partner.
+- **Folder:** Five Day Lean
+- **Routines:** A - Upper, B - Lower, C - Push, D - Pull, E - Legs
 
-- **A - Upper**
-  - Bench Press (Barbell): 5 x 6-10 at 65 kg, stop 1-2 short, rest 2 min 30 s
-  - Bent Over Row (Barbell): 5 x 6-10 at 60 kg, stop 1-2 short, rest 2 min 30 s
-  - Lateral Raise (Dumbbell): 5 x 12-26 at 7.5 kg per dumbbell, last set to failure, rest 1 min 15 s
-  - Bicep Curl (Dumbbell): 4 x 10-20 at 10 kg per dumbbell, last set to failure, rest 1 min 30 s
-- **B - Lower**
-  - Romanian Deadlift (Barbell): 5 x 6-10 at 77.5 kg, stop 1-2 short, rest 2 min 30 s
-  - Dumbbell Step Up: 5 x 8-10, find your weight, stop 1-2 short, rest 2 min 30 s
-  - Wall Sit: 2 x 30 s, find your level, rest 1 min 30 s
-  - Seated Calf Raise: 5 x 12-20 at 70 kg, last set to failure, rest 1 min 15 s
-- **C - Push**
-  - Incline Bench Press (Dumbbell): 5 x 8-13 at 22.5 kg per dumbbell, stop 1-2 short, rest 2 min 30 s
-  - Chest Fly (Dumbbell): 2 x 10-15, find your weight, stop 1-2 short, rest 1 min 30 s
-  - Lateral Raise (Cable): 5 x 12-20, find your weight, last set to failure, rest 1 min 15 s
-  - Triceps Extension (Dumbbell): 5 x 10-15, find your weight, stop 1-2 short, rest 1 min 30 s
-  - Hanging Leg Raise: 5 x 10-15 at body weight, stop 1-2 short, rest 1 min
-- **D - Pull**
-  - Seated Cable Row - V Grip (Cable): 5 x 8-12 at 55 kg, stop 1-2 short, rest 2 min 30 s
-  - Lat Pulldown (Cable): 3 x 8-12 at 50 kg, stop 1-2 short, rest 2 min 30 s
-  - Face Pull: 5 x 12-23 at 20 kg, last set to failure, rest 1 min 15 s
-  - Bicep Curl (Cable): 3 x 10-15, find your weight, last set to failure, rest 1 min 30 s
-  - Reverse Crunch: 5 x 10-20, find your level, stop 1-2 short, rest 1 min
-- **E - Legs**
-  - Romanian Deadlift (Dumbbell): 5 x 8-10, find your weight, stop 1-2 short, rest 2 min 30 s
-  - Dumbbell Step Up: 5 x 8-10, find your weight, stop 1-2 short, rest 2 min 30 s
-  - Single Leg Standing Calf Raise: 5 x 12-30, find your level, last set to failure, rest 1 min 15 s
+**Permanent:** Hevy's API can't delete folders or routines once they're created. Only you can delete them, in the Hevy app.
 
-## The notes
-- **Each routine note** covers the plan name and version, the warm-up, what to do after a missed day, the pain rule, and a general-guidance line.
-- **Each exercise note** has these lines:
+**What's in each routine:** no supersets and no written warm-up sets. "Find" means you find your working weight.
+- **A - Upper:** Bench Press 5 × 6–10 at 65 kg · Bent Over Row 5 × 6–10 at 60 kg · Dumbbell Lateral Raise 5 × 12–26 at 7.5 kg per dumbbell · Dumbbell Curl 4 × 10–20 at 10 kg per dumbbell
+- **B - Lower:** Romanian Deadlift (Barbell) 5 × 6–10 at 77.5 kg · Single Leg Glute Bridge 2 × 10–15, find · Leg Extension 5 × 10–15 at 105 kg · Seated Leg Curl 2 × 10–15, find · Seated Calf Raise 5 × 12–20 at 70 kg
+- **C - Push:** Incline Dumbbell Press 5 × 8–13 at 22.5 kg per dumbbell · Dumbbell Chest Fly 2 × 10–15, find · Cable Lateral Raise 5 × 12–20, find · Dumbbell Triceps Extension 5 × 10–15, find · Hanging Leg Raise 5 × 10–15 with body weight
+- **D - Pull:** Seated Cable Row (V grip) 5 × 8–12 at 55 kg · Lat Pulldown 3 × 8–12 at 50 kg · Face Pull 5 × 12–23 at 20 kg · Cable Curl 3 × 10–15, find · Reverse Crunch 5 × 10–20, find
+- **E - Legs:** Dumbbell Romanian Deadlift 5 × 8–10, find · Single Leg Extensions 5 × 10–15, find · Single Leg Standing Calf Raise 5 × 12–30, find · Crunch 2 × 12–30 with body weight
+
+Effort and rest are as I described them for each exercise: 2 min 30 s on the main lifts, and 1 to 1½ minutes on the rest.
+
+**The notes:**
+- Each **routine note** contains:
+  - the plan name and version
+  - the short warm-up
+  - what to do after a missed day
+  - the pain rule
+  - a line saying it's general guidance, not medical advice
+- Each **exercise note** has these lines:
   - **DO:** sets, reps, effort and rest
-  - **HOW:** setup and cues
+  - **HOW:** setup and form cues
   - **PROGRESS:** the next step
   - **SWAP:** one or two exercises that are no harder on any joint, or none
-- **One exercise per routine** also carries the STOP line, which is the pain rule in short form.
-- **Four notes name no swap:** the Dumbbell Step Up (B and E), the Wall Sit and the Reverse Crunch.
-- **Nothing personal is in them:** no name and no mention of your knee.
+- One exercise in each routine carries the **STOP** line, a short form of the pain rule.
+- The SWAP lines for **Seated Leg Curl** and **Reverse Crunch** name no swap.
+- Nothing personal is in any note. Your knee, your name and your cutting plans stay on your computer.
 
-**19. Before you decide, would you like to read the exact notes?**
-1. **Show me**: Recommended. Every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
+Before you decide, would you like to read the exact notes?
+1. **Show me** – Recommended: every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
 2. **Not needed**

@@ -604,6 +604,9 @@
           "avoid": "Rounding the back to reach the hands lower.",
           "why": "Changing the technique or range is the advised response when a movement causes discomfort, and a shorter range still trains the muscles.",
           "noteText": "Shorter hinge, chest up.",
+          "noteReplaces": [
+            "setup"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -694,7 +697,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-10; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): the band, anchored under the feet and held in the hands, pulls straight down through the arms, a load the trunk bears down the spine that is heaviest at lockout. cable_pull_through stays untagged: its low pulley behind the lifter pulls the hands mostly backward between the legs, along the hinge rather than down the spine. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
+        "notes": "Closing round of the whole-DB review (WDB-10; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): the band, anchored under the feet and held in the hands, pulls straight down through the arms, a load the trunk bears down the spine that is heaviest at lockout. cable_pull_through stays untagged: its low pulley behind the lifter pulls the hands mostly backward between the legs, along the hinge rather than down the spine. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the lower back caution hips_back_flat_back replaces the setup: \"hinge to grip\" sets the full hinge that \"Shorter hinge, chest up\" shortens."
       }
     },
     {
@@ -836,6 +839,9 @@
           "avoid": "Heavy loads, rounding the upper or lower back, and bouncing out of the bottom.",
           "why": "Cavaliere lists good mornings among exercises to stop doing: most lifters lack the upper-back extension to keep form and one slip with the load ahead of the body can hurt a disc, though he grants it loads the whole chain well; a shorter range still trains the muscles.",
           "noteText": "Light load, set the safety pins.",
+          "noteReplaces": [
+            "cue3"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-cavaliere-2014-worst-5#1",
@@ -863,6 +869,9 @@
           "avoid": "Forcing the torso lower when the front of the hip pinches, and heavy loads through hip pain.",
           "why": "A shorter range is a reasonable option when an injury prevents the full range, and Norton advises fitting stance and set-up to your build; he did a lot of good mornings through a hip injury, so hip tolerance of the lift is individual.",
           "noteText": "Stance and depth without a pinch.",
+          "noteReplaces": [
+            "cue3"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-wolf-2023#6",
@@ -975,7 +984,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxy from conventional_deadlift (0.4, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures good-morning loads against any other lift. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known good-morning lift (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (was 1) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the bar on the back is lowered on a long lever to the bottom of the hinge with the hips flexed under load, so the entry gains the hip caution stance_and_depth_without_pinch; Norton did a lot of good mornings through a hip injury (SRC-norton-2017-legion#3), so tolerance varies, which the caution's why records. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxy from conventional_deadlift (0.4, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures good-morning loads against any other lift. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known good-morning lift (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (was 1) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the bar on the back is lowered on a long lever to the bottom of the hinge with the hips flexed under load, so the entry gains the hip caution stance_and_depth_without_pinch; Norton did a lot of good mornings through a hip injury (SRC-norton-2017-legion#3), so tolerance varies, which the caution's why records. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the lower back caution light_load_flat_back_safeties replaces cue 3: \"Stop at a hamstring stretch\" sets a hinge depth past the point where its advice stops, while the back stays flat; the hip caution stance_and_depth_without_pinch replaces cue 3: \"Stop at a hamstring stretch\" sets a hinge depth past the point where its advice stops, while the front of the hip stays free."
       }
     },
     {
@@ -1382,6 +1391,9 @@
           "avoid": "Reaching the bar to the floor with a rounding back and big jumps in load.",
           "why": "Nippard reverses the RDL at a big hamstring stretch without letting the lower back round and advises against chasing depth past comfortable limits; a shorter range still trains the muscles when pain limits the full one.",
           "noteText": "Stop before your back rounds.",
+          "noteReplaces": [
+            "cue3"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-minimalist#3",
@@ -1416,6 +1428,9 @@
           "avoid": "Pushing deeper into a pinch at the front of the hip to reach the floor.",
           "why": "A shorter range is a reasonable option when an injury prevents the full range. Nippard reverses the RDL at a big hamstring stretch rather than aiming for the floor and sees no benefit in pushing range past comfortable limits; Norton returns from pain with a variation that does not make it worse, changing depth or load a little each week, and advises fitting stance and set-up to your build.",
           "noteText": "Stance and depth without a pinch.",
+          "noteReplaces": [
+            "cue3"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-wolf-2023#6",
@@ -1559,7 +1574,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxies from conventional_deadlift (0.7) and dumbbell_romanian_deadlift (2.0 per dumbbell), both unsourced build heuristics, were removed, because registry 1.1.0 has no verified claim that measures RDL loads against the deadlift or between a bar and dumbbells. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known barbell RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (was 1) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the bar is lowered to a deep hamstring stretch with the hips flexed under a heavy load, so the entry gains the hip caution stance_and_depth_without_pinch. axial_load added: the slice tags by how the load is carried, not by its size, as the knee slice does (knee.json sissy_squat, the dumbbell lunges and step-ups) and as the trunk slice tags its carries. A bar, dumbbell, kettlebell or band held in the hands is a load the trunk bears down the spine, as in the deadlifts that carry the tag, so a lower-back problem that axial loading aggravates now filters this entry too. The tier's top rating rests on SRC-kassiano-2025-variation#1 (a stiff-leg deadlift programme) and SRC-bourne-2017#1 (hip-extension training); Nippard is cited only for RDL technique, not as favouring the lift (candidate review F06). Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxies from conventional_deadlift (0.7) and dumbbell_romanian_deadlift (2.0 per dumbbell), both unsourced build heuristics, were removed, because registry 1.1.0 has no verified claim that measures RDL loads against the deadlift or between a bar and dumbbells. Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known barbell RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (was 1) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the bar is lowered to a deep hamstring stretch with the hips flexed under a heavy load, so the entry gains the hip caution stance_and_depth_without_pinch. axial_load added: the slice tags by how the load is carried, not by its size, as the knee slice does (knee.json sissy_squat, the dumbbell lunges and step-ups) and as the trunk slice tags its carries. A bar, dumbbell, kettlebell or band held in the hands is a load the trunk bears down the spine, as in the deadlifts that carry the tag, so a lower-back problem that axial loading aggravates now filters this entry too. The tier's top rating rests on SRC-kassiano-2025-variation#1 (a stiff-leg deadlift programme) and SRC-bourne-2017#1 (hip-extension training); Nippard is cited only for RDL technique, not as favouring the lift (candidate review F06). Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the lower back caution stop_before_back_rounds replaces cue 3: \"Stop at a big stretch\" sets a hinge depth past the point where its advice stops, while the back stays flat; the hip caution stance_and_depth_without_pinch replaces cue 3: \"Stop at a big stretch\" sets a hinge depth past the point where its advice stops, above the pinch."
       }
     },
     {
@@ -3127,6 +3142,9 @@
           "avoid": "Reaching the dumbbells to the floor with a rounding back and big jumps in load.",
           "why": "Nippard reverses the RDL at a big hamstring stretch without letting the lower back round and advises against chasing depth past comfortable limits; a shorter range still trains the muscles when pain limits the full one.",
           "noteText": "Stop before your back rounds.",
+          "noteReplaces": [
+            "cue3"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-minimalist#3",
@@ -3273,7 +3291,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxy from barbell_romanian_deadlift (0.4 per dumbbell, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures RDL loads between a bar and dumbbells (its per-dumbbell bench ratios measure another lift). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 1 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the same hinge with hand-held dumbbells. axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): dumbbells held in the hands are a load the trunk bears down the spine, as the knee slice tags its dumbbell lunges and step-ups, so a lower-back problem that axial loading aggravates now filters this entry too. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4f (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the hypertrophy tier rises from upper to top, level with barbell_romanian_deadlift (tier rule, DESIGN 6a and 8.1 change 119). Its rationale named the barbell RDL's stretch and the same growth trials (SRC-kassiano-2025-variation#1, SRC-bourne-2017#1) that the barbell's top tier rests on, and no source shows that the dumbbell version's stimulus differs, so the tier one below rested on the equipment class alone; every other barbell and dumbbell pair in the database shares its tier. Confidence stays moderate; the dumbbells' load ceiling stays in the strength tier, which the rule does not cover."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, WDB-10, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxy from barbell_romanian_deadlift (0.4 per dumbbell, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures RDL loads between a bar and dumbbells (its per-dumbbell bench ratios measure another lift). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known dumbbell RDL (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 1 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): the same hinge with hand-held dumbbells. axial_load added under the slice's carrying rule (stated in barbell_romanian_deadlift's provenance): dumbbells held in the hands are a load the trunk bears down the spine, as the knee slice tags its dumbbell lunges and step-ups, so a lower-back problem that axial loading aggravates now filters this entry too. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4f (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the hypertrophy tier rises from upper to top, level with barbell_romanian_deadlift (tier rule, DESIGN 6a and 8.1 change 119). Its rationale named the barbell RDL's stretch and the same growth trials (SRC-kassiano-2025-variation#1, SRC-bourne-2017#1) that the barbell's top tier rests on, and no source shows that the dumbbell version's stimulus differs, so the tier one below rested on the equipment class alone; every other barbell and dumbbell pair in the database shares its tier. Confidence stays moderate; the dumbbells' load ceiling stays in the strength tier, which the rule does not cover. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the lower back caution stop_before_back_rounds replaces cue 3: \"Stop at a big stretch\" sets a hinge depth past the point where its advice stops, while the back stays flat."
       }
     },
     {
@@ -4311,6 +4329,9 @@
           "avoid": "Letting the band pull the knees together.",
           "why": "Changing the technique is the advised response when a movement causes discomfort, and the abductors still work against the band.",
           "noteText": "Band above the knees, short steps.",
+          "noteReplaces": [
+            "cue1"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3"
@@ -4405,7 +4426,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "bodyweightFraction 0.8 is derived from verified segment-mass claims, not measured for this exercise. Each step puts the body on one leg, where the stance-side abductors hold the pelvis level against everything above that hip, the body minus the stance leg: 100 - (14.16 + 4.33 + 1.37) = 80.14% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 99.49 - (14.78 + 4.81 + 1.29) = 78.61% in the female column. Rounded to 0.8. No proxy reads it. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md."
+        "notes": "bodyweightFraction 0.8 is derived from verified segment-mass claims, not measured for this exercise. Each step puts the body on one leg, where the stance-side abductors hold the pelvis level against everything above that hip, the body minus the stance leg: 100 - (14.16 + 4.33 + 1.37) = 80.14% of body mass in de Leva's male values (SRC-giraud-2026#1, SRC-karatsidis-2016#1), 99.49 - (14.78 + 4.81 + 1.29) = 78.61% in the female column. Rounded to 0.8. No proxy reads it. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the knee caution knees_out_band_placement replaces cue 1: \"Step wide, keep tension\" coaches the wide step that its \"short steps\" shortens."
       }
     },
     {
@@ -4535,6 +4556,9 @@
           "avoid": "Jerking the weight up and forcing the last degrees of bend.",
           "why": "Changing the setup or range is the advised response when a movement causes discomfort, and a shorter range still trains the hamstrings.",
           "noteText": "Shorter bend, smooth reps.",
+          "noteReplaces": [
+            "cue2"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -4652,7 +4676,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swaps to seated_leg_curl and standing_leg_curl gain same_stimulus_other_equipment, which now covers another machine of the same class at another station (DESIGN 6a Swap reasons, 8.1 change 124; review finding B4-HIP-M7-04), and keep joint_friendlier; both come before the Nordic curl, so the SWAP line's first option is a machine curl."
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swaps to seated_leg_curl and standing_leg_curl gain same_stimulus_other_equipment, which now covers another machine of the same class at another station (DESIGN 6a Swap reasons, 8.1 change 124; review finding B4-HIP-M7-04), and keep joint_friendlier; both come before the Nordic curl, so the SWAP line's first option is a machine curl. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the knee caution pivot_aligned_shorter_bend replaces cue 2: \"Pause near full bend\" coaches the full bend that \"Shorter bend, smooth reps\" stops short of."
       }
     },
     {
@@ -5010,6 +5034,9 @@
           "avoid": "Bouncing at the end of the range or forcing the last few degrees.",
           "why": "A shorter range still trains the muscles when the full one is uncomfortable, and changing the technique is the advised response to discomfort.",
           "noteText": "Comfortable range, slow reps.",
+          "noteReplaces": [
+            "cue2"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-wolf-2023#6",
@@ -5101,7 +5128,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4f (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the hypertrophy rationale no longer names fine loading as a ground (tier rule, DESIGN 6a and 8.1 change 119, as for back_extension_machine): the middle tier, level with cable_hip_abduction, rests on direct abductor work, with Cavaliere cited as his view and SRC-haugen-2023#1 for machines and free weights growing muscle alike; the tier is unchanged."
+        "notes": "Drafted for Stage 3 by the hip slice owner on 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4f (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the hypertrophy rationale no longer names fine loading as a ground (tier rule, DESIGN 6a and 8.1 change 119, as for back_extension_machine): the middle tier, level with cable_hip_abduction, rests on direct abductor work, with Cavaliere cited as his view and SRC-haugen-2023#1 for machines and free weights growing muscle alike; the tier is unchanged. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the hip caution comfortable_range_slow_reps replaces cue 2: \"Pause at the widest point\" holds the end of range that \"Comfortable range\" may stop short of."
       }
     },
     {
@@ -6148,6 +6175,9 @@
           "avoid": "Jerking the weight up and forcing the last degrees of bend.",
           "why": "Changing the setup or range is the advised response when a movement causes discomfort, and a shorter range still trains the hamstrings.",
           "noteText": "Shorter bend, smooth reps.",
+          "noteReplaces": [
+            "cue2"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -6247,7 +6277,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Review finding B4-HIP-M7-04 (re-checked in the close round's two slice re-review rounds): the swap to Lying Leg Curl (Machine) carried only easier, although the lying curl loads the lower back (1 against 0), so a recalculation at the lightest load offered it as the easier variation. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): B4-HIP-M7-04 is settled: same_stimulus_other_equipment now covers another machine of the same class at another station (DESIGN 6a Swap reasons, 8.1 change 124), so the swap to lying_leg_curl carries it and no longer easier (change 123), and the swap to standing_leg_curl carries it with joint_friendlier. Both machine curls come before the Nordic curl, standing_leg_curl first because it is no harsher, so the SWAP line's first option is a machine curl."
+        "notes": "Review finding B4-HIP-M7-04 (re-checked in the close round's two slice re-review rounds): the swap to Lying Leg Curl (Machine) carried only easier, although the lying curl loads the lower back (1 against 0), so a recalculation at the lightest load offered it as the easier variation. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): B4-HIP-M7-04 is settled: same_stimulus_other_equipment now covers another machine of the same class at another station (DESIGN 6a Swap reasons, 8.1 change 124), so the swap to lying_leg_curl carries it and no longer easier (change 123), and the swap to standing_leg_curl carries it with joint_friendlier. Both machine curls come before the Nordic curl, standing_leg_curl first because it is no harsher, so the SWAP line's first option is a machine curl. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the knee caution pivot_aligned_shorter_bend replaces cue 2: \"Pause near full bend\" coaches the full bend that \"Shorter bend, smooth reps\" stops short of."
       }
     },
     {
@@ -7532,6 +7562,9 @@
           "avoid": "Jerking the weight up and forcing the last degrees of bend.",
           "why": "Changing the setup or range is the advised response when a movement causes discomfort, and a shorter range still trains the hamstrings.",
           "noteText": "Shorter bend, smooth reps.",
+          "noteReplaces": [
+            "cue2"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -7623,7 +7656,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Review finding B4-HIP-M7-04 (re-checked in the close round's two slice re-review rounds): the swap to Lying Leg Curl (Machine) carried only easier, although the lying curl loads the lower back (1 against 0), so a recalculation at the lightest load offered it as the easier variation. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): B4-HIP-M7-04 is settled: same_stimulus_other_equipment now covers another machine of the same class at another station (DESIGN 6a Swap reasons, 8.1 change 124), so the swap to lying_leg_curl carries it and no longer easier (change 123), and the swap to seated_leg_curl carries it with joint_friendlier. Both machine curls come before the Nordic curl, seated_leg_curl first because it is no harsher, so the SWAP line's first option is a machine curl."
+        "notes": "Review finding B4-HIP-M7-04 (re-checked in the close round's two slice re-review rounds): the swap to Lying Leg Curl (Machine) carried only easier, although the lying curl loads the lower back (1 against 0), so a recalculation at the lightest load offered it as the easier variation. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): B4-HIP-M7-04 is settled: same_stimulus_other_equipment now covers another machine of the same class at another station (DESIGN 6a Swap reasons, 8.1 change 124), so the swap to lying_leg_curl carries it and no longer easier (change 123), and the swap to seated_leg_curl carries it with joint_friendlier. Both machine curls come before the Nordic curl, seated_leg_curl first because it is no harsher, so the SWAP line's first option is a machine curl. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the knee caution pivot_aligned_shorter_bend replaces cue 2: \"Pause near full bend\" coaches the full bend that \"Shorter bend, smooth reps\" stops short of."
       }
     },
     {
@@ -7773,6 +7806,9 @@
           "avoid": "Forcing a very wide stance or pushing the knees out further than the hips allow.",
           "why": "During a hip injury Norton found sumo uncomfortable while conventional deadlifts stayed nearly pain-free, so stance tolerance is individual; changing the technique is the advised response to discomfort.",
           "noteText": "Stance only as wide as feels good.",
+          "noteReplaces": [
+            "setup"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-norton-2017-legion#3",
@@ -7898,7 +7934,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxy from conventional_deadlift (0.9, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures sumo against conventional deadlift loads (SRC-haugen-2023#1, which the old note named, shows that strength is specific to the lift trained but measures no ratio). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known sumo deadlift (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a heavy bar pulled from the floor in a wide stance. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swaps to conventional_deadlift (lower back 3 against 2) and trap_bar_deadlift (knee 2 against 1) are removed: easier, their only reason, no longer holds when the target loads a region more (DESIGN 6a Swap reasons, 8.1 change 123)."
+        "notes": "Closing round of the whole-DB review (WDB-02, WDB-08, D-028; applied by the slice owner on 2026-11-25, and the round's re-check of the hip fixes left none open). No related proxy: the proxy from conventional_deadlift (0.9, an unsourced build heuristic) was removed, because registry 1.1.0 has no verified claim that measures sumo against conventional deadlift loads (SRC-haugen-2023#1, which the old note named, shows that strength is specific to the lift trained but measures no ratio). Without its own history the weight starts empty with a find-your-working-weight instruction (STR 2.9, K3), unless the lifter reports a known sumo deadlift (STR 2.9 H3); a verified study comparing these loads could restore a related proxy. Hip 2 (unchanged) by the slice's hip rule (stated in conventional_deadlift's provenance; it matches the knee slice's barbell and machine squats at hip 2 against its goblet and dumbbell squats at hip 1): a heavy bar pulled from the floor in a wide stance. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swaps to conventional_deadlift (lower back 3 against 2) and trap_bar_deadlift (knee 2 against 1) are removed: easier, their only reason, no longer holds when the target loads a region more (DESIGN 6a Swap reasons, 8.1 change 123). Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the hip caution stance_width_hips_allow replaces the setup: \"Wide stance\" sets the stance width that \"Stance only as wide as feels good\" narrows."
       }
     },
     {
@@ -8026,6 +8062,9 @@
           "avoid": "Cranking the head and chest up as high as possible.",
           "why": "Changing the technique or range is the advised response when a movement causes discomfort, and a shorter range still trains the muscles.",
           "noteText": "Lift one side at a time.",
+          "noteReplaces": [
+            "cue1"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -8043,6 +8082,9 @@
           "avoid": "Lifting straight arms overhead through a pinch in the shoulder.",
           "why": "Changing the arm position is the advised response when a movement causes discomfort, and it keeps the back-extensor work.",
           "noteText": "Arms by your sides if needed.",
+          "noteReplaces": [
+            "setup"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3"
@@ -8134,7 +8176,7 @@
         "draftedBy": "S3-09 hip slice owner (build agent)",
         "reviewedBy": "Independent reviewer agents (not the drafter): Stage 3 slice review (workflow wf_af74c343-117, three rounds) and Stage 3 close round (workflow wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "bodyweightFraction 0.7 is derived from verified segment-mass claims, not measured for this exercise. Lying face down, the head, upper trunk and both arms lift at one end and both legs at the other, while the middle trunk and pelvis stay on the floor: de Leva's 16-segment male values (SRC-karatsidis-2016#1; limb values as in SRC-giraud-2026#1) give 6.94 + 15.96 + 2 x (2.71 + 1.62 + 0.61) + 2 x (14.16 + 4.33 + 1.37) = 72.50% of body mass. Rounded down to 0.7. No proxy reads it. lower_back is rated 2 like the slice's back extensions: in Callaghan, Gunning and McGill 1998 (Phys Ther 78:8-18, PMID 9442191; abstract opened 2026-11-25, not in the registry) the exercises involving active trunk extension produced the highest joint forces and muscle activity of the extensor exercises tested. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swap to glute_bridge loses joint_friendlier, because the bridge trains the glutes, not the erectors (DESIGN 6a Swap reasons, 8.1 change 121); it keeps home_minimal and easier. back_extension_machine and back_extension gain joint_friendlier: both share the erectors, load no region more (shoulder 0 against 1) and have a lower total (3 against 4), so the entry, which is not a floor entry, keeps a same-muscle joint_friendlier swap (change 121)."
+        "notes": "bodyweightFraction 0.7 is derived from verified segment-mass claims, not measured for this exercise. Lying face down, the head, upper trunk and both arms lift at one end and both legs at the other, while the middle trunk and pelvis stay on the floor: de Leva's 16-segment male values (SRC-karatsidis-2016#1; limb values as in SRC-giraud-2026#1) give 6.94 + 15.96 + 2 x (2.71 + 1.62 + 0.61) + 2 x (14.16 + 4.33 + 1.37) = 72.50% of body mass. Rounded down to 0.7. No proxy reads it. lower_back is rated 2 like the slice's back extensions: in Callaghan, Gunning and McGill 1998 (Phys Ther 78:8-18, PMID 9442191; abstract opened 2026-11-25, not in the registry) the exercises involving active trunk extension produced the highest joint forces and muscle activity of the extensor exercises tested. Drafted 2026-11-25. Review record: reviewed by independent agents, not the drafter, in the Stage 3 slice review (workflow wf_af74c343-117, three rounds) and in the Stage 3 close round (workflow wf_0817b67f-962: the whole-database review and its re-check of the slice fixes), all on 2026-11-25; their optional findings are in docs/REVIEW-LOG.md. Stage 4d (2026-11-26, hip slice owner; made after the reviews above and not covered by them): the swap to glute_bridge loses joint_friendlier, because the bridge trains the glutes, not the erectors (DESIGN 6a Swap reasons, 8.1 change 121); it keeps home_minimal and easier. back_extension_machine and back_extension gain joint_friendlier: both share the erectors, load no region more (shoulder 0 against 1) and have a lower total (3 against 4), so the entry, which is not a floor entry, keeps a same-muscle joint_friendlier swap (change 121). Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the lower back caution low_lift_long_neck replaces cue 1: \"Lift arms, chest and legs\" lifts the long lever that \"Lift one side at a time\" shortens; the shoulder caution arms_by_the_sides replaces the setup: \"arms forward\" reaches the arms overhead, which its advice keeps by the sides."
       }
     },
     {

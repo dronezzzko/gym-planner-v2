@@ -144,15 +144,20 @@ describe('the stamp gate and idempotence ([PRO 2.22] step 4, DESIGN.md 4.12 stam
   });
 
   test('the withheld-decision form (C3-NEW-1, DESIGN.md 8.1 change 118): the re-fit of a 100 kg stateBefore drops from 100 kg, never from the step it withholds', () => {
-    // Squat 6-10 at 100 kg, target 7, effort 1-2; a new health flag raises the RIR floor to 2 (k = 1, [GEN 2.7]: +1
-    // conservative, health floor 2): floor(10000 x (30 + 7 + 1) / (30 + 7 + 1 + 1)) = 9743 -> 95 kg on the bar. From the
-    // 102.5 kg a load-up decision would give, the same drop is floor(10250 x 38 / 39) = 9987 -> 97.5 kg.
+    // Squat 6-10 at 100 kg, target 7, effort 1-2. The health flag is a medical reason, so the re-fit first moves the
+    // range up to start at the floor 8 (DESIGN.md 8.12 medicalPrescription, Stage 6 P6-01: 6-10 -> 8-12) with the load
+    // of a range change, floor(10000 x (30 + 7 + 1) / (30 + 8 + 1 + 1)) = 9500 -> 95 kg at target 8; then it raises the
+    // RIR floor to 2 (k = 1, [GEN 2.7]: +1 conservative, health floor 2): floor(9500 x (30 + 8 + 1) / (30 + 8 + 1 + 1))
+    // = 9262 -> 92.5 kg on the bar. From the 102.5 kg a load-up decision would give, the same steps give
+    // floor(10250 x 38 / 40) = 9737 -> 97.5 kg, then floor(9750 x 39 / 40) = 9506 -> 95 kg.
     const head = pairPlan();
     const screen = { heartCondition: true, chestPainOrDizziness: false, advisedToLimit: false, pregnancy: false, recentSurgery: false };
     const profile = { ...clone(head.profile), health: { screen, flag: true, clearance: 'recommended' }, conservative: { value: true, reasons: ['health_flag'] } };
     const out = refitPlan(head, profile);
     const squat = out.plan.prescription.tracks[SQUAT];
-    assert.equal(squat.rx.load, 9500);
+    assert.equal(squat.rx.load, 9250);
+    assert.deepEqual(squat.base.repRange, [8, 12]);
+    assert.equal(squat.rx.target, 8);
     assert.deepEqual(squat.rx.effort, { rirMin: 2, rirMax: 3 });
     assert.deepEqual(squat.base.effort, { rirMin: 2, rirMax: 3 });
   });

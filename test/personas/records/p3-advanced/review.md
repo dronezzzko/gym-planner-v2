@@ -818,3 +818,146 @@ The record still **does not pass**.
   - P3-11: the wording.
   - P3-12: the "Lighter" cues.
   - N7: the rep-range option against the written range.
+
+## Resolutions (safety round)
+
+Re-checked 2026-12-02 by an independent safety coach and re-checker that wrote none of the engine, data, skills,
+driver, record or earlier sections of this review.
+
+**Scope.**
+
+- P3-05 and N6 of the close round above.
+- A search of every plan version and recalculation for new safety problems only. It covers BRIEF §1, §6 Injuries,
+  Safety and the pain rule, the persona's knee (made worse by deep knee flexion under load and by lunges), and the
+  lower-back ache reported in s3.
+- P3-06, P3-10, P3-11, P3-12 and N7 were not in my list and are not re-checked here.
+
+**The refreshed record.**
+
+- The run went from 2026-12-02T23:20:20Z to 23:37:25Z, on a worktree of dbf842f with uncommitted changes.
+- The fake held the 192 built-in templates the database maps (`run.json` `catalog`).
+- It ended pass: all `run.json` checks pass and `keyLeaks` is 0.
+- No file under `engine/`, `data/`, `schemas/`, `.claude/skills/` or `docs/` changed after the run started
+  (`find -newermt`), so the record shows the current files.
+
+The plan differs from the close round's:
+
+- B - Lower: Romanian Deadlift (Barbell), Single Leg Glute Bridge, Leg Extension (Machine), Seated Leg Curl (Machine)
+  and Seated Calf Raise.
+- E - Legs: Romanian Deadlift (Dumbbell), Single Leg Extensions, Single Leg Standing Calf Raise and Crunch.
+- There is no step-up, wall sit, squat, lunge or leg press. The quads get 10 weekly sets from the two open-chain
+  extensions. The user confirmed that only deep knee flexion and lunges bother the knee (transcript 137 and 168).
+- s2 swapped Hanging Leg Raise for Cable Crunch.
+- s3 put a lower-back hold on the row, both RDLs and the cable crunch.
+- s4 ended the hold ("Better") and swapped Face Pull for Rear Delt Reverse Fly (Machine). v4 is an easy week.
+
+**Commands run:**
+
+- `node --test test/db/caution-notes.test.mjs test/db/depth-tags.test.mjs test/db/notes-budget.test.mjs
+  test/db/schema.test.mjs test/unit/notes-render.test.mjs test/personas/p3-advanced.test.mjs`: 399 tests, 399 pass,
+  0 fail.
+- `npm run validate` (`db-validate`): `pass: true`, V1 to V12 pass, 194 entries.
+- `python3 -I -c` one-offs that only read files, with no file written. They read:
+  - every exercise in every POST and PUT body of `requests.json`, mapped by template id to its database entry, with
+    its tags and its knee and lower-back stress;
+  - the DO, HOW and PROGRESS lines of the knee- and back-cautioned exercises in every write;
+  - the tags, cautions, `noteReplaces` and range of motion of every knee-dominant entry and of every entry at knee
+    stress 2 or more;
+  - the regions at stress 1 or more that have no caution.
+- Other commands:
+  - `git diff HEAD` over the schema, `engine/db/validate.mjs`, the hip and knee slices, `docs/DECISIONS.md` and the db
+    tests;
+  - `grep`, `sed` and `find -newermt` over the record, `docs/`, the engine, `data/` and `test/sim/simulate.mjs`.
+
+I ran no other engine command, made no Hevy request, applied nothing and wrote nothing but this section.
+
+### Outcomes
+
+- **P3-05 (safety): resolved.**
+  - The caution schema now admits `noteReplaces`: "setup" or "cue1" to "cue3" (`schemas/exercise.schema.json`
+    `$defs/caution`). D-054 records the rule. DESIGN 10.1's HOW row uses the seated leg curl and the box squat as its
+    examples.
+  - The database uses it on 79 cautions. Among the knee cautions:
+    - seated, lying and standing leg curl replace cue 2, "Pause near full bend";
+    - `box_squat` replaces "Box at parallel";
+    - `dumbbell_step_up` replaces "Solid box at knee height or lower" and reads "Mid-shin box, slow step down.";
+    - the squats, lunges and leg presses replace their depth cue or setup.
+
+    Each change is recorded in its slice's provenance.
+  - V8 now refuses a part the note does not have, and replacements that could leave fewer than two cues
+    (`checkNoteReplaces`, `engine/db/validate.mjs`).
+  - `test/db/caution-notes.test.mjs` renders every caution of every active entry with its note. It finds no setup or
+    cue that goes past what the caution narrows. Without `noteReplaces`, it finds exactly the parts the database
+    replaces, P3-05's and N6's among them.
+  - What the record shows:
+    - Every B write (s1t10, s2t3, s3t3, s4t3) and v1 to v4 line 119 send "HOW: Shorter bend, smooth reps. Knees at
+      the pivot, pad at heels. Curl the heels under. Lower slowly." (transcript 465).
+    - Under the s3 back hold, several back-related cues are replaced:
+      - the RDLs lose "Stop at a big stretch" (v3 lines 91 and 294; transcript 900 and 918);
+      - the cable crunch loses "Round the whole back" (v3 line 196);
+      - the row loses "Hinge to 45 degrees" (v3 line 42).
+    - These stay replaced in v4, because the back stays on file after "Better".
+    - "Pause near full bend" and "knee height" appear in no plan version and in no request.
+  - Remainder (optional, not safety): the scan matches keywords. A future caution or cue worded outside its patterns
+    would pass unseen. For the shipped data, its two-way agreement test makes a missed pattern unlikely.
+- **N6 (safety): resolved.**
+  - `dumbbell_step_up` now carries `lunge` and `deep_knee_flexion`. Its provenance gives the reason under D-053: a
+    knee-height box starts each rep near 90 degrees of knee bend, in a split stance.
+  - `wall_sit`, the lunges and the split squats carry `deep_knee_flexion` too. Every active knee-dominant entry except
+    the two open-chain extensions now carries it. The `depth-tags` test checks this, and my own listing agrees.
+  - The step-up was in the run's catalog: its template BF6ECE89 is one of the 192 mapped built-ins. So the planner left
+    it out because of its tags, not because Hevy lacked it.
+  - No exercise in any of the 20 routine writes (5 POST, 15 PUT) carries `deep_knee_flexion` or `lunge`. The
+    exercises that load the knee are:
+    - Leg Extension and Single Leg Extensions, at knee stress 2, each with the knee caution and 1-3 RIR (one more
+      than the default);
+    - Seated Leg Curl, at knee stress 1, with its caution.
+
+    None goes over `injury.maxStress` for a moderate knee (2).
+  - The skill told the user that squat-type knee-bending movements were left out, and that leg extensions train the
+    quads instead (transcript 278).
+  - A knee report without the depth tags keeps the step-up, with "Mid-shin box, slow step down." in place of the
+    knee-height setup (caution-notes test).
+  - The generator test the finding asked for passes ("the generator gives a lifter whose knee deep flexion and lunges
+    aggravate no closed-chain knee-dominant exercise, and still trains the quads").
+
+### New safety problems
+
+None found. I checked every version against BRIEF §6 and the persona's constraints:
+
+- **Knee.** As under N6. The leg extension loads come from the lifter's history (105 kg) and logs (110 kg). The knee
+  tracks have no stall in this record, so P3-04's path is not exercised.
+- **Lower back (s3).**
+  - The user called the ache mild.
+  - The hold covers every exercise at lower-back stress 2 or more: the row, both RDLs and the cable crunch. Each gets a
+    lighter load and 3-4 RIR, and every held PROGRESS line in the s3t3 and s4t3 PUTs reads "while lighter, hold
+    steady: no step up yet.".
+  - The row and the barbell RDL, at stress 3, stay in the plan, which only a mild severity allows (`injury.maxStress`
+    mild 3, moderate 2). The engine checks this at recalculation (`recalculate.mjs` 1124-1130), and the validator
+    blocks a breach as `INJURY_EXCLUDED`. So v3's pass means the ache was recorded as mild, the user's own word.
+  - The pain rule is given in all three sentences, with the red flags: in s3 (transcript 836-844 and 956-960) and in
+    s4 (1184-1188). s3 also advises having the ache looked at if it keeps coming back.
+- **Easy week and the end of the hold together (v4).** Every set count, load and effort drops. The held lifts then
+  build back from the lighter loads one step at a time (transcript 1104-1113 and 1166-1170).
+- **No health flag** (transcript 131), so no medical prescription applies.
+
+Two observations, not findings:
+
+- **Cable Crunch (C, from s2).**
+  - It is a kneeling exercise at knee stress 1 with no knee caution, so the knee-sensitive lifter gets no cue about
+    kneeling.
+  - The database requires a caution only at stress 2 or more (`CAUTION_MISSING`), and the user did not name kneeling.
+  - Its SWAP line names two floor exercises at knee 0 (Crunch / Reverse Crunch).
+  - A pad cue would improve the database. It is not a safety fix.
+- **Single Leg Extensions "weight found" (s2).**
+  - It is 130 kg per leg, above the two-leg Leg Extension's 110 kg.
+  - It comes from the simulated log (`test/sim/simulate.mjs` `firstLoadC`). The engine adopts logged loads, as BRIEF
+    §7 asks.
+  - The skill flagged it before the apply and explained how to correct a mistyped set (transcript 718).
+
+### Verdict of the safety round
+
+- Resolved: P3-05 and N6. Both are fixed at the root (schema, data, validator, a whole-database test, a generator
+  test, D-053 and D-054), not for this persona alone, and the record shows the effect.
+- New safety problems: none.
+- Not re-checked here, because they were outside this round's list: P3-06, P3-10, P3-11, P3-12 and N7.

@@ -408,6 +408,7 @@ function contextOf(plan, ctx) {
     beginner: experience === 'beginner',
     conservative: flags.conservative.value === true,
     healthLimited: flags.health.flag === true || reasons.includes('minor'),
+    medical: band.medical,
     band,
     bandLevel: band.level,
     accepts,
@@ -1422,11 +1423,37 @@ function checkRepScheme(V, t, scope, base, name, sink) {
       if (listOf(s.item.slot.warmups).some((w) => !isObject(w) || !positiveInt(w.reps))) problems.push('warmup_reps');
     }
   }
-  if (problems.length > 0) {
+  const medical = V.medical ? medicalRepProblems(V, t, limit) : { problems: [], floor: null };
+  if (problems.length > 0 || medical.problems.length > 0) {
     const unique = [...new Set(problems)];
-    const why = [...new Set(unique.map((p) => repSchemeText(p, limit, strengthReps)))].join('; ');
-    sink.add('REP_SCHEME', 'block', scope, { ...base, problems: unique, repRange: rx.repRange ?? null, limit }, `${name} has a rep scheme the rules do not allow: ${why}.`);
+    const reasons = [...new Set(unique.map((p) => repSchemeText(p, limit, strengthReps)))];
+    if (medical.problems.length > 0) reasons.push(`the health answers or your age keep every exercise moderate until a professional clears you: ${medical.problems.map((p) => medicalRepText(p, medical.floor)).join(', ')}`);
+    const params = { ...base, problems: [...unique, ...medical.problems], repRange: rx.repRange ?? null, limit, ...(medical.problems.length > 0 ? { medicalFloor: medical.floor } : {}) };
+    sink.add('REP_SCHEME', 'block', scope, params, `${name} has a rep scheme the rules do not allow: ${reasons.join('; ')}.`);
   }
+}
+
+// C18 under DESIGN.md 8.12 `medicalPrescription` (D-052; Stage 6 P6-01): with a medical conservative reason (health
+// flag, pregnancy, recent surgery, minor, older beginner) every slot stays moderate until a professional clears the
+// lifter, as the generator's self-check, recalculation's swap-in prescription and its re-fit give it: no top set, no
+// linear track at the strength reps (`rx.linear.repsStrength`), and no base or shown range of a linear or double track
+// starting below `floor`, the low end of `rx.doubleCompound.beginner`, or as near it as the exercise's cap allows
+// (structure.mjs `medicalRange`: a linear track's fixed reps at the cap, a double range's two highest counts). The cap
+// is the lowest of the rep class's limit, the entry's `repsCap` and the track's, as the re-fit reads it. A timed track
+// has no reps to check.
+function medicalRepProblems(V, t, limit) {
+  const { track, entry } = t;
+  const floor = V.R.get('rx.doubleCompound').beginner[0];
+  if (track.method === 'top_backoff') return { problems: ['medical_top_set'], floor };
+  if (track.method !== 'linear' && track.method !== 'double') return { problems: [], floor };
+  const problems = [];
+  if (track.method === 'linear' && isStrengthMain(V, track)) problems.push('medical_strength_reps');
+  const caps = [limit, entry?.repsCap, track.repsCap].filter(positiveInt);
+  const cap = Math.min(...caps);
+  const start = Math.max(1, Math.min(floor, track.method === 'linear' ? cap : cap - 1));
+  const below = [track.base.repRange, track.rx.repRange].map(intRange).some((r) => r !== null && r[0] < start);
+  if (below) problems.push('medical_below_floor');
+  return { problems, floor };
 }
 
 function checkEffort(V, t, scope, base, name, sink) {
@@ -1453,7 +1480,7 @@ function checkEffort(V, t, scope, base, name, sink) {
   if (HYPERTROPHY_METHODS.has(track.method)) {
     const [hLo, hHi] = R.get('effort.hypertrophyRir');
     const adds = (V.conservative ? R.get('effort.conservativeRirAdd') : 0) + Math.max(0, ...t.slots.map((s) => wholeOr(s.item.slot.extraRir, 0)));
-    const floor = V.healthLimited ? R.get('effort.healthMinRir') : 0;
+    const floor = reserveHeld(V) ? R.get('effort.healthMinRir') : 0;
     const low = Math.min(cap, Math.max(floor, hLo + adds));
     const high = Math.min(cap, Math.max(floor, hHi + adds));
     for (const [what, effort] of sources.slice(0, 2)) {
@@ -1467,12 +1494,20 @@ function checkEffort(V, t, scope, base, name, sink) {
     const why = [...new Set(unique.map((p) => effortText(p, cap, heavyMin, R.get('effort.hypertrophyRir'))))].join('; ');
     sink.add('EFFORT', 'block', scope, { ...base, problems: unique, effort: isObject(track.rx.effort) ? { ...track.rx.effort } : null, rendered: t.rendered.rx?.effort ?? null }, `${name} has an effort target of ${shown} reps in reserve that the rules do not allow: ${why}.`);
   }
-  if (V.healthLimited && lowest !== null) {
+  if (reserveHeld(V) && lowest !== null) {
     const minimum = R.get('effort.healthMinRir');
     if (lowest < minimum) {
-      sink.add('HEALTH_EFFORT', 'block', scope, { ...base, rirMin: lowest, minimum }, `${name} targets ${lowest} reps in reserve; with the health answers every set keeps at least ${minimum} in reserve and none goes to failure.`);
+      const why = V.healthLimited ? 'with the health answers' : 'until a professional clears you, your age keeps the plan moderate:';
+      sink.add('HEALTH_EFFORT', 'block', scope, { ...base, rirMin: lowest, minimum }, `${name} targets ${lowest} reps in reserve; ${why} every set keeps at least ${minimum} in reserve and none goes to failure.`);
     }
   }
+}
+
+// C3 and C19 (DESIGN.md 8.12): every set keeps `effort.healthMinRir` in reserve and none goes to failure with a health
+// flag or the reason `minor`, and under `medicalPrescription` (D-052) for every medical conservative reason, an older
+// beginner's included, as the generator and recalculation prescribe it.
+function reserveHeld(V) {
+  return V.healthLimited || V.medical;
 }
 
 function effortText(problem, cap, heavyMin, [hLo, hHi]) {
@@ -1481,6 +1516,13 @@ function effortText(problem, cap, heavyMin, [hLo, hHi]) {
   if (problem === 'failure_not_allowed') return 'only a failure-safe isolation or machine exercise goes to failure, never for a beginner, a heavy compound or with health limits';
   if (problem === 'heavy_compound') return `heavy compound lifts stay at least ${heavyMin} rep${heavyMin === 1 ? '' : 's'} short of failure`;
   if (problem.endsWith('_outside_hypertrophy')) return `hypertrophy sets end ${hLo} to ${hHi} reps from failure before the conservative, injury and health additions`;
+  return problem;
+}
+
+function medicalRepText(problem, floor) {
+  if (problem === 'medical_top_set') return 'no heavy top set';
+  if (problem === 'medical_strength_reps') return 'no strength-range reps';
+  if (problem === 'medical_below_floor') return `every rep range starts at ${floor} reps or more (fewer only where the exercise cannot reach them)`;
   return problem;
 }
 
@@ -1504,8 +1546,10 @@ function heavyTrack(track, entry) {
   return track.method === 'top_backoff' || track.method === 'linear' || entry?.role === 'main' || track.role === 'main';
 }
 
+// A 0 RIR lower bound (C19) and the failure-low-risk isolation row ([GEN 2.7]): a failure-low-risk entry for a
+// non-beginner, never with a health flag, the reason `minor` or another medical reason (8.12 `medicalPrescription`).
 function zeroAllowed(V, entry) {
-  return entry !== null && entry !== undefined && entry.failure?.lowRisk === true && !V.beginner && !V.healthLimited;
+  return entry !== null && entry !== undefined && entry.failure?.lowRisk === true && !V.beginner && !reserveHeld(V);
 }
 
 function checkLoads(V, t, scope, base, name, sink) {

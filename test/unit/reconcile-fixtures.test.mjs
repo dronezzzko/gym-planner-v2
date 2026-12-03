@@ -801,16 +801,23 @@ export function fixtureF(edit = null) {
 }
 
 /**
- * A fixture-F plan whose profile keeps every set short of failure (DESIGN.md C3 and C19, the validator's
- * `healthLimited`), in profile.schema.json's form of the answers: `health`, a heart condition on the health screen;
- * `minor`, a clear health screen and the age range under 18. The stored `flag` and `clearance` follow the answers,
- * although reconciliation derives them from the answers alone.
+ * A fixture-F plan whose profile holds a medical conservative reason (DESIGN.md 8.12 `medicalPrescription`, D-052),
+ * which keeps every set short of failure (C3 and C19) and every exercise at moderate weights (C18), in
+ * profile.schema.json's form of the answers: `health`, a heart condition on the health screen; `pregnancy` and
+ * `surgery`, that answer on the health screen (each raises the health flag); `minor`, a clear health screen and the age
+ * range under 18; `older`, a clear health screen, age 70 and a beginner (an older beginner). The stored `flag` and
+ * `clearance` follow the answers, although reconciliation derives them from the answers alone.
  */
 export function failureRuledOutPlan(kind, edit = null) {
   const plan = fixtureF(edit);
-  const screen = { heartCondition: kind === 'health', chestPainOrDizziness: false, advisedToLimit: false, pregnancy: false, recentSurgery: false };
-  plan.profile.health = { screen, flag: kind === 'health', clearance: 'recommended' };
+  const screen = { heartCondition: kind === 'health', chestPainOrDizziness: false, advisedToLimit: false, pregnancy: kind === 'pregnancy', recentSurgery: kind === 'surgery' };
+  const flag = kind === 'health' || kind === 'pregnancy' || kind === 'surgery';
+  plan.profile.health = { screen, flag, clearance: 'recommended' };
   if (kind === 'minor') plan.profile.population = { ageRange: 'under_18', ageYears: 16 };
+  if (kind === 'older') {
+    plan.profile.population = { ageRange: '65_plus', ageYears: 70 };
+    plan.profile.experience = { stated: 'beginner', confirmed: 'beginner', returning: false };
+  }
   return plan;
 }
 

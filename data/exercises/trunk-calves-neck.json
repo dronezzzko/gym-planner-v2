@@ -834,6 +834,9 @@
           "avoid": "Heavy, jerky reps that yank the spine into full flexion.",
           "why": "When an exercise causes discomfort, a technique change or a swap with the same aim keeps the abs training, and a shorter range still works when pain limits the full one.",
           "noteText": "Lighter stack, shorter curl.",
+          "noteReplaces": [
+            "cue2"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -958,7 +961,7 @@
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
         "reviewedBy": "Independent slice reviewer B1 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: on 2026-11-25 batch B1 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier moves from upper to middle. Its old grounds, stack steps that let sets reach near failure at any rep count, are practicalities; on its stimulus, ab flexion from an upright start with a slight stretch at most (long length partial), it rates with the other ab curls, and machines and free weights grow muscle alike (SRC-haugen-2023#5). Nippard's use stays as context with its attribution. Sources: SRC-pedrosa-2026#1 and SRC-haugen-2023#5 added, SRC-currier-2026#61 and SRC-nippard-2023-5levels#1 dropped. Caution text (re-check of B1-TCN7-06; DESIGN 6a \"Swap reasons\", 8.1 changes 122 and 126): the lower-back caution's modify names a floor crunch or a reverse crunch, both no-harsher joint_friendlier swaps of this entry, in place of the dead bug, which is not among its swaps and, with hardSets false, credits no muscle, so its why (the swap keeps the abs training) holds."
+        "notes": "Review record: on 2026-11-25 batch B1 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): Tier rule (DESIGN 6a, 8.1 change 119): the hypertrophy tier moves from upper to middle. Its old grounds, stack steps that let sets reach near failure at any rep count, are practicalities; on its stimulus, ab flexion from an upright start with a slight stretch at most (long length partial), it rates with the other ab curls, and machines and free weights grow muscle alike (SRC-haugen-2023#5). Nippard's use stays as context with its attribution. Sources: SRC-pedrosa-2026#1 and SRC-haugen-2023#5 added, SRC-currier-2026#61 and SRC-nippard-2023-5levels#1 dropped. Caution text (re-check of B1-TCN7-06; DESIGN 6a \"Swap reasons\", 8.1 changes 122 and 126): the lower-back caution's modify names a floor crunch or a reverse crunch, both no-harsher joint_friendlier swaps of this entry, in place of the dead bug, which is not among its swaps and, with hardSets false, credits no muscle, so its why (the swap keeps the abs training) holds. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the lower back caution lighter_stack_shorter_curl replaces cue 2: \"Round the whole back\" coaches the full flexion that its \"shorter curl\" stops short of."
       }
     },
     {
@@ -1290,6 +1293,9 @@
           "avoid": "Twisting hard from the lower back with both feet planted.",
           "why": "A shorter range is a valid option when pain limits the full one, and a technique change or a swap with the same aim keeps the trunk training.",
           "noteText": "Pivot the feet, shorter arc.",
+          "noteReplaces": [
+            "cue1"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-wolf-2023#6",
@@ -1388,7 +1394,7 @@
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
         "reviewedBy": "Independent slice reviewer B1 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: on 2026-11-25 batch B1 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): removed the dead_bug swap: a control drill (hardSets false) is never the swap target of an entry whose sets are hard sets (DESIGN 6a \"Swap reasons\", 8.1 change 126; V4 SWAP_HARD_SETS). cable_pallof_press stays its joint_friendlier swap. Tier rule (8.1 change 119): the tier stays middle; the rationale no longer rests on stack steps, a practicality, but on the stimulus, rotation under cable tension from a slight stretch at the reach (long length partial), which the lower-rated body-weight twists lack (SRC-pedrosa-2026#2 and #1 in place of SRC-currier-2026#61 and #5)."
+        "notes": "Review record: on 2026-11-25 batch B1 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): removed the dead_bug swap: a control drill (hardSets false) is never the swap target of an entry whose sets are hard sets (DESIGN 6a \"Swap reasons\", 8.1 change 126; V4 SWAP_HARD_SETS). cable_pallof_press stays its joint_friendlier swap. Tier rule (8.1 change 119): the tier stays middle; the rationale no longer rests on stack steps, a practicality, but on the stimulus, rotation under cable tension from a slight stretch at the reach (long length partial), which the lower-rated body-weight twists lack (SRC-pedrosa-2026#2 and #1 in place of SRC-currier-2026#61 and #5). Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the lower back caution pivot_feet_shorter_arc replaces cue 1: \"Chop down to the far hip\" sets the full arc that its \"shorter arc\" shortens."
       }
     },
     {
@@ -3175,6 +3181,9 @@
           "avoid": "Whipping the bar from side to side with the feet planted.",
           "why": "A shorter range or a swap with the same aim keeps the trunk training without the painful twist.",
           "noteText": "Light bar, small arc, pivot feet.",
+          "noteReplaces": [
+            "cue1"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-wolf-2023#6",
@@ -3267,7 +3276,7 @@
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
         "reviewedBy": "Independent slice reviewer B2 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: on 2026-11-25 batch B2 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
+        "notes": "Review record: on 2026-11-25 batch B2 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised no requirement, correctness or safety finding on it. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the lower back caution small_arc_pivot_feet replaces cue 1: \"Arc down to one hip\" sets the full arc that its \"small arc\" shortens."
       }
     },
     {
@@ -3397,6 +3406,9 @@
           "avoid": "Bouncing out of the bottom with heavy plates on the sled.",
           "why": "Nippard pauses about a second at the bottom of calf raises without bouncing, and a partial range is a valid option when pain limits the full one.",
           "noteText": "Comfortable depth, no bounce.",
+          "noteReplaces": [
+            "cue2"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-minimalist#7",
@@ -3516,7 +3528,7 @@
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
         "reviewedBy": "Independent slice reviewer B3 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: on 2026-11-25 batch B3 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B3-TCN-LPC-01 (ankle caution note, safety) and B3-TCN-LPC-02 (setup note, safety); the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (8.1 change 119): the hypertrophy tier stays top on its stimulus, a straight-knee raise with a loaded stretch (SRC-kassiano-2023-calf#1, SRC-kinoshita-2023#1); the missing spinal load is context, not a ground."
+        "notes": "Review record: on 2026-11-25 batch B3 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B3-TCN-LPC-01 (ankle caution note, safety) and B3-TCN-LPC-02 (setup note, safety); the slice owner fixed them in fix round 1, and the round-1 re-check found them resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (8.1 change 119): the hypertrophy tier stays top on its stimulus, a straight-knee raise with a loaded stretch (SRC-kassiano-2023-calf#1, SRC-kinoshita-2023#1); the missing spinal load is context, not a ground. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the ankle caution pause_no_bounce_sled replaces cue 2: \"Lower into a deep stretch\" coaches the depth that \"Comfortable depth\" limits."
       }
     },
     {
@@ -3848,6 +3860,9 @@
           "avoid": "Jerking the head or forcing the end of the range.",
           "why": "Graded exposure, as Norton describes it, means a version that does not make pain worse and one lever changed at a time; a shorter range is a valid option. Neck pain with arm pain, numbness or weakness needs a professional to check it.",
           "noteText": "Slow, small, comfortable range.",
+          "noteReplaces": [
+            "cue1"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-norton-2024-foundmyfitness#10",
@@ -3938,7 +3953,7 @@
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
         "reviewedBy": "Independent slice reviewer B3 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: on 2026-11-25 batch B3 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B3-TCN-LPC-04 (bodyweightFraction at the old schema floor), which stayed open because the schema minimum was 0.3. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.07: only the head moves; De Leva's male segment masses (SRC-karatsidis-2016#1) give the head 6.94% of body mass, rounded to 0.07; his female column (SRC-giraud-2026#1) gives 6.18%. No proxy reads it. Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): bodyweightFraction moves from the old schema floor 0.30 to its sourced share 0.07 (8.1 change 120; B3-TCN-LPC-04, WDB-14). The joint_friendlier swap to lying_neck_extension is kept, as 8.1 change 121 allows for the neck pair (WDB-06): both rate the neck 1 and nothing else, the taxonomy gives both the one neck muscle, and at the bottom of the scale an equal profile meets V4; without the tag the entry would be a floor entry. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
+        "notes": "Review record: on 2026-11-25 batch B3 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B3-TCN-LPC-04 (bodyweightFraction at the old schema floor), which stayed open because the schema minimum was 0.3. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). bodyweightFraction 0.07: only the head moves; De Leva's male segment masses (SRC-karatsidis-2016#1) give the head 6.94% of body mass, rounded to 0.07; his female column (SRC-giraud-2026#1) gives 6.18%. No proxy reads it. Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): bodyweightFraction moves from the old schema floor 0.30 to its sourced share 0.07 (8.1 change 120; B3-TCN-LPC-04, WDB-14). The joint_friendlier swap to lying_neck_extension is kept, as 8.1 change 121 allows for the neck pair (WDB-06): both rate the neck 1 and nothing else, the taxonomy gives both the one neck muscle, and at the bottom of the scale an equal profile meets V4; without the tag the entry would be a floor entry. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the neck caution slow_small_range_neck replaces cue 1: \"Chin to chest\" coaches the end of range that \"Slow, small, comfortable range\" stops short of."
       }
     },
     {
@@ -4919,6 +4934,9 @@
           "avoid": "Bouncing the plates out of the bottom.",
           "why": "Nippard pauses about a second at the bottom of calf raises without bouncing, and a partial range is a valid option when pain limits the full one.",
           "noteText": "Comfortable depth, no bounce.",
+          "noteReplaces": [
+            "cue2"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-minimalist#7",
@@ -5016,7 +5034,7 @@
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
         "reviewedBy": "Independent slice reviewer B4 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: on 2026-11-25 batch B4 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B4-TCN-R7-01 (ankle caution note, safety) and B4-TCN-R7-02 (ankle rating, safety); the slice owner fixed B4-TCN-R7-01 in fix round 1, which the round-1 re-check found resolved, and B4-TCN-R7-02 in the stage 3 close round's fix round 1 (ankle 1 to 2; the swaps of the bodyweight and single-leg calf raises to it lost joint_friendlier), which that round's re-check found resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
+        "notes": "Review record: on 2026-11-25 batch B4 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B4-TCN-R7-01 (ankle caution note, safety) and B4-TCN-R7-02 (ankle rating, safety); the slice owner fixed B4-TCN-R7-01 in fix round 1, which the round-1 re-check found resolved, and B4-TCN-R7-02 in the stage 3 close round's fix round 1 (ankle 1 to 2; the swaps of the bodyweight and single-leg calf raises to it lost joint_friendlier), which that round's re-check found resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the ankle caution pause_no_bounce_seated replaces cue 2: \"Lower into a deep stretch\" coaches the depth that \"Comfortable depth\" limits."
       }
     },
     {
@@ -5819,6 +5837,10 @@
           "avoid": "Heavy pushes from a deep knee bend that make the knee ache.",
           "why": "Norton's graded exposure finds a version that does not make pain worse and changes one lever, such as load or depth, at a time; a swap with the same aim keeps the legs training.",
           "noteText": "Lighter sled, shorter steps.",
+          "noteReplaces": [
+            "setup",
+            "cue2"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-norton-2024-foundmyfitness#10",
@@ -5912,7 +5934,7 @@
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
         "reviewedBy": "Independent slice reviewer B4 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: on 2026-11-25 batch B4 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B4-TCN-R7-04 (hypertrophy rationale, attribution and basis); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): Swap reasons (DESIGN 6a, 8.1 change 121): joint_friendlier is dropped from the plank swap, which trains none of its primary muscles; the swap keeps home_minimal, and glute_bridge stays its joint_friendlier swap. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names."
+        "notes": "Review record: on 2026-11-25 batch B4 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B4-TCN-R7-04 (hypertrophy rationale, attribution and basis); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): Swap reasons (DESIGN 6a, 8.1 change 121): joint_friendlier is dropped from the plank swap, which trains none of its primary muscles; the swap keeps home_minimal, and glute_bridge stays its joint_friendlier swap. Tier rule re-check (DESIGN 6a, 8.1 change 119): the hypertrophy tier is unchanged, since it rests on the stimulus its rationale names. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the knee caution lighter_sled_shorter_steps replaces the setup and cue 2: \"lean in straight\" and \"Hips low, back flat\" set the low drive position that its advice raises (a more upright body, the high handles)."
       }
     },
     {
@@ -6287,6 +6309,9 @@
           "avoid": "Bouncing out of the bottom with a heavy stack.",
           "why": "Nippard pauses about a second at the bottom of calf raises without bouncing, and a partial range is a valid option when pain limits the full one.",
           "noteText": "Comfortable depth, no bounce.",
+          "noteReplaces": [
+            "cue2"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-minimalist#7",
@@ -6412,7 +6437,7 @@
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
         "reviewedBy": "Independent slice reviewer B4 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: on 2026-11-25 batch B4 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B4-TCN-R7-01 (ankle caution note, safety); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (8.1 change 119): the hypertrophy tier stays top on its stimulus, a straight-knee raise with a loaded deep stretch (SRC-kinoshita-2023#1, SRC-kassiano-2023-calf#1); the Smith and single-leg dumbbell raises now share it."
+        "notes": "Review record: on 2026-11-25 batch B4 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B4-TCN-R7-01 (ankle caution note, safety); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): no data change. Tier rule re-check (8.1 change 119): the hypertrophy tier stays top on its stimulus, a straight-knee raise with a loaded deep stretch (SRC-kinoshita-2023#1, SRC-kassiano-2023-calf#1); the Smith and single-leg dumbbell raises now share it. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the ankle caution pause_no_bounce_machine replaces cue 2: \"Lower into a deep stretch\" coaches the depth that \"Comfortable depth\" limits."
       }
     },
     {
@@ -7245,6 +7270,9 @@
           "avoid": "Heavy plates, fast reps or forcing the end of the range.",
           "why": "Graded exposure, as Norton describes it, means a version that does not make pain worse and one lever changed at a time; a shorter range is a valid option. Neck pain with arm pain, numbness or weakness needs a professional to check it.",
           "noteText": "Light plate, slow, small range.",
+          "noteReplaces": [
+            "cue1"
+          ],
           "confidence": "low",
           "sources": [
             "SRC-norton-2024-foundmyfitness#10",
@@ -7337,7 +7365,7 @@
         "draftedBy": "S3-11 trunk-calves-neck slice owner (build agent)",
         "reviewedBy": "Independent slice reviewer B5 (stage 3 slice review, workflow wf_af74c343-117), the re-checks after each fix round of stage 3 and of the stage 3 close round, and the whole-database review and its re-check (workflow wf_0817b67f-962); build agents that wrote none of the slice",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: on 2026-11-25 batch B5 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B5-WNF-1 (failure note against the RIR); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): Tier rule (DESIGN 6a, 8.1 change 119): the tier stays middle; the rationale no longer rests on plate steps, a practicality, but on the stimulus: load beyond head weight, so sets reach near failure within the rep range (SRC-currier-2026#3), from a slight stretch below the bench line (SRC-pedrosa-2026#2), in place of SRC-currier-2026#61."
+        "notes": "Review record: on 2026-11-25 batch B5 of the stage 3 slice review (workflow wf_af74c343-117) reviewed this entry independently and raised B5-WNF-1 (failure note against the RIR); the slice owner fixed it in fix round 1, and the round-1 re-check found it resolved. The whole-database review of the stage 3 close round (workflow wf_0817b67f-962) covered it with the other seven slices. Optional findings on the slice are logged in docs/REVIEW-LOG.md (Stage 3 slices reviews). Stage 4d (2026-11-26, slice owner; no independent re-check of it is recorded yet): Tier rule (DESIGN 6a, 8.1 change 119): the tier stays middle; the rationale no longer rests on plate steps, a practicality, but on the stimulus: load beyond head weight, so sets reach near failure within the rep range (SRC-currier-2026#3), from a slight stretch below the bench line (SRC-pedrosa-2026#2), in place of SRC-currier-2026#61. Stage 6 (2026-12-03, database owner, after the reviews above and not covered by them; finding p3-advanced P3-05, safety): A caution names the parts of the note its advice narrows, so HOW leaves them out while it applies and no setup or cue goes further, deeper or heavier than the caution allows (noteReplaces, DESIGN.md 10.1, D-054): the neck caution light_plate_slow_range replaces cue 1: \"Chin to chest\" coaches the end of range that \"Light plate, slow, small range\" stops short of."
       }
     }
   ]

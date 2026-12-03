@@ -130,7 +130,7 @@ export async function run(flags, ctx) {
     staged = withNoteModes(staged, step.noteModes);
     step = notesAndMerge({ plan: staged, head, I, report, rebased, answers, refreshNotes, mode: 'recalc', draftLoads: weekOneLoads(staged) });
   }
-  const changedNotes = sessionsWithNewNotes(staged, step, report, rebased, I);
+  const changedNotes = sessionsWithNewNotes(staged, head, step, report, rebased, I);
   if (candidate.kind === 'state' && changedNotes.length > 0) {
     candidate = asPrescriptionVersion({ ...candidate, plan: staged });
     staged = candidate.plan;
@@ -1155,13 +1155,16 @@ function payloadChanges(staged, head, step, report, I) {
   return [...out].filter((k) => activeSessions(staged).some((s) => s.key === k)).sort();
 }
 
-function sessionsWithNewNotes(staged, step, report, rebased, I) {
+// The sessions whose notes as sent differ from Hevy's, each note compared with its own exercise's in Hevy (the
+// acknowledged state's keys following the exercises as the note step reads them, `withExerciseChanges`).
+function sessionsWithNewNotes(staged, head, step, report, rebased, I) {
+  const keyed = withExerciseChanges(staged, head, rebased);
   const out = [];
   for (const s of activeSessions(staged)) {
     const notes = step.sessions[s.key]?.notes;
     if (!isObject(notes)) continue;
     const C = listOf(report?.routines).find((r) => r?.session === s.key)?.current;
-    const status = listOf(rebased?.routines).find((r) => r?.session === s.key) ?? null;
+    const status = listOf(keyed.routines).find((r) => r?.session === s.key) ?? null;
     const have = hevyNotesOf(staged, s, C, status, I.R);
     if (Object.entries(notes).some(([slot, note]) => normText(note) !== normText(have.get(slot) ?? null))) out.push(s.key);
   }
@@ -1207,7 +1210,7 @@ export function previewResult(x) {
     mode: I.mode,
     kind: staging.preview.kind,
     changes: changesOf(staged, head, I),
-    notes: noteChanges(staged, step, entries, x.held),
+    notes: noteChanges(staged, head, step, entries, x.held, I.local === true),
     proposals: proposalsOf(x.candidate?.proposals ?? [], staged, I, x.heldTracks ?? []),
     questions: x.questions,
     writes: entries.map((e) => ({ op: e.op, kind: e.kind, title: e.title ?? sessionTitle(staged, head, e.session), permanent: e.op === 'POST', ...(typeof e.session === 'string' ? { session: e.session } : {}) })),
@@ -1525,19 +1528,43 @@ function compareText(a, b) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function noteChanges(staged, step, entries, held) {
-  const writes = new Set(entries.filter((e) => e.kind !== 'retire').map((e) => e.session));
+/**
+ * The preview's note changes (DESIGN.md 5.3 `notes`, BRIEF §9 "the note changes"): `{slot, label, before?, after}`
+ * for each generated line this run gives an exercise that differs from the line the head stored for that exercise
+ * (`runtime.pushed` `generatedLines`, 10.5), `slot` the exercise's key in the staged plan and `before` absent for a
+ * line the exercise did not have. The notes listed are those of every routine the run writes, but a session
+ * `NOTE_AT_CAP` holds back and a note the hard cap sends as Hevy holds it. A local-only plan has no writes: every
+ * active session is listed as if written, since the user types its changed lines into Hevy by hand from this list and
+ * `hevy-entry.md` (Stage 6 finding p7 N6).
+ *
+ * The head's line is its own exercise's (finding p7 N6): a restructure keys a session's slots by position, so a key can
+ * name another exercise in the head. Each staged slot is paired with the head's slot of its session that holds its
+ * track, else its exercise (`slotPairs`, as `changesOf` pairs them), never by key alone; a slot with no partner is an
+ * exercise new to its session, all of whose lines are listed without `before`.
+ * @param {object} staged
+ * @param {object} head
+ * @param {object} step the note step's result (`notesAndMerge`): `merged`, `sessions` and `stored` by session
+ * @param {object[]} entries the write plan's entries
+ * @param {string[]} held the sessions `NOTE_AT_CAP` holds back
+ * @param {boolean} local a local-only plan
+ * @returns {{slot: string, label: string, before?: string, after: string}[]}
+ */
+export function noteChanges(staged, head, step, entries, held, local) {
+  const writes = new Set(listOf(entries).filter((e) => e.kind !== 'retire').map((e) => e.session));
+  const pairs = slotPairs(head, staged);
   const out = [];
   for (const s of activeSessions(staged)) {
-    if (!writes.has(s.key) || listOf(held).includes(s.key)) continue;
+    if ((local !== true && !writes.has(s.key)) || listOf(held).includes(s.key)) continue;
     const m = step.merged?.[s.key];
-    const lines = isObject(m) && m.status === 'merged' ? m.generatedLines : step.sessions[s.key]?.generatedLines;
+    const lines = isObject(m) && m.status === 'merged' ? m.generatedLines : step.sessions?.[s.key]?.generatedLines;
     if (!isObject(lines)) continue;
     const stored = step.stored?.[s.key] ?? {};
     for (const [slot, record] of Object.entries(lines)) {
       if (isObject(m?.notes?.[slot]) && m.notes[slot].hardCap === true) continue;
+      const partner = pairs.staged.get(slot)?.before ?? null;
+      const last = partner === null ? {} : linesRecord(stored[partner.key]);
       for (const [label, after] of Object.entries(record ?? {})) {
-        const before = stored[slot]?.[label];
+        const before = last[label];
         if (typeof after !== 'string' || after === before) continue;
         out.push({ slot, label, ...(typeof before === 'string' ? { before } : {}), after });
       }

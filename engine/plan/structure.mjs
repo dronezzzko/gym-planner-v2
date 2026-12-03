@@ -708,6 +708,33 @@ export function medicalRange(range, floor, cap, fixedReps) {
   return [lo, Math.max(lo, hi)];
 }
 
+/**
+ * The method choice of a slot without a strength or heavy-focus lock (generator.md 2.7, as `prescribeSlot` makes it),
+ * shared with recalculation's swap-in prescription and re-fit (S4-14) so both apply DESIGN.md 8.12
+ * `medicalPrescription` as the generator does (Stage 6 P6-01). Under a medical conservative reason: the method of a
+ * profile without the strength goal (`methodFor`: no top set, a beginner's main lift `linear`), linear reps at
+ * `rx.linear.repsOther`, the beginner row of `rx.doubleCompound` at every level, and `floor`, that row's low end, where
+ * every rep range starts (`medicalRange`). Otherwise the profile's goals, `rx.linear.repsStrength` with the strength
+ * goal, the compound row of the level, and no floor.
+ * @param {{level: string, goals: string[], medical: boolean, entry: object | null, templateType?: string | null}} x
+ * @param {Rules} R
+ * @returns {{scheme: string, linearReps: number, compound: [number, number], floor: number | null}}
+ */
+export function slotMethod(x, R) {
+  const medical = x.medical === true;
+  const goals = listOf(x.goals);
+  const methodGoals = medical ? goals.filter((g) => g !== 'strength') : goals;
+  const scheme = methodFor({ level: x.level, goals: methodGoals, entry: x.entry, perf: null, strengthMain: false, templateType: x.templateType ?? x.entry?.hevy?.type }, R);
+  const linear = R.get('rx.linear');
+  const comp = R.get('rx.doubleCompound');
+  return {
+    scheme,
+    linearReps: !medical && goals.includes('strength') ? linear.repsStrength : linear.repsOther,
+    compound: [...(x.level === 'beginner' || medical ? comp.beginner : comp.other)],
+    floor: medical ? comp.beginner[0] : null,
+  };
+}
+
 function narrowed(range, limits) {
   if (!Array.isArray(limits) || limits.length !== 2) return range;
   const lo = Math.max(range[0], limits[0]);

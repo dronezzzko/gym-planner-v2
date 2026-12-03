@@ -697,8 +697,25 @@ function asReturning(fx) {
   return fx;
 }
 
-// Health flag (8.12): any screen answer true; conservative reason health_flag (medical: beginner band, floors x 0.75);
-// clearance recommended; C3 needs every RIR lower bound at least 2.
+// DESIGN.md 8.12 medicalPrescription (D-052, Stage 6 P6-01): under a medical conservative reason every rep range starts
+// at the low end of rx.doubleCompound.beginner (8-12), a lower double range moving up with its width inside the cap, as
+// the generator and the re-fit prescribe it: the base plan's 6-10 compounds become 8-12, the target its new floor.
+const MEDICAL_FLOOR = 8;
+
+function withMedicalRanges(fx) {
+  for (const t of Object.values(fx.plan.tracks)) {
+    if (t.method !== 'double' || !Array.isArray(t.base.repRange) || t.base.repRange[0] >= MEDICAL_FLOOR) continue;
+    const [lo, hi] = t.base.repRange;
+    const cap = Math.min(t.repsCap, repClassLimit(t.entryId));
+    t.base.repRange = [MEDICAL_FLOOR, Math.min(cap, hi + MEDICAL_FLOOR - lo)];
+    t.rx.target = Math.max(t.rx.target, MEDICAL_FLOOR);
+    refreshTop(t);
+  }
+  return fx;
+}
+
+// Health flag (8.12): any screen answer true; conservative reason health_flag (medical: beginner band, floors x 0.75,
+// the medical prescription's ranges); clearance recommended; C3 needs every RIR lower bound at least 2.
 function withHealthFlag(fx) {
   fx.profile.health = {
     screen: { heartCondition: true, chestPainOrDizziness: false, advisedToLimit: false, pregnancy: false, recentSurgery: false },
@@ -706,7 +723,7 @@ function withHealthFlag(fx) {
   };
   fx.profile.conservative = { value: true, reasons: ['health_flag'] };
   for (const s of allSlots(fx)) setEffort(fx, s.key, 2, 3);
-  return fx;
+  return withMedicalRanges(fx);
 }
 
 function asMinor(fx) {
@@ -714,7 +731,7 @@ function asMinor(fx) {
   fx.profile.conservative = { value: true, reasons: ['minor'] };
   fx.profile.health.clearance = 'recommended';
   for (const s of allSlots(fx)) setEffort(fx, s.key, 2, 3);
-  return fx;
+  return withMedicalRanges(fx);
 }
 
 const injury = (region, more = {}) => ({
@@ -3995,6 +4012,169 @@ describe('C19 effort targets and failure (block EFFORT)', () => {
   test('a carry prescribes no RIR, so C19 does not read the effort its track stores', () => {
     const fx = withTimed(baseFixture(), 'suitcase_hold', 90, { ...HOLD_RX, effort: [0, 2] });
     assertPasses(run(fx));
+  });
+});
+
+// DESIGN.md 8.12 medicalPrescription (D-052; Stage 6 P6-01): until a professional clears the lifter, a medical
+// conservative reason (health_flag, pregnancy, recent_surgery, minor, older_beginner) keeps every slot moderate: no top
+// set and no strength-range linear reps (C18), every rep range starting at the low end of rx.doubleCompound.beginner (8)
+// or as near it as the cap allows (C18), and at least effort.healthMinRir (2) in reserve on every set with no failure
+// target (C3, C19). Every case blocks, whatever the source of the slot (build, recalculation, rollback, a managed
+// exercise outside the database), so no path that breaks the rule reaches Hevy.
+describe('8.12 the medical prescription (C3, C18 and C19 block what it rules out)', () => {
+  const repScheme = (trackId) => ['REP_SCHEME', { trackId }];
+  const SQUAT = 'tr-C0000001-1';
+
+  // A returning lifter of 70 whose confirmed level stays intermediate: the reasons returning and older_beginner (8.12),
+  // clearance recommended, no health answer flagged, so neither the health flag nor the reason minor applies. Medical
+  // all the same: the beginner band with floors x 0.75 (base volume 10 sits on its ceiling) and the medical prescription.
+  function asOlderReturning(fx) {
+    fx.profile.population = { ageRange: '65_plus', ageYears: 70 };
+    fx.profile.experience = { stated: 'returning', confirmed: 'intermediate', returning: true };
+    fx.profile.conservative = { value: true, reasons: ['returning', 'older_beginner'] };
+    fx.profile.health.clearance = 'recommended';
+    for (const s of allSlots(fx)) setEffort(fx, s.key, 2, 3);
+    return withMedicalRanges(fx);
+  }
+
+  test('without a medical reason the base plan\'s 6-10 compounds pass; with a health flag a range starting at 6 or 7 blocks, at 8 it passes', () => {
+    assertPasses(run(baseFixture()));
+    const fx = withHealthFlag(baseFixture());
+    assertPasses(run(fx));
+    setRange(fx, 'A0', 6, 10, 8);
+    assertBlock(run(fx), ...repScheme(SQUAT), { problems: ['medical_below_floor'], medicalFloor: 8 });
+    setRange(fx, 'A0', 7, 11, 8);
+    assertBlock(run(fx), ...repScheme(SQUAT), { problems: ['medical_below_floor'] });
+    setRange(fx, 'A0', 8, 11, 8);
+    assertPasses(run(fx));
+  });
+
+  test('the floor holds for every rep range, an isolation\'s too: a lateral raise at 6-12 passes without a medical reason and blocks with one', () => {
+    const plain = baseFixture();
+    setRange(plain, 'A4', 6, 12, 8);
+    assertPasses(run(plain));
+    const fx = withHealthFlag(baseFixture());
+    setRange(fx, 'A4', 6, 12, 8);
+    assertBlock(run(fx), ...repScheme('tr-C0000005-1'), { problems: ['medical_below_floor'] });
+  });
+
+  test('timed work has no reps to check: a plank under a health flag passes', () => {
+    assertPasses(run(withHealthFlag(withTimed(baseFixture(), 'plank', 60, PLANK_RX))));
+  });
+
+  // structure.mjs medicalRange: below a cap that cannot reach the floor, a double range takes the two highest counts the
+  // cap allows and a linear track its fixed reps at the cap. Bench capped at 7 reps: 6-7 passes, 5-7 blocks (top(60 kg)
+  // at 2 RIR needs ceil((62.5 x 38 - 60 x 32) / 60) = 8 > 7, so both show their cap, 7); the squat capped at 7 passes on
+  // a linear 7 x 7 and blocks at 6 x 6, which is not the strength reps (5).
+  test('below a repsCap that cannot reach 8 a range starts as near the floor as the cap allows', () => {
+    const fx = withHealthFlag(baseFixture());
+    entryOf(fx, 'bench_press').repsCap = 7;
+    trackOf(fx, 'A2').repsCap = 7;
+    setRange(fx, 'A2', 6, 7, 6);
+    assert.deepEqual(trackOf(fx, 'A2').rx.repRange, [6, 7]);
+    assertPasses(run(fx));
+    setRange(fx, 'A2', 5, 7, 5);
+    assertBlock(run(fx), ...repScheme('tr-C0000003-1'), { problems: ['medical_below_floor'] });
+
+    const linear = squatLinear(withHealthFlag(baseFixture()), 7, 150);
+    entryOf(linear, 'back_squat').repsCap = 7;
+    trackOf(linear, 'A0').repsCap = 7;
+    assertPasses(run(linear));
+    squatLinear(linear, 6, 150);
+    assertBlock(run(linear), ...repScheme(SQUAT), { problems: ['medical_below_floor'] });
+  });
+
+  test('no top set: the squat\'s top set and back-off passes without a medical reason and blocks with a health flag or for a minor', () => {
+    assertPasses(run(squatTopSet(baseFixture())));
+    for (const medical of [withHealthFlag, asMinor]) {
+      const fx = squatTopSet(medical(baseFixture()));
+      setEffort(fx, 'A0', 2, 3);
+      assertBlock(run(fx), ...repScheme(SQUAT), { problems: ['medical_top_set'], medicalFloor: 8 });
+    }
+  });
+
+  test('no strength-range linear reps: 5 x 5 at rx.linear.repsStrength passes without a medical reason and blocks with one; 5 x 8 at repsOther passes', () => {
+    assertPasses(run(squatLinear(baseFixture(), 5, 180)));
+    const r = run(squatLinear(withHealthFlag(baseFixture()), 5, 180));
+    assertBlock(r, ...repScheme(SQUAT), { problems: ['medical_strength_reps', 'medical_below_floor'] });
+    // The plain-language line names the reason once and both of its consequences.
+    const line = r.blocking.find((b) => b.startsWith(`REP_SCHEME:${SQUAT}:`));
+    assert.ok(line, r.blocking.join(' | '));
+    assert.equal(line.split('until a professional clears you').length, 2, line);
+    assert.match(line, /no strength-range reps, every rep range starts at 8 reps or more/);
+    assertPasses(run(squatLinear(withHealthFlag(baseFixture()), 8, 150)));
+  });
+
+  test('the rule holds in every mode: a 6-10 pulldown under a health flag blocks at build, recalculation and rollback alike', () => {
+    for (const mode of ['build', 'recalc', 'rollback']) {
+      const fx = withHealthFlag(baseFixture());
+      fx.mode = mode;
+      assertPasses(run(fx));
+      setRange(fx, 'B3', 6, 10, 8);
+      assertBlock(run(fx), ...repScheme('tr-C0000009-1'), { problems: ['medical_below_floor'] });
+    }
+  });
+
+  test('the rule follows the reasons derived from the answers, not the stored ones: a forgotten health_flag still blocks a 6-10 range', () => {
+    const fx = withHealthFlag(baseFixture());
+    fx.profile.conservative = { value: false, reasons: [] };
+    setRange(fx, 'A0', 6, 10, 8);
+    assertBlocks(run(fx), ['CONSERVATIVE_MISMATCH', {}], ['REP_SCHEME', { trackId: SQUAT }, { problems: ['medical_below_floor'] }]);
+  });
+
+  // The cable pullover outside the database (lats, limit 15) under a health flag, at 2-3 RIR: top(20 kg) at 10 or 6 reps
+  // needs 21 or 16 reps, so both show 15. A 90-minute override fits session A; lats at 10 + 3 = 13 sets is over the
+  // medical band's ceiling of 10, which an accepted decision relaxes. The user's unmanaged band row is not prescribed,
+  // so its 5-8 is not checked (its 2 sets take upper back over that ceiling too, relaxed the same way).
+  test('a managed exercise outside the database follows the rule; the user\'s unmanaged exercise is not checked', () => {
+    const fx = withTransient(withHealthFlag(capOverride(baseFixture(), 90)), PULLOVER, { grid: STACK, load: 2000, range: [10, 15], target: 12, rest: 120 });
+    accept(fx, 'VOLUME_ABOVE_CEILING', { muscle: 'lats' });
+    const pullover = trackOf(fx, 'A4');
+    pullover.base.effort = { rirMin: 2, rirMax: 3 };
+    pullover.rx.effort = { rirMin: 2, rirMax: 3 };
+    assertPasses(run(fx));
+    pullover.base.repRange = [6, 10];
+    pullover.rx.repRange = [6, 15];
+    pullover.rx.target = 8;
+    assertBlock(run(fx), ...repScheme(pullover.trackId), { problems: ['medical_below_floor'] });
+
+    const own = withOwnExercise(withHealthFlag(capOverride(baseFixture(), 90)), 'B', 'B5');
+    accept(own, 'VOLUME_ABOVE_CEILING', { muscle: 'upper_back' });
+    const band = trackOf(own, 'B5');
+    band.base.repRange = [5, 8];
+    band.rx.repRange = [5, 8];
+    band.rx.target = 5;
+    assertPasses(run(own));
+  });
+
+  // 8.12: effort.healthMinRir and no failure for every medical reason, an older beginner's too, where C3 and C19 read it
+  // from the health flag or the reason minor alone before. Returning alone (not medical) adds only the conservative
+  // +1: the pulldown at 1-2 passes, and the failure-low-risk curl at 0-2 leaves only effort.hypertrophyRir + 1.
+  test('an older beginner keeps 2 in reserve on every set and never goes to failure (C3 HEALTH_EFFORT, C19 EFFORT)', () => {
+    const returning = asReturning(baseFixture());
+    setEffort(returning, 'B3', 1, 2);
+    assertPasses(run(returning));
+    setEffort(returning, 'B4', 0, 2);
+    assertBlock(run(returning), 'EFFORT', { trackId: 'tr-C000000A-1' }, { problems: ['base_outside_hypertrophy', 'rx_outside_hypertrophy'] });
+    assertNo(run(returning), 'HEALTH_EFFORT', { trackId: 'tr-C000000A-1' });
+
+    const older = asOlderReturning(baseFixture());
+    assertPasses(run(older));
+    setEffort(older, 'B3', 1, 2);
+    const r = run(older);
+    assertBlocks(r, ['HEALTH_EFFORT', { trackId: 'tr-C0000009-1' }, { rirMin: 1, minimum: 2 }], ['EFFORT', { trackId: 'tr-C0000009-1' }]);
+    assert.ok(r.blocking.some((line) => line.includes('your age') && !line.includes('health answers')), r.blocking.join(' | '));
+    setEffort(older, 'B3', 2, 3);
+    setEffort(older, 'B4', 0, 2);
+    assertBlocks(run(older),
+      ['HEALTH_EFFORT', { trackId: 'tr-C000000A-1' }, { rirMin: 0, minimum: 2 }],
+      ['EFFORT', { trackId: 'tr-C000000A-1' }, { problems: ['failure_not_allowed', 'base_outside_hypertrophy', 'rx_outside_hypertrophy'] }]);
+  });
+
+  test('an older beginner gets the medical ranges too: a 6-10 RDL blocks', () => {
+    const fx = asOlderReturning(baseFixture());
+    setRange(fx, 'A1', 6, 10, 8);
+    assertBlock(run(fx), ...repScheme('tr-C0000002-1'), { problems: ['medical_below_floor'] });
   });
 });
 

@@ -1,22 +1,22 @@
-Thanks, those reps count. Here's the update. Everything is either the same weight with one more rep to aim for, or unchanged. Your reps went up at these weights, so each new aim is one more than your weakest set. In Hevy, the set rows keep the rep range, and the new aim shows on each exercise's note ("aim for 10").
+Here's what this update would change. Every weight stays the same. Where your sets reached the current target, the target goes up: the new aim is one more rep than your weakest set at that weight. In Hevy, the new aim appears on the exercise note's DO line, for example "DO: 3 x 8-12 (aim for 10)". The set rows keep the rep range.
 
 **A - Full Body**
-- Bent Over Row (Barbell): 47.5 kg, 3 × 8-11, aim for **9** reps (was 8).
-- Back Extension (Hyperextension): 2 × 10-15, aim for **11** reps (was 10).
-- Unchanged: Squat (Smith Machine), Bench Press (Barbell), Rear Delt Reverse Fly (Machine), Plank. The line you added to the Squat note stays.
+- Bent Over Row (Barbell): 47.5 kg, 8-11 reps, aim for 9 (was 8).
+- Back Extension (Hyperextension): bodyweight, 10-15 reps, aim for 11 (was 10).
+- Unchanged: Squat (Smith Machine), Bench Press (Barbell), Rear Delt Reverse Fly (Machine), Plank. Hevy had copied your logged numbers into this routine, and they go back to the plan's targets. Your own line on the Squat note stays.
 
 **B - Full Body**
-- Overhead Press (Barbell): 27.5 kg, 3 × 8-12, aim for **10** reps (was 9).
-- Lat Pulldown (Cable): 45 kg, 3 × 8-13, aim for **10** reps (was 9).
-- Standing Calf Raise (Machine): 50 kg, 3 × 12-20, aim for **14** reps (was 13). As you chose, set 3 goes back to a normal set that stops 2-3 reps short of failure.
-- Crunch: 2 × 12-30, aim for **13** reps (was 12).
+- Overhead Press (Barbell): 27.5 kg, 8-12 reps, aim for 10 (was 9).
+- Lat Pulldown (Cable): 45 kg, 8-13 reps, aim for 10 (was 9).
+- Standing Calf Raise (Machine): 50 kg, 12-20 reps, aim for 14 (was 13). Set 3 goes back to a normal plan set, as you chose.
+- Crunch: 12-30 reps, aim for 13 (was 12).
 - Unchanged: Squat (Smith Machine), Back Extension (Weighted Hyperextension).
 
-**C - Full Body:** no exercise changes.
+**C - Full Body:** none of its exercises change. The save only updates its label.
 
-**What gets written:** routines A and B are updated in Hevy, and C gets a small label update only. Nothing new is created, so nothing permanent.
+All the plan's checks passed, and nothing permanent is created. Every set still stops 2–3 reps short of failure.
 
 **Apply these changes?**
-- a) **Change something:** go back and change an answer first.
-- b) **Apply changes:** update A - Full Body, B - Full Body and C's label in Hevy, and save the new plan version locally.
-- c) **Not now:** nothing is sent or saved. Next time, the update starts again from these two workouts.
+- a) **Change something**: go back and adjust an answer.
+- b) **Apply changes**: update A - Full Body, B - Full Body and C - Full Body in Hevy, and save the plan locally.
+- c) **Not now**: nothing is sent or saved. Next time I'll start from these same workouts.

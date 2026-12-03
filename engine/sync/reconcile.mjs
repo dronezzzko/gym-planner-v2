@@ -1,6 +1,6 @@
 import { cToKg } from '../load/grid.mjs';
 import { readSideType } from '../load/history.mjs';
-import { deriveProfileFlags } from '../plan/select.mjs';
+import { deriveProfileFlags, isMedical } from '../plan/select.mjs';
 import { snapRest } from '../plan/time.mjs';
 import { decisionFor } from '../plan/validate.mjs';
 import { vectorFor } from '../plan/volume.mjs';
@@ -120,6 +120,19 @@ const OPTIONS = Object.freeze({
 // checks C2, C3 and C19, C17's safety condition, and the decision rules on how the user trains that "Keep my change"
 // may keep; every other blocking code cannot be kept. INJURY_NOT_CLEARED becomes the slot's `injury-check` question.
 const SAFETY_CODES = new Set(['INJURY_EXCLUDED', 'INJURY_NOT_CLEARED', 'INJURY_CAUTION_MISSING', 'INJURY_RESERVE_MISSING', 'CAUTION_UNKNOWN', 'HEALTH_EXCLUDED', 'HEALTH_EFFORT', 'EFFORT']);
+// The medical prescription (D-052; DESIGN.md 8.12 `medicalPrescription`) is a safety rule whatever the code that
+// carries it: the validator names each problem it raises `medical_*` in the finding's `params.problems` (C18's
+// `REP_SCHEME`: `medical_top_set`, `medical_strength_reps`, `medical_below_floor`; validate.mjs `medicalRepProblems`),
+// with the floor in `params.medicalFloor`. Its effort side is C3's `HEALTH_EFFORT` and C19's `EFFORT`, safety codes
+// already.
+const MEDICAL_PROBLEM_PREFIX = 'medical_';
+// Who keeps the lifter moderate under a medical reason (`medicalReason`), in the plain words the questions give: the
+// answers or the age group, never a condition (the questions are chat text, never written to Hevy: D-012).
+const MEDICAL_WHO = Object.freeze({
+  health: 'Your health answers keep',
+  minor: 'For a lifter under 18 the plan keeps',
+  older: 'For a lifter 65 or over who is new or coming back to training, the plan keeps',
+});
 const HEAVY_CODES = new Set(['SUPERSET_HEAVY']);
 const KEEPABLE_CODES = new Set(['REST_OUTSIDE_RANGE', 'SUPERSET_COMPETING', 'SUPERSET_DECLINED']);
 // The decision codes "Keep my change" may keep only while an accepted decision can relax the finding, as the
@@ -162,7 +175,7 @@ const STORABLE_TYPES = new Set([...PLANNABLE_TYPES, 'distance_duration']);
 const ASSISTANCE_TYPES = new Set(['bodyweight_assisted']);
 const PLAN_SET_TYPES = new Set(['warmup', 'normal']);
 // The set types that take a set to failure, or past it: never kept when the profile keeps every set short of failure
-// (a health flag or a minor; DESIGN.md C3 `HEALTH_EFFORT`, C19). A drop set goes on past the point where the set before
+// (a medical reason, D-052; DESIGN.md C3 `HEALTH_EFFORT`, C19). A drop set goes on past the point where the set before
 // it ended, so it counts as one.
 const FAILURE_SET_TYPES = new Set(['failure', 'dropset']);
 const NO_WARMUP_TYPES = new Set([...ASSISTANCE_TYPES, ...TIMED_TYPES, 'distance_duration']);
@@ -241,7 +254,7 @@ export function reconcile(plan, cache, reads, ctx) {
     changedIds: new Set(trans.filter((t) => t.kind === 'NEW' || t.kind === 'AMENDED').map((t) => t.id)),
     unseen: trans.filter((t) => t.kind === 'DELETED_UNSEEN'),
     policy: isObject(rt.sync?.policy) ? rt.sync.policy : { rangeClearedByAuto: null },
-    failureRuledOut: failureRuledOut(plan?.profile),
+    failureRuledOut: medicalReason(plan?.profile),
   };
 
   const routines = [];
@@ -1171,12 +1184,12 @@ function removalQuestion(entry, items, managedKept) {
 // "Put plan's back" first, as for a validator rule an adopted edit fails; "Not now" replaces "Keep mine unmanaged"
 // when that would leave the session without a managed exercise (C6, C26). An exercise swapped in or added stays
 // adopted either way: "Put plan's back" keeps only the sets the plan can hold, "Keep mine unmanaged" makes it the
-// user's. When the profile keeps every set short of failure (`failureRuledOut`) and a failure or drop set is among
-// them, the question takes the safety class of [SYN 2.3.10] (sets taken to failure, C3 and C19), since a safety rule
-// is never kept against the plan: "Put plan's back" first, then "Drop it" (the exercises with such a set leave the
-// session, `droppedKeys`; every other set listed goes back to the plan's), or "Not now" when that would leave the
-// session without a managed exercise, and the text gives the reason. The text names every set the plan cannot keep,
-// by its exercise as Hevy shows it and its number.
+// user's. When the profile keeps every set short of failure (a medical reason, `medicalReason`: D-052) and a failure or
+// drop set is among them, the question takes the safety class of [SYN 2.3.10] (sets taken to failure, C3 and C19),
+// since a safety rule is never kept against the plan: "Put plan's back" first, then "Drop it" (the exercises with such
+// a set leave the session, `droppedKeys`; every other set listed goes back to the plan's), or "Not now" when that would
+// leave the session without a managed exercise, and the text gives the reason (`MEDICAL_WHO`). The text names every
+// set the plan cannot keep, by its exercise as Hevy shows it and its number.
 function setTypeQuestion(entry, items, managedKept, facts) {
   const found = unheldSets(items, facts);
   const listed = found.map((f) => `${f.title ?? 'an exercise'}${f.origin === null ? '' : ` (${f.origin})`}: ${f.sets.map((s) => `set ${s.index + 1} is ${s.words}`).join(', ')}`).join('; ');
@@ -1186,9 +1199,7 @@ function setTypeQuestion(entry, items, managedKept, facts) {
   if (unsafe.length > 0) {
     const drop = managedKept - unsafe.length > 0;
     const those = unsafe.length === 1 ? 'that exercise' : 'those exercises';
-    const why = facts.ruledOut === 'minor'
-      ? 'For a lifter under 18 the plan keeps every set short of failure, so a failure or drop set cannot stay.'
-      : 'Your health answers keep every set short of failure, so a failure or drop set cannot stay.';
+    const why = `${MEDICAL_WHO[facts.ruledOut] ?? MEDICAL_WHO.health} every set short of failure, so a failure or drop set cannot stay.`;
     const ask = drop
       ? `Should the plan's sets go back, or should ${those} leave the session?`
       : `Should the plan's sets go back? The session needs at least one exercise the plan manages, so ${those} cannot leave it.`;
@@ -1277,13 +1288,20 @@ function droppedKeys(items, C) {
   return out;
 }
 
-// Whether the profile keeps every set short of failure, as the validator reads it (`healthLimited`: C3, C19): a health
-// flag or a minor, derived from the profile's answers (`deriveProfileFlags`), never from its stored fields. 'health'
-// when the health answers raise a flag, 'minor' for a lifter under 18 without one, null otherwise.
-function failureRuledOut(profile) {
+// The medical reason that keeps the lifter moderate (D-052; DESIGN.md 8.12 `medicalPrescription`), as the validator
+// reads it (`medical` and `reserveHeld`: C3, C18, C19), derived from the profile's answers (`deriveProfileFlags`),
+// never from its stored fields: every set short of failure, and no heavy low-rep sets. 'health' when the health answers
+// raise a flag (pregnancy and recent surgery are screen answers that raise it), 'minor' for a lifter under 18 without
+// one, 'older' for an older beginner without either, null without a medical reason. It names the reason the question
+// gives (`MEDICAL_WHO`).
+function medicalReason(profile) {
   const flags = deriveProfileFlags(isObject(profile) ? profile : {});
-  if (flags.health.flag === true) return 'health';
-  return flags.conservative.reasons.includes('minor') ? 'minor' : null;
+  const reasons = flags.conservative.reasons;
+  if (!isMedical(reasons)) return null;
+  if (flags.health.flag === true || reasons.includes('health_flag')) return 'health';
+  if (reasons.includes('minor')) return 'minor';
+  if (reasons.includes('older_beginner')) return 'older';
+  return 'health';
 }
 
 function valueQuestion(entry, items, B, slots) {
@@ -3179,10 +3197,12 @@ function linesRecord(value) {
  * items that cause them (`itemKeys` those items' ids), one question per routine those items are in, so a finding an
  * edit causes in another session is asked in the edit's routine and names that session; the findings of an earlier
  * value are grouped by their scope (`itemKeys` the sorted `code + ":" + canonical(scope)` strings). Its options follow
- * the strictest class among its codes: a safety code (C2, C3, C19) "Put plan's back" then "Drop it"; any other code
- * that cannot be kept "Put plan's back" then "Keep mine unmanaged" ("Drop it" when the exercise is already
- * unmanaged); C17's `SUPERSET_HEAVY` "Put plan's back" then "Keep my change"; only `REST_OUTSIDE_RANGE`,
- * `SUPERSET_COMPETING`, `SUPERSET_DECLINED` and C5's `CAP_TOO_SHORT` while the session's estimate stays within the
+ * the strictest class among its codes: a safety code (C2, C3, C19), or a finding of the medical prescription whatever
+ * its code (D-052: a `medical_*` problem, C18's `REP_SCHEME` on heavy low reps under a medical reason), "Put plan's
+ * back" then "Drop it", its text giving the medical reason in plain words (`medicalReason`, the candidate's
+ * `profile'`); any other code that cannot be kept "Put plan's back" then "Keep mine unmanaged" ("Drop it" when the
+ * exercise is already unmanaged); C17's `SUPERSET_HEAVY` "Put plan's back" then "Keep my change"; only
+ * `REST_OUTSIDE_RANGE`, `SUPERSET_COMPETING`, `SUPERSET_DECLINED` and C5's `CAP_TOO_SHORT` while the session's estimate stays within the
  * user's cap itself (or an accepted `CAP_OVERRIDE`; past only the margin the plan keeps for its own estimate, as the
  * validator's `decisionFor` reads it; Stage 6 finding P2-04) "Keep my change" then "Put plan's back", except that "Put
  * plan's back" comes first for `SUPERSET_DECLINED` when this run's check-in declined supersets
@@ -3194,6 +3214,9 @@ function linesRecord(value) {
  * `INJURY_NOT_CLEARED`) gets one `injury-check` naming those regions, `itemKeys` the one string `"INJURY_CHECK:" +
  * canonical({regions, slot})`: "Doesn't bother it", "Put plan's back" when this run's app swap replaced a plan exercise
  * there, and "Drop it" (or "Not now"). Ids follow 2.3.10's rule over the session's routine and `C` (`questionId`).
+ * A finding of a track (`{trackId}`, as C18's) is the question's about the slots of that track in the session of the
+ * adopted edit that causes it, and the text names the exercise (`nameOf`): the title Hevy gave an exercise swapped in
+ * or added this run, else the slot's database entry or its template in the synced catalog, read from `x.volume`.
  * `x.price`, the caller's trial of 2.22 step 5, prices "Put plan's back" on an earlier value: when it says the
  * session would then be reshaped to fit, the question and the option say so (progression design edge case 79).
  * Pure: inputs are never modified.
@@ -3205,7 +3228,8 @@ function linesRecord(value) {
  * @param {{price?: (value: {session: string, slots: string[], codes: string[], findings: {code: string, scope:
  *   object}[], kind: 'rest' | 'pair'}) => boolean | {reshaped: boolean} | null, profileChanges?: object, volume?:
  *   {db: object, taxonomy: object, rules: object, resolution?: object, links?: object, catalog?: object}}} [x]
- *   `volume`: the context of 4.9's `vectorFor`, as the validator counts the week with it
+ *   `volume`: the context of 4.9's `vectorFor`, as the validator counts the week with it; its `db`, `resolution` and
+ *   `catalog` also name a plan exercise in a question's text
  * @returns {Question[]} in asking order: `validator`, then `injury-check`, each by session and slot
  */
 export function validatorQuestions(plan, report, rebased, findings, x = {}) {
@@ -3220,6 +3244,8 @@ export function validatorQuestions(plan, report, rebased, findings, x = {}) {
     declinedNow: isObject(x?.profileChanges) && Object.hasOwn(x.profileChanges, 'supersets')
       ? x.profileChanges.supersets === 'no'
       : plan?.profile?.supersets === 'no' && rebased?.plan?.profile?.supersets !== 'no',
+    medical: medicalReason(plan?.profile),
+    names: isObject(x?.volume) ? x.volume : null,
   };
   const causes = { plan, sessions, adopted, volume: isObject(x?.volume) ? x.volume : null };
   const values = new Map();
@@ -3432,12 +3458,15 @@ function validatorQuestion(v, env) {
   if (rank === CLASS_RANK.safety || rank === CLASS_RANK.other) options = [putBack, giveUp];
   else if (rank === CLASS_RANK.heavy) options = [putBack, keep];
   else options = codes.includes('SUPERSET_DECLINED') && env.declinedNow ? [putBack, keep] : [keep, putBack];
+  // Slots of one track (a finding of the track, `{trackId}`, in a session that holds it twice) are one exercise.
+  const trackOf = (k) => arrayOf(session.slots).find((s) => s?.key === k)?.trackId ?? null;
+  const oneExercise = slots.length < 2 || (trackOf(slots[0]) !== null && slots.every((k) => trackOf(k) === trackOf(slots[0])));
   const subject = v.earlier === 'rest'
     ? `the rest you set earlier for ${nameOf(env, session.key, slots[0]) ?? 'an exercise'}`
     : v.earlier === 'pair'
       ? 'the superset you formed in the app earlier'
-      : slots.length >= 2 ? 'your superset from the app' : `your change to ${nameOf(env, session.key, slots[0]) ?? 'an exercise'} in the app`;
-  const text = `In session ${session.key}, ${subject} does not pass the plan's checks: ${reasonText(found, session.key)}.${reshaped ? ' Putting the plan\'s version back would make the session too long, so the plan would reshape it to fit.' : ''}`;
+      : !oneExercise ? 'your superset from the app' : `your change to ${nameOf(env, session.key, slots[0]) ?? 'an exercise'} in the app`;
+  const text = `In session ${session.key}, ${subject} does not pass the plan's checks: ${reasonText(found, session.key, env.medical)}.${reshaped ? ' Putting the plan\'s version back would make the session too long, so the plan would reshape it to fit.' : ''}`;
   // "Keep my change" records an accepted decision for every listed finding; one that measures an amount carries the
   // value the validator's `decisionFor` records for it (C5: the session's estimate), so the decision relaxes exactly
   // this finding and nothing longer.
@@ -3479,14 +3508,20 @@ function injuryQuestion(c, env) {
   };
 }
 
-// A finding's option class [SYN 2.3.10]: by its code, apart from a code of `WITHIN_LIMIT_CODES`, which "Keep my change"
-// may keep only while an accepted decision can relax the finding (`keptDecision`), and cannot be kept otherwise.
+// A finding's option class [SYN 2.3.10]: by its code, apart from a finding of the medical prescription, which is of
+// the safety class whatever its code (`medicalFinding`, D-052), and a code of `WITHIN_LIMIT_CODES`, which "Keep my
+// change" may keep only while an accepted decision can relax the finding (`keptDecision`), and cannot be kept otherwise.
 function findingClass(f) {
-  if (SAFETY_CODES.has(f.code)) return CLASS_RANK.safety;
+  if (SAFETY_CODES.has(f.code) || medicalFinding(f)) return CLASS_RANK.safety;
   if (HEAVY_CODES.has(f.code)) return CLASS_RANK.heavy;
   if (KEEPABLE_CODES.has(f.code)) return CLASS_RANK.keepable;
   if (WITHIN_LIMIT_CODES.has(f.code) && keptDecision(f) !== null) return CLASS_RANK.keepable;
   return CLASS_RANK.other;
+}
+
+// Whether a finding carries the medical prescription (D-052): a problem the validator names `medical_*`.
+function medicalFinding(f) {
+  return arrayOf(f.params?.problems).some((p) => typeof p === 'string' && p.startsWith(MEDICAL_PROBLEM_PREFIX));
 }
 
 // The accepted decision "Keep my change" would record for a finding, as the validator's `decisionFor` gives it (its day
@@ -3521,10 +3556,30 @@ function routineOf(env, sessionKey) {
   return { routineId, current: isObject(rr?.current) ? rr.current : null };
 }
 
-// The title Hevy gave an exercise this run swapped in or added in the app; null for any other slot.
+// The exercise of a slot as a question names it: the title Hevy gave an exercise this run swapped in or added in the
+// app; else the slot's database entry as the validator names it (its live title in Hevy, its resolved or custom title,
+// else its name), else its template's title in the synced catalog, from `env.names` (`x.volume`); null when none is
+// known.
 function nameOf(env, sessionKey, slotKey) {
   const a = env.adopted.find((x) => x.scope?.session === sessionKey && x.scope?.slot === slotKey && typeof x.to?.title === 'string');
-  return a ? a.to.title : null;
+  if (a) return a.to.title;
+  const session = activeSessions(env.plan).find((s) => s.key === sessionKey);
+  const slot = arrayOf(session?.slots).find((s) => isObject(s) && s.key === slotKey);
+  if (!isObject(slot) || env.names === null) return null;
+  const track = env.plan?.prescription?.tracks?.[slot.trackId];
+  const entryId = typeof slot.entryId === 'string' ? slot.entryId : typeof track?.entryId === 'string' ? track.entryId : null;
+  const entries = env.names.db?.entries;
+  const entry = entryId === null ? null : entries instanceof Map ? entries.get(entryId) : arrayOf(entries).find((e) => e?.id === entryId);
+  if (isObject(entry)) {
+    const live = env.names.resolution?.entries?.[entry.id]?.titleDrift?.live;
+    if (typeof live === 'string' && live !== '') return live;
+    if (entry.hevy?.status === 'resolved' && typeof entry.hevy.title === 'string') return entry.hevy.title;
+    if (typeof entry.hevy?.customTitle === 'string') return entry.hevy.customTitle;
+    if (typeof entry.name === 'string') return entry.name;
+  }
+  const templateId = typeof slot.templateId === 'string' ? slot.templateId : track?.templateId;
+  const template = arrayOf(env.names.catalog?.templates).find((t) => isObject(t) && t.id === templateId);
+  return typeof template?.title === 'string' && template.title !== '' ? template.title : null;
 }
 
 function putBackText(v, reshaped) {
@@ -3566,8 +3621,23 @@ function timeReason(f, elsewhere) {
   return `${where} would take about ${estimate} minutes, within your ${cap}-minute limit but past the ${minutesOf(p.budgetSec)} minutes the plan allows so that a slow set or a busy machine does not push it over`;
 }
 
-// Each listed finding's reason, the question's own session first; another session, or a muscle, is named.
-function reasonText(findings, sessionKey) {
+// The medical prescription's reason (D-052), as the set-type question gives its own: who keeps the lifter moderate
+// (`MEDICAL_WHO`, by `medicalReason`; the health answers when no reason is known), and the rule each `medical_*`
+// problem breaks, the rep floor from the finding's `medicalFloor`.
+function medicalText(params, reason) {
+  const floor = Number.isInteger(params?.medicalFloor) ? params.medicalFloor : null;
+  const rules = [...new Set(arrayOf(params?.problems).filter((p) => typeof p === 'string' && p.startsWith(MEDICAL_PROBLEM_PREFIX)).map((p) => {
+    if (p === 'medical_top_set') return 'no heavy top set';
+    if (p === 'medical_strength_reps') return 'no strength-range reps';
+    return floor === null ? 'no low-rep ranges' : `every rep range starts at ${floor} reps or more`;
+  }))];
+  const who = MEDICAL_WHO[reason] ?? MEDICAL_WHO.health;
+  return `${who.charAt(0).toLowerCase()}${who.slice(1)} every exercise at moderate weights (${rules.join(', ')}), so heavy low-rep sets cannot stay`;
+}
+
+// Each listed finding's reason, the question's own session first; another session, or a muscle, is named. A finding
+// of the medical prescription gives its reason (`medicalText`), by the candidate's medical reason `medical`.
+function reasonText(findings, sessionKey, medical = null) {
   const away = (f) => typeof f.scope.session === 'string' && f.scope.session !== sessionKey;
   const reasons = [...findings.filter((f) => !away(f)), ...findings.filter(away)].map(({ code, scope, severity, params }) => {
     const elsewhere = typeof scope.session === 'string' && scope.session !== sessionKey ? scope.session : null;
@@ -3578,6 +3648,7 @@ function reasonText(findings, sessionKey) {
     if (code === 'SUPERSET_HEAVY') return 'the safety rules keep one of its exercises out of supersets';
     if (code === 'SUPERSET_DECLINED') return 'your answers say no supersets';
     if (code.startsWith(SUPERSET_PREFIX)) return 'the superset cannot stay laid out as it is';
+    if (medicalFinding({ params })) return medicalText(params, medical);
     if (SAFETY_CODES.has(code)) return 'it conflicts with your injury or health answers';
     if (code === 'CAP_TOO_SHORT') return timeReason({ code, scope, severity, params }, elsewhere);
     if (code === 'SESSION_TIME_UNKNOWN') return elsewhere === null ? 'the session no longer fits its time' : `session ${elsewhere}, which has the same exercise, no longer fits its time`;

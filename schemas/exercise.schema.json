@@ -784,6 +784,20 @@
           "maxLength": 36,
           "pattern": "^[^@\\r\\n]*$"
         },
+        "noteReplaces": {
+          "description": "The parts of the entry's note that this caution's advice replaces (DESIGN.md 10.1, D-054; review finding P3-05): \"setup\", or a cue by its position, \"cue1\" to \"cue3\". HOW leaves them out for as long as the caution is in the slot's caution set, so no setup or cue tells the lifter to go further, deeper or heavier than the caution allows, or contradicts it. A caution names a part whenever that part sets a depth, range, lockout, stretch, hinge, lean or reach that its advice narrows, or a grip, attachment, hold, stance, foot or bar position, bar path or body angle that its advice changes (in its noteText, or in its modify without keeping the note's own as a choice; a mere suggestion changes nothing). Absent when no part does. A cue the entry does not have, and replacements that together could leave the entry fewer than two cues, are refused (checked in code, V8).",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "setup",
+              "cue1",
+              "cue2",
+              "cue3"
+            ]
+          }
+        },
         "confidence": {
           "description": "Confidence in the caution.",
           "$ref": "#/$defs/confidence"
